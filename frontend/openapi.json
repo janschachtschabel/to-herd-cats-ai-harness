@@ -2695,6 +2695,66 @@
         "title": "AssignmentsOut",
         "type": "object"
       },
+      "AttachmentMarkdownOut": {
+        "description": "A file's conversion with its text: `markdown` only when `state` is `done`\n(`truncated`: cut at a page's length); `error_code` only when `failed`;\n`converted_at`: when it was done or failed; `version` guards \"Neu umwandeln\".",
+        "properties": {
+          "converted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markdown"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ConversionState"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "error_code",
+          "truncated",
+          "markdown",
+          "converted_at",
+          "version"
+        ],
+        "title": "AttachmentMarkdownOut",
+        "type": "object"
+      },
       "AttachmentOut": {
         "description": "`url` downloads it (`?inline=1` shows raster images in the page). `mime` is what\nthe content is, whatever the upload declared. `no_ai`: locked for AI (spec 11);\n`version` guards that lock.",
         "properties": {
@@ -2770,6 +2830,64 @@
           "conversion"
         ],
         "title": "AttachmentOut",
+        "type": "object"
+      },
+      "AttachmentPageIn": {
+        "additionalProperties": false,
+        "description": "`space_id`: where the page is made (`page.create` there), below `parent_id`;\n`title`: else the file's name without its extension.",
+        "properties": {
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 800,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "space_id"
+        ],
+        "title": "AttachmentPageIn",
+        "type": "object"
+      },
+      "AttachmentPageOut": {
+        "description": "`page`: the new draft; `truncated`: it holds less than the file.",
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/PageOut"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "page",
+          "truncated"
+        ],
+        "title": "AttachmentPageOut",
         "type": "object"
       },
       "AttendeeIn": {
@@ -5858,6 +5976,21 @@
           "version"
         ],
         "title": "ConversionOut",
+        "type": "object"
+      },
+      "ConversionRetryIn": {
+        "additionalProperties": false,
+        "description": "The conversion's `version` as read (stale \u2192 409).",
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ConversionRetryIn",
         "type": "object"
       },
       "ConversionState": {
@@ -31469,6 +31602,158 @@
           }
         },
         "summary": "Set Attachment Ai Lock",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
+    "/api/attachments/{attachment_id}/conversion": {
+      "post": {
+        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version).",
+        "operationId": "retry_attachment_conversion_api_attachments__attachment_id__conversion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversionRetryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Attachment Conversion",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
+    "/api/attachments/{attachment_id}/markdown": {
+      "get": {
+        "description": "The file's conversion and, once done, its Markdown (404\n`attachment.not_convertible` for a file of a type that is not converted).",
+        "operationId": "attachment_markdown_api_attachments__attachment_id__markdown_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentMarkdownOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attachment Markdown",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
+    "/api/attachments/{attachment_id}/page": {
+      "post": {
+        "description": "\u201eAls Seite anlegen\u201c: a draft of the converted text in `space_id` (`page.create`\nthere; 409 `attachment.not_converted` unless done); locked for AI when the file or\nits page is.",
+        "operationId": "attachment_as_page_api_attachments__attachment_id__page_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attachment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentPageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attachment As Page",
         "tags": [
           "wiki"
         ]

@@ -340,7 +340,12 @@
       "too_large": "Die Datei ist zu groß.",
       "type_not_allowed": "Diese Art von Datei ist als Anhang nicht erlaubt.",
       "type_mismatch": "Die Dateiendung passt nicht zum Inhalt der Datei.",
-      "filename_invalid": "Der Dateiname ist ungültig."
+      "filename_invalid": "Der Dateiname ist ungültig.",
+      "not_convertible": "Diese Datei wird nicht in Markdown umgewandelt.",
+      "not_converted": "Die Datei ist noch nicht umgewandelt.",
+      "conversion_state": "Nur eine fehlgeschlagene Umwandlung lässt sich neu anstoßen.",
+      "conversion_version_conflict": "Die Umwandlung hat sich inzwischen geändert.",
+      "title_invalid": "Der Titel ist leer oder ungültig."
     },
     "import": {
       "too_large": "Das Archiv ist zu groß oder enthält zu viele Dateien.",

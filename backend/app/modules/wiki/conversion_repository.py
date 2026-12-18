@@ -12,6 +12,7 @@ from datetime import datetime
 from sqlalchemy import func, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import undefer
 
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.models import Attachment
@@ -48,11 +49,16 @@ class ConversionRepository:
         return {row.attachment_id: row for row in rows}
 
     async def get(
-        self, attachment_id: uuid.UUID, *, lock: bool = False
+        self, attachment_id: uuid.UUID, *, lock: bool = False, text: bool = False
     ) -> AttachmentConversion | None:
+        """The row; with `text`, its Markdown loaded too (the preview, a page made of it)."""
         stmt = select(AttachmentConversion).where(
             AttachmentConversion.attachment_id == attachment_id
         )
+        if text:
+            stmt = stmt.options(undefer(AttachmentConversion.markdown)).execution_options(
+                populate_existing=True
+            )
         if lock:
             stmt = stmt.with_for_update().execution_options(populate_existing=True)
         found: AttachmentConversion | None = await self.session.scalar(stmt)

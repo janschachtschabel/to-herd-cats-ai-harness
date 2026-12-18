@@ -340,7 +340,12 @@
       "too_large": "The file is too large.",
       "type_not_allowed": "This kind of file is not allowed as an attachment.",
       "type_mismatch": "The file extension does not match the file's content.",
-      "filename_invalid": "The file name is invalid."
+      "filename_invalid": "The file name is invalid.",
+      "not_convertible": "This file is not converted to Markdown.",
+      "not_converted": "The file has not been converted yet.",
+      "conversion_state": "Only a failed conversion can be started again.",
+      "conversion_version_conflict": "The conversion has changed in the meantime.",
+      "title_invalid": "The title is empty or invalid."
     },
     "import": {
       "too_large": "The archive is too large or holds too many files.",
