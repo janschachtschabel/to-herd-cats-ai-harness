@@ -95,7 +95,8 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   [`MCP.md`](MCP.md#werkzeuge)).
 - **Dateien in der Oberfläche** (M5 Rest Task 6): Die Anhangsliste einer Seite nennt den
   Stand der Umwandlung jeder Text-, Markdown-, CSV- und HTML-Datei in Worten (mit dem
-  Grund eines Fehlschlags) und fragt alle drei Sekunden nach, solange eine wartet; eine
+  Grund eines Fehlschlags) und fragt nach, solange eine wartet (ab drei Sekunden,
+  jedes Mal doppelt so lange bis einmal in der Minute, nach einem Fehler nicht mehr); eine
   fertige Datei bietet „Vorschau“ (gerendert wie eine Seite, ohne rohes HTML, ohne
   Bilder von anderen Hosts, ohne aufgelöste Wiki-Links) und „Als Seite anlegen“
   (Bereich, Elternseite und Titel vorbelegt; sagt vorher, ob die Seite für KI gesperrt

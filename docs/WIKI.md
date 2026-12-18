@@ -178,17 +178,28 @@ ZIP) bekommen keinen Zustand.
   jeder solchen Datei ihren Zustand in Worten neben einem Zeichen („Wird in Markdown
   umgewandelt …“, „Als Markdown verfügbar“, „… gekürzt“, „Umwandlung fehlgeschlagen“
   mit dem Grund: zu groß, zu aufwendig, kein Text, Ablage nicht erreichbar); solange
-  eine Datei wartet, fragt die Liste alle drei Sekunden nach. Fertige Dateien bieten
+  eine Datei wartet, fragt die Liste nach, zuerst nach drei Sekunden, dann jedes Mal
+  doppelt so lange bis höchstens einmal in der Minute; nach einer fehlgeschlagenen
+  Abfrage fragt sie nicht weiter, bis „Erneut versuchen“ oder ein Neuladen wieder eine
+  Antwort bringt. Fertige Dateien bieten
   **Vorschau** (der Text wird erst beim Öffnen geladen und wie eine Seite gezeigt, aber
   ohne rohes HTML, ohne `javascript:`-Links, ohne Bilder von anderen Hosts, die nur als
-  „[Bild von außen: …]“ erscheinen, und ohne aufgelöste Wiki-Links oder Erwähnungen)
+  „[Bild von außen: …]“ erscheinen, ohne Alternativtext als „[Bild von außen]“, ohne
+  Sprungmarken an den Überschriften und ohne aufgelöste Wiki-Links oder Erwähnungen;
+  geschlossen bleibt nichts vom Text im Browser, erneut geöffnet wird er neu geladen)
   und, wer in einem Bereich Seiten anlegen darf, **Als Seite anlegen** (Bereich,
   Elternseite und Titel, vorbelegt mit dem Bereich und der Seite der Datei und dem
-  Dateinamen ohne Endung; leer gelassen nimmt der Server den Dateinamen; der Dialog
-  sagt vorher, ob die neue Seite für KI gesperrt wird und ob der Text gekürzt ist, und
-  danach, was angelegt wurde, mit „Seite öffnen“). Mit dem Bearbeitungsrecht der Seite
-  bietet eine fehlgeschlagene Datei **Neu umwandeln**. Eine Ablehnung steht in Worten
-  da; ein 409 lädt die Liste neu und behält die Eingaben.
+  Dateinamen ohne Endung; der Bereich der Datei steht immer zuerst zur Wahl; angelegt
+  wird unter der Elternseite, die das Feld zeigt: solange die Seiten des Bereichs
+  laden, wartet die Schaltfläche, und lassen sie sich nicht laden, sagt der Dialog das
+  und legt die Seite auf der obersten Ebene an; leer gelassen nimmt der Server den
+  Dateinamen; der Dialog sagt vorher, ob die neue Seite für KI gesperrt wird und ob der
+  Text gekürzt ist, lässt sich während des Anlegens nicht schließen und sagt danach,
+  was angelegt wurde, mit „Seite öffnen“). Mit dem Bearbeitungsrecht der Seite bietet
+  eine fehlgeschlagene Datei **Neu umwandeln**. Eine Ablehnung steht in Worten da (ein
+  409 beim Neu-Umwandeln mit dem Grund der Umwandlung); ein 409 lädt die Liste neu und
+  behält die Eingaben. Auf schmalen Bildschirmen steht der Dateiname in einer eigenen
+  Zeile, Größe, Datum und Schaltflächen darunter.
 - **Vorschau, „Neu umwandeln“, „Als Seite anlegen“** (M5-Rest Task 4, die API): Wer die Seite einer Datei liest, bekommt mit `GET
   /api/attachments/{id}/markdown` Zustand und, sobald umgewandelt, den Text (eine Datei
   ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
