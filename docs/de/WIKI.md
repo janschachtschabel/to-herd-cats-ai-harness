@@ -254,6 +254,11 @@ ZIP) bekommen keinen Zustand.
   fällig ist); der Alarm `HerdConversionLagging` meldet über 15 Minuten Wartezeit,
   15 Minuten lang. Unerwartete Fehler schreibt das Log als `conversion.unexpected` (nur
   die Fehlerklasse), nie Name oder Inhalt einer Datei.
+- **Wie schnell:** Ein Worker wandelte 200 Dateien zu je 200 KiB (Text, Markdown, CSV,
+  HTML) in rund 26 Sekunden um und wuchs dabei um 2 bis 3 MiB; jeder Kindprozess
+  brauchte rund 16 MiB (gemessen am 18.12.2026,
+  [Steckbrief](../STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest)). Fast die
+  ganze Zeit ist der Start der Kindprozesse, einer zur Zeit.
 
 ### Vorschläge (seit M6)
 

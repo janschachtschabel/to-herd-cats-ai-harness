@@ -36,7 +36,9 @@ mit Einladungen und Abgleich: Wochenansicht und „Meine Termine“, Verfügbark
 Workern, Abgleich von 200 CalDAV-Konten und Import
 ([Kalender (M10)](#kalender-m10)) und aus M11 (Task 23, 17.12.2026) die E-Mail:
 Posteingang mit 20 Personen, Speicher bei Downloads, das Lesekind, hängende Server
-und der Eingang von 100 Postfächern ([E-Mail (M11)](#e-mail-m11)). Was nicht gemessen ist, steht unter
+und der Eingang von 100 Postfächern ([E-Mail (M11)](#e-mail-m11)); nach 1.1.0 aus M5-Rest
+(Task 7, 18.12.2026) die Umwandlung von 200 Anhängen auf einem Worker
+([Umwandlung](#gemessen-umwandlung-von-anhängen-m5-rest)). Was nicht gemessen ist, steht unter
 [Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 
 ## Kurzbeschreibung
@@ -1032,6 +1034,18 @@ Migration `f9d5b3a7c1e4`) und die Einstellung `HERD_SETUP_ENABLED` (nur API).
   Grenzen (`rate_limit_hit`) wie Anmeldeversuche. Gemessen ist nichts eigenes: die
   Einrichtung läuft einmal im Leben einer Installation.
 
+### Anhänge als Markdown (M5-Rest, nach 1.1.0)
+
+Text-, Markdown-, CSV- und HTML-Anhänge wandelt eine eigene Schleife des Workers in
+Markdown um (Tabelle `attachment_conversion`), damit Suche und Agenten ihren Text lesen;
+Vorschau und „Als Seite anlegen“ in der Anhangsliste. Keine neue Laufzeit-Abhängigkeit.
+
+- **Laufzeit:** ein Kindprozess je Datei, einer zur Zeit je Worker, ohne
+  Datenbankverbindung während er läuft; geweckt vom Upload, sonst alle 15 s.
+- **Kosten:** 200 Dateien zu 200 KiB in rund 26 s auf einem Worker, der dabei um
+  2–3 MiB wächst; ein Kind rund 16 MiB, bei 5 MiB teuren HTMLs bis 151 MiB
+  (siehe „Gemessen: Umwandlung von Anhängen“ und „Empfehlung Request und Limit“).
+
 ## Abhängigkeiten
 
 | Dienst | Pflicht | Hinweis |
@@ -1721,6 +1735,39 @@ zurück.
 - **Abfragen:** `list_window` stellt zwei Statements (Termine, Ausnahmen), die Route
   fünf (dazu Sitzung, Person und Mitgliedschaften); unabhängig von der Zahl der Kalender
   und Zeilen.
+
+### Gemessen: Umwandlung von Anhängen (M5-Rest)
+
+`backend/scripts/measure_conversion.py` (eigene Datenbank, `HERD_MEASURE_DATABASE_URL`,
+der Name muss `measure` enthalten). Die Ziele standen vor dem ersten Lauf in der Datei
+(`TARGETS`, die des Plans): 200 Dateien zu je 200 KiB (je ein Viertel Text, Markdown,
+CSV, HTML) in höchstens 120 s auf einem Worker umgewandelt, der Speicher (RSS) des
+Workers wächst dabei um höchstens 50 MiB über seinen Leerlauf, ein Kindprozess höchstens
+300 MiB, keine Datei fehlgeschlagen. Die Dateien liegen wie hochgeladen in der Ablage
+(`AttachmentService.add`, ohne Virenscan), ihre Umwandlungen werden zugleich fällig und
+der Kanal der Outbox wird benachrichtigt wie beim Upload; gemessen bis zum letzten
+`converted_at`. Die Spitze eines Kindes wird für jede Art einmal eigens gemessen
+(`RUSAGE_CHILDREN` in einem Prozess, dessen einziges Kind es ist), weil die Abtastung
+alle 0,25 s ein kurzes Kind verpasst.
+
+Gemessen am 18.12.2026 (`071b3d2`, 4 vCPU geteilt, PostgreSQL 16.15, Lastmittel
+0,6–0,8, zwei Läufe): **alle Ziele erreicht.**
+
+| Wert | Ziel | Lauf 1 | Lauf 2 |
+| --- | --- | --- | --- |
+| 200 Dateien umgewandelt | ≤ 120 s | 25,5 s | 26,2 s |
+| fertig / fehlgeschlagen | 200 / 0 | 200 / 0 | 200 / 0 |
+| RSS des Workers im Leerlauf | – | 231 MiB | 231 MiB |
+| Zuwachs beim Umwandeln | ≤ 50 MiB | 3,1 MiB | 2,0 MiB |
+| Spitze eines Kindes (größte Art) | ≤ 300 MiB | 16,3 MiB | 16,3 MiB |
+| Verbindungen zur Datenbank (alle Prozesse) | – | 9 | 9 |
+
+Rund 0,13 s je Datei, fast ganz der Start des Kindprozesses (ein Kind zur Zeit,
+`AT_ONCE` 1); ein Worker schafft so rund 470 solcher Dateien in der Minute. Die Kinder
+aller vier Arten lagen bei 16,0–16,3 MiB (ein Python-Interpreter mit dem Register);
+teurere Formen bis 5 MiB (151 MiB) stehen unter „Empfehlung Request und Limit“. Nicht
+gemessen: S3 als Ablage (das Lesen einer Datei kostet dort eine Anfrage mehr) und
+mehrere Worker zugleich.
 
 ### Nicht gemessen (hier nicht möglich oder nicht gemacht)
 

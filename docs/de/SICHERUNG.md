@@ -296,7 +296,8 @@ unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
 **Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
-Seitendiskussion, Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
+Seitendiskussion, zwei Anhängen an der Seite „Urlaub“ (eine Tabelle und eine
+Textdatei, die der Worker in Markdown umwandelt), Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
 einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
 zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
 beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und

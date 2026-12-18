@@ -346,7 +346,7 @@ Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisc
 [`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 40 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 

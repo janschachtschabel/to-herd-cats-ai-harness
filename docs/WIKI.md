@@ -238,6 +238,10 @@ no state.
   alert `HerdConversionLagging` fires above 15 minutes of waiting, for 15 minutes.
   Unexpected errors are logged as `conversion.unexpected` (only the error class), never
   a file's name or content.
+- **How fast:** One worker converted 200 files of 200 KiB each (text, Markdown, CSV,
+  HTML) in about 26 seconds, growing by 2 to 3 MiB; each child process took about
+  16 MiB (measured 18.12.2026, [fact sheet](STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest),
+  German). Almost all of that time is starting the child processes, one at a time.
 
 ### Proposals (since M6)
 
