@@ -145,6 +145,14 @@
         "label": "S3 prefix",
         "help": "A folder in the bucket, if it is shared."
       },
+      "HERD_CONVERT_MAX_BYTES": {
+        "label": "Largest attachment converted",
+        "help": "Larger text attachments are not converted to Markdown by the worker; search does not find them then."
+      },
+      "HERD_CONVERT_CPU_SECONDS": {
+        "label": "CPU time per conversion",
+        "help": "How many seconds of CPU time converting one attachment may take; beyond that it counts as too costly."
+      },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3 access key",
         "help": "The identifier for the storage service."

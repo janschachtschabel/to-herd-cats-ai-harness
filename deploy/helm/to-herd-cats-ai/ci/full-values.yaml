@@ -91,6 +91,9 @@ calendar:
 drive:
   readMaxBytes: 10485760
   maxReadsPerRun: 20
+convert:
+  maxBytes: 10485760
+  cpuSeconds: 30
 mail:
   allowedHosts: [mail.intern.example, 10.30.0.0/16]
   maxBytes: 20971520

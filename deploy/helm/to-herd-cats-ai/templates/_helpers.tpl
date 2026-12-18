@@ -309,6 +309,15 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
   value: {{ .Values.drive.readMaxBytes | int64 | quote }}
 {{- end -}}
 
+{{/* Attachments converted to Markdown (docs/WIKI.md), the worker alone: the largest
+file converted and the CPU seconds of one conversion's child. */}}
+{{- define "herd.convertEnv" -}}
+- name: HERD_CONVERT_MAX_BYTES
+  value: {{ .Values.convert.maxBytes | int64 | quote }}
+- name: HERD_CONVERT_CPU_SECONDS
+  value: {{ .Values.convert.cpuSeconds | int64 | quote }}
+{{- end -}}
+
 {{/* E-mail (docs/MAIL.md), API and worker alike: the private or other-port mail servers,
 the size and CPU limits of reading a mail, the sends a mailbox may make a day. */}}
 {{- define "herd.mailEnv" -}}
@@ -407,6 +416,8 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.driveEnv" . }}
 - name: HERD_DRIVE_MAX_READS_PER_RUN
   value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
+# Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
+{{ include "herd.convertEnv" . }}
 # E-mail (docs/MAIL.md): the intake of team mailboxes, agents reading and sending.
 {{ include "herd.mailEnv" . }}
 - name: HERD_MAIL_POLL_MINUTES
