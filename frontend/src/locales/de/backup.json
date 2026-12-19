@@ -130,7 +130,7 @@
         "confirm_mismatch": "Der Name der Organisation stimmt nicht.",
         "failed": "Das Einspielen ist gescheitert.",
         "finish_failed": "Nach dem Einspielen ist ein Schritt gescheitert; die Installation bleibt in Wartung.",
-        "not_schema_owner": "Mit getrennten Datenbankrollen darf die App selbst nicht einspielen; das geht nur auf der Kommandozeile mit der Migrationsrolle (docs/SICHERUNG.md).",
+        "not_schema_owner": "Mit getrennten Datenbankrollen darf die App selbst nicht einspielen; das geht nur auf der Kommandozeile mit der Migrationsrolle (docs/de/SICHERUNG.md).",
         "swap_broken": "Das Archiv hat die Transaktion des Tauschs selbst beendet; der alte Stand ist womöglich nicht mehr da. Die Installation bleibt in Wartung.",
         "swap_unknown": "Nach dem Tausch ließ sich nicht feststellen, welchen Stand die Datenbank hat. Die Installation bleibt in Wartung.",
         "swap_failed": "Der Tausch der Datenbank ist gescheitert (ein SQL-Fehler, fehlende Rechte oder eine Sperre, die länger als 60 Sekunden hielt); der alte Stand ist vollständig da.",
@@ -139,7 +139,7 @@
         "target_not_empty": "Die Zieldatenbank ist nicht leer.",
         "backup_running": "Eine Sicherung läuft gerade; danach noch einmal versuchen.",
         "confirm_missing": "Der Name der Organisation fehlt (--confirm).",
-        "superuser_refused": "Die App verbindet sich mit einer Superuser-Rolle der Datenbank; aus der Verwaltung wird dann nicht eingespielt. Die App mit einer Rolle ohne Superuser-Recht betreiben oder auf der Kommandozeile einspielen (docs/SICHERUNG.md)."
+        "superuser_refused": "Die App verbindet sich mit einer Superuser-Rolle der Datenbank; aus der Verwaltung wird dann nicht eingespielt. Die App mit einer Rolle ohne Superuser-Recht betreiben oder auf der Kommandozeile einspielen (docs/de/SICHERUNG.md)."
       },
       "backup": {
         "interrupted": "Der Prozess endete vor dem Abschluss.",
@@ -229,7 +229,7 @@
       "not_found": "Dieses Archiv gibt es nicht (mehr)."
     },
     "restore": {
-      "superuser_refused": "Die App verbindet sich mit einer Superuser-Rolle der Datenbank; aus der Verwaltung wird dann nicht eingespielt. Die App mit einer Rolle ohne Superuser-Recht betreiben oder auf der Kommandozeile einspielen (docs/SICHERUNG.md)."
+      "superuser_refused": "Die App verbindet sich mit einer Superuser-Rolle der Datenbank; aus der Verwaltung wird dann nicht eingespielt. Die App mit einer Rolle ohne Superuser-Recht betreiben oder auf der Kommandozeile einspielen (docs/de/SICHERUNG.md)."
     },
     "demo": {
       "backup_failed": "Die Sicherung vor dem Laden ist gescheitert; geladen wurde nichts.",

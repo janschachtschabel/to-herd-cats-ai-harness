@@ -10,7 +10,7 @@
 {{- /* On a ReadWriteOnce claim the chart created, the backup pod must run where an API
 pod has the claim mounted. */ -}}
 {{- $besideApi := and $filesClaim (not .Values.persistence.existingClaim) (not (has "ReadWriteMany" .Values.persistence.accessModes)) }}
-# Backups (plan M9, docs/SICHERUNG.md): `python -m app.ops backup run --scheduled` (the
+# Backups (plan M9, docs/BACKUP.md): `python -m app.ops backup run --scheduled` (the
 # trigger recorded is schedule; by hand, without the flag, cli) writes an archive
 # of the database (pg_dump from one snapshot) and the attachments to /backups, reads it
 # back and checks it, applies the retention and, with backup.offsite.existingSecret,

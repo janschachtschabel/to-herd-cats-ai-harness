@@ -15,6 +15,7 @@ from tests.factories_tokens import mcp_on, new_token
 READ_TOOLS = {
     "search",
     "read_page",
+    "read_attachment",
     "read_ticket",
     "list_tree",
     "list_versions",

@@ -367,7 +367,7 @@
     "setup": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The setup wizard of a fresh installation (docs/ANMELDUNG.md)",
+      "description": "The setup wizard of a fresh installation (docs/SIGN-IN.md)",
       "properties": {
         "enabled": {"type": "boolean", "description": "HERD_SETUP_ENABLED (API): whether a fresh installation may be set up in the browser"}
       },

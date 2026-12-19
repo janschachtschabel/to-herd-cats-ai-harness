@@ -1,0 +1,215 @@
+# A tour in pictures
+
+**English** · [Deutsch](de/RUNDGANG.md)
+
+This tour shows the app as it looks after a fresh installation: the owner sets it up in
+the browser, loads the demo data and connects a team mailbox and Google Drive. Then
+Anna, a moderator of the space "Team North", and the owner Olga walk through the views.
+Every picture was taken by a script against the real app, so it shows what you get.
+What each part does in detail is in [the guide for people](USAGE.md) and the documents
+it links.
+
+The pictures in German are in the [German tour](de/RUNDGANG.md).
+
+- [Setting up](#setting-up)
+- [The wiki](#the-wiki)
+- [Messages](#messages)
+- [Tickets, boards and sprints](#tickets-boards-and-sprints)
+- [The calendar](#the-calendar)
+- [Search and e-mail](#search-and-e-mail)
+- [Automations, profile and access tokens](#automations-profile-and-access-tokens)
+- [Agents and administration](#agents-and-administration)
+- [Dark mode and the phone](#dark-mode-and-the-phone)
+- [How the pictures are made](#how-the-pictures-are-made)
+
+## Setting up
+
+A fresh installation opens the setup wizard at `/setup`. You choose the language and
+enter the setup code, which the app prints in its log when it starts
+([Signing in](SIGN-IN.md#the-first-person)).
+
+![The setup wizard's first step: the language (Deutsch or English) and the setup code](images/tour/en/01-setup-code.webp)
+
+Next come the organisation and the first account. The password follows the app's
+rules; the time zone defaults to the browser's.
+
+![The second step: name of the organisation, your name, email address, password and time zone](images/tour/en/02-setup-account.webp)
+
+After the setup, "First steps" lists what makes the installation ready for a team:
+inviting people, sign-in through a provider, a second factor, an AI connection, a
+backup and the demo data. Each card links its page and its document.
+
+![The page "First steps" with one card per step, each marked open or done](images/tour/en/03-first-steps.webp)
+
+The demo data are loaded under Administration → Backup. The dialog says what is made
+and that a backup comes first, so you can go back.
+
+![The dialog "Load demo data": what is made, what counts as a fresh installation and the password of the demo people](images/tour/en/04-demo-dialog.webp)
+
+Once loaded, the section names the backup made before and the three demo people.
+
+![The backup page after loading: the backup before it, the archive list and the section "Demo data"](images/tour/en/05-demo-loaded.webp)
+
+## The wiki
+
+Spaces hold pages, tickets, channels and calendars. Open spaces are readable by
+everyone, team spaces only by their members, and everyone has a personal space
+([Wiki](WIKI.md)).
+
+![The list of spaces: Allgemein as an open space, Team North as a team space and the personal space](images/tour/en/06-spaces.webp)
+
+![The wiki of Team North with its page tree: the handbook and its page "Leave"](images/tour/en/07-space-wiki.webp)
+
+A page shows its text, the tickets linked to it, Drive files and attachments.
+
+![The page "Leave" with a linked bug ticket and the sections for Drive files and attachments](images/tour/en/08-page.webp)
+
+Attached CSV, text and HTML files are turned into Markdown by the worker. The preview
+shows that text as a page would, and "Create as page" makes a draft from it
+([Wiki](WIKI.md#attachments-as-markdown-since-m5-rest)).
+
+![The preview of the attached file leave-plan.csv: its rows as a table](images/tour/en/40-attachment-preview.webp)
+
+"Edit together" opens the live editor. Everyone editing the page sees the changes at
+once, and they are saved on their own.
+
+![The live editor on the page "Leave" with its toolbar and the note "Synchronised"](images/tour/en/09-page-live-editing.webp)
+
+Each page has a discussion beside it, with the page's history as system entries.
+
+![The page with its discussion open: system entries and Ben's question to Anna](images/tour/en/10-page-discussion.webp)
+
+## Messages
+
+Channels belong to a space; replies go into a thread so the channel stays readable. A
+ticket named in a message shows as a card ([Messaging](MESSAGING.md)).
+
+![The channel #project-crane with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
+
+![A direct message between Anna and Ben, with the line marking what is new](images/tour/en/12-direct-message.webp)
+
+The activity collects what concerns you: mentions, replies, comments on your tickets,
+answers to invitations.
+
+![The activity with mentions, replies, a comment and an answer to an invitation](images/tour/en/13-activity.webp)
+
+## Tickets, boards and sprints
+
+Tickets are numbered per organisation (`HC-1`, `HC-2`, …) and come as epics, stories,
+tasks and bugs ([Tickets](TICKETS.md)).
+
+![The list of all tickets with filters for status, space, kind, priority and tags](images/tour/en/14-tickets.webp)
+
+![The board of Team North with the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
+
+The daily view groups the board by person and marks what changed status since the
+last working day.
+
+![The board grouped by person, with the tickets changed since the last working day highlighted](images/tour/en/16-daily-view.webp)
+
+![The sprints of Team North: one active, one planned and one closed with its tally](images/tour/en/17-sprints.webp)
+
+![The epic "Project Crane" with its progress bar](images/tour/en/18-epics.webp)
+
+A ticket has its fields on the right and its thread below. Here a Drive folder is
+attached.
+
+![The ticket "Collect the figures for the first quarter" with status, assignment, due date, sprint, tags and an attached Drive folder](images/tour/en/19-ticket.webp)
+
+"My board" shows what is assigned to you, from every space.
+
+![My board: the tickets assigned to Anna by status category](images/tour/en/20-my-board.webp)
+
+## The calendar
+
+Each space has calendars. The calendar page also shows sprints, ticket due dates and
+automation terms ([Calendar](CALENDAR.md)).
+
+![The calendar as a month with events, sprints and a due date](images/tour/en/21-calendar-month.webp)
+
+![The same calendar as a week with times](images/tour/en/22-calendar-week.webp)
+
+![An event of a weekly series with its attendees, their answers and a reminder](images/tour/en/23-calendar-event.webp)
+
+Calendars from Google or a CalDAV server (Nextcloud, iCloud, Fastmail) can be linked
+and kept in sync.
+
+![The page "Connected calendars" with no account connected yet](images/tour/en/24-connected-calendars.webp)
+
+## Search and e-mail
+
+Ctrl+K opens the search from anywhere. It finds pages, tickets and messages you may
+see, and offers to search Drive.
+
+![The search palette with the results for "Crane": the epic, a ticket and the offer to search Drive](images/tour/en/25-search.webp)
+
+Mailboxes are read from the server each time; nothing of a mail is stored
+([Mail](MAIL.md)).
+
+![The team mailbox with a customer's mail open and the buttons to reply or take it over into a ticket](images/tour/en/26-mail.webp)
+
+A team mailbox with intake switched on turns new mail into tickets.
+
+![The ticket made from the customer's mail, with the mail quoted as the description and the section "From e-mail"](images/tour/en/27-ticket-from-mail.webp)
+
+## Automations, profile and access tokens
+
+Automations give an agent a task on a schedule or on an event: here a daily summary
+and a weekly reminder paused by hand ([AI agents](AI-AGENTS.md)).
+
+![The automations of Team North: one paused by hand, one active with its next term](images/tour/en/28-automations.webp)
+
+![The profile with language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
+
+Access tokens let an AI client such as Claude Code or Codex work over MCP on your
+behalf, never with more rights than you have ([MCP](MCP.md)).
+
+![The page "Access tokens" with the button to create one](images/tour/en/30-access-tokens.webp)
+
+## Agents and administration
+
+Agents are team members: they answer in direct messages and act within their level and
+tools.
+
+![The agents Hilda and Otto with their level, model and state](images/tour/en/31-agents.webp)
+
+![The agent Hilda: her autonomy level and, per tool, whether it is allowed](images/tour/en/32-agent.webp)
+
+The skill library ships instructions for agents, which an administrator can adopt.
+
+![The skill library grouped by category, with a preview button per skill](images/tour/en/33-skill-library.webp)
+
+![The administration overview with one card per area](images/tour/en/34-administration.webp)
+
+![Integrations: the switches for Google Drive and e-mail, the Google apps and the connections](images/tour/en/35-integrations.webp)
+
+![AI connections: the stub connection with its model and the tabs for assignments, usage and budgets](images/tour/en/36-ai-connections.webp)
+
+The system page shows the server's settings, read only; secrets show only whether
+they are set ([Configuration](CONFIGURATION.md)).
+
+![The system page with the version and the settings by area](images/tour/en/37-system.webp)
+
+## Dark mode and the phone
+
+![The board in dark mode](images/tour/en/38-dark-board.webp)
+
+![The channel #project-crane on a phone, 390 pixels wide](images/tour/en/39-phone-channel.webp)
+
+## How the pictures are made
+
+The script `e2e/walk/tour.mjs` sets up a fresh installation with the wizard, loads the
+demo data in one language, connects the mail and Drive stubs and takes one picture per
+station. `e2e/scripts/tour-images.mjs` turns them into the WebP files of this page.
+
+```bash
+cd frontend && npm run build
+cd ../e2e && npm ci
+HERD_WALK_LANG=en HERD_WALK_PASSWORD='<at least 10 characters>' npm run tour
+HERD_WALK_LANG=de HERD_WALK_PASSWORD='<at least 10 characters>' npm run tour
+node scripts/tour-images.mjs
+```
+
+The password is the demo people's and is never written anywhere. With a Chromium
+already installed, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. The run fails if a view logs
+an error, a request fails or a page shows "not found".

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 export function ExternalMark() {
   const { t } = useTranslation()
   return (
-    <span className="rounded border px-1 text-[11px] leading-4 text-muted-foreground">
+    <span className="rounded border px-1 text-xs leading-4 text-muted-foreground">
       <span aria-hidden>{t('agents.external.mark')}</span>
       <span className="sr-only">{t('agents.external.markTitle')}</span>
     </span>

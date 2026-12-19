@@ -32,7 +32,7 @@ function plainText(children: ReactNode): string {
   return ''
 }
 
-function heading(level: 1 | 2 | 3) {
+function heading(level: 1 | 2 | 3, withId: boolean) {
   const Tag = `h${level}` as const
   return function Heading({
     children,
@@ -40,7 +40,7 @@ function heading(level: 1 | 2 | 3) {
     ...rest
   }: ComponentPropsWithoutRef<typeof Tag> & { node?: unknown }) {
     return (
-      <Tag id={headingId(plainText(children))} {...rest}>
+      <Tag id={withId ? headingId(plainText(children)) : undefined} {...rest}>
         {children}
       </Tag>
     )
@@ -82,16 +82,39 @@ interface Props {
   lookup?: Map<string, string>
   /** Offered on a link to a page that does not exist (only to people who may create). */
   onCreateMissing?: (title: string) => void
+  /** Load only images of this app (a converted file's preview, plan M5 rest Review
+   *  Focus 5): an image from another host shows as its words, never fetched. */
+  localImagesOnly?: boolean
+  /** Headings carry ids for anchors (default). Off in a dialog over a page (a file's
+   *  preview), so its ids never repeat the page's and no anchor moves the page behind
+   *  it (RA6-9). */
+  headingIds?: boolean
 }
 
-/** Page Markdown as HTML: GFM, never raw HTML (no rehype-raw), links only to http,
- *  https, mailto and relative targets, wiki links as router links. */
-export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: Props) {
+/** A relative address (no scheme, not `//host`): served by this app. Read as the
+ *  browser's URL parser reads it: leading controls and spaces, tabs and line breaks
+ *  dropped, `\\` as `/`. */
+function isLocal(src: string): boolean {
+  let start = 0
+  while (start < src.length && src.charCodeAt(start) <= 0x20) start++
+  const url = src.slice(start).replace(/[\t\n\r]/g, '')
+  return !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/\\]{2}/.test(url)
+}
+
+export function MarkdownContent({
+  spaceId,
+  markdown,
+  lookup,
+  onCreateMissing,
+  localImagesOnly = false,
+  headingIds = true,
+}: Props) {
+  const { t } = useTranslation()
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
   const components: Components = {
-    h1: heading(1),
-    h2: heading(2),
-    h3: heading(3),
+    h1: heading(1, headingIds),
+    h2: heading(2, headingIds),
+    h3: heading(3, headingIds),
     a: ({ href, children }) => {
       if (!href) return <span>{children}</span>
       if (href.startsWith(WIKI)) {
@@ -120,8 +143,16 @@ export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: 
         </a>
       )
     },
-    img: ({ src, alt }) =>
-      typeof src === 'string' && src ? <img src={src} alt={alt ?? ''} /> : null,
+    img: ({ src, alt }) => {
+      if (typeof src !== 'string' || !src) return null
+      if (localImagesOnly && !isLocal(src))
+        return (
+          <span className="text-muted-foreground italic">
+            {alt ? t('wiki.links.outsideImage', { alt }) : t('wiki.links.outsideImageUnnamed')}
+          </span>
+        )
+      return <img src={src} alt={alt ?? ''} />
+    },
   }
   return (
     <div className="wiki-prose">

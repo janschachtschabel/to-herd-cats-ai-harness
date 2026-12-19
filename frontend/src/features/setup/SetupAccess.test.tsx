@@ -92,7 +92,7 @@ describe('the setup wizard for every one', () => {
     expect(described(field)).toMatch(/docker compose logs app/)
     expect(screen.getByRole('link', { name: /Hostinger/ })).toHaveAttribute(
       'href',
-      expect.stringContaining('docs/HOSTINGER.md'),
+      expect.stringContaining('docs/de/HOSTINGER.md'),
     )
   })
 })

@@ -2,10 +2,11 @@
 (never a real mail server by default):
 
 - the administration switches mail on;
-- Anna (moderator) connects the team mailbox „Team Nord Post“ of „Team Nord“ on the
-  IMAP and SMTP stubs whose control routes answer at URL (the browser tests' stubs,
-  `tests/support/mail_stub_process.py`, with their fixed test access, no secret of
-  anyone) and switches its intake on: every new mail becomes a ticket of the space;
+- Anna (moderator) connects the team mailbox „Team Nord Post“ („Team North Mail“ in
+  English) of the team space on the IMAP and SMTP stubs whose control routes answer at
+  URL (the browser tests' stubs, `tests/support/mail_stub_process.py`, with their fixed
+  test access, no secret of anyone) and switches its intake on: every new mail becomes
+  a ticket of the space;
 - a customer's mail arrives at the stub (the poll of the worker makes it a ticket a
   few minutes later), and Anna leaves an offer as a draft, not sent.
 
@@ -19,29 +20,62 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from app.demo.api import call
+from app.demo.api import Locale, call
 
-LABEL = "Team Nord Post"
 ADDRESS = "team@stub.example"
 CUSTOMER = {"name": "Kerstin Kunde", "address": "kerstin@kunde.example"}
-SUBJECT = "Anfrage: Wartung der Pumpe"
-MAIL = (
-    "From: Kerstin Kunde <kerstin@kunde.example>\r\n"
-    f"To: {ADDRESS}\r\n"
-    f"Subject: {SUBJECT}\r\n"
-    "Message-ID: <demo-wartung-1@kunde.example>\r\n"
-    "MIME-Version: 1.0\r\n"
-    "Content-Type: text/plain; charset=utf-8\r\n"
-    "Content-Transfer-Encoding: 8bit\r\n"
-    "\r\n"
-    "Guten Tag,\r\nbitte warten Sie die Pumpe in Halle 2 noch diesen Monat.\r\n"
-    "Kerstin Kunde\r\n"
-).encode()
-DRAFT = {
-    "to": [CUSTOMER],
-    "subject": "Angebot Wartung",
-    "text": "Guten Tag Frau Kunde,\n\nanbei unser Angebot für die Wartung.\n\nAnna Nord",
+
+
+@dataclass(frozen=True)
+class MailTexts:
+    label: str
+    subject: str
+    body: str  # the customer's mail (CRLF lines)
+    draft_subject: str
+    draft: str
+
+
+TEXTS: dict[Locale, MailTexts] = {
+    "de": MailTexts(
+        label="Team Nord Post",
+        subject="Anfrage: Wartung der Pumpe",
+        body="Guten Tag,\r\nbitte warten Sie die Pumpe in Halle 2 noch diesen Monat.\r\n",
+        draft_subject="Angebot Wartung",
+        draft="Guten Tag Frau Kunde,\n\nanbei unser Angebot für die Wartung.\n\nAnna Nord",
+    ),
+    "en": MailTexts(
+        label="Team North Mail",
+        subject="Request: pump maintenance",
+        body="Hello,\r\nplease service the pump in hall 2 this month.\r\n",
+        draft_subject="Offer for the maintenance",
+        draft="Dear Ms Kunde,\n\nplease find our offer for the maintenance attached.\n\nAnna Nord",
+    ),
 }
+
+
+def mail(texts: MailTexts) -> bytes:
+    """The customer's mail as the stub receives it."""
+    return (
+        "From: Kerstin Kunde <kerstin@kunde.example>\r\n"
+        f"To: {ADDRESS}\r\n"
+        f"Subject: {texts.subject}\r\n"
+        "Message-ID: <demo-wartung-1@kunde.example>\r\n"
+        "MIME-Version: 1.0\r\n"
+        "Content-Type: text/plain; charset=utf-8\r\n"
+        "Content-Transfer-Encoding: 8bit\r\n"
+        "\r\n"
+        f"{texts.body}Kerstin Kunde\r\n"
+    ).encode()
+
+
+def draft(texts: MailTexts) -> dict[str, object]:
+    return {"to": [CUSTOMER], "subject": texts.draft_subject, "text": texts.draft}
+
+
+LABEL = TEXTS["de"].label
+SUBJECT = TEXTS["de"].subject
+MAIL = mail(TEXTS["de"])
+DRAFT = draft(TEXTS["de"])
 
 
 @dataclass(frozen=True)
@@ -62,6 +96,7 @@ class MailStub:
 class SeededMail:
     mailbox_id: str | None = None
     draft_id: str | None = None
+    label: str = field(default=LABEL, compare=False)  # the mailbox's, in its language
 
 
 async def stub_at(url: str) -> MailStub:
@@ -97,7 +132,7 @@ def summary(seeded: SeededMail) -> str:
     """What the seed's last line says of mail."""
     if seeded.mailbox_id is None:
         return ""
-    return f", team mailbox {LABEL} with its intake on (one mail arriving, one draft)"
+    return f", team mailbox {seeded.label} with its intake on (one mail arriving, one draft)"
 
 
 async def build(
@@ -106,10 +141,12 @@ async def build(
     *,
     space_id: str,
     stub: MailStub | None,
+    locale: Locale = "de",
 ) -> SeededMail:
     """`stub`: the mail stub (none: no mail)."""
     if stub is None:
         return SeededMail()
+    texts = TEXTS[locale]
     await switch_on(admin)
     connected = await call(
         anna,
@@ -118,7 +155,7 @@ async def build(
         {
             "kind": "imap",
             "address": ADDRESS,
-            "label": LABEL,
+            "label": texts.label,
             "username": stub.user,
             "password": stub.password,
             "imap_host": stub.imap_host,
@@ -130,11 +167,11 @@ async def build(
         },
     )
     box = connected["mailbox"]
-    seeded = SeededMail(mailbox_id=str(box["id"]))
+    seeded = SeededMail(mailbox_id=str(box["id"]), label=texts.label)
     await call(
         anna, "PATCH", f"/api/mailboxes/{box['id']}", {"intake": True, "version": box["version"]}
     )
-    await stub.deliver(MAIL)
-    draft = await call(anna, "POST", f"/api/mailboxes/{box['id']}/drafts", DRAFT)
-    seeded.draft_id = str(draft["id"])
+    await stub.deliver(mail(texts))
+    made = await call(anna, "POST", f"/api/mailboxes/{box['id']}/drafts", draft(texts))
+    seeded.draft_id = str(made["id"])
     return seeded

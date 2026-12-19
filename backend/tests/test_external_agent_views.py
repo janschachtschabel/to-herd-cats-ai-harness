@@ -14,6 +14,7 @@ from tests.factories_writing import Work
 REACHABLE = {
     "search",
     "read_page",
+    "read_attachment",
     "read_ticket",
     "list_tree",
     "list_versions",

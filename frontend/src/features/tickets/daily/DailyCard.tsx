@@ -77,7 +77,7 @@ export function DailyCard({
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {changed && (
-          <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <span className="rounded-full bg-amber-100 px-1.5 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
             {t('tickets.daily.changed')}
           </span>
         )}

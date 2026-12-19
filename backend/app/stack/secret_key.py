@@ -1,5 +1,5 @@
 """`python -m app.stack set-secret-key`: puts a saved HERD_SECRET_KEY into the Hostinger
-stack's secrets volume (docs/HOSTINGER.md, "Wiederherstellen"). init generates a key on
+stack's secrets volume (docs/HOSTINGER.md, "Restore"). init generates a key on
 the first deploy and never replaces one, so on a new server the saved key of the old one
 gets in only this way; without it the stored AI keys and client secrets of a restored
 archive stay unreadable.

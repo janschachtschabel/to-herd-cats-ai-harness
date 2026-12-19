@@ -32,7 +32,5 @@ export function driveAbilities(
   }
 }
 
-/** Whether a role may make pages in a space (`page.create`, editor), for the take-over. */
-export function makesPages(role: SpaceRole | null | undefined): boolean {
-  return role ? RANK[role] >= RANK.editor : false
-}
+/** Moved to `features/shared/pageRights` (also the attachments' take-over). */
+export { makesPages } from '@/features/shared/pageRights'

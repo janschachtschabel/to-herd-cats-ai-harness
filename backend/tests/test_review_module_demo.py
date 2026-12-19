@@ -5,7 +5,7 @@ with the default `/backups` and can never be None (an empty HERD_BACKUP_DIR read
 and the dialog's "no backup directory" texts can never occur, and where no backup
 directory is there (the chart's default: the claim is ReadWriteOnce, so neither API
 nor worker mounts `/backups`) every load first requests a backup that fails: the demo
-cannot be loaded at all, a fresh installation included, though `docs/SICHERUNG.md`
+cannot be loaded at all, a fresh installation included, though `docs/BACKUP.md`
 says a fresh one loads without a backup then. Only tests reach the other branch, by
 setting `backup_dir` to None."""
 

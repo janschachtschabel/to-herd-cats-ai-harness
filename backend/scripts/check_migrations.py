@@ -114,7 +114,15 @@ def contractions(tree: ast.Module) -> list[str]:
     return found
 
 
-def check(versions: Path, released: str, *, require_released_head: bool = False) -> list[str]:
+def check(
+    versions: Path,
+    released: str,
+    *,
+    require_released_head: bool = False,
+    until: str | None = None,
+) -> list[str]:
+    """`until` judges only that revision and its ancestors: a test of migrations written
+    after one release names the next, so later releases' contractions are not its own."""
     revisions = load(versions)
     problems: list[str] = []
     downs = {d for r in revisions.values() for d in r.down}
@@ -128,7 +136,8 @@ def check(versions: Path, released: str, *, require_released_head: bool = False)
     if released not in revisions:
         return [*problems, f"RELEASED names an unknown revision: {released}"]
     shipped = _ancestors(revisions, released)
-    for rev in sorted(set(revisions) - shipped):
+    judged = _ancestors(revisions, until) if until is not None else set(revisions)
+    for rev in sorted(judged - shipped):
         revision = revisions[rev]
         done = contractions(revision.tree)
         if not done:

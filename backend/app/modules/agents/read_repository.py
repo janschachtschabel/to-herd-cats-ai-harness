@@ -22,6 +22,7 @@ from app.modules.messaging.models import Conversation, ConversationKind, Message
 from app.modules.spaces.models import Space
 from app.modules.tickets.models import WorkItem
 from app.modules.users.models import User
+from app.modules.wiki.file_reading_repository import FileReadingRepository
 from app.modules.wiki.models import Page, PageStatus
 
 HISTORY_MESSAGES = 200  # the newest top-level messages read; `context.window` cuts by chars
@@ -36,6 +37,8 @@ class ReadIds(Protocol):
     def drive_links(self) -> set[uuid.UUID]: ...
     @property
     def drive_files(self) -> set[str]: ...
+    @property
+    def attachments(self) -> set[uuid.UUID]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,7 +221,9 @@ class ReadRepository:
         """Where the pages and tickets a run read are now. A page trashed, deleted or
         locked for AI (`no_ai`) since, or a ticket deleted, makes it `blocked`; so does
         a Drive link it read through that is gone or locked for AI (its own lock or its
-        page's) since, or a file of a chain it read locked anywhere (review G2-1)."""
+        page's) since, or a file of a chain it read locked anywhere (review G2-1), or an
+        attachment whose text it read that is gone or locked for AI since (its page is
+        among `pages`; plan M5 rest, task 5, U3)."""
         spaces: set[uuid.UUID] = set()
         found = 0
         blocked = False
@@ -238,6 +243,9 @@ class ReadRepository:
                 spaces.add(space_id)
                 found += 1
         blocked |= found < len(reads.pages) + len(reads.tickets)
+        if not blocked and reads.attachments:
+            files = FileReadingRepository(self.session, self.org_id)
+            blocked = await files.open_count(reads.attachments) < len(reads.attachments)
         if not blocked and (reads.drive_links or reads.drive_files):
             blocked = await self._drive_blocked(reads.drive_links, reads.drive_files)
         return Whereabouts(spaces, blocked)

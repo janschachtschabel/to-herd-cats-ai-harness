@@ -10,12 +10,18 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
+# Both languages (plan zweisprachige Doku): English at the English names, German in
+# README.de.md and docs/de/.
 DOCS = (
     ROOT / "README.md",
+    ROOT / "README.de.md",
     *sorted((ROOT / "docs").glob("*.md")),
-    ROOT / "docs" / "architektur" / "README.md",
+    *sorted((ROOT / "docs" / "de").glob("*.md")),
+    ROOT / "docs" / "architecture" / "README.md",
+    ROOT / "docs" / "de" / "architektur" / "README.md",
     ROOT / "deploy" / "compose" / "README.md",
     ROOT / "deploy" / "helm" / "to-herd-cats-ai" / "README.md",
+    ROOT / "deploy" / "helm" / "to-herd-cats-ai" / "README.de.md",
 )
 # [text](target) and ![alt](target), the target up to a space or the closing bracket.
 LINK = re.compile(r"(!?)\[(?:[^\]\\]|\\.)*\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
@@ -78,6 +84,11 @@ def _broken(path: Path) -> list[str]:
         elif anchor and linked.suffix == ".md" and unquote(anchor) not in _anchors(linked):
             broken.append(f"{target} (no such heading)")
     return broken
+
+
+def test_every_document_checked_exists() -> None:
+    missing = [str(path.relative_to(ROOT)) for path in DOCS if not path.exists()]
+    assert not missing, missing
 
 
 def test_every_link_and_anchor_in_the_documents_resolves() -> None:

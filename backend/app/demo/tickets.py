@@ -1,7 +1,8 @@
-"""The tickets of the demo (M4), in "Team Nord": an extra status „Blockiert", the epic
-„Projekt Kranich" with two stories, tasks and a bug in every kind of status, people
-assigned, tags, the page „Urlaub" linked, comments in two ticket threads (after the
-worker's system entries), and a ticket key mentioned in #projekt-kranich (its card)."""
+"""The tickets of the demo (M4), in the team space: an extra status „Blockiert"
+("Blocked"), the epic „Projekt Kranich" ("Project Crane") with two stories, tasks and a
+bug in every kind of status, people assigned, tags, the leave page linked, comments in
+two ticket threads (after the worker's system entries), and a ticket key mentioned in
+the project's channel (its card). The texts: `ticket_texts.py`."""
 
 import asyncio
 import time
@@ -12,11 +13,12 @@ from typing import Any
 
 import httpx
 
-from app.demo.api import WorkerMissing, call, first, mention, post
+from app.demo.api import Locale, WorkerMissing, call, first, mention, post
+from app.demo.ticket_texts import TEXTS, TicketTexts
 
-EPIC = "Projekt Kranich"
-FIGURES = "Zahlen für das erste Quartal sammeln"
-TEMPLATE = "Protokollvorlage anlegen"
+EPIC = TEXTS["de"].epic
+FIGURES = TEXTS["de"].figures
+TEMPLATE = TEXTS["de"].template
 
 
 @dataclass
@@ -25,12 +27,20 @@ class SeededTickets:
     status_ids: dict[str, str] = field(default_factory=dict)  # by name
 
 
-async def _statuses(admin: httpx.AsyncClient, space_id: str, seeded: SeededTickets) -> None:
-    """The defaults, and „Blockiert" (in work, but waiting) right after „In Arbeit"."""
+async def _statuses(
+    admin: httpx.AsyncClient, space_id: str, seeded: SeededTickets, texts: TicketTexts
+) -> None:
+    """The defaults (renamed in the demo's language), and „Blockiert" (in work, but
+    waiting) right after „In Arbeit"."""
     path = f"/api/spaces/{space_id}/ticket-statuses"
     defaults = (await call(admin, "GET", path))["items"]
-    working = first(defaults, lambda s: s["name"] == "In Arbeit", "status_in_work")
-    body = {"name": "Blockiert", "category": "active", "position": working["position"] + 1}
+    for category, name in texts.renames:
+        of_category = [s for s in defaults if s["category"] == category]
+        status = first(of_category, lambda _s: True, f"status_{category}")
+        body = {"name": name, "version": status["version"]}
+        status.update(await call(admin, "PATCH", f"/api/ticket-statuses/{status['id']}", body))
+    working = first(defaults, lambda s: s["name"] == texts.in_work, "status_in_work")
+    body = {"name": texts.blocked, "category": "active", "position": working["position"] + 1}
     await call(admin, "POST", path, body)
     for status in (await call(admin, "GET", path))["items"]:
         seeded.status_ids[status["name"]] = str(status["id"])
@@ -66,63 +76,66 @@ async def build(
     page_id: str,
     ids: dict[str, str],
     channel_id: str,
+    locale: Locale = "de",
 ) -> SeededTickets:
     """The statuses, tickets, tags, the page link and the card in the channel."""
+    texts = TEXTS[locale]
     seeded = SeededTickets()
     anna, ben = people["anna"], people["ben"]
-    await _statuses(admin, space_id, seeded)
+    await _statuses(admin, space_id, seeded, texts)
     tags = {}
-    for name, color in (("kranich", "#2563eb"), ("finanzen", "#16a34a")):
+    for name, color in ((texts.crane, "#2563eb"), (texts.finance, "#16a34a")):
         tag = await call(
             anna, "POST", "/api/tags", {"name": name, "color": color, "space_id": space_id}
         )
         tags[name] = str(tag["id"])
+    crane, finance = tags[texts.crane], tags[texts.finance]
 
     epic = await _ticket(
         anna,
         space_id,
         seeded,
-        title=EPIC,
+        title=texts.epic,
         kind="epic",
         priority="high",
-        description_md="Neues Planungsprojekt: Kick-off, Prognose, Protokolle.",
+        description_md=texts.epic_text,
     )
-    await _tag(anna, epic, tags["kranich"])
+    await _tag(anna, epic, crane)
     kickoff = await _ticket(
-        anna, space_id, seeded, title="Kick-off vorbereiten", kind="story", parent_id=epic["id"]
+        anna, space_id, seeded, title=texts.kickoff, kind="story", parent_id=epic["id"]
     )
     forecast = await _ticket(
-        anna, space_id, seeded, title="Prognose erstellen", kind="story", parent_id=epic["id"]
+        anna, space_id, seeded, title=texts.forecast, kind="story", parent_id=epic["id"]
     )
 
     figures = await _ticket(
         anna,
         space_id,
         seeded,
-        title=FIGURES,
+        title=texts.figures,
         parent_id=forecast["id"],
         priority="high",
         due_on=(date.today() + timedelta(days=7)).isoformat(),
         assignee=_person(ids, "ben"),
-        description_md="Umsatz und Kosten je Monat, **Quelle**: Vertrieb und Buchhaltung.",
+        description_md=texts.figures_text,
     )
-    await _tag(anna, figures, tags["kranich"], tags["finanzen"])
-    await _move(ben, figures, seeded.status_ids["In Arbeit"])  # Ben starts on it
+    await _tag(anna, figures, crane, finance)
+    await _move(ben, figures, seeded.status_ids[texts.in_work])  # Ben starts on it
 
     room = await _ticket(
         anna,
         space_id,
         seeded,
-        title="Raum für den Kick-off buchen",
+        title=texts.room,
         parent_id=kickoff["id"],
         assignee=_person(ids, "anna"),
     )
-    await _move(anna, room, seeded.status_ids["Erledigt"])
+    await _move(anna, room, seeded.status_ids[texts.done])
     await _ticket(
         anna,
         space_id,
         seeded,
-        title=TEMPLATE,
+        title=texts.template,
         parent_id=kickoff["id"],
         priority="low",
         assignee=_person(ids, "clara"),
@@ -131,32 +144,30 @@ async def build(
         anna,
         space_id,
         seeded,
-        title="Kostenstelle klären",
+        title=texts.cost,
         parent_id=forecast["id"],
         assignee=_person(ids, "anna"),
     )
-    await _tag(anna, cost, tags["finanzen"])
-    await _move(anna, cost, seeded.status_ids["Blockiert"])
+    await _tag(anna, cost, finance)
+    await _move(anna, cost, seeded.status_ids[texts.blocked])
     bug = await _ticket(
         ben,
         space_id,
         seeded,
-        title="Urlaubsrechner rundet Teilzeit falsch",
+        title=texts.bug,
         kind="bug",
         parent_id=epic["id"],
         priority="urgent",
-        description_md="Bei 3 Tagen pro Woche zeigt er 17 statt 18 Tage.",
+        description_md=texts.bug_text,
     )
     await call(ben, "PUT", f"/api/tickets/{bug['number']}/pages/{page_id}")
-    await _move(ben, bug, seeded.status_ids["Zur Prüfung"])
+    await _move(ben, bug, seeded.status_ids[texts.review])
     await _ticket(
-        ben, space_id, seeded, title="Teilnehmerliste verschicken", parent_id=kickoff["id"]
+        ben, space_id, seeded, title=texts.attendees, parent_id=kickoff["id"]
     )  # open, nobody on it yet
 
     # A ticket key in a channel: readers of the ticket see its card under the message.
-    await post(
-        anna, channel_id, f"Stand der Zahlen steht in {figures['key']}, bitte dort kommentieren."
-    )
+    await post(anna, channel_id, texts.card.format(key=figures["key"]))
     return seeded
 
 
@@ -185,20 +196,18 @@ async def comment(
     *,
     settle: Callable[[], Awaitable[None]],
     wait_seconds: float,
+    locale: Locale = "de",
 ) -> None:
     """Ben asks Anna in the figures' thread, she answers in a reply; Clara comments on
     the template she was given."""
+    texts = TEXTS[locale]
     anna, ben, clara = people["anna"], people["ben"], people["clara"]
     await settle()
-    for title in (FIGURES, TEMPLATE):
+    for title in (texts.figures, texts.template):
         await created_entry(ben, seeded.numbers[title], wait_seconds=wait_seconds)
-    figures = await thread_of(ben, seeded.numbers[FIGURES])
-    question = await post(
-        ben,
-        figures,
-        f"{mention('Anna Nord', ids['anna'])}, die Zahlen vom Vertrieb fehlen noch. Hast du sie?",
-        mentions=(ids["anna"],),
-    )
-    await post(anna, figures, "Kommen morgen früh per Mail.", parent_id=question)
-    template = await thread_of(clara, seeded.numbers[TEMPLATE])
-    await post(clara, template, "Ich nehme die Vorlage vom letzten Projekt als Grundlage.")
+    figures = await thread_of(ben, seeded.numbers[texts.figures])
+    asked = texts.question.format(mention=mention("Anna Nord", ids["anna"]))
+    question = await post(ben, figures, asked, mentions=(ids["anna"],))
+    await post(anna, figures, texts.answer, parent_id=question)
+    template = await thread_of(clara, seeded.numbers[texts.template])
+    await post(clara, template, texts.note)

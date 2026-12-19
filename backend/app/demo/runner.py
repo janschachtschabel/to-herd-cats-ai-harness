@@ -9,7 +9,8 @@ The task (1) waits for the backup requested before it (`BACKUP_WAIT`, else
 `TAKE_UP_SECONDS`) and keeps its archive; (2) opens a session of the owner's own
 (device „Demo-Daten“), which it ends in `finally`; (3) builds `UI_PARTS` through the
 public API of this very app (`httpx.ASGITransport`: the same rights, checks, audits
-and events as a browser), noting each part as the row's `step`; (4) makes two agents
+and events as a browser) in the owner's language (her `locale`), noting each part as
+the row's `step`; (4) makes two agents
 without a run where a model is assigned to everyone (`idle_agents.py`), else
 `agents = skipped`; (5) ends `done`, or `failed` with a code only: `demo.worker_missing`
 (the worker's system entries did not come within `WAIT_SECONDS`), `demo.exists`,
@@ -33,7 +34,7 @@ from starlette.types import ASGIApp
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.db import Database, get_database
 from app.demo import idle_agents
-from app.demo.api import DemoFailed, WorkerMissing
+from app.demo.api import DemoFailed, WorkerMissing, call, locale_of
 from app.demo.build import DemoExists, seed
 from app.demo.models import DemoAgents, DemoState
 from app.demo.repository import DemoRepository
@@ -123,6 +124,8 @@ class DemoRunner:
             if token is None:
                 raise _Failed("demo.step_failed")
             async with _clients(self._app_of(), token) as (admin, connect):
+                me = await call(admin, "GET", "/api/auth/me")
+                locale = locale_of(me["user"]["locale"])  # the owner's language
                 seeded = await seed(
                     connect,
                     admin=admin,
@@ -131,10 +134,14 @@ class DemoRunner:
                     wait_seconds=WAIT_SECONDS,
                     parts=UI_PARTS,
                     on_part=progress.step,
+                    locale=locale,
                 )
                 await progress.step("agents")
                 made = await idle_agents.build(
-                    admin, space_id=seeded.space_id, responsible_id=seeded.ids["anna"]
+                    admin,
+                    space_id=seeded.space_id,
+                    responsible_id=seeded.ids["anna"],
+                    locale=locale,
                 )
             await progress.done(DemoAgents.MADE if made else DemoAgents.SKIPPED, len(seeded.ids))
         except _Lost:

@@ -95,6 +95,13 @@ async def load_skill(ctx: ToolContext, args: LoadSkillArgs) -> ToolResult:
     return ToolResult("skill", text, attrs, spaces)
 
 
+def most_parts(chars: int, size: int = PART_CHARS) -> int:
+    """The most parts `split(text, size)` makes of `chars` characters: every part but
+    the last holds more than `size - LINE_SEARCH` (review M5 RA5-3)."""
+    least = size - LINE_SEARCH + 1 if size > LINE_SEARCH else 1
+    return max(1, -(-chars // least))
+
+
 def split(content: str, size: int = PART_CHARS, *, first: int | None = None) -> list[str]:
     """The text in parts of at most `size` characters (the first at most `first`, when
     given: a tool whose first part carries a longer head), each ending at a line break

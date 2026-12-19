@@ -8,6 +8,8 @@ from app.demo import drive as demo_drive
 from app.demo import mail as demo_mail
 from app.demo import mcp as demo_mcp
 from app.demo import oidc as demo_oidc
+from app.demo import pages as demo_pages
+from app.demo.parts import SPACE
 
 if TYPE_CHECKING:
     from app.demo.build import Seeded
@@ -17,9 +19,11 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
     people = ", ".join(seeded.emails.values())
     tickets = len(seeded.tickets.numbers)
     sprints = len(seeded.sprints)
+    space = SPACE[seeded.locale]
     return (
-        f"demo ready: space Team Nord ({seeded.space_id}), {tickets} tickets, "
+        f"demo ready: space {space} ({seeded.space_id}), {tickets} tickets, "
         f"{sprints} sprints, people {people}"
+        + (f", {len(seeded.files)} files at the page {_leave(seeded)}" if seeded.files else "")
         + (f", agents Hilda and Otto (ticket HC-{seeded.ai.ticket_number})" if seeded.ai else "")
         + (f", {len(seeded.automations.ids)} automations" if seeded.automations else "")
         + ", MCP on with Anna's read token"
@@ -30,12 +34,16 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
         )
         + (f", MCP server {demo_mcp.SERVER}" if seeded.mcp.server_id else "")
         + (
-            f", sign-in {demo_oidc.NAME} (sign-up for {demo_oidc.DOMAIN})"
+            f", sign-in {seeded.oidc.name} (sign-up for {demo_oidc.DOMAIN})"
             if seeded.oidc.provider_id
             else ""
         )
         + demo_calendar.summary(seeded.calendar, calendar_stub)
-        + demo_drive.summary(seeded.drive)
+        + demo_drive.summary(seeded.drive, space)
         + demo_mail.summary(seeded.mail)
         + (f", TOTP for Ben (key in {totp_file})" if seeded.totp.enabled_for else "")
     )
+
+
+def _leave(seeded: "Seeded") -> str:
+    return demo_pages.TEXTS[seeded.locale].leave_title

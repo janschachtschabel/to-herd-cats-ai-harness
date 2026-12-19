@@ -58,7 +58,7 @@
       "label": "Message history",
       "section": "Conversation",
       "older": "Load older messages",
-      "empty": "No messages yet. Write the first one!",
+      "empty": "No messages yet. Write the first one.",
       "new": "New",
       "arrived": "New message from {{author}}"
     },

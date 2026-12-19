@@ -8,9 +8,21 @@ Geschichte des Repositorys).
 
 Jede Revision nach `f9d5b3a7c1e4` ist nur erweiternd (`scripts/check_migrations.py`);
 ein Zurückbau braucht `contract_of` einer freigegebenen Revision
-([`BETRIEB.md`](BETRIEB.md#freigaben-und-updates)).
+([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
 ## Was neu ist
+
+Was vor dem Tag `v1.1.0` kam, steht auch in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#zweisprachige-dokumente-rundgang-und-hostinger-stack-nach-dem-assistenten):
+
+- Dokumente auf Englisch mit deutscher Kopie, der Rundgang in Bildern
+  ([`TOUR.md`](TOUR.md), [`RUNDGANG.md`](de/RUNDGANG.md)), Demo-Daten auf Englisch
+  oder Deutsch; alle Dokumente als Website (GitHub Pages, englisch und deutsch).
+- Hostinger-Stack: Image `latest` als Standard, Profile `caddy` und `port`.
+- Oberfläche nach der Prüfung gegen „unslop“ geglättet
+  ([Bericht](superpowers/reviews/2026-12-18-unslop.md)).
+
+Was erst nach 1.1.0 kommt (M5 Rest):
 
 - **Ein Register der Umwandler** (M5 Rest Task 1): Text, Markdown, CSV und HTML werden
   an einer Stelle zu Markdown (`backend/app/modules/conversion/`), für Drive und bald
@@ -20,7 +32,7 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Tabulator, wie die erste Zeile es zeigt, so dass auch eine CSV-Datei aus einer
   deutschen Tabellenkalkulation mit Dezimalkommas richtig ankommt; eine gekürzte Zelle
   meldet die Seite als gekürzt) und von Agenten mit `read_drive_file` lesen
-  ([`DRIVE.md`](DRIVE.md)).
+  ([`DRIVE.md`](de/DRIVE.md)).
 - **HTML-Dateien als Anhang** (M5 Rest Task 2, bestätigt von Jan am 18.12.2026): Eine
   `.html`- oder `.htm`-Datei, deren Text ein HTML-Dokument öffnet, lässt sich an eine
   Seite hängen (bisher 415). Sie wird nur heruntergeladen, nie angezeigt: ausgeliefert
@@ -33,7 +45,7 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Kodierungen (UTF-16, windows-1252 wie die „Webseite“-Exporte von Word und Outlook)
   antworten 415 `attachment.type_not_allowed`, ein Bruchstück ohne `<html`, `<head`,
   `<body` oder `<!doctype html` am Anfang 415 `attachment.type_mismatch`
-  ([`WIKI.md`](WIKI.md#versionen-papierkorb-tags-anhänge-suche)).
+  ([`WIKI.md`](de/WIKI.md#versionen-papierkorb-tags-anhänge-suche)).
 - **Anhänge werden zu Markdown** (M5 Rest Task 3): Jeder Text-, Markdown-, CSV- und
   HTML-Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen Zustand
   (`attachment_conversion`, Migration `b3d5f7a9c2e4`, nur erweiternd); eine eigene
@@ -45,18 +57,79 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
   Workers nach und nach ein, höchstens 200 alle zehn Minuten. Neue Messwerte
   `herd_conversions_total{outcome}`, `herd_conversion_backlog`,
   `herd_conversion_lag_seconds` und der Alarm `HerdConversionLagging` (über 15 Minuten
-  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text folgen
-  ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+  Wartezeit, 15 Minuten lang). Vorschau, „Neu umwandeln“ und die Suche im Text kamen mit Task 4 bis 6
+  ([`WIKI.md`](de/WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+- **Vorschau, neu umwandeln, als Seite anlegen** (M5 Rest Task 4, die API; die
+  Oberfläche in Task 6): `GET /api/attachments/{id}/markdown` gibt Zustand und, sobald
+  umgewandelt, den Markdown-Text einer Datei (`Cache-Control: private, no-cache`; eine
+  Datei ohne Umwandlung 404 `attachment.not_convertible`); `POST
+  /api/attachments/{id}/conversion` mit `version` stößt eine fehlgeschlagene Umwandlung
+  neu an (Bearbeitungsrecht der Seite; sonst 409 `attachment.conversion_state` bzw.
+  `attachment.conversion_version_conflict`; Audit `attachment.conversion_retried`);
+  `POST /api/attachments/{id}/page` mit `space_id`, optional `parent_id` und `title`
+  legt aus dem Text einen Entwurf an (Recht, Seiten im Zielbereich anzulegen; nur
+  umgewandelt, sonst 409 `attachment.not_converted`; Titel sonst der Dateiname ohne
+  Endung, nur Richtungs- und Steuerzeichen entfernt, leer 422
+  `attachment.title_invalid`; für KI gesperrt, wenn die Datei oder ihre Seite es ist
+  oder die KI-Richtlinie ihres Bereichs `none` ist; keine Benachrichtigung aus dem
+  Text; Audit `attachment.taken_over`, der Pfad der neuen Seite wie immer in
+  `page.created`). Wer die Seite einer Datei nicht liest, bekommt überall
+  dieselbe Antwort wie für eine unbekannte Datei; beide Schreibrouten zählen gegen die
+  Schreibgrenze.
+- **Keine Seite scheitert mehr an der Dichte ihres Textes** (M5 Rest Task 4, Review
+  RA4-1): PostgreSQL fasst höchstens 1 MiB Wortformen in einen Suchindex; ein Text
+  aus sehr vielen verschiedenen Wörtern seltener Schriftzeichen innerhalb der 200.000
+  Zeichen einer Seite ging darüber, und Anlegen, Speichern, Import und Übernahmen
+  antworteten 500. `page.search_tsv` ist nicht mehr berechnet, sondern wird vom Trigger
+  `page_search_tsv` geschrieben (Migration `c4e6a8b0d2f5`, `contract_of` das
+  Release: die Spalte, ihre Werte und ihr Index bleiben, nur `DROP EXPRESSION`; die
+  Vorversion schreibt die Spalte nie, der Trigger hält sie auch für sie aktuell): der
+  Titel und so viel vom Anfang des Inhalts, wie hineinpasst
+  ([`WIKI.md`](de/WIKI.md#versionen-papierkorb-tags-anhänge-suche)).
 - **Mehr Speicher für den Worker im Chart** (M5 Rest Task 3): Request 320Mi, Limit 512Mi
   (bisher 256Mi/384Mi), damit neben dem Worker ein Kindprozess der Umwandlung Platz hat
   (gemessen bis 151 MiB bei 5 MiB, bis 701 MiB bei 25 MiB `convert.maxBytes`; dann ein
   Limit von mindestens 1Gi). Ein Worker ohne gemeinsamen Dateien-Speicher (S3, ohne
   `persistence`) bekommt ein `emptyDir` unter `/data` für die Kopie der Datei während
-  der Umwandlung ([`KONFIGURATION.md`](KONFIGURATION.md#dateien-und-anhänge)).
+  der Umwandlung ([`KONFIGURATION.md`](de/KONFIGURATION.md#dateien-und-anhänge)).
+- **Suche und Agenten lesen Dateien** (M5 Rest Task 5, die API; die Oberfläche
+  in Task 6): `GET /api/search` findet auch umgewandelte Dateien (`type` `file`, mit Seite,
+  Dateiname und Ausschnitt; `types=file` allein), in einer Rangfolge und mit einem
+  Cursor über alle Arten; gesucht wird im Text der Datei, nie im Namen; eine Datei
+  erscheint nur, wo ihre Seite erscheinen würde, mit Schlagworten keine. Agenten
+  finden Dateien mit `search` und lesen ihren Text mit dem neuen Werkzeug
+  `read_attachment` (Stufe 1; der Katalog hat 38 Werkzeuge), nur wo der Lauf die Seite
+  lesen darf und weder Datei noch Seite für KI gesperrt sind; eine Sperre danach
+  beendet den Lauf. Eine Suche nur mit ausgeschlossenen Wörtern findet keine Datei;
+  `read_attachment` und `read_drive_file` lesen bis zu 34 Teile (Review M5 RA5-3).
+  Auch über `/mcp` angeboten, nach den Regeln von `read_page`
+  ([`AGENTEN.md`](de/AGENTEN.md#dateien-lesen-seit-m5-rest),
+  [`MCP.md`](de/MCP.md#werkzeuge)).
+- **Dateien in der Oberfläche** (M5 Rest Task 6): Die Anhangsliste einer Seite nennt den
+  Stand der Umwandlung jeder Text-, Markdown-, CSV- und HTML-Datei in Worten (mit dem
+  Grund eines Fehlschlags) und fragt nach, solange eine wartet (ab drei Sekunden,
+  jedes Mal doppelt so lange bis einmal in der Minute, nach einem Fehler nicht mehr); eine
+  fertige Datei bietet „Vorschau“ (gerendert wie eine Seite, ohne rohes HTML, ohne
+  Bilder von anderen Hosts, ohne aufgelöste Wiki-Links) und „Als Seite anlegen“
+  (Bereich, Elternseite und Titel vorbelegt; sagt vorher, ob die Seite für KI gesperrt
+  wird), eine fehlgeschlagene mit Bearbeitungsrecht „Neu umwandeln“. Die Suche (Strg+K)
+  zeigt Dateitreffer mit Dateiname, Seite, Bereich und Ausschnitt und öffnet die Seite
+  der Datei; „Nur Dateien“ sucht nur dort
+  ([`WIKI.md`](de/WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+- **Abschluss Teil A** (M5 Rest Task 7): Die Demo-Daten hängen an die Seite „Urlaub“
+  (englisch „Leave“) eine Tabelle (`urlaubsplan.csv`) und eine Textdatei
+  (`checkliste-vertretung.txt`), die der Worker umwandelt; die Zusammenfassung der Demo
+  nennt sie. Ein Browsertest (`e2e/tests/attachments-convert.spec.mjs`) lädt CSV, HTML
+  und eine leere Datei hoch, prüft Vorschau (kein Skript, kein Stil), „Als Seite
+  anlegen“, die Sicht einer Leserin und die Suche in Dateien; der Rundgang zeigt die
+  Vorschau als 40. Bild ([`RUNDGANG.md`](de/RUNDGANG.md#das-wiki)). Gemessen: 200
+  Dateien zu 200 KiB in 26 s auf einem Worker, der dabei um 2–3 MiB wächst, ein
+  Kindprozess 16 MiB; alle Ziele erreicht
+  ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest)).
 
 ## Einstellungen
 
-Neu, nur für den Worker ([`KONFIGURATION.md`](KONFIGURATION.md#dateien-und-anhänge)):
+Neu, nur für den Worker ([`KONFIGURATION.md`](de/KONFIGURATION.md#dateien-und-anhänge)):
 `HERD_CONVERT_MAX_BYTES` (5 MiB, Chart `convert.maxBytes`) und
 `HERD_CONVERT_CPU_SECONDS` (20, Chart `convert.cpuSeconds`); in beiden Compose-Dateien,
 nicht im Hostinger-Stack.
@@ -67,4 +140,13 @@ Keine.
 
 ## Bekannte Grenzen
 
-Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen).
+Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
+
+- Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
+  am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich
+  „Allgemein“ und sein Kanal `#allgemein` immer so.
+- Eine erste Person aus `HERD_BOOTSTRAP_*` hat keine gespeicherte Sprache; die Demo lädt
+  für sie deutsch, bis sie im Profil Englisch wählt (der Assistent fragt die Sprache).
+- Die Monatsansicht des Kalenders zeigt einen laufenden Sprint an jedem Tag als eigenen
+  Eintrag; ein durchgehender Balken wäre ruhiger (Vorschlag aus der Prüfung gegen
+  „unslop“).

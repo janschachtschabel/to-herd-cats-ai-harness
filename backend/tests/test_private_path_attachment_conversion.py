@@ -24,7 +24,7 @@ from app.modules.wiki.conversion_models import AttachmentConversion, ConversionS
 from app.worker import conversion
 from app.worker.conversion import ConversionLoop
 from app.worker.due import DueLoop
-from tests.factories_conversion import conversion_of, uploaded
+from tests.factories_conversion import conversion_of, converted, failed, uploaded
 from tests.factories_mail_loop import Beside
 from tests.factories_wiki import Wiki, new_page
 from tests.support.clock import SettableClock
@@ -114,3 +114,40 @@ async def test_a_files_name_and_text_reach_its_row_and_nothing_else(
     texts += [str(r.__dict__) for r in caplog.records]
     texts += _metric_labels()
     assert not any(word in t for t in texts for word in WORDS)
+
+
+async def test_the_preview_a_retry_and_a_page_made_tell_nothing_of_the_file(
+    wiki: Wiki, session: AsyncSession, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Task 4: the text reaches the preview's answer and the new page alone; a retry and
+    "Als Seite anlegen" audit ids (and the lock), never the name or text; the new
+    page's own `page.created` names its path, as for every page (the title comes from
+    the file's name, as Drive's take-over's does)."""
+    caplog.set_level(logging.DEBUG)
+    page = await new_page(wiki.editor, wiki.space_id, "Personal")
+    done = await uploaded(wiki.editor, page, NAME, TEXT.encode())
+    failing = await uploaded(wiki.editor, page, f"2 {NAME}", TEXT.encode())
+    await converted(session, done["id"], TEXT)
+    row = await failed(session, failing["id"])
+    before = set(await session.scalars(select(AuditLog.id)))
+
+    preview = await wiki.editor.get(f"/api/attachments/{done['id']}/markdown")
+    assert WORDS[1] in preview.json()["markdown"]
+    retried = await wiki.editor.post(
+        f"/api/attachments/{failing['id']}/conversion", json={"version": row.version}
+    )
+    assert retried.status_code == 200, retried.text
+    made = await wiki.editor.post(
+        f"/api/attachments/{done['id']}/page", json={"space_id": wiki.space_id}
+    )
+    assert made.status_code == 201 and WORDS[1] in made.json()["page"]["content_md"]
+
+    audits = [a for a in await session.scalars(select(AuditLog)) if a.id not in before]
+    assert {a.action for a in audits} >= {"attachment.conversion_retried", "attachment.taken_over"}
+    texts = [json.dumps(a.details) for a in audits if a.action != "page.created"]
+    texts += [json.dumps(e.payload) for e in await session.scalars(select(EventOutbox))]
+    texts += [str(r.__dict__) for r in caplog.records]
+    texts += _metric_labels()
+    assert not any(word in t for t in texts for word in WORDS)
+    created = [json.dumps(a.details) for a in audits if a.action == "page.created"]
+    assert not any(word in t for t in created for word in WORDS[1:])  # never the text

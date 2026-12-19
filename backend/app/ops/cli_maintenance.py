@@ -1,6 +1,6 @@
 """`python -m app.ops maintenance status|off` (plan M9 task 12). A replace turns
 maintenance on and off itself; `off` is for a replace that stopped after the swap
-and left it on (`docs/SICHERUNG.md`), once the database is ready to serve again.
+and left it on (`docs/BACKUP.md`), once the database is ready to serve again.
 Acts as `system` (audit `maintenance.ended`, `via=cli`)."""
 
 import argparse

@@ -1,583 +1,600 @@
-# Installation auf einem Hostinger-VPS (Docker Manager)
+# Installation on a Hostinger VPS (Docker Manager)
 
-Der einfachste Weg zu einer eigenen Installation: ein Hostinger-VPS mit dem Docker
-Manager, die Datei [`docker-compose.yml`](../docker-compose.yml) aus dem Hauptordner
-dieses Repositorys und ein paar Einträge in einer Einstellungsdatei. Keine
-Kommandozeile nötig, kein eigener Proxy, keine Zertifikate von Hand: HTTPS übernimmt
-der Traefik, den Hostinger auf dem VPS mitbringt.
+**English** · [Deutsch](de/HOSTINGER.md)
 
-Wer selbst baut, eigene Ports braucht, Sicherungen außer Haus (restic) oder mehrere
-API-Knoten möchte, nimmt die Referenz unter [`deploy/compose/`](../deploy/compose/README.md)
-oder das Helm-Chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to-herd-cats-ai/README.md)).
-Die drei Wege im Vergleich stehen in [INSTALLATION.md](INSTALLATION.md), jede
-Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
+The simplest path to an installation of your own: a Hostinger VPS with the Docker
+Manager, the file [`docker-compose.yml`](../docker-compose.yml) from the root folder of
+this repository and a few entries in a settings file. No command line needed, no proxy
+of your own, no certificates by hand: HTTPS is handled by the Traefik that Hostinger
+brings along on the VPS.
 
-![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](architektur/hostinger.svg)
+The same stack also runs on a server without Hostinger's Traefik: with
+`COMPOSE_PROFILES` in the `.env` it brings a Caddy of its own with HTTPS on ports of
+your choice, or exposes the app on a port for your own proxy
+([Ports](#ports-without-hostingers-traefik)). If you build yourself, want backups off site
+(restic) or several API nodes, take the reference under [`deploy/compose/`](../deploy/compose/README.md)
+or the Helm chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to-herd-cats-ai/README.md)).
+The three paths are compared in [INSTALLATION.md](INSTALLATION.md), every setting with
+its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 
-## Was du brauchst
+![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architektur/hostinger.svg)
 
-- Einen Hostinger-VPS mit dem **Docker Manager** (Betriebssystem-Vorlage „Docker“).
-  Speicher: mindestens 2 GB RAM, besser 4 GB (App mit Worker und Live-Bearbeitung
-  plus PostgreSQL; Messwerte im [Steckbrief](STECKBRIEF.md)).
-- Einen Namen für die App: eine eigene (Sub-)Domain wie `wiki.meine-firma.de`, deren
-  DNS du ändern kannst, **oder** den Hostnamen des VPS (`srvNNNNNN.hstgr.cloud`, steht
-  im hPanel beim VPS). Der hat schon DNS und bekommt ebenfalls ein Zertifikat.
-- Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin). Du gibst
-  sie im Browser ein, im Einrichtungsassistenten; in die `.env` gehören sie nicht.
+## What you need
 
-**Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Image
-`ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint mit der ersten veröffentlichten
-Freigabe, 1.1.0 (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
-Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`, und
-die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md).
+- A Hostinger VPS with the **Docker Manager** (operating system template "Docker").
+  Memory: at least 2 GB RAM, better 4 GB (app with worker and live editing plus
+  PostgreSQL; measurements in the [fact sheet](STECKBRIEF.md) (German)).
+- A name for the app: a (sub)domain of your own such as `wiki.my-company.com` whose DNS
+  you can change, **or** the VPS's host name (`srvNNNNNN.hstgr.cloud`, shown in hPanel
+  with the VPS). That one already has DNS and gets a certificate too.
+- An e-mail address and a password for the first person (the owner). You enter them in
+  the browser, in the setup wizard; they do not belong in the `.env`.
 
-## Schritt für Schritt
+**Only after the tag `v1.1.0` (as of 17.12.2026):** the image
+`ghcr.io/janschachtschabel/to-herd-cats-ai` appears with the first published release,
+1.1.0 (a tag `vX.Y.Z`, see [OPERATIONS.md](OPERATIONS.md#releases-and-updates)).
+Until Jan has tagged it, the Docker Manager finds no image for `HERD_IMAGE_TAG`
+(default `latest`), and the deployment fails while pulling. What 1.1.0 contains is in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German).
 
-### 1. Bereitstellen ohne Werte
+## Step by step
 
-Im hPanel: VPS → **Docker Manager** → **Compose** → **Compose from URL**.
+### 1. Deploy without values
+
+In hPanel: VPS → **Docker Manager** → **Compose** → **Compose from URL**.
 
 - URL: `https://github.com/janschachtschabel/to-herd-cats-ai-harness`
-- Anwendungsname: den Vorschlag übernehmen (er wird zum Projektnamen, z. B.
-  `to-herd-cats-ai-harness`; unten `<projekt>`).
-- **Bereitstellen**.
+- Application name: accept the suggestion (it becomes the project name, e.g.
+  `to-herd-cats-ai-harness`; below `<project>`).
+- **Deploy**.
 
-Hostinger nimmt die `docker-compose.yml` aus dem Hauptordner (Zweig `main`) und legt
-`.env.example` als `.env` an. Der erste Start kommt ganz ohne Werte aus: Der Dienst
-`init` erzeugt einmalig die Datenbankpasswörter und die Schlüssel der App und legt sie in
-eigene Volumes; Domain und erste Person überspringt er, solange sie fehlen. Danach legt
-`db-owner` die Datenbankrolle der App an. Es laufen `db`, `app` und `backup`; `init` und
-`db-owner` stehen auf „beendet“ (Exit 0) – das ist richtig so.
+Hostinger takes the `docker-compose.yml` from the root folder (branch `main`) and
+creates `.env.example` as `.env`. The first start needs no values at all: the service
+`init` generates the database passwords and the app's keys once and puts them into
+volumes of their own; it skips the domain and the first person while they are missing.
+After that `db-owner` creates the app's database role. `db`, `app` and `backup` run;
+`init` and `db-owner` show as "exited" (exit 0) – that is how it should be.
 
-### 2. `DOMAIN` eintragen und neu bereitstellen
+### 2. Enter `DOMAIN` and redeploy
 
-Im Docker Manager beim Projekt **Bearbeiten** → `.env`:
-
-```
-DOMAIN=wiki.meine-firma.de
-```
-
-`DOMAIN` klein geschrieben, ohne `https://`. Die beiden Felder `ADMIN_EMAIL` und
-`ADMIN_PASSWORD` bleiben leer: Die erste Person legst du in Schritt 4 im Browser an.
-
-Dann **erneut bereitstellen**. `init` prüft die Werte zuerst. Ist etwas falsch,
-schlägt die Bereitstellung fehl und das Protokoll von `init` sagt, was (siehe
-[Diagnose](#diagnose)). **Wichtig:** Docker hält dabei zuerst `app`, `db` und
-`backup` an. Sie bleiben gestoppt, bis der Wert korrigiert und erneut bereitgestellt
-ist; die App ist so lange nicht erreichbar. Daten gehen dabei nicht verloren. Alle
-Felder: [Die Felder der `.env`](#die-felder-der-env).
-
-### 3. DNS: der Name zeigt auf den VPS
-
-Bei deinem Domain-Anbieter einen **A-Eintrag** für den Namen aus `DOMAIN` anlegen, der
-auf die IPv4-Adresse des VPS zeigt (steht im hPanel). Mit IPv6 zusätzlich einen
-AAAA-Eintrag. Sobald der Eintrag wirkt (Minuten bis wenige Stunden), holt Traefik das
-Zertifikat von Let's Encrypt von selbst. Mit `srvNNNNNN.hstgr.cloud` entfällt dieser
-Schritt.
-
-Prüfen: `https://wiki.meine-firma.de` öffnen. Eine Seite „404 page not found“ mit einem
-Zertifikat „TRAEFIK DEFAULT CERT“ heißt: DNS wirkt noch nicht, oder `DOMAIN` passt
-nicht (siehe Diagnose).
-
-### 4. Im Browser einrichten
-
-`https://wiki.meine-firma.de` öffnen. Solange es in der Installation noch niemanden gibt,
-zeigt sie statt der Anmeldung die **Einrichtung** (`/setup`), in Deutsch oder Englisch:
-
-1. **Sprache und Einrichtungscode.** Den Code liest du im Protokoll des Containers `app`:
-   im Docker Manager beim Projekt → Container `app` → **Logs** (oder in der Webkonsole
-   `cd /docker/<projekt> && docker compose logs app | grep "setup code"`). Die Zeile
-   lautet `setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX`; darüber steht
-   `setup: Einrichtung offen / setup is open: https://wiki.meine-firma.de/setup`. Groß-
-   und Kleinschreibung, Leerzeichen und Striche zählen beim Eintippen nicht.
-2. **Organisation und Konto:** Name der Organisation, dein Name, deine E-Mail-Adresse,
-   dein Passwort (mindestens 10 Zeichen, nicht auf der Liste geleakter Passwörter, ohne
-   deinen Namen, deine Adresse oder die Organisation) und deine Zeitzone.
-3. **Zusammenfassung** → „Einrichten“. Die App legt die Organisation, dich als
-   Inhaberin, deinen persönlichen Bereich und den Bereich „Allgemein“ an und meldet dich
-   an.
-
-Danach ist die Einrichtung **für immer geschlossen**: `/setup` führt zur Anmeldung,
-der Code gilt nicht mehr und steht in keinem späteren Protokoll. Jeder Neustart vorher
-zeigt denselben Code noch einmal; wer ihn nicht hat, kommt nicht hinein (falsche Codes
-zählen je Absender-Adresse, höchstens 30 je Minute).
-
-Du landest auf **„Erste Schritte“**: Personen einladen, Anmeldung über einen Anbieter,
-zweiter Faktor, KI-Verbindung, Sicherung, Demo-Daten, jeweils mit einem Knopf zur Seite,
-die es erledigt; jede Karte kannst du überspringen und später über Verwaltung → „Erste
-Schritte“ wieder öffnen. Weitere Personen legst du unter Verwaltung → Personen →
-„Person anlegen“ an. Wer erst einmal mit Beispielinhalt ausprobieren will:
-[Ausprobieren mit Demo-Daten](#ausprobieren-mit-demo-daten).
-
-**Kein Code im Protokoll?** Dann ist die Einrichtung zu, und das ist richtig, sobald es
-eine Person gibt (auch eine, die `ADMIN_*` angelegt hat). Steht im Protokoll
-`setup.unavailable` mit `secret_key_missing`, fehlt der Schlüssel der App: `init` hat
-ihn nicht erzeugen können (siehe [Diagnose](#diagnose)). Die Seite zeigt die Anmeldung
-und nicht die Einrichtung, solange die App die Einrichtung für zu hält.
-
-**Wer zuerst kommt:** Die Einrichtung ist offen, bis jemand den Code eingibt und
-abschließt. Den Code hat nur, wer das Protokoll lesen kann; schließe die Einrichtung
-trotzdem bald nach dem Bereitstellen ab.
-
-### Der zweite Weg: die erste Person aus der `.env`
-
-Statt im Browser kann die erste Person auch beim Start entstehen, ganz ohne
-Einrichtung:
+In the Docker Manager, on the project, **Edit** → `.env`:
 
 ```
-ADMIN_EMAIL=chefin@meine-firma.de
-ADMIN_PASSWORD='ein langes eigenes Passwort'
+DOMAIN=wiki.my-company.com
 ```
 
-- Das Passwort **in einfachen Anführungszeichen** `'…'`. Nur so kommt es genau so an,
-  wie du es getippt hast. Ohne Anführungszeichen schneidet Docker Compose es still ab:
-  ab ` #` (Leerzeichen und Raute) gilt der Rest als Kommentar, und ein `$` wird als
-  Variable gelesen. Aus `Gruene Wiese #7` würde `Gruene Wiese`, und mit diesem
-  verkürzten Passwort entstünde die erste Person. Ein `'` darf im Passwort selbst
-  nicht vorkommen.
-- Erneut bereitstellen und mit `ADMIN_EMAIL` und `ADMIN_PASSWORD` anmelden. Diese erste
-  Person entsteht nur, solange es noch niemanden gibt; ein späteres Ändern der beiden
-  Werte legt niemanden mehr an.
-- **Beides zugleich:** Stehen die beiden Werte beim Start in der `.env` und gibt es noch
-  niemanden, entsteht die Person daraus, und die Einrichtung im Browser ist damit
-  geschlossen (auch eine schon offene). Hat jemand die Einrichtung im Browser
-  abgeschlossen, bewirken die Werte nichts mehr.
+`DOMAIN` in lower case, without `https://`. The two fields `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` stay empty: you create the first person in the browser in step 4.
 
-Danach:
+Then **redeploy**. `init` checks the values first. If something is wrong, the
+deployment fails and the log of `init` says what (see [Diagnosis](#diagnosis)).
+**Important:** Docker first stops `app`, `db` and `backup`. They stay stopped until
+the value is corrected and redeployed; the app cannot be reached until then. No data
+is lost. All fields: [The fields of the `.env`](#the-fields-of-the-env).
 
-1. Das Passwort in der App ändern (Menü oben rechts → „Profil und Einstellungen“).
-2. In der `.env` `ADMIN_PASSWORD=` wieder **leeren** (die E-Mail darf stehen bleiben)
-   und neu bereitstellen. `init` leert dann auch die Kopie des Passworts im Volume.
+### 3. DNS: the name points to the VPS
 
-**Ausgesperrt, gleich nach der Installation?** Klappt die Anmeldung mit dem Passwort
-nicht (z. B. weil es ohne Anführungszeichen abgeschnitten wurde), hilft ein neues
-`ADMIN_PASSWORD` nicht mehr: Die erste Person gibt es dann schon. Solange die
-Installation noch **keine Daten** hat, fängst du in der Webkonsole einfach neu an:
+At your domain provider, create an **A record** for the name from `DOMAIN` that points
+to the VPS's IPv4 address (shown in hPanel). With IPv6, an AAAA record as well. As soon
+as the record takes effect (minutes to a few hours), Traefik fetches the certificate
+from Let's Encrypt by itself. With `srvNNNNNN.hstgr.cloud` this step is not needed.
+
+Check: open `https://wiki.my-company.com`. A page "404 page not found" with a
+certificate "TRAEFIK DEFAULT CERT" means: DNS does not take effect yet, or `DOMAIN` does
+not fit (see Diagnosis).
+
+### 4. Set up in the browser
+
+Open `https://wiki.my-company.com`. As long as there is nobody in the installation yet,
+it shows the **setup** (`/setup`) instead of the sign-in, in German or English:
+
+1. **Language and setup code.** You read the code in the log of the container `app`:
+   in the Docker Manager, on the project → container `app` → **Logs** (or in the web
+   console `cd /docker/<project> && docker compose logs app | grep "setup code"`). The
+   line reads `setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX`; above it
+   is `setup: Einrichtung offen / setup is open: https://wiki.my-company.com/setup`.
+   Upper and lower case, spaces and dashes do not matter when typing it.
+2. **Organisation and account:** the organisation's name, your name, your e-mail
+   address, your password (at least 10 characters, not on the list of leaked passwords,
+   without your name, your address or the organisation) and your time zone.
+3. **Summary** → "Set up". The app creates the organisation, you as the owner, your
+   personal space and the space "Allgemein", and signs you in.
+
+After that the setup is **closed for good**: `/setup` leads to the sign-in, the code no
+longer counts and appears in no later log. Every restart before then shows the same
+code again; whoever does not have it does not get in (wrong codes count per sender
+address, at most 30 per minute).
+
+You land on **"First steps"**: inviting people, sign-in through a provider, second
+factor, AI connection, backup, demo data, each with a button to the page that does it;
+you can skip each card and open it again later through Administration → "First
+steps". You add further people under Administration → People → "Add person". If you
+want to try things out with example content first:
+[Trying it out with demo data](#trying-it-out-with-demo-data).
+
+**No code in the log?** Then the setup is closed, and that is right as soon as there
+is a person (also one that `ADMIN_*` created). If the log shows `setup.unavailable` with
+`secret_key_missing`, the app's key is missing: `init` could not generate it (see
+[Diagnosis](#diagnosis)). The page shows the sign-in and not the setup as long as the
+app considers the setup closed.
+
+**Whoever comes first:** the setup is open until someone enters the code and finishes
+it. Only whoever can read the log has the code; still, finish the setup soon after
+deploying.
+
+### The second way: the first person from the `.env`
+
+Instead of in the browser, the first person can also be created at the start, without
+any setup:
+
+```
+ADMIN_EMAIL=boss@my-company.com
+ADMIN_PASSWORD='a long password of your own'
+```
+
+- The password **in single quotes** `'…'`. Only then does it arrive exactly as you
+  typed it. Without quotes Docker Compose cuts it silently: from ` #` (space and hash)
+  on, the rest counts as a comment, and a `$` is read as a variable. `Green Meadow #7`
+  would become `Green Meadow`, and the first person would be created with this
+  shortened password. The password itself must not contain a `'`.
+- Redeploy and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`. This first person is
+  created only while there is nobody yet; changing the two values later creates nobody
+  any more.
+- **Both at once:** if the two values are in the `.env` at the start and there is
+  nobody yet, the person is created from them, and the setup in the browser is closed
+  by that (also one that is already open). If someone finished the setup in the
+  browser, the values have no effect any more.
+
+After that:
+
+1. Change the password in the app (menu at the top right → "Profile and settings").
+2. In the `.env`, **empty** `ADMIN_PASSWORD=` again (the e-mail may stay) and
+   redeploy. `init` then also empties the copy of the password in the volume.
+
+**Locked out right after the installation?** If signing in with the password fails
+(e.g. because it was cut without quotes), a new `ADMIN_PASSWORD` no longer helps: the
+first person already exists. As long as the installation has **no data** yet, simply
+start over in the web console:
 
 ```bash
-cd /docker/<projekt>
-docker compose down -v      # löscht ALLE Daten dieses Projekts: Datenbank, Anhänge, Sicherungen, Schlüssel
+cd /docker/<project>
+docker compose down -v      # deletes ALL data of this project: database, attachments, backups, keys
 ```
 
-Dann im Docker Manager erneut bereitstellen (oder `docker compose up -d`) und die
-Einrichtung im Browser nehmen, oder die `.env` richtig ausfüllen (Passwort in `'…'`).
-Hat die Installation schon Inhalte, **nicht** so vorgehen: `down -v` würde sie löschen.
+Then redeploy in the Docker Manager (or `docker compose up -d`) and use the setup in
+the browser, or fill in the `.env` correctly (password in `'…'`). If the installation
+already has content, do **not** do this: `down -v` would delete it.
 
-## Die Felder der `.env`
+## The fields of the `.env`
 
-Alle Felder dürfen leer sein; leer gilt der genannte Standard. Die Werte stehen ohne
-Anführungszeichen, **außer `ADMIN_PASSWORD`**: das in einfache Anführungszeichen
-setzen (`ADMIN_PASSWORD='…'`), sonst schneidet Compose es bei ` #` ab und liest `$` als
-Variable (siehe [den zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env)).
+All fields may be empty; empty means the default named. The values are written without
+quotes, **except `ADMIN_PASSWORD`**: put that in single quotes
+(`ADMIN_PASSWORD='…'`), otherwise Compose cuts it at ` #` and reads `$` as a variable
+(see [the second way](#the-second-way-the-first-person-from-the-env)).
 
-| Feld | Bedeutung | Leer |
+| Field | Meaning | Empty |
 |---|---|---|
-| `DOMAIN` | Der Name der App, **nur der Hostname** und **klein geschrieben**: `wiki.meine-firma.de`, nicht `https://wiki.meine-firma.de` oder `Wiki.Meine-Firma.de`, ohne `/` am Ende, ohne Port. Keine IP-Adresse und kein Name ohne Punkt (dafür gibt es kein Zertifikat). Ein Name mit Umlauten steht in der `xn--`-Form (aus `müller.de` wird `xn--mller-kva.de`; `init` nennt sie dir). Daraus werden die Traefik-Regel und die öffentliche Adresse der App (`https://<DOMAIN>`, nötig für die Live-Bearbeitung, die Anmeldung über OIDC und OAuth-Konnektoren). | App läuft, ist von außen nicht erreichbar |
-| `ADMIN_EMAIL` | E-Mail der ersten Person (Inhaberin, alle Rechte), nur für den [zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env). | die erste Person entsteht im Browser ([Schritt 4](#4-im-browser-einrichten)) |
-| `ADMIN_PASSWORD` | Ihr erstes Passwort, **in einfachen Anführungszeichen** (`'…'`, ohne `'` darin): 10 bis 200 Zeichen, nicht auf der Liste geleakter Passwörter, ohne Wörter aus der E-Mail-Adresse oder dem Produktnamen. Nach der ersten Anmeldung leeren. | die erste Person entsteht im Browser |
-| `TRAEFIK_NETWORK` | Docker-Netz, über das Traefik die App erreicht; wird angelegt, wenn es fehlt. | `herd-web` |
-| `TRAEFIK_ENTRYPOINT` | Name des HTTPS-Entrypoints von Hostingers Traefik. | `websecure` |
-| `TRAEFIK_CERTRESOLVER` | Name des Zertifikat-Resolvers von Hostingers Traefik. | `letsencrypt` |
-| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): `1.1` folgt jeder `1.1.x` (jede Bereitstellung holt die neueste), `1.1.3` bleibt genau dort. | `1.1` |
-| `HERD_BACKUP_SCHEDULE` | Wann gesichert wird, Cron mit fünf Feldern in UTC. | `30 2 * * *` (täglich 02:30 UTC) |
-| `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | Wie viele Sicherungen bleiben (die neueste je Tag, Woche, Monat). | 7, 4, 6 |
-| `HERD_BACKUP_UPLOAD_MAX_BYTES` | Wie groß ein Archiv sein darf, das ein Inhaber unter Verwaltung → Sicherung hochlädt (Bytes). | 2147483648 (2 GiB) |
-| `HERD_BACKUP_ALERT_AFTER_HOURS` | Ab wie vielen Stunden ohne gute Sicherung der Alarm `HerdBackupTooOld` anschlägt. **Nur mit einem eigenen Prometheus sichtbar**, den dieser Stack nicht mitbringt; ob die Sicherungen gelingen, zeigt hier `backup list` (siehe [Sicherungen](#sicherungen)). | 26 |
-| `HERD_COLLAB_MEMORY_BUDGET_MB` | Speicher für Seiten in der Live-Bearbeitung; auf 2 GB RAM z. B. `200`. | 400 |
-| `HERD_RUN_CONCURRENCY` | KI-Agenten-Läufe gleichzeitig. | 4 |
-| `HERD_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING` oder `ERROR`. | `INFO` |
-| `HERD_FORWARDED_ALLOW_IPS` | Wessen Angabe zur Absender-Adresse (`X-Forwarded-For`) die App glaubt: die des Proxys davor. Besser enger setzen, siehe [unten](#absender-adressen-enger-fassen). | `172.16.0.0/12,10.0.0.0/8,192.168.0.0/16` |
+| `DOMAIN` | The app's name, **only the host name** and **in lower case**: `wiki.my-company.com`, not `https://wiki.my-company.com` or `Wiki.My-Company.com`, without `/` at the end, without a port. No IP address and no name without a dot (there is no certificate for those). A non-ASCII name is written in its `xn--` form (`müller.de` becomes `xn--mller-kva.de`; `init` names it for you). From it come the Traefik rule and the app's public address (`https://<DOMAIN>`, needed for live editing, sign-in over OIDC and OAuth connectors). | the app runs but cannot be reached from outside |
+| `ADMIN_EMAIL` | E-mail of the first person (owner, all rights), only for the [second way](#the-second-way-the-first-person-from-the-env). | the first person is created in the browser ([step 4](#4-set-up-in-the-browser)) |
+| `ADMIN_PASSWORD` | Her first password, **in single quotes** (`'…'`, without a `'` inside): 10 to 200 characters, not on the list of leaked passwords, without words from the e-mail address or the product name. Empty it after the first sign-in. | the first person is created in the browser |
+| `TRAEFIK_NETWORK` | Docker network through which Traefik reaches the app; created when it is missing. | `herd-web` |
+| `TRAEFIK_ENTRYPOINT` | Name of the HTTPS entrypoint of Hostinger's Traefik. | `websecure` |
+| `TRAEFIK_CERTRESOLVER` | Name of the certificate resolver of Hostinger's Traefik. | `letsencrypt` |
+| `COMPOSE_PROFILES` | Only for a server **without** Hostinger's Traefik: `caddy` (HTTPS of its own) or `port` (the app as HTTP for your own proxy), see [Ports](#ports-without-hostingers-traefik). Compose reads this line itself. | none: Traefik serves the app, no port is published |
+| `HTTP_PORT`, `HTTPS_PORT` | With `caddy`: the server's ports for HTTP (redirects to HTTPS) and HTTPS. | `80`, `443` |
+| `APP_BIND`, `APP_PORT` | With `port`: address and port on which the app can be reached as HTTP. | `127.0.0.1`, `8080` |
+| `HERD_IMAGE_TAG` | Version of the image (`ghcr.io/janschachtschabel/to-herd-cats-ai`): empty `latest`, the newest release (every deployment pulls it again); `1.1` follows every `1.1.x`, `1.1.3` stays exactly there. | `latest` |
+| `HERD_BACKUP_SCHEDULE` | When backups run, cron with five fields in UTC. | `30 2 * * *` (daily at 02:30 UTC) |
+| `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | How many backups stay (the newest of each day, week, month). | 7, 4, 6 |
+| `HERD_BACKUP_UPLOAD_MAX_BYTES` | How large an archive may be that an owner uploads under Administration → Backup (bytes). | 2147483648 (2 GiB) |
+| `HERD_BACKUP_ALERT_AFTER_HOURS` | After how many hours without a good backup the alert `HerdBackupTooOld` fires. **Visible only with a Prometheus of your own**, which this stack does not bring; whether the backups succeed is shown here by `backup list` (see [Backups](#backups)). | 26 |
+| `HERD_COLLAB_MEMORY_BUDGET_MB` | Memory for pages in live editing; on 2 GB RAM e.g. `200`. | 400 |
+| `HERD_RUN_CONCURRENCY` | Runs of AI agents at the same time. | 4 |
+| `HERD_LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. | `INFO` |
+| `HERD_FORWARDED_ALLOW_IPS` | Whose statement of the sender address (`X-Forwarded-For`) the app believes: that of the proxy in front. Better set narrower, see [below](#narrowing-the-sender-addresses). | `172.16.0.0/12,10.0.0.0/8,192.168.0.0/16` |
 
-### Absender-Adressen enger fassen
+### Narrowing the sender addresses
 
-Die App merkt sich zu Anmeldungen und Änderungen die Adresse des Absenders (Protokoll,
-Grenzen für Anmeldeversuche je Adresse). Hostingers Traefik reicht sie weiter. Der
-Standard glaubt diese Angabe aber **jedem Container im Netz `herd-web`**, nicht nur
-Traefik. Teilen sich andere Anwendungen auf dem VPS dieses Netz, könnte eine von ihnen
-eine falsche Adresse vorgeben. Enger geht es so: In der Webkonsole die Adresse des
-Netzes nachsehen, über die Traefik kommt (das „Gateway“),
+The app notes the sender's address with sign-ins and changes (log, limits on sign-in
+attempts per address). Hostinger's Traefik passes it on. The default, however, believes
+this statement from **every container in the network `herd-web`**, not only from
+Traefik. If other applications on the VPS share this network, one of them could claim a
+false address. Narrower works like this: in the web console, look up the network's
+address through which Traefik comes (the "gateway"),
 
 ```bash
 docker network inspect herd-web --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
 ```
 
-und genau sie eintragen, z. B. `HERD_FORWARDED_ALLOW_IPS=172.18.0.1`, dann neu
-bereitstellen. Diese Adresse bleibt gleich, solange es das Netz gibt. Wird es gelöscht
-und neu angelegt (z. B. nach `docker compose down`), kann sie sich ändern; dann glaubt
-die App keiner Angabe mehr und protokolliert die Adresse von Traefik. Also danach kurz
-wieder nachsehen.
+and enter exactly that, e.g. `HERD_FORWARDED_ALLOW_IPS=172.18.0.1`, then redeploy. This
+address stays the same as long as the network exists. If it is deleted and created anew
+(e.g. after `docker compose down`), it may change; then the app believes no statement
+any more and logs Traefik's address. So look it up again briefly afterwards.
 
-### Was nicht in die `.env` gehört
+### What does not belong in the `.env`
 
-**Nicht in die `.env`:** die Datenbankpasswörter, `HERD_SECRET_KEY` und das interne Token
-der Live-Bearbeitung. Sie erzeugt `init` beim ersten Start (je 256 Zufallsbits) und legt
-sie in die Volumes `<projekt>_secrets` und `<projekt>_db-secret`; die Dienste lesen sie
-als Dateien (`HERD_*_FILE`, `POSTGRES_PASSWORD_FILE`). Das Passwort des Superusers der
-Datenbank (`db-secret`) kennen nur `db` und `db-owner`; die App und die Sicherung
-verbinden sich als `herd_owner` mit `/secrets/db_owner_password`. Sie bleiben bei jeder weiteren
-Bereitstellung gleich. **KI-Schlüssel** und **Client-Secrets** (OIDC, OAuth) trägst du
-in der App ein; gespeichert werden sie verschlüsselt unter diesem `HERD_SECRET_KEY`
-([`KI.md`](KI.md)).
+**Not in the `.env`:** the database passwords, `HERD_SECRET_KEY` and the internal token
+of live editing. `init` generates them at the first start (256 random bits each) and
+puts them into the volumes `<project>_secrets` and `<project>_db-secret`; the services
+read them as files (`HERD_*_FILE`, `POSTGRES_PASSWORD_FILE`). The password of the
+database's superuser (`db-secret`) is known only to `db` and `db-owner`; the app and the
+backup connect as `herd_owner` with `/secrets/db_owner_password`. They stay the same
+with every further deployment. **AI keys** and **client secrets** (OIDC, OAuth) you
+enter in the app; they are stored encrypted under this `HERD_SECRET_KEY`
+([`AI.md`](AI.md)).
 
-## Was läuft
+## What runs
 
-| Dienst | Aufgabe |
+| Service | Task |
 |---|---|
-| `init` | einmal je Bereitstellung: Geheimnisse erzeugen (nur beim ersten Mal), `DOMAIN` und die Einmal-Werte prüfen; endet mit Exit 0 |
-| `db-owner` | einmal je Bereitstellung, nach `init` und `db`: legt die Datenbankrolle der App `herd_owner` an (Besitzerin der Datenbank, kein Superuser) und übergibt ihr die Datenbank und alles darin; endet mit Exit 0 |
-| `db` | PostgreSQL 17 mit pgvector; nur im internen Netz des Projekts |
-| `app` | die ganze App in einem Container (`HERD_ROLE=all`): beim Start die Migrationen, dann API und Oberfläche, Worker (Benachrichtigungen, Agenten, Automationen) und die Live-Bearbeitung (unter `/collab` über die API); solange es niemanden gibt, schreibt er bei jedem Start den Einrichtungscode in sein Protokoll |
-| `backup` | Sicherungen nach `HERD_BACKUP_SCHEDULE` in das Volume `<projekt>_backups` |
+| `init` | once per deployment: generate the secrets (only the first time), check `DOMAIN` and the one-time values; ends with exit 0 |
+| `db-owner` | once per deployment, after `init` and `db`: creates the app's database role `herd_owner` (owner of the database, no superuser) and hands the database and everything in it over to it; ends with exit 0 |
+| `db` | PostgreSQL 17 with pgvector; only in the project's internal network |
+| `app` | the whole app in one container (`HERD_ROLE=all`): at the start the migrations, then API and interface, worker (notifications, agents, automations) and live editing (under `/collab` through the API); as long as there is nobody, it writes the setup code into its log at every start |
+| `backup` | backups after `HERD_BACKUP_SCHEDULE` into the volume `<project>_backups` |
 
-Kein Dienst belegt einen Port des VPS; Traefik erreicht die App über das Netz
-`herd-web` (Labels am Dienst `app`, Router und Dienst `herd-app`).
+No service takes a port of the VPS; Traefik reaches the app through the network
+`herd-web` (labels on the service `app`, router and service `herd-app`). The two
+services `caddy` and `port` run only when `COMPOSE_PROFILES` names them (next
+section).
+
+## Ports without Hostinger's Traefik
+
+On Hostinger `COMPOSE_PROFILES` stays empty: Hostinger's Traefik holds the ports 80 and
+443, and the stack publishes no port. On another server without Traefik, one line in the
+`.env` switches on one of two services (both take the image `caddy`, Apache-2.0, without
+a configuration file):
+
+| `COMPOSE_PROFILES` | What runs | Values |
+|---|---|---|
+| `caddy` | Caddy in front of the app fetches a Let's Encrypt certificate for `DOMAIN` by itself and serves `https://DOMAIN`. The DNS record of `DOMAIN` must point to the server, and the ports 80 and 443 must be reachable from outside (otherwise the certificate fails; if a router forwards other ports, enter their numbers here). The certificates stay in the volume `caddy-data`. | `HTTP_PORT` (80), `HTTPS_PORT` (443) |
+| `port` | The app as plain HTTP on `APP_BIND:APP_PORT`, for a reverse proxy of your own (nginx, Apache, a tunnel) that serves `https://DOMAIN`. The proxy must pass WebSockets under `/collab/` through and pass `/api/stream` on unbuffered with a read timeout of at least one hour ([`deploy/compose/README.md`](../deploy/compose/README.md)). | `APP_BIND` (`127.0.0.1`: only this server), `APP_PORT` (8080) |
+
+`DOMAIN` stays required in both cases: the app knows itself as `https://DOMAIN`
+(sign-in, live editing, redirects back). `APP_BIND=0.0.0.0` makes the app reachable
+without HTTPS on the whole network; the sign-in needs HTTPS (secure cookies), except in
+the browser on the same machine under `http://localhost`. Never `caddy` while another
+proxy on the same server holds 80 and 443: the deployment then fails on the taken port.
 
 ## Updates
 
-1. Vorher sichern (siehe unten): `docker compose exec backup python -m app.ops backup run`.
-2. Mit `HERD_IMAGE_TAG=1.1` (Standard): im Docker Manager beim Projekt neu bereitstellen
-   (oder in der Webkonsole `cd /docker/<projekt> && docker compose up -d`). Jede
-   Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste `1.1.x`.
-   Für eine neue Hauptversion (z. B. `1.2`) den Wert in der `.env` ändern und neu
-   bereitstellen. Ist die Registry (GHCR) gerade nicht erreichbar, schlägt die
-   Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
-   versuchen.
-3. Die App migriert beim Start selbst. Zurück auf eine ältere Version nur mit der
-   Sicherung aus Schritt 1 ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
-   Ein Stack von 1.0.0, in dem die App noch als Superuser verbunden war, zieht dabei
-   ohne Schritt von Hand um: `init` erzeugt `db_owner_password`, `db-owner` legt
-   `herd_owner` an und übergibt ihr alles, die App verbindet sich danach als
+1. Back up first (see below): `docker compose exec backup python -m app.ops backup run`.
+2. With an empty `HERD_IMAGE_TAG` (default `latest`): redeploy the project in the
+   Docker Manager (or in the web console `cd /docker/<project> && docker compose up -d`).
+   Every deployment pulls the image again (`pull_policy: always`), so the newest
+   release. If you want to hold a version, enter it: `1.1` pulls only `1.1.x`, `1.1.0`
+   stays exactly there; for a newer one, change the value and redeploy. If the registry
+   (GHCR) cannot be reached right now, the deployment fails; the running app stays as
+   it is. Try again later.
+3. The app migrates by itself at the start. Back to an older version only with the
+   backup from step 1 ([OPERATIONS.md](OPERATIONS.md#releases-and-updates)).
+   A stack of 1.0.0 in which the app was still connected as a superuser moves over
+   without a manual step: `init` generates `db_owner_password`, `db-owner` creates
+   `herd_owner` and hands everything over to it, and the app then connects as
    `herd_owner`.
-4. Die Einrichtung im Browser bleibt bei einem Update zu, sobald es eine Person gibt:
-   Die Migration merkt sich das, kein Start schreibt einen Code, die Anmeldung ist wie
-   zuvor. Nur ein Stack, in dem es noch niemanden gibt, zeigt nach dem Update die
-   Einrichtung ([Schritt 4](#4-im-browser-einrichten)).
+4. The setup in the browser stays closed on an update as soon as there is a person:
+   the migration remembers that, no start writes a code, the sign-in is as before. Only
+   a stack in which there is nobody yet shows the setup after the update
+   ([step 4](#4-set-up-in-the-browser)).
 
-## Sicherungen
+## Backups
 
-Der Dienst `backup` sichert Datenbank und Anhänge nach `HERD_BACKUP_SCHEDULE` als
-geprüftes Archiv in das Volume **`<projekt>_backups`**, auf dem VPS unter
-`/var/lib/docker/volumes/<projekt>_backups/_data/`. Zu jeder Sicherung gehören **zwei
-Dateien**: das Archiv `herd-<zeit>-<version>.tar` und seine Beschreibung
-`herd-<zeit>-<version>.manifest.json`. Alte Sicherungen räumt er nach den
-`HERD_BACKUP_KEEP_*`-Werten ab. Einfacher geht es in der App: **Verwaltung →
-Sicherung** (nur Inhaber) zeigt die Sicherungen, sichert auf Knopfdruck, lädt Archive
-herunter und hoch, prüft und spielt sie ein ([`SICHERUNG.md`](SICHERUNG.md#in-der-verwaltung)).
-In der Webkonsole:
-
-```bash
-cd /docker/<projekt>
-docker compose exec backup python -m app.ops backup run    # jetzt sichern
-docker compose exec backup python -m app.ops backup list   # die letzten Sicherungen
-ls -l /var/lib/docker/volumes/<projekt>_backups/_data/     # die Dateien
-```
-
-**Gelingen die Sicherungen?** Einen Alarm, der dich benachrichtigt, bringt dieser Stack
-nicht mit. Schau deshalb ab und zu mit `backup list` nach: In der Spalte `state` muss
-bei der neuesten Zeile `ok` stehen, und ihr Datum (`started`, UTC) darf nicht älter
-als einen Tag sein. `failed` heißt: Die Sicherung ist gescheitert; den Grund nennen die
-Spalte `error` und `docker compose logs --tail 50 backup`.
-
-### Sicherungen und Schlüssel außer Haus
-
-Die Archive liegen auf demselben VPS. Geht der VPS verloren, sind sie mit weg. Kopiere
-sie deshalb regelmäßig auf deinen eigenen Rechner, **immer beide Dateien** jeder
-Sicherung (`.tar` und `.manifest.json`; ohne die Beschreibung lässt sich das Archiv
-nicht einspielen). Auf deinem Rechner (Linux, macOS oder Windows mit PowerShell), mit
-der IP-Adresse des VPS aus dem hPanel:
+The service `backup` backs up the database and attachments after
+`HERD_BACKUP_SCHEDULE` as a verified archive into the volume **`<project>_backups`**,
+on the VPS under `/var/lib/docker/volumes/<project>_backups/_data/`. Every backup
+consists of **two files**: the archive `herd-<time>-<version>.tar` and its description
+`herd-<time>-<version>.manifest.json`. It clears away old backups according to the
+`HERD_BACKUP_KEEP_*` values. It is simpler in the app: **Administration → Backup**
+(owners only) shows the backups, backs up at the press of a button, downloads and
+uploads archives, checks and restores them ([`BACKUP.md`](BACKUP.md#in-the-administration)).
+In the web console:
 
 ```bash
-mkdir herd-sicherungen
-scp 'root@<VPS-IP>:/var/lib/docker/volumes/<projekt>_backups/_data/herd-*' herd-sicherungen/
+cd /docker/<project>
+docker compose exec backup python -m app.ops backup run    # back up now
+docker compose exec backup python -m app.ops backup list   # the latest backups
+ls -l /var/lib/docker/volumes/<project>_backups/_data/     # the files
 ```
 
-Bewahre außerdem **einmal** den Schlüssel `HERD_SECRET_KEY` auf, getrennt von den
-Archiven (z. B. im Passwort-Manager). Ohne ihn sind nach einer Wiederherstellung auf
-einem neuen Server die gespeicherten KI-Schlüssel und Client-Secrets unlesbar. In der
-Webkonsole anzeigen:
+**Do the backups succeed?** This stack brings no alert that notifies you. So look with
+`backup list` now and then: in the column `state` the newest row must show `ok`, and its
+date (`started`, UTC) must not be older than a day. `failed` means: the backup failed;
+the reason is given by the column `error` and `docker compose logs --tail 50 backup`.
+
+### Backups and keys off site
+
+The archives are on the same VPS. If the VPS is lost, they are gone with it. So copy
+them regularly to your own computer, **always both files** of each backup (`.tar` and
+`.manifest.json`; without the description the archive cannot be restored). On your
+computer (Linux, macOS or Windows with PowerShell), with the VPS's IP address from
+hPanel:
 
 ```bash
-docker compose exec app cat /secrets/secret_key   # sicher aufbewahren, nicht weitergeben
+mkdir herd-backups
+scp 'root@<VPS-IP>:/var/lib/docker/volumes/<project>_backups/_data/herd-*' herd-backups/
 ```
 
-Die Archive sind nicht verschlüsselt und enthalten alle Inhalte; das Volume ist nur für
-root lesbar. Behandle die Kopien entsprechend. Sicherungen außer Haus mit restic bietet
-dieser Stack nicht; dafür die Referenz unter `deploy/compose/` nehmen.
-
-### Wiederherstellen
-
-**Auf demselben VPS, solange die App läuft,** geht es am einfachsten in der App:
-**Verwaltung → Sicherung**, beim Archiv „Einspielen …“ (nur Inhaber; zur Bestätigung den
-Namen der Organisation eintippen). Die App sichert vorher den jetzigen Stand
-(`pre_restore`), zeigt allen die Wartungsseite, ersetzt Datenbank und Anhänge und meldet
-danach alle ab. In der Webkonsole dasselbe:
+Also keep the key `HERD_SECRET_KEY` **once**, separately from the archives (e.g. in
+your password manager). Without it, after a restore on a new server the stored AI keys
+and client secrets are unreadable. Show it in the web console:
 
 ```bash
-docker compose exec app python -m app.ops restore apply /backups/<archiv>.tar \
-  --replace --confirm '<Name der Organisation>'
+docker compose exec app cat /secrets/secret_key   # keep it safe, do not pass it on
 ```
 
-Die Einzelheiten stehen in [`SICHERUNG.md`](SICHERUNG.md) („Einspielen in eine
-laufende Installation“, „In der Verwaltung“).
+The archives are not encrypted and hold all content; the volume is readable only by
+root. Treat the copies accordingly. This stack offers no backups off site with restic;
+for that, take the reference under `deploy/compose/`.
 
-**Auf einem neuen VPS** (oder wenn die App nicht mehr startet) wird in eine **leere**
-Datenbank eingespielt; die Schritte unten leeren sie. Die Einzelheiten und alle Meldungen stehen in [`SICHERUNG.md`](SICHERUNG.md)
-(„Wiederherstellen“). In der Webkonsole, `<projekt>` ist der Projektname,
-`<archiv>` der Dateiname der Sicherung (z. B. `herd-20261116T023000Z-1.0.2`):
+### Restore
 
-1. **Auf einem neuen VPS:** zuerst den Stack wie oben in Schritt 1 bereitstellen (ohne
-   Werte). Dann von deinem Rechner aus beide Dateien der Sicherung ins Volume kopieren
-   und sie dem Benutzer der App (10001) geben:
+**On the same VPS, while the app runs,** it is simplest in the app:
+**Administration → Backup**, on the archive "Restore …" (owners only; type the
+organisation's name to confirm). The app first backs up the current state
+(`pre_restore`), shows everyone the maintenance page, replaces database and attachments
+and signs everyone out afterwards. The same in the web console:
+
+```bash
+docker compose exec app python -m app.ops restore apply /backups/<archive>.tar \
+  --replace --confirm '<organisation name>'
+```
+
+The details are in [`BACKUP.md`](BACKUP.md) ("Restoring into a running installation",
+"In the administration").
+
+**On a new VPS** (or when the app no longer starts) the restore goes into an **empty**
+database; the steps below empty it. The details and all messages are in [`BACKUP.md`](BACKUP.md)
+("Restore"). In the web console, `<project>` is the project name, `<archive>` the
+backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
+
+1. **On a new VPS:** first deploy the stack as in step 1 above (without values). Then,
+   from your computer, copy both files of the backup into the volume and give them to
+   the app's user (10001):
 
    ```bash
-   scp herd-sicherungen/<archiv>.tar herd-sicherungen/<archiv>.manifest.json \
-     'root@<VPS-IP>:/var/lib/docker/volumes/<projekt>_backups/_data/'
+   scp herd-backups/<archive>.tar herd-backups/<archive>.manifest.json \
+     'root@<VPS-IP>:/var/lib/docker/volumes/<project>_backups/_data/'
    ```
 
    ```bash
-   chown 10001:10001 /var/lib/docker/volumes/<projekt>_backups/_data/herd-*
+   chown 10001:10001 /var/lib/docker/volumes/<project>_backups/_data/herd-*
    ```
 
-   **Auf demselben VPS** liegen die Archive schon dort; dann vorher noch den jetzigen
-   Stand sichern, als Weg zurück:
+   **On the same VPS** the archives are already there; then first back up the current
+   state as a way back:
    `docker compose exec backup python -m app.ops backup run`.
 
-2. App und Sicherung anhalten (die Datenbank läuft weiter):
+2. Stop the app and the backup (the database keeps running):
 
    ```bash
-   cd /docker/<projekt>
+   cd /docker/<project>
    docker compose stop app backup
    ```
 
-3. **Nur auf einem neuen VPS:** den aufbewahrten Schlüssel zurückspielen. Der Befehl
-   fragt nach ihm; einfügen und Enter drücken (die Eingabe bleibt unsichtbar):
+3. **Only on a new VPS:** put the kept key back. The command asks for it; paste it and
+   press Enter (the input stays invisible):
 
    ```bash
    docker compose run --rm --no-deps init set-secret-key
    ```
 
-   Er antwortet mit `HERD_SECRET_KEY written (key id …)`. Ein Schlüssel kürzer als 32
-   Zeichen oder mit Leerzeichen wird abgelehnt, und nichts ändert sich.
+   It answers with `HERD_SECRET_KEY written (key id …)`. A key shorter than 32
+   characters or with spaces is refused, and nothing changes.
 
-4. Prüfen. Erwartet wird jetzt genau eine Meldung, `restore.target_not_empty` (die
-   Datenbank ist noch nicht leer). Steht dort auch `restore.secret_key_mismatch`, passt
-   der Schlüssel nicht: Schritt 3 mit dem richtigen Schlüssel wiederholen.
+4. Check. Exactly one message is expected now, `restore.target_not_empty` (the database
+   is not empty yet). If `restore.secret_key_mismatch` appears too, the key does not
+   fit: repeat step 3 with the right key.
 
    ```bash
-   docker compose run --rm --no-deps -v <projekt>_backups:/backups \
-     --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
+   docker compose run --rm --no-deps -v <project>_backups:/backups \
+     --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
    ```
 
-   Wichtig ist `<projekt>_backups` vor dem Doppelpunkt, mit dem Projektnamen davor.
-   Mit nur `backups` hängt Docker ein neues, leeres Volume ein, und die Prüfung meldet
+   What matters is `<project>_backups` before the colon, with the project name in
+   front. With only `backups` Docker mounts a new, empty volume, and the check reports
    `archive.format_unknown`.
 
-5. Datenbank leeren, noch einmal prüfen (jetzt: `ok`), dann einspielen:
+5. Empty the database, check once more (now: `ok`), then restore:
 
    ```bash
    docker compose exec db psql -U herd -d postgres \
      -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
-   docker compose run --rm --no-deps -v <projekt>_backups:/backups \
-     --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
-   docker compose run --rm --no-deps -v <projekt>_backups:/backups \
-     --entrypoint "python -m app.ops" app restore apply /backups/<archiv>.tar
+   docker compose run --rm --no-deps -v <project>_backups:/backups \
+     --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
+   docker compose run --rm --no-deps -v <project>_backups:/backups \
+     --entrypoint "python -m app.ops" app restore apply /backups/<archive>.tar
    ```
 
-6. Wieder starten: `docker compose up -d` (oder im Docker Manager neu bereitstellen).
-   Alle melden sich neu an, mit ihren Passwörtern aus der Sicherung.
+6. Start again: `docker compose up -d` (or redeploy in the Docker Manager). Everyone
+   signs in anew, with their passwords from the backup.
 
-Spiele nur Archive ein, die aus deiner eigenen Installation stammen: Ein Archiv läuft
-beim Einspielen als Skript mit der Datenbankrolle der App. In diesem Stack ist das
-`herd_owner`, kein Superuser: Auch ein manipuliertes Archiv startet so keine Programme
-auf dem Datenbankserver, kann aber die Daten der App verändern ([Was ein Archiv
-ausführen darf](SICHERUNG.md#was-ein-archiv-ausführen-darf)).
-Ein Dump mit mehr als dem Schema der App lehnt die Prüfung ab
+Restore only archives that come from your own installation: an archive runs as a script
+with the app's database role when restored. In this stack that is `herd_owner`, no
+superuser: even a manipulated archive starts no programs on the database server this
+way, but it can change the app's data ([What an archive may
+run](BACKUP.md#what-an-archive-may-run)).
+The check refuses a dump with more than the app's schema
 (`archive.dump_foreign`).
 
-Scheitert das Einspielen (`failed <code>`), bleibt die Datenbank leer. Dann mit einer
-anderen Sicherung ab Schritt 4 wiederholen (auf demselben VPS z. B. mit der aus
-Schritt 1).
+If the restore fails (`failed <code>`), the database stays empty. Then repeat from
+step 4 with another backup (on the same VPS e.g. with the one from step 1).
 
-## Diagnose
+## Diagnosis
 
-Die Webkonsole im Docker Manager ist eine Root-Shell.
+The web console in the Docker Manager is a root shell.
 
 ```bash
-cat /docker/<projekt>/.build.log                     # echte Ursache von „Bereitstellung fehlgeschlagen“
-cd /docker/<projekt> && docker compose config -q && echo CONFIG-OK
-docker compose ps -a                                 # init: exited (0), die anderen: running
-docker compose logs init                             # was init geprüft und übersprungen hat
+cat /docker/<project>/.build.log                     # the real cause of "deployment failed"
+cd /docker/<project> && docker compose config -q && echo CONFIG-OK
+docker compose ps -a                                 # init: exited (0), the others: running
+docker compose logs init                             # what init checked and skipped
 docker compose logs db-owner                         # role herd_owner created/kept: owns database herd …
-docker compose logs --tail 50 app                    # Start, Migrationen, Fehler der App
-docker network ls                                    # herd-web ist da
-ss -tlnp | grep -E ':(80|443) '                      # Traefik hält 80/443 (Host-Modus)
-cat /docker/traefik/docker-compose.yml               # Namen von Entrypoint und Resolver
-docker logs $(docker ps -q --filter name=traefik) --tail 40 2>&1   # Router- und Zertifikatsfehler
+docker compose logs --tail 50 app                    # start, migrations, errors of the app
+docker network ls                                    # herd-web is there
+ss -tlnp | grep -E ':(80|443) '                      # Traefik holds 80/443 (host mode)
+cat /docker/traefik/docker-compose.yml               # names of entrypoint and resolver
+docker logs $(docker ps -q --filter name=traefik) --tail 40 2>&1   # router and certificate errors
 ```
 
-Meldungen von `init`. Bei Exit 2 bricht die Bereitstellung ab. Docker hat `app`, `db`
-und `backup` dann schon angehalten, und sie bleiben gestoppt, bis der Wert in der
-`.env` korrigiert und erneut bereitgestellt ist. Die Daten bleiben erhalten. Was
-`init` gemeldet hat, zeigt `docker compose logs init`.
+Messages of `init`. On exit 2 the deployment stops. Docker has then already stopped
+`app`, `db` and `backup`, and they stay stopped until the value in the `.env` is
+corrected and redeployed. The data is kept. What `init` reported is shown by
+`docker compose logs init`.
 
-| Meldung | Bedeutung, Abhilfe |
+| Message | Meaning, remedy |
 |---|---|
-| `DOMAIN must be a bare host name …` | In `DOMAIN` steht eine Adresse statt eines Namens (`https://…`, `/` am Ende, Port, Leerzeichen). Nur den Hostnamen eintragen. Bei Umlauten nennt die Meldung die `xn--`-Form, die stattdessen hineingehört. |
-| `DOMAIN must be written in lower case …` | Großbuchstaben im Namen. Klein schreiben, wie die Meldung es vorschlägt; sonst verbindet die Live-Bearbeitung nie. |
-| `DOMAIN must be a full name with a dot …` | Ein Name ohne Punkt (z. B. `localhost`). Den vollen Namen eintragen, z. B. `srvNNNNNN.hstgr.cloud`. |
-| `DOMAIN must be a name, not an IP address …` | Für eine IP-Adresse gibt es kein Zertifikat. Den Hostnamen des VPS oder die eigene Domain eintragen. |
-| `ADMIN_PASSWORD is set but ADMIN_EMAIL is empty` | Beide zusammen setzen (oder beide leer lassen). |
-| `ADMIN_EMAIL must be an e-mail address …` | Tippfehler in der Adresse. |
-| `ADMIN_PASSWORD must be 10 to 200 characters long` | Längeres Passwort wählen. |
-| `ADMIN_PASSWORD is easy to guess (auth.password_common)` | Das Passwort steht auf einer Liste geleakter Passwörter: ein anderes wählen. |
-| `ADMIN_PASSWORD is easy to guess (auth.password_context)` | Es enthält ein Wort aus der E-Mail-Adresse oder dem Produktnamen: ein anderes wählen. |
-| `… is empty: the volume is broken` (Exit 1) | Eine Geheimnis-Datei im Volume ist leer. Aus einer Kopie zurückholen; ein neues Datenbankpasswort würde die App aus ihrer Datenbank aussperren. |
-| `db-owner: cannot reach herd on db:5432 as herd: …` (Exit 1) | Die Datenbank antwortete nicht binnen 60 Sekunden, oder ihr Passwort im Volume `db-secret` passt nicht mehr zum Datenbank-Volume. Erneut bereitstellen; hilft das nicht, `docker compose logs db` lesen. |
-| `/secrets/secret_key: Permission denied. The stack's secret files must be files of user 10001 …` (Exit 1) | Die Schlüsseldatei wurde von Hand (als root) ins Volume gelegt. Mit `docker compose run --rm --no-deps init set-secret-key` neu schreiben (siehe [Wiederherstellen](#wiederherstellen)), dann neu bereitstellen. |
+| `DOMAIN must be a bare host name …` | `DOMAIN` holds an address instead of a name (`https://…`, `/` at the end, port, spaces). Enter only the host name. With non-ASCII letters the message names the `xn--` form that belongs there instead. |
+| `DOMAIN must be written in lower case …` | Capital letters in the name. Write it in lower case as the message suggests; otherwise live editing never connects. |
+| `DOMAIN must be a full name with a dot …` | A name without a dot (e.g. `localhost`). Enter the full name, e.g. `srvNNNNNN.hstgr.cloud`. |
+| `DOMAIN must be a name, not an IP address …` | There is no certificate for an IP address. Enter the VPS's host name or your own domain. |
+| `ADMIN_PASSWORD is set but ADMIN_EMAIL is empty` | Set both together (or leave both empty). |
+| `ADMIN_EMAIL must be an e-mail address …` | A typo in the address. |
+| `ADMIN_PASSWORD must be 10 to 200 characters long` | Choose a longer password. |
+| `ADMIN_PASSWORD is easy to guess (auth.password_common)` | The password is on a list of leaked passwords: choose another one. |
+| `ADMIN_PASSWORD is easy to guess (auth.password_context)` | It contains a word from the e-mail address or the product name: choose another one. |
+| `… is empty: the volume is broken` (exit 1) | A secret file in the volume is empty. Bring it back from a copy; a new database password would lock the app out of its database. |
+| `db-owner: cannot reach herd on db:5432 as herd: …` (exit 1) | The database did not answer within 60 seconds, or its password in the volume `db-secret` no longer fits the database volume. Redeploy; if that does not help, read `docker compose logs db`. |
+| `/secrets/secret_key: Permission denied. The stack's secret files must be files of user 10001 …` (exit 1) | The key file was put into the volume by hand (as root). Write it anew with `docker compose run --rm --no-deps init set-secret-key` (see [Restore](#restore)), then redeploy. |
 
-Hinweise (Exit 0): `DOMAIN is empty: skipped` ist beim ersten Start richtig.
+Notes (exit 0): `DOMAIN is empty: skipped` is right at the first start.
 `ADMIN_PASSWORD is empty: the setup wizard at https://<DOMAIN>/setup makes the first
-person if nobody has been set up yet (code: log of app)` steht bei jeder Bereitstellung
-ohne `ADMIN_PASSWORD`, auch auf einer längst eingerichteten Installation: `init` läuft vor
-der Datenbank und weiß nicht, ob schon jemand eingerichtet ist. Ist das geschehen, ist
-der Assistent zu und die Zeile ohne Bedeutung.
+person if nobody has been set up yet (code: log of app)` appears with every deployment
+without `ADMIN_PASSWORD`, also on an installation set up long ago: `init` runs before
+the database and does not know whether someone is set up already. Once that has
+happened, the wizard is closed and the line means nothing.
 
-Häufige Fälle:
+Common cases:
 
-- **„404 page not found“ mit „TRAEFIK DEFAULT CERT“:** DNS zeigt noch nicht auf den VPS,
-  `DOMAIN` passt nicht zur aufgerufenen Adresse, oder Entrypoint/Resolver heißen in
-  `/docker/traefik/docker-compose.yml` anders (dann `TRAEFIK_ENTRYPOINT` bzw.
-  `TRAEFIK_CERTRESOLVER` setzen). Das Traefik-Protokoll nennt den Grund.
-- **Anmeldung klappt nicht:** `docker compose logs app | grep -E "bootstrap|setup"`.
-  Steht dort die Zeile `setup code`, gibt es noch niemanden: `https://<DOMAIN>` öffnen
-  und einrichten ([Schritt 4](#4-im-browser-einrichten)). Gibt es schon eine Person,
-  legt weder der Start noch die Einrichtung jemanden an. Stand das Passwort des
-  [zweiten Wegs](#der-zweite-weg-die-erste-person-aus-der-env) ohne Anführungszeichen
-  in der `.env`, wurde es womöglich abgeschnitten: siehe „Ausgesperrt, gleich nach der
-  Installation?“ dort.
-- **Live-Bearbeitung verbindet nicht:** `DOMAIN` muss genau der Name sein, unter dem
-  die App im Browser geöffnet wird (klein geschrieben).
-- **Die App ist nach einer Änderung der `.env` weg:** `docker compose ps -a` zeigt
-  `init` mit Exit 2 und die anderen gestoppt. `docker compose logs init` nennt den
-  Wert; korrigieren und neu bereitstellen.
+- **"404 page not found" with "TRAEFIK DEFAULT CERT":** DNS does not point to the VPS
+  yet, `DOMAIN` does not fit the address called, or entrypoint/resolver have other
+  names in `/docker/traefik/docker-compose.yml` (then set `TRAEFIK_ENTRYPOINT` or
+  `TRAEFIK_CERTRESOLVER`). The Traefik log names the reason.
+- **Sign-in does not work:** `docker compose logs app | grep -E "bootstrap|setup"`.
+  If the line `setup code` is there, there is nobody yet: open `https://<DOMAIN>` and
+  set up ([step 4](#4-set-up-in-the-browser)). If there is a person already, neither
+  the start nor the setup creates anyone. If the password of the
+  [second way](#the-second-way-the-first-person-from-the-env) was in the `.env` without
+  quotes, it may have been cut: see "Locked out right after the installation?" there.
+- **Live editing does not connect:** `DOMAIN` must be exactly the name under which the
+  app is opened in the browser (in lower case).
+- **The app is gone after a change of the `.env`:** `docker compose ps -a` shows
+  `init` with exit 2 and the others stopped. `docker compose logs init` names the
+  value; correct it and redeploy.
 
-## Kalender
+## Calendar
 
-Für den Kalender trägst du **nichts** in die `.env` ein: Alle seine Einstellungen
-haben Standardwerte und lassen sich in diesem Stack nicht ändern (Abos alle 60
-Minuten, verbundene Kalender alle 5 Minuten, Importe bis 5 MiB;
-[`KALENDER.md`](KALENDER.md#betrieb)). Abos, Feeds und verbundene Kalender laufen,
-denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt sich aus
-`DOMAIN`. Die Schleifen dafür laufen im Dienst `app` mit (Rolle `all`).
+For the calendar you enter **nothing** in the `.env`: all its settings have defaults
+and cannot be changed in this stack (subscriptions every 60 minutes, connected
+calendars every 5 minutes, imports up to 5 MiB;
+[`CALENDAR.md`](CALENDAR.md#operation)). Subscriptions, feeds and connected calendars
+work, because `init` generated `HERD_SECRET_KEY` and the public address follows from
+`DOMAIN`. Their loops run along in the service `app` (role `all`).
 
-- **Google Kalender:** Die Verwaltung legt in der App unter Verwaltung →
-  Kalender-Einstellungen eine Google-App an ([`KALENDER.md`](KALENDER.md), „Für die
-  Verwaltung: eine Google-App einrichten“). Die Weiterleitungs-URI, die bei Google
-  einzutragen ist, lautet `https://<DOMAIN>/api/ai/oauth/<ID der App>/callback`; die
-  App zeigt sie nach dem Anlegen mit einer Schaltfläche zum Kopieren. Ändert sich
-  `DOMAIN` später, ändert sich auch diese Adresse: dann bei Google die neue eintragen.
-- **CalDAV-Server und Abos** erreicht die App nur unter öffentlichen Adressen über
-  `https://`. Einen Server im eigenen Netz (eine private Adresse oder `http://`)
-  erlaubt erst `HERD_CALENDAR_ALLOWED_HOSTS`, das dieser Stack nicht anbietet; dafür
-  die Referenz unter `deploy/compose/` oder das Chart nehmen.
-- Die **Alarme** des Kalenders gibt es nur mit Prometheus (Chart); hier melden sich
-  gescheiterte Abos ihren Moderatoren und Konten ihren Personen in der Aktivität.
+- **Google Calendar:** the administration creates a Google app in the app under
+  Administration → Calendar settings ([`CALENDAR.md`](CALENDAR.md), "For
+  administration: setting up a Google app"). The redirect URI to enter at Google is
+  `https://<DOMAIN>/api/ai/oauth/<ID der App>/callback`; the app shows it after
+  creating it, with a button to copy it. If `DOMAIN` changes later, this address
+  changes too: then enter the new one at Google.
+- **CalDAV servers and subscriptions** are reached by the app only at public addresses
+  over `https://`. A server in your own network (a private address or `http://`) is
+  allowed only by `HERD_CALENDAR_ALLOWED_HOSTS`, which this stack does not offer; for
+  that, take the reference under `deploy/compose/` or the chart.
+- The calendar's **alerts** exist only with Prometheus (chart); here failed
+  subscriptions report to their moderators and accounts to their people in the
+  activity.
 
-## Grenzen
+## Limits
 
-- Ein zweites Exemplar dieses Stacks auf demselben VPS bräuchte andere Namen für den
-  Traefik-Router (`herd-app` ist fest); dafür die Referenz unter `deploy/compose/`
-  nehmen.
-- Anhänge liegen im Volume `app-data`; einen S3-Speicher (`HERD_STORAGE=s3`,
-  [`SICHERUNG.md`](SICHERUNG.md), „Anhänge in S3“) bietet dieser Stack nicht an: Sein
-  Schlüssel wäre ein Wert in der `.env`, und der Dienst `backup` hat keinen Weg nach
-  draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
-  Chart nehmen.
-- Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
-  Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im
-  Image, braucht `HERD_SECRET_KEY_PREVIOUS` und einen Weg zur Datenbank, und beides hat
-  dieser Stack nicht. Ist der Schlüssel bekannt geworden, bleibt hier nur, einen neuen
-  mit `set-secret-key` zu schreiben und danach alles neu einzurichten, was unter dem
-  alten verschlüsselt lag (KI-Schlüssel, Client-Secrets, verbundene Konten, zweite
-  Faktoren: diese Werte sind dann unlesbar), oder auf die Referenz unter
-  `deploy/compose/` zu wechseln (Gesamt-Review G5-8).
-- Die Schutzschichten aus M9b sind mit ihren Standardwerten an und lassen sich in diesem
-  Stack nicht einstellen: Sitzungen enden nach 24 Stunden ohne Nutzung
-  (`HERD_SESSION_IDLE_HOURS`), je Person höchstens 120 Schreibvorgänge und 30 Uploads
-  je Minute (`HERD_WRITE_RATE_PER_MINUTE`, `HERD_UPLOAD_RATE_PER_MINUTE`). Ohne
-  Gegenstück bleiben: der Virenscan (`HERD_CLAMAV_ADDRESS`), TLS zur Datenbank
-  (`HERD_DATABASE_SSLMODE`; die Datenbank liegt hier im internen Netz des Projekts) und
-  getrennte Datenbankrollen (`HERD_MIGRATE_DATABASE_URL`). Wer sie braucht, nimmt die
-  Referenz unter `deploy/compose/` oder das Chart ([INSTALLATION.md](INSTALLATION.md)).
-- Sehr große Uploads (bis 25 MB je Anhang, 100 MB je Import) über eine langsame
-  Leitung können an Zeitgrenzen von Hostingers Traefik scheitern; dessen Einstellungen
-  gehören zu `/docker/traefik`, nicht zu diesem Stack.
-- Die Compose-Datei ist für Web-Editoren schlicht gehalten (keine Tabs, Anker oder
-  verschachtelten Variablen); `backend/tests/test_hostinger_compose.py` prüft das und
-  die übrigen Regeln, die CI startet den Stack (`deploy/scripts/hostinger-smoke.sh`).
+- A second copy of this stack on the same VPS would need other names for the Traefik
+  router (`herd-app` is fixed); for that, take the reference under `deploy/compose/`.
+- Attachments are in the volume `app-data`; this stack does not offer S3 storage
+  (`HERD_STORAGE=s3`, [`BACKUP.md`](BACKUP.md), "Attachments in S3"): its key would be
+  a value in the `.env`, and the service `backup` has no way out. For that, take the
+  reference under `deploy/compose/` (`compose.s3.yml`) or the chart.
+- This stack does not offer changing the key `HERD_SECRET_KEY`: the tool for it
+  (`scripts.rotate_secrets`, [OPERATIONS.md](OPERATIONS.md)) is not in the image, needs
+  `HERD_SECRET_KEY_PREVIOUS` and a way to the database, and this stack has neither. If
+  the key has become known, all that remains here is to write a new one with
+  `set-secret-key` and then set up again everything that was encrypted under the old
+  one (AI keys, client secrets, connected accounts, second factors: these values are
+  then unreadable), or to switch to the reference under `deploy/compose/` (whole-app
+  review G5-8).
+- The protection layers from M9b are on with their defaults and cannot be set in this
+  stack: sessions end after 24 hours without use (`HERD_SESSION_IDLE_HOURS`), at most
+  120 writes and 30 uploads per person and minute (`HERD_WRITE_RATE_PER_MINUTE`,
+  `HERD_UPLOAD_RATE_PER_MINUTE`). Without a counterpart here: the virus scan
+  (`HERD_CLAMAV_ADDRESS`), TLS to the database (`HERD_DATABASE_SSLMODE`; the database
+  is in the project's internal network here) and separate database roles
+  (`HERD_MIGRATE_DATABASE_URL`). If you need them, take the reference under
+  `deploy/compose/` or the chart ([INSTALLATION.md](INSTALLATION.md)).
+- Very large uploads (up to 25 MB per attachment, 100 MB per import) over a slow line
+  may fail at time limits of Hostinger's Traefik; its settings belong to
+  `/docker/traefik`, not to this stack.
+- The Compose file is kept plain for web editors (no tabs, anchors or nested
+  variables); `backend/tests/test_hostinger_compose.py` checks this and the other
+  rules, and CI starts the stack (`deploy/scripts/hostinger-smoke.sh`).
 
-## Ausprobieren mit Demo-Daten
+## Trying it out with demo data
 
-Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
-drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
-Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
-Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Webkonsole (auch über die Karte
-„Demo-Daten“ der „Ersten Schritte“):
+If you want to see the app with content first, load the demo data after step 4: three
+people and the space "Team Nord" with pages, channels, messages, tickets, sprints and a
+calendar. Only the owner can do this (the first person, from the setup or from
+`ADMIN_EMAIL`), in the app, without the web console (also through the card
+"Demo data" of "First steps"):
 
-1. Als Inhaberin anmelden, **Verwaltung → Sicherung** öffnen.
-2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.
-3. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
-   für alle drei und wird nirgends gespeichert außer als Hash an den Konten) und
-   **„Demo-Daten laden“** klicken.
+1. Sign in as the owner, open **Administration → Backup**.
+2. In the section "Demo data", click **"Load demo data …"**.
+3. Type a password for the three demo people (at least 10 characters; it holds for all
+   three and is stored nowhere except as a hash on the accounts) and click
+   **"Load demo data"**.
 
-Auf einer frischen Installation (noch keine Aufgabe, keine Nachricht, kein weiterer
-Bereich, keine weitere Person) reicht das. Hat die Installation schon Inhalte, verlangt
-der Dialog zusätzlich das Wort `demo.example` zur Bestätigung; die Demo-Daten kommen
-dann zu den vorhandenen dazu.
+On a fresh installation (no ticket yet, no message, no further space, no further
+person) that is enough. If the installation already has content, the dialog also asks
+for the word `demo.example` as confirmation; the demo data are then added to what is
+there.
 
-**Was dabei passiert:** Zuerst sichert die App die Installation in das Volume
-`<projekt>_backups` (dieser Stack hat eines; das Archiv erscheint auch unter
-`docker compose exec backup python -m app.ops backup list`). Danach legt sie Personen und
-Inhalte an; die Seite zeigt den Schritt (Sicherung, Personen, Seiten, Nachrichten,
-Aufgaben, Sprints, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
-Dienst `app` selbst (Rolle `all`: API und Worker in einem Container); es muss nichts
-zusätzlich gestartet werden.
+**What happens:** first the app backs up the installation into the volume
+`<project>_backups` (this stack has one; the archive also appears under
+`docker compose exec backup python -m app.ops backup list`). Then it creates people and
+content; the page shows the step (Backup, People, Pages, Messages, Tickets, Sprints,
+Calendar, Agents). This takes a few minutes. The work is done by the service `app`
+itself (role `all`: API and worker in one container); nothing needs to be started in
+addition.
 
-**Danach anmelden** mit dem eben getippten Passwort:
+**Afterwards sign in** with the password you just typed:
 
-| Person | Anmeldung | Rolle in „Team Nord“ |
+| Person | Sign-in | Role in "Team Nord" |
 |---|---|---|
 | Anna Nord | `anna.nord@demo.example` | Moderator |
-| Ben Berg | `ben.berg@demo.example` | Autor |
-| Clara Klein | `clara.klein@demo.example` | Leser |
+| Ben Berg | `ben.berg@demo.example` | Author |
+| Clara Klein | `clara.klein@demo.example` | Reader |
 
-Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Zwei Agenten
-(Hilda und Otto, ohne Lauf, mit zwei Skills aus der mitgelieferten Bibliothek) entstehen
-nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI → Zuordnung,
-„Standard der Organisation“); sonst sagt die
-Seite „Agenten übersprungen“. Agentenläufe, Verbindungen nach außen oder umgelegte
-Schalter gibt es nicht.
+The addresses under `demo.example` receive no mail; that is on purpose. Two agents
+(Hilda and Otto, without a run, with two skills from the bundled library) are created
+only when an AI model was assigned to everyone beforehand (Administration → AI →
+Assignments, "Organisation standard"); otherwise the page says "Agents skipped". There
+are no agent runs, connections to the outside or switches turned.
 
-**Wieder loswerden:** Ein gezieltes Löschen der Demo-Daten gibt es nicht. Auf derselben
-Seite stehen zwei Wege:
+**Getting rid of them again:** there is no targeted deletion of the demo data. The same
+page offers two ways:
 
-- **„Stand vor den Demo-Daten einspielen …“** spielt die Sicherung von eben ein; alles,
-  was seither in der Installation geschah, geht dabei verloren.
-- **„Demo-Personen sperren“** sperrt Anna, Ben und Clara (ihre Inhalte bleiben; in
-  Verwaltung → Personen wieder entsperrbar).
+- **"Restore the state before the demo data …"** restores the backup from before;
+  everything that happened in the installation since is lost.
+- **"Lock demo people"** locks Anna, Ben and Clara (their content stays; they can be
+  unlocked again under Administration → People).
 
-**Wenn es hakt:**
+**When it gets stuck:**
 
-- Bricht das Laden mit „kein Worker“ (`demo.worker_missing`) ab, läuft der Worker im
-  Dienst `app` nicht richtig: `docker compose logs --tail 50 app` zeigt, warum. Was bis
-  dahin entstand, bleibt; die Seite bietet die Sicherung von davor an.
-- Zeigt die Seite länger als eine Stunde „lädt“, wurde der Dienst `app` mitten im Laden
-  neu gestartet (etwa durch ein erneutes Bereitstellen); danach heißt es „unterbrochen“.
-- Ausschalten lässt sich die Möglichkeit in diesem Stack nicht (`HERD_DEMO_ENABLED`
-  steht nicht in der `.env`); sie ist nur für die Inhaberin sichtbar. Wer sie
-  abschalten will, nimmt die Referenz unter `deploy/compose/` oder das Chart.
+- If loading stops with "no worker" (`demo.worker_missing`), the worker in the service
+  `app` does not run properly: `docker compose logs --tail 50 app` shows why. What was
+  made until then stays; the page offers the backup from before.
+- If the page shows "running" for longer than an hour, the service `app` was restarted
+  in the middle of loading (such as by redeploying); afterwards it says "interrupted".
+- The option cannot be switched off in this stack (`HERD_DEMO_ENABLED` is not in the
+  `.env`); only the owner sees it. If you want to switch it off, take the reference
+  under `deploy/compose/` or the chart.
 
-Alle Regeln im Einzelnen (wann geladen werden darf, Zustände, Codes) stehen in
-[`SICHERUNG.md`](SICHERUNG.md#demo-daten). Die CI spielt genau diesen Ablauf auf dem
-Stack durch (`deploy/scripts/hostinger-smoke.sh`).
+All rules in detail (when loading is allowed, states, codes) are in
+[`BACKUP.md`](BACKUP.md#demo-data). CI plays exactly this sequence through on the
+stack (`deploy/scripts/hostinger-smoke.sh`).

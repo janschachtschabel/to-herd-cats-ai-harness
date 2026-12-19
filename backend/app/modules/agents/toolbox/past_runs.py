@@ -123,6 +123,7 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         ctx.reads.drafts |= noted.drafts
         ctx.reads.drive_links |= whole.drive_links  # a lock since blocks it here too (G2-1)
         ctx.reads.drive_files |= whole.drive_files
+        ctx.reads.attachments |= whole.attachments  # a lock since blocks it here too
         ctx.reads.own_spaces |= whole.spaces | whole.own_spaces  # its run's, the policy
         mark = (PERSONAL_LINE if personal else "") + (OUTSIDE_LINE if whole.outside else "")
         lines.append(mark + _line(hit, args.query))
@@ -156,6 +157,7 @@ class _Checker:
                 tickets=set(whole.tickets),
                 drive_links=set(whole.drive_links),
                 drive_files=set(whole.drive_files),
+                attachments=set(whole.attachments),
             )
         )
         if now.blocked or not await may_read_drafts(ctx.session, ctx.actor, noted.drafts):

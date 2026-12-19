@@ -12,40 +12,40 @@ nur erweiternd, zurückgebaut wird frühestens eine Freigabe später (README,
   Rollen, die eine Rechteprüfung, Audit, Verwaltung; Image, Compose, Helm-Chart, CI.
 - **Wiki (M2):** Seitenbaum, Markdown-Editor und gemeinsames Live-Bearbeiten, Versionen,
   Papierkorb, Tags, Anhänge, Volltextsuche, Import und Export als Markdown-ZIP
-  ([`WIKI.md`](WIKI.md)).
+  ([`WIKI.md`](de/WIKI.md)).
 - **Nachrichten (M3):** Kanäle, Direktnachrichten, Threads, Erwähnungen, Reaktionen,
   Lesestand, Seiten-Threads, Benachrichtigungen, Aktivität, Suche, Live-Zustellung über
-  SSE auch über mehrere API-Knoten ([`NACHRICHTEN.md`](NACHRICHTEN.md)).
+  SSE auch über mehrere API-Knoten ([`NACHRICHTEN.md`](de/NACHRICHTEN.md)).
 - **Aufgaben (M4, M4b):** Tickets `HC-<n>` mit Epics, Storys, Tasks und Bugs, Status je
   Bereich, Board, Epic-Übersicht, Sprints, Backlog, „Mein Board“ und die Tagesansicht
-  ([`TICKETS.md`](TICKETS.md)).
+  ([`TICKETS.md`](de/TICKETS.md)).
 - **KI-Grundlage (M5 Tasks 1 bis 7):** KI-Verbindungen (OpenAI-Protokoll, Schlüssel als
   `env:`/`enc:`, SSRF-Sperre, optionaler Egress-Proxy), Modellzuordnung, Verbrauch,
-  KI-Richtlinie je Bereich und die Sperre `no_ai` ([`KI.md`](KI.md)).
+  KI-Richtlinie je Bereich und die Sperre `no_ai` ([`KI.md`](de/KI.md)).
 - **Agenten als Mitarbeiter (M6):** Stufen 1 bis 3, Werkzeugkatalog mit Freigaben je
   Agent, Auslöser, Freigaben und Rückfragen, Laufjournal, Seiten- und Skill-Vorschläge,
-  Skills, Gedächtnisseiten, persönliche Agenten ([`AGENTEN.md`](AGENTEN.md)).
+  Skills, Gedächtnisseiten, persönliche Agenten ([`AGENTEN.md`](de/AGENTEN.md)).
 - **Automatisierung (M7):** einmalige, wiederkehrende, Heartbeat- und Ereignis-Regeln,
   Protokoll, Pausieren und Übernehmen, Budgets je Organisation, Person und Agent,
-  Prüfintervall des Wikis ([`AGENTEN.md`](AGENTEN.md)).
+  Prüfintervall des Wikis ([`AGENTEN.md`](de/AGENTEN.md)).
 - **Öffnung über MCP (M8):** Zugangstokens, der Endpunkt `/mcp` für Claude Code, Codex
   und andere, externe Agenten, externe MCP-Server mit Freigabe je Werkzeug,
-  Konnektoren (Bearer, Header, OAuth mit PKCE), Katalog ([`MCP.md`](MCP.md)).
+  Konnektoren (Bearer, Header, OAuth mit PKCE), Katalog ([`MCP.md`](de/MCP.md)).
 - **Produktion, erster Teil (M9a):**
   - Sicherung und Wiederherstellung über die Kommandozeile, automatische Sicherung mit
     Aufbewahrung, Offsite mit restic, Alarme, geprobte Wiederherstellung
-    ([`SICHERUNG.md`](SICHERUNG.md));
+    ([`SICHERUNG.md`](de/SICHERUNG.md));
   - Anmeldung über OIDC (Google-Vorlage und allgemeine Anbieter), Verknüpfen,
-    Selbstregistrierung mit Freigabe durch einen Admin ([`ANMELDUNG.md`](ANMELDUNG.md));
+    Selbstregistrierung mit Freigabe durch einen Admin ([`ANMELDUNG.md`](de/ANMELDUNG.md));
   - kurzlebige Berechtigungen für den Collab-Prozess statt des Sitzungs-Cookies;
   - volles Helm-Chart mit Autoskalierung, PodDisruptionBudgets, NetworkPolicy und
     Alarmen;
   - Aufbewahrungskatalog, die Migrationsregel ab dieser Freigabe;
-  - Sicherheitsprüfung nach ASVS 5.0 L2 ([`SICHERHEIT.md`](SICHERHEIT.md));
+  - Sicherheitsprüfung nach ASVS 5.0 L2 ([`SICHERHEIT.md`](de/SICHERHEIT.md));
   - Lasttest und gemessene Ressourcen ([`STECKBRIEF.md`](STECKBRIEF.md)).
 - **Installation auf einem Hostinger-VPS:** `docker-compose.yml` im Hauptordner für den
   Docker Manager („Compose from URL“), erster Start ohne Variablen, Geheimnisse erzeugt
-  ein Init-Dienst, HTTPS über Hostingers Traefik ([`HOSTINGER.md`](HOSTINGER.md)).
+  ein Init-Dienst, HTTPS über Hostingers Traefik ([`HOSTINGER.md`](de/HOSTINGER.md)).
 
 ## Hinweise zum Update
 
@@ -68,7 +68,7 @@ Installation“), dann:
   OIDC-Anbieter legt Konten nur an, wenn bei ihm „E-Mail vertrauen“ (`trust_email`)
   eingeschaltet ist; sonst endet die Anmeldung mit `oidc.signup_closed`. Jedes selbst
   registrierte Konto wartet deaktiviert, bis ein Admin es freigibt; ohne Freigabe kommt
-  niemand ins System ([`ANMELDUNG.md`](ANMELDUNG.md#selbstregistrierung-und-freigabe)).
+  niemand ins System ([`ANMELDUNG.md`](de/ANMELDUNG.md#selbstregistrierung-und-freigabe)).
 - **`HERD_BOOTSTRAP_ADMIN_PASSWORD` muss die Passwortprüfungen bestehen** (10 bis 200
   Zeichen, keines der häufigsten Passwörter, nicht aus Produkt, Organisation oder
   Adresse ableitbar). Sonst bricht der allererste Start mit `bootstrap refused` und
@@ -77,7 +77,7 @@ Installation“), dann:
 - **Sicherung und Wiederherstellung:** Eine Wiederherstellung hält die Sicherungssperre
   und wird abgelehnt (`restore.backup_running`), solange eine Sicherung läuft; den
   Sicherungsdienst bzw. CronJob vorher anhalten, wie in
-  [`SICHERUNG.md`](SICHERUNG.md) beschrieben.
+  [`SICHERUNG.md`](de/SICHERUNG.md) beschrieben.
 
 ## Bekannte Grenzen
 
@@ -88,7 +88,7 @@ Installation“), dann:
   über die Kommandozeile), S3 für Anhänge (mehr als ein API-Pod braucht bis dahin eine
   Anhänge-PVC mit ReadWriteMany), Collab Stufe 2 (bis dahin genau eine
   Collab-Instanz), TOTP als zweiter Faktor für lokale Konten und die übrigen
-  ASVS-Lücken J7 bis J14 ([`SICHERHEIT.md`](SICHERHEIT.md)).
+  ASVS-Lücken J7 bis J14 ([`SICHERHEIT.md`](de/SICHERHEIT.md)).
 - **CI noch nicht auf GitHub gelaufen.** Alle Prüfungen der CI (Backend, Frontend,
   Collab, Browser-Tests, Chart, Image, Smoke-Test, Wiederherstellungsprobe) liefen für
   diese Freigabe lokal; die Workflows selbst laufen erst mit dem ersten Push auf

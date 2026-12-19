@@ -78,6 +78,9 @@ describe('the setup wizard', () => {
     await user.click(await screen.findByRole('radio', { name: /English/ }))
     expect(await screen.findByRole('heading', { name: 'Setup', level: 1 })).toBeVisible()
     expect(localStorage.getItem('herd.locale')).toBe('en')
+    // The guide follows the language: the English document, not the German one.
+    const guide = screen.getByRole('link', { name: /Hostinger/ }).getAttribute('href')
+    expect(guide).toMatch(/\/blob\/main\/docs\/HOSTINGER\.md$/)
     await user.type(screen.getByLabelText('Setup code'), CODE)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByRole('heading', { name: 'Organisation and account', level: 2 })

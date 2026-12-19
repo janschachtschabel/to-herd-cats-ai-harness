@@ -124,7 +124,7 @@ class Settings(
     # AI connections (M5). The key for `enc:` secret references (API keys), at least 32
     # characters (`openssl rand -hex 32`); unset, only `env:HERD_AI_*` references are
     # possible. During a rotation the old key goes to HERD_SECRET_KEY_PREVIOUS: it still
-    # decrypts, never encrypts (`scripts/rotate_secrets.py`, docs/KI.md).
+    # decrypts, never encrypts (`scripts/rotate_secrets.py`, docs/AI.md).
     secret_key: SecretStr | None = None
     secret_key_previous: SecretStr | None = None
     # Longest wait (seconds) for a provider when testing a connection or listing models.

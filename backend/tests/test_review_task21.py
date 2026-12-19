@@ -48,13 +48,19 @@ async def test_import_skip_labels_are_the_known_codes_only(session: AsyncSession
     assert REGISTRY.get_sample_value(name, {"code": made_up}) is None
 
 
-def test_the_operation_section_is_where_the_links_to_it_lead() -> None:
-    """R21-3: KALENDER.md holds two headings „Betrieb“ (the mirror copies' and the new
+@pytest.mark.parametrize(
+    ("document", "heading"),
+    [("CALENDAR.md", "Operation"), ("de/KALENDER.md", "Betrieb")],
+    ids=["en", "de"],
+)
+def test_the_operation_section_is_where_the_links_to_it_lead(document: str, heading: str) -> None:
+    """R21-3: KALENDER.md held two headings „Betrieb“ (the mirror copies' and the new
     section). A renderer gives the first one the anchor `#betrieb`, so every link to
-    `KALENDER.md#betrieb` (README, HOSTINGER, STECKBRIEF, AGENTEN, RELEASE-NEXT) opens
-    the mirror copies' paragraph, not the operation section."""
+    `KALENDER.md#betrieb` (README, HOSTINGER, STECKBRIEF, AGENTEN, RELEASE-NEXT) opened
+    the mirror copies' paragraph, not the operation section. The same holds for the
+    English `CALENDAR.md#operation`."""
     from pathlib import Path  # noqa: PLC0415
 
-    text = (Path(__file__).parents[2] / "docs" / "KALENDER.md").read_text()
+    text = (Path(__file__).parents[2] / "docs" / document).read_text()
     headings = [line.lstrip("#").strip() for line in text.splitlines() if line.startswith("#")]
-    assert headings.count("Betrieb") == 1
+    assert headings.count(heading) == 1

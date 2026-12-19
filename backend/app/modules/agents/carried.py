@@ -8,7 +8,7 @@ is left out (it never reaches the model and never ends the run); the spaces of a
 answer kept join the run's `Reads.own_spaces`, and an answer of a run under the outside
 mark marks the run it reaches (`outside_mark.py`) (the strictest policy and data location
 only, never sight or the leak rule). Only spaces are carried: a page's own state
-(`no_ai`, the trash, a move since) is not (a known limit, `docs/AGENTEN.md`).
+(`no_ai`, the trash, a move since) is not (a known limit, `docs/AI-AGENTS.md`).
 
 One statement loads what all the runs read, one the policies of all their spaces.
 """
