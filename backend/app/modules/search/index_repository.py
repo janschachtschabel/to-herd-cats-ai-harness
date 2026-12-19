@@ -144,6 +144,19 @@ class IndexRepository:
 
     # jobs
 
+    async def backlog(self) -> int:
+        """Jobs waiting, of every organisation (the worker's gauge)."""
+        return int(await self.session.scalar(select(func.count()).select_from(IndexJob)) or 0)
+
+    async def oldest_due(self, now: datetime) -> datetime | None:
+        """The due time of the longest waiting job no lease holds (every organisation)."""
+        return await self.session.scalar(
+            select(func.min(IndexJob.due_at)).where(
+                IndexJob.due_at <= now,
+                (IndexJob.leased_until.is_(None)) | (IndexJob.leased_until <= now),
+            )
+        )
+
     async def job(self, job_id: uuid.UUID, until: datetime, version: int) -> ToIndex | None:
         """The claimed job, still at its lease and version."""
         row = (

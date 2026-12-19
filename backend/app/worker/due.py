@@ -13,7 +13,8 @@ In maintenance (`paused`, plan M9 decision 9) a round does nothing; the first ro
 after it begins the conversion backfill anew (module review M5 MA5-1). The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
 automations' (`automations/metrics.py`), then the calendar's (`calendars/gauges.py`),
-mail's, Drive's and the conversion's (`wiki/conversion_gauges.py`) in steps of their
+mail's, Drive's, the conversion's (`wiki/conversion_gauges.py`) and the index's
+(`search/gauges.py`) in steps of their
 own. Up to two database connections at a time; outside the worker's
 readiness, like the run loop.
 """
@@ -37,6 +38,7 @@ from app.modules.calendars.gauges import (
 from app.modules.drive.gauges import drive_gauges, update_drive_gauges
 from app.modules.mail.gauges import mail_gauges, mail_lag_held, update_mail_gauges
 from app.modules.maintenance.cache import in_maintenance
+from app.modules.search.gauges import index_gauges, index_lag_held, update_index_gauges
 from app.modules.wiki.conversion_gauges import (
     conversion_gauges,
     conversion_lag_held,
@@ -98,6 +100,7 @@ class DueLoop(DueCleanup):
         mail_gauges()
         drive_gauges()
         conversion_gauges()
+        index_gauges()
         self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
     async def serve(self, stop: asyncio.Event) -> None:
@@ -232,6 +235,7 @@ class DueLoop(DueCleanup):
         await _metered("mail.metrics_failed", self._mail_gauges(now))
         await _metered("drive.metrics_failed", self._drive_gauges())
         await _metered("conversion.metrics_failed", self._conversion_gauges(now))
+        await _metered("index.metrics_failed", self._index_gauges(now))
 
     async def _automation_gauges(self, now: datetime) -> None:
         async with self.database.session_factory() as session:
@@ -263,6 +267,13 @@ class DueLoop(DueCleanup):
             return
         async with self.database.session_factory() as session:
             await update_conversion_gauges(session, now)
+
+    async def _index_gauges(self, now: datetime) -> None:
+        if self.paused():  # maintenance: the index loop waits on purpose
+            index_lag_held()
+            return
+        async with self.database.session_factory() as session:
+            await update_index_gauges(session, now)
 
 
 async def _metered(event: str, work: Awaitable[None]) -> None:
