@@ -1,6 +1,5 @@
 """`GET|POST /api/ai/embedding-index` (plan M5 rest decision 17, task 11)."""
 
-import json
 from pathlib import Path
 
 import pytest
@@ -13,19 +12,6 @@ from tests.factories_index import Indexing
 from tests.factories_wiki import Wiki, new_page
 
 URL = "/api/ai/embedding-index"
-
-
-@pytest.fixture
-def model_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A directory the API takes for the fixed model (manifest and files, never loaded)."""
-    (tmp_path / model.MANIFEST).write_text(
-        json.dumps({"model": model.REPOSITORY, "revision": model.REVISION})
-    )
-    for name in model.FILES:
-        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_text("{}")
-    monkeypatch.setattr(get_settings(), "model_dir", tmp_path)
-    return tmp_path
 
 
 async def test_without_ai_manage_it_is_not_there(wiki: Wiki) -> None:
