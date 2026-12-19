@@ -2,6 +2,7 @@
 
 import json
 import os
+import warnings
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
@@ -11,6 +12,7 @@ import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import MetaData, text  # noqa: E402
 from sqlalchemy.engine import Connection, make_url  # noqa: E402
+from sqlalchemy.exc import SAWarning  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession  # noqa: E402
 
 from app import launch  # noqa: E402
@@ -107,7 +109,9 @@ def _drop_everything(connection: Connection) -> None:
     """Whatever an earlier run left behind, including alembic_version and the
     migrations' trigger functions (which dropping the tables leaves in place)."""
     existing = MetaData()
-    existing.reflect(connection)
+    with warnings.catch_warnings():  # herd_vector.vector, a type it does not know
+        warnings.simplefilter("ignore", SAWarning)
+        existing.reflect(connection)
     existing.drop_all(connection)
     functions = connection.execute(
         text(

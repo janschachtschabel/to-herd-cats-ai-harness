@@ -45,6 +45,13 @@ TOC_MAX_BYTES = 64 * 1024 * 1024
 FUNCTIONS = frozenset(
     {
         "herd_conversation_kind_fixed",
+        "herd_index_attachment",
+        "herd_index_conversion",
+        "herd_index_enqueue",
+        "herd_index_forget",
+        "herd_index_page",
+        "herd_index_space",
+        "herd_index_ticket",
         "herd_message_one_level_threads",
         "herd_message_system_only_in_threads",
         "herd_page_search_tsv",
@@ -54,14 +61,24 @@ FUNCTIONS = frozenset(
         "herd_work_item_status_changed_at",
     }
 )
+# The functions that take arguments, as a dump names them (every other takes none).
+ARGUMENTS = {
+    "herd_index_enqueue": "uuid, text, uuid[]",
+    "herd_index_forget": "uuid, text, uuid[], boolean",
+}
 TRIGGERS = frozenset(
     {
+        "attachment_conversion_index",
+        "attachment_index",
         "conversation_kind_fixed",
         "message_one_level_threads",
         "message_system_only_in_threads",
+        "page_index",
         "page_search_tsv",
         "space_default_ticket_statuses",
+        "space_index",
         "work_item_hierarchy",
+        "work_item_index",
         "work_item_same_space",
         "work_item_status_changed_at",
     }
@@ -90,7 +107,7 @@ _TAKEN_NOT_RESTORED = re.compile(
     r"|COMMENT - EXTENSION vector)(?: \S*)?"
 )
 _ENTRY = re.compile(r"(\d+); \d+ \d+ (.+)")
-_FUNCTION = re.compile(r"FUNCTION public (\w+)\(\) ")
+_FUNCTION = re.compile(r"FUNCTION public (\w+)\(([^)]*)\) ")
 _TRIGGER = re.compile(r"TRIGGER public \w+ (\w+) ")
 
 
@@ -127,7 +144,8 @@ def _ours(what: str) -> bool:
         return True
     function = _FUNCTION.match(what)
     if function is not None:
-        return function.group(1) in FUNCTIONS
+        name, arguments = function.groups()
+        return name in FUNCTIONS and ARGUMENTS.get(name, "") == arguments
     trigger = _TRIGGER.match(what)
     return trigger is not None and trigger.group(1) in TRIGGERS
 

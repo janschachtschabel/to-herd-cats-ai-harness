@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from app.ops.dump_toc import FOREIGN, FUNCTIONS, TRIGGERS, judge, list_dump
+from app.ops.dump_toc import ARGUMENTS, FOREIGN, FUNCTIONS, TRIGGERS, judge, list_dump
 from app.ops.manifest import Member
 from app.ops.pgtools import ToolFailed, child_env, restrict_capable
 from app.ops.restore_checks import _dump_problems, _misnamed
@@ -71,6 +71,12 @@ def test_schema_public_and_plpgsql_are_taken_and_left_out(entry: str) -> None:
     assert judge(OURS + entry + "\n") == judge(OURS)
 
 
+def test_a_function_with_its_arguments_is_restored() -> None:
+    entry = "375; 1255 10755120 FUNCTION public herd_index_enqueue(uuid, text, uuid[]) herd"
+    kept = [line.split(";")[0] for line in judge(OURS + entry + "\n").splitlines()]
+    assert kept[-1] == "375"
+
+
 def test_a_check_added_not_valid_is_restored() -> None:
     """A check a migration adds `NOT VALID` and validates later (`f1c5a9e3d7b4`, then
     `c2e8a4f6b9d3`, review R15a-1) is its own entry until it is validated: an archive
@@ -95,6 +101,8 @@ def test_a_check_added_not_valid_is_restored() -> None:
         "4501; 3079 16400 EXTENSION - dblink",
         "4502; 1255 16500 FUNCTION public run_anything() herd",
         "4503; 1255 16501 FUNCTION public herd_work_item_hierarchy(text) herd",
+        "4518; 1255 16515 FUNCTION public herd_index_enqueue(uuid, text) herd",
+        "4519; 1255 16516 FUNCTION public herd_index_page(uuid) herd",
         "4504; 2620 16502 TRIGGER public message message_backdoor herd",
         "4505; 1259 16503 VIEW public everything herd",
         "4506; 1259 16504 TABLE other secrets herd",
@@ -123,8 +131,19 @@ async def test_the_allowed_names_are_the_migrated_schemas(real_db: RealDb) -> No
         triggers = set(
             await session.scalars(text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal"))
         )
+        arguments = dict(
+            (
+                await session.execute(
+                    text(
+                        "SELECT proname, oidvectortypes(proargtypes) FROM pg_proc"
+                        " WHERE pronamespace = 'public'::regnamespace"
+                    )
+                )
+            ).tuples().all()
+        )
     assert functions == FUNCTIONS
     assert triggers == TRIGGERS
+    assert {name: args for name, args in arguments.items() if args} == ARGUMENTS
 
 
 @pytest.mark.parametrize(
