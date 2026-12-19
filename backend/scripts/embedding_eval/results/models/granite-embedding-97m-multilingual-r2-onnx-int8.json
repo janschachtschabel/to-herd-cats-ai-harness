@@ -1,0 +1,123 @@
+{
+ "name": "granite-embedding-97m-multilingual-r2-onnx-int8",
+ "kind": "embedders",
+ "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+ "revision": "d0638e6c9b1f30388df3fd3187951b547c422883",
+ "licence": "apache-2.0",
+ "licence_name": null,
+ "datasets": null,
+ "base_model": null,
+ "language": [
+  "ar",
+  "az",
+  "bg",
+  "bn",
+  "ca",
+  "cs",
+  "da",
+  "de",
+  "el",
+  "en",
+  "es",
+  "et",
+  "fa",
+  "fi",
+  "fr",
+  "he",
+  "hi",
+  "hr",
+  "hu",
+  "id",
+  "is",
+  "it",
+  "ja",
+  "ka",
+  "kk",
+  "km",
+  "ko",
+  "lt",
+  "lv",
+  "mr",
+  "ms",
+  "nl",
+  "no",
+  "pl",
+  "pt",
+  "ro",
+  "ru",
+  "sk",
+  "sl",
+  "sq",
+  "sr",
+  "sv",
+  "sw",
+  "te",
+  "th",
+  "tl",
+  "tr",
+  "uk",
+  "ur",
+  "uz",
+  "vi",
+  "zh"
+ ],
+ "gated": false,
+ "entry": {
+  "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+  "revision": "d0638e6c9b1f30388df3fd3187951b547c422883",
+  "library": "sentence-transformers",
+  "backend": "onnx",
+  "onnx_file": "onnx/model_quint8_avx2.onnx",
+  "query_prefix": "",
+  "document_template": "{text}",
+  "trust_remote_code": false,
+  "card_checked": true,
+  "static": false
+ },
+ "path": "C:\\Users\\jan\\github\\herd-embed-cache\\granite-embedding-97m-multilingual-r2-onnx-int8\\models--ibm-granite--granite-embedding-97m-multilingual-r2\\snapshots\\d0638e6c9b1f30388df3fd3187951b547c422883",
+ "files": [
+  {
+   "path": "1_Pooling\\config.json",
+   "bytes": 313
+  },
+  {
+   "path": "config.json",
+   "bytes": 1216
+  },
+  {
+   "path": "config_sentence_transformers.json",
+   "bytes": 283
+  },
+  {
+   "path": "modules.json",
+   "bytes": 349
+  },
+  {
+   "path": "onnx\\model_quint8_avx2.onnx",
+   "bytes": 98247878
+  },
+  {
+   "path": "README.md",
+   "bytes": 21519
+  },
+  {
+   "path": "sentence_bert_config.json",
+   "bytes": 60
+  },
+  {
+   "path": "special_tokens_map.json",
+   "bytes": 871
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 25301672
+  },
+  {
+   "path": "tokenizer_config.json",
+   "bytes": 12860
+  }
+ ],
+ "disk_bytes": 123565502,
+ "card": "C:\\Users\\jan\\github\\herd-embed-cache\\granite-embedding-97m-multilingual-r2-onnx-int8\\models--ibm-granite--granite-embedding-97m-multilingual-r2\\snapshots\\d0638e6c9b1f30388df3fd3187951b547c422883\\README.md",
+ "fetched_at": "2026-12-18T20:07:29+00:00"
+}

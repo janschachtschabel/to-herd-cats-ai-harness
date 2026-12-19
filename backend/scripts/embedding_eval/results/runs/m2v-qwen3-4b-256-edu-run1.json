@@ -1,0 +1,2406 @@
+{
+ "name": "m2v-qwen3-4b-256-edu",
+ "run": 1,
+ "dry_run": false,
+ "revision": "42d45501bd8a659c575f78838ebd57a5c7b7bf8f",
+ "measured_at": "2026-12-18T20:22:57+00:00",
+ "cpu_count": 16,
+ "machine": {
+  "system": "Windows",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "python": "3.13.5"
+ },
+ "dataset": {
+  "sources": 342,
+  "chunks": 901,
+  "pairs": 166,
+  "docs_rev": "b8e6f083a1940330fccfc2ba55691edb1371a1c0"
+ },
+ "children": {
+  "4": {
+   "cores": 4,
+   "dry_run": false,
+   "dimension": 256,
+   "parameters": 122707200,
+   "max_length": null,
+   "stored_prompts": {},
+   "cold_start_seconds": 6.976972200005548,
+   "import_seconds": 3.6544682000021567,
+   "load_seconds": 3.3194593000007444,
+   "query_seconds": [
+    0.00030839999817544594,
+    0.00020880000374745578,
+    0.00018280000222148374,
+    0.00020989999757148325,
+    0.00018879999697674066,
+    0.00019249999604653567,
+    0.0001940000001923181,
+    0.00013729999773204327,
+    0.00016969999705906957,
+    0.000148899998748675,
+    0.00015780000103404745,
+    0.0001486000037402846,
+    0.00015949999942677096,
+    0.00020379999477881938,
+    0.0001795999996829778,
+    0.00017339999612886459,
+    0.00015169999824138358,
+    0.00019830000383080915,
+    0.0001469000053475611,
+    0.0001430000047548674,
+    0.00013080000644549727,
+    0.0001596000001882203,
+    0.00015300000086426735,
+    0.0001432999997632578,
+    0.00012780000542989,
+    0.0002151000007870607,
+    0.00018560000171419233,
+    0.00018429999909130856,
+    0.00016569999570492655,
+    0.00013870000111637637,
+    0.00016119999781949446,
+    0.00015899999561952427,
+    0.00013729999773204327,
+    0.00014060000103199854,
+    0.0001145999995060265,
+    0.00016069999401224777,
+    0.0001747999995131977,
+    0.0001238999975612387,
+    0.00015079999866429716,
+    0.00014399999781744555,
+    0.00015349999739555642,
+    0.00013780000153928995,
+    0.00017830000433605164,
+    0.00014730000111740083,
+    0.0001453000004403293,
+    0.00014650000230176374,
+    0.00011970000196015462,
+    0.00015639999764971435,
+    0.00013040000339969993,
+    0.00018170000112149864,
+    0.00014789999841013923,
+    0.00013590000162366778,
+    0.00015029999485705048,
+    0.00015339999663410708,
+    0.00014959999680286273,
+    0.0001506000044173561,
+    0.0001359999951091595,
+    0.00012129999959142879,
+    0.0001581999968038872,
+    0.00016570000298088416,
+    0.00013749999925494194,
+    0.00014620000001741573,
+    0.00017559999832883477,
+    0.00015759999951114878,
+    0.0001227000029757619,
+    0.00020670000230893493,
+    0.00018309999722987413,
+    0.00015100000018719584,
+    0.00014449999434873462,
+    0.00015759999951114878,
+    0.00014869999722577631,
+    0.00014930000179447234,
+    0.00014069999451749027,
+    0.00013730000500800088,
+    0.00014030000602360815,
+    0.0001604999997653067,
+    0.0001371000034851022,
+    0.0001357000001007691,
+    0.0001453000004403293,
+    0.0001663999937591143,
+    0.00018590000399854034,
+    0.0001269000058528036,
+    0.00015390000044135377,
+    0.00014689999807160348,
+    0.00013770000077784061,
+    0.00013659999967785552,
+    0.0001531999951112084,
+    0.00014309999824035913,
+    0.00015069999790284783,
+    0.00011690000246744603,
+    0.00012769999739248306,
+    0.00016109999705804512,
+    0.000155999994603917,
+    0.00015330000314861536,
+    0.0001357000001007691,
+    0.0001295000038226135,
+    0.00011509999603731558,
+    0.00013700000272365287,
+    0.00015010000061010942,
+    0.00014970000484026968,
+    0.00014899999951012433,
+    0.00011590000212891027,
+    0.00013899999612476677,
+    0.00014070000179344788,
+    0.0001419000036548823,
+    0.00014769999688724056,
+    0.0002545000024838373,
+    0.00020810000569326803,
+    0.00016370000230381265,
+    0.00016940000205067918,
+    0.00012579999747686088,
+    0.00012889999925391749,
+    0.0001523000028100796,
+    0.000131200002215337,
+    0.00013619999663205817,
+    0.00017020000086631626,
+    0.00013000000035390258,
+    0.00012460000289138407,
+    0.00014409999857889488,
+    0.00017459999799029902,
+    0.0001494999960414134,
+    0.00015100000018719584,
+    0.0001536999989184551,
+    0.00014099999680183828,
+    0.00013079999916953966,
+    0.00014579999697161838,
+    0.0001249999986612238,
+    0.00018479999562259763,
+    0.00015870000061113387,
+    0.00016119999781949446,
+    0.0001655000014579855,
+    0.00013529999705497175,
+    0.00014999999984866008,
+    0.00012340000102994964,
+    0.00015770000027259812,
+    0.00015500000154133886,
+    0.00013999999646330252,
+    0.00015549999807262793,
+    0.00011169999925186858,
+    0.00013159999798517674,
+    0.00014689999807160348,
+    0.00012550000246847048,
+    0.0001435999947716482,
+    0.00015580000035697594,
+    0.00011000000085914508,
+    0.00014770000416319817,
+    0.000131200002215337,
+    0.00019160000374540687,
+    0.0001415999940945767,
+    0.00013590000162366778,
+    0.0001618999958736822,
+    0.005502799998794217,
+    0.00019869999960064888,
+    0.00017110000044340268,
+    0.00019690000044647604,
+    0.00018769999587675557,
+    0.00017659999866737053,
+    0.00015659999917261302,
+    0.00016419999883510172,
+    0.0001562000034027733,
+    0.00013690000196220353,
+    0.00012710000009974465,
+    0.00012570000399136916,
+    0.00013420000323094428,
+    0.00012009999772999436
+   ],
+   "corpus_seconds": 0.7370864999975311,
+   "chunks": 901,
+   "rss_kib_after_load": 690164,
+   "peak_kib_after_queries": 1073848,
+   "peak_kib_after_corpus": 1073848,
+   "libraries": {
+    "model2vec": "0.9.0",
+    "sentence-transformers": "5.7.0",
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "torch": "2.16.0+cpu",
+    "onnxruntime": "1.32.0",
+    "optimum": "2.1.0",
+    "huggingface-hub": "0.36.2",
+    "safetensors": "0.8.0",
+    "numpy": "2.5.5"
+   }
+  },
+  "1": {
+   "cores": 1,
+   "dry_run": false,
+   "dimension": 256,
+   "parameters": 122707200,
+   "max_length": null,
+   "stored_prompts": {},
+   "cold_start_seconds": 6.529285999997228,
+   "import_seconds": 3.6372705999965547,
+   "load_seconds": 2.890270600000804,
+   "query_seconds": [
+    0.00024080000002868474,
+    0.00019009999959962443,
+    0.00018629999976838008,
+    0.00020450000010896474,
+    0.00017899999511428177,
+    0.00017469999875174835,
+    0.0001807000007829629,
+    0.00013129999570082873,
+    0.00016799999866634607,
+    0.00014509999891743064,
+    0.0001520000005257316,
+    0.0001427000024705194,
+    0.00015629999688826501,
+    0.00015590000111842528,
+    0.0001762000028975308,
+    0.0001714999962132424,
+    0.00015239999629557133,
+    0.00019330000213813037,
+    0.00014480000390904024,
+    0.00012620000052265823,
+    0.00012970000534551218,
+    0.00015949999942677096,
+    0.00015040000289445743,
+    0.00013979999494040385,
+    0.0001233000002685003,
+    0.00016879999748198316,
+    0.00016969999705906957,
+    0.0001860999982454814,
+    0.0001660999987507239,
+    0.00013919999764766544,
+    0.00016419999883510172,
+    0.00014689999807160348,
+    0.00013130000297678635,
+    0.0001401999979862012,
+    0.00011449999874457717,
+    0.0001584999990882352,
+    0.00016840000171214342,
+    0.0001269999993382953,
+    0.00013000000035390258,
+    0.00013079999916953966,
+    0.0001508999994257465,
+    0.00014290000399341807,
+    0.00015689999418100342,
+    0.00014599999849451706,
+    0.00016419999883510172,
+    0.00015310000162571669,
+    0.00012109999806853011,
+    0.00015449999773409218,
+    0.00013169999874662608,
+    0.00015259999781847,
+    0.00015139999595703557,
+    0.00013639999815495685,
+    0.00013300000136950985,
+    0.00014409999857889488,
+    0.00014560000272467732,
+    0.00014910000027157366,
+    0.0001402000052621588,
+    0.00015549999807262793,
+    0.0002024000059464015,
+    0.00017490000027464703,
+    0.0001410000040777959,
+    0.00014490000467048958,
+    0.0001475000026402995,
+    0.00014969999756431207,
+    0.00013220000255387276,
+    0.0001523000028100796,
+    0.0001581999968038872,
+    0.00014109999756328762,
+    0.00013519999629352242,
+    0.00014350000128615648,
+    0.00014119999832473695,
+    0.00014059999375604093,
+    0.0001412999990861863,
+    0.0001368000012007542,
+    0.00013899999612476677,
+    0.00025630000163801014,
+    0.00015729999722680077,
+    0.0001373999984934926,
+    0.00014699999883305281,
+    0.00014390000433195382,
+    0.0001812999980757013,
+    0.00013020000187680125,
+    0.0001568000006955117,
+    0.00014940000255592167,
+    0.00019120000069960952,
+    0.00020600000425474718,
+    0.00020940000104019418,
+    0.00021050000214017928,
+    0.00020319999748608097,
+    0.00016290000348817557,
+    0.00017490000027464703,
+    0.00017389999993611127,
+    0.00013179999950807542,
+    0.00014940000255592167,
+    0.00013730000500800088,
+    0.00013549999857787043,
+    0.00013939999917056412,
+    0.00014510000619338825,
+    0.00014930000179447234,
+    0.00015829999756533653,
+    0.00015239999629557133,
+    0.00011950000043725595,
+    0.0001497999983257614,
+    0.00014820000069448724,
+    0.00015210000128718093,
+    0.00013329999637790024,
+    0.0001725999973132275,
+    0.0001616000008652918,
+    0.00015309999434975907,
+    0.00017159999697469175,
+    0.0001292000015382655,
+    0.00012509999942267314,
+    0.00014899999951012433,
+    0.00012930000229971483,
+    0.0001393000056850724,
+    0.00016870000399649143,
+    0.00011760000052163377,
+    0.00013500000204658136,
+    0.00014139999984763563,
+    0.00014370000280905515,
+    0.00013549999857787043,
+    0.00014170000213198364,
+    0.00013649999891640618,
+    0.0001396000006934628,
+    0.00014569999621016905,
+    0.00014430000010179356,
+    0.00011549999908311293,
+    0.00016989999858196825,
+    0.0001447000031475909,
+    0.00015100000018719584,
+    0.0001562000034027733,
+    0.0001281000004382804,
+    0.000127500003145542,
+    0.00010350000229664147,
+    0.00014959999680286273,
+    0.00015700000221841037,
+    0.0001354000050923787,
+    0.00015020000137155876,
+    0.0001205000007757917,
+    0.00012710000009974465,
+    0.0001416000013705343,
+    0.0001201999984914437,
+    0.00015269999857991934,
+    0.0001505999971413985,
+    0.00010779999865917489,
+    0.00014089999604038894,
+    0.0001264000020455569,
+    0.0001723000023048371,
+    0.0001336999994236976,
+    0.00013210000179242343,
+    0.00014989999908721074,
+    0.0004638999962480739,
+    0.0001436000020476058,
+    0.00011020000238204375,
+    0.0001266999970539473,
+    0.00012170000263722613,
+    0.00011169999925186858,
+    0.00011280000035185367,
+    0.00011239999730605632,
+    0.00013890000263927504,
+    0.00012670000432990491,
+    0.0001221999991685152,
+    0.0001590999963809736,
+    0.0001497999983257614,
+    0.00011929999891435727
+   ],
+   "corpus_seconds": 0.746305200002098,
+   "chunks": 901,
+   "rss_kib_after_load": 687356,
+   "peak_kib_after_queries": 1073072,
+   "peak_kib_after_corpus": 1073072,
+   "libraries": {
+    "model2vec": "0.9.0",
+    "sentence-transformers": "5.7.0",
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "torch": "2.16.0+cpu",
+    "onnxruntime": "1.32.0",
+    "optimum": "2.1.0",
+    "huggingface-hub": "0.36.2",
+    "safetensors": "0.8.0",
+    "numpy": "2.5.5"
+   }
+  }
+ },
+ "vectors_agree_min_cosine": 0.9999997615814209,
+ "pairs": [
+  {
+   "id": "p001",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 58,
+    "vector_exact": 58,
+    "hybrid": 58,
+    "hybrid_exact": 58
+   }
+  },
+  {
+   "id": "p002",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p003",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 113,
+    "vector_exact": 113,
+    "hybrid": 113,
+    "hybrid_exact": 113
+   }
+  },
+  {
+   "id": "p004",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p005",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p006",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p007",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p008",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p009",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p010",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p011",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 18,
+    "vector_exact": 18,
+    "hybrid": 18,
+    "hybrid_exact": 18
+   }
+  },
+  {
+   "id": "p012",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p013",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 25,
+    "vector_exact": 25,
+    "hybrid": 25,
+    "hybrid_exact": 25
+   }
+  },
+  {
+   "id": "p014",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p015",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p016",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p017",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p018",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 5,
+    "hybrid_exact": 5
+   }
+  },
+  {
+   "id": "p019",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 14,
+    "vector_exact": 14,
+    "hybrid": 14,
+    "hybrid_exact": 14
+   }
+  },
+  {
+   "id": "p020",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 3,
+    "vector_exact": 3,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p021",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p022",
+   "kind": "term",
+   "full_text_hits": 11,
+   "ranks": {
+    "full_text": 4,
+    "vector": 13,
+    "vector_exact": 13,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p023",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p024",
+   "kind": "synonym",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": 1,
+    "vector": 105,
+    "vector_exact": 105,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p025",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 17,
+    "vector_exact": 17,
+    "hybrid": 17,
+    "hybrid_exact": 17
+   }
+  },
+  {
+   "id": "p026",
+   "kind": "term",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": 2,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 4,
+    "hybrid_exact": 4
+   }
+  },
+  {
+   "id": "p027",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p028",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 98,
+    "vector_exact": 98,
+    "hybrid": 98,
+    "hybrid_exact": 98
+   }
+  },
+  {
+   "id": "p029",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p030",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 10,
+    "vector_exact": 10,
+    "hybrid": 10,
+    "hybrid_exact": 10
+   }
+  },
+  {
+   "id": "p031",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 20,
+    "vector_exact": 20,
+    "hybrid": 20,
+    "hybrid_exact": 20
+   }
+  },
+  {
+   "id": "p032",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p033",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p034",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 92,
+    "vector_exact": 92,
+    "hybrid": 92,
+    "hybrid_exact": 92
+   }
+  },
+  {
+   "id": "p035",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p036",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p037",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p038",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p039",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p040",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p041",
+   "kind": "paraphrase",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": null,
+    "vector": 4,
+    "vector_exact": 4,
+    "hybrid": 4,
+    "hybrid_exact": 4
+   }
+  },
+  {
+   "id": "p042",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 113,
+    "vector_exact": 113,
+    "hybrid": 113,
+    "hybrid_exact": 113
+   }
+  },
+  {
+   "id": "p043",
+   "kind": "synonym",
+   "full_text_hits": 6,
+   "ranks": {
+    "full_text": null,
+    "vector": 80,
+    "vector_exact": 80,
+    "hybrid": 85,
+    "hybrid_exact": 85
+   }
+  },
+  {
+   "id": "p044",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 6,
+    "vector_exact": 6,
+    "hybrid": 6,
+    "hybrid_exact": 6
+   }
+  },
+  {
+   "id": "p045",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 88,
+    "vector_exact": 88,
+    "hybrid": 88,
+    "hybrid_exact": 88
+   }
+  },
+  {
+   "id": "p046",
+   "kind": "paraphrase",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": null,
+    "vector": 12,
+    "vector_exact": 12,
+    "hybrid": 13,
+    "hybrid_exact": 13
+   }
+  },
+  {
+   "id": "p047",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 48,
+    "vector_exact": 48,
+    "hybrid": 48,
+    "hybrid_exact": 48
+   }
+  },
+  {
+   "id": "p048",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p049",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p050",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p051",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 39,
+    "vector_exact": 39,
+    "hybrid": 39,
+    "hybrid_exact": 39
+   }
+  },
+  {
+   "id": "p052",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 32,
+    "vector_exact": 32,
+    "hybrid": 32,
+    "hybrid_exact": 32
+   }
+  },
+  {
+   "id": "p053",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 93,
+    "vector_exact": 93,
+    "hybrid": 93,
+    "hybrid_exact": 93
+   }
+  },
+  {
+   "id": "p054",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p055",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p056",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 13,
+    "vector_exact": 13,
+    "hybrid": 13,
+    "hybrid_exact": 13
+   }
+  },
+  {
+   "id": "p057",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p058",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 69,
+    "vector_exact": 69,
+    "hybrid": 69,
+    "hybrid_exact": 69
+   }
+  },
+  {
+   "id": "p059",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 4,
+    "vector_exact": 4,
+    "hybrid": 4,
+    "hybrid_exact": 4
+   }
+  },
+  {
+   "id": "p060",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 5,
+    "hybrid_exact": 5
+   }
+  },
+  {
+   "id": "p061",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p062",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 8,
+    "vector_exact": 8,
+    "hybrid": 8,
+    "hybrid_exact": 8
+   }
+  },
+  {
+   "id": "p063",
+   "kind": "paraphrase",
+   "full_text_hits": 10,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 11,
+    "hybrid_exact": 11
+   }
+  },
+  {
+   "id": "p064",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p065",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 5,
+    "hybrid_exact": 5
+   }
+  },
+  {
+   "id": "p066",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 41,
+    "vector_exact": 41,
+    "hybrid": 41,
+    "hybrid_exact": 41
+   }
+  },
+  {
+   "id": "p067",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 3,
+    "vector_exact": 3,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p068",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 79,
+    "vector_exact": 79,
+    "hybrid": 79,
+    "hybrid_exact": 79
+   }
+  },
+  {
+   "id": "p069",
+   "kind": "paraphrase",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p070",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 62,
+    "vector_exact": 62,
+    "hybrid": 62,
+    "hybrid_exact": 62
+   }
+  },
+  {
+   "id": "p071",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p072",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p073",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 4,
+    "vector_exact": 4,
+    "hybrid": 4,
+    "hybrid_exact": 4
+   }
+  },
+  {
+   "id": "p074",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p075",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 58,
+    "vector_exact": 58,
+    "hybrid": 58,
+    "hybrid_exact": 58
+   }
+  },
+  {
+   "id": "p076",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 7,
+    "vector_exact": 7,
+    "hybrid": 7,
+    "hybrid_exact": 7
+   }
+  },
+  {
+   "id": "p077",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p078",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 64,
+    "vector_exact": 64,
+    "hybrid": 64,
+    "hybrid_exact": 64
+   }
+  },
+  {
+   "id": "p079",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p080",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 108,
+    "vector_exact": 108,
+    "hybrid": 108,
+    "hybrid_exact": 108
+   }
+  },
+  {
+   "id": "p081",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 3,
+    "vector_exact": 3,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p082",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p083",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p084",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 6,
+    "vector_exact": 6,
+    "hybrid": 6,
+    "hybrid_exact": 6
+   }
+  },
+  {
+   "id": "p085",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p086",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 35,
+    "vector_exact": 35,
+    "hybrid": 35,
+    "hybrid_exact": 35
+   }
+  },
+  {
+   "id": "p087",
+   "kind": "paraphrase",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p088",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p089",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 8,
+    "vector_exact": 8,
+    "hybrid": 8,
+    "hybrid_exact": 8
+   }
+  },
+  {
+   "id": "p090",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p091",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p092",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p093",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p094",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 5,
+    "hybrid_exact": 5
+   }
+  },
+  {
+   "id": "p095",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 67,
+    "vector_exact": 67,
+    "hybrid": 67,
+    "hybrid_exact": 67
+   }
+  },
+  {
+   "id": "p096",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p097",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 24,
+    "vector_exact": 24,
+    "hybrid": 24,
+    "hybrid_exact": 24
+   }
+  },
+  {
+   "id": "p098",
+   "kind": "term",
+   "full_text_hits": 3,
+   "ranks": {
+    "full_text": 1,
+    "vector": 26,
+    "vector_exact": 26,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p099",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 109,
+    "vector_exact": 109,
+    "hybrid": 109,
+    "hybrid_exact": 109
+   }
+  },
+  {
+   "id": "p100",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 49,
+    "vector_exact": 49,
+    "hybrid": 49,
+    "hybrid_exact": 49
+   }
+  },
+  {
+   "id": "p101",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p102",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 78,
+    "vector_exact": 78,
+    "hybrid": 78,
+    "hybrid_exact": 78
+   }
+  },
+  {
+   "id": "p103",
+   "kind": "term",
+   "full_text_hits": 4,
+   "ranks": {
+    "full_text": 1,
+    "vector": 20,
+    "vector_exact": 20,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p104",
+   "kind": "paraphrase",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p105",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 3,
+    "vector_exact": 3,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p106",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 17,
+    "vector_exact": 17,
+    "hybrid": 17,
+    "hybrid_exact": 17
+   }
+  },
+  {
+   "id": "p107",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 58,
+    "vector_exact": 58,
+    "hybrid": 58,
+    "hybrid_exact": 58
+   }
+  },
+  {
+   "id": "p108",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 35,
+    "vector_exact": 35,
+    "hybrid": 35,
+    "hybrid_exact": 35
+   }
+  },
+  {
+   "id": "p109",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 7,
+    "vector_exact": 7,
+    "hybrid": 7,
+    "hybrid_exact": 7
+   }
+  },
+  {
+   "id": "p110",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 82,
+    "vector_exact": 82,
+    "hybrid": 82,
+    "hybrid_exact": 82
+   }
+  },
+  {
+   "id": "p111",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p112",
+   "kind": "term",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": 2,
+    "vector": 104,
+    "vector_exact": 104,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p113",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p114",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 21,
+    "vector_exact": 21,
+    "hybrid": 21,
+    "hybrid_exact": 21
+   }
+  },
+  {
+   "id": "p115",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 80,
+    "vector_exact": 80,
+    "hybrid": 80,
+    "hybrid_exact": 80
+   }
+  },
+  {
+   "id": "p116",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p117",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 6,
+    "vector_exact": 6,
+    "hybrid": 6,
+    "hybrid_exact": 6
+   }
+  },
+  {
+   "id": "p118",
+   "kind": "term",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": 1,
+    "vector": 42,
+    "vector_exact": 42,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p119",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 118,
+    "vector_exact": 118,
+    "hybrid": 118,
+    "hybrid_exact": 118
+   }
+  },
+  {
+   "id": "p120",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 86,
+    "vector_exact": 86,
+    "hybrid": 86,
+    "hybrid_exact": 86
+   }
+  },
+  {
+   "id": "p121",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 98,
+    "vector_exact": 98,
+    "hybrid": 98,
+    "hybrid_exact": 98
+   }
+  },
+  {
+   "id": "p122",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 42,
+    "vector_exact": 42,
+    "hybrid": 42,
+    "hybrid_exact": 42
+   }
+  },
+  {
+   "id": "p123",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 109,
+    "vector_exact": 109,
+    "hybrid": 109,
+    "hybrid_exact": 109
+   }
+  },
+  {
+   "id": "p124",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 38,
+    "vector_exact": 38,
+    "hybrid": 38,
+    "hybrid_exact": 38
+   }
+  },
+  {
+   "id": "p125",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p126",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 94,
+    "vector_exact": 94,
+    "hybrid": 94,
+    "hybrid_exact": 94
+   }
+  },
+  {
+   "id": "p127",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p128",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": 67,
+    "vector_exact": 67,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p129",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p130",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p131",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p132",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 31,
+    "vector_exact": 31,
+    "hybrid": 31,
+    "hybrid_exact": 31
+   }
+  },
+  {
+   "id": "p133",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 65,
+    "vector_exact": 65,
+    "hybrid": 65,
+    "hybrid_exact": 65
+   }
+  },
+  {
+   "id": "p134",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 3,
+    "vector_exact": 3,
+    "hybrid": 3,
+    "hybrid_exact": 3
+   }
+  },
+  {
+   "id": "p135",
+   "kind": "term",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 80,
+    "vector_exact": 80,
+    "hybrid": 80,
+    "hybrid_exact": 80
+   }
+  },
+  {
+   "id": "p136",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p137",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 103,
+    "vector_exact": 103,
+    "hybrid": 103,
+    "hybrid_exact": 103
+   }
+  },
+  {
+   "id": "p138",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 62,
+    "vector_exact": 62,
+    "hybrid": 62,
+    "hybrid_exact": 62
+   }
+  },
+  {
+   "id": "p139",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 36,
+    "vector_exact": 36,
+    "hybrid": 36,
+    "hybrid_exact": 36
+   }
+  },
+  {
+   "id": "p140",
+   "kind": "term",
+   "full_text_hits": 6,
+   "ranks": {
+    "full_text": 2,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p141",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p142",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 5,
+    "hybrid_exact": 5
+   }
+  },
+  {
+   "id": "p143",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 104,
+    "vector_exact": 104,
+    "hybrid": 104,
+    "hybrid_exact": 104
+   }
+  },
+  {
+   "id": "p144",
+   "kind": "paraphrase",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": null,
+    "vector": 84,
+    "vector_exact": 84,
+    "hybrid": 84,
+    "hybrid_exact": 84
+   }
+  },
+  {
+   "id": "p145",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p146",
+   "kind": "term",
+   "full_text_hits": 4,
+   "ranks": {
+    "full_text": 1,
+    "vector": 85,
+    "vector_exact": 85,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p147",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 41,
+    "vector_exact": 41,
+    "hybrid": 41,
+    "hybrid_exact": 41
+   }
+  },
+  {
+   "id": "p148",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 17,
+    "vector_exact": 17,
+    "hybrid": 17,
+    "hybrid_exact": 17
+   }
+  },
+  {
+   "id": "p149",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p150",
+   "kind": "synonym",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": null,
+    "vector": 27,
+    "vector_exact": 27,
+    "hybrid": 28,
+    "hybrid_exact": 28
+   }
+  },
+  {
+   "id": "p151",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p152",
+   "kind": "paraphrase",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 5,
+    "vector_exact": 5,
+    "hybrid": 5,
+    "hybrid_exact": 5
+   }
+  },
+  {
+   "id": "p153",
+   "kind": "english",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 4,
+    "vector_exact": 4,
+    "hybrid": 4,
+    "hybrid_exact": 4
+   }
+  },
+  {
+   "id": "p154",
+   "kind": "synonym",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p155",
+   "kind": "term",
+   "full_text_hits": 3,
+   "ranks": {
+    "full_text": 1,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p156",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 1,
+    "vector_exact": 1,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p157",
+   "kind": "term",
+   "full_text_hits": 3,
+   "ranks": {
+    "full_text": 1,
+    "vector": 108,
+    "vector_exact": 108,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p158",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p159",
+   "kind": "term",
+   "full_text_hits": 3,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  },
+  {
+   "id": "p160",
+   "kind": "term",
+   "full_text_hits": 1,
+   "ranks": {
+    "full_text": 1,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p161",
+   "kind": "term",
+   "full_text_hits": 2,
+   "ranks": {
+    "full_text": 1,
+    "vector": 68,
+    "vector_exact": 68,
+    "hybrid": 1,
+    "hybrid_exact": 1
+   }
+  },
+  {
+   "id": "p162",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 9,
+    "vector_exact": 9,
+    "hybrid": 9,
+    "hybrid_exact": 9
+   }
+  },
+  {
+   "id": "p163",
+   "kind": "typo",
+   "full_text_hits": 4,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p164",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 61,
+    "vector_exact": 61,
+    "hybrid": 61,
+    "hybrid_exact": 61
+   }
+  },
+  {
+   "id": "p165",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": null,
+    "vector_exact": null,
+    "hybrid": null,
+    "hybrid_exact": null
+   }
+  },
+  {
+   "id": "p166",
+   "kind": "typo",
+   "full_text_hits": 0,
+   "ranks": {
+    "full_text": null,
+    "vector": 2,
+    "vector_exact": 2,
+    "hybrid": 2,
+    "hybrid_exact": 2
+   }
+  }
+ ]
+}
