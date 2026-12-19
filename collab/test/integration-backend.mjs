@@ -36,6 +36,24 @@ function psqlOn(url, sql) {
   return execFileSync("psql", [url, "-qAtc", sql], { encoding: "utf8" }).trim();
 }
 
+/** The vector extension in its own schema, as `python -m app.stack db-owner` makes it
+ * (plan M5 rest decision 16); a role that may not create it leaves it to the
+ * migration's message (`migrate.vector_missing`). */
+function withVector(database) {
+  const url = new URL(ADMIN_URL);
+  url.pathname = `/${database}`;
+  try {
+    psqlOn(
+      url.toString(),
+      "CREATE SCHEMA IF NOT EXISTS herd_vector; " +
+        "CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector; " +
+        "GRANT USAGE ON SCHEMA herd_vector TO PUBLIC",
+    );
+  } catch {
+    // the migration says what is missing
+  }
+}
+
 function exited(child) {
   return child.exitCode !== null || child.signalCode !== null
     ? Promise.resolve()
@@ -54,6 +72,7 @@ export async function startBackend() {
   const database = `herd_collab_it_${process.pid}`;
   psqlOn(ADMIN_URL, `DROP DATABASE IF EXISTS ${database}`);
   psqlOn(ADMIN_URL, `CREATE DATABASE ${database}`);
+  withVector(database);
   const dataDir = mkdtempSync(join(tmpdir(), "herd-collab-it-"));
   const [publicPort, internalPort, collabPort] = [
     await freePort(),

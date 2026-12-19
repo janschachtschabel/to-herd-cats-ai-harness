@@ -84,7 +84,8 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/calendar/freebusy"),
         ("POST", "/api/calendar/free-slots"),
         # AI configuration (connections, assignments, budgets, connectors, MCP servers, OAuth
-        # apps, access tokens) and agents' setup: configuration, not content.
+        # apps, access tokens, a new generation of the semantic index) and agents' setup:
+        # configuration, not content.
         ("POST", "/api/agents"),
         ("PATCH", "/api/agents/{agent_id}"),
         ("DELETE", "/api/agents/{agent_id}"),
@@ -101,6 +102,7 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/api/ai/budgets/organisation"),
         ("PUT", "/api/ai/budgets/users/{user_id}"),
         ("DELETE", "/api/ai/budgets/{budget_id}"),
+        ("POST", "/api/ai/embedding-index"),
         ("POST", "/api/ai/connections"),
         ("PATCH", "/api/ai/connections/{connection_id}"),
         ("DELETE", "/api/ai/connections/{connection_id}"),

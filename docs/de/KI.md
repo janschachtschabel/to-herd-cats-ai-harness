@@ -243,6 +243,74 @@ hat (`policy_blocked`); Seiten mit `no_ai` liest und schreibt er nie. Alles Weit
 Gedächtnis, persönliche Agenten, Worker-Betrieb, Metriken und Alarme) steht in
 [`AGENTEN.md`](AGENTEN.md).
 
+## Der semantische Index
+
+Neben dem Volltext kann die Suche finden, was gemeint ist: Seiten, Tickets und
+umgewandelte Anhänge werden in Stücke geschnitten und mit einem lokalen Modell
+eingebettet. Dafür verlässt nichts den Server, keine Verbindung und kein Anbieter ist
+beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
+
+- **Modell:** ein festes Modell, `Snowflake/snowflake-arctic-embed-m-v2.0` in der
+  Fassung `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 Dimensionen,
+  CLS-Pooling, Anfragen mit dem Vorsatz `query: `), gewählt nach der Messung aus Task 10
+  des Plans M5-Rest. Es läuft auf dem Prozessor mit ONNX Runtime (`onnx/model.onnx`
+  dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; dass die ONNX-Dateien
+  dieselben Vektoren liefern, ist noch nicht gemessen.
+- **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
+  `embedding` des Backends. Das Abbild enthält sie nur, wenn es mit
+  `--build-arg EMBEDDING_RUNTIME=1` gebaut wird; das veröffentlichte Abbild noch nicht,
+  weil numpy Teile unter der Zlib-Lizenz enthält, die die Lizenzliste des Projekts nicht
+  nennt.
+- **Modell laden:** `python -m app.stack fetch-embedding-model --into /models` lädt die
+  Dateien dieser Fassung von huggingface.co, prüft jede gegen die Prüfsummen des
+  Commits, schreibt sie unter einem vorläufigen Namen und benennt sie erst nach der
+  Prüfung um, und schreibt das Manifest `herd-model.json` zuletzt; ein Verzeichnis, das
+  diese Fassung schon enthält, bleibt, wie es ist. Compose: `docker compose --profile
+  embedding run --rm fetch-embedding-model` (Volume `models`), dann
+  `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` und zum Laden
+  `embedding.fetch` ([KONFIGURATION.md](KONFIGURATION.md#ki-und-agenten)). Die App lädt
+  selbst nie etwas herunter; API und Worker lesen das Verzeichnis nur.
+- **Datenbank:** Der Index liegt in PostgreSQL mit der Erweiterung `vector` (pgvector),
+  in einem eigenen Schema `herd_vector`. `python -m app.stack db-owner`, das jeder
+  mitgelieferte Stack als Superuser ausführt, legt sie an; bei einer eigenen Datenbank
+  führen Sie einmal als Superuser in der Datenbank der App aus:
+  `CREATE SCHEMA IF NOT EXISTS herd_vector; CREATE EXTENSION IF NOT EXISTS vector SCHEMA
+  herd_vector; GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;`. Ohne sie bricht die
+  Migration mit `migrate.vector_missing` ab und nennt diese Anweisungen.
+- **Was indexiert wird:** Seiten (auch Entwürfe; wer einen Treffer sehen darf,
+  entscheidet die Suche), Tickets und umgewandelte Anhänge, jeweils mit dem Titel als
+  Überschrift, in Stücke von 2.000 Zeichen geschnitten, die sich um 200 überlappen. Nie,
+  was KI nicht lesen darf: eine Seite im Papierkorb, eine für KI gesperrte Seite oder
+  Datei (auch eine Datei an einer gesperrten Seite), ein Bereich mit der Richtlinie
+  `none` oder `restricted` ohne den Datenort `local`. Eine Sperre und der Papierkorb
+  nehmen die Stücke in derselben Transaktion heraus; eine geänderte Richtlinie wirkt
+  über die Aufträge des Index.
+- **Wie er Schritt hält:** Jede Änderung einer Quelle stellt einen Auftrag ein
+  (Datenbank-Trigger, in derselben Transaktion wie die Änderung). Der Worker nimmt
+  fällige Aufträge, liest die Quelle, bettet `HERD_INDEX_BATCH` Stücke auf einmal ein
+  und schreibt sie nur, wenn die Quelle noch die gelesene Fassung hat; sonst kommt der
+  Auftrag wieder. Ein fehlgeschlagener Auftrag wird nach 1 Minute erneut versucht,
+  jeweils doppelt so lang, dreimal.
+- **Generationen und „Neu indexieren“:** Verwaltung → KI → Semantischer Index
+  (`GET /api/ai/embedding-index`, `ai.manage`) zeigt, ob dieser Server das Modell hat,
+  die Generation in Gebrauch und eine im Aufbau mit ihrem Fortschritt. Die erste
+  Generation beginnt von selbst, sobald ein Worker das Modell hat. „Neu indexieren“
+  (`POST`, protokolliert als `embedding_index.started`) baut eine neue Generation neben
+  der in Gebrauch; die Suche behält die alte, bis die neue vollständig ist, dann
+  wechseln beide in einer Transaktion. Während eine aufgebaut wird, antwortet ein
+  weiterer Start 409 `embedding_index.building`, ohne Modell 409
+  `embedding_index.model_missing`.
+- **Speicher:** Der Worker hält das Modell (mehr als 1 GiB Dateien) im Speicher, sobald er
+  indexiert: Planen Sie dafür etwa 2 GiB mehr ein.
+- **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `removed`,
+  `changed`, `lost`, `retried`, `failed`), die Messwerte `herd_index_backlog` und
+  `herd_index_lag_seconds`; `HerdIndexLagging` meldet sich, wenn der älteste wartende
+  Auftrag 15 Minuten lang über 30 Minuten gewartet hat (ein Worker ohne Modell nimmt
+  keinen). Es wird kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und
+  kostet je Aufruf nichts.
+- **Noch nicht:** Die Suche nutzt den Index noch nicht (die hybride Suche ist der
+  nächste Task); einen Reranker gibt es nicht.
+
 ## Testen ohne Anbieter
 
 `backend/tests/support/openai_stub.py` ist ein lokaler Anbieter für Tests und e2e:

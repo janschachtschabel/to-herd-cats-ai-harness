@@ -30,6 +30,7 @@ from app.ops.backup import create_backup
 from app.ops.manifest import Manifest
 from tests.real_db import RealDb
 from tests.support.clock import SettableClock
+from tests.support.vector_ext import create_database
 
 KEY = "r" * 40
 OTHER_KEY = "o" * 40
@@ -74,7 +75,7 @@ async def target(tmp_path: Path) -> AsyncIterator[Target]:
     name = f"herd_m9a_r_{uuid.uuid4().hex[:10]}"
     connection = await asyncpg.connect(asyncpg_dsn(admin))
     try:
-        await connection.execute(f'CREATE DATABASE "{name}"')
+        await create_database(connection, admin, name)
         settings = Settings(
             database_url=admin.set(database=name).render_as_string(hide_password=False),
             data_dir=tmp_path / "target-data",

@@ -103,6 +103,24 @@ function psql(adminUrl, sql) {
   execFileSync("psql", [adminUrl, "-qc", sql], { stdio: "ignore" });
 }
 
+/** The vector extension in its own schema, as `python -m app.stack db-owner` makes it
+ * (plan M5 rest decision 16): the migration needs it. A role that may not create it
+ * (locally `herd`) leaves it to the migration's message (`migrate.vector_missing`). */
+const VECTOR =
+  "CREATE SCHEMA IF NOT EXISTS herd_vector; " +
+  "CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector; " +
+  "GRANT USAGE ON SCHEMA herd_vector TO PUBLIC";
+
+function withVector(adminUrl, database) {
+  const url = new URL(adminUrl);
+  url.pathname = `/${database}`;
+  try {
+    psql(url.toString(), VECTOR);
+  } catch {
+    // the migration says what is missing
+  }
+}
+
 async function ready(url, deadline) {
   while (Date.now() < deadline) {
     try {
@@ -213,6 +231,7 @@ export default async function globalSetup() {
   const url = new URL(adminUrl);
   psql(adminUrl, `DROP DATABASE IF EXISTS ${database}`);
   psql(adminUrl, `CREATE DATABASE ${database}`);
+  withVector(adminUrl, database);
   const dataDir = mkdtempSync(join(tmpdir(), "herd-e2e-"));
   const clockFile = join(dataDir, "clock-offset");
   const tls = stubCertificate(dataDir);

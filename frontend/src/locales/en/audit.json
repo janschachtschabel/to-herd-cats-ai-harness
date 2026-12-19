@@ -114,6 +114,9 @@
         "resumed": "Drive connections resumed",
         "taken_over": "Drive file taken over as a page"
       },
+      "embedding_index": {
+        "started": "New generation of the semantic index started"
+      },
       "integrations": {
         "settings_set": "Integrations switched"
       },
@@ -276,7 +279,9 @@
       "provider": "Provider",
       "user_id": "Person (ID)",
       "agent_id": "Agent (ID)",
-      "mailbox_id": "Mailbox (ID)"
+      "mailbox_id": "Mailbox (ID)",
+      "generation": "Generation",
+      "jobs": "Jobs"
     }
   }
 }

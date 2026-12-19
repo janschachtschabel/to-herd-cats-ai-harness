@@ -130,6 +130,19 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Dateien zu 200 KiB in 26 s auf einem Worker, der dabei um 2–3 MiB wächst, ein
   Kindprozess 16 MiB; alle Ziele erreicht
   ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest)).
+- **Der semantische Index** (M5 Rest Task 11, Modell nach Jans Wahl vom 19.12.2026,
+  ohne Reranker): Seiten (auch Entwürfe), Tickets und umgewandelte Dateien werden in
+  Stücke von 2.000 Zeichen geschnitten und mit `Snowflake/snowflake-arctic-embed-m-v2.0`
+  (feste Fassung, 768 Dimensionen) lokal eingebettet, nie was KI nicht lesen darf
+  (Papierkorb, KI-Sperre, Richtlinie `none` oder ohne `local`). Datenbank-Trigger stellen
+  zu jeder Änderung einen Auftrag ein; der Worker bettet ein und schreibt nur, wenn die
+  Quelle noch die gelesene Fassung hat. Sperre und Papierkorb nehmen die Stücke in
+  derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
+  Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
+  Gebrauch und schaltet in einer Transaktion um. Metriken `herd_index_jobs_total`,
+  `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`. Die Suche
+  nutzt den Index erst mit Task 12
+  ([`KI.md`](de/KI.md#der-semantische-index)).
 
 ## Einstellungen
 
@@ -138,9 +151,22 @@ Neu, nur für den Worker ([`KONFIGURATION.md`](de/KONFIGURATION.md#dateien-und-a
 `HERD_CONVERT_CPU_SECONDS` (20, Chart `convert.cpuSeconds`); in beiden Compose-Dateien,
 nicht im Hostinger-Stack.
 
+Neu für den semantischen Index ([`KONFIGURATION.md`](de/KONFIGURATION.md#ki-und-agenten)):
+`HERD_MODEL_DIR` (API und Worker, leer = aus; Chart `embedding.existingClaim`, dann
+`/models`) und `HERD_INDEX_BATCH` (64, Worker; Chart `embedding.indexBatch`); in beiden
+Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (Profil
+`embedding`), nicht im Hostinger-Stack. Das Build-Argument `EMBEDDING_RUNTIME=1` nimmt
+die Laufzeit (onnxruntime, tokenizers, numpy) ins Abbild; ohne es bleibt der Index aus.
+
 ## Hinweise zum Update
 
-Keine.
+- **Die Migration `d7f9b1c3e5a8` braucht die PostgreSQL-Erweiterung `vector`** im
+  Schema `herd_vector`. Jeder mitgelieferte Stack legt sie mit `python -m app.stack
+  db-owner` an (die Datenbank-Abbilder sind schon pgvector). Bei einer eigenen
+  Datenbank legt ein Superuser sie vorher an (Anweisungen in
+  [`KI.md`](de/KI.md#der-semantische-index)); sonst bricht die Migration mit
+  `migrate.vector_missing` ab. Ein Archiv lässt sich nur in eine Datenbank mit der
+  Erweiterung einspielen (`restore.vector_missing`).
 
 ## Bekannte Grenzen
 

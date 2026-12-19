@@ -35,6 +35,13 @@ dependencies = [
     "idna>=3.20",
 ]
 
+[project.optional-dependencies]
+embedding = [
+    "numpy>=2.3",
+    "onnxruntime>=1.23",
+    "tokenizers>=0.22",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.4",

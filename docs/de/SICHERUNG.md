@@ -73,6 +73,15 @@ erkennt er an ihrem Verweis und übernimmt sie nicht doppelt. Ein Entwurf, der z
 Zeit der Sicherung gerade gesendet wurde, steht danach als „Ausgang unbekannt“ und
 wird nur von Hand erneut gesendet.
 
+Der semantische Index (M5, [KI.md](KI.md#der-semantische-index)) gehört als Daten dazu:
+seine Generationen (`embedding_index`), die Stücke mit ihren Vektoren (`search_chunk`)
+und die wartenden Aufträge (`index_job`). Das Modell selbst liegt in seinem eigenen
+Verzeichnis (`HERD_MODEL_DIR`) und ist nicht im Archiv; wo es fehlt, wird es neu
+geladen. Auch die Erweiterung `vector` (im Schema `herd_vector`) ist nicht im Archiv:
+Die Zieldatenbank muss sie vor dem Einspielen haben (`restore.vector_missing`, unten),
+und `python -m app.stack db-owner` legt sie an; ein Ersetzen behält sie, weil der Tausch
+nur das Schema `public` ersetzt.
+
 ## Archivformat 1
 
 Eine unkomprimierte tar-Datei `herd-<UTC JJJJMMTTThhmmssZ>-<Version>.tar` (Rechte
@@ -759,8 +768,11 @@ fremdes oder verändertes Archiv anrichten kann:
    ihre Daten, Sequenzen, Vorgaben, Indexe und Constraints im Schema `public` zu,
    Funktionen und Trigger nur mit den Namen aus unseren Migrationen. Rechte (`ACL`),
    das Schema `public` selbst und sein Kommentar (gleich, wem es gehört) sowie die
-   Erweiterung `plpgsql` mit ihrem Kommentar bleiben weg: Der Tausch legt `public`
-   selbst an, im Besitz der einspielenden Rolle, `plpgsql` hat jede Installation, und
+   Erweiterung `plpgsql` mit ihrem Kommentar, das Schema `herd_vector` und die
+   Erweiterung `vector` mit ihrem Kommentar bleiben weg: Der Tausch legt `public`
+   selbst an, im Besitz der einspielenden Rolle, `plpgsql` hat jede Installation,
+   `vector` liegt außerhalb von `public` und muss vorher da sein
+   (`restore.vector_missing`), und
    die Rechte der Laufzeitrolle vergibt die Migration nach dem Einspielen neu. Darum
    lässt sich auch jede Sicherung einer schon einmal ersetzten Installation wieder
    einspielen (ihr Dump nennt `public` mit seiner Besitzerin). Alles andere (ein
@@ -942,6 +954,7 @@ Abgelehnt wird mit einem Code; am Ziel ändert sich dann nichts:
 | `restore.backup_running` | am Ziel läuft gerade eine Sicherung (sie hält die Sperre `herd.backup`): sie stoppen bzw. den CronJob aussetzen, dann erneut |
 | `restore.file_conflict` | ein Schlüssel des Archivs liegt in der Ablage mit anderem Inhalt |
 | `restore.server_too_old` | der Zielserver hat eine kleinere Hauptversion als der Quellserver |
+| `restore.vector_missing` | der Zieldatenbank fehlt die Erweiterung `vector` im Schema `herd_vector` (ein Superuser legt sie an: `python -m app.stack db-owner` oder von Hand, [Installation](INSTALLATION.md)) |
 | `restore.tools_too_old` | `pg_restore` ist älter als das `pg_dump` des Archivs (oder fehlt); beim Einspielen in eine laufende Installation auch: `pg_restore` oder `psql` älter als 16.10 bzw. 17.6 |
 | `archive.dump_foreign` | der Dump enthält mehr als das Schema dieser Software ([oben](#was-ein-archiv-ausführen-darf)) |
 | `restore.secret_key_mismatch` | das Archiv hat `enc:`-Werte, und weder `HERD_SECRET_KEY` noch `HERD_SECRET_KEY_PREVIOUS` hat die Kennung aus dem Manifest |

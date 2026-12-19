@@ -21,6 +21,9 @@ x-node: &node
   build:
     context: ../..
     dockerfile: Dockerfile
+    # EMBEDDING_RUNTIME=1: the semantic index's runtime in the image (docs/AI.md).
+    args:
+      EMBEDDING_RUNTIME: ${EMBEDDING_RUNTIME:-}
   read_only: true
   tmpfs:
     - /tmp
@@ -96,6 +99,9 @@ x-api-env: &api-env
   HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
   # Google Drive (docs/DRIVE.md): the most of a file a page is made from, in bytes.
   HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
+  # The semantic index (docs/AI.md): the embedding model's directory (the volume models),
+  # empty = off; the API says whether it is there.
+  HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
   # E-mail (docs/MAIL.md): private or other-port mail servers (names or CIDR), the largest
   # mail and attachment, how much of a mail is fetched to show it, the reader's CPU
   # seconds, sends per mailbox and 24 hours. The worker takes the same values.
@@ -179,6 +185,7 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     networks:
       default:
         aliases: [api]
@@ -196,6 +203,7 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     networks:
       default:
         aliases: [api]
@@ -230,6 +238,10 @@ services:
       # Attachments converted to Markdown (docs/WIKI.md): only the worker converts them.
       HERD_CONVERT_MAX_BYTES: ${HERD_CONVERT_MAX_BYTES:-5242880}
       HERD_CONVERT_CPU_SECONDS: ${HERD_CONVERT_CPU_SECONDS:-20}
+      # The semantic index (docs/AI.md): the worker embeds HERD_INDEX_BATCH chunks at a
+      # time with the model in HERD_MODEL_DIR (empty = off).
+      HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
+      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-64}
       # E-mail (docs/MAIL.md): the intake of team mailboxes polls every
       # HERD_MAIL_POLL_MINUTES and reads mails as the API does; agents read and send
       # (at most HERD_MAIL_MAX_READS_PER_RUN and HERD_MAIL_MAX_SENDS_PER_RUN a run) within
@@ -253,6 +265,7 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     stop_grace_period: 30s
 
   # The service backup of compose.yml (docs/BACKUP.md), here after the migration.

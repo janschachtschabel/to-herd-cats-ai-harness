@@ -114,6 +114,9 @@
         "resumed": "Drive-Verbindungen fortgesetzt",
         "taken_over": "Drive-Datei als Seite übernommen"
       },
+      "embedding_index": {
+        "started": "Neue Generation des semantischen Index begonnen"
+      },
       "integrations": {
         "settings_set": "Integrationen ein- oder ausgeschaltet"
       },
@@ -276,7 +279,9 @@
       "provider": "Anbieter",
       "user_id": "Person (ID)",
       "agent_id": "Agent (ID)",
-      "mailbox_id": "Postfach (ID)"
+      "mailbox_id": "Postfach (ID)",
+      "generation": "Generation",
+      "jobs": "Aufträge"
     }
   }
 }

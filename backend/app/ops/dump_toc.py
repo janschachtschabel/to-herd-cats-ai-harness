@@ -14,7 +14,10 @@ table) and each entry judged:
 - left out: grants (`ACL`, `DEFAULT ACL`; a restore never sets privileges), schema
   `public` and its comment whatever their owner (the swap makes the schema, owned by
   the schema owner, and comments it with its own marker, `swap.py`; review M9b F2-2),
-  and the extension plpgsql with its comment (every installation has it);
+  the extension plpgsql with its comment (every installation has it), and the schema
+  `herd_vector` with the extension `vector` and its comment (the superuser makes them
+  before the app, `stack/db_owner.py`; a restore's check asks for them,
+  `restore.vector_missing`, plan M5 rest decision 16);
 - anything else (another schema, another extension, a comment, a view, a rule, an
   event trigger, a function of another name ...) refuses the archive:
   `archive.dump_foreign`.
@@ -42,6 +45,13 @@ TOC_MAX_BYTES = 64 * 1024 * 1024
 FUNCTIONS = frozenset(
     {
         "herd_conversation_kind_fixed",
+        "herd_index_attachment",
+        "herd_index_conversion",
+        "herd_index_enqueue",
+        "herd_index_forget",
+        "herd_index_page",
+        "herd_index_space",
+        "herd_index_ticket",
         "herd_message_one_level_threads",
         "herd_message_system_only_in_threads",
         "herd_page_search_tsv",
@@ -51,14 +61,24 @@ FUNCTIONS = frozenset(
         "herd_work_item_status_changed_at",
     }
 )
+# The functions that take arguments, as a dump names them (every other takes none).
+ARGUMENTS = {
+    "herd_index_enqueue": "uuid, text, uuid[]",
+    "herd_index_forget": "uuid, text, uuid[], boolean",
+}
 TRIGGERS = frozenset(
     {
+        "attachment_conversion_index",
+        "attachment_index",
         "conversation_kind_fixed",
         "message_one_level_threads",
         "message_system_only_in_threads",
+        "page_index",
         "page_search_tsv",
         "space_default_ticket_statuses",
+        "space_index",
         "work_item_hierarchy",
+        "work_item_index",
         "work_item_same_space",
         "work_item_status_changed_at",
     }
@@ -83,10 +103,11 @@ _LEFT_OUT = ("DEFAULT ACL ", "ACL ")
 # dropped and created again). Taken whatever their owner, never restored.
 _TAKEN_NOT_RESTORED = re.compile(
     r"(?:SCHEMA - public|COMMENT - SCHEMA public|EXTENSION - plpgsql"
-    r"|COMMENT - EXTENSION plpgsql)(?: \S*)?"
+    r"|COMMENT - EXTENSION plpgsql|SCHEMA - herd_vector|EXTENSION - vector"
+    r"|COMMENT - EXTENSION vector)(?: \S*)?"
 )
 _ENTRY = re.compile(r"(\d+); \d+ \d+ (.+)")
-_FUNCTION = re.compile(r"FUNCTION public (\w+)\(\) ")
+_FUNCTION = re.compile(r"FUNCTION public (\w+)\(([^)]*)\) ")
 _TRIGGER = re.compile(r"TRIGGER public \w+ (\w+) ")
 
 
@@ -123,7 +144,8 @@ def _ours(what: str) -> bool:
         return True
     function = _FUNCTION.match(what)
     if function is not None:
-        return function.group(1) in FUNCTIONS
+        name, arguments = function.groups()
+        return name in FUNCTIONS and ARGUMENTS.get(name, "") == arguments
     trigger = _TRIGGER.match(what)
     return trigger is not None and trigger.group(1) in TRIGGERS
 

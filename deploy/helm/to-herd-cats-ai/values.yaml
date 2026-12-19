@@ -142,6 +142,16 @@ convert:
   maxBytes: 5242880
   cpuSeconds: 20
 
+## @section Semantic index (M5; docs/AI.md)
+
+## @param embedding.existingClaim A claim holding the pinned embedding model (Snowflake/snowflake-arctic-embed-m-v2.0, more than 1 GiB), mounted read-only at /models on the API and worker pods, which then get HERD_MODEL_DIR=/models; empty: no semantic index, search is full text alone. The pods share it: ReadOnlyMany or ReadWriteMany, or ReadWriteOnce with the API and the worker on one node. The image must carry the runtime (built with --build-arg EMBEDDING_RUNTIME=1), and the worker's memory limit must hold the model besides the app (about 2 GiB more, worker.resources)
+## @param embedding.fetch With embedding.existingClaim: the worker pods' init container fetch-embedding-model (`python -m app.stack fetch-embedding-model --into /models`) writes the model into the claim, checked against the commit's hashes at huggingface.co; a claim holding the revision is left as it is. It reaches huggingface.co like the AI providers (HTTPS_PROXY in worker.env, or networkPolicy.aiEgress)
+## @param embedding.indexBatch Chunks the worker embeds at a time, 1 to 256 (HERD_INDEX_BATCH; worker)
+embedding:
+  existingClaim: ""
+  fetch: false
+  indexBatch: 64
+
 ## @section E-mail (M11; docs/MAIL.md)
 
 ## @param mail.allowedHosts Mail servers in your own network or on ports other than 993, 143 (IMAP), 465 and 587 (SMTP): exact host names or private networks in CIDR form (HERD_MAIL_ALLOWED_HOSTS; API and worker). Empty: public addresses on those four ports only. Link-local and metadata addresses stay refused. IMAP and SMTP never go through HERD_AI_EGRESS_PROXY; with networkPolicy.enabled, mail.egress must let the pods reach them (other ports than the four need a rule of their own)

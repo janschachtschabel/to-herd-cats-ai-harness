@@ -87,6 +87,7 @@ export const AUDIT_ACTIONS = [
   'drive.renamed',
   'drive.resumed',
   'drive.taken_over',
+  'embedding_index.started',
   'group.created',
   'group.deleted',
   'group.member_added',
@@ -198,7 +199,15 @@ export const AUDIT_AREAS: { key: string; prefixes: string[] }[] = [
   { key: 'messages', prefixes: ['channel', 'message', 'dm', 'conversation'] },
   {
     key: 'ai',
-    prefixes: ['ai_assignment', 'ai_budget', 'ai_connection', 'agent', 'automation', 'skill'],
+    prefixes: [
+      'ai_assignment',
+      'ai_budget',
+      'ai_connection',
+      'agent',
+      'automation',
+      'embedding_index',
+      'skill',
+    ],
   },
   {
     key: 'mcp',

@@ -15,6 +15,10 @@ const BudgetsPage = lazyRouteComponent(
   () => import('@/features/ai/budgets/BudgetsPage'),
   'BudgetsPage',
 )
+const EmbeddingIndexPage = lazyRouteComponent(
+  () => import('@/features/ai/index/EmbeddingIndexPage'),
+  'EmbeddingIndexPage',
+)
 const McpAdminPage = lazyRouteComponent(
   () => import('@/features/tokens/McpAdminPage'),
   'McpAdminPage',
@@ -72,6 +76,14 @@ const aiBudgetsRoute = createRoute({
   path: '/ai/budgets',
   loader: ({ context }) => requirePermission(context.me, 'ai.manage'),
   component: BudgetsPage,
+})
+
+/** The semantic index (plan M5 rest task 11): the model, the generations, „Neu indexieren“. */
+const aiIndexRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/ai/index',
+  loader: ({ context }) => requirePermission(context.me, 'ai.manage'),
+  component: EmbeddingIndexPage,
 })
 
 /** MCP access (plan M8): the switch, the data location and every access token. */
@@ -163,6 +175,7 @@ export const adminAiRoutes = [
   aiAssignmentsRoute,
   aiUsageRoute,
   aiBudgetsRoute,
+  aiIndexRoute,
   mcpAccessRoute,
   mcpServersRoute,
   mcpServerRoute,

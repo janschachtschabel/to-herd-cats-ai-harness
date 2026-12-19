@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from app.ops.dump_toc import FOREIGN, FUNCTIONS, TRIGGERS, judge, list_dump
+from app.ops.dump_toc import ARGUMENTS, FOREIGN, FUNCTIONS, TRIGGERS, judge, list_dump
 from app.ops.manifest import Member
 from app.ops.pgtools import ToolFailed, child_env, restrict_capable
 from app.ops.restore_checks import _dump_problems, _misnamed
@@ -58,12 +58,23 @@ def test_our_entries_are_restored_and_grants_left_out() -> None:
         # plpgsql dropped and created again: the one extension taken.
         "1; 3079 15297826 EXTENSION - plpgsql ",
         "4404; 0 0 COMMENT - EXTENSION plpgsql ",
+        # pgvector in its own schema, made by the superuser (plan M5 rest decision 16).
+        "7; 2615 10715342 SCHEMA - herd_vector postgres",
+        "2; 3079 10715237 EXTENSION - vector ",
+        "3468; 0 0 COMMENT - EXTENSION vector ",
+        "3467; 0 0 ACL - SCHEMA herd_vector postgres",
     ],
 )
 def test_schema_public_and_plpgsql_are_taken_and_left_out(entry: str) -> None:
     """The swap makes schema `public` itself and every installation has plpgsql: the
     entries are no reason to refuse and nothing the restore runs."""
     assert judge(OURS + entry + "\n") == judge(OURS)
+
+
+def test_a_function_with_its_arguments_is_restored() -> None:
+    entry = "375; 1255 10755120 FUNCTION public herd_index_enqueue(uuid, text, uuid[]) herd"
+    kept = [line.split(";")[0] for line in judge(OURS + entry + "\n").splitlines()]
+    assert kept[-1] == "375"
 
 
 def test_a_check_added_not_valid_is_restored() -> None:
@@ -83,11 +94,15 @@ def test_a_check_added_not_valid_is_restored() -> None:
         "4510; 2615 16508 SCHEMA - public2 herd",
         "4511; 2615 16509 SCHEMA - public owner with spaces",
         "4512; 3079 16510 EXTENSION - pg_trgm ",
+        "4516; 2615 16513 SCHEMA - herd_vector2 herd",
+        "4517; 3079 16514 EXTENSION - vectors ",
         "4513; 0 0 COMMENT - EXTENSION pg_trgm ",
         "4514; 3079 16511 EXTENSION - plpgsql2 ",
         "4501; 3079 16400 EXTENSION - dblink",
         "4502; 1255 16500 FUNCTION public run_anything() herd",
         "4503; 1255 16501 FUNCTION public herd_work_item_hierarchy(text) herd",
+        "4518; 1255 16515 FUNCTION public herd_index_enqueue(uuid, text) herd",
+        "4519; 1255 16516 FUNCTION public herd_index_page(uuid) herd",
         "4504; 2620 16502 TRIGGER public message message_backdoor herd",
         "4505; 1259 16503 VIEW public everything herd",
         "4506; 1259 16504 TABLE other secrets herd",
@@ -116,8 +131,21 @@ async def test_the_allowed_names_are_the_migrated_schemas(real_db: RealDb) -> No
         triggers = set(
             await session.scalars(text("SELECT tgname FROM pg_trigger WHERE NOT tgisinternal"))
         )
+        arguments = dict(
+            (
+                await session.execute(
+                    text(
+                        "SELECT proname, oidvectortypes(proargtypes) FROM pg_proc"
+                        " WHERE pronamespace = 'public'::regnamespace"
+                    )
+                )
+            )
+            .tuples()
+            .all()
+        )
     assert functions == FUNCTIONS
     assert triggers == TRIGGERS
+    assert {name: args for name, args in arguments.items() if args} == ARGUMENTS
 
 
 @pytest.mark.parametrize(

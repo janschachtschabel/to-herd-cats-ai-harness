@@ -237,6 +237,14 @@
         "label": "Wartezeit auf Freigaben (Stunden)",
         "help": "So lange wartet ein Agent auf eine Freigabe; danach verfällt sie."
       },
+      "HERD_MODEL_DIR": {
+        "label": "Verzeichnis des Embedding-Modells",
+        "help": "Wo das Modell des semantischen Index liegt. Leer oder ohne Modell: Die Suche arbeitet nur mit Volltext."
+      },
+      "HERD_INDEX_BATCH": {
+        "label": "Stücke je Durchgang",
+        "help": "Wie viele Textstücke der Worker auf einmal einbettet, während er den semantischen Index aufbaut."
+      },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP-Aufrufe je Token und Minute",
         "help": "Mehr Aufrufe über ein Zugangstoken werden kurz abgewiesen."

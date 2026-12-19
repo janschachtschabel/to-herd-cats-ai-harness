@@ -46,8 +46,13 @@ ENV UV_COMPILE_BYTECODE=1 \
 RUN pip install --no-cache-dir "uv==${UV_VERSION}"
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
+# The semantic index's runtime (onnxruntime, tokenizers, numpy: the extra `embedding`,
+# docs/AI.md) only with --build-arg EMBEDDING_RUNTIME=1. Off by default: its licences are
+# not all on the project's list yet (numpy carries Zlib-licensed parts), and without it
+# search is full text alone.
+ARG EMBEDDING_RUNTIME=
 # The project itself is not installed: its code is copied to /app and run from there.
-RUN uv sync --locked --no-dev --no-install-project
+RUN uv sync --locked --no-dev --no-install-project ${EMBEDDING_RUNTIME:+--extra embedding}
 COPY backend/app ./app
 COPY backend/alembic ./alembic
 RUN python -m compileall -q app alembic
@@ -124,10 +129,12 @@ COPY --from=frontend /src/frontend/node_modules/@fontsource-variable/inter/LICEN
 # The files volume (attachments): owned by the app user, so that a fresh named volume
 # mounted here (docker copies the directory's owner into it) is writable.
 # The same for the Hostinger stack's secret volumes (docker-compose.yml in the repo's
-# root, `python -m app.stack init` writes them).
+# root, `python -m app.stack init` writes them), and the embedding model's volume
+# (`python -m app.stack fetch-embedding-model` writes it, docs/AI.md).
 RUN mkdir /data && chown 10001:10001 /data \
     && mkdir -m 0700 /backups && chown 10001:10001 /backups \
-    && mkdir -m 0700 /secrets /db-secret && chown 10001:10001 /secrets /db-secret
+    && mkdir -m 0700 /secrets /db-secret && chown 10001:10001 /secrets /db-secret \
+    && mkdir /models && chown 10001:10001 /models
 USER 10001:10001
 EXPOSE 8080 9090
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \

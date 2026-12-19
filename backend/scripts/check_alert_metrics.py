@@ -37,6 +37,8 @@ def exported_names() -> set[str]:
     from app.modules.calendars.gauges import calendar_gauges
     from app.modules.drive.gauges import drive_gauges
     from app.modules.mail.gauges import mail_gauges
+    from app.modules.search import index_metrics
+    from app.modules.search.gauges import index_gauges
     from app.modules.wiki import conversion_metrics
     from app.modules.wiki.conversion_gauges import conversion_gauges
     from app.web.internal import create_internal_app
@@ -52,6 +54,8 @@ def exported_names() -> set[str]:
     mail_gauges()
     drive_gauges()
     conversion_gauges()
+    index_gauges()
+    index_metrics.counted("indexed")  # the counter comes with its import; used once
     conversion_metrics.converted("done")  # the counter comes with its import; used once
     budget_stops()
     external_metrics.count_left_out(0)

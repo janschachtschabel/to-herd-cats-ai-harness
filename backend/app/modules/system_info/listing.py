@@ -114,6 +114,8 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
             ("HERD_AI_PERSONAL_AGENTS_MAX", V),
             ("HERD_AI_AUTOMATIONS_MAX", V),
             ("HERD_AI_APPROVAL_HOURS", V),
+            ("HERD_MODEL_DIR", V),
+            ("HERD_INDEX_BATCH", V),
         ],
     ),
     (
@@ -171,6 +173,7 @@ READERS: dict[str, Reader] = {
     "HERD_DRIVE_MAX_READS_PER_RUN": _W,
     "HERD_CONVERT_MAX_BYTES": _W,
     "HERD_CONVERT_CPU_SECONDS": _W,
+    "HERD_INDEX_BATCH": _W,
 }
 
 GROUPS: list[tuple[str, list[str]]] = [(key, [n for n, _ in items]) for key, items in _LIST]
