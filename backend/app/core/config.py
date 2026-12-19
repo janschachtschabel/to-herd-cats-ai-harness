@@ -18,6 +18,7 @@ from app.core.config_drive import DriveSettings
 from app.core.config_files import SecretFileSettings, read_secret_file
 from app.core.config_mail import MailSettings
 from app.core.config_ops import OpsSettings
+from app.core.config_search import SearchSettings
 from app.core.config_security import SecuritySettings
 from app.core.config_setup import SetupSettings
 from app.core.config_storage import StorageSettings
@@ -39,6 +40,7 @@ class Settings(
     MailSettings,
     DriveSettings,
     ConvertSettings,
+    SearchSettings,
     DemoSettings,
     SetupSettings,
     BaseSettings,
