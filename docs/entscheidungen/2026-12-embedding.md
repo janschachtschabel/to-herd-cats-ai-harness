@@ -10,7 +10,8 @@ Quellen (901 Abschnitte) aus den Dokumenten des Repositorys.
 
 - **F4 (Jan, 19.12.2026): `Snowflake/snowflake-arctic-embed-m-v2.0`**, Revision
   `95c274148085`, Apache-2.0, 305M Parameter, 768 Dimensionen, Präfix `query: ` für Fragen.
-- **F5: kein Reranker.** Kein Kandidat bleibt auch nur in der Nähe von 500 ms je Abfrage.
+- **F5 (Jan, 19.12.2026): vorerst kein Reranker.** Der beste hebt die Rangfolge, ist auf
+  einer CPU aber mehr als zehnmal zu langsam.
 
 ## Was gemessen wurde
 
@@ -75,11 +76,28 @@ Gemessen mit 50 Paaren zu 512 Token je Abfrage auf der Hybridliste von `arctic-e
 | `Horizon-Labs/multilingual-reranker-small` (141M, int8) | Apache-2.0 | 23–29 s auf 4 logischen Kernen, 10–13 s auf allen 16 |
 | `syntriq/lupe-multilingual-reranker-base` (308M, int8) | Apache-2.0 | 42–109 s (die int8-Datei verlangt AVX-512 VNNI, das die CPU nicht hat) |
 
-Selbst mit 10 Paaren zu 256 Token auf allen Kernen brauchte der kleine 1,1 s. F5 verlangt
-unter 500 ms auf vier Kernen; das ist um mehr als eine Größenordnung verfehlt, also kein
-Reranker. Ihre Wirkung auf die Treffer ist deshalb nicht gemessen.
-`cross-encoder/msmarco-MiniLM-L12-en-de-v1` kommt nicht in Frage: trainiert auf MS MARCO,
-dessen Bedingungen nur nicht-kommerzielle Forschung erlauben (Entscheidung 14).
+Selbst mit 10 Paaren zu 256 Token auf allen Kernen brauchte der kleine 1,1 s.
+
+Wirkung auf die Treffer (alle 166 Fragen, Hybridliste von `arctic-embed-m`, je int8):
+
+| Reranker sortiert neu | R@10 | MRR |
+| --- | --- | --- |
+| nichts (ohne Reranker) | 0,922 | 0,696 |
+| `multilingual-reranker-small`, erste 10 / 20 / 50 | 0,922 / 0,952 / 0,946 | 0,752 / 0,754 / 0,752 |
+| `cross-encoder/msmarco-MiniLM-L12-en-de-v1` (nur Vergleich), erste 10 / 20 / 50 | 0,922 / 0,898 / 0,825 | 0,655 / 0,615 / 0,584 |
+
+`multilingual-reranker-small` erfüllt die Qualitätsbedingung von F5 knapp (MRR + 0,056; 95 %
+Intervall des Gewinns 0,003 bis 0,107), mehr als die ersten 20 zu sortieren bringt nichts. Für
+20 Treffer braucht er hochgerechnet 5 bis 6 s auf allen 16 logischen Kernen (die Zeit wächst
+mit der Zahl der Paare, rund 0,25 s je Paar zu 512 Token), die Suche selbst rund 0,1 s. Die
+Zeitbedingung (unter 500 ms auf vier Kernen) ist um mehr als eine Größenordnung verfehlt.
+Jan hat am 19.12.2026 entschieden: zum Anfang ohne Reranker. Denkbar bleibt er später auf
+einem Server mit GPU oder für Suchen von Agenten, bei denen Sekunden nicht stören.
+
+`cross-encoder/msmarco-MiniLM-L12-en-de-v1` wurde auf Jans Wunsch als Vergleich gemessen; er
+macht die Rangfolge schlechter, am stärksten bei Tippfehlern und Synonymen, und käme wegen der
+MS-MARCO-Trainingsdaten ohnehin nicht in Frage (Entscheidung 14). Lupe ist zum Stand dieses
+Dokuments nicht auf seine Wirkung gemessen.
 
 ## Wie belastbar das ist
 
