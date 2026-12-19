@@ -7,7 +7,9 @@
 # Like every shipped stack (review M9b F2-1), the apps and every `python -m app.ops`
 # command connect as a role of their own that owns the databases and is no superuser
 # (LOGIN only, made here; the PG* role needs CREATEROLE and CREATEDB). The PG* role
-# only creates and drops; a replace as that role, if it is a superuser, is refused
+# only creates and drops, and puts the vector extension into each new database in its
+# schema herd_vector (plan M5 rest decision 16: that needs a superuser and a pgvector
+# server; a replace keeps the extension, which no dump carries); a replace as that role, if it is a superuser, is refused
 # with restore.superuser_refused.
 #
 #   1. database A, app A, demo data (scripts/demo_seed.py) and an attachment, a login;
@@ -115,6 +117,13 @@ start_app() {
   fail "app on $1 did not become ready"
 }
 
+with_vector() {  # database: the vector extension in its schema, as `app.stack db-owner` makes it
+  psql -d "$1" -v ON_ERROR_STOP=1 -q -c "CREATE SCHEMA IF NOT EXISTS herd_vector" \
+    -c "CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector" \
+    -c "GRANT USAGE ON SCHEMA herd_vector TO PUBLIC" \
+    || fail "cannot create the vector extension in $1 (a pgvector server and a superuser PG* role)"
+}
+
 login() {  # base, cookie jar: the HTTP status of the admin's login
   curl -s -o /dev/null -w '%{http_code}' -c "$2" -X POST "$1/api/auth/login" \
     -H 'Content-Type: application/json' -H 'X-Requested-With: herd' \
@@ -129,8 +138,8 @@ psql -d postgres -v ON_ERROR_STOP=1 -q -v owner="$owner" -v verifier="$verifier"
   || fail "cannot create the role $owner (the PG* role needs CREATEROLE)"
 [[ $(psql -d postgres -Atc "SELECT rolsuper FROM pg_roles WHERE rolname = '$owner'") == f ]] \
   || fail "$owner is a superuser"
-createdb -O "$owner" "$db_a"
-createdb -O "$owner" "$db_b"
+createdb -O "$owner" "$db_a" && with_vector "$db_a"
+createdb -O "$owner" "$db_b" && with_vector "$db_b"
 base_a="http://127.0.0.1:${port}"
 start_app "$db_a" "$work/data-a" "$port"
 [[ $(login "$base_a" "$work/jar-a") == 200 ]] || fail "login on A"
@@ -234,7 +243,7 @@ grep -q $'\tpre_restore\tok\t' <<<"$runs" || fail "the safety archive is not lis
 say "back up the replaced B, restore that into empty C ($db_c), replace B with it again"
 archive_r="$(app_env "$db_b" "$work/data-b" "$py" -m app.ops backup create | tail -1)"
 [[ -f $archive_r ]] || fail "backup create on the replaced B printed $archive_r"
-createdb -O "$owner" "$db_c"
+createdb -O "$owner" "$db_c" && with_vector "$db_c"
 app_env "$db_c" "$work/data-c" "$py" -m app.ops restore check "$archive_r" \
   >"$work/check-r.out" || { cat "$work/check-r.out" >&2; fail "restore check of B's backup"; }
 [[ "$(tail -1 "$work/check-r.out")" == ok ]] || fail "restore check of B's backup: $(cat "$work/check-r.out")"
@@ -253,7 +262,7 @@ app_env "$db_b" "$work/data-b" "$py" -m app.ops restore apply "$archive_r" --rep
 grep -q '^replaced by .*safety archive herd-' "$work/replace-r.out" || fail "the second replace"
 safety_r="$work/backups/$(sed 's/.*safety archive //' "$work/replace-r.out")"
 [[ -f $safety_r ]] || fail "the second safety archive $safety_r is missing"
-dropdb --force "$db_c" && createdb -O "$owner" "$db_c"
+dropdb --force "$db_c" && createdb -O "$owner" "$db_c" && with_vector "$db_c"
 app_env "$db_c" "$work/data-c2" "$py" -m app.ops restore check "$safety_r" \
   >"$work/check-s.out" || { cat "$work/check-s.out" >&2; fail "restore check of the safety archive"; }
 [[ "$(tail -1 "$work/check-s.out")" == ok ]] || fail "the safety archive: $(cat "$work/check-s.out")"
