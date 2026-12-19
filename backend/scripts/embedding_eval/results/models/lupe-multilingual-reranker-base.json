@@ -1,0 +1,107 @@
+{
+ "name": "lupe-multilingual-reranker-base",
+ "kind": "rerankers",
+ "repo": "syntriq/lupe-multilingual-reranker-base",
+ "revision": "680f237e6a7b568fe67def90425bcc1ddbf1f0b8",
+ "licence": "apache-2.0",
+ "licence_name": null,
+ "datasets": [
+  "sentence-transformers/miracl",
+  "wikimedia/wikipedia",
+  "HuggingFaceFW/fineweb-2",
+  "HuggingFaceFW/finepdfs",
+  "PaDaS-Lab/webfaq-retrieval",
+  "cross-encoder/ettin-reranker-v1-data"
+ ],
+ "base_model": "Horizon-Labs/multilingual-reranker-base",
+ "language": [
+  "ar",
+  "bg",
+  "bn",
+  "ca",
+  "cs",
+  "da",
+  "de",
+  "el",
+  "en",
+  "es",
+  "fa",
+  "fi",
+  "fr",
+  "he",
+  "hi",
+  "hu",
+  "id",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "no",
+  "pl",
+  "pt",
+  "ro",
+  "ru",
+  "sk",
+  "sv",
+  "sw",
+  "te",
+  "th",
+  "tr",
+  "uk",
+  "vi",
+  "yo",
+  "zh"
+ ],
+ "gated": false,
+ "entry": {
+  "repo": "syntriq/lupe-multilingual-reranker-base",
+  "revision": "680f237e6a7b568fe67def90425bcc1ddbf1f0b8",
+  "backend": "onnx",
+  "onnx_file": "onnx/model_qint8_avx512_vnni.onnx",
+  "trust_remote_code": false,
+  "card_checked": true,
+  "max_length": 512
+ },
+ "path": "C:\\Users\\jan\\github\\herd-embed-cache\\lupe\\models--syntriq--lupe-multilingual-reranker-base\\snapshots\\680f237e6a7b568fe67def90425bcc1ddbf1f0b8",
+ "files": [
+  {
+   "path": "config.json",
+   "bytes": 2062
+  },
+  {
+   "path": "config_sentence_transformers.json",
+   "bytes": 262
+  },
+  {
+   "path": "modules.json",
+   "bytes": 131
+  },
+  {
+   "path": "onnx\\model_qint8_avx512_vnni.onnx",
+   "bytes": 309256498
+  },
+  {
+   "path": "README.md",
+   "bytes": 12329
+  },
+  {
+   "path": "sentence_bert_config.json",
+   "bytes": 223
+  },
+  {
+   "path": "special_tokens_map.json",
+   "bytes": 1051
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 34363441
+  },
+  {
+   "path": "tokenizer_config.json",
+   "bytes": 46610
+  }
+ ],
+ "disk_bytes": 343670278,
+ "card": "C:\\Users\\jan\\github\\herd-embed-cache\\lupe\\models--syntriq--lupe-multilingual-reranker-base\\snapshots\\680f237e6a7b568fe67def90425bcc1ddbf1f0b8\\README.md",
+ "fetched_at": "2026-12-19T07:52:25+00:00"
+}
