@@ -60,6 +60,7 @@ from app.modules.oauth import router as oauth
 from app.modules.oidc import admin_router as oidc_admin
 from app.modules.oidc.router import router as oidc_router
 from app.modules.proposals import router as proposals
+from app.modules.search.index_router import embedding_index
 from app.modules.search.router import router as search_router
 from app.modules.setup import router as setup
 from app.modules.skills import assignment_router as skill_assignments
@@ -198,6 +199,7 @@ def api_router() -> APIRouter:
     api.include_router(ai_assignments.assignments)
     api.include_router(ai_usage.usage)
     api.include_router(ai_budgets.budgets)
+    api.include_router(embedding_index)
     api.include_router(tokens_router.mcp_admin)
     api.include_router(tokens_router.tokens)
     api.include_router(tokens_router.agent_tokens)

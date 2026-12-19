@@ -4,7 +4,8 @@
 `embed(texts, *, query)` → one normalised vector per text (a query gets the model's
 prefix). Blocking: callers run it in `asyncio.to_thread`.
 
-`load(directory)` → an `OnnxEmbedder`, or None (logged by code only: no directory, no
+`problem(directory)` → why a directory holds no usable model, or None (no import, no
+load). `load(directory)` → an `OnnxEmbedder`, or None (logged by code only: no directory, no
 `model.MANIFEST`, another model or revision than the pinned one, a file missing, or
 the runtime not installed). The runtime is ONNX (`onnxruntime`, `tokenizers`,
 `numpy`), the extra `embedding` of the backend (`uv sync --extra embedding`), imported
@@ -88,20 +89,29 @@ class OnnxEmbedder:
         return [[float(x) for x in row] for row in pooled / norms]
 
 
-def load(directory: Path | None) -> Embedder | None:
+def problem(directory: Path | None) -> str | None:
+    """Why the directory holds no usable model (a code), None when it does; reads the
+    manifest and looks at the files only (cheap: the API's answer asks it)."""
     if directory is None:
-        return None
+        return "search.model_missing"
     try:
         manifest = json.loads((directory / model.MANIFEST).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        log.warning("search.model_missing")
-        return None
+        return "search.model_missing"
     if manifest.get("model") != model.REPOSITORY or manifest.get("revision") != model.REVISION:
-        log.warning("search.model_unknown")
-        return None
+        return "search.model_unknown"
     if not all((directory / name).is_file() for name in model.FILES):
-        log.warning("search.model_incomplete")
+        return "search.model_incomplete"
+    return None
+
+
+def load(directory: Path | None) -> Embedder | None:
+    if directory is None:
         return None
+    if (code := problem(directory)) is not None:
+        log.warning(code)
+        return None
+    assert directory is not None
     try:
         runtime = importlib.import_module("onnxruntime")
         tokenizers = importlib.import_module("tokenizers")
