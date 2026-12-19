@@ -942,6 +942,7 @@ Abgelehnt wird mit einem Code; am Ziel ändert sich dann nichts:
 | `restore.backup_running` | am Ziel läuft gerade eine Sicherung (sie hält die Sperre `herd.backup`): sie stoppen bzw. den CronJob aussetzen, dann erneut |
 | `restore.file_conflict` | ein Schlüssel des Archivs liegt in der Ablage mit anderem Inhalt |
 | `restore.server_too_old` | der Zielserver hat eine kleinere Hauptversion als der Quellserver |
+| `restore.vector_missing` | der Zieldatenbank fehlt die Erweiterung `vector` im Schema `herd_vector` (ein Superuser legt sie an: `python -m app.stack db-owner` oder von Hand, [Installation](INSTALLATION.md)) |
 | `restore.tools_too_old` | `pg_restore` ist älter als das `pg_dump` des Archivs (oder fehlt); beim Einspielen in eine laufende Installation auch: `pg_restore` oder `psql` älter als 16.10 bzw. 17.6 |
 | `archive.dump_foreign` | der Dump enthält mehr als das Schema dieser Software ([oben](#was-ein-archiv-ausführen-darf)) |
 | `restore.secret_key_mismatch` | das Archiv hat `enc:`-Werte, und weder `HERD_SECRET_KEY` noch `HERD_SECRET_KEY_PREVIOUS` hat die Kennung aus dem Manifest |

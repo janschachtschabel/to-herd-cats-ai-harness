@@ -14,7 +14,10 @@ table) and each entry judged:
 - left out: grants (`ACL`, `DEFAULT ACL`; a restore never sets privileges), schema
   `public` and its comment whatever their owner (the swap makes the schema, owned by
   the schema owner, and comments it with its own marker, `swap.py`; review M9b F2-2),
-  and the extension plpgsql with its comment (every installation has it);
+  the extension plpgsql with its comment (every installation has it), and the schema
+  `herd_vector` with the extension `vector` and its comment (the superuser makes them
+  before the app, `stack/db_owner.py`; a restore's check asks for them,
+  `restore.vector_missing`, plan M5 rest decision 16);
 - anything else (another schema, another extension, a comment, a view, a rule, an
   event trigger, a function of another name ...) refuses the archive:
   `archive.dump_foreign`.
@@ -83,7 +86,8 @@ _LEFT_OUT = ("DEFAULT ACL ", "ACL ")
 # dropped and created again). Taken whatever their owner, never restored.
 _TAKEN_NOT_RESTORED = re.compile(
     r"(?:SCHEMA - public|COMMENT - SCHEMA public|EXTENSION - plpgsql"
-    r"|COMMENT - EXTENSION plpgsql)(?: \S*)?"
+    r"|COMMENT - EXTENSION plpgsql|SCHEMA - herd_vector|EXTENSION - vector"
+    r"|COMMENT - EXTENSION vector)(?: \S*)?"
 )
 _ENTRY = re.compile(r"(\d+); \d+ \d+ (.+)")
 _FUNCTION = re.compile(r"FUNCTION public (\w+)\(\) ")

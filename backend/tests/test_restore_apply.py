@@ -45,6 +45,7 @@ from tests.factories_restore import (
 )
 from tests.real_db import MakeRealClient, RealDb
 from tests.support.clock import SettableClock
+from tests.support.vector_ext import create_database
 from tests.test_wiki_attachment_commit import PDF, PNG, _page_with
 
 
@@ -268,7 +269,7 @@ class _scratch:  # noqa: N801
 
     async def __aenter__(self) -> str:
         self.conn = await asyncpg.connect(asyncpg_dsn(self.admin))
-        await self.conn.execute(f'CREATE DATABASE "{self.url.database}"')
+        await create_database(self.conn, self.admin, str(self.url.database))
         return self.url.render_as_string(hide_password=False)
 
     async def __aexit__(self, *exc: object) -> None:

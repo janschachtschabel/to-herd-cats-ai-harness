@@ -10,7 +10,7 @@ os.environ["HERD_ENVIRONMENT"] = "test"  # before any app import: enables /api/_
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import MetaData, text  # noqa: E402
-from sqlalchemy.engine import Connection  # noqa: E402
+from sqlalchemy.engine import Connection, make_url  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession  # noqa: E402
 
 from app import launch  # noqa: E402
@@ -76,6 +76,7 @@ from tests.factories_wiki import wiki  # noqa: E402, F401
 from tests.factories_writing import work  # noqa: E402, F401
 from tests.live_people import live, pair  # noqa: E402, F401
 from tests.real_db import make_real_client, real_app, real_db  # noqa: E402, F401
+from tests.support.vector_ext import ensure as ensure_vector  # noqa: E402
 
 configure_logging(get_settings())
 
@@ -146,6 +147,7 @@ def data_dir(tmp_path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-unty
 async def engine() -> AsyncIterator[AsyncEngine]:
     """The schema is built by the migrations, so the tests run against what production
     runs; test_migrations checks that the migrated schema matches the models."""
+    await ensure_vector(make_url(get_settings().test_database_url))
     engine = make_engine(get_settings().test_database_url)
     async with engine.begin() as conn:
         await conn.run_sync(_drop_everything)

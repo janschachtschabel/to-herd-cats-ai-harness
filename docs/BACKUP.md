@@ -917,6 +917,7 @@ It is refused with a code; nothing changes at the target then:
 | `restore.backup_running` | a backup is running at the target right now (it holds the lock `herd.backup`): stop it or suspend the CronJob, then again |
 | `restore.file_conflict` | a key of the archive lies in the storage with other content |
 | `restore.server_too_old` | the target server has a lower major version than the source server |
+| `restore.vector_missing` | the target database lacks the extension `vector` in schema `herd_vector` (a superuser makes it: `python -m app.stack db-owner`, or by hand, [Installation](INSTALLATION.md)) |
 | `restore.tools_too_old` | `pg_restore` is older than the archive's `pg_dump` (or missing); when restoring into a running installation also: `pg_restore` or `psql` older than 16.10 or 17.6 |
 | `archive.dump_foreign` | the dump holds more than this software's schema ([above](#what-an-archive-may-run)) |
 | `restore.secret_key_mismatch` | the archive has `enc:` values, and neither `HERD_SECRET_KEY` nor `HERD_SECRET_KEY_PREVIOUS` has the id from the manifest |

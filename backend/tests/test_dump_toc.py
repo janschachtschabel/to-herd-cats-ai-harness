@@ -58,6 +58,11 @@ def test_our_entries_are_restored_and_grants_left_out() -> None:
         # plpgsql dropped and created again: the one extension taken.
         "1; 3079 15297826 EXTENSION - plpgsql ",
         "4404; 0 0 COMMENT - EXTENSION plpgsql ",
+        # pgvector in its own schema, made by the superuser (plan M5 rest decision 16).
+        "7; 2615 10715342 SCHEMA - herd_vector postgres",
+        "2; 3079 10715237 EXTENSION - vector ",
+        "3468; 0 0 COMMENT - EXTENSION vector ",
+        "3467; 0 0 ACL - SCHEMA herd_vector postgres",
     ],
 )
 def test_schema_public_and_plpgsql_are_taken_and_left_out(entry: str) -> None:
@@ -83,6 +88,8 @@ def test_a_check_added_not_valid_is_restored() -> None:
         "4510; 2615 16508 SCHEMA - public2 herd",
         "4511; 2615 16509 SCHEMA - public owner with spaces",
         "4512; 3079 16510 EXTENSION - pg_trgm ",
+        "4516; 2615 16513 SCHEMA - herd_vector2 herd",
+        "4517; 3079 16514 EXTENSION - vectors ",
         "4513; 0 0 COMMENT - EXTENSION pg_trgm ",
         "4514; 3079 16511 EXTENSION - plpgsql2 ",
         "4501; 3079 16400 EXTENSION - dblink",
