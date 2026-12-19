@@ -63,6 +63,13 @@ const ONE_THING: Record<string, unknown> = {
   'GET /api/agents/:id/skills': { version: 1, skills: [] },
   'GET /api/ai/mcp-servers/:id': makeServer({ id: ID }),
   'GET /api/admin/groups/:id': { id: ID, name: 'Redaktion', description: '', version: 1 },
+  'GET /api/ai/embedding-index': {
+    model: 'Snowflake/snowflake-arctic-embed-m-v2.0@95c2741',
+    model_present: true,
+    model_problem: null,
+    semantic: false,
+    generations: [],
+  },
   'GET /api/admin/demo': {
     enabled: true,
     fresh: true,
