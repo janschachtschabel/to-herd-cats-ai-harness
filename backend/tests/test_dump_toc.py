@@ -139,7 +139,9 @@ async def test_the_allowed_names_are_the_migrated_schemas(real_db: RealDb) -> No
                         " WHERE pronamespace = 'public'::regnamespace"
                     )
                 )
-            ).tuples().all()
+            )
+            .tuples()
+            .all()
         )
     assert functions == FUNCTIONS
     assert triggers == TRIGGERS

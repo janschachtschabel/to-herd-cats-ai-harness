@@ -11,7 +11,7 @@ from app.modules.search import model
 from app.modules.search.chunk_models import IndexState
 from app.modules.tickets.models import WorkItem
 from tests.factories_conversion import converted, uploaded
-from tests.factories_index import Indexing, indexing  # noqa: F401
+from tests.factories_index import Indexing
 from tests.factories_tickets import new_ticket
 from tests.factories_wiki import Wiki, new_page
 from tests.support.fake_embedder import vector
