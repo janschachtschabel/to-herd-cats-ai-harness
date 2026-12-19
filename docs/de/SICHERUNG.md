@@ -73,6 +73,15 @@ erkennt er an ihrem Verweis und übernimmt sie nicht doppelt. Ein Entwurf, der z
 Zeit der Sicherung gerade gesendet wurde, steht danach als „Ausgang unbekannt“ und
 wird nur von Hand erneut gesendet.
 
+Der semantische Index (M5, [KI.md](KI.md#der-semantische-index)) gehört als Daten dazu:
+seine Generationen (`embedding_index`), die Stücke mit ihren Vektoren (`search_chunk`)
+und die wartenden Aufträge (`index_job`). Das Modell selbst liegt in seinem eigenen
+Verzeichnis (`HERD_MODEL_DIR`) und ist nicht im Archiv; wo es fehlt, wird es neu
+geladen. Auch die Erweiterung `vector` (im Schema `herd_vector`) ist nicht im Archiv:
+Die Zieldatenbank muss sie vor dem Einspielen haben (`restore.vector_missing`, unten),
+und `python -m app.stack db-owner` legt sie an; ein Ersetzen behält sie, weil der Tausch
+nur das Schema `public` ersetzt.
+
 ## Archivformat 1
 
 Eine unkomprimierte tar-Datei `herd-<UTC JJJJMMTTThhmmssZ>-<Version>.tar` (Rechte
@@ -759,8 +768,11 @@ fremdes oder verändertes Archiv anrichten kann:
    ihre Daten, Sequenzen, Vorgaben, Indexe und Constraints im Schema `public` zu,
    Funktionen und Trigger nur mit den Namen aus unseren Migrationen. Rechte (`ACL`),
    das Schema `public` selbst und sein Kommentar (gleich, wem es gehört) sowie die
-   Erweiterung `plpgsql` mit ihrem Kommentar bleiben weg: Der Tausch legt `public`
-   selbst an, im Besitz der einspielenden Rolle, `plpgsql` hat jede Installation, und
+   Erweiterung `plpgsql` mit ihrem Kommentar, das Schema `herd_vector` und die
+   Erweiterung `vector` mit ihrem Kommentar bleiben weg: Der Tausch legt `public`
+   selbst an, im Besitz der einspielenden Rolle, `plpgsql` hat jede Installation,
+   `vector` liegt außerhalb von `public` und muss vorher da sein
+   (`restore.vector_missing`), und
    die Rechte der Laufzeitrolle vergibt die Migration nach dem Einspielen neu. Darum
    lässt sich auch jede Sicherung einer schon einmal ersetzten Installation wieder
    einspielen (ihr Dump nennt `public` mit seiner Besitzerin). Alles andere (ein

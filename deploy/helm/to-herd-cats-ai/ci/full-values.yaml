@@ -94,6 +94,10 @@ drive:
 convert:
   maxBytes: 10485760
   cpuSeconds: 30
+embedding:
+  existingClaim: herd-models
+  fetch: true
+  indexBatch: 32
 mail:
   allowedHosts: [mail.intern.example, 10.30.0.0/16]
   maxBytes: 20971520

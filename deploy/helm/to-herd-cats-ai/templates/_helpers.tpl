@@ -318,6 +318,32 @@ file converted and the CPU seconds of one conversion's child. */}}
   value: {{ .Values.convert.cpuSeconds | int64 | quote }}
 {{- end -}}
 
+{{/* The semantic index (docs/AI.md), API and worker: the embedding model's directory,
+only with embedding.existingClaim (the claim at /models). */}}
+{{- define "herd.embeddingEnv" -}}
+{{- if .Values.embedding.existingClaim -}}
+- name: HERD_MODEL_DIR
+  value: /models
+{{- end -}}
+{{- end -}}
+
+{{- define "herd.modelsVolume" -}}
+{{- with .Values.embedding.existingClaim -}}
+- name: models
+  persistentVolumeClaim:
+    claimName: {{ . }}
+{{- end -}}
+{{- end -}}
+
+{{- define "herd.modelsVolumeMount" -}}
+{{- if .Values.embedding.existingClaim -}}
+# The embedding model (docs/AI.md), read-only.
+- name: models
+  mountPath: /models
+  readOnly: true
+{{- end -}}
+{{- end -}}
+
 {{/* E-mail (docs/MAIL.md), API and worker alike: the private or other-port mail servers,
 the size and CPU limits of reading a mail, the sends a mailbox may make a day. */}}
 {{- define "herd.mailEnv" -}}
@@ -371,6 +397,9 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
 {{ include "herd.mailEnv" . }}
+{{- with include "herd.embeddingEnv" . }}
+{{ . }}
+{{- end }}
 {{ include "herd.mcpApiEnv" . }}
 {{ include "herd.oidcApiEnv" . }}
 {{ include "herd.securityApiEnv" . }}
@@ -418,6 +447,12 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
 # Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
 {{ include "herd.convertEnv" . }}
+# The semantic index (docs/AI.md): the index loop embeds this many chunks at a time.
+- name: HERD_INDEX_BATCH
+  value: {{ .Values.embedding.indexBatch | int64 | quote }}
+{{- with include "herd.embeddingEnv" . }}
+{{ . }}
+{{- end }}
 # E-mail (docs/MAIL.md): the intake of team mailboxes, agents reading and sending.
 {{ include "herd.mailEnv" . }}
 - name: HERD_MAIL_POLL_MINUTES

@@ -70,6 +70,15 @@ recognises a mail already taken over by its reference and does not take it over 
 A draft that was being sent at the time of the backup shows afterwards as "Outcome
 unknown" and is only sent again by hand.
 
+The semantic index (M5, [AI.md](AI.md#the-semantic-index)) is included as data: its
+generations (`embedding_index`), the chunks with their vectors (`search_chunk`) and the
+waiting jobs (`index_job`). The model itself lies in its own directory
+(`HERD_MODEL_DIR`) and is not in the archive; it is fetched again where it is missing.
+The extension `vector` (in schema `herd_vector`) is not in the archive either: the
+target database must have it before a restore (`restore.vector_missing`, below), and
+`python -m app.stack db-owner` makes it; a replace keeps it, as the swap only replaces
+the schema `public`.
+
 ## Archive format 1
 
 An uncompressed tar file `herd-<UTC YYYYMMDDThhmmssZ>-<version>.tar` (mode 0600; a
@@ -737,8 +746,10 @@ altered archive can do:
    data, sequences, defaults, indexes and constraints in the schema `public`, functions
    and triggers only with the names from our migrations. Rights (`ACL`), the schema
    `public` itself and its comment (whoever owns it) as well as the extension `plpgsql`
-   with its comment are left out: the swap creates `public` itself, owned by the
-   restoring role, every installation has `plpgsql`, and the migration grants the
+   with its comment, the schema `herd_vector` and the extension `vector` with its comment
+are left out: the swap creates `public` itself, owned by the
+   restoring role, every installation has `plpgsql`, `vector` lives outside `public` and must be there
+before (`restore.vector_missing`), and the migration grants the
    runtime role's rights anew after the restore. That is also why every backup of an
    installation that was replaced once can be restored again (its dump names `public`
    with its owner). Anything else (another schema, another extension, a comment, a view,
