@@ -1,0 +1,62 @@
+{
+ "name": "msmarco-minilm-l12-en-de-v1",
+ "kind": "rerankers",
+ "repo": "cross-encoder/msmarco-MiniLM-L12-en-de-v1",
+ "revision": "6956d9226bd4adaf96a383bcbc5ab61acf4a4b7e",
+ "licence": "apache-2.0",
+ "licence_name": null,
+ "datasets": [
+  "sentence-transformers/msmarco"
+ ],
+ "base_model": [
+  "microsoft/Multilingual-MiniLM-L12-H384"
+ ],
+ "language": [
+  "en",
+  "de"
+ ],
+ "gated": false,
+ "entry": {
+  "repo": "cross-encoder/msmarco-MiniLM-L12-en-de-v1",
+  "revision": "6956d9226bd4adaf96a383bcbc5ab61acf4a4b7e",
+  "backend": "onnx",
+  "onnx_file": "onnx/model_quint8_avx2.onnx",
+  "trust_remote_code": false,
+  "card_checked": true,
+  "max_length": 512
+ },
+ "path": "C:\\Users\\jan\\github\\herd-embed-cache\\minilm-l12\\models--cross-encoder--msmarco-MiniLM-L12-en-de-v1\\snapshots\\6956d9226bd4adaf96a383bcbc5ab61acf4a4b7e",
+ "files": [
+  {
+   "path": "config.json",
+   "bytes": 841
+  },
+  {
+   "path": "onnx\\model_quint8_avx2.onnx",
+   "bytes": 118605658
+  },
+  {
+   "path": "README.md",
+   "bytes": 4995
+  },
+  {
+   "path": "sentencepiece.bpe.model",
+   "bytes": 5069051
+  },
+  {
+   "path": "special_tokens_map.json",
+   "bytes": 150
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 9096735
+  },
+  {
+   "path": "tokenizer_config.json",
+   "bytes": 541
+  }
+ ],
+ "disk_bytes": 132772976,
+ "card": "C:\\Users\\jan\\github\\herd-embed-cache\\minilm-l12\\models--cross-encoder--msmarco-MiniLM-L12-en-de-v1\\snapshots\\6956d9226bd4adaf96a383bcbc5ab61acf4a4b7e\\README.md",
+ "fetched_at": "2026-12-19T08:39:41+00:00"
+}

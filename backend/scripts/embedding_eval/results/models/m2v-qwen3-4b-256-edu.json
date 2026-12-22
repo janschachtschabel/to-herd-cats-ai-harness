@@ -1,0 +1,64 @@
+{
+ "name": "m2v-qwen3-4b-256-edu",
+ "kind": "embedders",
+ "repo": "JanSchachtschabel/m2v-qwen3-4b-256-edu",
+ "revision": "42d45501bd8a659c575f78838ebd57a5c7b7bf8f",
+ "licence": "apache-2.0",
+ "licence_name": null,
+ "datasets": [
+  "JanSchachtschabel/synthetic-german-educational-materials-50k"
+ ],
+ "base_model": "Qwen/Qwen3-Embedding-4B",
+ "language": [
+  "de"
+ ],
+ "gated": false,
+ "entry": {
+  "repo": "JanSchachtschabel/m2v-qwen3-4b-256-edu",
+  "revision": "42d45501bd8a659c575f78838ebd57a5c7b7bf8f",
+  "library": "model2vec",
+  "query_prefix": "",
+  "document_template": "{text}",
+  "trust_remote_code": false,
+  "card_checked": true,
+  "static": true
+ },
+ "path": "C:\\Users\\jan\\github\\herd-embed-cache\\m2v-qwen3-4b-256-edu\\models--JanSchachtschabel--m2v-qwen3-4b-256-edu\\snapshots\\42d45501bd8a659c575f78838ebd57a5c7b7bf8f",
+ "files": [
+  {
+   "path": ".gitattributes",
+   "bytes": 1570
+  },
+  {
+   "path": "config.json",
+   "bytes": 86
+  },
+  {
+   "path": "eval_results.json",
+   "bytes": 5782
+  },
+  {
+   "path": "model.safetensors",
+   "bytes": 245414488
+  },
+  {
+   "path": "modules.json",
+   "bytes": 291
+  },
+  {
+   "path": "README.md",
+   "bytes": 6429
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 21792090
+  },
+  {
+   "path": "training_config.json",
+   "bytes": 2862
+  }
+ ],
+ "disk_bytes": 267217169,
+ "card": "C:\\Users\\jan\\github\\herd-embed-cache\\m2v-qwen3-4b-256-edu\\models--JanSchachtschabel--m2v-qwen3-4b-256-edu\\snapshots\\42d45501bd8a659c575f78838ebd57a5c7b7bf8f\\README.md",
+ "fetched_at": "2026-12-18T20:04:53+00:00"
+}
