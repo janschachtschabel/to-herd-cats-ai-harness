@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "to-herd-cats-ai im Überblick",
-    "output": "ueberblick.html",
-    "locale": "de",
+    "title": "to-herd-cats-ai at a glance",
+    "output": "overview.html",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -13,19 +13,19 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.architecture": "Ein Architekturdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.architecture.frontend": "Oberfläche",
-      "legend.architecture.backend": "Prozess",
-      "legend.architecture.database": "Speicher",
-      "legend.architecture.cloud": "Plattform",
-      "legend.architecture.security": "Schutz",
-      "legend.architecture.messagebus": "Ereignisse",
-      "legend.architecture.external": "Außerhalb",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.architecture": "Baustein"
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.architecture": "An architecture diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.architecture.frontend": "interface",
+      "legend.architecture.backend": "process",
+      "legend.architecture.database": "storage",
+      "legend.architecture.cloud": "platform",
+      "legend.architecture.security": "protection",
+      "legend.architecture.messagebus": "events",
+      "legend.architecture.external": "outside",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.architecture": "building block"
     }
   },
   "components": [
@@ -33,7 +33,7 @@
       "id": "browser",
       "type": "frontend",
       "label": "Browser",
-      "sublabel": "Oberfläche (React)",
+      "sublabel": "interface (React)",
       "sources": [
         {
           "path": "frontend/src/lib/live.ts",
@@ -53,7 +53,7 @@
     {
       "id": "proxy",
       "type": "security",
-      "label": "Reverse-Proxy",
+      "label": "Reverse proxy",
       "sublabel": "TLS, SSE, WebSocket",
       "sources": [
         {
@@ -80,7 +80,7 @@
       "id": "api",
       "type": "backend",
       "label": "API",
-      "sublabel": "FastAPI, Port 8080",
+      "sublabel": "FastAPI, port 8080",
       "sources": [
         {
           "path": "backend/app/launch.py",
@@ -101,7 +101,7 @@
       "id": "collab",
       "type": "backend",
       "label": "Collab",
-      "sublabel": "Live-Editor",
+      "sublabel": "live editor",
       "sources": [
         {
           "path": "collab/server.mjs",
@@ -127,7 +127,7 @@
       "id": "worker",
       "type": "backend",
       "label": "Worker",
-      "sublabel": "Outbox, Läufe, Schleifen",
+      "sublabel": "outbox, runs, loops",
       "sources": [
         {
           "path": "backend/app/worker/main.py",
@@ -148,7 +148,7 @@
       "id": "db",
       "type": "database",
       "label": "PostgreSQL",
-      "sublabel": "Daten, Outbox, NOTIFY",
+      "sublabel": "data, outbox, NOTIFY",
       "sources": [
         {
           "path": "backend/app/core/outbox.py",
@@ -168,8 +168,8 @@
     {
       "id": "files",
       "type": "database",
-      "label": "Dateispeicher",
-      "sublabel": "lokal oder S3",
+      "label": "File storage",
+      "sublabel": "local or S3",
       "sources": [
         {
           "path": "backend/app/core/storage.py",
@@ -189,7 +189,7 @@
     {
       "id": "backupjob",
       "type": "backend",
-      "label": "Sicherungsdienst",
+      "label": "Backup service",
       "sublabel": "python -m app.ops",
       "sources": [
         {
@@ -215,8 +215,8 @@
     {
       "id": "backups",
       "type": "database",
-      "label": "Sicherungsverzeichnis",
-      "sublabel": "Archive",
+      "label": "Backup directory",
+      "sublabel": "archives",
       "sources": [
         {
           "path": "docker-compose.yml",
@@ -236,8 +236,8 @@
     {
       "id": "egress",
       "type": "security",
-      "label": "Ausgangsschutz",
-      "sublabel": "nur geprüfte Adressen",
+      "label": "Egress guard",
+      "sublabel": "checked addresses only",
       "sources": [
         {
           "path": "backend/app/core/egress.py",
@@ -262,8 +262,8 @@
     {
       "id": "models",
       "type": "external",
-      "label": "Modellanbieter",
-      "sublabel": "OpenAI-Protokoll",
+      "label": "Model providers",
+      "sublabel": "OpenAI protocol",
       "sources": [
         {
           "path": "backend/app/modules/ai/provider.py",
@@ -283,7 +283,7 @@
     {
       "id": "mcp",
       "type": "external",
-      "label": "MCP-Server",
+      "label": "MCP server",
       "sublabel": "Streamable HTTP",
       "sources": [
         {
@@ -305,7 +305,7 @@
       "id": "google",
       "type": "external",
       "label": "Google",
-      "sublabel": "Kalender, Drive, Gmail",
+      "sublabel": "Calendar, Drive, Gmail",
       "sources": [
         {
           "path": "backend/app/core/google_transport.py",
@@ -326,7 +326,7 @@
       "id": "mailsrv",
       "type": "external",
       "label": "IMAP / SMTP",
-      "sublabel": "Postfächer",
+      "sublabel": "mailboxes",
       "sources": [
         {
           "path": "backend/app/core/egress_tcp.py",
@@ -346,8 +346,8 @@
     {
       "id": "oidc",
       "type": "external",
-      "label": "OIDC-Anbieter",
-      "sublabel": "Anmeldung",
+      "label": "OIDC provider",
+      "sublabel": "sign-in",
       "sources": [
         {
           "path": "backend/app/modules/oidc/protocol.py",
@@ -381,7 +381,7 @@
     {
       "from": "api",
       "to": "collab",
-      "label": "Relay /collab"
+      "label": "relay /collab"
     },
     {
       "from": "api",
@@ -392,12 +392,12 @@
     {
       "from": "worker",
       "to": "db",
-      "label": "Outbox, NOTIFY"
+      "label": "outbox, NOTIFY"
     },
     {
       "from": "api",
       "to": "files",
-      "label": "Anhänge"
+      "label": "attachments"
     },
     {
       "from": "backupjob",
@@ -407,18 +407,18 @@
     {
       "from": "backupjob",
       "to": "backups",
-      "label": "Archive"
+      "label": "archives"
     },
     {
       "from": "api",
       "to": "egress",
-      "label": "Anfragen",
+      "label": "requests",
       "variant": "security"
     },
     {
       "from": "worker",
       "to": "egress",
-      "label": "Anfragen",
+      "label": "requests",
       "variant": "security"
     },
     {

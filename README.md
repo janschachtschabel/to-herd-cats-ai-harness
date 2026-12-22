@@ -9,6 +9,9 @@ people. The specification is in
 
 ![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
 
+What the app can do, on one page: [`docs/FEATURES.md`](docs/FEATURES.md); the whole
+app in 40 pictures: [`docs/TOUR.md`](docs/TOUR.md).
+
 **Version 1.1.0**, the first published release (prepared; only Jan sets the tag
 `v1.1.0`): what it contains, updating from a 1.0.0 build and known limits in
 [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md) (German); the state 1.0.0, never
@@ -323,17 +326,17 @@ an app for Google; an IMAP connection needs none.
 
 A picture of the parts and where they connect:
 
-![Overview: browser and reverse proxy in front of the API; API, worker and collab with PostgreSQL, files and backups; model providers, MCP, Google, IMAP/SMTP and OIDC only through the egress guard](docs/architektur/ueberblick.svg)
+![Overview: browser and reverse proxy in front of the API; API, worker and collab with PostgreSQL, files and backups; model providers, MCP, Google, IMAP/SMTP and OIDC only through the egress guard](docs/architecture/overview.svg)
 
 In the code: router → service → repository; events go through the outbox to the
 worker's handlers and through NOTIFY and SSE into the browser; only `app/runtime/`
 talks to Pydantic AI.
 
-![Layers: router, service, repository and PostgreSQL; outbox, worker handlers, NOTIFY and SSE back to the browser; the run loop calls models only through app/runtime/](docs/architektur/schichten.svg)
+![Layers: router, service, repository and PostgreSQL; outbox, worker handlers, NOTIFY and SSE back to the browser; the run loop calls models only through app/runtime/](docs/architecture/layers.svg)
 
 Drive, mail, calendar and MCP: what lies with us and what stays with the provider.
 
-![Integrations: Drive files and mails stay with the provider and are asked on every request, only links and what was taken over are stored; calendars are mirrored; MCP results are in the journal](docs/architektur/integrationen.svg)
+![Integrations: Drive files and mails stay with the provider and are asked on every request, only links and what was taken over are stored; calendars are mirrored; MCP results are in the journal](docs/architecture/integrations.svg)
 
 All seven diagrams and how they are made: [`docs/architecture/README.md`](docs/architecture/README.md).
 
@@ -344,7 +347,7 @@ Every document below is also a website with search, in English and German:
 [`docs/site/build.py`](docs/site/build.py) on every change on `main`).
 
 To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
-app), [`docs/TOUR.md`](docs/TOUR.md) (the app in 40 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+app), [`docs/FEATURES.md`](docs/FEATURES.md) (what the app can do, on one page), [`docs/TOUR.md`](docs/TOUR.md) (the app in 40 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md) (notes for operations, releases and updates).
 

@@ -9,6 +9,10 @@ live delivery (SSE) is run behind a reverse proxy. The rules themselves are in t
 specification (sections 4.3, 5.3, 5.5, 6) and in plan M3
 (`docs/superpowers/plans/2026-11-13-m3-nachrichten.md` (German), "Entscheidungen").
 
+![A channel with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
+
+![The activity: mentions, replies, comments and an answer to an invitation](images/tour/en/13-activity.webp)
+
 ## Use
 
 ### Conversations and who sees them

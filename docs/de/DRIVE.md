@@ -12,6 +12,10 @@ Bereichen (Task 4), das **Blättern in Ordnern und die Suche** (Task 5), die
 Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
 [`demo/m11.md`](../demo/m11.md).
 
+![Ein Ticket mit einem angehängten Drive-Ordner, dazu Status, Zuweisung, Fälligkeit, Sprint und Tags](../images/tour/de/19-ticket.webp)
+
+![Verwaltung → Integrationen: die Schalter für Google Drive und E-Mail, die Google-Apps und alle Drive-Verbindungen](../images/tour/de/35-integrations.webp)
+
 ## Für Personen
 
 - **Wo man was findet**: Die eigenen Verbindungen stehen im **Profil** unter „Google

@@ -9,6 +9,10 @@ Betrieb der Live-Zustellung (SSE) hinter einem Reverse Proxy. Die Regeln selbst 
 in der Spezifikation (Abschnitte 4.3, 5.3, 5.5, 6) und im Plan M3
 (`docs/superpowers/plans/2026-11-13-m3-nachrichten.md`, „Entscheidungen“).
 
+![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../images/tour/de/11-channel-thread.webp)
+
+![Die Aktivität: Erwähnungen, Antworten, Kommentare und eine Antwort auf eine Einladung](../images/tour/de/13-activity.webp)
+
 ## Bedienung
 
 ### Gespräche und wer sie sieht

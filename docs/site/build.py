@@ -50,6 +50,12 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
         "Getting started|Erste Schritte",
         [
             Page("index", "README.md", "README.de.md", "Overview|Übersicht"),
+            Page(
+                "at-a-glance",
+                "docs/FEATURES.md",
+                "docs/de/FUNKTIONEN.md",
+                "At a glance|Auf einen Blick",
+            ),
             Page("installation", "docs/INSTALLATION.md", "docs/de/INSTALLATION.md"),
             Page("hostinger", "docs/HOSTINGER.md", "docs/de/HOSTINGER.md"),
             Page(
@@ -90,7 +96,7 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
 PAGES = [page for _, pages in SECTIONS.values() for page in pages]
 LANGS = ("en", "de")
 # Folders copied whole into both trees, so pictures keep their place.
-ASSETS = ("docs/images", "docs/architektur")
+ASSETS = ("docs/images", "docs/architecture")
 ASSET_SUFFIXES = {".png", ".svg", ".webp"}
 
 LINK = re.compile(r"(!?)\[((?:[^\[\]]|\[[^\]]*\])*)\]\(([^()\s]+)((?:\s+\"[^\"]*\")?)\)")

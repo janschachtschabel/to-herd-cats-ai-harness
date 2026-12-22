@@ -88,16 +88,18 @@ Wirkung auf die Treffer (alle 166 Fragen, Hybridliste von `arctic-embed-m`, je i
 
 `multilingual-reranker-small` erfüllt die Qualitätsbedingung von F5 knapp (MRR + 0,056; 95 %
 Intervall des Gewinns 0,003 bis 0,107), mehr als die ersten 20 zu sortieren bringt nichts. Für
-20 Treffer braucht er hochgerechnet 5 bis 6 s auf allen 16 logischen Kernen (die Zeit wächst
-mit der Zahl der Paare, rund 0,25 s je Paar zu 512 Token), die Suche selbst rund 0,1 s. Die
+20 Treffer brauchte er 5,5 bis 5,7 s auf allen 16 logischen Kernen (auf 256 Token gekürzt 2,4
+bis 2,5 s, Qualität dann nicht gemessen; auf 4 Kernen 13,5 bis 16,9 s, unter Fremdlast von 3
+bis 4 Kernen), die Suche selbst rund 0,1 s. Die
 Zeitbedingung (unter 500 ms auf vier Kernen) ist um mehr als eine Größenordnung verfehlt.
 Jan hat am 19.12.2026 entschieden: zum Anfang ohne Reranker. Denkbar bleibt er später auf
 einem Server mit GPU oder für Suchen von Agenten, bei denen Sekunden nicht stören.
 
 `cross-encoder/msmarco-MiniLM-L12-en-de-v1` wurde auf Jans Wunsch als Vergleich gemessen; er
 macht die Rangfolge schlechter, am stärksten bei Tippfehlern und Synonymen, und käme wegen der
-MS-MARCO-Trainingsdaten ohnehin nicht in Frage (Entscheidung 14). Lupe ist zum Stand dieses
-Dokuments nicht auf seine Wirkung gemessen.
+MS-MARCO-Trainingsdaten ohnehin nicht in Frage (Entscheidung 14). Lupe ist nur auf sein Tempo
+gemessen; die Messung seiner Wirkung wurde nach Jans Entscheidung nach 32 von 166 Fragen
+abgebrochen.
 
 ## Wie belastbar das ist
 

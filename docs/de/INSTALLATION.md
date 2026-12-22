@@ -13,7 +13,9 @@ Alle Wege nutzen dasselbe Abbild (`ghcr.io/janschachtschabel/to-herd-cats-ai`) u
 dieselbe Datenbank (PostgreSQL). Sie unterscheiden sich darin, wie viel Sie selbst
 einrichten und wie weit die Installation wachsen kann.
 
-![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architektur/hostinger.svg)
+![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architecture/hostinger.svg)
+
+![Der zweite Schritt des Einrichtungsassistenten: die Organisation und das Konto der ersten Eigentümerin](../images/tour/de/02-setup-account.webp)
 
 ## Welcher Weg passt?
 
@@ -481,7 +483,7 @@ Das Chart unter `deploy/helm/to-herd-cats-ai` installiert API, Worker, den Proze
 Live-Bearbeitung, einen Job für die Migrationen und, wenn gewünscht, einen CronJob für
 Sicherungen:
 
-![Cluster: Ingress und Service vor den API-Pods mit HPA und PDB, Collab, Worker, Migrations-Job, Sicherungs-CronJob, PostgreSQL, Secrets, NetworkPolicies und ServiceMonitor](../architektur/cluster.svg)
+![Cluster: Ingress und Service vor den API-Pods mit HPA und PDB, Collab, Worker, Migrations-Job, Sicherungs-CronJob, PostgreSQL, Secrets, NetworkPolicies und ServiceMonitor](../architecture/cluster.svg)
 
 ```bash
 helm install herd deploy/helm/to-herd-cats-ai \

@@ -77,6 +77,15 @@
       "trust_remote_code": false,
       "card_checked": true,
       "max_length": 512
+    },
+    "msmarco-minilm-l12-en-de-v1": {
+      "repo": "cross-encoder/msmarco-MiniLM-L12-en-de-v1",
+      "revision": "6956d9226bd4adaf96a383bcbc5ab61acf4a4b7e",
+      "backend": "onnx",
+      "onnx_file": "onnx/model_quint8_avx2.onnx",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "max_length": 512
     }
   }
 }

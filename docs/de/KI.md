@@ -11,6 +11,8 @@ Metriken, Alarme) stehen in [`AGENTEN.md`](AGENTEN.md). Seit M8: Zugangstoken un
 Endpunkt `/mcp` für externe KI-Clients, externe MCP-Server als Werkzeugquelle,
 Konnektoren (auch OAuth) und der Katalog in [`MCP.md`](MCP.md).
 
+![Verwaltung → KI: eine Verbindung zu einem Modellanbieter, mit den Reitern für Zuweisungen, Verbrauch, Budgets und MCP](../images/tour/de/36-ai-connections.webp)
+
 ## Verbindungen (`/api/ai/connections`, Recht `ai.manage`)
 
 Eine Verbindung beschreibt einen Anbieter, der das OpenAI-Protokoll spricht:

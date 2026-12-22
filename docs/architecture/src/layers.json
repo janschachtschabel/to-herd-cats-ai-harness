@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Schichten und Ereignisse",
-    "output": "schichten.html",
-    "locale": "de",
+    "title": "Layers and events",
+    "output": "layers.html",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -13,19 +13,19 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.architecture": "Ein Architekturdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.architecture.frontend": "Oberfläche",
-      "legend.architecture.backend": "Prozess",
-      "legend.architecture.database": "Speicher",
-      "legend.architecture.cloud": "Plattform",
-      "legend.architecture.security": "Schutz",
-      "legend.architecture.messagebus": "Ereignisse",
-      "legend.architecture.external": "Außerhalb",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.architecture": "Baustein"
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.architecture": "An architecture diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.architecture.frontend": "interface",
+      "legend.architecture.backend": "process",
+      "legend.architecture.database": "storage",
+      "legend.architecture.cloud": "platform",
+      "legend.architecture.security": "protection",
+      "legend.architecture.messagebus": "events",
+      "legend.architecture.external": "outside",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.architecture": "building block"
     }
   },
   "components": [
@@ -33,7 +33,7 @@
       "id": "browser",
       "type": "frontend",
       "label": "Browser",
-      "sublabel": "eine EventSource je Tab",
+      "sublabel": "one EventSource per tab",
       "pos": [
         40,
         40
@@ -54,7 +54,7 @@
       "id": "router",
       "type": "backend",
       "label": "Router (API)",
-      "sublabel": "prüft, übersetzt",
+      "sublabel": "validates, translates",
       "pos": [
         300,
         40
@@ -75,7 +75,7 @@
       "id": "service",
       "type": "backend",
       "label": "Service",
-      "sublabel": "Regeln, Rechte",
+      "sublabel": "rules, rights",
       "pos": [
         590,
         40
@@ -96,7 +96,7 @@
       "id": "repository",
       "type": "backend",
       "label": "Repository",
-      "sublabel": "einziger Ort für SQL",
+      "sublabel": "the only place for SQL",
       "pos": [
         850,
         40
@@ -117,7 +117,7 @@
       "id": "db",
       "type": "database",
       "label": "PostgreSQL",
-      "sublabel": "Tabellen",
+      "sublabel": "tables",
       "pos": [
         1110,
         40
@@ -138,7 +138,7 @@
       "id": "outbox",
       "type": "messagebus",
       "label": "Outbox",
-      "sublabel": "event_outbox, nur IDs",
+      "sublabel": "event_outbox, ids only",
       "pos": [
         590,
         210
@@ -158,8 +158,8 @@
     {
       "id": "dispatcher",
       "type": "backend",
-      "label": "Dispatcher (Worker)",
-      "sublabel": "eine Spur je Handler",
+      "label": "Dispatcher (worker)",
+      "sublabel": "one lane per handler",
       "pos": [
         590,
         380
@@ -184,8 +184,8 @@
     {
       "id": "handler",
       "type": "backend",
-      "label": "Handler (Worker)",
-      "sublabel": "mindestens einmal",
+      "label": "Handler (worker)",
+      "sublabel": "at least once",
       "pos": [
         340,
         380
@@ -210,8 +210,8 @@
     {
       "id": "livehub",
       "type": "backend",
-      "label": "Live-Hub (API)",
-      "sublabel": "LISTEN, Rechte je Stapel",
+      "label": "Live hub (API)",
+      "sublabel": "LISTEN, rights per batch",
       "pos": [
         40,
         380
@@ -236,8 +236,8 @@
     {
       "id": "runloop",
       "type": "backend",
-      "label": "Laufschleife (Worker)",
-      "sublabel": "Läufe der Agenten",
+      "label": "Run loop (worker)",
+      "sublabel": "agents' runs",
       "pos": [
         850,
         210
@@ -258,7 +258,7 @@
       "id": "runtime",
       "type": "security",
       "label": "app/runtime/",
-      "sublabel": "einziger Ort für Pydantic AI",
+      "sublabel": "the only place for Pydantic AI",
       "pos": [
         850,
         380
@@ -283,8 +283,8 @@
     {
       "id": "models",
       "type": "external",
-      "label": "Modellanbieter",
-      "sublabel": "über den Ausgangsschutz",
+      "label": "Model providers",
+      "sublabel": "through the egress guard",
       "pos": [
         1160,
         380
@@ -312,13 +312,13 @@
     {
       "from": "router",
       "to": "service",
-      "label": "ruft",
+      "label": "calls",
       "variant": "emphasis"
     },
     {
       "from": "service",
       "to": "repository",
-      "label": "ruft",
+      "label": "calls",
       "variant": "emphasis"
     },
     {
@@ -330,7 +330,7 @@
     {
       "from": "service",
       "to": "outbox",
-      "label": "emit(), gleiche Transaktion"
+      "label": "emit(), same transaction"
     },
     {
       "from": "outbox",
@@ -341,7 +341,7 @@
     {
       "from": "dispatcher",
       "to": "handler",
-      "label": "Ereignis"
+      "label": "event"
     },
     {
       "from": "handler",
@@ -352,18 +352,18 @@
     {
       "from": "livehub",
       "to": "browser",
-      "label": "SSE /api/stream, nur IDs",
+      "label": "SSE /api/stream, ids only",
       "variant": "dashed"
     },
     {
       "from": "runloop",
       "to": "service",
-      "label": "Werkzeuge"
+      "label": "tools"
     },
     {
       "from": "runloop",
       "to": "runtime",
-      "label": "ein Schritt"
+      "label": "one step"
     },
     {
       "from": "runtime",

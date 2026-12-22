@@ -7,6 +7,8 @@ to watch for releases and updates. Until the final package these notes were in t
 README. Every setting with its default is in [CONFIGURATION.md](CONFIGURATION.md), the
 installation paths in [INSTALLATION.md](INSTALLATION.md).
 
+![The administration's overview: a card for each area a person may open](images/tour/en/34-administration.webp)
+
 ## Operating notes
 
 Known limits and deliberate decisions from M1 to M11. Anyone who runs the app should know

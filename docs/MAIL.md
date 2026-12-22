@@ -15,6 +15,10 @@ API), **drafts and sending** (Task 13, through the API), **taking over** a mail
 into tickets) and the **interface** for it (Task 16); agents read their person's own
 mailbox (Task 18), draft mail and send it after a release (Task 19).
 
+![The inbox of a team mailbox with a customer's mail opened, and the buttons to reply or take it over](images/tour/en/26-mail.webp)
+
+![A ticket the mail intake made from that mail, with the original under "From e-mail"](images/tour/en/27-ticket-from-mail.webp)
+
 ## For people
 
 - **Your own mailbox**: Whoever in the company may use mail (all active people except

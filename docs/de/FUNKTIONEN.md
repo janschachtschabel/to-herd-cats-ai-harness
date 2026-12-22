@@ -1,0 +1,101 @@
+# Die App auf einen Blick
+
+[English](../FEATURES.md) · **Deutsch**
+
+to-herd-cats-ai ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
+Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
+Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
+aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 40 Bilder, die
+[Anleitung](BENUTZUNG.md) sagt, wie jeder Teil benutzt wird.
+
+## Im Browser einrichten
+
+Eine neue Installation wird unter `/setup` mit einem Code aus dem Log der App
+eingerichtet. Danach zeigt „Erste Schritte“, was noch zu tun ist: Personen einladen,
+Anmeldung und KI anbinden, eine Sicherung machen, Demo-Daten laden. Mehr:
+[Installation](INSTALLATION.md), [Anmeldung](ANMELDUNG.md).
+
+![„Erste Schritte“ nach der Einrichtung: Karten für Personen, Anmeldung, zweiten Faktor, KI, Sicherung und Demo-Daten](../images/tour/de/03-first-steps.webp)
+
+## Ein Wiki in jedem Bereich
+
+Jeder Bereich hat seine Seiten in einem Baum, mit Versionen, Tags, Anhängen und
+Papierkorb. Mehrere Personen bearbeiten eine Seite gleichzeitig im Live-Editor; jede
+Seite kann ihre eigene Diskussion haben. Mehr: [Wiki](WIKI.md).
+
+![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
+
+## Reden, wo die Arbeit ist
+
+Kanäle je Bereich, Direktnachrichten, Threads und Erwähnungen. Ein Ticket, das in einer
+Nachricht steht, erscheint als Karte; die Aktivität sammelt, was dich betrifft. Mehr:
+[Nachrichten](NACHRICHTEN.md).
+
+![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../images/tour/de/11-channel-thread.webp)
+
+## Tickets, Boards und Sprints
+
+Epics, Stories, Aufgaben und Fehler mit eigenen Status je Bereich. Das Board verschiebt
+sie per Maus oder Tastatur, die Tagesansicht zeigt, was sich seit dem letzten Arbeitstag
+geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
+
+![Das Board des Bereichs „Team Nord“: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
+
+## Ein Kalender für das Team
+
+Kalender je Bereich und ein eigener, Serien, Einladungen, Erinnerungen und frei/belegt.
+Sprints und Fälligkeiten von Tickets erscheinen daneben. Google Kalender und CalDAV
+lassen sich in beide Richtungen verknüpfen. Mehr: [Kalender](KALENDER.md).
+
+![Der Kalender als Monat, mit Terminen, Sprints und einer Fälligkeit](../images/tour/de/21-calendar-month.webp)
+
+## Mail und Drive ohne Kopien
+
+Team- und persönliche Postfächer über IMAP oder Gmail: aus einer Mail wird ein Ticket oder
+eine Nachricht in einem Thread, eine Antwort geht nach einer Prüfung hinaus. Drive-Dateien
+werden mit Seiten und Tickets verknüpft und jedes Mal bei Google gelesen; gespeichert
+wird von beiden nichts, außer du übernimmst es. Mehr: [Mail](MAIL.md),
+[Google Drive](DRIVE.md).
+
+![Ein Ticket, das der E-Mail-Eingang aus der Mail einer Kundin gemacht hat, mit dem Original unter „Aus E-Mail“](../images/tour/de/27-ticket-from-mail.webp)
+
+## Eine Suche
+
+Die Suche findet Seiten, Tickets und Nachrichten, die du sehen darfst, und bietet an, in
+den verknüpften Drive-Ordnern zu suchen. Sie öffnet sich überall mit Strg K.
+
+![Die Suche nach „Kranich“: ein Ticket, eine übernommene Mail und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
+
+## KI-Kolleginnen und -Kollegen
+
+Agenten sind Mitglieder von Bereichen wie Menschen. Man erwähnt sie, gibt ihnen Tickets
+oder fragt sie in einer Direktnachricht. Ihre Stufe entscheidet, was sie dürfen; ein
+kritischer Schritt wartet auf die Freigabe einer Person, und jeder Lauf lässt sich Schritt
+für Schritt verfolgen. Ohne KI-Verbindung funktioniert die App vollständig, nur ohne
+Agenten. Mehr: [KI](KI.md), [Agenten](AGENTEN.md).
+
+![Die Agentin Hilda: ihre Stufe der Selbstständigkeit und darunter jedes Werkzeug mit dem, was es darf](../images/tour/de/32-agent.webp)
+
+## Arbeit, die von selbst läuft
+
+Automationen geben einem Agenten eine Aufgabe einmal, nach Zeitplan oder wenn in einem
+Bereich etwas geschieht, im Rahmen eines Tagesbudgets. Über MCP arbeiten KI-Clients wie
+Claude Code oder Codex mit einem Zugangstoken, nie mit mehr Rechten als ihre Person.
+Mehr: [Agenten](AGENTEN.md), [MCP](MCP.md).
+
+![Die Automationen eines Bereichs: eine wöchentliche Erinnerung, von Hand pausiert, und eine tägliche Zusammenfassung](../images/tour/de/28-automations.webp)
+
+## Verwaltung und Sicherungen
+
+Eigentümer und Admins verwalten Personen, Anmeldung, Gruppen, KI, Integrationen und
+Sicherungen an einem Ort. Sicherungen laufen nach Zeitplan und lassen sich im Browser
+einspielen. Mehr: [Sicherung](SICHERUNG.md), [Konfiguration](KONFIGURATION.md).
+
+![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](../images/tour/de/34-administration.webp)
+
+## Hell, dunkel und auf dem Telefon
+
+Die Oberfläche folgt der hellen oder dunklen Einstellung des Systems und funktioniert auf
+schmalen Bildschirmen. Sie spricht Deutsch und Englisch.
+
+![Das Board im dunklen Modus](../images/tour/de/38-dark-board.webp)

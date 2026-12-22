@@ -17,6 +17,10 @@ Modell nutzt, Verbrauch, KI-Richtlinie je Bereich und KI-Sperre) steht in
 Agenten an Tickets: [`TICKETS.md`](TICKETS.md#zuweisung), Erwähnungen in Kanälen:
 [`NACHRICHTEN.md`](NACHRICHTEN.md).
 
+![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+
+![Die Agentin Hilda: ihre Stufe der Selbstständigkeit und darunter jedes Werkzeug mit dem, was es darf](../images/tour/de/32-agent.webp)
+
 ## Bedienung
 
 Alles in diesem Teil sieht nur, wer KI nutzen darf (`ai.use`: eine Zuordnung zu einem
@@ -28,12 +32,12 @@ KI-Kennzeichen.
 Ein Lauf von der Erwähnung bis zur Antwort, mit den Prüfungen vor jedem Aufruf und
 der Freigabe, auf die er wartet:
 
-![Agentenlauf: eine Erwähnung legt einen Lauf an, der Worker übernimmt ihn, jeder Schritt wird vor dem Modell- und Werkzeugaufruf geprüft, eine Freigabe lässt ihn warten, Wirkung und Journaleintrag werden zusammen geschrieben, die Antwort steht im Thread](../architektur/agentenlauf.svg)
+![Agentenlauf: eine Erwähnung legt einen Lauf an, der Worker übernimmt ihn, jeder Schritt wird vor dem Modell- und Werkzeugaufruf geprüft, eine Freigabe lässt ihn warten, Wirkung und Journaleintrag werden zusammen geschrieben, die Antwort steht im Thread](../architecture/agent-run.svg)
 
 Was Agenten aus Drive, Mail, Kalendern und über MCP lesen, liegt zum größten Teil beim
 Anbieter:
 
-![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](../architektur/integrationen.svg)
+![Integrationen: Drive-Dateien und Mails bleiben beim Anbieter und werden bei jedem Abruf gefragt, gespeichert werden nur Verknüpfungen und Übernommenes; Kalender werden gespiegelt; MCP-Ergebnisse stehen im Journal](../architecture/integrations.svg)
 
 ### Was ein Agent ist
 

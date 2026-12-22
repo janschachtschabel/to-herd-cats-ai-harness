@@ -11,6 +11,8 @@ alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the e
 `/mcp` for external AI clients, external MCP servers as a tool source, connectors (also
 OAuth) and the catalogue in [`MCP.md`](MCP.md).
 
+![Administration → AI: a connection to a model provider, with the tabs for assignments, usage, budgets and MCP](images/tour/en/36-ai-connections.webp)
+
 ## Connections (`/api/ai/connections`, right `ai.manage`)
 
 A connection describes a provider that speaks the OpenAI protocol:

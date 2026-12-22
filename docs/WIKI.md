@@ -7,6 +7,10 @@ do what, how the two editors work together, where the live editor's mapping to M
 has limits, and how live editing is run behind a reverse proxy. The rules themselves
 are in the specification (sections 9, 10 "Tags", 11 "Search").
 
+![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
+
+![The same page in the live editor: a toolbar for formatting, saved automatically and shown to everyone editing at the same time](images/tour/en/09-page-live-editing.webp)
+
 ## Use
 
 ### Rights

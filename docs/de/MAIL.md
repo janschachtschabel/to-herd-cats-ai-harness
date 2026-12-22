@@ -15,6 +15,10 @@ Mail (Task 14) und der **Eingang eines Team-Postfachs** (Task 15b: der Worker ma
 aus neuer Post Aufgaben) und die **Oberfläche** dafür (Task 16); Agenten lesen das
 eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (Task 19).
 
+![Der Posteingang eines Team-Postfachs mit geöffneter Mail einer Kundin und den Knöpfen zum Antworten und Übernehmen](../images/tour/de/26-mail.webp)
+
+![Ein Ticket, das der E-Mail-Eingang aus dieser Mail gemacht hat, mit dem Original unter „Aus E-Mail“](../images/tour/de/27-ticket-from-mail.webp)
+
 ## Für Personen
 
 - **Ein eigenes Postfach**: Wer im Unternehmen Mail nutzen darf (alle aktiven Personen

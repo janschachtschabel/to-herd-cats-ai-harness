@@ -11,7 +11,8 @@ Links steht die **Seitenleiste**: oben „Aktivität“, „Kanäle“ und „Di
 darunter unter „Arbeit“ Aufgaben, Kalender und (falls eingerichtet) E-Mail, dann deine
 Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Dein Profil
 (Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
-Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md).
+Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md); die kurze Fassung:
+[die App auf einen Blick](FUNKTIONEN.md).
 
 ## Bereiche
 
