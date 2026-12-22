@@ -1092,7 +1092,9 @@ docker compose stop app backup             # mit compose.nodes.yml: api-a api-b 
 # Datenbank leeren (das Volume bleibt; nur die Datenbank herd wird neu angelegt, im
 # Besitz der Rolle der App, herd_owner, die db-owner angelegt hat; nie OWNER herd)
 docker compose exec db psql -U herd -d postgres \
-  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+  -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+  -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
 # noch einmal prüfen (jetzt: ok), dann einspielen
 docker compose run --rm --no-deps -v to-herd-cats-ai_backups:/backups \
   --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
@@ -1143,7 +1145,7 @@ Revision des Archivs passt oder neuer ist:
    kubectl patch cronjob/<f>-backup -p '{"spec":{"suspend":true}}'
    ```
 3. Die Datenbank leeren. Mitgeliefertes PostgreSQL:
-   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'`
+   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' -c '\connect herd' -c 'CREATE SCHEMA herd_vector' -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'`
    (die Rolle der App, die der Init-Container `db-owner` angelegt hat);
    eine externe Datenbank leert ihr Betrieb (neu anlegen, Besitzer die Rolle aus
    `database.url`).

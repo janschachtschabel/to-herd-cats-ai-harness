@@ -411,7 +411,9 @@ Datenbank eingespielt; die Schritte unten leeren sie. Die Einzelheiten und alle 
 
    ```bash
    docker compose exec db psql -U herd -d postgres \
-     -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+     -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+     -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+     -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
    docker compose run --rm --no-deps -v <projekt>_backups:/backups \
      --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
    docker compose run --rm --no-deps -v <projekt>_backups:/backups \
