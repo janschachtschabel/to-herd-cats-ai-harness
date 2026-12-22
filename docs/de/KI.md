@@ -259,10 +259,8 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; dass die ONNX-Dateien
   dieselben Vektoren liefern, ist noch nicht gemessen.
 - **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
-  `embedding` des Backends. Das Abbild enthält sie nur, wenn es mit
-  `--build-arg EMBEDDING_RUNTIME=1` gebaut wird; das veröffentlichte Abbild noch nicht,
-  weil numpy Teile unter der Zlib-Lizenz enthält, die die Lizenzliste des Projekts nicht
-  nennt.
+  `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
+  liegt nie im Abbild.
 - **Modell laden:** `python -m app.stack fetch-embedding-model --into /models` lädt die
   Dateien dieser Fassung von huggingface.co, prüft jede gegen die Prüfsummen des
   Commits, schreibt sie unter einem vorläufigen Namen und benennt sie erst nach der

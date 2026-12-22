@@ -59,9 +59,6 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile
-      # EMBEDDING_RUNTIME=1: the semantic index's runtime in the image (docs/AI.md).
-      args:
-        EMBEDDING_RUNTIME: ${EMBEDDING_RUNTIME:-}
     entrypoint: ["/usr/bin/tini", "--", "python", "-m", "app.stack"]
     command: ["db-owner"]
     depends_on:
@@ -86,9 +83,6 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile
-      # EMBEDDING_RUNTIME=1: the semantic index's runtime in the image (docs/AI.md).
-      args:
-        EMBEDDING_RUNTIME: ${EMBEDDING_RUNTIME:-}
     depends_on:
       db:
         condition: service_healthy
@@ -192,9 +186,8 @@ services:
       # The semantic index (docs/AI.md): the pinned embedding model's directory, empty
       # = off (full-text search only). Fetch it once with
       # `docker compose --profile embedding run --rm fetch-embedding-model`, then set
-      # HERD_MODEL_DIR=/models; the image must be built with EMBEDDING_RUNTIME=1 (the
-      # runtime). The worker embeds HERD_INDEX_BATCH chunks at a time; the model needs
-      # about 2 GiB of memory besides the app's.
+      # HERD_MODEL_DIR=/models. The worker embeds HERD_INDEX_BATCH chunks at a time;
+      # the model needs about 2 GiB of memory besides the app's.
       HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
       HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-64}
       # E-mail (docs/MAIL.md): mail servers in your own network or on other ports than
@@ -271,9 +264,6 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile
-      # EMBEDDING_RUNTIME=1: the semantic index's runtime in the image (docs/AI.md).
-      args:
-        EMBEDDING_RUNTIME: ${EMBEDDING_RUNTIME:-}
     entrypoint: ["/usr/bin/tini", "--", "python", "-m", "app.ops"]
     command: ["backup", "schedule"]
     depends_on:

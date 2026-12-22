@@ -3850,7 +3850,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
 cd backend && uv sync
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts \
   && uv run python -m scripts.check_migrations
-cd backend && uv export --frozen --no-dev --no-hashes --no-emit-project > /tmp/runtime.txt \
+cd backend && uv sync --extra embedding && uv export --frozen --no-dev --extra embedding --no-hashes --no-emit-project > /tmp/runtime.txt \
   && uv run python scripts/check_licenses.py python /tmp/runtime.txt \
   && uv run python scripts/check_licenses.py npm ../frontend/package-lock.json \
   && uv run python scripts/check_licenses.py npm ../collab/package-lock.json \

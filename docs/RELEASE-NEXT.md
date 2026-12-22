@@ -158,8 +158,8 @@ Neu für den semantischen Index ([`KONFIGURATION.md`](de/KONFIGURATION.md#ki-und
 `HERD_MODEL_DIR` (API und Worker, leer = aus; Chart `embedding.existingClaim`, dann
 `/models`) und `HERD_INDEX_BATCH` (64, Worker; Chart `embedding.indexBatch`); in beiden
 Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (Profil
-`embedding`), nicht im Hostinger-Stack. Das Build-Argument `EMBEDDING_RUNTIME=1` nimmt
-die Laufzeit (onnxruntime, tokenizers, numpy) ins Abbild; ohne es bleibt der Index aus.
+`embedding`), nicht im Hostinger-Stack. Das Abbild enthält
+die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell.
 
 ## Hinweise zum Update
 

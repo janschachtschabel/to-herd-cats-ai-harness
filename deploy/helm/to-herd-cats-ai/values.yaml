@@ -144,7 +144,7 @@ convert:
 
 ## @section Semantic index (M5; docs/AI.md)
 
-## @param embedding.existingClaim A claim holding the pinned embedding model (Snowflake/snowflake-arctic-embed-m-v2.0, more than 1 GiB), mounted read-only at /models on the API and worker pods, which then get HERD_MODEL_DIR=/models; empty: no semantic index, search is full text alone. The pods share it: ReadOnlyMany or ReadWriteMany, or ReadWriteOnce with the API and the worker on one node. The image must carry the runtime (built with --build-arg EMBEDDING_RUNTIME=1), and the worker's memory limit must hold the model besides the app (about 2 GiB more, worker.resources)
+## @param embedding.existingClaim A claim holding the pinned embedding model (Snowflake/snowflake-arctic-embed-m-v2.0, more than 1 GiB), mounted read-only at /models on the API and worker pods, which then get HERD_MODEL_DIR=/models; empty: no semantic index, search is full text alone. The pods share it: ReadOnlyMany or ReadWriteMany, or ReadWriteOnce with the API and the worker on one node. The worker's memory limit must hold the model besides the app (about 2 GiB more, worker.resources)
 ## @param embedding.fetch With embedding.existingClaim: the worker pods' init container fetch-embedding-model (`python -m app.stack fetch-embedding-model --into /models`) writes the model into the claim, checked against the commit's hashes at huggingface.co; a claim holding the revision is left as it is. It reaches huggingface.co like the AI providers (HTTPS_PROXY in worker.env, or networkPolicy.aiEgress)
 ## @param embedding.indexBatch Chunks the worker embeds at a time, 1 to 256 (HERD_INDEX_BATCH; worker)
 embedding:

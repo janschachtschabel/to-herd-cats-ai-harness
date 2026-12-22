@@ -270,7 +270,7 @@ Connections to AI providers and the limits for agents; more in [AI.md](AI.md) an
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5; allowed 0 to 100 | API | How many personal agents a person can create at most. | yes | `ai.personalAgentsMax` | – |
 | `HERD_AI_AUTOMATIONS_MAX` | 20; allowed 0 to 1000 | API | How many automations an owner has at most. | yes | `ai.automationsMax` | – |
 | `HERD_AI_APPROVAL_HOURS` | 72; allowed above 0 and at most 720 | Worker | After this many hours an agent's open request for release expires. | yes | `ai.approvalHours` | – |
-| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). Empty or without the model: no semantic index, search is full text alone. The image must carry the runtime (built with `EMBEDDING_RUNTIME=1`). | yes | `embedding.existingClaim` (then /models) | – |
+| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). Empty or without the model: no semantic index, search is full text alone. | yes | `embedding.existingClaim` (then /models) | – |
 | `HERD_INDEX_BATCH` | 64; allowed 1 to 256 | Worker | How many chunks of text the worker embeds at a time when it builds the semantic index. | yes | `embedding.indexBatch` | – |
 
 The semantic index (pages, tickets and converted files cut into chunks and embedded

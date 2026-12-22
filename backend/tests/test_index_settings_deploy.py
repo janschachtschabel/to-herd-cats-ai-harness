@@ -1,7 +1,7 @@
 """The semantic index's settings (plan M5 rest, task 11) in both Compose files and the
 chart: `HERD_MODEL_DIR` to the API and the worker (empty: off), `HERD_INDEX_BATCH` to the
 worker alone, with the code's default and bounds; the model's volume read-only where the
-app runs; the image carries the runtime only when built with EMBEDDING_RUNTIME. Not in
+app runs; the image carries the runtime, never the model. Not in
 the Hostinger stack."""
 
 import json
@@ -80,10 +80,9 @@ def test_the_chart_with_the_codes_default_and_bounds() -> None:
     assert "embedding" not in _helper("herd.collabOwnEnv")
 
 
-def test_the_image_carries_the_runtime_only_when_asked() -> None:
+def test_the_image_carries_the_runtime() -> None:
     text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    assert "ARG EMBEDDING_RUNTIME=\n" in text
-    assert "${EMBEDDING_RUNTIME:+--extra embedding}" in text
+    assert "uv sync --locked --no-dev --no-install-project --extra embedding\n" in text
     assert "mkdir /models && chown 10001:10001 /models" in text
 
 

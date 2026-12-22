@@ -21,9 +21,6 @@ x-node: &node
   build:
     context: ../..
     dockerfile: Dockerfile
-    # EMBEDDING_RUNTIME=1: the semantic index's runtime in the image (docs/AI.md).
-    args:
-      EMBEDDING_RUNTIME: ${EMBEDDING_RUNTIME:-}
   read_only: true
   tmpfs:
     - /tmp

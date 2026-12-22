@@ -46,13 +46,11 @@ ENV UV_COMPILE_BYTECODE=1 \
 RUN pip install --no-cache-dir "uv==${UV_VERSION}"
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
-# The semantic index's runtime (onnxruntime, tokenizers, numpy: the extra `embedding`,
-# docs/AI.md) only with --build-arg EMBEDDING_RUNTIME=1. Off by default: its licences are
-# not all on the project's list yet (numpy carries Zlib-licensed parts), and without it
-# search is full text alone.
-ARG EMBEDDING_RUNTIME=
+# With the extra `embedding`: the semantic index's runtime (onnxruntime, tokenizers,
+# numpy; docs/AI.md). The model itself is never in the image; without one, search is full
+# text alone.
 # The project itself is not installed: its code is copied to /app and run from there.
-RUN uv sync --locked --no-dev --no-install-project ${EMBEDDING_RUNTIME:+--extra embedding}
+RUN uv sync --locked --no-dev --no-install-project --extra embedding
 COPY backend/app ./app
 COPY backend/alembic ./alembic
 RUN python -m compileall -q app alembic

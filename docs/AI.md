@@ -255,9 +255,8 @@ works as before, with full text alone.
   The measurement ran the same model under PyTorch; that the ONNX files give the same
   vectors is not yet measured.
 - **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
-  optional extra `embedding`. The image carries them only when built with
-  `--build-arg EMBEDDING_RUNTIME=1`; the published image does not yet, because numpy
-  carries parts under the Zlib licence, which the project's licence list does not name.
+  optional extra `embedding`, which the published image carries. The model itself is
+  never in the image.
 - **Fetching the model:** `python -m app.stack fetch-embedding-model --into /models`
   downloads the files of that revision from huggingface.co, checks each against the
   commit's hashes, writes it under a temporary name and renames it only after the
