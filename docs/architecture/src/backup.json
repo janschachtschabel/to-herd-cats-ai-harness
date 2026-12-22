@@ -2,9 +2,9 @@
   "schema_version": 3,
   "diagram_type": "lifecycle",
   "meta": {
-    "title": "Sicherung: sichern, prüfen, einspielen",
-    "output": "sicherung.html",
-    "locale": "de",
+    "title": "Backup: back up, verify, restore",
+    "output": "backup.html",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -13,21 +13,21 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.lifecycle": "Ein Zustandsdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.lifecycle.start": "Anfang",
-      "legend.lifecycle.active": "läuft",
-      "legend.lifecycle.waiting": "wartet",
-      "legend.lifecycle.decision": "Prüfung",
-      "legend.lifecycle.success": "Erfolg",
-      "legend.lifecycle.failure": "Fehler / Abbruch",
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.lifecycle": "A state diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.lifecycle.start": "start",
+      "legend.lifecycle.active": "running",
+      "legend.lifecycle.waiting": "waits",
+      "legend.lifecycle.decision": "check",
+      "legend.lifecycle.success": "success",
+      "legend.lifecycle.failure": "error / cancel",
       "legend.lifecycle.neutral": "neutral",
-      "legend.lifecycle.external": "außerhalb",
-      "legend.lifecycle.final": "Ende",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.lifecycle": "Zustand"
+      "legend.lifecycle.external": "outside",
+      "legend.lifecycle.final": "end",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.lifecycle": "state"
     }
   },
   "mainPath": [
@@ -42,9 +42,9 @@
     {
       "id": "sichern",
       "type": "start",
-      "label": "Sichern",
-      "sublabel": "Zeitplan oder Hand",
-      "tag": "ein Snapshot",
+      "label": "Back up",
+      "sublabel": "schedule or by hand",
+      "tag": "one snapshot",
       "step": "01",
       "sources": [
         {
@@ -67,8 +67,8 @@
     {
       "id": "pruefen",
       "type": "decision",
-      "label": "Prüfen",
-      "sublabel": "zurückgelesen",
+      "label": "Verify",
+      "sublabel": "read back",
       "step": "02",
       "sources": [
         {
@@ -81,8 +81,8 @@
     {
       "id": "bereit",
       "type": "success",
-      "label": "Archiv gut",
-      "sublabel": "Aufbewahrung",
+      "label": "Archive good",
+      "sublabel": "retention",
       "step": "03",
       "sources": [
         {
@@ -100,8 +100,8 @@
     {
       "id": "einspielen",
       "type": "active",
-      "label": "Einspielen",
-      "sublabel": "Schutzarchiv",
+      "label": "Restore",
+      "sublabel": "safety archive",
       "step": "04",
       "sources": [
         {
@@ -114,8 +114,8 @@
     {
       "id": "wartung",
       "type": "waiting",
-      "label": "Wartung",
-      "sublabel": "API antwortet 503",
+      "label": "Maintenance",
+      "sublabel": "API answers 503",
       "step": "05",
       "sources": [
         {
@@ -133,8 +133,8 @@
     {
       "id": "betrieb",
       "type": "success",
-      "label": "In Betrieb",
-      "sublabel": "migriert",
+      "label": "In service",
+      "sublabel": "migrated",
       "step": "06",
       "sources": [
         {
@@ -147,8 +147,8 @@
     {
       "id": "fehler",
       "type": "failure",
-      "label": "Fehlgeschlagen",
-      "sublabel": "Alarm",
+      "label": "Failed",
+      "sublabel": "alert",
       "sources": [
         {
           "path": "backend/app/ops/backup.py",
@@ -173,8 +173,8 @@
     {
       "id": "demo",
       "type": "active",
-      "label": "Demo-Daten laden",
-      "sublabel": "nach Sicherung",
+      "label": "Load demo data",
+      "sublabel": "after a backup",
       "sources": [
         {
           "path": "backend/app/demo/service.py",
@@ -191,8 +191,8 @@
     {
       "id": "zurueck",
       "type": "neutral",
-      "label": "Zurückgerollt",
-      "sublabel": "alter Stand",
+      "label": "Rolled back",
+      "sublabel": "old state",
       "sources": [
         {
           "path": "backend/app/ops/replace.py",
@@ -204,8 +204,8 @@
     {
       "id": "unklar",
       "type": "failure",
-      "label": "Stand unklar",
-      "sublabel": "Wartung bleibt",
+      "label": "State unknown",
+      "sublabel": "maintenance stays",
       "sources": [
         {
           "path": "backend/app/ops/replace.py",
@@ -246,29 +246,29 @@
     {
       "from": "pruefen",
       "to": "fehler",
-      "label": "fehlerhaft",
+      "label": "faulty",
       "variant": "security"
     },
     {
       "from": "bereit",
       "to": "offsite",
-      "label": "kopiert",
+      "label": "copied",
       "variant": "dashed"
     },
     {
       "from": "bereit",
       "to": "demo",
-      "label": "danach"
+      "label": "afterwards"
     },
     {
       "from": "wartung",
       "to": "zurueck",
-      "label": "Fehler, Abbruch"
+      "label": "error, cancel"
     },
     {
       "from": "wartung",
       "to": "unklar",
-      "label": "Tausch kaputt",
+      "label": "swap broken",
       "variant": "security"
     }
   ]

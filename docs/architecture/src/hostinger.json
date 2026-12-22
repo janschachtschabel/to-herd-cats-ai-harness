@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Hostinger: der Stack der docker-compose.yml",
+    "title": "Hostinger: the stack of docker-compose.yml",
     "output": "hostinger.html",
-    "locale": "de",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -13,19 +13,19 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.architecture": "Ein Architekturdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.architecture.frontend": "Oberfläche",
-      "legend.architecture.backend": "Prozess",
-      "legend.architecture.database": "Speicher",
-      "legend.architecture.cloud": "Plattform",
-      "legend.architecture.security": "Schutz",
-      "legend.architecture.messagebus": "Ereignisse",
-      "legend.architecture.external": "Außerhalb",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.architecture": "Baustein"
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.architecture": "An architecture diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.architecture.frontend": "interface",
+      "legend.architecture.backend": "process",
+      "legend.architecture.database": "storage",
+      "legend.architecture.cloud": "platform",
+      "legend.architecture.security": "protection",
+      "legend.architecture.messagebus": "events",
+      "legend.architecture.external": "outside",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.architecture": "building block"
     }
   },
   "components": [
@@ -33,7 +33,7 @@
       "id": "browser",
       "type": "frontend",
       "label": "Browser",
-      "sublabel": "HTTPS, Ihre Domain",
+      "sublabel": "HTTPS, your domain",
       "pos": [
         40,
         200
@@ -54,7 +54,7 @@
       "id": "traefik",
       "type": "cloud",
       "label": "Traefik",
-      "sublabel": "von Hostinger, TLS",
+      "sublabel": "Hostinger's, TLS",
       "pos": [
         260,
         200
@@ -80,7 +80,7 @@
       "id": "secrets",
       "type": "database",
       "label": "secrets, db-secret",
-      "sublabel": "Volumes: Geheimnisse",
+      "sublabel": "volumes: secrets",
       "pos": [
         260,
         40
@@ -101,8 +101,8 @@
       "id": "init",
       "type": "security",
       "label": "init",
-      "sublabel": "erzeugt Geheimnisse",
-      "tag": "endet, Exit 0",
+      "sublabel": "generates secrets",
+      "tag": "ends, exit 0",
       "pos": [
         520,
         40
@@ -128,8 +128,8 @@
       "id": "dbowner",
       "type": "security",
       "label": "db-owner",
-      "sublabel": "Rolle herd_owner",
-      "tag": "bei jedem Deploy",
+      "sublabel": "role herd_owner",
+      "tag": "on every deploy",
       "pos": [
         800,
         40
@@ -150,7 +150,7 @@
       "id": "app",
       "type": "backend",
       "label": "app",
-      "sublabel": "API, Worker, Collab",
+      "sublabel": "API, worker, collab",
       "tag": "HERD_ROLE=all",
       "pos": [
         520,
@@ -178,7 +178,7 @@
       "type": "database",
       "label": "db",
       "sublabel": "PostgreSQL 17",
-      "tag": "Netz internal",
+      "tag": "network internal",
       "pos": [
         800,
         200
@@ -199,7 +199,7 @@
       "id": "dbdata",
       "type": "database",
       "label": "db-data",
-      "sublabel": "Volume: Datenbank",
+      "sublabel": "volume: database",
       "pos": [
         1060,
         200
@@ -220,7 +220,7 @@
       "id": "appdata",
       "type": "database",
       "label": "app-data",
-      "sublabel": "Volume: Anhänge /data",
+      "sublabel": "volume: attachments /data",
       "pos": [
         260,
         380
@@ -241,7 +241,7 @@
       "id": "backups",
       "type": "database",
       "label": "backups",
-      "sublabel": "Volume: Archive",
+      "sublabel": "volume: archives",
       "pos": [
         520,
         380
@@ -262,7 +262,7 @@
       "id": "backup",
       "type": "backend",
       "label": "backup",
-      "sublabel": "nach Zeitplan, liest /data",
+      "sublabel": "on a schedule, reads /data",
       "pos": [
         800,
         380
@@ -290,18 +290,18 @@
     {
       "from": "traefik",
       "to": "app",
-      "label": "Port 8080",
+      "label": "port 8080",
       "variant": "emphasis"
     },
     {
       "from": "init",
       "to": "secrets",
-      "label": "einmal"
+      "label": "once"
     },
     {
       "from": "dbowner",
       "to": "db",
-      "label": "übergibt",
+      "label": "hands over",
       "variant": "security"
     },
     {
@@ -332,7 +332,7 @@
     {
       "from": "backup",
       "to": "backups",
-      "label": "Archive"
+      "label": "archives"
     }
   ]
 }

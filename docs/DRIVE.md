@@ -11,6 +11,10 @@ referenced and read from pages, tickets and spaces. Built with M11 (completed on
 (Task 6), the **interface** for it (Task 7), **agents that read Drive** (Task 17), and
 operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German).
 
+![A ticket with a Drive folder attached, besides status, assignment, due date, sprint and tags](images/tour/en/19-ticket.webp)
+
+![Administration → Integrations: the switches for Google Drive and mail, the Google apps and every Drive connection](images/tour/en/35-integrations.webp)
+
 ## For people
 
 - **Where to find what**: Your own connections are in your **profile** under "Google

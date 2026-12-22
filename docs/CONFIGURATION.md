@@ -19,6 +19,8 @@ everything runs in one process (role `all`), it also shows the values of the wor
 the migration. Secret values never appear there, only whether they are set; for the
 backup folder it says whether it is present and writable.
 
+![Administration → System: every setting the operator made, with its name and whether it is the default](images/tour/en/37-system.webp)
+
 ## The essentials in brief
 
 - **One address:** `HERD_PUBLIC_URL` is the address at which people open the app. Behind

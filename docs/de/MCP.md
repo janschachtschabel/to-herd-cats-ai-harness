@@ -23,6 +23,8 @@ Betrieb (Reverse-Proxy, Einstellungen, Grenzen, Metriken und Alarme) steht unter
 [`AGENTEN.md`](AGENTEN.md), KI-Verbindungen und Richtlinie: [`KI.md`](KI.md), Tickets:
 [`TICKETS.md`](TICKETS.md).
 
+![Die Zugangstoken im Profil, mit denen ein KI-Client wie Claude Code oder Codex über MCP arbeitet](../images/tour/de/30-access-tokens.webp)
+
 ## Zugangstoken
 
 Externe KI-Clients (Claude Code, Codex) melden sich am Endpunkt `/mcp` mit einem

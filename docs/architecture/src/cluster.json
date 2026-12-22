@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Kubernetes: das Helm-Chart",
+    "title": "Kubernetes: the Helm chart",
     "output": "cluster.html",
-    "locale": "de",
+    "locale": "en",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/janschachtschabel/to-herd-cats-ai-harness",
@@ -13,19 +13,19 @@
       "revision": "df96a39ceb21df2cdfe720fb2ca31a39b3cabf68"
     },
     "translations": {
-      "page.title": "{title} – Diagramm",
-      "legend.title": "Legende",
-      "diagram.description.architecture": "Ein Architekturdiagramm von to-herd-cats-ai, gezeichnet mit Archify.",
-      "legend.architecture.frontend": "Oberfläche",
-      "legend.architecture.backend": "Prozess",
-      "legend.architecture.database": "Speicher",
-      "legend.architecture.cloud": "Plattform",
-      "legend.architecture.security": "Schutz",
-      "legend.architecture.messagebus": "Ereignisse",
-      "legend.architecture.external": "Außerhalb",
-      "node.focus": "{label} hervorheben",
-      "node.focus.detail": "{label} hervorheben, {detail}",
-      "node.context.architecture": "Baustein"
+      "page.title": "{title} – diagram",
+      "legend.title": "Legend",
+      "diagram.description.architecture": "An architecture diagram of to-herd-cats-ai, drawn with Archify.",
+      "legend.architecture.frontend": "interface",
+      "legend.architecture.backend": "process",
+      "legend.architecture.database": "storage",
+      "legend.architecture.cloud": "platform",
+      "legend.architecture.security": "protection",
+      "legend.architecture.messagebus": "events",
+      "legend.architecture.external": "outside",
+      "node.focus": "Focus {label}",
+      "node.focus.detail": "Focus {label}, {detail}",
+      "node.context.architecture": "building block"
     }
   },
   "components": [
@@ -54,7 +54,7 @@
       "id": "ingress",
       "type": "cloud",
       "label": "Ingress",
-      "sublabel": "nur Port 8080",
+      "sublabel": "port 8080 only",
       "pos": [
         260,
         200
@@ -75,7 +75,7 @@
       "id": "svc",
       "type": "cloud",
       "label": "Service",
-      "sublabel": "öffentlich :8080",
+      "sublabel": "public :8080",
       "pos": [
         500,
         200
@@ -129,7 +129,7 @@
       "type": "backend",
       "label": "Collab",
       "sublabel": "Deployment",
-      "tag": "PDB ab 2 Pods",
+      "tag": "PDB from 2 pods",
       "pos": [
         980,
         200
@@ -154,8 +154,8 @@
     {
       "id": "svcint",
       "type": "cloud",
-      "label": "Service intern",
-      "sublabel": ":9090, nie im Ingress",
+      "label": "Internal service",
+      "sublabel": ":9090, never in the ingress",
       "pos": [
         740,
         40
@@ -176,7 +176,7 @@
       "id": "monitor",
       "type": "cloud",
       "label": "ServiceMonitor",
-      "sublabel": "und PrometheusRule",
+      "sublabel": "and PrometheusRule",
       "pos": [
         980,
         40
@@ -202,7 +202,7 @@
       "id": "secrets",
       "type": "security",
       "label": "Secrets",
-      "sublabel": "per existingSecret",
+      "sublabel": "via existingSecret",
       "pos": [
         260,
         360
@@ -228,7 +228,7 @@
       "id": "migrate",
       "type": "backend",
       "label": "Migration",
-      "sublabel": "Job, vorher db-owner",
+      "sublabel": "job, db-owner first",
       "pos": [
         500,
         360
@@ -254,7 +254,7 @@
       "id": "db",
       "type": "database",
       "label": "PostgreSQL",
-      "sublabel": "extern oder mitgeliefert",
+      "sublabel": "external or bundled",
       "pos": [
         740,
         360
@@ -280,7 +280,7 @@
       "id": "netpol",
       "type": "security",
       "label": "NetworkPolicies",
-      "sublabel": "Egress nur erlaubt",
+      "sublabel": "only allowed egress",
       "pos": [
         980,
         360
@@ -305,8 +305,8 @@
     {
       "id": "outside",
       "type": "external",
-      "label": "Außerhalb",
-      "sublabel": "Modelle, Google, Mail",
+      "label": "Outside",
+      "sublabel": "models, Google, mail",
       "pos": [
         1240,
         360
@@ -327,7 +327,7 @@
       "id": "pvcbackups",
       "type": "database",
       "label": "PVC backups",
-      "sublabel": "Archive",
+      "sublabel": "archives",
       "pos": [
         260,
         520
@@ -347,7 +347,7 @@
     {
       "id": "backup",
       "type": "backend",
-      "label": "Sicherung",
+      "label": "Backup",
       "sublabel": "CronJob",
       "pos": [
         500,
@@ -396,7 +396,7 @@
       "id": "pvcdata",
       "type": "database",
       "label": "PVC data",
-      "sublabel": "Anhänge /data, auch API",
+      "sublabel": "attachments /data, also API",
       "pos": [
         500,
         680
@@ -422,7 +422,7 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Namespace des Helm-Release",
+      "label": "Namespace of the Helm release",
       "wraps": [
         "ingress",
         "svc",
@@ -461,7 +461,7 @@
     {
       "from": "api",
       "to": "collab",
-      "label": "Relay"
+      "label": "relay"
     },
     {
       "from": "monitor",
@@ -475,13 +475,13 @@
     {
       "from": "secrets",
       "to": "migrate",
-      "label": "Passwörter",
+      "label": "passwords",
       "variant": "security"
     },
     {
       "from": "migrate",
       "to": "db",
-      "label": "Schema"
+      "label": "schema"
     },
     {
       "from": "api",
@@ -497,7 +497,7 @@
     {
       "from": "worker",
       "to": "netpol",
-      "label": "ausgehend"
+      "label": "outgoing"
     },
     {
       "from": "netpol",
@@ -512,12 +512,12 @@
     {
       "from": "backup",
       "to": "pvcbackups",
-      "label": "Archive"
+      "label": "archives"
     },
     {
       "from": "backup",
       "to": "pvcdata",
-      "label": "liest"
+      "label": "reads"
     },
     {
       "from": "worker",

@@ -33,7 +33,9 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
    Sicherungen, sichert auf Knopfdruck, lädt Archive herunter und hoch, prüft sie und
    spielt eines ein ([unten](#in-der-verwaltung)).
 
-![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](../architektur/sicherung.svg)
+![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](../architecture/backup.svg)
+
+![Verwaltung → Sicherung nach dem Laden der Demo-Daten: die Sicherung davor und die drei Demo-Personen](../images/tour/de/05-demo-loaded.webp)
 
 ## Was gesichert wird
 
