@@ -3815,7 +3815,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   steps“, the demo dialog (not loaded), the closed wizard and the old code's 404, with
   no failed request but the expected ones (`setup-helpers.watch`).
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
-  ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
+  ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0, Zlib,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
 
 ## Hard rules

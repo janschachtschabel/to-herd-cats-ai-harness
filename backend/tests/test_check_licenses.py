@@ -38,6 +38,7 @@ from scripts.check_licenses import (
         "Python-2.0",
         "PostgreSQL",
         "ISC",
+        "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
     ],
 )
 def test_allowed_expressions(expression: str) -> None:

@@ -35,6 +35,7 @@ ALLOWED = frozenset(
         "OFL-1.1",
         "BlueOak-1.0.0",
         "CC0-1.0",
+        "Zlib",
     }
 )
 _ALLOWED_LOWER = {name.lower() for name in ALLOWED}
