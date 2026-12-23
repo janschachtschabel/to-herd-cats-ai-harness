@@ -124,3 +124,83 @@ def test_the_stand_in_is_deterministic_and_normalised() -> None:
     assert abs(sum(v * v for v in first) - 1) < 1e-9
     assert len(first) == model.DIMENSION == fake.dimension
     assert fake.name == model.NAME
+
+
+def test_the_arena_is_off_and_the_threads_are_bounded(tmp_path: Path) -> None:
+    runtime = pytest.importorskip("onnxruntime")
+    options = runtime.SessionOptions()
+    seen: list[Any] = []
+    stand_in = SimpleNamespace(
+        SessionOptions=lambda: options,
+        InferenceSession=lambda _path, given, **_: seen.append(given) or _Session(),
+    )
+    tokenizer = SimpleNamespace(compile=lambda: SimpleNamespace(token_to_id=lambda _: 1))
+    tokenizers = SimpleNamespace(
+        Tokenizer=SimpleNamespace(from_file=lambda _: tokenizer),
+        Truncation=lambda **_: None,
+        Padding=lambda **_: None,
+    )
+    embedder.OnnxEmbedder(_directory(tmp_path), stand_in, tokenizers, None, intra_op=3)
+    assert seen == [options]
+    assert options.enable_cpu_mem_arena is False  # else the largest batch's memory stays
+    assert options.intra_op_num_threads == 3
+
+
+@pytest.mark.parametrize(
+    ("role", "cores", "threads"),
+    [
+        ("worker", 1, 1), ("worker", 4, 2), ("worker", 16, 8),
+        ("api", 1, 1), ("api", 2, 2), ("api", 16, 4),
+        ("all", 1, 1), ("all", 4, 2), ("all", 16, 4),
+    ],
+)  # fmt: skip
+def test_indexing_takes_half_the_cores_and_a_query_up_to_four(
+    role: str, cores: int, threads: int
+) -> None:
+    assert embedder.threads(role, cores) == threads
+
+
+def test_a_containers_quota_counts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embedder.os, "process_cpu_count", lambda: 16)
+    quota = tmp_path / "cpu.max"
+    monkeypatch.setattr(embedder, "CPU_MAX", quota)
+    assert embedder.cores() == 16
+    for text, expected in (("max 100000", 16), ("400000 100000", 4), ("50000 100000", 1)):
+        quota.write_text(text + "\n")
+        assert embedder.cores() == expected
+
+
+def test_batches_hold_texts_of_a_like_length() -> None:
+    texts = ["a" * n for n in (5, 100, 1, 90, 7)]
+    assert embedder.by_length(texts, 2) == [[1, 3], [4, 0], [2]]
+    assert embedder.by_length([], 2) == []
+
+
+def test_a_failed_load_is_tried_again_later_and_a_model_is_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RA11-13: a model fetched after the worker's start is found without a restart."""
+    now = [1_000.0]
+    monkeypatch.setattr(embedder.time, "monotonic", lambda: now[0])
+    answers: list[FakeEmbedder | None] = [None, FakeEmbedder()]
+    roles: list[str] = []
+
+    def load(directory: Path | None, *, role: str) -> FakeEmbedder | None:
+        roles.append(role)
+        return answers.pop(0)
+
+    monkeypatch.setattr(embedder, "load", load)
+    embedder.forget()
+    settings: Any = SimpleNamespace(model_dir=tmp_path, role="api")
+    try:
+        assert embedder.loaded(settings) is None
+        now[0] += embedder.RETRY_SECONDS - 1
+        assert embedder.loaded(settings) is None and len(roles) == 1
+        now[0] += 1
+        found = embedder.loaded(settings)
+        assert found is not None
+        now[0] += 10 * embedder.RETRY_SECONDS
+        assert embedder.loaded(settings) is found and roles == ["api", "api"]
+        assert embedder.loaded(SimpleNamespace(model_dir=None, role="api")) is None  # type: ignore[arg-type]
+    finally:
+        embedder.forget()
