@@ -8,9 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 CONVERT = ROOT / "convert"
 # Wheels that bundle LGPL libraries (FFmpeg, libquadmath), or GPU runtimes under terms
-# of their own.
+# of their own; setuptools bundles autocommand (LGPL).
 REFUSED = re.compile(
-    r"opencv.*|scipy|scikit.*|onnxruntime.*|rapidocr.*|easyocr|tesserocr|nvidia.*|cuda.*|triton"
+    r"opencv.*|scipy|scikit.*|onnxruntime.*|rapidocr.*|easyocr|tesserocr|setuptools|nvidia.*|cuda.*|triton"
 )
 PIN = re.compile(r"^(torch|torchvision)==([0-9.]+)\+cpu\b")
 

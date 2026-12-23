@@ -1,12 +1,13 @@
 """Sample files for the role `convert` (plan M5 rest, task 8), made here so that none
 comes from outside: a PDF with text and a ruled table, the same pages scanned (pictures
-only), a PDF of both kinds, a DOCX, an XLSX and a PPTX, all with German text.
+only), a PDF of both kinds, one with JavaScript, one of 10,000 pages, a DOCX, an XLSX and
+a PPTX, all with German text.
 
     <docling's python> scripts/convert_samples.py DIR [PAGES]
 
 runs in Docling's environment (`backend/convert`: python-docx, openpyxl, python-pptx,
 pypdfium2 and Pillow are there), never in the app's. `EXPECTED` is what a conversion of
-each must hold; `tests/test_conversion_docling.py` and the workflow Models read it."""
+each must hold (`lang.pdf` must be refused); `scripts/convert_check.py` reads it."""
 
 import io
 import sys
@@ -20,10 +21,13 @@ EXPECTED: dict[str, tuple[str, ...]] = {
     "bericht.pdf": ("Prüfbericht", "schließt", "wölbt", "Küche", "14,5", "2,75"),
     "scan.pdf": ("Prüfbericht", "schließt", "Fußboden", "Küche", "Büro"),
     "gemischt.pdf": ("Prüfbericht", "schließt", "Seite 1", "Seite 2", "Seite 3"),
+    "skript.pdf": ("Prüfbericht", "schließt", "Seite 1"),
     "brief.docx": ("Prüfbericht", "schließt", "| Küche", "14,5"),
     "zahlen.xlsx": ("| Raum", "| Küche", "14,5"),
     "folien.pptx": ("Prüfbericht", "schließt", "| Küche"),
 }
+SCRIPTED = "FREMDSKRIPT"  # what the script of `skript.pdf` would show
+MANY = 10_000  # the pages of `lang.pdf`, far beyond what the child takes
 _A4 = (595, 842)
 
 
@@ -53,11 +57,16 @@ def _page(number: int) -> bytes:
     return b"".join(out)
 
 
-def pdf(pages: int) -> bytes:
-    """A PDF written by hand: Helvetica in WinAnsi, real text, no picture."""
+OPENING = b" /OpenAction << /S /JavaScript /JS (app.alert\\(%s\\)) >>"
+
+
+def pdf(pages: int, *, script: bool = False) -> bytes:
+    """A PDF written by hand: Helvetica in WinAnsi, real text, no picture. With `script`,
+    one that runs JavaScript when a reader opens it."""
+    opening = OPENING % repr(SCRIPTED).encode() if script else b""
     kids = " ".join(f"{4 + 2 * n} 0 R" for n in range(pages))
     objects = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Catalog /Pages 2 0 R%s >>" % opening,
         f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>".encode(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     ]
@@ -164,6 +173,8 @@ def write(into: Path, pages: int = 3) -> None:
         "bericht.pdf": text,
         "scan.pdf": scanned(text),
         "gemischt.pdf": mixed(),
+        "skript.pdf": pdf(1, script=True),
+        "lang.pdf": pdf(MANY),
         "brief.docx": docx(),
         "zahlen.xlsx": xlsx(),
         "folien.pptx": pptx(),

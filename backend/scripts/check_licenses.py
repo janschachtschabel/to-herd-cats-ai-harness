@@ -9,7 +9,8 @@ Python packages are looked up in the running environment (License-Expression, th
 License, then the trove classifiers); npm packages come from the lock file, dev-only
 packages left out. `convert` judges every distribution installed beside the interpreter
 that runs it, Docling's own environment (backend/convert, the image of the role
-`convert` alone), by `ALLOWED_CONVERT`. Exit code 1 lists every package whose license is not allowed.
+`convert` alone), by `ALLOWED_CONVERT`. Exit code 1 lists every package
+whose license is not allowed.
 """
 
 import json

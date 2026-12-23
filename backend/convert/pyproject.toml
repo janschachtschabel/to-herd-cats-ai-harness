@@ -21,12 +21,12 @@ dependencies = [
     "numpy>=2,<3",
     "pillow>=13,<14",
     "rtree>=1.4,<2",
-    # what torch itself needs (`torch-cpu.txt` is installed without dependencies)
+    # What torch itself needs (`torch-cpu.txt` is installed without dependencies), but for
+    # setuptools: only building C++ extensions uses it, and it bundles autocommand (LGPL).
     "filelock",
     "fsspec",
     "jinja2",
     "networkx",
-    "setuptools",
     "sympy",
     "typing-extensions",
 ]
