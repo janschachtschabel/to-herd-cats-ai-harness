@@ -5,7 +5,8 @@ seeded, held, switched and swept. Every statement but the worker's `unsettled` a
 Locks (review M5 RA11-3, RA11-4, RA11-6): whoever begins or switches generations holds
 them all `FOR UPDATE`, in their order, and waits for nothing else while it does
 (`lock`); a writer's trigger and the index loop's write hold those not retired `FOR KEY
-SHARE` in the same order (`herd_index_open`, `hold`).
+SHARE` in the same order (`herd_index_open`,
+`IndexRepository.hold_generation`).
 """
 
 import uuid
@@ -54,17 +55,6 @@ class GenerationRepository:
             .execution_options(populate_existing=True)
         )
         return list(rows)
-
-    async def hold(self, org_id: uuid.UUID) -> set[uuid.UUID]:
-        """The ids of those not retired, held `FOR KEY SHARE` until the transaction
-        ends, as a writer's trigger holds them."""
-        rows = await self.session.scalars(
-            select(EmbeddingIndex.id)
-            .where(EmbeddingIndex.org_id == org_id, LIVE)
-            .order_by(EmbeddingIndex.generation)
-            .with_for_update(read=True, key_share=True)
-        )
-        return set(rows)
 
     async def try_first(self, org_id: uuid.UUID) -> bool:
         """The lock under which an organisation's first generation begins, unless a
