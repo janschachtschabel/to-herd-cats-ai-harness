@@ -43,6 +43,7 @@ from app.core.google_transport import (
     REFUSED,
     Answer,
     GoogleError,
+    Into,
     NotAuthorized,
     Throttled,
     TooLarge,
@@ -111,11 +112,13 @@ async def call(
     allow: Collection[int] = (),
     content: bytes | None = None,
     judge: bool = True,
+    into: Into | None = None,
 ) -> Answer:
-    """One request with `access`; see the module's docstring."""
+    """One request with `access`; see the module's docstring. `into` takes a success's
+    bytes as they come (`google_transport.send`)."""
     if origin_of(url) not in {origin_of(o) for o in access.origins}:
         raise Unavailable("google.origin_refused")
-    request = _Request(method, url, params, content, max_bytes, seconds)
+    request = _Request(method, url, params, content, max_bytes, seconds, into)
     try:
         async with asyncio.timeout(seconds), http_client(seconds) as http:
             answer = await _once(http, access, request)
@@ -135,6 +138,7 @@ class _Request:
     content: bytes | None = field(repr=False)
     max_bytes: int
     seconds: float
+    into: Into | None
 
 
 async def _once(http: httpx.AsyncClient, access: GoogleAccess, request: _Request) -> Answer:
@@ -151,6 +155,7 @@ async def _once(http: httpx.AsyncClient, access: GoogleAccess, request: _Request
         request_seconds=request.seconds,
         max_bytes=request.max_bytes,
         error_bytes=ERROR_BYTES,
+        into=request.into,
     )
 
 
