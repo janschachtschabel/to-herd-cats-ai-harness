@@ -81,6 +81,7 @@ export const AUDIT_ACTIONS = [
   'dm.admin_lookup',
   'drive.account_identity_relearned',
   'drive.connected',
+  'drive.copied',
   'drive.disconnected',
   'drive.link_locked',
   'drive.paused',

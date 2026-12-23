@@ -26,6 +26,7 @@ function show(
       link={link}
       fileId={fileId}
       convertible={convertible}
+      copyable={false}
       spaces={[home, other]}
       open
       onOpenChange={() => {}}
