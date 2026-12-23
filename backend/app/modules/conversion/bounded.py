@@ -45,7 +45,7 @@ WAIT_SECONDS = 10.0
 WALL_FACTOR = 2  # the child's wall time: this many times its CPU time
 _READ = 64 * 1024
 # The directory `app` is imported from (the child runs `-m` with it as its first path).
-_ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 class TooCostly(Exception):
@@ -83,12 +83,12 @@ async def _end(child: asyncio.subprocess.Process) -> None:
         await child.wait()
 
 
-def _failed(returncode: int | None) -> TooCostly:
+def child_failed(returncode: int | None) -> TooCostly:
     logger.warning("conversion.child_failed", extra={"returncode": returncode})
     return TooCostly()
 
 
-async def _read_answer(stream: asyncio.StreamReader, limit: int) -> bytes:
+async def read_answer(stream: asyncio.StreamReader, limit: int) -> bytes:
     chunks: list[bytes] = []
     size = 0
     while chunk := await stream.read(_READ):
@@ -110,7 +110,7 @@ async def _spawn(args: list[str]) -> asyncio.subprocess.Process:
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
-        cwd=_ROOT,
+        cwd=ROOT,
         env=_environment(),
     )
 
@@ -121,20 +121,20 @@ async def _run(args: list[str], cpu_seconds: int, limit: int) -> bytes:
         try:
             child = await _spawn(args)
         except OSError:  # no interpreter, no process left, no pipe
-            raise _failed(None) from None
+            raise child_failed(None) from None
         assert child.stdout is not None
         try:
             async with asyncio.timeout(cpu_seconds * WALL_FACTOR):
-                answer = await _read_answer(child.stdout, limit)
+                answer = await read_answer(child.stdout, limit)
                 await child.wait()
         except (TimeoutError, TooCostly):
             await _end(child)
-            raise _failed(child.returncode) from None
+            raise child_failed(child.returncode) from None
         except BaseException:  # the caller went away: the child is never left running
             await _end(child)
             raise
     if child.returncode != 0:
-        raise _failed(child.returncode)
+        raise child_failed(child.returncode)
     return answer
 
 
@@ -150,4 +150,4 @@ async def convert_bounded(
     try:
         return transport.load(answer, max_chars=max_chars)
     except transport.TransportError:
-        raise _failed(0) from None
+        raise child_failed(0) from None
