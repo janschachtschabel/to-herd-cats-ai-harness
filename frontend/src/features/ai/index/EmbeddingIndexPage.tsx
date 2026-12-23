@@ -18,7 +18,7 @@ export function EmbeddingIndexPage() {
   const reindex = useReindex()
   const [asking, setAsking] = useState(false)
   const state = index.data
-  const building = state?.generations.some((g) => g.state === 'building') ?? false
+  const building = state?.generations.some((g) => g.state === 'building' && g.matches) ?? false
   return (
     <div>
       <PageHeader

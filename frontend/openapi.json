@@ -9798,7 +9798,12 @@
             "title": "Ready At"
           },
           "state": {
-            "$ref": "#/components/schemas/IndexState"
+            "enum": [
+              "building",
+              "ready"
+            ],
+            "title": "State",
+            "type": "string"
           }
         },
         "required": [
@@ -10342,14 +10347,6 @@
         ],
         "title": "ImportResultOut",
         "type": "object"
-      },
-      "IndexState": {
-        "enum": [
-          "building",
-          "ready"
-        ],
-        "title": "IndexState",
-        "type": "string"
       },
       "InspectableDmOut": {
         "description": "What an inspecting admin learns before an inspection: who, and when, no content.",

@@ -10219,7 +10219,11 @@ export interface components {
             model: string;
             /** Ready At */
             ready_at: string | null;
-            state: components["schemas"]["IndexState"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "building" | "ready";
         };
         /** GooglePresetIn */
         GooglePresetIn: {
@@ -10442,11 +10446,6 @@ export interface components {
             /** Skipped */
             skipped: components["schemas"]["SkippedOut"][];
         };
-        /**
-         * IndexState
-         * @enum {string}
-         */
-        IndexState: "building" | "ready";
         /**
          * InspectableDmOut
          * @description What an inspecting admin learns before an inspection: who, and when, no content.
