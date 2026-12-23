@@ -66,12 +66,13 @@ jobs:
           HERD_TEST_EMBEDDING_MODEL_DIR: ${{ runner.temp }}/models
       - name: The app's vectors (ONNX Runtime)
         run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx onnx "$RUNNER_TEMP/models" "$RUNNER_TEMP/onnx.json"
-      - name: The measured vectors (PyTorch, an environment of its own)
+      - name: The measured vectors (PyTorch, the comparison's versions, an environment of its own)
         run: |
           uv venv "$RUNNER_TEMP/torch"
           export VIRTUAL_ENV="$RUNNER_TEMP/torch"
           uv pip install torch --index-url https://download.pytorch.org/whl/cpu
-          uv pip install --exclude-newer 2026-12-20 sentence-transformers einops
+          uv pip install --exclude-newer 2026-12-20 \
+            sentence-transformers==5.7.0 transformers==4.57.6 einops
           "$VIRTUAL_ENV/bin/python" -m scripts.embedding_eval.compare_onnx torch - "$RUNNER_TEMP/torch.json"
       - name: The same vectors
         run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx judge "$RUNNER_TEMP/onnx.json" "$RUNNER_TEMP/torch.json"
