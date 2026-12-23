@@ -6,6 +6,7 @@
 !backend/uv.lock
 !backend/app/
 !backend/alembic/
+!backend/licenses/
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/index.html
