@@ -19,7 +19,11 @@ from app.core.models_base import utcnow
 from app.modules.conversion.lanes import DOCLING_TYPES, Lane, lane_of, types_of
 from app.modules.conversion.registry import IN_A_CHILD
 from app.modules.wiki import filetypes
-from app.modules.wiki.conversion_gauges import conversion_gauges, update_conversion_gauges
+from app.modules.wiki.conversion_gauges import (
+    conversion_gauges,
+    conversion_lag_held,
+    update_conversion_gauges,
+)
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.conversion_repository import ConversionRepository
 from app.worker.conversion import ConversionLoop
@@ -152,6 +156,11 @@ async def test_a_waiting_docling_file_is_no_lag_of_the_worker(
     assert conversion_gauges().backlog._value.get() == 0
     assert conversion_gauges().lag._value.get() == 0
     assert await ConversionRepository(session).backlog(Lane.DOCLING) == 1
+    # It has gauges of its own, which every worker reads: one says a role is missing.
+    assert conversion_gauges().docling_backlog._value.get() == 1
+    assert conversion_gauges().docling_lag._value.get() > 0
+    conversion_lag_held()
+    assert conversion_gauges().docling_lag._value.get() == 0
 
 
 async def test_the_database_knows_the_two_lanes_and_text_by_default(

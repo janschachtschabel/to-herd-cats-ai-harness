@@ -125,7 +125,7 @@ def create_internal_app(
 
     @app.get("/metrics")
     async def metrics() -> Response:
-        if get_settings().role != "worker":
+        if get_settings().role not in ("worker", "convert"):
             catalog()  # an operator's changed file shows without anyone reading it
         body, content_type = render_metrics()
         if collab_metrics_url is not None:

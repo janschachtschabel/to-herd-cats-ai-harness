@@ -12,7 +12,7 @@ class SettingOut(BaseModel):
     # by another service (`reader`), no value (review RM-1, RM-4).
     shown: Literal["value", "set", "unset", "present", "absent", "elsewhere"]
     default: bool
-    reader: Literal["api", "worker", "backup", "migrate"]
+    reader: Literal["api", "worker", "backup", "migrate", "convert"]
 
 
 class SettingGroupOut(BaseModel):

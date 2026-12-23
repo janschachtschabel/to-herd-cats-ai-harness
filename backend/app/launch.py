@@ -13,6 +13,9 @@
   it announces itself at HERD_COLLAB_ADVERTISE_URL, plan M9 decision 17).
 - `worker`: the outbox dispatcher (`app.worker`) and the internal port only (probes,
   metrics); `all` runs the worker next to the API, in the same event loop.
+- `convert`: the conversion of PDF and Office files with Docling (`app.convert`, from an
+  image of its own, `Dockerfile.convert`) and the internal port only. Without Docling's
+  environment or its models it exits 5, naming what is missing (`convert.models_missing`).
 
 Once the servers are built, the start-up heap is frozen (`core/heap.py`: full garbage
 collections no longer walk it). SIGTERM and SIGINT stop every server in an orderly
@@ -34,6 +37,7 @@ from fastapi import FastAPI
 from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.convert.main import ConvertServer, start_problem
 from app.core.config import Settings, get_settings
 from app.core.db import get_database
 from app.core.heap import freeze_startup_heap
@@ -46,7 +50,7 @@ from app.modules.orgs.service import BootstrapRefused, ensure_bootstrap
 from app.modules.setup.notice import announce
 from app.modules.setup.state import Standing
 from app.web.collab_proxy import MAX_MESSAGE_BYTES
-from app.web.internal import create_internal_app
+from app.web.internal import Readiness, create_internal_app
 from app.web.public import create_public_app
 from app.worker.main import Worker, create_worker
 
@@ -60,9 +64,11 @@ _STEPS: dict[str, tuple[Step, ...]] = {
     "all": ("migrate", "serve"),
     "collab": ("collab",),
     "worker": ("serve",),
+    "convert": ("serve",),
 }
 
 BOOTSTRAP_EXIT_CODE = 4  # HERD_BOOTSTRAP_ADMIN_PASSWORD refused (orgs/service.py)
+CONVERT_EXIT_CODE = 5  # the role convert without Docling or its models
 # How long an idle keep-alive connection stays open (HERD_KEEP_ALIVE_SECONDS). A client
 # that reuses a pooled connection at the moment the server closes it gets the request
 # reset (ECONNRESET; a reverse proxy answers 502 to a POST). Uvicorn's 5 s are shorter
@@ -175,8 +181,8 @@ def server_configs(
     )
 
 
-def internal_config(settings: Settings, worker: Worker) -> uvicorn.Config:
-    """The internal server alone (role worker)."""
+def internal_config(settings: Settings, worker: Readiness) -> uvicorn.Config:
+    """The internal server alone (roles worker and convert)."""
     return _config(
         create_internal_app(worker=worker), settings.internal_port, None, keep_alive_seconds()
     )
@@ -230,7 +236,20 @@ async def bootstrap(settings: Settings) -> Standing:
     return standing
 
 
+async def serve_convert(settings: Settings) -> int:
+    if (problem := start_problem(settings)) is not None:
+        code, missing = problem
+        logger.error(code, extra={"missing": missing})
+        return CONVERT_EXIT_CODE
+    server = ConvertServer(get_database())
+    internal = _Server(internal_config(settings, server))
+    freeze_startup_heap()
+    return await run_servers([internal, server])
+
+
 async def serve(settings: Settings) -> int:
+    if settings.role == "convert":
+        return await serve_convert(settings)
     if settings.role == "worker":
         alone = create_worker(get_database())
         servers_alone: list[Server] = [_Server(internal_config(settings, alone)), alone]

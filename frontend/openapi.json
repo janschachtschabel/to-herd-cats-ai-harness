@@ -19386,7 +19386,8 @@
               "api",
               "worker",
               "backup",
-              "migrate"
+              "migrate",
+              "convert"
             ],
             "title": "Reader",
             "type": "string"

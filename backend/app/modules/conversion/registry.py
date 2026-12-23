@@ -7,8 +7,8 @@ It holds the files the app converts itself: `text/plain`, `text/markdown` (also
 which imports this module and nothing that registers more. `drive/takeover.py` passes
 the same dict through and registers Google's own three types on import (`register`):
 a converter registered so runs in process only, never under bounds (review M5 RA1-2),
-and `register` refuses a built-in type. Docling (plan M5 rest, part B) runs in a role of
-its own and never registers here. A type without a converter is never
+and `register` refuses a built-in type. PDF and Office files are the role
+`convert`'s (`docling_bounded.py`, the lane `docling`) and never registered here. A type without a converter is never
 converted: no state, no error (decision 2)."""
 
 from collections.abc import Callable

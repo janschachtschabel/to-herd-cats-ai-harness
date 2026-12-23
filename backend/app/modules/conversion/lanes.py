@@ -3,9 +3,8 @@
 - `text`: the types the app converts itself in a bounded child (`registry.IN_A_CHILD`),
   worked off by the ordinary worker;
 - `docling`: PDF, DOCX, XLSX and PPTX, queued only while `HERD_CONVERT_DOCLING` is on,
-  for a role of its own that is not built yet: every configuration of Docling needs
-  Pillow, whose licence (MIT-CMU) is not on the project's list. Until it is, such a
-  row waits; the ordinary worker never takes one."""
+  worked off by the role `convert` (`app/convert/main.py`, an image of its own). Without
+  that role such a row waits; the ordinary worker never takes one."""
 
 from enum import StrEnum
 

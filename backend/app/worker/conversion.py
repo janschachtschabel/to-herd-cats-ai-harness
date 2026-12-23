@@ -2,7 +2,10 @@
 loop of its own in the worker (roles `worker` and `all`), beside the due loop.
 
 A loop serves one lane (`lane`, `conversion/lanes.py`; the worker's: `text`) and never
-claims a row of the other (task 8).
+claims a row of the other (task 8). The lane `docling` is the role `convert`'s
+(`app/convert/main.py`): the same steps and outcomes with its own size, wall time and
+child (`conversion/docling_bounded.py`), spooled into the process's temporary directory,
+as that role mounts the attachments read only.
 
 A round claims up to `AT_ONCE` due rows (`lease_repository.claim`: `SKIP LOCKED`,
 leased for `lease_for(settings)`, committed at once; `AttachmentConversion.due`: queued
@@ -65,6 +68,8 @@ from app.core.spool import spool_dir
 from app.core.storage import Storage, StorageUnavailable, StoredFileMissing, get_storage
 from app.modules.calendars.lease_repository import claim
 from app.modules.conversion.bounded import WALL_FACTOR, Busy, TooCostly, convert_bounded
+from app.modules.conversion.docling_bounded import Limits, TooLarge, convert_docling
+from app.modules.conversion.docling_models import FOLDER
 from app.modules.conversion.lanes import Lane
 from app.modules.conversion.registry import Markdown
 from app.modules.maintenance.cache import in_maintenance
@@ -81,18 +86,29 @@ LEASE_MARGIN = timedelta(seconds=60)
 POLL_SECONDS = 15.0
 
 
-def lease_for(settings: Settings) -> timedelta:
+def lease_for(settings: Settings, lane: Lane = Lane.TEXT) -> timedelta:
     """A lease longer than the child's longest wall time plus `LEASE_MARGIN`."""
-    longest = timedelta(seconds=WALL_FACTOR * settings.convert_cpu_seconds)
-    return max(LEASE, longest + LEASE_MARGIN)
+    wall = WALL_FACTOR * settings.convert_cpu_seconds
+    if lane is Lane.DOCLING:
+        wall = settings.convert_docling_seconds
+    return max(LEASE, timedelta(seconds=wall) + LEASE_MARGIN)
+
+
+def docling_limits(settings: Settings) -> Limits:
+    """What one file may take of Docling; the role starts only with both paths set."""
+    if settings.convert_docling_python is None or settings.model_dir is None:
+        raise RuntimeError("the role convert runs without its environment")
+    return Limits(
+        python=settings.convert_docling_python,
+        models=settings.model_dir / FOLDER,
+        seconds=settings.convert_docling_seconds,
+        memory_mb=settings.convert_docling_memory_mb,
+        ocr=settings.convert_ocr,
+    )
 
 
 class _Passing(Exception):
     """The storage or the spool failed: worth another attempt later."""
-
-
-class _TooLarge(Exception):
-    """The stored file turned out larger than the limit."""
 
 
 Write = Callable[[AsyncSession, AttachmentConversion, datetime], Awaitable[str | None]]
@@ -129,7 +145,7 @@ class ConversionLoop(RoundLoop):
                 session,
                 AttachmentConversion,
                 now=self.clock.now(),
-                lease=lease_for(self.settings()),
+                lease=lease_for(self.settings(), self.lane),
                 limit=AT_ONCE,
                 among=AttachmentConversion.lane == self.lane.value,
             )
@@ -161,11 +177,11 @@ class ConversionLoop(RoundLoop):
         self, attachment_id: uuid.UUID, until: datetime, version: int, found: ToConvert
     ) -> str | None:
         settings = self.settings()
-        if found.size > settings.convert_max_bytes:
+        if found.size > self._most(settings):
             return await self._write(attachment_id, until, version, _failed(_TOO_LARGE))
         try:
             markdown = await self._convert(found, settings)
-        except _TooLarge:
+        except TooLarge:
             return await self._write(attachment_id, until, version, _failed(_TOO_LARGE))
         except TooCostly:
             return await self._write(attachment_id, until, version, _failed(_TOO_COSTLY))
@@ -178,9 +194,13 @@ class ConversionLoop(RoundLoop):
             return await self._write(attachment_id, until, version, _failed(_EMPTY))
         return await self._write(attachment_id, until, version, _done(markdown))
 
+    def _most(self, settings: Settings) -> int:
+        docling = self.lane is Lane.DOCLING
+        return settings.convert_docling_max_bytes if docling else settings.convert_max_bytes
+
     async def _convert(self, found: ToConvert, settings: Settings) -> Markdown:
-        limit = settings.convert_max_bytes
-        directory = spool_dir()
+        docling = self.lane is Lane.DOCLING
+        directory = Path(tempfile.gettempdir()) if docling else spool_dir()
         try:
             directory.mkdir(parents=True, exist_ok=True)
             handle, name = tempfile.mkstemp(dir=directory)
@@ -189,7 +209,9 @@ class ConversionLoop(RoundLoop):
         path = Path(name)  # noqa: ASYNC240 - a name only, nothing is read here
         try:
             with os.fdopen(handle, "wb") as spooled:
-                await self._copy(found.storage_key, spooled, limit)
+                await self._copy(found.storage_key, spooled, self._most(settings))
+            if docling:
+                return await convert_docling(path, found.mime, docling_limits(settings))
             return await convert_bounded(path, found.mime, cpu_seconds=settings.convert_cpu_seconds)
         finally:
             with suppress(OSError):
@@ -203,7 +225,7 @@ class ConversionLoop(RoundLoop):
             async for chunk in chunks:
                 written += len(chunk)
                 if written > limit:
-                    raise _TooLarge
+                    raise TooLarge
                 await asyncio.to_thread(spooled.write, chunk)
         except (StorageUnavailable, StoredFileMissing, OSError):
             raise _Passing from None
