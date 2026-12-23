@@ -4,8 +4,9 @@
 // a file of her own at a ticket; Ben, with no connection, sees only its title and
 // „Bei Google öffnen“; once the space has a connection of its own, a file attached
 // through it shows its details to Clara, who only reads the space; a Google document
-// becomes a page; and an agent asked about the ticket's files names them while the
-// space admits AI, and nothing of them once its AI policy is `none`.
+// becomes a page and Anna's file an attachment of it (M5 rest task 9); and an agent
+// asked about the ticket's files names them while the space admits AI, and nothing of
+// them once its AI policy is `none`.
 import { expect, test } from "@playwright/test";
 import { MEMBER, OWNER, call, signIn } from "./helpers.mjs";
 import { CLARA, closePages, openLive, person, send } from "./messaging-helpers.mjs";
@@ -128,6 +129,37 @@ test("the Google document becomes a page", async () => {
   await expect(
     page.getByText("Leistungen, Termine und Preise für das Projekt Kranich."),
   ).toBeVisible();
+});
+
+test("Anna copies her file to the page as an attachment, which Ben downloads", async () => {
+  const page = await anna.newPage();
+  await page.goto(`/tickets/${made.number}`);
+  const offer = linkRow(driveFiles(page), OFFER);
+  await expect(offer.getByRole("button", { name: "Als Seite übernehmen" })).toBeVisible();
+  // A Google document has no file to copy.
+  await expect(offer.getByRole("button", { name: "Als Anhang kopieren" })).toHaveCount(0);
+  await linkRow(driveFiles(page), NOTES)
+    .getByRole("button", { name: "Als Anhang kopieren" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Als Anhang kopieren" });
+  await dialog
+    .getByRole("combobox", { name: "Bereich" })
+    .selectOption({ label: "Drive Nord" });
+  await dialog.getByRole("combobox", { name: "Seite" }).selectOption({ label: OFFER });
+  await dialog.getByRole("button", { name: "Kopieren" }).click();
+  await expect(
+    dialog.getByText(`„${NOTES}“ hängt jetzt an der Seite „${OFFER}“.`),
+  ).toBeVisible();
+
+  // Ben has no connection; as an author he reads the draft and its files.
+  const tree = await call(ben, "GET", `/api/spaces/${space.id}/pages/tree`);
+  const target = tree.items.find((node) => node.title === OFFER);
+  const files = await call(ben, "GET", `/api/pages/${target.id}/attachments`);
+  expect(files.items.map((file) => file.filename)).toEqual([NOTES]);
+  const got = await ben.request.get(`/api/attachments/${files.items[0].id}`);
+  expect(await got.text()).toContain("Kick-off am Mittwoch");
+  await dialog.getByRole("link", { name: "Seite öffnen" }).click();
+  await expect(page.getByText(NOTES, { exact: true })).toBeVisible();
 });
 
 /** Asks Hilda in Anna's DM for the ticket's Drive files (the stub scripts the call). */
