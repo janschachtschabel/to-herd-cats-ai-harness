@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -10,6 +11,7 @@ import pytest
 
 from app.modules.search import model
 from app.stack import fetch_model
+from app.stack.__main__ import main
 
 ONNX = b"onnx-bytes" * 100
 SMALL = {
@@ -98,3 +100,89 @@ def test_a_pinned_hash_is_checked_besides(tmp_path: Path, monkeypatch: pytest.Mo
 def test_a_revision_without_the_export_says_so(tmp_path: Path) -> None:
     status, said = _run(tmp_path, _hub(SMALL))
     assert status == 2 and model.ONNX in said
+
+
+def _answering(status: int = 200, body: bytes = b"[]") -> httpx.MockTransport:
+    return httpx.MockTransport(lambda _: httpx.Response(status, content=body))
+
+
+@pytest.mark.parametrize("body", [b"<html>", b'{"error": 1}', b'[{"type": "file"}]', b"[1]"])
+def test_an_answer_that_is_no_tree_is_one_line(tmp_path: Path, body: bytes) -> None:
+    """RA11-13: never a traceback in a deploy's log."""
+    status, said = _run(tmp_path, _answering(body=body))
+    assert status in (1, 2)
+    assert len(said.splitlines()) == 1 and said.startswith("fetch-embedding-model: ")
+
+
+def test_a_directory_that_cannot_be_written_is_one_line(tmp_path: Path) -> None:
+    (tmp_path / "onnx").write_text("a file where a folder must be")
+    status, said = _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))
+    assert status == 1
+    last = said.splitlines()[-1]
+    assert "could not be written" in last and "Traceback" not in said
+
+
+def test_two_fetches_at_once_never_share_a_part(tmp_path: Path) -> None:
+    """Two worker pods with one claim: each writes a file of its own and renames it."""
+    hub = _hub({model.ONNX: ONNX, **SMALL})
+    parts: list[set[str]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(model.TOKENIZER) and len(parts) == 0:
+            parts.append(set())
+            status, said = _run(tmp_path, hub)  # the other pod, begun and done meanwhile
+            assert status == 0, said
+        return hub.handle_request(request)
+
+    first = tmp_path / (model.TOKENIZER + ".part")
+    first.write_bytes(b"of another process, still writing")
+    status, said = _run(tmp_path, httpx.MockTransport(handle))
+    assert status == 0, said
+    assert first.read_bytes() == b"of another process, still writing"
+    assert (tmp_path / model.TOKENIZER).read_bytes() == SMALL[model.TOKENIZER]
+
+
+def test_the_part_a_killed_fetch_left_goes_after_an_hour(tmp_path: Path) -> None:
+    old, young = (tmp_path / f"{model.TOKENIZER}.{n}.part" for n in ("1-a", "2-b"))
+    for part in (old, young):
+        part.write_bytes(b"x")
+    os.utime(old, (0, 0))
+    status, said = _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))
+    assert status == 0, said
+    assert not old.exists() and young.exists()
+
+
+def test_the_manifest_is_renamed_into_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Half a manifest is never read as one, and the last word is the whole model."""
+    renamed: list[str] = []
+    real = os.replace
+
+    def replace(source: Path, target: Path) -> None:
+        renamed.append(Path(target).name)
+        real(source, target)
+
+    monkeypatch.setattr(fetch_model.os, "replace", replace)
+    assert _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))[0] == 0
+    assert renamed[-1] == model.MANIFEST and len(renamed) == len(model.FILES) + 1
+
+
+def test_a_manifest_without_its_files_is_fetched_again(tmp_path: Path) -> None:
+    hub = _hub({model.ONNX: ONNX, **SMALL})
+    assert _run(tmp_path, hub)[0] == 0
+    (tmp_path / model.ONNX).unlink()
+    assert _run(tmp_path, hub)[0] == 0
+    assert (tmp_path / model.ONNX).read_bytes() == ONNX
+
+
+def test_an_optional_fetch_lets_the_worker_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """RA11-13: the chart's init container must not keep the worker (mail, runs,
+    reminders) from starting because huggingface.co is away: the index waits."""
+    monkeypatch.setattr(fetch_model, "client", lambda: httpx.Client(transport=_answering(503)))
+    command = ["fetch-embedding-model", "--into", str(tmp_path)]
+    assert main(command) == 1
+    assert main([*command, "--optional"]) == 0
+    assert "the index waits" in capsys.readouterr().out
