@@ -4,6 +4,18 @@ import type { TreeItem } from './tree'
 
 const TOP = ''
 
+type PageOption = { node: TreeItem; depth: number }
+
+/** Pages as options of a picker, in tree order. Indented with no-break spaces, as a
+ *  browser collapses ordinary ones in an option; `below`: levels to begin with. */
+export function PageOptions({ options, below = 0 }: { options: PageOption[]; below?: number }) {
+  return options.map(({ node, depth }) => (
+    <option key={node.id} value={node.id}>
+      {'\u00a0\u00a0'.repeat(depth + below) + node.title}
+    </option>
+  ))
+}
+
 /** A page picker in tree order (indented); the empty value is "top level". */
 export function PageParentSelect({
   options,
@@ -11,7 +23,7 @@ export function PageParentSelect({
   onChange,
   ...props
 }: {
-  options: { node: TreeItem; depth: number }[]
+  options: PageOption[]
   value: string | null
   onChange: (value: string | null) => void
   id?: string
@@ -26,11 +38,7 @@ export function PageParentSelect({
       onChange={(event) => onChange(event.target.value === TOP ? null : event.target.value)}
     >
       <option value={TOP}>{t('wiki.parent.top')}</option>
-      {options.map(({ node, depth }) => (
-        <option key={node.id} value={node.id}>
-          {'  '.repeat(depth + 1) + node.title}
-        </option>
-      ))}
+      <PageOptions options={options} below={1} />
     </NativeSelect>
   )
 }

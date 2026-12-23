@@ -12,6 +12,7 @@ import {
 } from '@/test/api'
 import { makeDriveItem, makeDriveLink } from '@/test/drive'
 import { renderWithRouter } from '@/test/withRouter'
+import { useAttachments } from '@/features/wiki/attachments/queries'
 import type { DriveLink } from '../queries'
 import { DriveLinks } from '../links/DriveLinks'
 import { DriveSearchPage } from '../search/DriveSearchPage'
@@ -21,6 +22,7 @@ import { CopyDialog } from './CopyDialog'
 const home = makeSpace({ id: 'space-1', name: 'Vertrieb', my_role: 'editor' })
 const other = makeSpace({ id: 'space-2', name: 'Alle', my_role: 'editor' })
 const holder = makePage({ id: 'page-1', space_id: 'space-1', title: 'Angebote', path: 'angebote' })
+const child = makePage({ id: 'page-3', space_id: 'space-1', title: 'Kunden', parent_id: 'page-2' })
 const sibling = makePage({ id: 'page-2', space_id: 'space-1', title: 'Kunden', path: 'kunden' })
 const elsewhere = makePage({ id: 'page-9', space_id: 'space-2', title: 'Start', path: 'start' })
 const PDF = 'application/pdf'
@@ -89,6 +91,53 @@ describe('copying a Drive file as an attachment', () => {
         page_id: 'page-9',
       }),
     )
+  })
+
+  test('subpages are indented so that a browser keeps it', async () => {
+    api({
+      'GET /api/spaces/space-1/pages/tree': page([nodeOf(holder), nodeOf(sibling), nodeOf(child)]),
+    })
+    await show(makeDriveLink({ mime: PDF }))
+    const target = within(await screen.findByRole('dialog', { name: NAME })).getByLabelText('Seite')
+    await waitFor(() =>
+      expect(
+        within(target)
+          .getAllByRole('option', { hidden: true })
+          .map((o) => o.textContent),
+      ).toEqual(['Seite wählen …', 'Angebote', 'Kunden', '\u00a0\u00a0Kunden']),
+    )
+  })
+
+  test('while it runs a status says so; closed, the copy goes on and the files are read again', async () => {
+    let answer: (reply: object) => void = () => {}
+    const waiting = new Promise<object>((resolve) => (answer = resolve))
+    const mocked = api({
+      'POST /api/drive/links/:id/attachment': () => waiting,
+      'GET /api/pages/page-1/attachments': page([]),
+      'GET /api/pages/page-1/drive-links': page([makeDriveLink({ title: 'Plan', mime: PDF })]),
+    })
+    function Files() {
+      useAttachments('page-1')
+      return <DriveLinks target={pageTarget('page-1', 'space-1')} role="editor" editable />
+    }
+    const { user } = await renderWithRouter(<Files />)
+    const files = () => mocked.find('GET', '/api/pages/page-1/attachments').length
+    const open = await screen.findByRole('button', { name: NAME })
+    await waitFor(() => expect(files()).toBe(1))
+    await user.click(open)
+    const dialog = await screen.findByRole('dialog', { name: NAME })
+    const send = within(dialog).getByRole('button', { name: 'Kopieren' })
+    await waitFor(() => expect(send).toBeEnabled())
+    expect(within(dialog).getByRole('status')).toBeEmptyDOMElement()
+    await user.click(send)
+    await waitFor(() =>
+      expect(within(dialog).getByRole('status')).toHaveTextContent(/die Kopie läuft weiter/),
+    )
+    expect(within(dialog).getByRole('button', { name: 'Wird kopiert …' })).toBeDisabled()
+    await user.click(within(dialog).getAllByRole('button', { name: 'Schließen' })[0]!)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    answer({ status: 201, body: { ...made, page_id: 'page-1' } })
+    await waitFor(() => expect(files()).toBe(2))
   })
 
   test('a refusal is said in words and keeps the choice', async () => {

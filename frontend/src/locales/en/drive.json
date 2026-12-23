@@ -217,6 +217,8 @@
       "willLock": "The file is locked for AI: the attachment will be too.",
       "mayLock": "If the file or a folder above it is locked for AI anywhere, the attachment will be too.",
       "submit": "Copy",
+      "submitting": "Copying …",
+      "running": "The file is being copied; a large one can take a minute or more. You may close this window: the copy goes on. Then look at the page to see whether the file is attached.",
       "made": "“{{filename}}” is now attached to the page “{{page}}”.",
       "madeLocked": "The attachment is locked for AI.",
       "openPage": "Open the page"

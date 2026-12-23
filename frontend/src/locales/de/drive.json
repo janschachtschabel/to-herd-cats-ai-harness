@@ -217,6 +217,8 @@
       "willLock": "Die Datei ist für KI gesperrt: der Anhang wird es auch.",
       "mayLock": "Ist die Datei oder ein Ordner darüber irgendwo für KI gesperrt, wird der Anhang es auch.",
       "submit": "Kopieren",
+      "submitting": "Wird kopiert …",
+      "running": "Die Datei wird kopiert; bei einer großen kann das eine Minute oder länger dauern. Du kannst dieses Fenster schließen: die Kopie läuft weiter. Sieh danach auf der Seite nach, ob die Datei dort hängt.",
       "made": "„{{filename}}“ hängt jetzt an der Seite „{{page}}“.",
       "madeLocked": "Der Anhang ist für KI gesperrt.",
       "openPage": "Seite öffnen"

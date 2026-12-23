@@ -12,6 +12,7 @@ import {
 import { NativeSelect } from '@/components/ui/native-select'
 import { useDialogFocus } from '@/features/shared/dialogFocus'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { PageOptions } from '@/features/wiki/PageParentSelect'
 import { useTree } from '@/features/wiki/queries'
 import { buildTree, flattenTree } from '@/features/wiki/tree'
 import type { Attachment, Space } from '@/lib/api'
@@ -24,8 +25,9 @@ type Made = { file: Attachment; page: string }
  *  copied now to a page of a space where she edits pages (`spaces`). It starts at the
  *  page the link hangs on; elsewhere a page has to be chosen. It says when the copy
  *  will be locked for AI and when it leaves the link's space (then only her own
- *  connection opens the file). The request belongs to the dialog, which cannot be
- *  closed while it runs, so its result is always shown. */
+ *  connection opens the file). While it runs a status line says so and that closing the
+ *  dialog does not stop it: the request goes on and the page's files are read again
+ *  (`useCopyFile`), only its result is then not shown (review M5 RA9-5). */
 export function CopyDialog({
   link,
   fileId,
@@ -43,9 +45,7 @@ export function CopyDialog({
   const focus = useDialogFocus()
   const copy = useCopyFile(link.id)
   const [made, setMade] = useState<Made | null>(null)
-  const close = () => {
-    if (!copy.isPending) onOpenChange(false)
-  }
+  const close = () => onOpenChange(false)
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent className="sm:max-w-md" {...focus}>
@@ -132,11 +132,7 @@ function CopyForm({
             <option value="" disabled>
               {t(tree.isPending ? 'states.loading' : 'drive.copy.choosePage')}
             </option>
-            {options.map(({ node, depth }) => (
-              <option key={node.id} value={node.id}>
-                {'  '.repeat(depth) + node.title}
-              </option>
-            ))}
+            <PageOptions options={options} />
           </NativeSelect>
         )}
       </Field>
@@ -152,12 +148,15 @@ function CopyForm({
         {t(link.no_ai || link.locked_elsewhere ? 'drive.copy.willLock' : 'drive.copy.mayLock')}
       </p>
       <SaveError error={copy.error} />
+      <p role="status" className="text-sm">
+        {copy.isPending && t('drive.copy.running')}
+      </p>
       <FormActions>
-        <Button type="button" variant="outline" disabled={copy.isPending} onClick={onCancel}>
-          {t('actions.cancel')}
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {t(copy.isPending ? 'actions.close' : 'actions.cancel')}
         </Button>
         <Button type="submit" disabled={copy.isPending || !chosen}>
-          {t('drive.copy.submit')}
+          {t(copy.isPending ? 'drive.copy.submitting' : 'drive.copy.submit')}
         </Button>
       </FormActions>
     </form>
