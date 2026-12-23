@@ -158,12 +158,10 @@ zählt sie nicht mit.
 ### Anhänge als Markdown (seit M5-Rest)
 
 Der Worker wandelt Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um, damit später
-die Suche und Agenten ihren Text lesen können. Andere Anhänge (Bilder, PDF, Office,
-ZIP) bekommen keinen Zustand. Für PDF, DOCX, XLSX und PPTX gibt es den Schalter
-`HERD_CONVERT_DOCLING`, standardmäßig aus: Mit ihm werden diese Dateien in einer eigenen
-Bahn eingereiht. **Ausgeschaltet lassen:** In dieser Version wandelt sie nichts um, sie
-blieben auf `queued`. Wird er wieder ausgeschaltet, warten schon eingereihte Dateien
-weiter, und neue bekommen keinen Zustand.
+die Suche und Agenten ihren Text lesen können. Auch PDF-, DOCX-, XLSX- und PPTX-Dateien
+werden zu Markdown, wo der Betrieb die wahlfreie Rolle `convert` laufen lässt
+([unten](#pdf--und-office-dateien-die-rolle-convert)). Ohne sie bekommen sie keinen
+Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
 
 - **Zustand:** Jeder solche Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen
   Zustand: `queued` (wartet), `done` (Text gespeichert, höchstens 200.000 Zeichen;
@@ -271,6 +269,51 @@ weiter, und neue bekommen keinen Zustand.
   brauchte rund 16 MiB (gemessen am 18.12.2026,
   [Steckbrief](../STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest)). Fast die
   ganze Zeit ist der Start der Kindprozesse, einer zur Zeit.
+
+#### PDF- und Office-Dateien: die Rolle `convert`
+
+Mit `HERD_CONVERT_DOCLING` reiht die App PDF-, DOCX-, XLSX- und PPTX-Anhänge in einer
+eigenen Bahn ein, die nur die Rolle `convert` nimmt: ein Prozess in einem eigenen Abbild
+(`Dockerfile.convert`, etwa 2 GB) mit [Docling](https://github.com/docling-project/docling)
+von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst außerhalb.
+
+- **Was herauskommt:** Überschriften, Listen und Tabellen als Markdown (ein Blatt einer
+  Arbeitsmappe als Tabelle, eine Folie unter ihrem Titel). PDF-Seiten gehen durch
+  Doclings Modelle für Seitenaufbau und Tabellen; eine Seite **ohne Text** (ein Scan)
+  liest Tesseract, deutsch und englisch (`HERD_CONVERT_OCR`, standardmäßig an: sonst
+  endete ein gescanntes PDF als `conversion.empty`). Seiten mit Text liest die
+  Texterkennung nie, Bilder werden nicht beschrieben, Makros und Skripte einer Datei
+  laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
+- **Grenzen:** 25 MiB je Datei (`HERD_CONVERT_DOCLING_MAX_BYTES`) und 200 Seiten, Folien
+  oder Blätter, sonst `conversion.too_large`; 5 Minuten je Datei
+  (`HERD_CONVERT_DOCLING_SECONDS`) und 4 GiB Adressraum
+  (`HERD_CONVERT_DOCLING_MEMORY_MB`), sonst `conversion.too_costly`. Ein langes PDF, vor
+  allem ein gescanntes, kann mehr als 5 Minuten brauchen: die Sekunden erhöhen oder der
+  Rolle mehr CPUs geben (sie nutzt bis zu 4). Auch eine beschädigte Datei
+  und eine mit Passwort enden als `conversion.too_costly`. Eine Datei zugleich,
+  jede in einem eigenen Kindprozess ohne Einstellungen, Geheimnisse und Weg ins Netz.
+- **Einschalten:** Compose: `docker compose -f compose.yml -f compose.convert.yml up -d
+  --build --wait` in `deploy/compose/` (der erste Bau übersetzt Tesseract und dauert
+  einige Minuten; beide Dateien auch bei jedem späteren Befehl nennen). Chart: `convert.docling.enabled=true`. Beide holen
+  die zwei festgelegten Modelle (etwa 365 MiB) einmal von huggingface.co, jede Datei an
+  ihrem Hash geprüft; ohne Internetzugang holt man sie anderswo mit
+  `deploy/scripts/fetch-docling-models.sh`. Ohne die Modelle endet die Rolle mit
+  `convert.models_missing` (Exit 5) und wandelt nichts um. Früher angehängte Dateien
+  reiht die Aufräumrunde des Workers ein. Nicht im Hostinger-Stack: Die Rolle braucht
+  etwa 5 GiB Speicher neben der App.
+- **Ausschalten:** Schon umgewandelte Dateien behalten ihren Text; wartende warten
+  weiter, neue bekommen keinen Zustand.
+- **Beobachten:** `herd_conversion_docling_backlog` und
+  `herd_conversion_docling_lag_seconds`, gelesen vom gewöhnlichen Worker, damit sie auch
+  eine fehlende Rolle zeigen; der Alarm `HerdDoclingLagging` meldet über eine Stunde
+  Wartezeit, 30 Minuten lang. `herd_conversions_total{outcome}` am eigenen Port der Rolle
+  zählt ihre Dateien.
+- **Lizenzen:** Docling steht unter MIT, seine Modelle und Tesseract unter Apache-2.0. Das
+  Abbild enthält weitere Bibliotheken unter freizügigen Lizenzen, die verlangen, dass
+  ihre Texte mitgegeben werden; sie liegen im Abbild unter `/app/licenses/convert/`
+  (`INDEX.txt` nennt jede) und stehen zusammengefasst in [`NOTICE`](../../NOTICE). Wer das
+  Abbild weitergibt, gibt sie damit mit; mehr ist nicht verlangt, auch nicht bei
+  gewerblicher Nutzung.
 
 ### Vorschläge (seit M6)
 

@@ -583,9 +583,9 @@ it reads, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
 - **`read_drive_file`** (`link_id`, optionally `file_id` of a file below a linked
   folder, `part` 1 to 34): the text of the file by the take-over's register (Google
   documents, spreadsheets, presentations, text, Markdown, CSV, HTML; a PDF or an Office
-  file is `drive.conversion_unavailable`: both wait for the role `convert` with Docling,
-  M5 rest part B, and reach it as an attachment copied to a page, which agents then read
-  as an attachment), at most 200,000
+  file is `drive.conversion_unavailable`: attached to a page, the role `convert` turns it
+  into text ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), which agents then
+  read with `read_attachment`), at most 200,000
   characters in parts of about 7,000 (the run cuts a tool result at 8,000), each part
   read anew from Google. A file below a folder counts only if the folder now lies in its
   chain at Google (never by the stored walk).

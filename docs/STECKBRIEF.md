@@ -133,7 +133,7 @@ Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von außen“ häl
 Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
 `/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft
 ([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
-Hybride Suche, Embeddings und Docling (M5 Tasks 8 bis 11) folgen.
+Hybride Suche und Embeddings (M5 Tasks 8 bis 11) folgen.
 
 | | |
 |---|---|

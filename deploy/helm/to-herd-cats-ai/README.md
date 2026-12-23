@@ -90,6 +90,18 @@ worker, never to the migration job. The limits are under `ai.*`
 `networkPolicy.aiEgress` names rules (to the provider or to the proxy). Three alerts are
 added: `HerdRunsStuck`, `HerdRunsQueued` and `HerdRunsFailing`, with M7 two more:
 `HerdAutomationsLagging` and `HerdAutomationsFailing` (all warnings).
+With `convert.docling.enabled` (off by default; since M5 rest) PDF, DOCX, XLSX and PPTX
+attachments become text: a Deployment `<release>-convert` of an image of its own
+(`<image.repository>-convert`, or `convert.docling.image`), one pod with a memory limit of
+5Gi, no secret but the database's and the store's, files and models read-only. Its models
+(about 365 MiB) are fetched from huggingface.co by a Job of its own into the claim
+`<release>-docling-models`, each file checked by its hash; the pod waits for it. Without
+internet access fill a claim yourself (`deploy/scripts/fetch-docling-models.sh`,
+`convert.docling.models.existingClaim`, `convert.docling.models.fetch=false`). With
+`networkPolicy.enabled` the pod reaches only the database and the store, the Job only
+`convert.docling.models.egress`. Details:
+[`docs/WIKI.md`](../../../docs/WIKI.md#pdf-and-office-files-the-role-convert).
+
 Since M8, `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, default 120) limits the calls
 per access token and minute, counted in PostgreSQL across all API pods;
 `mcp.maxCallsPerRun` (worker, default 20) the calls of external tools per run,

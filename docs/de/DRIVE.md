@@ -127,9 +127,10 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   häufigsten enthält; eine Zelle über 1.000 Zeichen wird gekürzt und die Seite als
   gekürzt gemeldet). Ob eine Datei sich übernehmen lässt, sagt der Server bei jedem
   Verweis und jedem Eintrag einer Liste; nur dann bietet die Oberfläche „Als Seite
-  übernehmen“ an. PDF und Office-Dateien lassen sich nicht übernehmen; sie warten auf
-  die Rolle `convert` mit Docling (M5 Rest Teil B), die sie als an eine Seite kopierten
-  Anhang umwandeln wird. Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
+  übernehmen“ an. PDF und Office-Dateien lassen sich nicht als Seite
+  übernehmen. Laden Sie sie herunter und hängen Sie sie an eine Seite: Wo die Rolle
+  `convert` läuft, macht sie daraus Text für die Suche und die Agenten
+  ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
   Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis, dessen Seite,
   dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über welchen
   Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere Sperre

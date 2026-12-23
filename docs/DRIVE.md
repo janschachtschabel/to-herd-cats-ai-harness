@@ -120,9 +120,10 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German).
   semicolon or tab, whichever the first line holds most often outside quotes; a cell
   over 1,000 characters is cut and the page reported as truncated). Whether a file can
   be taken over, the server says for each link and each entry of a list; only then does
-  the interface offer "Take over as a page". PDF and Office files cannot be taken over;
-  they wait for the role `convert` with Docling (M5 rest, part B), which will convert
-  them as an attachment copied to a page. At most 5 MiB per file (Google's own limit for the export also counts as
+  the interface offer "Take over as a page". PDF and Office files cannot be taken over
+  as a page. Download them and attach them to a page instead: where the role `convert`
+  runs, it turns them into text for the search and agents
+  ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). At most 5 MiB per file (Google's own limit for the export also counts as
   "too large"). If the file is locked for AI (its link, that link's page, the same file
   elsewhere or a locked folder above it, whichever link you take it over through), the
   page is created locked as well; a later lock no longer reaches the copy. Which

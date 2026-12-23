@@ -251,6 +251,7 @@ single fields:
 | Import (ZIP) | 100 MiB packed, 200 MiB unpacked, 2,000 entries | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md or ZIP) | 10 MiB | – |
 | Calendar import (`.ics`) | 5 MiB, 5,000 events, counted work; read in a child process with a CPU and memory limit, else 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
+| PDF and Office attachment converted (role `convert`) | 25 MiB, 200 pages, slides or sheets, 300 s, 4 GiB of address space; the entries and unpacked sizes of an Office file counted before it is opened; one at a time | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
 | Calendar subscription (fetched in the worker) | like the import, the answer counted packed and unpacked, data after the end of a packed stream refused (`subscription.encoding`); 3 redirects, 30 s a step, 90 s in all; 2 fetches per worker at a time; every 60 minutes | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Lists | `limit` at most 100, cursor | – |
 | Comparing two page versions | 20,000 lines | `HERD_DIFF_MAX_LINES` |
@@ -300,6 +301,15 @@ A virus scan is optional (J11): with `HERD_CLAMAV_ADDRESS` a `clamd` run by oper
 attachments, wiki and skill imports before they are stored (find 422, scanner unavailable 503;
 uploaded backup archives not, see J11). Details: [`WIKI.md`](WIKI.md) (attachments, import),
 [`AI-AGENTS.md`](AI-AGENTS.md) (skills).
+PDF and Office attachments become text only in the optional role `convert` (M5 rest
+Task 8), whose libraries read hostile files in C++ and so stand apart: an image of its
+own; no session, internal token or `HERD_SECRET_KEY`, only the database's access and the
+store's; attachments and models mounted read-only; in the chart no way out but the
+database and the store (`networkPolicy.enabled`). Each file is read in a child process
+(`conversion/docling_bounded.py`) with a cleared environment, limits on time, address
+space and file size, ended with everything it started; macros, scripts and links in a
+file are never followed. The models are fetched by another one-time container, each file
+checked against a pinned hash. The text is untrusted like any attachment's.
 Calendar imports (`.ics`, M10 Task 7b) are scanned the same way, before a transaction
 waits, and never stored: the file is read leniently, but in a
 child process (`calendars/ical_bounded.py`: only `PATH` and `LC_ALL` in the environment,
@@ -515,6 +525,13 @@ the image on every run. As of 15.11.2026 (run locally; at the time the CI starte
 jobs because of the account): `pip-audit` for the runtime dependencies without findings, `npm audit` in
 all three packages 0 vulnerabilities. On 19.11.2026 a CI run passed all jobs, `pip-audit`, `npm audit` and Trivy included (run
 44428037881 on `94e4c3a`).
+
+The convert image has a lock of its own (`backend/convert/uv.lock`, PyTorch's CPU wheels
+by hash in `torch-cpu.txt`) and a licence list of its own (`check_licenses.py convert`,
+run in its build); `pip-audit` reads both in the CI, Trivy the image in the workflow
+Models. Weighed on 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (a crash in `ImageMath`,
+no fixed release yet). Nothing in that environment uses `ImageMath`, and a crash would
+end one file's child process; the CI's exception goes with Pillow's next release.
 
 **Deadlines (confirmed by Jan, 16.11.2026):** a known vulnerability in a
 runtime dependency or the image is fixed – critical (CVSS ≥ 9) within 7 days,

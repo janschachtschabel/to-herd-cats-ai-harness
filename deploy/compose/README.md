@@ -173,6 +173,22 @@ docker compose -f compose.yml -f compose.nodes.yml up -d --build --wait
 docker compose -f compose.yml -f compose.nodes.yml down -v
 ```
 
+## PDF and Office files
+
+`compose.convert.yml` adds the role `convert`, which turns PDF (scans included), DOCX,
+XLSX and PPTX attachments into text with Docling, in an image of its own
+([`docs/WIKI.md`](../../docs/WIKI.md#pdf-and-office-files-the-role-convert)):
+
+```bash
+docker compose -f compose.yml -f compose.convert.yml up -d --build --wait
+```
+
+The first build compiles Tesseract; the first start fetches the two pinned models (about
+365 MiB) from huggingface.co into the volume `models`, each file checked by its hash. The
+container's memory limit is 5g. With `compose.nodes.yml` name `compose.convert.yml` last
+and set `HERD_CONVERT_DOCLING=true` in `.env`. Its image goes under the same terms as the
+app's; the licence texts of what it contains lie in it under `/app/licenses/convert/`.
+
 ## Smoke test
 
 `bash smoke.sh` builds the image, starts its own compose project on port 18080 with

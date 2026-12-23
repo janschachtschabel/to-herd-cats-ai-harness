@@ -444,8 +444,10 @@ Hostinger guide ([HOSTINGER.md](HOSTINGER.md), also for your own server) and
 
 `deploy/compose/` builds the image from the checkout and is the reference for
 operators: offsite copies of the backups with restic, attachments in S3
-(`compose.s3.yml`), several API nodes (`compose.nodes.yml`) and separate database roles
-(`compose.roles.yml`).
+(`compose.s3.yml`), several API nodes (`compose.nodes.yml`), separate database roles
+(`compose.roles.yml`) and text from PDF and Office attachments, scans included
+(`compose.convert.yml`; about 5 GiB of memory more,
+[WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
@@ -482,7 +484,8 @@ from the setup in the browser, which needs `HERD_SECRET_KEY` (`ai.existingSecret
 setup code stands in the log of every API pod (`kubectl logs`, line `setup code`). The
 attachments volume needs `ReadWriteMany` for more than one API pod. The semantic
 index's model comes from a claim of your own (`embedding.existingClaim`,
-[AI.md](AI.md#the-semantic-index)). Everything else:
+[AI.md](AI.md#the-semantic-index)). `convert.docling.enabled=true` adds the pod that
+turns PDF and Office attachments into text. Everything else:
 [the chart's README](../deploy/helm/to-herd-cats-ai/README.md).
 
 ## Troubleshooting

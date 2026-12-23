@@ -148,11 +148,10 @@ not count them.
 ### Attachments as Markdown (since M5 rest)
 
 The worker converts text, Markdown, CSV and HTML attachments to Markdown, so that the
-search and agents can read their text. Other attachments (images, PDF, Office, ZIP) get
-no state. For PDF, DOCX, XLSX and PPTX there is a switch, `HERD_CONVERT_DOCLING`, off by
-default: with it these files are queued in a lane of their own. **Leave it off:** nothing
-in this release converts them, so they would stay `queued`. Switched off again, files
-already queued keep waiting and new ones get no state.
+search and agents can read their text. PDF, DOCX, XLSX and PPTX files become Markdown too
+where operations run the optional role `convert`
+([below](#pdf-and-office-files-the-role-convert)). Without it they get no state, like
+images and ZIP files: attachments without text.
 
 - **State:** Every such attachment gets a state when it is uploaded (also in a wiki
   import): `queued` (waiting), `done` (text stored, at most 200,000 characters; longer:
@@ -253,6 +252,49 @@ already queued keep waiting and new ones get no state.
   HTML) in about 26 seconds, growing by 2 to 3 MiB; each child process took about
   16 MiB (measured 18.12.2026, [fact sheet](STECKBRIEF.md#gemessen-umwandlung-von-anhängen-m5-rest),
   German). Almost all of that time is starting the child processes, one at a time.
+
+#### PDF and Office files: the role `convert`
+
+With `HERD_CONVERT_DOCLING` the app queues PDF, DOCX, XLSX and PPTX attachments in a lane
+of their own, which only the role `convert` takes: a process in an image of its own
+(`Dockerfile.convert`, about 2 GB) with [Docling](https://github.com/docling-project/docling)
+from IBM. Everything runs on your machine; no file goes to a service outside.
+
+- **What comes out:** headings, lists and tables as Markdown (a sheet of a workbook as a
+  table, a slide under its title). PDF pages go through Docling's layout and table
+  models; a page **without text** (a scan) is read with Tesseract, German and English
+  (`HERD_CONVERT_OCR`, on by default: otherwise a scanned PDF ends as
+  `conversion.empty`). Pages that hold text are never read by OCR, pictures are not
+  described, and macros and scripts in a file never run. Recognised text can hold
+  mistakes; the file itself stays the original.
+- **Limits:** 25 MiB a file (`HERD_CONVERT_DOCLING_MAX_BYTES`) and 200 pages, slides or
+  sheets, else `conversion.too_large`; 5 minutes a file
+  (`HERD_CONVERT_DOCLING_SECONDS`) and 4 GiB of address space
+  (`HERD_CONVERT_DOCLING_MEMORY_MB`), else `conversion.too_costly`. A long PDF, above all
+  a scanned one, can need more than 5 minutes: raise the seconds, or give the role more
+  CPUs (it uses up to 4). A broken file and one with a password end as
+  `conversion.too_costly` too. One file at a time, each in a child
+  process of its own without settings, secrets or a way to the network.
+- **Switching it on:** Compose: `docker compose -f compose.yml -f compose.convert.yml up
+  -d --build --wait` in `deploy/compose/` (the first build compiles Tesseract and takes
+  some minutes; name both files in every later command too). Chart: `convert.docling.enabled=true`. Both
+  fetch the two pinned models (about 365 MiB) from huggingface.co once, each file checked
+  by its hash; without internet access fetch them elsewhere with
+  `deploy/scripts/fetch-docling-models.sh`. Without the models the role ends with
+  `convert.models_missing` (exit 5) and converts nothing. Files attached earlier are
+  queued by the worker's cleanup round. Not in the Hostinger stack: the role needs about
+  5 GiB of memory beside the app.
+- **Switching it off:** Files already converted keep their text; files still waiting keep
+  waiting, new ones get no state.
+- **Watching it:** `herd_conversion_docling_backlog` and
+  `herd_conversion_docling_lag_seconds`, read by the ordinary worker, so that they show
+  a missing role too; the alert `HerdDoclingLagging` fires above an hour of waiting, for
+  30 minutes. `herd_conversions_total{outcome}` on the role's own port counts its files.
+- **Licences:** Docling is MIT, its models and Tesseract are Apache-2.0. The image carries
+  further libraries under permissive licences that ask for their texts to be passed on;
+  they lie in the image under `/app/licenses/convert/` (`INDEX.txt` names each) and are
+  summed up in [`NOTICE`](../NOTICE). Whoever passes the image on passes them on with it;
+  nothing else is asked, commercial use included.
 
 ### Proposals (since M6)
 
