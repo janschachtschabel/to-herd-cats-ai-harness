@@ -68,3 +68,17 @@ def test_a_long_name_that_grows_when_normalised_still_fits(letter: str) -> None:
     assert len(unicodedata.normalize("NFC", name)) >= len(name)
     file = RemoteFile("f-1", name, PDF, False, 1, None, ())
     assert clean_filename(filename_of(file)).endswith(".pdf")
+
+
+@pytest.mark.parametrize(("ending", "mime"), [(".pdf", PDF), ("", "application/x-none")])
+def test_a_name_is_not_cut_between_a_letter_and_its_marks(ending: str, mime: str) -> None:
+    """RA9-2: a mark that no longer has its letter would show on the wrong one."""
+    room = 255 - len(ending)
+    name = "a" * (room - 1) + "q\u0323\u0301" + "z" * 9 + ending
+    file = RemoteFile("f-1", name, mime, False, 1, None, ())
+    assert filename_of(file) == "a" * (room - 1) + ending
+
+
+def test_a_name_of_marks_alone_is_still_cut() -> None:
+    file = RemoteFile("f-1", "\u0301" * 300, PDF, False, 1, None, ())
+    assert len(clean_filename(filename_of(file))) == 255

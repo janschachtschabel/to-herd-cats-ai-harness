@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.drive import limit
 from app.modules.drive.client import DriveClient
+from app.modules.drive.link_repository import LinkRepository
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from tests.factories_dms import People
 from tests.factories_drive import LINKS, LinkedFile, linked_file, target_links
@@ -203,6 +204,24 @@ async def test_what_changed_while_google_answered_counts(
     }[meanwhile]
     refused(r, 404, code)
     assert await stored(session) == 0
+
+
+async def test_an_attached_link_locked_from_the_start_takes_the_files_lock(
+    people: People, linked_file: LinkedFile, drive_google: DriveStub, monkeypatch: Any
+) -> None:
+    """A copy being judged waits for it (`test_drive_copy_races.py`, RA9-1)."""
+    held: list[str] = []
+    original = LinkRepository.hold_file
+
+    async def noting(self: LinkRepository, file_id: str) -> None:
+        held.append(file_id)
+        await original(self, file_id)
+
+    monkeypatch.setattr(LinkRepository, "hold_file", noting)
+    page = await a_page(people.alice, linked_file.space.id)
+    body = {"account_id": linked_file.alice_account, "file_id": "f-report", "no_ai": True}
+    r = await people.alice.post(target_links("page", page["id"]), json=body)
+    assert (r.status_code, held) == (201, ["f-report"]), r.text
 
 
 async def test_copying_counts_with_the_details(

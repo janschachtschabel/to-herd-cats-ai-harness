@@ -9,7 +9,12 @@ rule for every path that turns a file's content into something agents may read (
   lock or its page's), or a locked folder link whose last walk (`folder_ids`) holds one
   of them; so a locked folder further up than the live walk reaches still counts as
   far as its own walk went down. A lock deeper than both is not seen (said in
-  `docs/DRIVE.md`)."""
+  `docs/DRIVE.md`).
+- `hold_pages` and `hold_links`, before `locked_chain` in a transaction that writes the
+  copy (review M5 RA9-1): what decides the answer is held `FOR SHARE` until the commit,
+  so a lock being set is waited for and seen, and one set later waits until the copy is
+  there. In two steps for M11's lock order: pages (targets), then the connection, then
+  the links."""
 
 import uuid
 from collections.abc import Collection
@@ -25,6 +30,14 @@ from app.modules.drive.remote import RemoteFile
 async def chain_of(client: DriveClient, file: RemoteFile) -> frozenset[str]:
     """`file`'s id and every folder above it."""
     return frozenset({file.id}) | await above(client, file)
+
+
+async def hold_pages(session: AsyncSession, org_id: uuid.UUID, chain: Collection[str]) -> None:
+    await LinkRepository(session, org_id).hold_pages_reaching(sorted(chain))
+
+
+async def hold_links(session: AsyncSession, org_id: uuid.UUID, chain: Collection[str]) -> None:
+    await LinkRepository(session, org_id).hold_reaching(sorted(chain))
 
 
 async def locked_chain(session: AsyncSession, org_id: uuid.UUID, chain: Collection[str]) -> bool:

@@ -19,15 +19,21 @@ the role `convert`), and nothing leads back to Drive.
   scan, one file per content, `attachment.uploaded`. Its name is the file's, with the
   ending of its type where it has none we know (`filename_of`: Drive needs none, an
   attachment does).
-- `_admit`, in the writing transaction before anything is stored: the link is still
-  there for her and the connection still hers to use (`attaching.may_attach`, the
-  connection read afresh `FOR SHARE`); locked for AI (`attachment.no_ai`) when the file
-  counts as locked anywhere (`locks.locked_chain`, I8). A lock set later does not reach
-  the copy. Audit `drive.copied` on the link: ids and the lock only (U1)."""
+- `_Admission`: the link is still there for her and the connection still hers to use
+  (`attaching.may_attach`). Looked at before the file is stored, holding no row, and
+  judged once it is, in the transaction that adds the attachment (review M5 RA9-1,
+  RA9-3: a store may take seconds): there the connection is read afresh `FOR SHARE` and
+  what decides the lock for AI is held (`locks.hold_pages`, `locks.hold_links`). Locked
+  (`attachment.no_ai`) when the file counts as locked anywhere (`locks.locked_chain`,
+  I8). A lock set after that does not reach the copy. A copy refused there leaves its
+  file to the due loop (`AttachmentService._store_ahead`). Audit `drive.copied` on the
+  link: ids and the lock only (U1)."""
 
 import asyncio
+import unicodedata
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
 from typing import IO
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +54,7 @@ from app.modules.drive.remote import RemoteFile
 from app.modules.drive.repository import DriveAccountRepository
 from app.modules.drive.targets import Resolved
 from app.modules.wiki import filetypes
-from app.modules.wiki.attachments import AttachmentService
+from app.modules.wiki.attachments import AttachmentService, normal_filename
 from app.modules.wiki.models import MAX_FILENAME_CHARS, Attachment, Page
 
 COPIED = "drive.copied"
@@ -79,17 +85,27 @@ def copy_unavailable() -> ValidationFailed:
     return ValidationFailed("The file has no bytes to copy", code="drive.copy_unavailable")
 
 
+def _cut(name: str, limit: int) -> str:
+    """At most `limit` characters, not between a letter and its combining marks."""
+    end = min(limit, len(name))
+    while 0 < end < len(name) and unicodedata.category(name[end]).startswith("M"):
+        end -= 1
+    return name[: end or limit]
+
+
 def filename_of(file: RemoteFile) -> str:
     """The attachment's name: the file's, its ending kept or added, at most as long as
-    an attachment's may be."""
-    name, ending = file.name.strip(), filetypes.extension_of(file.name.strip())
+    an attachment's may be. Cut as it will be kept: normalising may lengthen a name
+    (review M5 RA9-2)."""
+    name = normal_filename(file.name)
+    ending = filetypes.extension_of(name)
     if ending in _KNOWN:
         name, ending = name[: -len(ending) - 1], name[-len(ending) :]
     else:
         ending = _ENDING_OF.get(file.mime, "")
     if not ending:
-        return name[:MAX_FILENAME_CHARS] or file.id
-    return f"{name[: MAX_FILENAME_CHARS - len(ending) - 1] or file.id}.{ending}"
+        return _cut(name, MAX_FILENAME_CHARS) or file.id
+    return f"{_cut(name, MAX_FILENAME_CHARS - len(ending) - 1) or file.id}.{ending}"
 
 
 async def _chunks(spool: IO[bytes]) -> AsyncIterator[bytes]:
@@ -133,12 +149,10 @@ class Copy:
             file, _, chain = await Fetching(self.session, self.between).fetch(
                 actor, opened, linked_file, named, take
             )
-
-            async def admit(page: Page) -> bool:
-                return await self._admit(actor, link_id, opened, file, chain, page)
+            admission = _Admission(self.session, self.details, actor, link_id, opened, file, chain)
 
             attachment = await AttachmentService(self.session).upload(
-                actor, page_id, filename_of(file), _chunks(spool), admit=admit
+                actor, page_id, filename_of(file), _chunks(spool), admission=admission
             )
         details = {
             "attachment_id": str(attachment.id),
@@ -149,19 +163,33 @@ class Copy:
         await record(self.session, actor, COPIED, "drive_link", link_id, details)
         return attachment
 
-    async def _admit(
-        self,
-        actor: Actor,
-        link_id: uuid.UUID,
-        opened: Opened,
-        file: RemoteFile,
-        chain: frozenset[str],
-        page: Page,
-    ) -> bool:
-        await self.details.links.link(actor, link_id)
-        account = await DriveAccountRepository(self.session, actor.org_id).get(
-            opened.account_id, share=True
-        )
+
+@dataclass(frozen=True)
+class _Admission:
+    session: AsyncSession
+    details: LinkDetails
+    actor: Actor
+    link_id: uuid.UUID
+    opened: Opened
+    file: RemoteFile
+    chain: frozenset[str]
+
+    async def look(self, page: Page) -> None:
+        await self.details.links.link(self.actor, self.link_id)
+        await self._connection(page, share=False)
+
+    async def judge(self, page: Page) -> bool:
+        org_id = self.actor.org_id
+        await self.details.links.link(self.actor, self.link_id)
+        await locks.hold_pages(self.session, org_id, self.chain)
+        await self._connection(page, share=True)
+        await locks.hold_links(self.session, org_id, self.chain)
+        return await locks.locked_chain(self.session, org_id, self.chain)
+
+    async def _connection(self, page: Page, *, share: bool) -> None:
+        accounts = DriveAccountRepository(self.session, self.actor.org_id)
+        account = await accounts.get(self.opened.account_id, share=share)
         target = Resolved(TargetKind.PAGE, page.id, page.space_id)
-        await attaching.may_attach(self.session, actor, target, account, file, linked=True)
-        return await locks.locked_chain(self.session, actor.org_id, chain)
+        await attaching.may_attach(
+            self.session, self.actor, target, account, self.file, linked=True
+        )
