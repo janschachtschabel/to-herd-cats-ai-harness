@@ -531,6 +531,20 @@ groups:
           summary: "An attachment of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 15 minutes for its conversion"
           description: "The workers' conversion loop does not keep up (1 file at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
 
+      # PDF, DOCX, XLSX and PPTX files wait for the role convert (task 8), whose lag the
+      # workers read (herd_conversion_docling_lag_seconds), so it shows when that role is
+      # not there at all. A long PDF takes minutes, so an hour is no fault yet by itself.
+      # 0 with convert.docling.enabled false and in maintenance.
+      - alert: HerdDoclingLagging
+        expr: |
+          max by (namespace, job) (herd_conversion_docling_lag_seconds) > 3600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A PDF or Office file of {{ $labels.namespace }}/{{ $labels.job }} has waited more than an hour for its conversion"
+          description: "PDF and Office files wait although HERD_CONVERT_DOCLING is on: the role convert is not running or not ready (its models are missing: convert.models_missing in its log), or one pod does not keep up with the files (herd_conversion_docling_backlog waiting, one at a time). They stay attachments without text meanwhile. More CPUs convert faster."
+
       # The semantic index (plan M5 rest, task 11; docs/AI.md). Every worker reads from the
       # database how long the longest waiting job of an index in use has been due
       # (herd_index_lag_seconds; one being embedded is not waiting, one of a generation

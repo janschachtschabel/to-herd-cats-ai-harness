@@ -97,7 +97,8 @@ x-api-env: &api-env
   # Google Drive (docs/DRIVE.md): the most of a file a page is made from, in bytes.
   HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
   # Queue PDF, DOCX, XLSX and PPTX files too (docs/WIKI.md; the worker's cleanup reads it
-  # as well); leave it off: nothing in this release converts them, they would only wait.
+  # as well): set it to true together with compose.convert.yml, whose role convert
+  # converts them; without that role they would only wait.
   HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
   # The semantic index (docs/AI.md): the embedding model's directory (the volume models),
   # empty = off; the API says whether it is there.

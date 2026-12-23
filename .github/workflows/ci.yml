@@ -108,6 +108,19 @@ jobs:
         run: |
           uv export --frozen --no-dev --extra embedding --no-emit-project > "$RUNNER_TEMP/runtime.txt"
           uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip -r "$RUNNER_TEMP/runtime.txt"
+      # Docling's environment of the convert image: its lock, and PyTorch's CPU wheels under
+      # the versions the advisories name (without "+cpu"). CVE-2026-137940 (Pillow 13.0.0,
+      # no fixed release yet) needs ImageMath, which nothing in that environment uses, and
+      # would end one file's child process: remove the exception with Pillow's next release.
+      - name: pip-audit (the convert image's environment)
+        if: matrix.shard == 0
+        run: |
+          uv export --frozen --project convert --no-dev --no-emit-project > "$RUNNER_TEMP/convert.txt"
+          uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip \
+            --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/convert.txt"
+          sed -nE 's/^(torch|torchvision)==([0-9.]+)\+cpu.*/\1==\2/p' convert/torch-cpu.txt > "$RUNNER_TEMP/torch.txt"
+          test "$(wc -l < "$RUNNER_TEMP/torch.txt")" -eq 2
+          uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --no-deps -r "$RUNNER_TEMP/torch.txt"
 
 
   restore:

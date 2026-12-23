@@ -2,7 +2,8 @@
 both Compose files and in the chart, with the code's default and bounds, and no other
 role: only the worker's conversion loop reads them. The switch of the lane `docling`
 (task 8) is read by whoever queues a file, so it reaches the API and the worker with one
-value. Not in the Hostinger stack."""
+value; the settings of PDF and Office files reach the role `convert` alone. Not in the
+Hostinger stack."""
 
 import json
 import re
@@ -24,7 +25,15 @@ CHART_VALUES = {
 }
 SWITCH = "HERD_CONVERT_DOCLING"
 FIELDS = {f"HERD_{name.upper()}": field for name, field in ConvertSettings.model_fields.items()}
-EVERY = sorted(set(FIELDS) - {SWITCH})
+DOCLING_VALUES = {
+    "HERD_CONVERT_DOCLING_MAX_BYTES": "maxBytes",
+    "HERD_CONVERT_DOCLING_SECONDS": "seconds",
+    "HERD_CONVERT_DOCLING_MEMORY_MB": "memoryMb",
+    "HERD_CONVERT_OCR": "ocr",
+}
+OF_THE_IMAGE = "HERD_CONVERT_DOCLING_PYTHON"
+"""Set by Dockerfile.convert: where that image keeps Docling. No operator's setting."""
+EVERY = sorted(set(FIELDS) - {SWITCH, OF_THE_IMAGE} - set(DOCLING_VALUES))
 
 
 def _environment(file: str, service: str) -> dict[str, str]:
@@ -105,6 +114,39 @@ def test_the_chart_gives_each_to_the_worker_alone_with_the_codes_bounds(name: st
     bounds = {type(m).__name__: m for m in FIELDS[name].metadata}
     assert property_["minimum"] == bounds["Ge"].ge
     assert property_["maximum"] == bounds["Le"].le
+
+
+@pytest.mark.parametrize("name", DOCLING_VALUES)
+def test_compose_gives_the_role_convert_its_settings_and_nobody_else(name: str) -> None:
+    default = FIELDS[name].default
+    expected = str(default).lower() if isinstance(default, bool) else str(default)
+    assert _default_of(_environment("compose.convert.yml", "convert")[name]) == expected
+    for file in ("compose.yml", "compose.nodes.yml"):
+        assert name not in (COMPOSE / file).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", DOCLING_VALUES)
+def test_the_chart_gives_the_role_convert_its_settings_with_the_codes_bounds(name: str) -> None:
+    helpers = (CHART / "templates" / "_helpers.tpl").read_text(encoding="utf-8")
+    assert helpers.count(f"- name: {name}\n") == 1
+    assert f"- name: {name}\n" in helpers.split('define "herd.convertOwnEnv"')[1]
+    key = DOCLING_VALUES[name]
+    assert _value_of(f"convert.docling.{key}") == FIELDS[name].default
+    schema = json.loads((CHART / "values.schema.json").read_text(encoding="utf-8"))
+    property_ = schema["properties"]["convert"]["properties"]["docling"]["properties"][key]
+    bounds = {type(m).__name__: m for m in FIELDS[name].metadata}
+    if bounds:
+        assert property_["minimum"] == bounds["Ge"].ge
+        assert property_["maximum"] == bounds["Le"].le
+    else:
+        assert property_["type"] == "boolean"
+
+
+def test_only_the_convert_image_names_its_interpreter() -> None:
+    image = (ROOT / "Dockerfile.convert").read_text(encoding="utf-8")
+    assert f"{OF_THE_IMAGE}=/app/convert/bin/python" in image
+    for path in (*COMPOSE.glob("*.yml"), CHART / "templates" / "_helpers.tpl"):
+        assert OF_THE_IMAGE not in path.read_text(encoding="utf-8"), path.name
 
 
 def test_the_hostinger_stack_takes_none_of_them() -> None:

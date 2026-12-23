@@ -1,0 +1,74 @@
+{{- $docling := .Values.convert.docling }}
+{{- if and $docling.enabled $docling.models.fetch }}
+{{- /*
+Docling's two pinned models (Apache-2.0, about 365 MiB) from huggingface.co into the claim,
+every file checked by its hash (`python -m app.stack fetch-docling-models`); a claim that
+holds them is left as it is. An ordinary Job, not a hook and not an init container of the
+role convert: that pod gets no way out (networkpolicy.yaml), this one holds no secret and
+no file. It runs beside the convert pod, which waits for it, as the claim may be
+ReadWriteOnce. A change of its image or environment makes a new one.
+*/}}
+{{- $spec := printf "%s %s %s" (include "herd.convertImage" .) (toJson $docling.models) (toJson $docling.resources) }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "herd.fullname" . }}-docling-models-{{ sha256sum $spec | trunc 8 }}
+  labels:
+    {{- include "herd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: docling-models
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        {{- include "herd.labels" . | nindent 8 }}
+        app.kubernetes.io/component: docling-models
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "herd.podSecurityContext" . | nindent 8 }}
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  {{- include "herd.selectorLabels" . | nindent 18 }}
+                  app.kubernetes.io/component: convert
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: fetch
+          image: {{ include "herd.convertImage" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/usr/bin/tini", "--", "python", "-m", "app.stack", "fetch-docling-models", "--into", "/models"]
+          {{- with $docling.models.env }}
+          env:
+            {{- range $name, $value := . }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- end }}
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            {{- include "herd.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: docling-models
+              mountPath: /models
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: docling-models
+          persistentVolumeClaim:
+            claimName: {{ include "herd.doclingModelsClaim" . }}
+{{- end }}

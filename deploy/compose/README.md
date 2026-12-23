@@ -314,7 +314,11 @@ compose files.
 | `HERD_MAIL_MAX_SENDS_PER_RUN` | no | `5` | Mails one agent run may send (`send_mail`, each after its release), 1 to 100 (`app`, worker) |
 | `HERD_CONVERT_MAX_BYTES` | no | `5242880` | Largest text attachment (Markdown, plain text, CSV, HTML) converted to Markdown, in bytes, 64 KiB to 25 MiB; a larger one stays without text (`app`, worker). The worker's memory must hold one converting child of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB |
 | `HERD_CONVERT_CPU_SECONDS` | no | `20` | CPU seconds of the child process that converts one attachment, 1 to 300 (`app`, worker) |
-| `HERD_CONVERT_DOCLING` | no | `false` | Also queue PDF, DOCX, XLSX and PPTX attachments for conversion (`app`, API nodes, worker). Leave it off: nothing in this release converts them, they would only wait |
+| `HERD_CONVERT_DOCLING` | no | `false` | Also queue PDF, DOCX, XLSX and PPTX attachments for conversion (`app`, API nodes, worker). `compose.convert.yml` turns it on for `app` and starts the role `convert`, which converts them; with `compose.nodes.yml` set it to `true` yourself. On without that role, they would only wait |
+| `HERD_CONVERT_DOCLING_MAX_BYTES` | no | `26214400` | Largest PDF or Office file converted, in bytes, 64 KiB to 100 MiB (`convert`) |
+| `HERD_CONVERT_DOCLING_SECONDS` | no | `300` | Seconds one PDF or Office file may take, 30 to 3600; a longer one is given up (`convert`). Raise it for long or scanned PDFs |
+| `HERD_CONVERT_DOCLING_MEMORY_MB` | no | `4096` | Address space of the child process that converts one file, in MiB, 2048 to 32768 (`convert`); raise `mem_limit` in `compose.convert.yml` (5g) with it: at least 512 MiB more |
+| `HERD_CONVERT_OCR` | no | `true` | Read PDF pages without text (scans) with Tesseract, German and English, on this machine (`convert`) |
 | `HERD_MODEL_DIR` | no | empty | Directory of the pinned embedding model for the semantic index (`app`; API and worker): `/models`, the volume `models`, once `docker compose --profile embedding run --rm fetch-embedding-model` has filled it. Empty: search is full text alone. Indexing took 2,959 MiB of memory at its peak: plan 4 GiB for the worker |
 | `HERD_INDEX_BATCH` | no | `8` | Chunks the worker embeds at a time while it builds the semantic index, 1 to 256; more needs more memory (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |

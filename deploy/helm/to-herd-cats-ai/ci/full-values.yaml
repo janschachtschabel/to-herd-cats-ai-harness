@@ -99,6 +99,25 @@ convert:
   cpuSeconds: 30
   docling:
     enabled: true
+    image:
+      repository: registry.example.com/herd-convert
+    maxBytes: 52428800
+    seconds: 900
+    memoryMb: 6144
+    ocr: false
+    env:
+      HERD_LOG_LEVEL: DEBUG
+    resources:
+      requests:
+        cpu: "2"
+        memory: 4Gi
+      limits:
+        memory: 8Gi
+    models:
+      size: 2Gi
+      storageClass: fast
+      env:
+        HTTPS_PROXY: http://proxy.intern.example:3128
 embedding:
   existingClaim: herd-models
   fetch: true

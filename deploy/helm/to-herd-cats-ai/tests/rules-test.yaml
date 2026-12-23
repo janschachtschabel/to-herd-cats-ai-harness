@@ -1491,6 +1491,39 @@ tests:
         alertname: HerdConversionLagging
         exp_alerts: []
 
+  # HerdDoclingLagging: a PDF or Office file waits more than an hour, for 30 minutes.
+  - name: HerdDoclingLagging fires after 30 minutes beyond an hour of waiting
+    interval: 1m
+    input_series:
+      - series: 'herd_conversion_docling_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x120"
+      - series: 'herd_conversion_docling_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 85m
+        alertname: HerdDoclingLagging
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: HerdDoclingLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "A PDF or Office file of herd/herd-worker has waited more than an hour for its conversion"
+              description: "PDF and Office files wait although HERD_CONVERT_DOCLING is on: the role convert is not running or not ready (its models are missing: convert.models_missing in its log), or one pod does not keep up with the files (herd_conversion_docling_backlog waiting, one at a time). They stay attachments without text meanwhile. More CPUs convert faster."
+
+  - name: HerdDoclingLagging stays quiet while long files are taken one after another
+    interval: 1m
+    input_series:
+      - series: 'herd_conversion_docling_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x55 0+60x55 0x20"
+    alert_rule_test:
+      - eval_time: 130m
+        alertname: HerdDoclingLagging
+        exp_alerts: []
+
   # HerdIndexLagging: an index job waits more than 30 minutes, for 15 minutes.
   - name: HerdIndexLagging fires after 15 minutes beyond 30 minutes of waiting
     interval: 1m

@@ -1,0 +1,21 @@
+{{- $docling := .Values.convert.docling }}
+{{- if and $docling.enabled (not $docling.models.existingClaim) }}
+# Docling's models for the role convert: public files, fetched again when lost, so the
+# claim goes with the release.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "herd.doclingModelsClaim" . }}
+  labels:
+    {{- include "herd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: convert
+spec:
+  accessModes:
+    {{- toYaml $docling.models.accessModes | nindent 4 }}
+  {{- with $docling.models.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $docling.models.size }}
+{{- end }}

@@ -583,3 +583,41 @@ true
   mountPath: /backups
 {{- end -}}
 {{- end -}}
+
+{{/* The convert image (Dockerfile.convert): the app image's repository with -convert and
+its tag, or convert.docling.image. */}}
+{{- define "herd.convertImage" -}}
+{{- $image := .Values.convert.docling.image -}}
+{{- $repository := $image.repository | default (printf "%s-convert" .Values.image.repository) -}}
+{{- $tag := $image.tag | default .Values.image.tag | default .Chart.AppVersion -}}
+{{- if $image.digest -}}
+{{- printf "%s:%s@%s" $repository $tag $image.digest -}}
+{{- else -}}
+{{- printf "%s:%s" $repository $tag -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The role convert's own settings (docs/WIKI.md): no other pod reads them. */}}
+{{- define "herd.convertOwnEnv" -}}
+{{ include "herd.databaseEnv" (dict "root" . "role" "convert") }}
+{{- with .Values.tracing.otlpEndpoint }}
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: {{ . | quote }}
+{{- end }}
+{{- with include "herd.s3Env" . }}
+{{ . }}
+{{- end }}
+- name: HERD_CONVERT_DOCLING_MAX_BYTES
+  value: {{ .Values.convert.docling.maxBytes | int64 | quote }}
+- name: HERD_CONVERT_DOCLING_SECONDS
+  value: {{ .Values.convert.docling.seconds | int64 | quote }}
+- name: HERD_CONVERT_DOCLING_MEMORY_MB
+  value: {{ .Values.convert.docling.memoryMb | int64 | quote }}
+- name: HERD_CONVERT_OCR
+  value: {{ .Values.convert.docling.ocr | quote }}
+{{- end -}}
+
+{{/* The claim Docling's models lie in. */}}
+{{- define "herd.doclingModelsClaim" -}}
+{{- .Values.convert.docling.models.existingClaim | default (printf "%s-docling-models" (include "herd.fullname" .)) -}}
+{{- end -}}

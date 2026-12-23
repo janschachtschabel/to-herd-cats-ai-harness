@@ -118,11 +118,143 @@
         "docling": {
           "type": "object",
           "additionalProperties": false,
-          "description": "The lane of PDF and Office files",
+          "description": "PDF and Office files: the role convert with Docling",
           "properties": {
-            "enabled": {"type": "boolean", "description": "HERD_CONVERT_DOCLING (API and worker): queue PDF, DOCX, XLSX and PPTX attachments too; nothing in this release converts them"}
+            "enabled": {
+              "type": "boolean",
+              "description": "HERD_CONVERT_DOCLING (API and worker) and the role convert: PDF, DOCX, XLSX and PPTX attachments become text too"
+            },
+            "image": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The convert image",
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "description": "Empty: image.repository with -convert"
+                },
+                "tag": {
+                  "type": "string",
+                  "description": "Empty: image.tag, else appVersion"
+                },
+                "digest": {
+                  "type": "string",
+                  "description": "Optional sha256 digest",
+                  "pattern": "^(sha256:[a-f0-9]{64})?$"
+                }
+              },
+              "required": ["repository", "tag", "digest"]
+            },
+            "maxBytes": {
+              "type": "integer",
+              "minimum": 65536,
+              "maximum": 104857600,
+              "description": "HERD_CONVERT_DOCLING_MAX_BYTES (convert): the largest PDF or Office file converted"
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 3600,
+              "description": "HERD_CONVERT_DOCLING_SECONDS (convert): wall seconds one file may take"
+            },
+            "memoryMb": {
+              "type": "integer",
+              "minimum": 2048,
+              "maximum": 32768,
+              "description": "HERD_CONVERT_DOCLING_MEMORY_MB (convert): address space of the child that converts one file"
+            },
+            "ocr": {
+              "type": "boolean",
+              "description": "HERD_CONVERT_OCR (convert): read pages without text with Tesseract"
+            },
+            "env": {
+              "type": "object",
+              "description": "Extra environment of the role convert",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                "not": {
+                  "pattern": "[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Ee][Gg][Rr][Ee][Ss][Ss]_[Pp][Rr][Oo][Xx][Yy]|[Oo][Ff][Ff][Ss][Ii][Tt][Ee]"
+                }
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "resources": {
+              "type": "object",
+              "description": "Requests and limits of the role convert",
+              "additionalProperties": false,
+              "properties": {
+                "requests": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": ["string", "integer", "number"]
+                  }
+                },
+                "limits": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": ["string", "integer", "number"]
+                  }
+                }
+              }
+            },
+            "models": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Docling's pinned models",
+              "properties": {
+                "fetch": {
+                  "type": "boolean",
+                  "description": "A Job fetches them from huggingface.co"
+                },
+                "existingClaim": {
+                  "type": "string",
+                  "description": "Claim for the models; empty: the chart creates one"
+                },
+                "size": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Size of the created claim"
+                },
+                "storageClass": {
+                  "type": "string",
+                  "description": "Storage class; empty: cluster default"
+                },
+                "accessModes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadWriteOncePod"]
+                  },
+                  "description": "Access modes of the created claim"
+                },
+                "env": {
+                  "type": "object",
+                  "description": "Environment of the fetching Job",
+                  "propertyNames": {
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                    "not": {
+                      "pattern": "[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Tt][Oo][Kk][Ee][Nn]|[Ee][Gg][Rr][Ee][Ss][Ss]_[Pp][Rr][Oo][Xx][Yy]|[Oo][Ff][Ff][Ss][Ii][Tt][Ee]"
+                    }
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "egress": {
+                  "type": "array",
+                  "description": "Egress rules of the fetching Job, with networkPolicy.enabled",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              },
+              "required": ["fetch", "existingClaim", "size", "storageClass", "accessModes", "env", "egress"]
+            }
           },
-          "required": ["enabled"]
+          "required": ["enabled", "image", "maxBytes", "seconds", "memoryMb", "ocr", "env", "resources", "models"]
         }
       },
       "required": ["maxBytes", "cpuSeconds", "docling"]

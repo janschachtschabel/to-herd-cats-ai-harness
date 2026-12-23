@@ -384,6 +384,7 @@ source "$root/deploy/helm/scripts/chart-rules-placement.sh"
 source "$root/deploy/helm/scripts/chart-rules-storage.sh"
 source "$root/deploy/helm/scripts/chart-rules-admin.sh"
 source "$root/deploy/helm/scripts/chart-rules-integrations.sh"
+source "$root/deploy/helm/scripts/chart-rules-convert.sh"
 source "$root/deploy/helm/scripts/chart-rules-security.sh"
 
 echo "chart rules OK"

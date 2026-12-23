@@ -3,6 +3,9 @@ it needs reaches the build, its licences are judged and shipped, and nothing it 
 carry comes in. The workflow Models builds it and converts real files in it."""
 
 import re
+from typing import Any
+
+import yaml
 
 from app.modules.conversion.docling_child import LANGUAGES
 from tests.test_convert_environment import PIN
@@ -85,3 +88,41 @@ def test_both_images_share_base_and_version_and_the_app_image_holds_no_docling()
         assert found[0] and found[1] and found[0][1] == found[1][1], name
     assert "docling" not in MAIN.lower()
     assert "tesseract" not in MAIN.lower()
+
+
+def _jobs(workflow: str) -> dict[str, Any]:
+    path = ROOT / ".github" / "workflows" / workflow
+    return dict(yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"])
+
+
+def _runs(job: dict[str, Any]) -> str:
+    return "\n".join(step.get("run", "") for step in job["steps"])
+
+
+def test_ci_converts_real_files_with_the_image_it_built() -> None:
+    job = _jobs("models.yml")["convert"]
+    runs = _runs(job)
+    for step in (
+        "docker build -f Dockerfile.convert",
+        "fetch-docling-models.sh",
+        "convert_samples.py",
+        "scripts.convert_check",
+        "deploy/compose/smoke.sh",
+    ):
+        assert step in runs, step
+    check = next(s["run"] for s in job["steps"] if "convert_check" in s.get("run", ""))
+    assert "--network none" in check
+    assert any(s.get("env", {}).get("SMOKE_CONVERT") == "1" for s in job["steps"])
+    assert any("trivy-action" in s.get("uses", "") for s in job["steps"])
+
+
+def test_a_release_publishes_the_image_only_after_it_converted_files() -> None:
+    jobs = _jobs("release.yml")
+    assert jobs["models"]["uses"] == "./.github/workflows/models.yml"
+    assert set(jobs["publish-convert"]["needs"]) == {"version", "ci", "models"}
+    runs = _runs(jobs["publish-convert"])
+    assert "docker build -f Dockerfile.convert" in runs
+    for tag in ("$VERSION", "$MINOR"):
+        assert f'docker push "$image:{tag}"' in runs
+    # huggingface.co away must not hold up the app itself
+    assert "models" not in jobs["publish"]["needs"]
