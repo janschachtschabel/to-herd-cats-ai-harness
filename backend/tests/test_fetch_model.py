@@ -19,6 +19,20 @@ SMALL = {
 }
 
 
+PINS = dict(fetch_model.PINNED)
+
+
+@pytest.fixture(autouse=True)
+def _no_pins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The stand-in's files are not the real ones; a test pins what it means to."""
+    monkeypatch.setattr(fetch_model, "PINNED", {})
+
+
+def test_every_file_of_the_model_is_pinned() -> None:
+    assert set(PINS) == set(model.FILES)
+    assert all(len(value) == 64 and int(value, 16) for value in PINS.values())
+
+
 def _blob(data: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
 

@@ -52,9 +52,13 @@ class OnnxEmbedder:
             str(directory / model.ONNX), options, providers=["CPUExecutionProvider"]
         )
         self._inputs = {i.name for i in self._session.get_inputs()}
-        self._tokenizer = tokenizers.Tokenizer.from_file(str(directory / model.TOKENIZER))
-        self._tokenizer.enable_truncation(max_length=model.MAX_TOKENS)
-        self._tokenizer.enable_padding()
+        editable = tokenizers.Tokenizer.from_file(str(directory / model.TOKENIZER))
+        editable.truncation = tokenizers.Truncation(max_length=model.MAX_TOKENS)
+        self._tokenizer = editable.compile()
+        pad = self._tokenizer.token_to_id(model.PADDING)
+        if pad is None:
+            raise ValueError("the tokenizer has no padding token")
+        self._padding = tokenizers.Padding(pad_id=pad, pad_token=model.PADDING)
         pooling = json.loads((directory / model.POOLING).read_text(encoding="utf-8"))
         self._cls = bool(pooling.get("pooling_mode_cls_token"))
 
@@ -71,7 +75,7 @@ class OnnxEmbedder:
             return []
         np = self._np
         prefix = model.QUERY_PREFIX if query else model.DOCUMENT_PREFIX
-        encoded = self._tokenizer.encode_batch([prefix + t for t in texts])
+        encoded = self._tokenizer.encode_batch([prefix + t for t in texts], padding=self._padding)
         ids = np.array([e.ids for e in encoded], dtype=np.int64)
         mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
         feed = {"input_ids": ids, "attention_mask": mask}
@@ -121,8 +125,8 @@ def load(directory: Path | None) -> Embedder | None:
         return None
     try:
         return OnnxEmbedder(directory, runtime, tokenizers, numpy)
-    except Exception:  # noqa: BLE001 - a broken model is no model; the search stays full text
-        log.warning("search.model_unreadable")
+    except Exception as error:  # noqa: BLE001 - a broken model is no model; full text stays
+        log.warning("search.model_unreadable", extra={"error": type(error).__name__})
         return None
 
 

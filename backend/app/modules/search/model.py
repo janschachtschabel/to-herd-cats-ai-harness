@@ -15,6 +15,7 @@ NAME = f"{REPOSITORY}@{REVISION}"
 DIMENSION = 768
 QUERY_PREFIX = "query: "
 DOCUMENT_PREFIX = ""
+PADDING = "<pad>"
 MAX_TOKENS = 1_024  # a chunk of 2,000 characters stays well below
 ONNX = "onnx/model.onnx"
 TOKENIZER = "tokenizer.json"

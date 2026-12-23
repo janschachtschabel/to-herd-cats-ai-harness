@@ -14,6 +14,7 @@ on:
       - backend/app/modules/search/model.py
       - backend/app/stack/fetch_model.py
       - backend/scripts/embedding_eval/compare_onnx.py
+      - backend/tests/test_embedder.py
       - backend/tests/test_embedder_model.py
       - backend/uv.lock
   workflow_dispatch:
@@ -59,8 +60,8 @@ jobs:
       - run: uv sync --locked --extra embedding
       - name: Fetch the pinned model
         run: uv run --no-sync python -m app.stack fetch-embedding-model --into "$RUNNER_TEMP/models" --print-hashes
-      - name: The model card's example and a German one
-        run: uv run --no-sync pytest -q tests/test_embedder_model.py
+      - name: The runtime's own libraries, the model card's example and a German one
+        run: uv run --no-sync pytest -q tests/test_embedder.py tests/test_embedder_model.py
         env:
           HERD_TEST_EMBEDDING_MODEL_DIR: ${{ runner.temp }}/models
       - name: The app's vectors (ONNX Runtime)

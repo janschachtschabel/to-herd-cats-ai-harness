@@ -2269,7 +2269,7 @@ requires-dist = [
     { name = "python-dateutil", specifier = ">=4.0,<5" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.52" },
-    { name = "tokenizers", marker = "extra == 'embedding'", specifier = ">=0.22" },
+    { name = "tokenizers", marker = "extra == 'embedding'", specifier = ">=1.0,<2" },
     { name = "tzdata", specifier = ">=2025.2" },
     { name = "uuid-utils", specifier = ">=0.11" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.40" },

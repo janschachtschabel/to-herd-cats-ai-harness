@@ -4,6 +4,7 @@ environment reaches no huggingface.co). The model card's example: the ONNX expor
 give what the card's PyTorch run gives, within rounding."""
 
 import os
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,12 @@ def _dot(a: list[float], b: list[float]) -> float:
 
 
 def test_the_model_card_example() -> None:
-    loaded = embedder.load(Path(str(DIRECTORY)))
+    directory = Path(str(DIRECTORY))
+    # Built directly first: `load` hides why a model does not load behind its code.
+    embedder.OnnxEmbedder(
+        directory, *(import_module(name) for name in ("onnxruntime", "tokenizers", "numpy"))
+    )
+    loaded = embedder.load(directory)
     assert loaded is not None
     assert loaded.name == model.NAME and loaded.dimension == model.DIMENSION
     (query,) = loaded.embed(["what is snowflake?"], query=True)

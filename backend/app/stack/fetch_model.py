@@ -6,8 +6,8 @@ job), never by the app.
 The revision is a commit, so it names its files for good: the commit's tree at
 huggingface.co lists each file's SHA-256 (LFS files) or git blob id (the small JSON
 files), and every file fetched is checked against it before it is kept; `PINNED`
-holds SHA-256 values checked besides once someone recorded them (`--print-hashes`
-prints them after a fetch). A file is written to `<name>.part` and renamed only after
+holds the SHA-256 values recorded after a checked fetch and checked besides
+(`--print-hashes` prints them). A file is written to `<name>.part` and renamed only after
 its check; the manifest (`model.MANIFEST`) comes last, so a directory without it is no
 model (`embedder.load`). A directory holding the manifest of this revision is left as
 it is. Output names files and sizes, never a header value. Exit 0, 1 (network or
@@ -30,8 +30,13 @@ from app.version import app_version
 BASE = "https://huggingface.co"
 CHUNK = 1024 * 1024
 # SHA-256 of each file at `model.REVISION`, recorded after a checked fetch
-# (`--print-hashes`); empty until someone with access to huggingface.co pins them.
-PINNED: dict[str, str] = {}
+# (`--print-hashes`, workflow Models, 22 December 2026).
+PINNED: dict[str, str] = {
+    "onnx/model.onnx": "c0c53d7f49a2db60761b92b7bbf5be87a7b3cf5d92dbbd7f1b5028bd5a40aa39",
+    "tokenizer.json": "f1cc44ad7faaeec47241864835473fd5403f2da94673f3f764a77ebcb0a803ec",
+    "1_Pooling/config.json": "2b1d283d4e7e9a64eef827933051d26478d271766eb234c76012f9012cd97907",
+    "config.json": "2e0b386e7a826903b06c301f8d4dde2ac6279f7ccd3ea11f3911019a1ee0bc05",
+}
 
 
 class FetchFailed(Exception):
