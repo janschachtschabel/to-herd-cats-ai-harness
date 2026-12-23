@@ -80,6 +80,7 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
             ("HERD_S3_SECRET_ACCESS_KEY", S),
             ("HERD_CONVERT_MAX_BYTES", V),
             ("HERD_CONVERT_CPU_SECONDS", V),
+            ("HERD_CONVERT_DOCLING", V),
         ],
     ),
     (

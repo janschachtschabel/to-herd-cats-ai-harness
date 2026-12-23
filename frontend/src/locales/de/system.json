@@ -153,6 +153,10 @@
         "label": "Rechenzeit je Umwandlung",
         "help": "So viele Sekunden Rechenzeit darf die Umwandlung eines Anhangs brauchen; danach gilt sie als zu aufwendig."
       },
+      "HERD_CONVERT_DOCLING": {
+        "label": "PDF und Office einreihen",
+        "help": "Reiht auch PDF-, DOCX-, XLSX- und PPTX-Anhänge zum Umwandeln ein. In dieser Version wandelt sie nichts um, sie würden nur warten: ausgeschaltet lassen."
+      },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3-Zugangsschlüssel",
         "help": "Kennung für den Speicherdienst."

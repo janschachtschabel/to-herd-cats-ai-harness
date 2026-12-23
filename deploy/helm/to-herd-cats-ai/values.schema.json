@@ -114,9 +114,18 @@
       "description": "Converting attachments to Markdown (M5)",
       "properties": {
         "maxBytes": {"type": "integer", "minimum": 65536, "maximum": 26214400, "description": "HERD_CONVERT_MAX_BYTES (worker): the largest attachment converted to Markdown"},
-        "cpuSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "HERD_CONVERT_CPU_SECONDS (worker): CPU seconds of the child that converts one attachment"}
+        "cpuSeconds": {"type": "integer", "minimum": 1, "maximum": 300, "description": "HERD_CONVERT_CPU_SECONDS (worker): CPU seconds of the child that converts one attachment"},
+        "docling": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The lane of PDF and Office files",
+          "properties": {
+            "enabled": {"type": "boolean", "description": "HERD_CONVERT_DOCLING (API and worker): queue PDF, DOCX, XLSX and PPTX attachments too; nothing in this release converts them"}
+          },
+          "required": ["enabled"]
+        }
       },
-      "required": ["maxBytes", "cpuSeconds"]
+      "required": ["maxBytes", "cpuSeconds", "docling"]
     },
     "embedding": {
       "type": "object",

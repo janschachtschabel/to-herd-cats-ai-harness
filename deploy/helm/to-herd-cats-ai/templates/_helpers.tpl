@@ -384,6 +384,13 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.setup.enabled | quote }}
 {{- end -}}
 
+{{/* Whoever queues an attachment for conversion (docs/WIKI.md): the API at the upload,
+     the worker's cleanup for older files. */}}
+{{- define "herd.convertQueueEnv" -}}
+- name: HERD_CONVERT_DOCLING
+  value: {{ .Values.convert.docling.enabled | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -396,6 +403,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.setupApiEnv" . }}
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
+{{ include "herd.convertQueueEnv" . }}
 {{ include "herd.mailEnv" . }}
 {{- with include "herd.embeddingEnv" . }}
 {{ . }}
@@ -447,6 +455,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
 # Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
 {{ include "herd.convertEnv" . }}
+{{ include "herd.convertQueueEnv" . }}
 # The semantic index (docs/AI.md): the index loop embeds this many chunks at a time.
 - name: HERD_INDEX_BATCH
   value: {{ .Values.embedding.indexBatch | int64 | quote }}

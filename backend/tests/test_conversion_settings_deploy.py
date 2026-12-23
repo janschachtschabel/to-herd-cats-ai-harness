@@ -1,6 +1,8 @@
 """The conversion's settings (plan M5 rest, decision 11, task 3) reach the worker in
 both Compose files and in the chart, with the code's default and bounds, and no other
-role: only the worker's conversion loop reads them. Not in the Hostinger stack."""
+role: only the worker's conversion loop reads them. The switch of the lane `docling`
+(task 8) is read by whoever queues a file, so it reaches the API and the worker with one
+value. Not in the Hostinger stack."""
 
 import json
 import re
@@ -20,8 +22,9 @@ CHART_VALUES = {
     "HERD_CONVERT_MAX_BYTES": "convert.maxBytes",
     "HERD_CONVERT_CPU_SECONDS": "convert.cpuSeconds",
 }
+SWITCH = "HERD_CONVERT_DOCLING"
 FIELDS = {f"HERD_{name.upper()}": field for name, field in ConvertSettings.model_fields.items()}
-EVERY = sorted(FIELDS)
+EVERY = sorted(set(FIELDS) - {SWITCH})
 
 
 def _environment(file: str, service: str) -> dict[str, str]:
@@ -52,6 +55,27 @@ def _value_of(path: str) -> Any:
 
 def test_the_settings_are_the_ones_decision_11_names() -> None:
     assert set(EVERY) == set(CHART_VALUES)
+    assert SWITCH in FIELDS
+
+
+def test_compose_gives_the_switch_off_to_everyone_who_queues_a_file() -> None:
+    assert FIELDS[SWITCH].default is False
+    assert _default_of(_environment("compose.yml", "app")[SWITCH]) == "false"
+    for service in ("api-a", "api-b", "worker"):
+        assert _default_of(_environment("compose.nodes.yml", service)[SWITCH]) == "false"
+    for service in ("collab-a", "collab-b"):
+        assert SWITCH not in _environment("compose.nodes.yml", service)
+
+
+def test_the_chart_gives_the_switch_off_to_the_api_and_the_worker() -> None:
+    assert 'include "herd.convertQueueEnv"' in _helper("herd.apiOwnEnv")
+    assert 'include "herd.convertQueueEnv"' in _helper("herd.workerOwnEnv")
+    assert "convertQueueEnv" not in _helper("herd.collabOwnEnv")
+    assert f"- name: {SWITCH}\n" in _helper("herd.convertQueueEnv")
+    assert _value_of("convert.docling.enabled") is False
+    schema = json.loads((CHART / "values.schema.json").read_text(encoding="utf-8"))
+    docling = schema["properties"]["convert"]["properties"]["docling"]
+    assert docling["properties"]["enabled"]["type"] == "boolean"
 
 
 @pytest.mark.parametrize("name", EVERY)

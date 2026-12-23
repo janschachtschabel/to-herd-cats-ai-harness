@@ -138,9 +138,12 @@ drive:
 
 ## @param convert.maxBytes Largest attachment the worker converts to Markdown, in bytes, 65536 to 26214400 (HERD_CONVERT_MAX_BYTES; worker; default 5 MiB). Beyond: the conversion fails as conversion.too_large. The file is spooled to /data/tmp while it is converted (the files claim, else an emptyDir of twice this and 32 MiB). The worker's memory limit must hold one child converting a file of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB (worker.resources)
 ## @param convert.cpuSeconds CPU seconds of the child process that converts one attachment, 1 to 300 (HERD_CONVERT_CPU_SECONDS; worker; its wall time is twice that). Beyond: conversion.too_costly
+## @param convert.docling.enabled Queue PDF, DOCX, XLSX and PPTX attachments for conversion too (HERD_CONVERT_DOCLING; API and worker). Leave it off: nothing in this release converts them, the files would only wait
 convert:
   maxBytes: 5242880
   cpuSeconds: 20
+  docling:
+    enabled: false
 
 ## @section Semantic index (M5; docs/AI.md)
 

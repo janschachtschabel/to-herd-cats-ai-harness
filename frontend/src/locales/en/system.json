@@ -153,6 +153,10 @@
         "label": "CPU time per conversion",
         "help": "How many seconds of CPU time converting one attachment may take; beyond that it counts as too costly."
       },
+      "HERD_CONVERT_DOCLING": {
+        "label": "Queue PDF and Office files",
+        "help": "Also queues PDF, DOCX, XLSX and PPTX attachments for conversion. Nothing in this release converts them, they would only wait: leave it off."
+      },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3 access key",
         "help": "The identifier for the storage service."

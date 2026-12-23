@@ -159,7 +159,11 @@ zählt sie nicht mit.
 
 Der Worker wandelt Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um, damit später
 die Suche und Agenten ihren Text lesen können. Andere Anhänge (Bilder, PDF, Office,
-ZIP) bekommen keinen Zustand.
+ZIP) bekommen keinen Zustand. Für PDF, DOCX, XLSX und PPTX gibt es den Schalter
+`HERD_CONVERT_DOCLING`, standardmäßig aus: Mit ihm werden diese Dateien in einer eigenen
+Bahn eingereiht. **Ausgeschaltet lassen:** In dieser Version wandelt sie nichts um, sie
+blieben auf `queued`. Wird er wieder ausgeschaltet, warten schon eingereihte Dateien
+weiter, und neue bekommen keinen Zustand.
 
 - **Zustand:** Jeder solche Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen
   Zustand: `queued` (wartet), `done` (Text gespeichert, höchstens 200.000 Zeichen;

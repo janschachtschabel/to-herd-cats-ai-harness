@@ -94,6 +94,8 @@ drive:
 convert:
   maxBytes: 10485760
   cpuSeconds: 30
+  docling:
+    enabled: true
 embedding:
   existingClaim: herd-models
   fetch: true

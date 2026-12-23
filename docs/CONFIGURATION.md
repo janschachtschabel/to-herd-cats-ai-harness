@@ -220,6 +220,7 @@ Where attachments are kept: in the folder `/data` or in S3-compatible storage; m
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | empty | API, Worker, Commands | File with the secret S3 key instead of the value. | – | `s3.existingSecret` (key secret-access-key) | – |
 | `HERD_CONVERT_MAX_BYTES` | 5 MiB; allowed 64 KiB to 25 MiB | Worker | Largest text attachment (text, Markdown, CSV, HTML) the worker converts to Markdown; a larger one stays without text (`conversion.too_large`). | yes | `convert.maxBytes` | – |
 | `HERD_CONVERT_CPU_SECONDS` | 20; allowed 1 to 300 | Worker | CPU time in seconds the conversion of an attachment may take in its own process; beyond it, it counts as too costly (`conversion.too_costly`). | yes | `convert.cpuSeconds` | – |
+| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Also queues PDF, DOCX, XLSX and PPTX attachments for conversion. Leave it off: nothing in this release converts them, they would only wait. | yes | `convert.docling.enabled` | – |
 
 **The worker's memory for the conversion.** A worker converts only one attachment at a
 time, in a child process of its own beside it. The worker's memory limit must therefore

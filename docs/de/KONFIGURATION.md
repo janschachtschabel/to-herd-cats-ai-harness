@@ -221,6 +221,7 @@ Wo Anhänge liegen: im Ordner `/data` oder in einem S3-kompatiblen Speicher; meh
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | leer | API, Worker, Befehle | Datei mit dem geheimen S3-Schlüssel statt des Werts. | – | `s3.existingSecret` (Schlüssel secret-access-key) | – |
 | `HERD_CONVERT_MAX_BYTES` | 5 MiB; erlaubt 64 KiB bis 25 MiB | Worker | Größter Textanhang (Text, Markdown, CSV, HTML), den der Worker in Markdown umwandelt; ein größerer bleibt ohne Text (`conversion.too_large`). | ja | `convert.maxBytes` | – |
 | `HERD_CONVERT_CPU_SECONDS` | 20; erlaubt 1 bis 300 | Worker | Rechenzeit in Sekunden, die die Umwandlung eines Anhangs in ihrem eigenen Prozess brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). | ja | `convert.cpuSeconds` | – |
+| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Reiht auch PDF-, DOCX-, XLSX- und PPTX-Anhänge zum Umwandeln ein. Ausgeschaltet lassen: In dieser Version wandelt sie nichts um, sie würden nur warten. | ja | `convert.docling.enabled` | – |
 
 **Speicher des Workers für die Umwandlung.** Ein Worker wandelt immer nur einen Anhang
 zugleich um, in einem eigenen Kindprozess neben sich. Die Speichergrenze des Workers muss

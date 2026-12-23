@@ -149,7 +149,10 @@ not count them.
 
 The worker converts text, Markdown, CSV and HTML attachments to Markdown, so that the
 search and agents can read their text. Other attachments (images, PDF, Office, ZIP) get
-no state.
+no state. For PDF, DOCX, XLSX and PPTX there is a switch, `HERD_CONVERT_DOCLING`, off by
+default: with it these files are queued in a lane of their own. **Leave it off:** nothing
+in this release converts them, so they would stay `queued`. Switched off again, files
+already queued keep waiting and new ones get no state.
 
 - **State:** Every such attachment gets a state when it is uploaded (also in a wiki
   import): `queued` (waiting), `done` (text stored, at most 200,000 characters; longer:
