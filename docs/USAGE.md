@@ -97,4 +97,5 @@ With a Google Drive connection in your profile you attach files and folders to p
 tickets and spaces. Those who read there see the title and the link; Google opens the
 content only for those who have access themselves. The Drive search (through Ctrl+K,
 "Search Drive for …") searches the attached folders, and you can **take over** a Google
-document **as a page**. More in [DRIVE.md](DRIVE.md#for-people).
+document **as a page** or copy a file, a PDF for example, to a page **as an
+attachment**. More in [DRIVE.md](DRIVE.md#for-people).
