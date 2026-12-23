@@ -2,13 +2,20 @@
 
 - `first(session, org_id, model, now)`: an organisation without any generation gets
   its first, `building`, with a job for every source (the worker does it once it has
-  a model; before that no trigger writes a job, U5).
+  a model; before that no trigger writes a job, U5). Under the advisory lock a writer
+  that saw no generation holds shared, so what is committed is seeded and what comes
+  later sees the generation (review M5 RA11-4); while such a writer is open: None, the
+  next round tries again.
 - `start(session, org_id, model, now)`: a new generation beside the ready one ("Neu
-  indexieren"); 409 `embedding_index.building` while one builds.
-- `settle(session, index_id, now)`: a building generation without open jobs turns
-  ready and every other generation of the organisation goes (with its chunks and
-  jobs), in one transaction: a search sees the old generation or the new one, never a
-  half-built one.
+  indexieren"); 409 `embedding_index.building` while this model builds one. One that
+  another model was building is given up (no worker would ever finish it, RA11-8).
+- `settle(session, index, now)`: a building generation without open jobs turns ready
+  and the one before is retired, in one short transaction: a search sees the old
+  generation or the new one, never a half-built one, and no writer waits for the old
+  one's chunks to be deleted (RA11-3). Call it holding nothing: it locks the
+  organisation's generations (RA11-6).
+- `sweep(session, index_id, limit)`: a batch of a retired generation deleted, at last
+  the generation; whether anything went.
 """
 
 import uuid
@@ -17,9 +24,8 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import Conflict
-from app.modules.search import model as fixed
 from app.modules.search.chunk_models import EmbeddingIndex, IndexState
-from app.modules.search.index_repository import IndexRepository
+from app.modules.search.generation_repository import GenerationRepository
 
 BUILDING = "embedding_index.building"
 
@@ -27,8 +33,8 @@ BUILDING = "embedding_index.building"
 async def first(
     session: AsyncSession, org_id: uuid.UUID, model: str, now: datetime
 ) -> EmbeddingIndex | None:
-    repo = IndexRepository(session)
-    if await repo.lock_generations(org_id):
+    repo = GenerationRepository(session)
+    if not await repo.try_first(org_id) or await repo.lock(org_id):
         return None
     return await _begin(repo, org_id, 1, model, now)
 
@@ -36,36 +42,49 @@ async def first(
 async def start(
     session: AsyncSession, org_id: uuid.UUID, model: str, now: datetime
 ) -> EmbeddingIndex:
-    repo = IndexRepository(session)
-    generations = await repo.lock_generations(org_id)
-    if any(g.state == IndexState.BUILDING for g in generations):
-        raise Conflict(code=BUILDING)
+    repo = GenerationRepository(session)
+    generations = await repo.lock(org_id)
+    for g in generations:
+        if g.state == IndexState.BUILDING:
+            if g.model == model:
+                raise Conflict(code=BUILDING)
+            g.state = IndexState.RETIRED
+    await session.flush()
     generation = max((g.generation for g in generations), default=0) + 1
     return await _begin(repo, org_id, generation, model, now)
 
 
 async def _begin(
-    repo: IndexRepository, org_id: uuid.UUID, generation: int, model: str, now: datetime
+    repo: GenerationRepository, org_id: uuid.UUID, generation: int, model: str, now: datetime
 ) -> EmbeddingIndex:
-    index = await repo.add_generation(org_id, generation, model, fixed.DIMENSION, now)
+    index = await repo.add(org_id, generation, model, now)
     await repo.seed(index, now)
+    await repo.session.flush()
     await settle(repo.session, index.id, now)
     return index
 
 
 async def settle(session: AsyncSession, index_id: uuid.UUID, now: datetime) -> bool:
     """Whether the generation turned ready now."""
-    repo = IndexRepository(session)
-    index = await session.get(EmbeddingIndex, index_id)
-    if index is None or index.state != IndexState.BUILDING or await repo.open_jobs(index_id):
+    repo = GenerationRepository(session)
+    found = await session.get(EmbeddingIndex, index_id)
+    if found is None:
         return False
-    for other in await repo.lock_generations(index.org_id):
-        if other.id != index.id:
-            await repo.drop(other)
+    generations = await repo.lock(found.org_id)
+    index = next((g for g in generations if g.id == index_id), None)
+    if index is None or index.state != IndexState.BUILDING or await repo.has_jobs(index_id):
+        return False
+    for other in generations:
+        if other.state == IndexState.READY:
+            other.state = IndexState.RETIRED
     await session.flush()
     index.state = IndexState.READY
     index.ready_at = now
     index.jobs_done = index.jobs_total
-    index.version += 1
     await session.flush()
     return True
+
+
+async def sweep(session: AsyncSession, index_id: uuid.UUID, limit: int) -> bool:
+    repo = GenerationRepository(session)
+    return bool(await repo.drop_batch(index_id, limit)) or await repo.drop_empty(index_id)

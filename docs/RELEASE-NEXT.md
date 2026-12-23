@@ -138,8 +138,10 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Stücke von 2.000 Zeichen geschnitten und mit `Snowflake/snowflake-arctic-embed-m-v2.0`
   (feste Fassung, 768 Dimensionen) lokal eingebettet, nie was KI nicht lesen darf
   (Papierkorb, KI-Sperre, Richtlinie `none` oder ohne `local`). Datenbank-Trigger stellen
-  zu jeder Änderung einen Auftrag ein; der Worker bettet ein und schreibt nur, wenn die
-  Quelle noch die gelesene Fassung hat. Sperre und Papierkorb nehmen die Stücke in
+  zu jeder Änderung von Titel oder Text einen Auftrag ein, der wartet, bis der Text eine
+  Minute geruht hat (höchstens 10); der Worker bettet ein und schreibt nur, wenn der Text
+  noch der gelesene ist. Ein Status oder das Veröffentlichen bettet nichts ein.
+  Sperre und Papierkorb nehmen die Stücke in
   derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
   Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
   Gebrauch und schaltet in einer Transaktion um. Metriken `herd_index_jobs_total`,
@@ -164,10 +166,12 @@ nicht im Hostinger-Stack. Dazu für API und Worker `HERD_CONVERT_DOCLING` (`fals
 
 Neu für den semantischen Index ([`KONFIGURATION.md`](de/KONFIGURATION.md#ki-und-agenten)):
 `HERD_MODEL_DIR` (API und Worker, leer = aus; Chart `embedding.existingClaim`, dann
-`/models`) und `HERD_INDEX_BATCH` (64, Worker; Chart `embedding.indexBatch`); in beiden
+`/models`) und `HERD_INDEX_BATCH` (8, Worker; Chart `embedding.indexBatch`); in beiden
 Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (Profil
 `embedding`), nicht im Hostinger-Stack. Das Abbild enthält
-die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell.
+die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell. Mit dem Modell braucht der
+Worker ein Speicherlimit von 4 GiB (gemessen: 2.959 MiB in der Spitze); das Chart lehnt
+`embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab.
 
 ## Hinweise zum Update
 
@@ -178,6 +182,8 @@ die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell.
   [`KI.md`](de/KI.md#der-semantische-index)); sonst bricht die Migration mit
   `migrate.vector_missing` ab. Ein Archiv lässt sich nur in eine Datenbank mit der
   Erweiterung einspielen (`restore.vector_missing`).
+- Dieselbe Migration gibt `page` und `work_item` die Spalte `text_version` (mit Standard,
+  ohne die Tabellen neu zu schreiben); zurück auf die Version davor geht wie immer.
 
 ## Bekannte Grenzen
 

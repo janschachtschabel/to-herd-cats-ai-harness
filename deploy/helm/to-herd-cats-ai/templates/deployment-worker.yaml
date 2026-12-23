@@ -26,6 +26,11 @@
 {{- if and .Values.embedding.fetch (not .Values.embedding.existingClaim) }}
 {{- fail "embedding.fetch needs embedding.existingClaim: the claim the model is fetched into" }}
 {{- end }}
+{{- with (.Values.worker.resources.limits).memory }}
+{{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 3758096384)) }}
+{{- fail (printf "embedding.existingClaim needs worker.resources.limits.memory of at least 3.5Gi (4Gi recommended), not %v: indexing took 2,959 MiB at its peak and the pod would be killed again and again" .) }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -70,11 +75,12 @@ spec:
       {{- if and .Values.embedding.fetch .Values.embedding.existingClaim }}
       initContainers:
         # The pinned embedding model into the claim (docs/AI.md); a claim holding this
-        # revision is left as it is, a failed check keeps the pod from starting.
+        # revision is left as it is. A failed fetch never keeps the worker from starting
+        # (--optional): the index waits, and the next start of a pod fetches again.
         - name: fetch-embedding-model
           image: {{ include "herd.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["/usr/bin/tini", "--", "python", "-m", "app.stack", "fetch-embedding-model", "--into", "/models"]
+          command: ["/usr/bin/tini", "--", "python", "-m", "app.stack", "fetch-embedding-model", "--into", "/models", "--optional"]
           {{- with .Values.worker.env }}
           env:
             {{- range $name, $value := . }}

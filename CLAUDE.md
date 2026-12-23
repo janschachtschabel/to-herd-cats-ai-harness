@@ -132,7 +132,9 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
 rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
-Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
+The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
+a local model into pgvector chunks, kept current by the worker; search does not use it
+yet. Planned, not present: hybrid search, Docling conversion (M5 rest Tasks 8, 12).
 Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
 default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
 a German copy (`README.de.md`, `docs/de/*.md`, the chart's `README.de.md`) linked by a
@@ -3151,6 +3153,119 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `MarkdownPreview.test.tsx`, `MarkdownPreview.review.test.tsx`, `AsPage.test.tsx`,
     `AsPage.choice.test.tsx`, `CommandPalette.test.tsx`, `CommandPalette.files.test.tsx`,
     the review's `review-ra6.test.tsx`.
+- The semantic index (plan M5 rest Task 11, decisions 14–17, review RA11-1..16; Jan's
+  model choice of 19.12.2026, no reranker; migration `d7f9b1c3e5a8` on `c4e6a8b0d2f5`;
+  settings `HERD_MODEL_DIR` (API and worker, empty = off) and `HERD_INDEX_BATCH` (8,
+  1–256, worker), `core/config_search.py`; `modules/search/{chunks,model,embedder,
+  vector_type,chunk_models,generation_repository,source_repository,index_repository,
+  indexer,index_metrics,gauges,index_schemas,index_service,index_router}.py`,
+  `worker/indexing.py`, `stack/fetch_model.py`, `core/vector_extension.py`; docs
+  `AI.md#the-semantic-index`):
+  - pgvector lives in its own schema `herd_vector` (`vector_extension.STATEMENTS`:
+    the schema, `CREATE EXTENSION vector SCHEMA herd_vector`, USAGE to PUBLIC), never in
+    `public` (the swap drops `public`); every use is schema-qualified
+    (`herd_vector.vector(768)`, `herd_vector.vector_cosine_ops`). `python -m app.stack
+    db-owner` creates or moves it as the superuser; the migration only requires it
+    (`vector_extension.require`: `migrate.vector_missing` with the statements,
+    `migrate.vector_schema` when elsewhere; skipped offline); `restore_checks` refuses a
+    target without it (`restore.vector_missing`); `dump_toc` takes and leaves out SCHEMA
+    `herd_vector`, EXTENSION `vector` and its COMMENT, and admits the index's functions
+    and triggers by name and, for functions with arguments, `dump_toc.ARGUMENTS`
+    (compared with `oidvectortypes(proargtypes)`): a new trigger function goes there. No
+    `pgvector` Python package: the column type is `vector_type.Vector` (text I/O).
+    Scratch databases get the extension from `tests/support/vector_ext.py`
+    (`create_database` from `HERD_TEST_DATABASE_TEMPLATE` when set; `ensure` as a
+    superuser), e2e's `global-setup.mjs`, collab's `integration-backend.mjs` and
+    `restore-rehearsal.sh` (`with_vector`).
+  - The model is fixed (`model.py`): `Snowflake/snowflake-arctic-embed-m-v2.0` at
+    `REVISION` `95c27414…`, `DIMENSION` 768, CLS pooling, normalised, queries prefixed
+    `query: `, ≤ 1,024 tokens; `NAME` is repository@revision. It runs through ONNX Runtime
+    (`embedder.OnnxEmbedder`, `onnx/model.onnx`, tokenizers), the backend's optional
+    extra `embedding` (onnxruntime, tokenizers, numpy), imported lazily; the image
+    carries it, with tokenizers' licence text at `/app/licenses/tokenizers-Apache-2.0.txt`
+    (`backend/licenses/`). `embedder.problem(dir)` judges the directory by manifest
+    (`herd-model.json`) and files only (`search.model_missing|model_unknown|
+    model_incomplete`); `loaded(settings)` loads once per process under a lock, logs
+    `search.runtime_missing`/`model_unreadable`, answers None and tries again after
+    `RETRY_SECONDS` (300). Cores: `threads(role, cores)`, half of the process's cores for
+    indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; batches
+    hold texts of a like length (`by_length`). Memory (workflow `models.yml`,
+    `scripts/embedding_eval/compare_onnx.py`, run at the shipped batch; ONNX and PyTorch
+    vectors the same): 2,959 MiB peak at batch 8, so the worker's limit is 4 GiB and the
+    chart refuses `embedding.existingClaim` with a worker memory limit below 3.5Gi
+    (`herd.bytes`).
+  - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
+    [--print-hashes]` fetches the revision's files from huggingface.co, each checked
+    against the commit tree's LFS SHA-256 or git blob id and `fetch_model.PINNED`, into a
+    `.part` of this process, then renamed, the manifest last and by rename; failures are
+    one line, exit 1, with `--optional` exit 0 (the chart's init container: the worker
+    starts, the index waits). Compose service `fetch-embedding-model` (profile
+    `embedding`, volume `models`, read-only elsewhere), chart `embedding.existingClaim`
+    (mounted at `/models`) and `embedding.fetch` (the worker's init container, only the
+    worker's proxy variables). Tests use `tests/support/fake_embedder.FakeEmbedder` (no
+    network); `test_embedder_runtime.py` runs the installed ONNX Runtime on a tiny file,
+    `test_embedder_model.py` the real model only with `HERD_TEST_EMBEDDING_MODEL_DIR`.
+  - Tables: `embedding_index` (per org a generation, `model`, `state`
+    building|ready|retired, at most one building and one ready per org (partial unique
+    index), `jobs_total`/`jobs_done`), `search_chunk` (`index_id` cascade, `source_type`
+    page|ticket|file, `source_id`, `source_version`, `ordinal`, `text` ≤ 2,000,
+    `embedding`; HNSW cosine index over every org and generation), `index_job` (unique
+    per index and source, `queued_at`, `due_at`, `leased_until`, `attempts`, `version`;
+    retention `Cleans`). `source_version` is the version of the **text**
+    (`page.text_version`, `work_item.text_version`, raised by the database alone when
+    title or text changes; a file's `attachment_conversion.version`), never the row's
+    `version`: a status, lock or publishing makes no chunk stale. A new indexed column
+    goes into those triggers. `chunks.split` (2,000 characters, 200 overlap, the measured
+    cut of `scripts/embedding_eval/dataset.split`) over `chunks.source_text` (`#
+    title\n\nbody`; a file its body alone, never its name).
+  - Jobs come from database triggers (`herd_index_*` functions; content changes emit no
+    outbox event), in the changing transaction, only for an org with a generation. Text
+    is quiet: due when it rested a minute, at most 10 after `queued_at`; a lock, trash, a
+    move, a conversion, a space's `ai_policy`/`allowed_locations` (all its sources, ~1.4 s
+    for 50,000 pages) are due at once. A page's lock or trash deletes its chunks and its
+    files' at once (`herd_index_forget`). Eligible as AI may read with data location
+    `local` (`SourceRepository`: page not trashed and `ai_readable`, drafts included,
+    sight is the query's; ticket in `ai_space_ids`; file converted, `ai_readable`, its
+    page live).
+  - One lock order; keep it on every new path (`tests/test_index_races.py`). A writer:
+    its source row → the org's generations `FOR KEY SHARE` in order (`herd_index_open`, a
+    statement of its own; without one the advisory lock `herd.index.first:<org>` shared,
+    looked at again) → chunks → jobs by source id. The loop's write: its generation `FOR
+    NO KEY UPDATE` → the source (page → attachment → conversion) `FOR SHARE SKIP LOCKED`
+    and `eligible` read again → the job `SKIP LOCKED`; anything busy is `changed`, due
+    again. Beginning and switching generations: all of the org's `FOR UPDATE` and nothing
+    else; `settle` gives way after 500 ms (`index.settle_waits`). `SpaceRepository.
+    get_for_update` is `FOR NO KEY UPDATE`.
+  - `IndexLoop` (`RoundLoop`, a round ≤ `AT_ONCE` 16 jobs, claimed one at a time, `LEASE`
+    10 min, only jobs of generations whose `model` is the loaded embedder's, the ready
+    one's first): `indexer.sweep` (retired generations' chunks in batches of 500, model
+    or not), the first generation (`indexer.first`), `settle` of every building one
+    without a job, then per job: read, chunks that stand at the text's version left
+    (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in `asyncio.to_thread` with
+    the lease looked at before each batch and renewed at half, write in one transaction.
+    A failing model or write counts (1, 2 minutes, `MAX_ATTEMPTS` 3;
+    `index.embedding_failed`, `index.write_failed`, codes only) and never ends the round.
+    `indexer.start` begins a generation beside the ready one (409
+    `embedding_index.building`; one building with another model is retired first).
+  - Routes `GET|POST /api/ai/embedding-index` (`ai.manage`, else 404 `ai.not_found`;
+    guard `ai`; POST exempt from the write limit, an admin's switch; 409
+    `embedding_index.model_missing` without the model here; audited
+    `embedding_index.started` {generation, jobs}); `EmbeddingIndexOut` names model,
+    presence, problem, `semantic`, generations with progress, never a chunk. No route
+    drops an index. No `usage_record` (the local model has no connection). Metrics
+    `herd_index_jobs_total{outcome}` (indexed, unchanged, removed, changed, lost, retried,
+    failed), gauges `herd_index_backlog`, `herd_index_lag_seconds` (`index_gauges()`, the
+    due loop, 0 in maintenance; the lag only of the ready generation of the served model,
+    0 without `HERD_MODEL_DIR`), alert `HerdIndexLagging` (> 30 min for 15 min).
+    Frontend `features/ai/index/` (`/admin/ai/index`, tab „Semantischer Index“: model and
+    presence, generations with a progress bar polled while building, „Neu indexieren“
+    after a question; `errors.test.ts` words every `embedding_index.*` and `search.*`
+    code). Tests `test_search_chunks.py`, `test_indexing.py`, `test_index_rounds.py`,
+    `test_index_policy.py`, `test_index_races.py` (`real_db`), `test_index_routes.py`,
+    `test_index_metrics.py`, `test_index_settings_deploy.py`, `test_vector_extension.py`,
+    `test_embedder*.py`, `test_fetch_model.py`, `test_private_path_embeddings.py`,
+    `test_dump_toc.py`, the review's `test_review_m5_task11*.py`; fixtures
+    `tests/factories_index.py` (`indexing`, `model_dir`).
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
@@ -3527,9 +3642,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   of its table of contents that `ops/dump_toc.py` judges ours (a check still `NOT
   VALID` is its own `CHECK CONSTRAINT` entry and ours, R15a-1; `archive.dump_foreign`
   otherwise; checked in every check and before every restore, restored with
-  `--use-list` from a memfd; SCHEMA public and its COMMENT, whatever their owner, and
-  EXTENSION plpgsql are taken and left out: the swap makes `public` owned by
-  `CURRENT_ROLE`), a replace needs pg_restore/psql 16.10+/17.6+ and runs
+  `--use-list` from a memfd; SCHEMA public and its COMMENT, whatever their owner,
+  EXTENSION plpgsql, and SCHEMA herd_vector with EXTENSION vector and its COMMENT are
+  taken and left out: the swap makes `public` owned by `CURRENT_ROLE`, `vector` must be
+  there before, `restore.vector_missing`), a replace needs pg_restore/psql 16.10+/17.6+ and runs
   under a random `--restrict-key` (`restore.tools_too_old`). After any failure or
   cancel the database says what it holds (`swap_outcome.py`): rolled back keeps the old
   state and audits `backup.restore_failed`; `restore.swap_broken`/`restore.swap_unknown`
@@ -3637,7 +3753,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
   existing one taken back to that), its password from a file written once and set as a
-  SCRAM verifier, and the database, schema `public` and every object in it handed to it.
+  SCRAM verifier, and the database, schema `public` and every object in it handed to it;
+  then the extension `vector` in schema `herd_vector` (`core/vector_extension.py`,
+  created or moved there; a server without pgvector: "use a pgvector image").
   Compose: service `db-owner`, volume `secrets` (`compose.yml`, overlays nodes, s3,
   roles; `POSTGRES_PASSWORD` only for db-owner); Hostinger: service `db-owner`
   (`ONE_SHOT` in `tests/test_hostinger_compose.py`), password from `init`; chart with

@@ -31,6 +31,9 @@ worker:
     minReplicas: 2
     maxReplicas: 3
     targetCPUUtilizationPercentage: 70
+  resources:
+    limits:
+      memory: 4Gi # the embedding model needs it (embedding.existingClaim below)
   env:
     HERD_LOG_LEVEL: INFO
 podDisruptionBudget:

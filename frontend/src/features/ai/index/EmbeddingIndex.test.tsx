@@ -49,6 +49,16 @@ describe('the semantic index in the AI administration', () => {
     expect(api.calls.filter((c) => c.path.startsWith('/api/ai'))).toEqual([])
   })
 
+  test('a generation another model was building does not hold up a new one', async () => {
+    const other = generation({ generation: 2, state: 'building', matches: false, ready_at: null })
+    mockApi({
+      ...shell(['ai.manage']),
+      'GET /api/ai/embedding-index': state({ generations: [generation(), other] }),
+    })
+    await renderApp('/admin/ai/index')
+    expect(await screen.findByRole('button', { name: 'Neu indexieren' })).toBeEnabled()
+  })
+
   test('shows the model, the ready generation and asks before rebuilding', async () => {
     const building = state({
       generations: [

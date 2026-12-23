@@ -14,8 +14,9 @@ class SearchSettings(BaseSettings):
     # fetch-embedding-model`), mounted read only; unset or empty: no model, the search
     # stays full text (API and worker).
     model_dir: Path | None = None
-    # Chunks embedded in one call of the model while indexing (worker).
-    index_batch: int = Field(default=64, ge=1, le=256)
+    # Chunks embedded in one call of the model while indexing (worker). The model's memory
+    # grows with it: 2,959 MiB at the peak were measured with 8 (review M5 RA11-11).
+    index_batch: int = Field(default=8, ge=1, le=256)
 
     @field_validator("model_dir", mode="before")
     @classmethod

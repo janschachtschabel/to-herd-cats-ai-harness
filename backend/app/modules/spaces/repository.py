@@ -57,11 +57,14 @@ class SpaceRepository(BaseRepository[Space]):
         return bool(await self.session.scalar(stmt))
 
     async def get_for_update(self, org_id: uuid.UUID, space_id: uuid.UUID) -> Space | None:
-        """The row as committed now, locked until the transaction ends."""
+        """The row as committed now, locked against other changes until the transaction
+        ends (`FOR NO KEY UPDATE`: a row that refers to the space may still be written, so
+        a changed AI policy, which waits for the index jobs of open writers, never waits
+        in a circle with one; review M5 RA11-6)."""
         stmt = (
             select(Space)
             .where(Space.org_id == org_id, Space.id == space_id)
-            .with_for_update()
+            .with_for_update(key_share=True)
             .execution_options(populate_existing=True)
         )
         return await self.session.scalar(stmt)

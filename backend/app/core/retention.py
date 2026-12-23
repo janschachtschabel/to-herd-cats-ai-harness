@@ -72,7 +72,8 @@ RETENTION: Mapping[str, Retention] = {
     "attachment": Keep(_CONTENT),
     "attachment_conversion": Keep("a file's conversion to Markdown; goes with its attachment"),
     "embedding_index": Keep(
-        "one row per generation of the semantic index; the older goes when a new one is ready"
+        "one row per generation of the semantic index; the older is retired when a new one is "
+        "ready and deleted in batches by the index loop"
     ),
     "search_chunk": Keep(
         "a chunk of the semantic index; goes with its source (triggers) or its generation"

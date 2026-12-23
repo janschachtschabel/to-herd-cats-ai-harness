@@ -189,10 +189,11 @@ services:
       # The semantic index (docs/AI.md): the pinned embedding model's directory, empty
       # = off (full-text search only). Fetch it once with
       # `docker compose --profile embedding run --rm fetch-embedding-model`, then set
-      # HERD_MODEL_DIR=/models. The worker embeds HERD_INDEX_BATCH chunks at a time;
-      # the model needs about 2 GiB of memory besides the app's.
+      # HERD_MODEL_DIR=/models. The worker embeds HERD_INDEX_BATCH chunks at a time
+      # with half of the cores; indexing took 2,959 MiB of memory at its peak (batch 8):
+      # give the container 4 GiB where you limit it.
       HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
-      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-64}
+      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}
       # E-mail (docs/MAIL.md): mail servers in your own network or on other ports than
       # 993, 143, 465 and 587 (names or CIDR, comma separated; empty: public ones on those
       # ports only); the largest mail read and attachment (bytes, 25 MiB, at most 30 MiB);

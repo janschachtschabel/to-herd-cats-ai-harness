@@ -8,7 +8,10 @@
 `onnx` runs `app.modules.search.embedder` on the directory `fetch-embedding-model`
 filled; `torch` the candidate as `candidates.json` pins it, through sentence-transformers
 (an environment of its own, `README.md`). Both embed the same texts: every question of
-`data/pairs.jsonl` and `CHUNKS` chunks spread over the corpus. `judge` prints the
+`data/pairs.jsonl`, `CHUNKS` chunks spread over the corpus and its `LONGEST` longest
+(close to the 2,000 characters a chunk may have, a batch of them the most memory the
+index asks for). `onnx` batches as the worker does (`embedder.by_length`,
+`HERD_INDEX_BATCH`'s default), so its peak is the worker's. `judge` prints the
 lowest and the mean cosine per kind and ends with 1 when any lies below `MIN_COSINE`,
 fixed before the first run. Each run prints its time and its peak resident memory.
 Used by `.github/workflows/models.yml`.
@@ -26,7 +29,7 @@ from typing import Any
 from scripts.embedding_eval import dataset
 
 CHUNKS = 120
-BATCH = 8
+LONGEST = 40
 MIN_COSINE = 0.999
 CANDIDATE = "snowflake-arctic-embed-m-v2.0"
 
@@ -35,11 +38,23 @@ def texts() -> tuple[list[str], list[str]]:
     questions = [pair.question for pair in dataset.pairs()]
     chunks = dataset.chunks(dataset.sources())
     step = max(1, len(chunks) // CHUNKS)
-    return questions, [chunk.text for chunk in chunks[::step][:CHUNKS]]
+    spread = [chunk.text for chunk in chunks[::step][:CHUNKS]]
+    longest = sorted((chunk.text for chunk in chunks), key=len, reverse=True)[:LONGEST]
+    return questions, list(dict.fromkeys([*spread, *longest]))
 
 
-def _batches(found: list[str]) -> list[list[str]]:
-    return [found[i : i + BATCH] for i in range(0, len(found), BATCH)]
+def embedded(model: Any, found: list[str], *, query: bool) -> list[list[float]]:
+    # imported here: the PyTorch run's environment holds none of the app's libraries
+    from app.core.config_search import SearchSettings
+    from app.modules.search.embedder import by_length
+
+    batch = SearchSettings.model_fields["index_batch"].default
+    vectors: list[list[float]] = [[] for _ in found]
+    for places in by_length(found, batch):
+        part = model.embed([found[i] for i in places], query=query)
+        for i, vector in zip(places, part, strict=True):
+            vectors[i] = vector
+    return vectors
 
 
 def with_onnx(directory: str) -> dict[str, Any]:
@@ -51,8 +66,8 @@ def with_onnx(directory: str) -> dict[str, Any]:
     questions, passages = texts()
     began = time.monotonic()
     out = {
-        "queries": [v for b in _batches(questions) for v in loaded.embed(b, query=True)],
-        "passages": [v for b in _batches(passages) for v in loaded.embed(b, query=False)],
+        "queries": embedded(loaded, questions, query=True),
+        "passages": embedded(loaded, passages, query=False),
     }
     return out | {"seconds": time.monotonic() - began}
 

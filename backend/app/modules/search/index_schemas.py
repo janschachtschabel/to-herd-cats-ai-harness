@@ -2,15 +2,14 @@
 states, counts and the model's name; never a chunk's text."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
-
-from app.modules.search.chunk_models import IndexState
 
 
 class GenerationOut(BaseModel):
     generation: int
-    state: IndexState
+    state: Literal["building", "ready"]
     model: str = Field(description="the model and revision that builds it")
     matches: bool = Field(description="built by the model this installation fetches")
     jobs_total: int

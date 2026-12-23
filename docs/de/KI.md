@@ -114,9 +114,9 @@ Recht mit 404 `ai.not_found`.
 
 ## Verbrauch (`/api/ai/usage`)
 
-Jeder Modellaufruf und jeder Embedding-Stapel wird als `usage_record` gespeichert
-(Person, Agent, Lauf, Bereich, Verbindung, Modell, Token ein/aus/gecacht, Dauer,
-Kosten, wenn ein Preis hinterlegt ist; gecachte Token zählen als Eingabe).
+Jeder Modellaufruf wird als `usage_record` gespeichert (Person, Agent, Lauf, Bereich,
+Verbindung, Modell, Token ein/aus/gecacht, Dauer, Kosten, wenn ein Preis hinterlegt ist;
+gecachte Token zählen als Eingabe).
 
 - `GET /api/ai/usage?from=&to=&by=user|agent|space|connection&run_id=` (`ai.manage`):
   Summen je UTC-Tag, ohne `by` nur je Tag, mit `by` zusätzlich je Person, Agent,
@@ -256,8 +256,8 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Fassung `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 Dimensionen,
   CLS-Pooling, Anfragen mit dem Vorsatz `query: `), gewählt nach der Messung aus Task 10
   des Plans M5-Rest. Es läuft auf dem Prozessor mit ONNX Runtime (`onnx/model.onnx`
-  dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; dass die ONNX-Dateien
-  dieselben Vektoren liefern, ist noch nicht gemessen.
+  dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; der Workflow „Models“
+  vergleicht beide (23.12.2026: 286 Texte, Kosinus im schlechtesten Fall 1,000000).
 - **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
   `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
   liegt nie im Abbild.
@@ -265,11 +265,13 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Dateien dieser Fassung von huggingface.co, prüft jede gegen die Prüfsummen des
   Commits, schreibt sie unter einem vorläufigen Namen und benennt sie erst nach der
   Prüfung um, und schreibt das Manifest `herd-model.json` zuletzt; ein Verzeichnis, das
-  diese Fassung schon enthält, bleibt, wie es ist. Compose: `docker compose --profile
-  embedding run --rm fetch-embedding-model` (Volume `models`), dann
-  `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` und zum Laden
-  `embedding.fetch` ([KONFIGURATION.md](KONFIGURATION.md#ki-und-agenten)). Die App lädt
-  selbst nie etwas herunter; API und Worker lesen das Verzeichnis nur.
+  diese Fassung schon enthält, bleibt, wie es ist. Ein Fehler ist eine Zeile und der
+  Rückgabewert 1; mit `--optional`, wie der Init-Container des Charts es aufruft, ist er
+  diese Zeile und der Rückgabewert 0: Der Worker startet, und der Index wartet auf das
+  Modell. Compose: `docker compose --profile embedding run --rm fetch-embedding-model`
+  (Volume `models`), dann `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` und
+  zum Laden `embedding.fetch` ([KONFIGURATION.md](KONFIGURATION.md#ki-und-agenten)). Die
+  App lädt selbst nie etwas herunter; API und Worker lesen das Verzeichnis nur.
 - **Datenbank:** Der Index liegt in PostgreSQL mit der Erweiterung `vector` (pgvector),
   in einem eigenen Schema `herd_vector`. `python -m app.stack db-owner`, das jeder
   mitgelieferte Stack als Superuser ausführt, legt sie an; bei einer eigenen Datenbank
@@ -278,36 +280,59 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   herd_vector; GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;`. Ohne sie bricht die
   Migration mit `migrate.vector_missing` ab und nennt diese Anweisungen.
 - **Was indexiert wird:** Seiten (auch Entwürfe; wer einen Treffer sehen darf,
-  entscheidet die Suche), Tickets und umgewandelte Anhänge, jeweils mit dem Titel als
-  Überschrift, in Stücke von 2.000 Zeichen geschnitten, die sich um 200 überlappen. Nie,
-  was KI nicht lesen darf: eine Seite im Papierkorb, eine für KI gesperrte Seite oder
-  Datei (auch eine Datei an einer gesperrten Seite), ein Bereich mit der Richtlinie
-  `none` oder `restricted` ohne den Datenort `local`. Eine Sperre und der Papierkorb
-  nehmen die Stücke in derselben Transaktion heraus; eine geänderte Richtlinie wirkt
-  über die Aufträge des Index.
-- **Wie er Schritt hält:** Jede Änderung einer Quelle stellt einen Auftrag ein
-  (Datenbank-Trigger, in derselben Transaktion wie die Änderung). Der Worker nimmt
-  fällige Aufträge, liest die Quelle, bettet `HERD_INDEX_BATCH` Stücke auf einmal ein
-  und schreibt sie nur, wenn die Quelle noch die gelesene Fassung hat; sonst kommt der
-  Auftrag wieder. Ein fehlgeschlagener Auftrag wird nach 1 Minute erneut versucht,
-  jeweils doppelt so lang, dreimal.
+  entscheidet die Suche), Tickets und umgewandelte Anhänge, Seite und Ticket mit dem
+  Titel als Überschrift, eine Datei ohne ihren Namen, in Stücke von 2.000 Zeichen
+  geschnitten, die sich um 200 überlappen. Nie, was KI nicht lesen darf: eine Seite im
+  Papierkorb, eine für KI gesperrte Seite oder Datei (auch eine Datei an einer
+  gesperrten Seite), ein Bereich mit der Richtlinie `none` oder `restricted` ohne den
+  Datenort `local`. Eine Sperre und der Papierkorb nehmen die Stücke in derselben
+  Transaktion heraus; eine geänderte Richtlinie wirkt über die Aufträge des Index.
+- **Wie er Schritt hält:** Ändert sich Titel oder Text einer Quelle, stellt das einen
+  Auftrag ein (Datenbank-Trigger, in derselben Transaktion wie die Änderung). Er wartet,
+  bis der Text eine Minute geruht hat, höchstens 10 Minuten nach der ersten Änderung;
+  so bettet das Schreiben einer Seite sie nicht immer wieder ein. Eine Sperre, ein
+  Verschieben oder eine geänderte Richtlinie ist sofort fällig. Ein Status, eine
+  Zuweisung oder das Veröffentlichen bettet nichts ein: Jede Seite und jedes Ticket
+  zählt die Fassungen ihres Textes für sich (`text_version`). Der Worker nimmt fällige
+  Aufträge nacheinander, zuerst die der Generation in Gebrauch, bettet
+  `HERD_INDEX_BATCH` Stücke auf einmal ein und schreibt sie nur, wenn der Text noch der
+  gelesene ist; sonst kommt der Auftrag wieder. Scheitert das Einbetten oder Schreiben,
+  wird der Auftrag nach 1 und nach 2 Minuten erneut versucht und beim dritten Fehler
+  aufgegeben.
+- **Eine Richtlinie ändern** stellt in derselben Anfrage alle Seiten, Tickets und Dateien
+  des Bereichs ein: etwa 1,4 s bei 50.000 Seiten. Stücke, die stehen und erlaubt
+  bleiben, werden nicht neu eingebettet.
 - **Generationen und „Neu indexieren“:** Verwaltung → KI → Semantischer Index
   (`GET /api/ai/embedding-index`, `ai.manage`) zeigt, ob dieser Server das Modell hat,
   die Generation in Gebrauch und eine im Aufbau mit ihrem Fortschritt. Die erste
   Generation beginnt von selbst, sobald ein Worker das Modell hat. „Neu indexieren“
   (`POST`, protokolliert als `embedding_index.started`) baut eine neue Generation neben
   der in Gebrauch; die Suche behält die alte, bis die neue vollständig ist, dann
-  wechseln beide in einer Transaktion. Während eine aufgebaut wird, antwortet ein
-  weiterer Start 409 `embedding_index.building`, ohne Modell 409
-  `embedding_index.model_missing`.
-- **Speicher:** Der Worker hält das Modell (mehr als 1 GiB Dateien) im Speicher, sobald er
-  indexiert: Planen Sie dafür etwa 2 GiB mehr ein.
-- **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `removed`,
-  `changed`, `lost`, `retried`, `failed`), die Messwerte `herd_index_backlog` und
-  `herd_index_lag_seconds`; `HerdIndexLagging` meldet sich, wenn der älteste wartende
-  Auftrag 15 Minuten lang über 30 Minuten gewartet hat (ein Worker ohne Modell nimmt
-  keinen). Es wird kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und
-  kostet je Aufruf nichts.
+  wechseln beide in einer Transaktion, und der Worker löscht die Stücke der alten danach
+  in Stapeln. Während eine aufgebaut wird, antwortet ein weiterer Start 409
+  `embedding_index.building` (eine mit einem anderen Modell begonnene wird stattdessen
+  ersetzt), ohne Modell 409 `embedding_index.model_missing`.
+- **Ein Index, den niemand mehr nutzt:** Ohne das Modell bleibt der Index, wie er ist;
+  einen Schalter, der ihn löscht, gibt es nicht. Seine Stücke behalten ihren Platz in der
+  Datenbank (allein ein Vektor etwa 3 KiB, und die Archive wachsen mit), und jede
+  Änderung eines Textes stellt weiter einen Auftrag ein, höchstens einen je Quelle. Ist
+  das Modell wieder da, arbeitet der Worker sie ab.
+- **Speicher und Prozessor:** Der Worker lädt das Modell, sobald es da ist. Gemessen mit
+  dem Standardstapel von 8 Stücken: in der Spitze 2.959 MiB (286 Texte in 81 s auf einem
+  Runner mit 4 vCPU). Geben Sie dem Worker ein Speicherlimit von **4 GiB**; das Chart
+  lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab, und ein
+  größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die Hälfte
+  der Kerne. Sobald die Suche den Index nutzt, lädt auch jeder API-Prozess das Modell
+  für seine Anfragen: Planen Sie auch dort Speicher dafür ein (der eigene Bedarf ist
+  noch nicht gemessen). Ein Modell, das sich nicht laden lässt, wird alle 5 Minuten
+  erneut versucht.
+- **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
+  Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`), die
+  Messwerte `herd_index_backlog` und `herd_index_lag_seconds`. Der Rückstand zählt nur
+  die Generation in Gebrauch, nie eine im Aufbau, und ist ohne `HERD_MODEL_DIR` 0;
+  `HerdIndexLagging` meldet sich, wenn er 15 Minuten lang über 30 Minuten liegt. Es wird
+  kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und kostet je Aufruf
+  nichts.
 - **Noch nicht:** Die Suche nutzt den Index noch nicht (die hybride Suche ist der
   nächste Task); einen Reranker gibt es nicht.
 

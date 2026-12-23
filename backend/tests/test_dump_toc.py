@@ -71,8 +71,18 @@ def test_schema_public_and_plpgsql_are_taken_and_left_out(entry: str) -> None:
     assert judge(OURS + entry + "\n") == judge(OURS)
 
 
-def test_a_function_with_its_arguments_is_restored() -> None:
-    entry = "375; 1255 10755120 FUNCTION public herd_index_enqueue(uuid, text, uuid[]) herd"
+@pytest.mark.parametrize(
+    "function",
+    [
+        "herd_index_enqueue(uuid, text, uuid[], boolean)",
+        "herd_index_forget(uuid, text, uuid[], boolean)",
+        "herd_index_open(uuid)",
+        "herd_page_text_version()",
+        "herd_work_item_text_version()",
+    ],
+)
+def test_a_function_with_its_arguments_is_restored(function: str) -> None:
+    entry = f"375; 1255 10755120 FUNCTION public {function} herd"
     kept = [line.split(";")[0] for line in judge(OURS + entry + "\n").splitlines()]
     assert kept[-1] == "375"
 
@@ -101,7 +111,7 @@ def test_a_check_added_not_valid_is_restored() -> None:
         "4501; 3079 16400 EXTENSION - dblink",
         "4502; 1255 16500 FUNCTION public run_anything() herd",
         "4503; 1255 16501 FUNCTION public herd_work_item_hierarchy(text) herd",
-        "4518; 1255 16515 FUNCTION public herd_index_enqueue(uuid, text) herd",
+        "4518; 1255 16515 FUNCTION public herd_index_enqueue(uuid, text, uuid[]) herd",
         "4519; 1255 16516 FUNCTION public herd_index_page(uuid) herd",
         "4504; 2620 16502 TRIGGER public message message_backdoor herd",
         "4505; 1259 16503 VIEW public everything herd",

@@ -1,23 +1,31 @@
-"""`python -m app.stack fetch-embedding-model [--into DIR]` (plan M5 rest decision 17,
+"""`python -m app.stack fetch-embedding-model [--into DIR] [--optional]`
+(plan M5 rest decision 17,
 task 11): the pinned embedding model (`modules/search/model.py`) into the model
-directory, run once by the deploy (Compose's `fetch-embedding-model`, the chart's init
-job), never by the app.
+directory, run by the deploy (Compose's `fetch-embedding-model`, the init container of
+the chart's worker), never by the app.
 
 The revision is a commit, so it names its files for good: the commit's tree at
 huggingface.co lists each file's SHA-256 (LFS files) or git blob id (the small JSON
 files), and every file fetched is checked against it before it is kept; `PINNED`
 holds the SHA-256 values recorded after a checked fetch and checked besides
-(`--print-hashes` prints them). A file is written to `<name>.part` and renamed only after
-its check; the manifest (`model.MANIFEST`) comes last, so a directory without it is no
-model (`embedder.load`). A directory holding the manifest of this revision is left as
-it is. Output names files and sizes, never a header value. Exit 0, 1 (network or
-check failed), 2 (a file of `FILES` missing in the commit).
+(`--print-hashes` prints them). A file is written beside its place under a name of this
+process (`<name>.<pid>-<random>.part`; one an hour old was left by a killed fetch and
+goes) and renamed only after its check; the manifest (`model.MANIFEST`) comes last,
+renamed too, so a directory without it is no model (`embedder.load`) and two pods
+fetching at once do each other no harm. A directory holding the manifest of this
+revision and its files is left as it is. Output is a line each, names files and sizes,
+never a header value. Exit 0, 1 (network, disk or check failed), 2 (a file of `FILES`
+missing in the commit); with `--optional` always 0: the worker starts all the same and
+the index waits for a model (review M5 RA11-13).
 """
 
 import hashlib
 import json
 import os
+import secrets
+import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
@@ -29,6 +37,7 @@ from app.version import app_version
 
 BASE = "https://huggingface.co"
 CHUNK = 1024 * 1024
+STALE_SECONDS = 3600
 # SHA-256 of each file at `model.REVISION`, recorded after a checked fetch
 # (`--print-hashes`, workflow Models, 22 December 2026).
 PINNED: dict[str, str] = {
@@ -84,7 +93,11 @@ def expected(client: httpx.Client) -> list[Expected]:
 def _fetch(client: httpx.Client, want: Expected, into: Path) -> str:
     target = into / want.path
     target.parent.mkdir(parents=True, exist_ok=True)
-    part = target.with_name(target.name + ".part")
+    for left in target.parent.glob(f"{target.name}.*.part"):
+        with suppress(FileNotFoundError):  # its own fetch renamed it meanwhile
+            if time.time() - left.stat().st_mtime > STALE_SECONDS:
+                left.unlink()
+    part = _part(target)
     try:
         digest = _download(client, want, part)
     except BaseException:
@@ -92,6 +105,10 @@ def _fetch(client: httpx.Client, want: Expected, into: Path) -> str:
         raise
     os.replace(part, target)
     return digest
+
+
+def _part(target: Path) -> Path:
+    return target.with_name(f"{target.name}.{os.getpid()}-{secrets.token_hex(4)}.part")
 
 
 def _download(client: httpx.Client, want: Expected, part: Path) -> str:
@@ -128,7 +145,9 @@ def _done(into: Path) -> bool:
         manifest = json.loads((into / model.MANIFEST).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    return bool(manifest.get("revision") == model.REVISION)
+    return bool(manifest.get("revision") == model.REVISION) and all(
+        (into / name).is_file() for name in model.FILES
+    )
 
 
 def fetch(into: Path, *, out: TextIO, client: httpx.Client, print_hashes: bool = False) -> int:
@@ -141,14 +160,22 @@ def fetch(into: Path, *, out: TextIO, client: httpx.Client, print_hashes: bool =
         for want in expected(client):
             hashes[want.path] = _fetch(client, want, into)
             say(f"{want.path}: {want.size} bytes, checked")
+        manifest = {"model": model.REPOSITORY, "revision": model.REVISION, "sha256": hashes}
+        part = _part(into / model.MANIFEST)
+        part.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        os.replace(part, into / model.MANIFEST)
     except FetchFailed as failed:
         say(str(failed))
         return failed.status
     except httpx.HTTPError:
         say("huggingface.co could not be reached")
         return 1
-    manifest = {"model": model.REPOSITORY, "revision": model.REVISION, "sha256": hashes}
-    (into / model.MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    except OSError as error:
+        say(f"{into} could not be written ({type(error).__name__})")
+        return 1
+    except (ValueError, TypeError, KeyError, AttributeError):
+        say("huggingface.co answered something else than the revision's files")
+        return 1
     say(f"{model.NAME} fetched into {into}")
     if print_hashes:
         for path, digest in hashes.items():
