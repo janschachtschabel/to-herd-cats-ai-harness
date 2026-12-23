@@ -144,13 +144,13 @@ convert:
 
 ## @section Semantic index (M5; docs/AI.md)
 
-## @param embedding.existingClaim A claim holding the pinned embedding model (Snowflake/snowflake-arctic-embed-m-v2.0, more than 1 GiB), mounted read-only at /models on the API and worker pods, which then get HERD_MODEL_DIR=/models; empty: no semantic index, search is full text alone. The pods share it: ReadOnlyMany or ReadWriteMany, or ReadWriteOnce with the API and the worker on one node. The worker's memory limit must hold the model besides the app (about 2 GiB more, worker.resources)
-## @param embedding.fetch With embedding.existingClaim: the worker pods' init container fetch-embedding-model (`python -m app.stack fetch-embedding-model --into /models`) writes the model into the claim, checked against the commit's hashes at huggingface.co; a claim holding the revision is left as it is. It reaches huggingface.co like the AI providers (HTTPS_PROXY in worker.env, or networkPolicy.aiEgress)
-## @param embedding.indexBatch Chunks the worker embeds at a time, 1 to 256 (HERD_INDEX_BATCH; worker)
+## @param embedding.existingClaim A claim holding the pinned embedding model (Snowflake/snowflake-arctic-embed-m-v2.0, more than 1 GiB), mounted read-only at /models on the API and worker pods, which then get HERD_MODEL_DIR=/models; empty: no semantic index, search is full text alone. The pods share it: ReadOnlyMany or ReadWriteMany, or ReadWriteOnce with the API and the worker on one node. The worker indexes with it: its peak was measured at 2,959 MiB (embedding.indexBatch 8), so set worker.resources.limits.memory to 4Gi; below 3.5Gi the chart refuses. The API will load the same model for the search's questions once hybrid search comes (M5 rest Task 12): plan up to as much for api.resources then
+## @param embedding.fetch With embedding.existingClaim: the worker pods' init container fetch-embedding-model (`python -m app.stack fetch-embedding-model --into /models`) writes the model into the claim, checked against the commit's hashes at huggingface.co; a claim holding the revision is left as it is. A failed fetch does not keep the worker from starting: the index waits until a pod's next start fetches it. It reaches huggingface.co like the AI providers (HTTPS_PROXY in worker.env, or networkPolicy.aiEgress)
+## @param embedding.indexBatch Chunks the worker embeds at a time, 1 to 256 (HERD_INDEX_BATCH; worker). More needs more memory: 8 was measured (docs/AI.md)
 embedding:
   existingClaim: ""
   fetch: false
-  indexBatch: 64
+  indexBatch: 8
 
 ## @section E-mail (M11; docs/MAIL.md)
 

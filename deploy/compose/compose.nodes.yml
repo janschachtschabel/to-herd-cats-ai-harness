@@ -238,7 +238,7 @@ services:
       # The semantic index (docs/AI.md): the worker embeds HERD_INDEX_BATCH chunks at a
       # time with the model in HERD_MODEL_DIR (empty = off).
       HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
-      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-64}
+      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}
       # E-mail (docs/MAIL.md): the intake of team mailboxes polls every
       # HERD_MAIL_POLL_MINUTES and reads mails as the API does; agents read and send
       # (at most HERD_MAIL_MAX_READS_PER_RUN and HERD_MAIL_MAX_SENDS_PER_RUN a run) within

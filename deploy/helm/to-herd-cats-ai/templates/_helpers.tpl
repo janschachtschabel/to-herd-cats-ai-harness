@@ -318,6 +318,16 @@ file converted and the CPU seconds of one conversion's child. */}}
   value: {{ .Values.convert.cpuSeconds | int64 | quote }}
 {{- end -}}
 
+{{/* A Kubernetes memory quantity ("4Gi", "3500M", 4294967296) in bytes, a number. */}}
+{{- define "herd.bytes" -}}
+{{- $text := . | toString -}}
+{{- if kindIs "float64" . -}}{{- $text = . | int64 | toString -}}{{- end -}}
+{{- $unit := regexFind "[A-Za-z]+$" $text -}}
+{{- $units := dict "" 1 "m" 0.001 "k" 1e3 "M" 1e6 "G" 1e9 "T" 1e12 "P" 1e15 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 "Pi" 1125899906842624 -}}
+{{- if not (hasKey $units $unit) -}}{{- fail (printf "%s is no memory quantity" $text) -}}{{- end -}}
+{{- mulf (trimSuffix $unit $text | float64) (get $units $unit) | int64 -}}
+{{- end -}}
+
 {{/* The semantic index (docs/AI.md), API and worker: the embedding model's directory,
 only with embedding.existingClaim (the claim at /models). */}}
 {{- define "herd.embeddingEnv" -}}

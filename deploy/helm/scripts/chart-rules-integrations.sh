@@ -134,10 +134,11 @@ out=$(render)
 api=$(doc Deployment t-to-herd-cats-ai-api "$out")
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
 grep -q "HERD_MODEL_DIR\|name: models" <<<"$api$worker" && fail "a pod gets the model without embedding.existingClaim"
-grep -A1 -- "- name: HERD_INDEX_BATCH\$" <<<"$worker" | grep -q 'value: "64"' \
-  || fail "the worker lacks HERD_INDEX_BATCH (\"64\" by default)"
+grep -A1 -- "- name: HERD_INDEX_BATCH\$" <<<"$worker" | grep -q 'value: "8"' \
+  || fail "the worker lacks HERD_INDEX_BATCH (\"8\" by default)"
 grep -q "HERD_INDEX_BATCH" <<<"$api" && fail "the API gets HERD_INDEX_BATCH"
-out=$(render --set embedding.existingClaim=herd-models --set embedding.indexBatch=32)
+with_model=(--set embedding.existingClaim=herd-models --set worker.resources.limits.memory=4Gi)
+out=$(render "${with_model[@]}" --set embedding.indexBatch=32)
 for pod in api worker; do
   pod_env=$(doc Deployment "t-to-herd-cats-ai-$pod" "$out")
   grep -A1 -- "- name: HERD_MODEL_DIR\$" <<<"$pod_env" | grep -q 'value: /models' \
@@ -152,11 +153,12 @@ grep -A1 -- "- name: HERD_INDEX_BATCH\$" <<<"$(doc Deployment t-to-herd-cats-ai-
   | grep -q 'value: "32"' || fail "embedding.indexBatch is not passed on"
 grep -q "HERD_MODEL_DIR" <<<"$(doc Deployment t-to-herd-cats-ai-collab "$out")" \
   && fail "collab gets the model"
-out=$(render --set embedding.existingClaim=herd-models --set embedding.fetch=true \
+out=$(render "${with_model[@]}" --set embedding.fetch=true \
   --set worker.env.HTTPS_PROXY=http://proxy:3128 --set worker.env.HERD_LOG_LEVEL=debug)
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
 init=$(sed -n '/initContainers:/,/containers:/p' <<<"$worker")
 grep -q "fetch-embedding-model" <<<"$init" || fail "embedding.fetch adds no init container"
+grep -q -- '"--optional"' <<<"$init" || fail "a failed fetch keeps the worker from starting"
 grep -q "HTTPS_PROXY" <<<"$init" || fail "the fetch does not get the worker's proxy"
 grep -q "HERD_LOG_LEVEL\|HERD_DATABASE" <<<"$init" && fail "the fetch gets more of the worker's environment"
 grep -q "fetch-embedding-model" <<<"$(doc Deployment t-to-herd-cats-ai-api "$out")" \
@@ -164,3 +166,17 @@ grep -q "fetch-embedding-model" <<<"$(doc Deployment t-to-herd-cats-ai-api "$out
 out=$(render --set embedding.fetch=true || true)
 grep -q "embedding.fetch needs embedding.existingClaim" <<<"$out" \
   || fail "embedding.fetch without a claim is not refused"
+# Indexing took 2,959 MiB at its peak (review M5 RA11-11): with the model, a worker limit
+# below 3.5Gi is refused, in every spelling; no limit at all is the operator's choice.
+for limit in 512Mi 2Gi 3500Mi 3.4Gi 3700M 3000000000; do
+  out=$(render --set embedding.existingClaim=herd-models \
+    --set-string worker.resources.limits.memory=$limit || true)
+  grep -q "worker.resources.limits.memory of at least 3.5Gi" <<<"$out" \
+    || fail "the model with a worker memory limit of $limit is not refused"
+done
+for limit in 3.5Gi 3584Mi 4Gi 4G 4294967296 null; do
+  out=$(render --set embedding.existingClaim=herd-models \
+    --set worker.resources.limits.memory=$limit || true)
+  grep -q "claimName: herd-models" <<<"$(doc Deployment t-to-herd-cats-ai-worker "$out")" \
+    || fail "the model with a worker memory limit of $limit is refused"
+done
