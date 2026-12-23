@@ -8,8 +8,8 @@ which imports this module and nothing that registers more. `drive/takeover.py` p
 the same dict through and registers Google's own three types on import (`register`):
 a converter registered so runs in process only, never under bounds (review M5 RA1-2),
 and `register` refuses a built-in type. PDF and Office files are the role
-`convert`'s (`docling_bounded.py`, the lane `docling`) and never registered here. A type without a converter is never
-converted: no state, no error (decision 2)."""
+`convert`'s (`docling_bounded.py`, the lane `docling`) and never registered here. A type
+without a converter is never converted: no state, no error (decision 2)."""
 
 from collections.abc import Callable
 
