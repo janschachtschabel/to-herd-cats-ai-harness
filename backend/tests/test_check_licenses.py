@@ -4,13 +4,17 @@ packages) must carry a license from the project's allowlist."""
 
 import json
 from email.message import Message
+from importlib import metadata
 from pathlib import Path
 
 import pytest
 
 from scripts.check_licenses import (
+    ALLOWED,
+    ALLOWED_CONVERT,
     READ_IN_SOURCE,
     allowed,
+    check_convert,
     check_npm_lock,
     check_python,
     python_license,
@@ -161,3 +165,67 @@ def test_a_release_without_a_license_counts_only_when_read_in_its_source(
     assert check_python(["another"]) == (1, [("another==1.0.0", "")])
     version = "1.0.1"  # a new release is read again
     assert check_python(["tokenizers"]) == (1, [("tokenizers==1.0.1", "")])
+
+
+# --- Docling's own environment (the convert image alone, plan M5 rest decision 12) -------
+
+
+def _site(tmp_path: Path, *packages: tuple[str, str, str]) -> list[metadata.Distribution]:
+    for name, version, license_line in packages:
+        info = tmp_path / f"{name}-{version}.dist-info"
+        info.mkdir()
+        (info / "METADATA").write_text(
+            f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\n{license_line}\n"
+        )
+    return list(metadata.distributions(path=[str(tmp_path)]))
+
+
+def test_the_convert_list_is_its_own_and_adds_two_names() -> None:
+    assert ALLOWED_CONVERT - ALLOWED == {"MIT-CMU", "BSL-1.0"}
+    assert not allowed("MIT-CMU")
+    assert allowed("MIT-CMU", ALLOWED_CONVERT)
+    assert not allowed("LGPL-2.1-or-later", ALLOWED_CONVERT)
+
+
+def test_the_convert_environment_passes_with_its_own_list(tmp_path: Path) -> None:
+    found = _site(
+        tmp_path,
+        ("pillow", "13.0.0", "License-Expression: MIT-CMU"),
+        ("pypdfium2", "5.15.2", "License: BSD-3-Clause, Apache-2.0, dependency licenses"),
+        ("torch", "2.15.0+cpu", "License-Expression: BSD-3-Clause AND BSL-1.0"),
+        ("torchvision", "0.29.2+cpu", "License: BSD"),
+    )
+    assert check_convert(found) == (4, [])
+
+
+def test_what_was_read_in_the_source_holds_for_that_release_alone(tmp_path: Path) -> None:
+    found = _site(
+        tmp_path,
+        ("pypdfium2", "5.15.3", "License: BSD-3-Clause, Apache-2.0, dependency licenses"),
+    )
+    checked, problems = check_convert(found)
+    assert checked == 1
+    assert [package for package, _ in problems] == ["pypdfium2==5.15.3"]
+
+
+@pytest.mark.parametrize(
+    ("name", "version"),
+    [
+        ("nvidia-cublas", "13.0.0"),
+        ("cuda-bindings", "13.0.0"),
+        ("torch", "2.15.0"),
+        ("torchvision", "0.29.2+cu130"),
+    ],
+)
+def test_nothing_of_nvidia_and_torch_only_from_the_cpu_index(
+    tmp_path: Path, name: str, version: str
+) -> None:
+    _, problems = check_convert(_site(tmp_path, (name, version, "License-Expression: MIT")))
+    assert len(problems) == 1
+
+
+def test_a_copyleft_package_is_refused_in_the_convert_environment(tmp_path: Path) -> None:
+    _, problems = check_convert(
+        _site(tmp_path, ("unrar", "1", "License-Expression: LGPL-3.0-only"))
+    )
+    assert problems == [("unrar==1", "LGPL-3.0-only")]

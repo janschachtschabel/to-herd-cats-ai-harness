@@ -3,16 +3,19 @@
     uv export --frozen --no-dev --no-hashes --no-emit-project > runtime.txt
     uv run python scripts/check_licenses.py python runtime.txt
     uv run python scripts/check_licenses.py npm ../frontend/package-lock.json
+    /path/to/convert/bin/python scripts/check_licenses.py convert
 
 Python packages are looked up in the running environment (License-Expression, then
 License, then the trove classifiers); npm packages come from the lock file, dev-only
-packages left out. Exit code 1 lists every package whose license is not allowed.
+packages left out. `convert` judges every distribution installed beside the interpreter
+that runs it, Docling's own environment (backend/convert, the image of the role
+`convert` alone), by `ALLOWED_CONVERT`. Exit code 1 lists every package whose license is not allowed.
 """
 
 import json
 import re
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from email.message import Message
 from importlib import metadata
 from pathlib import Path
@@ -38,7 +41,10 @@ ALLOWED = frozenset(
         "Zlib",
     }
 )
-_ALLOWED_LOWER = {name.lower() for name in ALLOWED}
+# Docling's environment in the convert image (backend/convert), nothing else: allowed by
+# the owner on 23 December 2026 for that image, whose /app/licenses/convert carries every
+# text (scripts/convert_licenses.py). MIT-CMU: Pillow; BSL-1.0: parts of torch.
+ALLOWED_CONVERT = ALLOWED | {"MIT-CMU", "BSL-1.0"}
 
 # Free text seen in `License:` fields and trove classifiers, mapped to SPDX ids.
 ALIASES = {
@@ -64,6 +70,27 @@ READ_IN_SOURCE = {
     # LICENSE of github.com/huggingface/tokenizers at v1.0.0
     ("tokenizers", "1.0.0"): "Apache-2.0",
 }
+# The same for Docling's environment, where metadata says no more than "BSD" or "Apache".
+# Each text was read in the wheel or, where that has none, in the source at that release.
+READ_IN_SOURCE_CONVERT = {
+    ("accelerate", "1.16.0"): "Apache-2.0",
+    ("defusedxml", "0.7.1"): "PSF-2.0",
+    ("mpmath", "1.3.0"): "BSD-3-Clause",
+    # PDFium and what it links (FreeType under the FTL, libpng, IJG's libjpeg-turbo,
+    # libtiff, Little CMS, AGG 2.3, OpenJPEG, zlib, ICU, Abseil): all permissive with a
+    # notice; the wheel carries every text in licenses/BUILD_LICENSES. The GPL named in
+    # icu.txt is that of autoconf's helper scripts, with their exception, never linked;
+    # libgcc's is the musl build's, with the runtime library exception.
+    ("pypdfium2", "5.15.2"): "BSD-3-Clause AND Apache-2.0",
+    # Its Unicode tables come under CNRI's licence for Python 1.6, a part of Python-2.0's.
+    ("regex", "2026.12.19"): "Apache-2.0 AND Python-2.0",
+    ("sympy", "1.14.0"): "BSD-3-Clause",
+    ("torchvision", "0.29.2+cpu"): "BSD-3-Clause",
+    ("transformers", "5.27.1"): "Apache-2.0",
+}
+# PyPI's torch brings NVIDIA's libraries, which are not free to pass on.
+_CPU_ONLY = ("torch", "torchvision")
+_NOT_FREE = re.compile(r"^(nvidia|cuda|cupy)\b")
 _SPDX_ID = re.compile(r"^[A-Za-z0-9.+-]+$")
 _OPERATORS = {"AND", "OR", "WITH"}
 
@@ -72,9 +99,10 @@ def _tokens(expression: str) -> list[str]:
     return re.findall(r"\(|\)|[^\s()]+", expression)
 
 
-def _evaluate(tokens: list[str]) -> bool:
+def _evaluate(tokens: list[str], names: frozenset[str]) -> bool:
     """SPDX expression: OR needs one allowed side, AND both; WITH keeps the base."""
     position = 0
+    lower = {name.lower() for name in names}
 
     def peek() -> str | None:
         return tokens[position] if position < len(tokens) else None
@@ -95,7 +123,7 @@ def _evaluate(tokens: list[str]) -> bool:
             return value
         if part == ")" or part.upper() in _OPERATORS or not _SPDX_ID.match(part):
             raise ValueError(f"unexpected {part}")
-        value = part.lower() in _ALLOWED_LOWER
+        value = part.lower() in lower
         if (peek() or "").upper() == "WITH":
             take()
             take()  # the exception only grants more
@@ -121,10 +149,10 @@ def _evaluate(tokens: list[str]) -> bool:
     return result
 
 
-def allowed(expression: str) -> bool:
+def allowed(expression: str, names: frozenset[str] = ALLOWED) -> bool:
     """True when the SPDX expression is satisfiable with allowed licenses only."""
     try:
-        return bool(expression.strip()) and _evaluate(_tokens(expression))
+        return bool(expression.strip()) and _evaluate(_tokens(expression), names)
     except ValueError:
         return False
 
@@ -189,6 +217,27 @@ def check_python(names: list[str]) -> tuple[int, list[tuple[str, str]]]:
     return len(names), problems
 
 
+def check_convert(
+    installed: Iterable[metadata.Distribution],
+) -> tuple[int, list[tuple[str, str]]]:
+    """Every distribution of Docling's environment, by its own list."""
+    checked, problems = 0, []
+    for dist in installed:
+        checked += 1
+        name = re.sub(r"[-_.]+", "-", dist.metadata["Name"]).lower()
+        expression = READ_IN_SOURCE_CONVERT.get((name, dist.version)) or python_license(
+            dist.metadata  # type: ignore[arg-type]
+        )
+        if _NOT_FREE.match(name):
+            expression = "NVIDIA's own terms"
+        elif name in _CPU_ONLY and not dist.version.endswith("+cpu"):
+            expression = "not from PyTorch's CPU index"
+        elif allowed(expression, ALLOWED_CONVERT):
+            continue
+        problems.append((f"{name}=={dist.version}", expression))
+    return checked, problems
+
+
 def _npm_packages(lock: dict[str, object]) -> Iterator[tuple[str, dict[str, object]]]:
     packages = lock.get("packages")
     if not isinstance(packages, dict):
@@ -212,11 +261,13 @@ def check_npm_lock(path: Path) -> tuple[int, list[tuple[str, str]]]:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3 or argv[1] not in {"python", "npm"}:
+    if argv[1:] != ["convert"] and (len(argv) != 3 or argv[1] not in {"python", "npm"}):
         print(__doc__, file=sys.stderr)
         return 2
-    kind, source = argv[1], argv[2]
-    if kind == "python":
+    kind, source = argv[1], argv[-1]
+    if kind == "convert":
+        checked, problems = check_convert(metadata.distributions())
+    elif kind == "python":
         text = sys.stdin.read() if source == "-" else Path(source).read_text(encoding="utf-8")
         checked, problems = check_python(requirement_names(text))
     else:

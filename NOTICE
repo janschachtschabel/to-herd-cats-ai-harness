@@ -23,3 +23,21 @@ The image carries the library tokenizers by Hugging Face,
 https://github.com/huggingface/tokenizers, licensed under the Apache License, Version
 2.0. Its Python package holds no licence text, so the image carries it as
 /app/licenses/tokenizers-Apache-2.0.txt.
+
+The separate image to-herd-cats-ai-convert (Dockerfile.convert), which reads PDF and
+Office files and is off unless an operator starts it, also carries Docling by IBM and
+the Docling project, https://github.com/docling-project/docling, licensed under the MIT
+License, and what it needs: among others PyTorch and torchvision, Transformers, Pillow
+(MIT-CMU), pypdfium2 with PDFium, Tesseract with the language data tessdata_fast (Apache
+License, Version 2.0) and Leptonica (BSD-2-Clause). PyTorch's x86-64 library contains
+Intel's oneMKL, unmodified and in binary form only, under the Intel Simplified Software
+License, which forbids reverse engineering it. The image carries every licence text and
+notice in /app/licenses/convert, listed in its INDEX.txt.
+
+Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All
+rights reserved. This software is based in part on the work of the Independent JPEG
+Group.
+
+The models that read a PDF's layout and tables, docling-project/docling-layout-heron and
+docling-project/TableFormerV2 (Apache License, Version 2.0), are not part of any image:
+an installation fetches them from huggingface.co at a fixed revision.
