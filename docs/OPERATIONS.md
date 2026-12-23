@@ -415,14 +415,15 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
 - **Write limit per person (since M9b):** per person and minute at most
   `HERD_WRITE_RATE_PER_MINUTE` (default 120) writes to content (pages, messages,
   reactions, tickets, proposals, tags, calendars) and, separately,
-  `HERD_UPLOAD_RATE_PER_MINUTE` (default 30) uploads (attachments, imports); counted in
-  PostgreSQL across all nodes, above that 429 `rate.limited` with `Retry-After`. An agent
-  has its own counter, just as large; a tool above it writes nothing and reports
-  `rate.limited`. Reading, read markers, administration and settings do not count. The
-  load test mix (200 people) stays far below it; scripts that create in bulk (demo data,
-  `loadsetup.py`) wait the given time on 429. Metric `herd_rate_limited_total{area}`
-  (`write`, `upload`); chart `writeLimit.perMinute`, `writeLimit.uploadsPerMinute`.
-  Details: [`SECURITY.md`](SECURITY.md).
+  `HERD_UPLOAD_RATE_PER_MINUTE` (default 30) uploads (attachments, copies of a Drive file
+  as an attachment, imports); counted in PostgreSQL across all nodes, above that 429
+  `rate.limited` with `Retry-After`. An agent has its own counter, just as large; a tool
+  above it writes nothing and reports `rate.limited`. Reading, read markers,
+  administration and settings do not count. The load test mix (200 people) stays far below
+  it; scripts that create in bulk (demo data, `loadsetup.py`) wait the given time on 429.
+  Metric `herd_rate_limited_total{area}` (`write`, `upload`); chart
+  `writeLimit.perMinute`, `writeLimit.uploadsPerMinute`. Details:
+  [`SECURITY.md`](SECURITY.md).
 - **Virus scan (optional, since M9b):** `HERD_CLAMAV_ADDRESS` (`host:port` of a `clamd`
   of your own, not bundled; chart `virusScan.clamavAddress`, network release
   `virusScan.egress`) checks attachments, wiki and skill imports before storing (not

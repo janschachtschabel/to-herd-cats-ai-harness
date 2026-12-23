@@ -265,7 +265,7 @@ single fields:
 | Concurrent calendar imports | per process 2 reading and 1 writing, 4 waiting each (at most 10 s), else 429 `calendar.import_busy` with `Retry-After` | – |
 | `/mcp` | 120 calls per token and minute | `HERD_MCP_RATE_PER_MINUTE` |
 | Writes to content (pages, messages, tickets, calendars …) | 120 per person or agent and minute, else 429 `rate.limited` with `Retry-After` | `HERD_WRITE_RATE_PER_MINUTE` |
-| Uploads (attachments, imports) | 30 per person and minute, counted separately | `HERD_UPLOAD_RATE_PER_MINUTE` |
+| Uploads (attachments, copies of a Drive file as an attachment, imports) | 30 per person and minute, counted separately | `HERD_UPLOAD_RATE_PER_MINUTE` |
 | External calls per run | 20 | `HERD_MCP_MAX_CALLS_PER_RUN` |
 | Personal agents per person | 5 | `HERD_AI_PERSONAL_AGENTS_MAX` |
 | Automations per person | 20 | `HERD_AI_AUTOMATIONS_MAX` |

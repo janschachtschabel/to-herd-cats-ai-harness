@@ -265,7 +265,7 @@ einzelne Felder hinausgehen:
 | Gleichzeitige Kalender-Importe | je Prozess 2 lesend und 1 schreibend, je 4 wartend (höchstens 10 s), sonst 429 `calendar.import_busy` mit `Retry-After` | – |
 | `/mcp` | 120 Aufrufe je Token und Minute | `HERD_MCP_RATE_PER_MINUTE` |
 | Schreibvorgänge an Inhalten (Seiten, Nachrichten, Tickets, Kalender …) | 120 je Person oder Agent und Minute, sonst 429 `rate.limited` mit `Retry-After` | `HERD_WRITE_RATE_PER_MINUTE` |
-| Uploads (Anhänge, Importe) | 30 je Person und Minute, getrennt gezählt | `HERD_UPLOAD_RATE_PER_MINUTE` |
+| Uploads (Anhänge, Kopien einer Drive-Datei als Anhang, Importe) | 30 je Person und Minute, getrennt gezählt | `HERD_UPLOAD_RATE_PER_MINUTE` |
 | Externe Aufrufe je Lauf | 20 | `HERD_MCP_MAX_CALLS_PER_RUN` |
 | Persönliche Agenten je Person | 5 | `HERD_AI_PERSONAL_AGENTS_MAX` |
 | Automatisierungen je Person | 20 | `HERD_AI_AUTOMATIONS_MAX` |

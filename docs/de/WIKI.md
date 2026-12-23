@@ -124,7 +124,8 @@ zählt sie nicht mit.
   endgültigen Löschen einer Seite), bleibt die Datei noch 48 Stunden liegen (ein
   Grabstein, `storage_tombstone`); danach entfernt sie der Worker, wenn sie nicht
   wieder benutzt wird. So findet eine laufende Sicherung jede Datei ihres
-  Datenbank-Stands (M9).
+  Datenbank-Stands (M9). Ebenso geht die Datei einer Drive-Kopie, die erst im letzten
+  Moment abgelehnt wurde (M5 Rest).
 - **Virenscan (optional, seit M9b):** Mit `HERD_CLAMAV_ADDRESS` (`host:port` eines
   `clamd`, den der Betrieb selbst betreibt; Chart `virusScan.clamavAddress`) prüft die
   App jeden Anhang, jeden Wiki-Import (das ganze Archiv) und jeden Skill-Import vor dem

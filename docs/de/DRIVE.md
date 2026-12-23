@@ -156,7 +156,10 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   Namen die Endung, bekommt die Kopie die ihres Typs. Ist die Datei irgendwo für KI
   gesperrt, wird es auch der Anhang; dafür gilt dasselbe wie bei der Übernahme als
   Seite, ebenso dafür, dass die Verbindung eines Bereichs nur an Seiten dieses Bereichs
-  kopiert.
+  kopiert. Eine Sperre, die gesetzt wird, während die Kopie noch läuft, erreicht sie.
+  Bei einer großen Datei kann das Kopieren eine Minute oder länger dauern; der Dialog
+  sagt, dass es läuft, und lässt sich schließen. Die Kopie läuft dann weiter, und die
+  Seite zeigt, ob die Datei dort hängt.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
   die Moderation den Bereich neu, übernimmt die neue Verbindung die Verweise, die über
   die alte Bereichsverbindung entstanden waren; wer eine solche Datei erneut anhängt,
@@ -474,9 +477,15 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   Laden, sonst beim Lesen gezählt. Gespeichert wird über `AttachmentService.upload`: Typ
   am Inhalt (415 `attachment.type_not_allowed`, `attachment.type_mismatch`), Virenscan
   (422 `attachment.rejected_by_scan`), Umwandlung, Ereignis und Audit wie bei jedem
-  Upload. In der schreibenden Transaktion werden Verweis, Seite und Verbindung noch
-  einmal geprüft; `attachment.no_ai`, wenn `locks.locked_chain` die Datei als gesperrt
-  kennt. Während Google oder der Scanner antwortet, ist keine Transaktion offen. Audit
+  Upload. Verweis, Seite und Verbindung werden vor dem Speichern der Datei noch einmal
+  angesehen (eine Ablehnung speichert nichts) und danach geprüft, in der Transaktion,
+  die den Anhang anlegt; `attachment.no_ai`, wenn `locks.locked_chain` die Datei dann
+  als gesperrt kennt. Diese Transaktion hält die Verbindung, die Verweise, die für die
+  Datei zählen, und deren Seiten `FOR SHARE`: Auf eine Sperre, die gerade gesetzt wird,
+  wartet sie, eine spätere wartet auf die Kopie. Während Google, der Scanner oder die
+  Ablage antwortet, ist keine Transaktion offen. Der Grabstein der Datei steht fest,
+  bevor sie gespeichert wird: Die Datei einer danach abgelehnten Kopie geht wie die
+  eines gelöschten Anhangs nach 48 Stunden. Audit
   `drive.copied` (am Verweis: `attachment_id`, `page_id`, `space_id`, `no_ai`; nie Name
   oder Inhalt; den Dateinamen nennt wie bei jedem Upload `attachment.uploaded`).
 - Agenten (Task 17, `drive/agent_access.py`, `drive/agent_reading.py`; die Werkzeuge in

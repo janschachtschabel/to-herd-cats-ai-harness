@@ -146,7 +146,10 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   ([`WIKI.md`](WIKI.md#attachments-as-markdown-since-m5-rest)). If the name has no
   ending, the copy gets that of its type. If the file is locked for AI anywhere, so is
   the attachment; the same holds here as for taking over as a page, and a space's
-  connection likewise copies only to pages of that space.
+  connection likewise copies only to pages of that space. A lock set while the copy is
+  still running reaches it. A large file can take a minute or more; the dialog says that
+  the copy is running and may be closed, the copy then goes on, and the page shows
+  whether the file is attached.
 - **Disconnecting** a connection leaves its links standing with their title. When the
   moderators connect the space again, the new connection takes over the links that
   were made through the old space connection; whoever attaches such a file again
@@ -455,10 +458,15 @@ take-over `fetching.py`; the converters in `backend/app/modules/conversion/`),
   413 `attachment.too_large` before the download, otherwise it is counted while reading.
   Stored through `AttachmentService.upload`: type by the content (415
   `attachment.type_not_allowed`, `attachment.type_mismatch`), virus scan (422
-  `attachment.rejected_by_scan`), conversion, event and audit as for every upload. In
-  the writing transaction the link, the page and the connection are judged once more;
-  `attachment.no_ai` where `locks.locked_chain` knows the file as locked. No transaction
-  is open while Google or the scanner answers. Audit `drive.copied` (on the link:
+  `attachment.rejected_by_scan`), conversion, event and audit as for every upload. The
+  link, page and connection are looked at once more before the file is stored (a refusal
+  stores nothing) and judged after it, in the transaction that adds the attachment;
+  `attachment.no_ai` where `locks.locked_chain` knows the file as locked there. That
+  transaction holds the connection, the links that count for the file and their pages
+  `FOR SHARE`: a lock being set is waited for, one set later waits for the copy. No
+  transaction is open while Google, the scanner or the store answers. The file's
+  tombstone is committed before it is stored, so the file of a copy refused afterwards
+  goes after 48 hours like a deleted attachment's. Audit `drive.copied` (on the link:
   `attachment_id`, `page_id`, `space_id`, `no_ai`; never a name or content; the file name
   is in `attachment.uploaded`, as for every upload).
 - Agents (Task 17, `drive/agent_access.py`, `drive/agent_reading.py`; the tools in

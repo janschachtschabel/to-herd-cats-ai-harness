@@ -194,7 +194,7 @@ Limits that protect the app from overload and harmful files; more in [SECURITY.m
 | Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
 |---|---|---|---|---|---|---|
 | `HERD_WRITE_RATE_PER_MINUTE` | 120; allowed 1 to 100,000 | API, Worker | Writing requests per person or agent and minute; above that "too many requests". | yes | `writeLimit.perMinute` | – |
-| `HERD_UPLOAD_RATE_PER_MINUTE` | 30; allowed 1 to 100,000 | API | Uploaded files per person and minute, counted separately. | yes | `writeLimit.uploadsPerMinute` | – |
+| `HERD_UPLOAD_RATE_PER_MINUTE` | 30; allowed 1 to 100,000 | API | Uploaded files per person and minute, copies of a Drive file as an attachment included, counted separately. | yes | `writeLimit.uploadsPerMinute` | – |
 | `HERD_MAX_BODY_BYTES` | 1 MiB; at least 1 | API | Largest ordinary request; uploading and importing have limits of their own. | – | via `api.env` | – |
 | `HERD_BODY_READ_TIMEOUT_SECONDS` | 30; above 0 | API | Longest pause while receiving an uploaded file before it is aborted. | – | via `api.env` | – |
 | `HERD_BODY_TOTAL_TIMEOUT_SECONDS` | 900; above 0 | API | Longest total time an upload or import may take. | – | via `api.env` | – |
