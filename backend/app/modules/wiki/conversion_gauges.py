@@ -2,7 +2,8 @@
 worker on the due loop's timer (`DueLoop.update_metrics`), so every worker reports the
 same values (take the max). Registered by the first due loop of a process
 (`conversion_gauges()`), never on import: an API process must not export a lag of 0
-that hides one no worker sees. No labels.
+that hides one no worker sees. No labels; the lane `text` alone, which the worker
+converts (`conversion/lanes.py`): a file waiting in the lane `docling` is no lag of it.
 
 - `herd_conversion_backlog`: attachments waiting for their conversion (`queued`).
 - `herd_conversion_lag_seconds`: how long the longest waiting row a loop could claim now

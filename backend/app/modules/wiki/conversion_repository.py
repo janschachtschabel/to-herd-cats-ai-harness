@@ -9,12 +9,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, literal, or_, select, text, true
+from sqlalchemy import case, func, literal, or_, select, text, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from app.modules.ai.models import AiPolicy
+from app.modules.conversion.lanes import DOCLING_TYPES, Lane
 from app.modules.spaces.models import Space
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.models import Attachment, Page
@@ -109,11 +110,17 @@ class ConversionRepository:
         """Rows for at most `limit` attachments of these types that have none, by id
         from after `after` on, due at `now`; the ids made, in order. Each attachment is
         read `FOR KEY SHARE` (review M5 RA3-5): one being deleted meanwhile is waited
-        for and passed over, never a foreign-key error of the whole batch."""
+        for and passed over, never a foreign-key error of the whole batch. Each row is of
+        its type's lane."""
+        lane = case(
+            (Attachment.mime.in_(sorted(DOCLING_TYPES)), Lane.DOCLING.value),
+            else_=Lane.TEXT.value,
+        )
         missing = (
             select(
                 Attachment.id,
                 Attachment.org_id,
+                lane,
                 literal(ConversionState.QUEUED.value),
                 literal(now),
             )
@@ -130,7 +137,7 @@ class ConversionRepository:
         )
         stmt = (
             insert(AttachmentConversion)
-            .from_select(["attachment_id", "org_id", "state", "next_attempt_at"], missing)
+            .from_select(["attachment_id", "org_id", "lane", "state", "next_attempt_at"], missing)
             .on_conflict_do_nothing()
             .returning(AttachmentConversion.attachment_id)
         )
@@ -151,18 +158,23 @@ class ConversionRepository:
         )
         return int(found or 0)
 
-    async def backlog(self) -> int:
+    async def backlog(self, lane: Lane = Lane.TEXT) -> int:
+        """The lane's queued rows."""
         count = await self.session.scalar(
-            select(func.count()).where(AttachmentConversion.state == ConversionState.QUEUED.value)
+            select(func.count()).where(
+                AttachmentConversion.state == ConversionState.QUEUED.value,
+                AttachmentConversion.lane == lane.value,
+            )
         )
         return int(count or 0)
 
-    async def oldest_due(self, now: datetime) -> datetime | None:
-        """When the longest waiting row came due that a loop could claim now (due, no
+    async def oldest_due(self, now: datetime, lane: Lane = Lane.TEXT) -> datetime | None:
+        """When the lane's longest waiting row came due that a loop could claim now (due, no
         lease running: as `lease_repository.claim` asks)."""
         found: datetime | None = await self.session.scalar(
             select(func.min(AttachmentConversion.next_attempt_at)).where(
                 AttachmentConversion.due(now),
+                AttachmentConversion.lane == lane.value,
                 or_(
                     AttachmentConversion.leased_until.is_(None),
                     AttachmentConversion.leased_until <= now,

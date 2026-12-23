@@ -2,9 +2,9 @@
 
 - Directory: nothing the archive declares about itself is trusted. The central
   directory is located from the end record and walked record by record with bounded
-  memory (`core/zip_directory.py`, `entry_names`); the walk stops at the entry limit, and a directory whose
-  records disagree with the declared count or size is no ZIP. Only then does `zipfile`
-  parse it, and only up to `MAX_DIRECTORY_BYTES`.
+  memory (`core/zip_directory.py`, `entry_names`); the walk stops at the entry limit,
+  and a directory whose records disagree with the declared count or size is no ZIP.
+  Only then does `zipfile` parse it, and only up to `MAX_DIRECTORY_BYTES`.
 - zip64: an import is at most 100 MiB, so no archive needs it. One that has a zip64
   locator (which `zipfile` would follow to a directory of its own) or an end record
   asking for zip64 is refused before `zipfile` sees it (review M2 S4).

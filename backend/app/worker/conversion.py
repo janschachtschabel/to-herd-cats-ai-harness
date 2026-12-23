@@ -1,6 +1,9 @@
 """The conversion of attachments to Markdown (plan M5 rest, decisions 6 and 7, task 3): a
 loop of its own in the worker (roles `worker` and `all`), beside the due loop.
 
+A loop serves one lane (`lane`, `conversion/lanes.py`; the worker's: `text`) and never
+claims a row of the other (task 8).
+
 A round claims up to `AT_ONCE` due rows (`lease_repository.claim`: `SKIP LOCKED`,
 leased for `lease_for(settings)`, committed at once; `AttachmentConversion.due`: queued
 and its time come; the longest due first, ties by id) and converts them, each in three
@@ -62,6 +65,7 @@ from app.core.spool import spool_dir
 from app.core.storage import Storage, StorageUnavailable, StoredFileMissing, get_storage
 from app.modules.calendars.lease_repository import claim
 from app.modules.conversion.bounded import WALL_FACTOR, Busy, TooCostly, convert_bounded
+from app.modules.conversion.lanes import Lane
 from app.modules.conversion.registry import Markdown
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.wiki import conversion_metrics, conversion_outcome
@@ -106,12 +110,14 @@ class ConversionLoop(RoundLoop):
         paused: Callable[[], bool] = in_maintenance,
         settings: Callable[[], Settings] = get_settings,
         storage: Storage | None = None,
+        lane: Lane = Lane.TEXT,
     ) -> None:
         self.database = database
         self.clock = clock
         self.paused = paused
         self.settings = settings
         self.storage = storage
+        self.lane = lane
         self.wake: asyncio.Event = asyncio.Event()
 
     async def round(self) -> bool:
@@ -125,6 +131,7 @@ class ConversionLoop(RoundLoop):
                 now=self.clock.now(),
                 lease=lease_for(self.settings()),
                 limit=AT_ONCE,
+                among=AttachmentConversion.lane == self.lane.value,
             )
         outcomes = await asyncio.gather(
             *(self.one(row_id, until, version) for row_id, until, version in claimed),
