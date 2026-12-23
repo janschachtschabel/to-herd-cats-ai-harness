@@ -140,7 +140,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   (Papierkorb, KI-Sperre, Richtlinie `none` oder ohne `local`). Datenbank-Trigger stellen
   zu jeder Änderung von Titel oder Text einen Auftrag ein, der wartet, bis der Text eine
   Minute geruht hat (höchstens 10); der Worker bettet ein und schreibt nur, wenn der Text
-  noch der gelesene ist. Ein Status oder das Veröffentlichen bettet nichts ein. Sperre und Papierkorb nehmen die Stücke in
+  noch der gelesene ist. Ein Status oder das Veröffentlichen bettet nichts ein.
+  Sperre und Papierkorb nehmen die Stücke in
   derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
   Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
   Gebrauch und schaltet in einer Transaktion um. Metriken `herd_index_jobs_total`,
