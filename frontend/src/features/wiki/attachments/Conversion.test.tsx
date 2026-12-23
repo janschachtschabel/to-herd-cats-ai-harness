@@ -83,9 +83,12 @@ describe('the conversion of an attached file', () => {
   })
 
   test.each([
-    ['conversion.too_large', 'Die Datei ist zu groß, um sie umzuwandeln.'],
-    ['conversion.too_costly', 'Die Umwandlung war zu aufwendig und wurde abgebrochen.'],
-    ['conversion.empty', 'Die Datei enthält keinen Text.'],
+    ['conversion.too_large', 'Die Datei ist zu groß oder hat zu viele Seiten, um sie umzuwandeln.'],
+    [
+      'conversion.too_costly',
+      'Die Umwandlung war zu aufwendig und wurde abgebrochen, oder die Datei ist beschädigt oder geschützt.',
+    ],
+    ['conversion.empty', 'Die Datei enthält keinen lesbaren Text.'],
     ['conversion.unavailable', 'Die Ablage der Dateien war nicht erreichbar.'],
   ])('a failure %s is worded by its code', async (code, words) => {
     setup([makeAttachment({ filename: 'x.html', mime: 'text/html', conversion: failed(code) })])
