@@ -9,16 +9,18 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 
 from app.core.errors import Conflict
 from app.core.models_base import utcnow
 from app.modules.search import index_metrics, indexer, model
-from app.modules.search.chunk_models import EmbeddingIndex, IndexState, SearchChunk
+from app.modules.search.chunk_models import EmbeddingIndex, IndexJob, IndexState, SearchChunk
+from app.modules.spaces.models import Space
+from app.modules.wiki.models import Page
 from app.worker.indexing import IndexLoop
 from tests.factories import login
 from tests.factories_conversion import team_page
-from tests.real_db import MakeRealClient, RealDb
+from tests.real_db import MakeRealClient, RealDb, waiting_for_locks
 from tests.support.clock import SettableClock
 from tests.support.fake_embedder import FakeEmbedder
 
@@ -92,7 +94,7 @@ async def test_a_page_changed_while_embedded_is_indexed_anew(
     assert "changed" in outcomes
     await _drain(_loop(real_db, FakeEmbedder()))
     (chunk,) = await _chunks(real_db, page)
-    assert chunk.text.endswith("zweite") and chunk.source_version == r.json()["version"]
+    assert chunk.text.endswith("zweite") and chunk.source_version == 3
 
 
 async def test_two_loops_index_each_source_once(
@@ -144,3 +146,99 @@ async def test_a_new_generation_builds_beside_the_ready_one_and_replaces_it(
         )
     assert [(g.generation, g.state) for g in left] == [(2, IndexState.READY)]
     assert {c.index_id for c in await _chunks(real_db, page)} == {building.id}
+
+
+async def _committed(real_db: RealDb, statement: Any) -> None:
+    async with real_db.database.session_factory() as session, session.begin():
+        await session.execute(statement)
+
+
+async def test_a_source_somebody_is_changing_is_left_and_worked_later(
+    real_db: RealDb, make_real_client: MakeRealClient, outcomes: list[str]
+) -> None:
+    """RA11-6: the loop never waits for a writer while it holds a row."""
+    owner = await _owner(real_db, make_real_client)
+    page = await team_page(owner)
+    this = Page.id == page["id"]
+    await _drain(_loop(real_db, FakeEmbedder()))
+    await _committed(real_db, update(Page).where(this).values(content_md="erste"))
+    outcomes.clear()
+    async with real_db.database.session_factory() as writing, writing.begin():
+        await writing.execute(select(Page.id).where(this).with_for_update())
+        async with asyncio.timeout(20):
+            await _loop(real_db, FakeEmbedder()).round()
+        assert set(outcomes) == {"changed"}
+    await _drain(_loop(real_db, FakeEmbedder()))
+    (chunk,) = await _chunks(real_db, page)
+    assert chunk.text.endswith("erste")
+
+
+async def test_a_switch_gives_way_to_an_open_writer(
+    real_db: RealDb, make_real_client: MakeRealClient, outcomes: list[str]
+) -> None:
+    """A writer that wrote before the switch may need rows others hold: the switch waits
+    half a second at most and comes with a later round."""
+    owner = await _owner(real_db, make_real_client)
+    page = await team_page(owner)
+    loop = _loop(real_db, FakeEmbedder())
+    await _drain(loop)
+    async with real_db.database.session_factory() as session, session.begin():
+        building = await indexer.start(session, real_db.org_id, model.NAME, utcnow())
+        await session.execute(delete(IndexJob).where(IndexJob.index_id == building.id))
+    async with real_db.database.session_factory() as writing, writing.begin():
+        await writing.execute(update(Page).where(Page.id == page["id"]).values(title="Offen"))
+        await writing.execute(delete(IndexJob).where(IndexJob.index_id == building.id))
+        async with asyncio.timeout(20):
+            await loop.round()
+    async with real_db.database.session_factory() as session:
+        states = list(await session.scalars(select(EmbeddingIndex.state)))
+    assert sorted(states) == ["building", "ready"]
+    await _drain(loop)
+    async with real_db.database.session_factory() as session:
+        assert list(await session.scalars(select(EmbeddingIndex.id))) == [building.id]
+
+
+async def test_the_first_generation_waits_for_writers_that_saw_none(
+    real_db: RealDb, make_real_client: MakeRealClient, outcomes: list[str]
+) -> None:
+    """RA11-4: seeded beside an open writer, its source would be in no index."""
+    owner = await _owner(real_db, make_real_client)
+    page = await team_page(owner)
+    loop = _loop(real_db, FakeEmbedder())
+    async with real_db.database.session_factory() as writing, writing.begin():
+        await writing.execute(update(Page).where(Page.id == page["id"]).values(title="Offen"))
+        assert await loop.round() is False
+        async with real_db.database.session_factory() as session:
+            assert list(await session.scalars(select(EmbeddingIndex.id))) == []
+    await _drain(loop)
+    (chunk,) = await _chunks(real_db, page)
+    assert chunk.text.startswith("# Offen")
+
+
+async def test_a_policy_change_and_a_writer_are_no_circle(
+    real_db: RealDb, make_real_client: MakeRealClient, outcomes: list[str]
+) -> None:
+    """RA11-6: the policy change holds the space and waits for the writer's job; the
+    writer then adds a row that refers to the space."""
+    owner = await _owner(real_db, make_real_client)
+    page = await team_page(owner)
+    await _drain(_loop(real_db, FakeEmbedder()))
+    space = (await owner.get(f"/api/spaces/{page['space_id']}")).json()
+    async with real_db.database.session_factory() as writing, writing.begin():
+        await writing.execute(update(Page).where(Page.id == page["id"]).values(title="Offen"))
+        changing = asyncio.ensure_future(
+            owner.patch(
+                f"/api/spaces/{page['space_id']}",
+                json={"ai_policy": "none", "version": space["version"]},
+            )
+        )
+        await waiting_for_locks(real_db, 1)
+        await writing.execute(
+            select(Space.id)
+            .where(Space.id == page["space_id"])
+            .with_for_update(read=True, key_share=True)
+        )
+    r = await changing
+    assert r.status_code == 200, r.text
+    await _drain(_loop(real_db, FakeEmbedder()))
+    assert await _chunks(real_db, page) == []

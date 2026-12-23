@@ -36,23 +36,19 @@ async def test_the_first_generation_indexes_pages_tickets_and_files(
     await converted(session, file["id"], "Die Notiz zum Urlaub")
     await indexing.run()
     (generation,) = await indexing.generations(wiki.space.org_id)
-    assert (generation.state, generation.model, generation.dimension) == (
-        IndexState.READY,
-        model.NAME,
-        model.DIMENSION,
-    )
+    assert (generation.state, generation.model) == (IndexState.READY, model.NAME)
     assert generation.jobs_done == generation.jobs_total >= 3
     chunks = await indexing.chunks(page["id"])
     assert len(chunks) > 1 and chunks[0].text.startswith("# Urlaub\n\n")
     assert [c.ordinal for c in chunks] == list(range(len(chunks)))
     assert chunks[0].embedding == pytest.approx(vector(chunks[0].text))
-    assert chunks[0].source_version == page["version"]
+    assert chunks[0].source_version == 1
     (one,) = await indexing.chunks(ticket["id"])
     assert one.text == "# Drucker\n\nPapierstau" and one.source_type == "ticket"
     (note,) = await indexing.chunks(file["id"])
-    assert note.text == "# notiz.txt\n\nDie Notiz zum Urlaub" and note.source_type == "file"
+    assert note.text == "Die Notiz zum Urlaub" and note.source_type == "file"
     assert await indexing.jobs(wiki.space.org_id) == []
-    assert all(n <= 64 for n, query in indexing.model.calls if not query)  # type: ignore[union-attr]
+    assert all(n <= 8 for n, query in indexing.model.calls if not query)  # type: ignore[union-attr]
 
 
 async def test_a_change_queues_the_source_again(wiki: Wiki, indexing: Indexing) -> None:
@@ -65,7 +61,7 @@ async def test_a_change_queues_the_source_again(wiki: Wiki, indexing: Indexing) 
     assert len(await indexing.jobs(wiki.space.org_id)) == 1
     await indexing.run()
     (chunk,) = await indexing.chunks(page["id"])
-    assert chunk.text == "# Urlaub\n\nneu" and chunk.source_version == r.json()["version"]
+    assert chunk.text == "# Urlaub\n\nneu" and chunk.source_version == 2
 
 
 async def test_a_deleted_source_takes_its_chunks_and_jobs(

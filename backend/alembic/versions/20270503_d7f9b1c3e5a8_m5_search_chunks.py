@@ -14,17 +14,32 @@ an organisation that has an index generation (none before the worker loaded a mo
   in the writing transaction; a change of lock, trash or space queues its files too;
 - `work_item_index` (`herd_index_ticket`): a ticket made, changed (title, text,
   space) or deleted;
-- `attachment_conversion_index` (`herd_index_conversion`): a conversion made, changed
-  or deleted (with its attachment);
+- `attachment_conversion_index` (`herd_index_conversion`): a conversion that turned
+  `done` or was one, changed or deleted (with its attachment);
 - `attachment_index` (`herd_index_attachment`): a file's lock, page or space changed;
   locked, its chunks go at once;
 - `space_index` (`herd_index_space`): a space's AI policy changed: every source of the
   space queued (its chunks go through the jobs, decision 15).
 
-`herd_index_enqueue` makes or renews one job per generation and source (due now,
-`version` + 1, so a worker that read the source before writes nothing).
+`page.text_version` and `work_item.text_version` (triggers `page_text_version`,
+`work_item_text_version`) rise only when the title or the text changes: what a chunk's
+`source_version` holds, so a status, a lock or publishing makes no chunk stale (review
+RA11-1). A file's is its conversion's `version`.
 
-Expand only: new tables, functions and triggers.
+`herd_index_open` begins every trigger: whether the organisation has a generation, the
+generations in use or being built then held `FOR KEY SHARE` (in their order) until the
+writer's end. Starting and switching generations hold them `FOR UPDATE`, so a writer
+waits for them and its next statement sees what they left (RA11-3, RA11-4). Without a
+generation it takes the advisory lock `herd.index.first:<org>` shared and looks again:
+the first generation begins under the same lock, exclusive (`indexer.first`).
+
+`herd_index_enqueue` makes or renews one job per generation and source, in the order of
+the ids (RA11-6), `version` + 1, so a worker that read the source before writes nothing.
+A changed text (`quiet`) waits until it rested for a minute, at most 10 minutes after
+the first change (`queued_at`); everything else is due now (`due_at` = `queued_at`, and
+no later change of the text moves it; RA11-10).
+
+Expand only: two columns with a default, new tables, functions and triggers.
 
 Revision ID: d7f9b1c3e5a8
 Revises: c4e6a8b0d2f5
@@ -44,16 +59,47 @@ down_revision: str | None = "c4e6a8b0d2f5"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+TEXT_VERSION = """
+CREATE FUNCTION {name}() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF (OLD.title, OLD.{text}) IS DISTINCT FROM (NEW.title, NEW.{text}) THEN
+        NEW.text_version := OLD.text_version + 1;
+    END IF;
+    RETURN NEW;
+END $$
+"""
+OPEN = """
+CREATE FUNCTION herd_index_open(org uuid) RETURNS boolean LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM 1 FROM embedding_index WHERE org_id = org AND state <> 'retired'
+        ORDER BY generation FOR KEY SHARE;
+    IF FOUND THEN
+        RETURN true;
+    END IF;
+    PERFORM pg_advisory_xact_lock_shared(hashtextextended('herd.index.first:' || org, 0));
+    PERFORM 1 FROM embedding_index WHERE org_id = org AND state <> 'retired'
+        ORDER BY generation FOR KEY SHARE;
+    RETURN FOUND;
+END $$
+"""
 ENQUEUE = """
-CREATE FUNCTION herd_index_enqueue(org uuid, kind text, ids uuid[]) RETURNS void
-LANGUAGE sql AS $$
-    INSERT INTO index_job (id, org_id, index_id, source_type, source_id, due_at)
-    SELECT gen_random_uuid(), org, i.id, kind, s.id, now()
+CREATE FUNCTION herd_index_enqueue(org uuid, kind text, ids uuid[], quiet boolean)
+RETURNS void LANGUAGE sql AS $$
+    INSERT INTO index_job AS job
+        (id, org_id, index_id, source_type, source_id, queued_at, due_at)
+    SELECT gen_random_uuid(), org, i.id, kind, s.id, now(),
+        CASE WHEN quiet THEN now() + interval '1 minute' ELSE now() END
     FROM embedding_index i CROSS JOIN unnest(ids) AS s(id)
-    WHERE i.org_id = org
-    ON CONFLICT (index_id, source_type, source_id)
-    DO UPDATE SET due_at = least(index_job.due_at, excluded.due_at),
-                  version = index_job.version + 1
+    WHERE i.org_id = org AND i.state <> 'retired'
+    ORDER BY s.id, i.generation
+    ON CONFLICT (index_id, source_type, source_id) DO UPDATE SET
+        version = job.version + 1,
+        queued_at = CASE WHEN quiet THEN job.queued_at ELSE now() END,
+        due_at = CASE
+            WHEN NOT quiet THEN least(job.due_at, now())
+            WHEN job.due_at <= job.queued_at THEN job.due_at
+            ELSE least(job.queued_at + interval '10 minutes', now() + interval '1 minute')
+        END
 $$
 """
 FORGET = """
@@ -76,7 +122,7 @@ DECLARE
     org uuid := coalesce(NEW.org_id, OLD.org_id);
     files uuid[];
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM embedding_index WHERE org_id = org) THEN
+    IF NOT herd_index_open(org) THEN
         RETURN NULL;
     END IF;
     IF TG_OP = 'DELETE' THEN
@@ -88,10 +134,12 @@ BEGIN
         PERFORM herd_index_forget(org, 'page', ARRAY[NEW.id], false);
         PERFORM herd_index_forget(org, 'file', files, false);
     END IF;
-    PERFORM herd_index_enqueue(org, 'page', ARRAY[NEW.id]);
     IF TG_OP = 'UPDATE' AND (OLD.no_ai, OLD.trashed_at, OLD.space_id)
             IS DISTINCT FROM (NEW.no_ai, NEW.trashed_at, NEW.space_id) THEN
-        PERFORM herd_index_enqueue(org, 'file', files);
+        PERFORM herd_index_enqueue(org, 'page', ARRAY[NEW.id], false);
+        PERFORM herd_index_enqueue(org, 'file', files, false);
+    ELSIF TG_OP = 'INSERT' OR OLD.text_version <> NEW.text_version THEN
+        PERFORM herd_index_enqueue(org, 'page', ARRAY[NEW.id], true);
     END IF;
     RETURN NULL;
 END $$
@@ -101,13 +149,15 @@ CREATE FUNCTION herd_index_ticket() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     org uuid := coalesce(NEW.org_id, OLD.org_id);
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM embedding_index WHERE org_id = org) THEN
+    IF NOT herd_index_open(org) THEN
         RETURN NULL;
     END IF;
     IF TG_OP = 'DELETE' THEN
         PERFORM herd_index_forget(org, 'ticket', ARRAY[OLD.id], true);
-    ELSE
-        PERFORM herd_index_enqueue(org, 'ticket', ARRAY[NEW.id]);
+    ELSIF TG_OP = 'UPDATE' AND OLD.space_id <> NEW.space_id THEN
+        PERFORM herd_index_enqueue(org, 'ticket', ARRAY[NEW.id], false);
+    ELSIF TG_OP = 'INSERT' OR OLD.text_version <> NEW.text_version THEN
+        PERFORM herd_index_enqueue(org, 'ticket', ARRAY[NEW.id], true);
     END IF;
     RETURN NULL;
 END $$
@@ -117,13 +167,18 @@ CREATE FUNCTION herd_index_conversion() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     org uuid := coalesce(NEW.org_id, OLD.org_id);
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM embedding_index WHERE org_id = org) THEN
+    IF (TG_OP = 'INSERT' AND NEW.state <> 'done')
+            OR (TG_OP = 'UPDATE' AND ((OLD.state <> 'done' AND NEW.state <> 'done')
+                OR (OLD.state, OLD.version) IS NOT DISTINCT FROM (NEW.state, NEW.version))) THEN
+        RETURN NULL;
+    END IF;
+    IF NOT herd_index_open(org) THEN
         RETURN NULL;
     END IF;
     IF TG_OP = 'DELETE' THEN
         PERFORM herd_index_forget(org, 'file', ARRAY[OLD.attachment_id], true);
     ELSE
-        PERFORM herd_index_enqueue(org, 'file', ARRAY[NEW.attachment_id]);
+        PERFORM herd_index_enqueue(org, 'file', ARRAY[NEW.attachment_id], false);
     END IF;
     RETURN NULL;
 END $$
@@ -131,13 +186,15 @@ END $$
 ATTACHMENT = """
 CREATE FUNCTION herd_index_attachment() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM embedding_index WHERE org_id = NEW.org_id) THEN
+    IF (OLD.no_ai, OLD.page_id, OLD.space_id)
+            IS NOT DISTINCT FROM (NEW.no_ai, NEW.page_id, NEW.space_id)
+            OR NOT herd_index_open(NEW.org_id) THEN
         RETURN NULL;
     END IF;
     IF NEW.no_ai THEN
         PERFORM herd_index_forget(NEW.org_id, 'file', ARRAY[NEW.id], false);
     END IF;
-    PERFORM herd_index_enqueue(NEW.org_id, 'file', ARRAY[NEW.id]);
+    PERFORM herd_index_enqueue(NEW.org_id, 'file', ARRAY[NEW.id], false);
     RETURN NULL;
 END $$
 """
@@ -146,19 +203,25 @@ CREATE FUNCTION herd_index_space() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF (OLD.ai_policy, OLD.allowed_locations) IS NOT DISTINCT FROM
             (NEW.ai_policy, NEW.allowed_locations)
-            OR NOT EXISTS (SELECT 1 FROM embedding_index WHERE org_id = NEW.org_id) THEN
+            OR NOT herd_index_open(NEW.org_id) THEN
         RETURN NULL;
     END IF;
     PERFORM herd_index_enqueue(NEW.org_id, 'page',
-        ARRAY(SELECT id FROM page WHERE space_id = NEW.id));
+        ARRAY(SELECT id FROM page WHERE space_id = NEW.id), false);
     PERFORM herd_index_enqueue(NEW.org_id, 'ticket',
-        ARRAY(SELECT id FROM work_item WHERE space_id = NEW.id));
+        ARRAY(SELECT id FROM work_item WHERE space_id = NEW.id), false);
     PERFORM herd_index_enqueue(NEW.org_id, 'file',
         ARRAY(SELECT attachment_id FROM attachment_conversion c
-              JOIN attachment a ON a.id = c.attachment_id WHERE a.space_id = NEW.id));
+              JOIN attachment a ON a.id = c.attachment_id
+              WHERE a.space_id = NEW.id AND c.state = 'done'), false);
     RETURN NULL;
 END $$
 """
+# (name, table, its text column, function)
+TEXT_VERSIONS = (
+    ("page_text_version", "page", "content_md", "herd_page_text_version"),
+    ("work_item_text_version", "work_item", "description_md", "herd_work_item_text_version"),
+)
 TRIGGERS = (
     ("page_index", "page", "INSERT OR DELETE OR UPDATE OF title, content_md, no_ai, "
      "trashed_at, space_id", "herd_index_page"),
@@ -170,7 +233,7 @@ TRIGGERS = (
      "herd_index_attachment"),
     ("space_index", "space", "UPDATE OF ai_policy, allowed_locations", "herd_index_space"),
 )  # fmt: skip
-FUNCTIONS = (ENQUEUE, FORGET, PAGE, TICKET, CONVERSION, ATTACHMENT, SPACE)
+FUNCTIONS = (OPEN, ENQUEUE, FORGET, PAGE, TICKET, CONVERSION, ATTACHMENT, SPACE)
 
 
 def _uuid(name: str, *args: object, **kw: object) -> sa.Column[object]:
@@ -190,26 +253,39 @@ def _index_id() -> sa.Column[object]:
 def upgrade() -> None:
     if not context.is_offline_mode():  # a rendered script asks nothing
         require(op.get_bind())
+    for trigger, table, column, function in TEXT_VERSIONS:
+        op.add_column(
+            table, sa.Column("text_version", sa.Integer(), server_default="1", nullable=False)
+        )
+        op.execute(sa.text(TEXT_VERSION.format(name=function, text=column)))
+        op.execute(
+            sa.text(
+                f"CREATE TRIGGER {trigger} BEFORE UPDATE OF title, {column} ON {table}"
+                f" FOR EACH ROW EXECUTE FUNCTION {function}()"
+            )
+        )
     op.create_table(
         "embedding_index",
         _uuid("id", primary_key=True),
         _org(),
         sa.Column("generation", sa.Integer(), nullable=False),
         sa.Column("model", sa.String(200), nullable=False),
-        sa.Column("dimension", sa.Integer(), nullable=False),
         sa.Column("state", sa.String(16), nullable=False),
         sa.Column("jobs_total", sa.Integer(), server_default="0", nullable=False),
         sa.Column("jobs_done", sa.Integer(), server_default="0", nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("ready_at", sa.DateTime(timezone=True)),
-        sa.Column("version", sa.Integer(), server_default="1", nullable=False),
-        sa.CheckConstraint("state IN ('building', 'ready')", name="state"),
+        sa.CheckConstraint("state IN ('building', 'ready', 'retired')", name="state"),
         sa.CheckConstraint("jobs_done >= 0 AND jobs_total >= 0", name="counts"),
         sa.UniqueConstraint("org_id", "generation"),
     )
     op.create_index("ix_embedding_index_org_id", "embedding_index", ["org_id"])
     op.create_index(
-        "uq_embedding_index_one_per_state", "embedding_index", ["org_id", "state"], unique=True
+        "uq_embedding_index_one_per_state",
+        "embedding_index",
+        ["org_id", "state"],
+        unique=True,
+        postgresql_where=sa.text("state <> 'retired'"),
     )
     op.create_table(
         "search_chunk",
@@ -244,6 +320,9 @@ def upgrade() -> None:
         sa.Column("source_type", sa.String(16), nullable=False),
         _uuid("source_id", nullable=False),
         sa.Column(
+            "queued_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+        ),  # fmt: skip
+        sa.Column(
             "due_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
         ),  # fmt: skip
         sa.Column("leased_until", sa.DateTime(timezone=True)),
@@ -273,9 +352,13 @@ def downgrade() -> None:
         "herd_index_space()", "herd_index_attachment()", "herd_index_conversion()",
         "herd_index_ticket()", "herd_index_page()",
         "herd_index_forget(uuid, text, uuid[], boolean)",
-        "herd_index_enqueue(uuid, text, uuid[])",
+        "herd_index_enqueue(uuid, text, uuid[], boolean)", "herd_index_open(uuid)",
     ):  # fmt: skip
         op.execute(sa.text(f"DROP FUNCTION {signature}"))
     op.drop_table("index_job")
     op.drop_table("search_chunk")
     op.drop_table("embedding_index")
+    for trigger, table, _column, function in TEXT_VERSIONS:
+        op.execute(sa.text(f"DROP TRIGGER {trigger} ON {table}"))
+        op.execute(sa.text(f"DROP FUNCTION {function}()"))
+        op.drop_column(table, "text_version")

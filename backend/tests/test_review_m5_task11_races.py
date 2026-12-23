@@ -1,6 +1,6 @@
 """Review of M5 rest Task 11 (RA11-3..RA11-5): races of the triggers, the index loop
-and the generation switch, on the committed database. Each fails now and should pass
-after a fix."""
+and the generation switch, on the committed database. Each
+failed before the fix wave."""
 
 import asyncio
 from datetime import timedelta

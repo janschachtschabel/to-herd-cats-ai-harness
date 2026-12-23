@@ -6,15 +6,16 @@ from prometheus_client import Counter
 
 from app.core.metrics import REGISTRY
 
-OUTCOMES = ("indexed", "removed", "changed", "lost", "retried", "failed")
+OUTCOMES = ("indexed", "unchanged", "removed", "changed", "lost", "retried", "failed")
 
 JOBS = Counter(
     "herd_index_jobs",
     "Jobs of the semantic index worked by the worker, by outcome: indexed (chunks "
-    "written), removed (the source is gone or may not be indexed: its chunks went), "
-    "changed (the source or the job changed while it was embedded; due again), lost "
-    "(the lease ran out), retried (the model failed; due again later), failed (the "
-    "model failed for the third time; the job was dropped).",
+    "written), unchanged (its chunks stood at the text as it is), removed (the source is "
+    "gone or may not be indexed: its chunks went), changed (the source or the job changed "
+    "while it was embedded, or was being changed; due again), lost (the lease ran out, or "
+    "the job went with its source), retried (the model or writing failed; due again "
+    "later), failed (for the third time; the job was dropped).",
     ["outcome"],
     registry=REGISTRY,
 )

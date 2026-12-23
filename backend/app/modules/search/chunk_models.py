@@ -1,20 +1,33 @@
 """The semantic index (plan M5 rest decisions 15, 16, task 11).
 
 - `EmbeddingIndex`: one row per organisation and generation: the model that builds it
-  (`model`, `model.NAME`), `dimension`, `state` `building|ready`, progress
-  (`jobs_total`, `jobs_done`), `ready_at`, `version`. At most one of each state per
-  organisation (partial unique indexes); a new generation builds beside the ready one
-  and replaces it in one transaction (`indexer.finish`).
+  (`model`, `model.NAME`), `state` `building|ready|retired`, progress (`jobs_total`,
+  `jobs_done`), `ready_at`. At most one building and one ready per organisation (a
+  partial unique index); a new generation builds beside the ready one and replaces it
+  in one short transaction (`indexer.settle`), which leaves the old one `retired`:
+  read by nobody, given no job, and removed in batches (`indexer.sweep`).
 - `SearchChunk`: a chunk and its vector only (`source_type` page|ticket|file,
-  `source_id`, `source_version`: the source's `version` when indexed, a file's that of
-  its conversion; `ordinal`, `text` ≤ 2,000, `embedding`). Space, rights, draft,
-  trash, tags and lock come from the source by join at query time, never as a copy.
+  `source_id`, `source_version`, `ordinal`, `text` ≤ 2,000, `embedding`).
+  `source_version` is the version of the source's *text* when indexed:
+  `page.text_version`, `work_item.text_version` (raised by the database only when the
+  title or the text changes) and a file's `attachment_conversion.version`; a search
+  counts a chunk only at the current one (plan decision 18). Never compare it with
+  `page.version` or `work_item.version`, which rise with every write. Space, rights,
+  draft, trash, tags and lock come from the source by join at query time, never as a
+  copy. The one HNSW index spans every organisation and generation: a filtered query
+  gets at most `hnsw.ef_search` (40) neighbours before its filter, half of them of the
+  building generation during a rebuild, so the search must raise it or scan
+  iteratively (pgvector 0.8; task 12).
 - `IndexJob`: a source to (re)index for one generation, unique per generation and
-  source while open, due at `due_at`, leased (`leased_until`, `version`, served by
-  `calendars/lease_repository.claim`), `attempts` (failures of the model; the third
-  drops the job). Made by the database's triggers (migration `m5_search_chunks`):
-  content changes write no outbox event (`wiki/events.py`), so a trigger is the one
-  place that sees every write.
+  source while open, leased (`leased_until`, `version`, served by
+  `calendars/lease_repository.claim`), `attempts` (failures of the model or of
+  writing; the third drops the job). `queued_at` is the first change not indexed yet
+  and `due_at` when to work it: a changed text rests for a minute, at most 10 minutes
+  after `queued_at`; a job with `due_at` not after `queued_at` is urgent (a lock, a
+  move, a policy, a new generation) and no later change of the text puts it off. Made
+  by the database's triggers (migration `m5_search_chunks`): content changes write no
+  outbox event (`wiki/events.py`), so a trigger is the one place that sees every write.
+  Both times come from the database's clock, the claim's from the worker's.
 """
 
 import uuid
@@ -48,6 +61,7 @@ MAX_ATTEMPTS = 3
 class IndexState(StrEnum):
     BUILDING = "building"
     READY = "ready"
+    RETIRED = "retired"
 
 
 class SourceType(StrEnum):
@@ -59,15 +73,20 @@ class SourceType(StrEnum):
 class EmbeddingIndex(UuidPk, OrgScoped, Base):
     __tablename__ = "embedding_index"
     __table_args__ = (
-        CheckConstraint("state IN ('building', 'ready')", name="state"),
+        CheckConstraint("state IN ('building', 'ready', 'retired')", name="state"),
         CheckConstraint("jobs_done >= 0 AND jobs_total >= 0", name="counts"),
         UniqueConstraint("org_id", "generation"),
-        Index("uq_embedding_index_one_per_state", "org_id", "state", unique=True),
+        Index(
+            "uq_embedding_index_one_per_state",
+            "org_id",
+            "state",
+            unique=True,
+            postgresql_where=text("state <> 'retired'"),
+        ),
     )
 
     generation: Mapped[int] = mapped_column(Integer, nullable=False)
     model: Mapped[str] = mapped_column(String(200), nullable=False)
-    dimension: Mapped[int] = mapped_column(Integer, nullable=False)
     state: Mapped[IndexState] = mapped_column(String(16), nullable=False)
     jobs_total: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     jobs_done: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
@@ -75,7 +94,6 @@ class EmbeddingIndex(UuidPk, OrgScoped, Base):
         DateTime(timezone=True), default=utcnow, nullable=False
     )
     ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
 
 
 class SearchChunk(UuidPk, OrgScoped, Base):
@@ -118,6 +136,9 @@ class IndexJob(UuidPk, OrgScoped, Base):
     )
     source_type: Mapped[SourceType] = mapped_column(String(16), nullable=False)
     source_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    queued_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
     due_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )

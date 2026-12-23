@@ -27,6 +27,7 @@ from contextlib import suppress
 from datetime import datetime
 
 from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.config import get_settings
 from app.core.db import Database
 from app.modules.automations.firing import Fired, fire_next, set_aside
 from app.modules.automations.metrics import automation_metrics, update_automation_gauges
@@ -273,7 +274,8 @@ class DueLoop(DueCleanup):
             index_lag_held()
             return
         async with self.database.session_factory() as session:
-            await update_index_gauges(session, now)
+            semantic = get_settings().model_dir is not None
+            await update_index_gauges(session, now, semantic=semantic)
 
 
 async def _metered(event: str, work: Awaitable[None]) -> None:

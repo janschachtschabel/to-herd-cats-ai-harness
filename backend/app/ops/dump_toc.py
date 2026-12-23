@@ -49,22 +49,26 @@ FUNCTIONS = frozenset(
         "herd_index_conversion",
         "herd_index_enqueue",
         "herd_index_forget",
+        "herd_index_open",
         "herd_index_page",
         "herd_index_space",
         "herd_index_ticket",
         "herd_message_one_level_threads",
         "herd_message_system_only_in_threads",
         "herd_page_search_tsv",
+        "herd_page_text_version",
         "herd_space_default_ticket_statuses",
         "herd_work_item_hierarchy",
         "herd_work_item_same_space",
         "herd_work_item_status_changed_at",
+        "herd_work_item_text_version",
     }
 )
 # The functions that take arguments, as a dump names them (every other takes none).
 ARGUMENTS = {
-    "herd_index_enqueue": "uuid, text, uuid[]",
+    "herd_index_enqueue": "uuid, text, uuid[], boolean",
     "herd_index_forget": "uuid, text, uuid[], boolean",
+    "herd_index_open": "uuid",
 }
 TRIGGERS = frozenset(
     {
@@ -75,12 +79,14 @@ TRIGGERS = frozenset(
         "message_system_only_in_threads",
         "page_index",
         "page_search_tsv",
+        "page_text_version",
         "space_default_ticket_statuses",
         "space_index",
         "work_item_hierarchy",
         "work_item_index",
         "work_item_same_space",
         "work_item_status_changed_at",
+        "work_item_text_version",
     }
 )
 _IN_PUBLIC = (

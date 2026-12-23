@@ -3,9 +3,10 @@
 
 `state` answers the generations and whether this process's `HERD_MODEL_DIR` holds the
 fixed model (`embedder.problem`: the manifest and files only, nothing loaded). `start`
-begins a new generation (`indexer.start`: 409 `embedding_index.building` while one
-builds; 409 `embedding_index.model_missing` without the model here: a generation no
-worker could build). Audited `embedding_index.started` (ids and the generation)."""
+begins a new generation (`indexer.start`: 409 `embedding_index.building` while the fixed
+model builds one, one another model was building is given up; 409
+`embedding_index.model_missing` without the model here: a generation no worker could
+build). Audited `embedding_index.started` (ids and the generation)."""
 
 import asyncio
 
@@ -18,7 +19,7 @@ from app.core.errors import Conflict
 from app.modules.ai.access import require_ai
 from app.modules.audit.recorder import record
 from app.modules.search import embedder, indexer, model
-from app.modules.search.index_repository import IndexRepository
+from app.modules.search.generation_repository import GenerationRepository
 from app.modules.search.index_schemas import EmbeddingIndexOut, GenerationOut
 
 MODEL_MISSING = "embedding_index.model_missing"
@@ -46,7 +47,7 @@ class IndexService:
 
     async def _state(self, actor: Actor) -> EmbeddingIndexOut:
         problem = await asyncio.to_thread(embedder.problem, get_settings().model_dir)
-        generations = await IndexRepository(self.session).generations(actor.org_id)
+        generations = await GenerationRepository(self.session).live(actor.org_id)
         return EmbeddingIndexOut(
             model=model.NAME,
             model_present=problem is None,
