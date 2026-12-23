@@ -76,7 +76,9 @@ ship without a decision on who may call it. Guards:
   so are its folder's content and its walk (plan M11 task 5), a whole account's
   browsing (another's 404 `drive.account_not_found`) and the search (only links one
   reads, `test_drive_browse.py`, `test_drive_search.py`), and taking a file over as a
-  page (plan M11 task 6, `page.create` in the space named, `test_drive_takeover.py`).
+  page (plan M11 task 6, `page.create` in the space named, `test_drive_takeover.py`)
+  or copying it as an attachment (plan M5 rest task 9, `page.edit` on the page named,
+  `test_drive_copy_scope.py`).
 - Mailboxes (plan M11 task 11) likewise: one's own and the team mailboxes one reads
   (`/api/mailboxes…`) are `session` (another person's id answers 404
   `mailbox.not_found`, an admin's too, `test_mailbox_access.py`); connecting a space's
@@ -268,6 +270,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/drive/links/{link_id}/title", "session"),
     ("POST", "/api/drive/links/{link_id}/walk", "session"),
     ("POST", "/api/drive/links/{link_id}/page", "session"),
+    ("POST", "/api/drive/links/{link_id}/attachment", "session"),
     ("GET", "/api/drive/links/{link_id}/children", "session"),
     ("GET", "/api/drive/accounts/{account_id}/browse", "session"),
     ("GET", "/api/drive/search", "session"),
@@ -673,6 +676,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("POST", "/api/drive/links/{link_id}/title"): {"version": 1},
     ("POST", "/api/drive/links/{link_id}/walk"): {"version": 1},
     ("POST", "/api/drive/links/{link_id}/page"): {"space_id": str(uuid7())},
+    ("POST", "/api/drive/links/{link_id}/attachment"): {"page_id": str(uuid7())},
     ("POST", "/api/mailboxes/{mailbox_id}/messages/{remote_id}/reply"): {},
     ("POST", "/api/mailboxes/{mailbox_id}/drafts"): {"to": [], "subject": "", "text": ""},
     ("PATCH", "/api/mail/drafts/{draft_id}"): {"subject": "X", "version": 1},

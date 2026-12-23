@@ -37,17 +37,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require
 from app.core.config import get_settings
-from app.core.google_api import GoogleError, NotAuthorized
 from app.core.html_writer import clean
 from app.modules.audit.recorder import record
-from app.modules.drive import attaching, ids, limit, locks, reaching, takeover
-from app.modules.drive.client import FileUnavailable
-from app.modules.drive.details import LinkDetails, Opened, not_a_folder, tell_refused
+from app.modules.drive import attaching, limit, locks, takeover
+from app.modules.drive.client import DriveClient
+from app.modules.drive.details import LinkDetails, Opened
+from app.modules.drive.fetching import Fetching, named_below
 from app.modules.drive.link_models import DriveLink, Target, TargetKind
 from app.modules.drive.link_store import LinkStore
-from app.modules.drive.links import ProviderFailed
 from app.modules.drive.remote import RemoteFile
-from app.modules.drive.takeover import Markdown, convertible, text_of, unavailable
+from app.modules.drive.takeover import Markdown, text_of, unavailable
 from app.modules.wiki.models import MAX_TITLE_CHARS, Page, VersionSource
 from app.modules.wiki.service import PageService
 
@@ -86,48 +85,22 @@ class TakeOver:
         await limit.count(self.session, actor)
         link, _ = await self.details.links.link(actor, link_id)
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
-        named = ids.file_id(file_id) if file_id not in (None, link.file_id) else None
-        if named is not None and not link.is_folder:
-            raise not_a_folder()
+        named = named_below(link, file_id)
         if named is None and (link.is_folder or link.mime not in takeover.CONVERTERS):
             raise unavailable()  # as it was attached; judged again on Google's answer
         linked_file = link.file_id
         opened = await self.details.opening(actor, link, own_only=space_id != link.space_id)
         if opened is None:
             raise attaching.file_not_found()
-        file, text, chain = await self._read(actor, opened, linked_file, named)
-        return await self._write(actor, link_id, chain, opened, file, text, space_id, parent_id)
+        max_bytes = get_settings().drive_read_max_bytes
 
-    async def _read(
-        self, actor: Actor, opened: Opened, linked_file: str, named: str | None
-    ) -> tuple[RemoteFile, Markdown, frozenset[str]]:
-        """The file, its text and its chain (`locks.chain_of`), asked with no
-        transaction open."""
-        client = reaching.client(opened.access)
-        try:
-            file: RemoteFile | None = opened.file
-            if named is not None:
-                if not opened.file.is_folder:
-                    raise not_a_folder()
-                file = await client.get(named)
-                if file is None:
-                    raise attaching.file_not_found()
-            assert file is not None
-            chain = await locks.chain_of(client, file)
-            if linked_file not in chain:  # a named file not below the linked folder
-                raise attaching.file_not_found()
-            if not convertible(file):
-                raise unavailable()
-            max_bytes = get_settings().drive_read_max_bytes
-            return file, await text_of(client, file, max_bytes), chain
-        except FileUnavailable:
-            raise attaching.file_not_found() from None
-        except NotAuthorized as refused:
-            await tell_refused(self.session, actor, [(opened.account_id, refused.code)])
-            await self.between()
-            raise attaching.file_not_found() from None
-        except GoogleError as failed:
-            raise ProviderFailed(code=failed.code) from None
+        async def as_text(client: DriveClient, file: RemoteFile) -> Markdown:
+            return await text_of(client, file, max_bytes)
+
+        file, text, chain = await Fetching(self.session, self.between).fetch(
+            actor, opened, linked_file, named, as_text
+        )
+        return await self._write(actor, link_id, chain, opened, file, text, space_id, parent_id)
 
     async def _write(
         self,

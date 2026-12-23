@@ -12,7 +12,9 @@ register and the reading of a file's text, which task 17's `read_drive_file` sha
   files `text/markdown`, `text/plain`, `text/csv` (its delimiter found,
   `tables.from_csv`) and `text/html` (`conversion/texts.py`). Google's own types are
   exported as `EXPORTS` says, every other file read whole (`alt=media`). PDF and
-  Office answer 422 `drive.conversion_unavailable`, as a folder does.
+  Office answer 422 `drive.conversion_unavailable`, as a folder does: converting them
+  takes the role `convert`, which works on attachments, so they are copied to a page
+  as one (`copying.py`, plan M5 rest decision 12).
 - `text_of(client, file, max_bytes)`: what is not convertible is refused before
   anything is read; the export or the file's bytes at most `max_bytes`
   (`HERD_DRIVE_READ_MAX_BYTES`, 5 MiB; a size Google states beyond it is refused before

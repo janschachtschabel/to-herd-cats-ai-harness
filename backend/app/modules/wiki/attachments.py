@@ -17,7 +17,7 @@ import asyncio
 import builtins
 import unicodedata
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +40,11 @@ from app.modules.wiki.conversions import ConversionService
 from app.modules.wiki.events import ATTACHMENT_UPLOADED
 from app.modules.wiki.models import MAX_FILENAME_CHARS, Attachment, Page
 from app.modules.wiki.visibility import PageReader
+
+# Asked in the writing transaction, before anything is stored, with the page the file
+# goes to: it may refuse, and says whether the file is locked for AI from the start (a
+# Drive file's copy, `drive/copying.py`).
+Admit = Callable[[Page], Awaitable[bool]]
 
 
 def attachment_not_found() -> NotFound:
@@ -71,7 +76,13 @@ class AttachmentService:
         return AttachmentRepository(self.session, self.reader.scope(actor))
 
     async def upload(
-        self, actor: Actor, page_id: uuid.UUID, filename: str, stream: AsyncIterator[bytes]
+        self,
+        actor: Actor,
+        page_id: uuid.UUID,
+        filename: str,
+        stream: AsyncIterator[bytes],
+        *,
+        admit: Admit | None = None,
     ) -> Attachment:
         """The upload route's: rights first, so nothing is read from someone who may
         not upload. The request's body is then read with no transaction open (no
@@ -79,7 +90,7 @@ class AttachmentService:
         `attachment.uploaded` (ids only; an import's attachments emit nothing)."""
         await self._editable(actor, page_id)
         await self.session.commit()
-        attachment = await self.add(actor, page_id, filename, stream)
+        attachment = await self.add(actor, page_id, filename, stream, admit=admit)
         await emit(
             self.session,
             type=ATTACHMENT_UPLOADED,
@@ -99,11 +110,12 @@ class AttachmentService:
         stream: AsyncIterator[bytes],
         *,
         scanned: bool = False,
+        admit: Admit | None = None,
     ) -> Attachment:
         """Read `stream`, scan it (the optional virus scan, before anything is stored;
         `scanned`: an import's entry, whose whole archive was scanned), check the rights
-        (again), store the file, within the caller's transaction (an import's entries
-        stay part of the import's one transaction). A file the worker converts to
+        (again; `admit`'s too), store the file, within the caller's transaction (an
+        import's entries stay part of the import's one transaction). A file the worker converts to
         Markdown gets its conversion row `queued` here (`conversions.py`)."""
         name = clean_filename(filename)
         settings = get_settings()
@@ -113,6 +125,7 @@ class AttachmentService:
                 await virus_scan.scan(settings, body.chunks())
             page = await self._editable(actor, page_id)
             kind = await asyncio.to_thread(filetypes.detect, body.head, body.text, body.file, name)
+            no_ai = await admit(page) if admit is not None else False
             attachments = self.repo(actor)
             await attachments.lock_blob(body.sha256)
             key = storage_key(actor.org_id, body.sha256)
@@ -127,6 +140,7 @@ class AttachmentService:
                     size=body.size,
                     sha256=body.sha256,
                     storage_key=key,
+                    no_ai=no_ai,
                     uploaded_by_type=actor.principal.type,
                     uploaded_by_id=actor.principal.id,
                 )
