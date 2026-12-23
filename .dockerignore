@@ -7,6 +7,9 @@
 !backend/app/
 !backend/alembic/
 !backend/licenses/
+!backend/convert/
+!backend/scripts/check_licenses.py
+!backend/scripts/convert_licenses.py
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/index.html
