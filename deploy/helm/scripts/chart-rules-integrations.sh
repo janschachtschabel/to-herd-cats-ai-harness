@@ -143,7 +143,7 @@ grep -A1 -- "- name: HERD_INDEX_BATCH\$" <<<"$worker" | grep -q 'value: "8"' \
   || fail "the worker lacks HERD_INDEX_BATCH (\"8\" by default)"
 grep -q "HERD_INDEX_BATCH" <<<"$api" && fail "the API gets HERD_INDEX_BATCH"
 with_model=(--set embedding.existingClaim=herd-models --set worker.resources.limits.memory=4Gi
-  --set api.resources.limits.memory=2Gi)
+  --set api.resources.limits.memory=2.5Gi)
 out=$(render "${with_model[@]}" --set embedding.indexBatch=32)
 for pod in api worker; do
   pod_env=$(doc Deployment "t-to-herd-cats-ai-$pod" "$out")
@@ -175,22 +175,22 @@ grep -q "embedding.fetch needs embedding.existingClaim" <<<"$out" \
 # Indexing took 2,828 MiB at its peak (review M5 RA11-11): with the model, a worker limit
 # below 3.5Gi is refused, in every spelling; no limit at all is the operator's choice.
 for limit in 512Mi 2Gi 3500Mi 3.4Gi 3700M 3000000000; do
-  out=$(render --set embedding.existingClaim=herd-models --set api.resources.limits.memory=2Gi \
+  out=$(render --set embedding.existingClaim=herd-models --set api.resources.limits.memory=2.5Gi \
     --set-string worker.resources.limits.memory=$limit || true)
   grep -q "worker.resources.limits.memory of at least 3.5Gi" <<<"$out" \
     || fail "the model with a worker memory limit of $limit is not refused"
 done
 for limit in 3.5Gi 3584Mi 4Gi 4G 4294967296 null; do
-  out=$(render --set embedding.existingClaim=herd-models --set api.resources.limits.memory=2Gi \
+  out=$(render --set embedding.existingClaim=herd-models --set api.resources.limits.memory=2.5Gi \
     --set worker.resources.limits.memory=$limit || true)
   grep -q "claimName: herd-models" <<<"$(doc Deployment t-to-herd-cats-ai-worker "$out")" \
     || fail "the model with a worker memory limit of $limit is refused"
 done
-# Each API pod loads the model for the search (plan M5 rest, task 12; an estimate).
-for limit in 512Mi 2000Mi 1.9Gi 2G; do
+# Each API pod loads the model for the search (review M5 RA12-3: 1,580 MiB beside its own).
+for limit in 512Mi 2Gi 2500Mi 2.4Gi 2.6G; do
   out=$(render --set embedding.existingClaim=herd-models --set worker.resources.limits.memory=4Gi \
     --set-string api.resources.limits.memory=$limit || true)
-  grep -q "api.resources.limits.memory of at least 2Gi" <<<"$out" \
+  grep -q "api.resources.limits.memory of at least 2.5Gi" <<<"$out" \
     || fail "the model with an API memory limit of $limit is not refused"
 done
 out=$(render --set embedding.existingClaim=herd-models --set worker.resources.limits.memory=4Gi \
