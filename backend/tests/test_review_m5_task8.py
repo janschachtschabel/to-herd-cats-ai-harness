@@ -9,6 +9,8 @@ import tempfile
 from importlib import metadata
 from pathlib import Path
 
+import yaml
+
 from scripts import check_licenses
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,3 +94,13 @@ def test_a_file_that_took_the_child_over_cannot_read_the_roles_secrets() -> None
         )
     assert ran.returncode == 0, ran.stderr
     assert "GEHEIM-S3" not in ran.stdout
+
+
+def test_in_compose_the_converting_container_has_no_way_out() -> None:
+    """RA8-5: docs/WIKI.md promises the child no way to the network and decision 13 none
+    while it runs; `convert` sits in the default network, which reaches the internet."""
+    path = ROOT / "deploy/compose/compose.convert.yml"
+    document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    used = document["services"]["convert"].get("networks") or ["default"]
+    networks = document.get("networks") or {}
+    assert [name for name in used if not (networks.get(name) or {}).get("internal")] == []
