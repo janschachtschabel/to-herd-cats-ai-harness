@@ -49,3 +49,12 @@ def test_the_licence_gate_refuses_an_environment_without_torch(tmp_path: Path) -
     _installed(tmp_path, "docling", "1", "MIT")
     _, problems = check_licenses.check_convert(metadata.distributions(path=[str(tmp_path)]))
     assert {name.split("==")[0] for name, _ in problems} >= {"torch", "torchvision"}
+
+
+def test_the_licence_gate_sees_what_a_wheel_says_it_carries(tmp_path: Path) -> None:
+    """RA8-3: lxml's wheel (BSD-3-Clause by its metadata) links GNU libiconv and says so in
+    `licenses/LICENSES.txt`; nothing judged that text, so an LGPL library is in the image
+    unnamed. (An exception for it, if the owner allows one, names lxml, not this package.)"""
+    _installed(tmp_path, "bundler", "1", "iconv: LGPL 2.1\nzlib: zlib\n")
+    _, problems = check_licenses.check_convert(metadata.distributions(path=[str(tmp_path)]))
+    assert "bundler==1" in {name for name, _ in problems}
