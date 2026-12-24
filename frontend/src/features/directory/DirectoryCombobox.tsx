@@ -62,15 +62,21 @@ export function DirectoryCombobox({
     setActive(-1)
   }
 
+  // The focus stays in the field, so the list has to be scrolled to the option.
+  const choose = (index: number) => {
+    setActive(index)
+    document.getElementById(optionId(index))?.scrollIntoView({ block: 'nearest' })
+  }
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       if (!open) return setOpen(true)
       if (active >= options.length - 1 && directory.hasMore) directory.loadMore()
-      setActive((index) => Math.min(index + 1, options.length - 1))
+      choose(Math.min(active + 1, options.length - 1))
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      setActive((index) => Math.max(index - 1, 0))
+      choose(Math.max(active - 1, 0))
     } else if (event.key === 'Enter' && open) {
       // Enter picks while the list is open; otherwise it submits the form.
       event.preventDefault()

@@ -35,6 +35,9 @@ export function CommandPalette({
   const [onlyFiles, setOnlyFiles] = useState(false)
   const [active, setActive] = useState(0)
   const q = useDebouncedValue(text.trim(), 250)
+  // Until the typed text is searched for, the hits below are another text's: the keys
+  // leave them alone (audit 5, AU5-3).
+  const settled = q === text.trim()
   const spaceId = onlyHere ? currentSpace : null
   const results = useSearch(q, spaceId, onlyFiles)
   const offersDrive = useOffersDriveSearch()
@@ -66,11 +69,18 @@ export function CommandPalette({
     })
   }
 
+  /** The focus stays in the field, so the list has to be scrolled to the hit. */
+  function choose(index: number) {
+    setActive(index)
+    document.getElementById(optionId(index))?.scrollIntoView({ block: 'nearest' })
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const count = results.items.length
-    if (event.key === 'ArrowDown' && count) setActive((i) => (i + 1) % count)
-    else if (event.key === 'ArrowUp' && count) setActive((i) => (i - 1 + count) % count)
-    else if (event.key === 'Enter' && results.items[active]) openHit(results.items[active])
+    const count = settled ? results.items.length : 0
+    if (event.key === 'ArrowDown' && count) choose((active + 1) % count)
+    else if (event.key === 'ArrowUp' && count) choose((active - 1 + count) % count)
+    else if (event.key === 'Enter' && settled && results.items[active])
+      openHit(results.items[active])
     else return
     event.preventDefault()
   }
