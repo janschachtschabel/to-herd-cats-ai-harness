@@ -125,8 +125,10 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   taken over; copy them to a page as an attachment (next point). At most 5 MiB per file
   (Google's own limit for the export also counts as "too large"). If the file is locked
   for AI (its link, that link's page, the same file elsewhere or a locked folder above
-  it, whichever link you take it over through), the page is created locked as well; a
-  later lock no longer reaches the copy. Which folders lie above the file is seen by the
+  it, whichever link you take it over through), the page is created locked as well; so it
+  is when the space of the link you take it over through has the AI policy "No AI",
+  whatever space the page goes to. The dialog says so beforehand. A later lock, or a
+  policy changed later, no longer reaches the copy. Which folders lie above the file is seen by the
   connection you take it over through: a file that was shared directly with a person and
   lies at Google in a locked folder that this connection does not see is taken over
   through the person's own connection as an unlocked page. Plain text is not read as
@@ -146,8 +148,8 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   ([`WIKI.md`](WIKI.md#attachments-as-markdown-since-m5-rest)), PDF and Office files too
   where the role `convert` runs
   ([`WIKI.md`](WIKI.md#pdf-and-office-files-the-role-convert)). If the name has no
-  ending, the copy gets that of its type. If the file is locked for AI anywhere, so is
-  the attachment; the same holds here as for taking over as a page, and a space's
+  ending, the copy gets that of its type. If the file is locked for AI anywhere, or
+  the link's space has the AI policy "No AI", so is the attachment; the same holds here as for taking over as a page, and a space's
   connection likewise copies only to pages of that space. A lock set while the copy is
   still running reaches it. A large file can take a minute or more; the dialog says that
   the copy is running and may be closed, the copy then goes on, and the page shows
@@ -440,8 +442,10 @@ take-over `fetching.py`; the converters in `backend/app/modules/conversion/`),
   link `no_ai`) by `drive/locks.py` (R6-1; Task 17 uses the same rule): a link of the
   file or of a folder of the chain above it (the up to 5 steps, the linked folder
   included) is locked anywhere in the organisation (itself or through its page), or
-  the last walk of a locked folder link (`folder_ids`) holds a folder of the chain. A
-  lock further up than both reach is not seen by the take-over; nor is anything the
+  the last walk of a locked folder link (`folder_ids`) holds a folder of the chain; or
+  the space of the link gone through has the policy `none` (`locks.locked_as_copy`,
+  review M5 MB5-4, as committed at that moment; only that link's space, and only for what
+  is made here: agents read a link by their own rule). A lock further up than both reach is not seen by the take-over; nor is anything the
   opening connection does not see (a chain through your own connection, review M11
   Task 7). Plain text: characters that act only at the start of a line (`-`, `+`, `=`,
   `1.`) are escaped too (R6-2). Audit `drive.taken_over` (on the link: `page_id`,
@@ -463,7 +467,7 @@ take-over `fetching.py`; the converters in `backend/app/modules/conversion/`),
   `attachment.rejected_by_scan`), conversion, event and audit as for every upload. The
   link, page and connection are looked at once more before the file is stored (a refusal
   stores nothing) and judged after it, in the transaction that adds the attachment;
-  `attachment.no_ai` where `locks.locked_chain` knows the file as locked there. That
+  `attachment.no_ai` where `locks.locked_as_copy` says so there. That
   transaction holds the connection, the links that count for the file and their pages
   `FOR SHARE`: a lock being set is waited for, one set later waits for the copy. No
   transaction is open while Google, the scanner or the store answers. The file's

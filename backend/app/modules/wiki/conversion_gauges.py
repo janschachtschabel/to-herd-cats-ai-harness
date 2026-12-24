@@ -11,7 +11,9 @@ worker as well: a role `convert` that does not run could not say that files wait
   (due, no lease running) has been due; 0 with none, and 0 in maintenance, when the
   loop waits on purpose (`conversion_lag_held`).
 - `herd_conversion_docling_backlog`, `herd_conversion_docling_lag_seconds`: the same of
-  PDF and Office files, waiting for the role `convert`.
+  PDF and Office files, waiting for the role `convert`. With HERD_CONVERT_DOCLING off
+  their lag is 0 too (review M5 MB5-2): what waits then waits on purpose, and an alert
+  could never end. The backlog still counts it.
 """
 
 from dataclasses import dataclass
@@ -20,6 +22,7 @@ from datetime import datetime
 from prometheus_client import Gauge
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.metrics import REGISTRY
 from app.modules.conversion.lanes import Lane
 from app.modules.wiki.conversion_repository import ConversionRepository
@@ -61,7 +64,8 @@ def conversion_gauges() -> ConversionGauges:
             docling_lag=_gauge(
                 "herd_conversion_docling_lag_seconds",
                 "How long the longest waiting PDF or Office attachment the role convert could "
-                "take now has been due; 0 with none and in maintenance (from the database).",
+                "take now has been due; 0 with none, in maintenance and while HERD_CONVERT_DOCLING "
+                "is off (from the database).",
             ),
         )
     return _gauges
@@ -70,12 +74,13 @@ def conversion_gauges() -> ConversionGauges:
 async def update_conversion_gauges(session: AsyncSession, now: datetime) -> None:
     repository = ConversionRepository(session)
     gauges = conversion_gauges()
-    for lane, backlog, lag in (
-        (Lane.TEXT, gauges.backlog, gauges.lag),
-        (Lane.DOCLING, gauges.docling_backlog, gauges.docling_lag),
+    docling = get_settings().convert_docling
+    for lane, backlog, lag, served in (
+        (Lane.TEXT, gauges.backlog, gauges.lag, True),
+        (Lane.DOCLING, gauges.docling_backlog, gauges.docling_lag, docling),
     ):
         backlog.set(await repository.backlog(lane))
-        due = await repository.oldest_due(now, lane)
+        due = await repository.oldest_due(now, lane) if served else None
         lag.set(max((now - due).total_seconds(), 0.0) if due is not None else 0.0)
 
 

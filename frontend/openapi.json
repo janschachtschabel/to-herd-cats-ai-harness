@@ -5931,7 +5931,7 @@
         "type": "object"
       },
       "ConversionOut": {
-        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it\nwas done or failed. `version` guards \"Neu umwandeln\".",
+        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it\nwas done or failed; `switched_off`: queued, but PDF and Office files are not converted\nnow (HERD_CONVERT_DOCLING). `version` guards \"Neu umwandeln\".",
         "properties": {
           "converted_at": {
             "anyOf": [
@@ -5959,6 +5959,10 @@
           "state": {
             "$ref": "#/components/schemas/ConversionState"
           },
+          "switched_off": {
+            "title": "Switched Off",
+            "type": "boolean"
+          },
           "truncated": {
             "title": "Truncated",
             "type": "boolean"
@@ -5973,6 +5977,7 @@
           "error_code",
           "truncated",
           "converted_at",
+          "switched_off",
           "version"
         ],
         "title": "ConversionOut",

@@ -19,9 +19,11 @@ until something lays it out: it is bounded by time, memory, size and `MAX_CHARS`
   Hugging Face's offline switches), no remote service, no plugin from outside.
 - A PDF's layout by `docling-layout-heron`, its tables by TableFormer V2, its text from
   the file. OCR (`tesseract` in this container, German and English) reads only pages
-  that hold something but no text (`MIN_CHARS`): the pages are converted in runs of one
-  kind, the runs with text first and their models let go before the others'. A run that
-  fails costs its own pages only: the rest is the text, marked as not whole (RA8-14).
+  that hold something but no text (`MIN_CHARS`), or little text and a picture over most of
+  the page (`LITTLE_CHARS`, MB5-3); where it reads less of a page than the file itself
+  says, that stays too. The pages are converted in runs of one kind, the runs with text
+  first and their models let go before the others'. A run that fails costs its own pages
+  only: the rest is the text, marked as not whole (RA8-14).
 - No picture is in the result: Docling's Markdown goes through `texts.from_markdown`
   (cleaned and cut)."""
 
@@ -29,13 +31,13 @@ import gc
 import os
 import resource
 import sys
-from collections.abc import Iterable
-from itertools import groupby
+from collections.abc import Iterable, Mapping
+from itertools import groupby, islice
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
-from app.modules.conversion import confinement, transport
-from app.modules.conversion.texts import Markdown, cut, from_markdown
+from app.modules.conversion import confinement, table_words, transport
+from app.modules.conversion.texts import Markdown, cut, from_markdown, from_text
 
 TOO_LARGE = 3  # exit status
 MAX_FILE_BYTES = 256 * 1024 * 1024  # one page as a picture for `tesseract` is far smaller
@@ -43,12 +45,24 @@ MAX_PAGES = 200
 # A page with fewer characters than this (a stamp, a page number) that holds a picture
 # or a drawing is read by OCR.
 MIN_CHARS = 20
+# So is one with fewer than this whose largest picture takes at least `COVERED` of it: a
+# scan with a stamp or a scanner's header line in its text (review M5 MB5-3).
+LITTLE_CHARS = 200
+COVERED = 0.6
+MAX_OBJECTS = 10_000  # of a page, looked at for that picture
 LANGUAGES = ("deu", "eng")
 THREADS = 4  # at most, for the models
 PDF = "application/pdf"
 TRY = "try"  # in place of a type: held in like any child, then nothing (RC8-9)
 
 Run = tuple[bool, int, int]  # by OCR, the first and the last page, from 1
+
+
+class Pages(NamedTuple):
+    """How a PDF is read; `layers`: what the file itself says of a page OCR reads."""
+
+    runs: list[Run]
+    layers: dict[int, str]
 
 
 class TooManyPages(Exception):
@@ -65,7 +79,30 @@ def runs_of(scanned: Iterable[bool]) -> list[Run]:
     return found
 
 
-def pdf_runs(path: Path, *, ocr: bool) -> list[Run]:
+def _letters(text: str) -> int:
+    return len("".join(text.split()))
+
+
+def _is_covered(page: Any) -> bool:
+    """Whether one picture takes most of the page, as a scan's does."""
+    import pypdfium2
+    import pypdfium2.raw as pdfium
+
+    left, bottom, right, top = page.get_bbox()
+    for held in islice(page.get_objects(), MAX_OBJECTS):
+        if held.type != pdfium.FPDF_PAGEOBJ_IMAGE:
+            continue
+        try:
+            x0, y0, x1, y1 = held.get_bounds()
+        except pypdfium2.PdfiumError:
+            continue
+        width, height = min(right, x1) - max(left, x0), min(top, y1) - max(bottom, y0)
+        if min(width, height) > 0 and width * height >= COVERED * (right - left) * (top - bottom):
+            return True
+    return False
+
+
+def pdf_pages(path: Path, *, ocr: bool) -> Pages:
     import pypdfium2
     import pypdfium2.raw as pdfium
 
@@ -75,16 +112,22 @@ def pdf_runs(path: Path, *, ocr: bool) -> list[Run]:
         if count > MAX_PAGES:
             raise TooManyPages
         if not ocr:
-            return [(False, 1, count)] if count else []
+            return Pages([(False, 1, count)] if count else [], {})
         drawn = [pdfium.FPDF_PAGEOBJ_IMAGE, pdfium.FPDF_PAGEOBJ_PATH]
-        scanned = []
+        scanned, layers = [], {}
         for number in range(count):
             page = document[number]
             text = page.get_textpage().get_text_bounded()
-            bare = len("".join(text.split())) < MIN_CHARS
-            scanned.append(bare and next(iter(page.get_objects(filter=drawn)), None) is not None)
+            letters = _letters(text)
+            if letters < MIN_CHARS:
+                by_ocr = next(iter(page.get_objects(filter=drawn)), None) is not None
+            else:
+                by_ocr = letters < LITTLE_CHARS and _is_covered(page)
+            scanned.append(by_ocr)
+            if by_ocr and letters:
+                layers[number + 1] = text
             page.close()
-        return runs_of(scanned)
+        return Pages(runs_of(scanned), layers)
     finally:
         document.close()
 
@@ -119,13 +162,35 @@ def _pdf_converter(models: Path, *, ocr: bool) -> Any:
     )
 
 
-def _markdown(result: Any) -> Markdown:
-    """The document's Markdown; `truncated` too where Docling gave up a part of it."""
+def _is_success(result: Any) -> bool:
     from docling.datamodel.base_models import ConversionStatus
 
-    found = from_markdown(result.document.export_to_markdown(image_placeholder="").encode())
-    whole = result.status == ConversionStatus.SUCCESS
-    return Markdown(found.text, found.truncated or not whole)
+    return bool(result.status == ConversionStatus.SUCCESS)
+
+
+def _markdown(
+    result: Any, pages: Iterable[int] = (), layers: Mapping[int, str] | None = None
+) -> Markdown:
+    """The document's Markdown, its tables with the words Docling found no cell for
+    (`table_words`); `truncated` too where Docling gave up a part of it. With `layers`
+    page by page, each with its own text before it where OCR read less than that."""
+    whole = _is_success(result)
+    whole = table_words.keep_all(result) and whole
+
+    def written(**page: int) -> Markdown:
+        text = result.document.export_to_markdown(image_placeholder="", **page)
+        return from_markdown(text.encode())
+
+    if not layers:
+        found = written()
+        return Markdown(found.text, found.truncated or not whole)
+    parts = []
+    for number in pages:
+        read, own = written(page_no=number), layers.get(number, "")
+        if _letters(read.text) < _letters(own):
+            parts.append(from_text(own.encode()))
+        parts.append(read)
+    return _joined([*parts, Markdown("", not whole)])
 
 
 def _joined(parts: list[Markdown]) -> Markdown:
@@ -134,7 +199,7 @@ def _joined(parts: list[Markdown]) -> Markdown:
 
 
 def convert_pdf(path: Path, models: Path, *, ocr: bool) -> Markdown:
-    runs = pdf_runs(path, ocr=ocr)
+    runs, layers = pdf_pages(path, ocr=ocr)
     found: dict[int, Markdown] = {}
     failure: Exception | None = None
     for by_ocr in (False, True):
@@ -143,10 +208,14 @@ def convert_pdf(path: Path, models: Path, *, ocr: bool) -> Markdown:
             continue
         converter = _pdf_converter(models, ocr=by_ocr)
         for _, first, last in chosen:
+            pages = range(first, last + 1)
+            own = {number: layers[number] for number in pages if number in layers}
             try:
-                found[first] = _markdown(converter.convert(path, page_range=(first, last)))
+                read = converter.convert(path, page_range=(first, last))
+                found[first] = _markdown(read, pages, own) if own else _markdown(read)
             except Exception as exc:  # whatever Docling or a model stumbled over
-                found[first], failure = Markdown("", True), exc
+                said = [from_text(text.encode()) for text in own.values()]
+                found[first], failure = _joined([*said, Markdown("", True)]), exc
         del converter
         gc.collect()
     whole = _joined([found[first] for _, first, _ in runs])

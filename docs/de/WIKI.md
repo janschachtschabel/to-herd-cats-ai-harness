@@ -284,9 +284,16 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   Arbeitsmappe als Tabelle, eine Folie unter ihrem Titel). PDF-Seiten gehen durch
   Doclings Modelle für Seitenaufbau und Tabellen; eine Seite **ohne Text** (ein Scan)
   liest Tesseract, deutsch und englisch (`HERD_CONVERT_OCR`, standardmäßig an: sonst
-  endete ein gescanntes PDF als `conversion.empty`). Seiten mit Text liest die
-  Texterkennung nie, Bilder werden nicht beschrieben, Makros und Skripte einer Datei
-  laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
+  endete ein gescanntes PDF als `conversion.empty`). Ebenso eine Seite
+  mit kaum eigenem Text (unter 200 Zeichen) und einem Bild, das mindestens 60 % von ihr
+  bedeckt: ein Scan mit Stempel oder Seitenzahl. Liest die Texterkennung dort weniger,
+  als in der Datei selbst steht, bleibt deren eigener Text dazu erhalten. Jede andere
+  Seite mit Text liest die Texterkennung nie, Bilder werden nicht beschrieben, Makros und
+  Skripte einer Datei laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
+  Lässt Doclings Tabellenmodell Wörter oder ganze Zeilen einer PDF-Tabelle aus, setzt die
+  App sie in ihre Zellen und Zeilen zurück, und wo ihr Platz nicht sicher ist, als Absatz
+  hinter die Tabelle; geht das bei einer Tabelle nicht, ist der Text als gekürzt
+  gekennzeichnet.
 - **Grenzen:** 25 MiB je Datei (`HERD_CONVERT_DOCLING_MAX_BYTES`) und 200 PDF-Seiten,
   Folien oder Blätter, sonst `conversion.too_large`. Eine Word-Datei hat keine
   Seitengrenze, denn Seiten entstehen erst, wenn ein Programm sie umbricht: Größe, Zeit,
@@ -333,7 +340,9 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   reiht die Aufräumrunde des Workers ein. Nicht im Hostinger-Stack: Die Rolle braucht
   etwa 5 GiB Speicher neben der App.
 - **Ausschalten:** Schon umgewandelte Dateien behalten ihren Text; wartende warten
-  weiter, neue bekommen keinen Zustand, und „Neu umwandeln“ wird mit dem Grund abgelehnt.
+  weiter, und die Liste sagt, dass die Umwandlung ausgeschaltet ist; neue bekommen keinen
+  Zustand, und „Neu umwandeln“ wird mit dem Grund abgelehnt. Der Verzug unten steht dann
+  auf 0, damit kein Alarm meldet; der Rückstand zählt die Wartenden weiter.
 - **Beobachten:** `herd_conversion_docling_backlog` und
   `herd_conversion_docling_lag_seconds`, gelesen vom gewöhnlichen Worker, damit sie auch
   eine fehlende Rolle zeigen; der Alarm `HerdDoclingLagging` meldet über eine Stunde

@@ -4,7 +4,8 @@
 # process under limits (wall time, address space, pages). It serves only the internal port
 # and needs no network but the database and, with s3.enabled, the store. It holds no key
 # and no token; the files claim and the models are mounted read-only, each file is spooled
-# to /tmp. On SIGTERM the file in progress is dropped and taken up again after its lease.
+# to /tmp. On SIGTERM the file in progress is given back at once, its attempt not counted,
+# and the next pod takes it up; only one that is killed leaves it to its lease.
 {{- $docling := .Values.convert.docling }}
 {{- $files := and .Values.persistence.enabled (not .Values.s3.enabled) }}
 {{- $modes := .Values.persistence.accessModes }}

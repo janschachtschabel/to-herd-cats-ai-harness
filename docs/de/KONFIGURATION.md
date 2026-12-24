@@ -225,7 +225,7 @@ Wo Anhänge liegen: im Ordner `/data` oder in einem S3-kompatiblen Speicher; meh
 | `HERD_CONVERT_DOCLING_MAX_BYTES` | 25 MiB; erlaubt 64 KiB bis 100 MiB | `convert` | Größte PDF- oder Office-Datei, die umgewandelt wird; eine größere bleibt ohne Text (`conversion.too_large`). | ja | `convert.docling.maxBytes` | – |
 | `HERD_CONVERT_DOCLING_SECONDS` | 300; erlaubt 30 bis 3.600 | `convert` | Zeit in Sekunden, die eine PDF- oder Office-Datei brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). Für lange oder gescannte PDFs erhöhen. | ja | `convert.docling.seconds` | – |
 | `HERD_CONVERT_DOCLING_MEMORY_MB` | 4.096; erlaubt 2.048 bis 32.768 | `convert` | Adressraum in MiB des Kindprozesses, der eine Datei umwandelt. Das Speicherlimit des Containers muss mindestens 512 MiB darüber liegen. | ja | `convert.docling.memoryMb` | – |
-| `HERD_CONVERT_OCR` | `true` | `convert` | Liest PDF-Seiten ohne Text (Scans) mit Tesseract, deutsch und englisch, auf derselben Maschine. Aus: Ein gescanntes PDF endet ohne Text (`conversion.empty`). | ja | `convert.docling.ocr` | – |
+| `HERD_CONVERT_OCR` | `true` | `convert` | Liest PDF-Seiten ohne Text oder mit kaum welchem über einem Bild (Scans) mit Tesseract, deutsch und englisch, auf derselben Maschine. Aus: Ein gescanntes PDF endet ohne Text (`conversion.empty`). | ja | `convert.docling.ocr` | – |
 | `HERD_CONVERT_DOCLING_PYTHON` | leer | `convert` | Wo das Abbild `convert` Docling hält. Setzt dieses Abbild, nie Sie. | – | – | – |
 
 **Speicher des Workers für die Umwandlung.** Ein Worker wandelt immer nur einen Anhang

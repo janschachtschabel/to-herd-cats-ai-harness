@@ -7,7 +7,9 @@ space's connection makes pages only in its space (I3)."""
 from typing import Any
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.ai.models import AiPolicy, DataLocation
 from app.modules.spaces.models import SpaceKind, SpaceRole
 from tests.factories_dms import People
 from tests.factories_drive import LINKS, LinkedFile, linked_file, target_links
@@ -85,6 +87,32 @@ async def test_taking_over_a_locked_file_makes_a_locked_page(
     locked = lock != "none"
     assert r.json()["page"]["no_ai"] is locked
     assert r.json()["link"]["no_ai"] is locked
+
+
+@pytest.mark.parametrize("policy", list(AiPolicy))
+async def test_the_policy_none_of_the_links_space_locks_the_page(
+    people: People,
+    linked_file: LinkedFile,
+    drive_google: DriveStub,
+    make_space: MakeSpace,
+    session: AsyncSession,
+    policy: AiPolicy,
+) -> None:
+    """Review M5 MB5-4: a space closed to AI does not open by a take-over into another
+    one, as an attachment's page does not (RA4-4). Any other policy is the new space's."""
+    link = await attached(people, linked_file, drive_google, "f-n", "text/plain", content=b"N")
+    south = await make_space(
+        SpaceKind.TEAM, "Süd", members=[(people.users["alice"], SpaceRole.EDITOR)]
+    )
+    linked_file.space.ai_policy = policy
+    linked_file.space.allowed_locations = (
+        [DataLocation.LOCAL.value] if policy == AiPolicy.RESTRICTED else []
+    )
+    await session.flush()
+    r = await take(people, link, south.id)
+    assert r.status_code == 201, r.text
+    assert r.json()["page"]["no_ai"] is (policy == AiPolicy.NONE)
+    assert r.json()["link"]["no_ai"] is (policy == AiPolicy.NONE)
 
 
 async def test_a_file_below_a_linked_folder_is_checked_at_google_now(

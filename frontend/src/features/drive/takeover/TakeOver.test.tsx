@@ -63,6 +63,17 @@ describe('taking a Drive file over as a page', () => {
     ).toBeInTheDocument()
   })
 
+  test('a space without AI says the page will be locked, whatever space it goes to', async () => {
+    api({ 'GET /api/spaces': page([{ ...home, ai_policy: 'none' }, other]) })
+    const { user } = await show(makeDriveLink())
+    const said =
+      'Der Bereich der Verknüpfung lässt keine KI zu: die neue Seite wird für KI gesperrt.'
+    expect(await screen.findByText(said)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Bereich'), 'space-2')
+    expect(screen.getByText(said)).toBeInTheDocument()
+    expect(screen.queryByText(/irgendwo für KI gesperrt/)).toBeNull()
+  })
+
   test('another space than the link’s is named as such; the made page is offered', async () => {
     const made = makePage({
       id: 'page-new',
@@ -87,7 +98,7 @@ describe('taking a Drive file over as a page', () => {
     expect(
       await within(dialog).findByText('Die Seite „Angebot 2027“ ist angelegt.'),
     ).toBeInTheDocument()
-    expect(within(dialog).getByText('Sie ist für KI gesperrt, wie die Datei.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Sie ist für KI gesperrt.')).toBeInTheDocument()
     expect(
       within(dialog).getByText('Der Inhalt war zu lang und wurde gekürzt.'),
     ).toBeInTheDocument()

@@ -1,7 +1,7 @@
 """Sample files for the role `convert` (plan M5 rest, task 8), made here so that none
 comes from outside: a PDF with text and a ruled table, the same pages scanned (pictures
-only), a PDF of both kinds, one with JavaScript, one of 10,000 pages, a DOCX, an XLSX and
-a PPTX, all with German text.
+only), one of them with a stamp in its text layer, a PDF of both kinds, one with
+JavaScript, one of 10,000 pages, a DOCX, an XLSX and a PPTX, all with German text.
 
     <docling's python> scripts/convert_samples.py DIR [PAGES]
 
@@ -9,6 +9,7 @@ runs in Docling's environment (`backend/convert`: python-docx, openpyxl, python-
 pypdfium2 and Pillow are there), never in the app's. `EXPECTED` is what a conversion of
 each must hold (`lang.pdf` must be refused); `scripts/convert_check.py` reads it."""
 
+import ctypes
 import io
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ ROWS = (("Küche", "14,5", "2,60"), ("Büro", "22,0", "2,75"), ("Flur", "8,3", "
 EXPECTED: dict[str, tuple[str, ...]] = {
     "bericht.pdf": ("Prüfbericht", "schließt", "wölbt", "Küche", "14,5", "2,75"),
     "scan.pdf": ("Prüfbericht", "schließt", "Fußboden", "Küche", "Büro"),
+    "stempel.pdf": ("Eingang", "Prüfbericht", "schließt", "Küche", "Büro"),
     "gemischt.pdf": ("Prüfbericht", "schließt", "Seite 1", "Seite 2", "Seite 3"),
     "skript.pdf": ("Prüfbericht", "schließt", "Seite 1"),
     "brief.docx": ("Prüfbericht", "schließt", "| Küche", "14,5"),
@@ -27,6 +29,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
     "folien.pptx": ("Prüfbericht", "schließt", "| Küche"),
 }
 SCRIPTED = "FREMDSKRIPT"  # what the script of `skript.pdf` would show
+STAMP = "Eingang 12.03.2026 Poststelle"  # the text layer of `stempel.pdf`, all of it
 MANY = 10_000  # the pages of `lang.pdf`, far beyond what the child takes
 _A4 = (595, 842)
 
@@ -103,6 +106,28 @@ def scanned(source: bytes, *, dpi: int = 200) -> bytes:
     return out.getvalue()
 
 
+def stamped(words: str = STAMP, *, width: float = 1.0) -> bytes:
+    """A scanned page that carries a line of real text, as a stamp or a scanner's header
+    does; its picture takes `width` of the page's (review M5 MB5-3)."""
+    import pypdfium2
+    import pypdfium2.raw as pdfium
+
+    made = pypdfium2.PdfDocument(scanned(pdf(1)))
+    page = made[0]
+    for picture in page.get_objects():
+        picture.transform(pypdfium2.PdfMatrix().scale(width, 1))
+    size = 12.0 if len(words) < 60 else 3.0  # on the page as a whole
+    line = pdfium.FPDFPageObj_NewTextObj(made, b"Helvetica", size)
+    text = (words + "\0").encode("utf-16-le")
+    pdfium.FPDFText_SetText(line, (ctypes.c_ushort * (len(text) // 2)).from_buffer_copy(text))
+    pdfium.FPDFPageObj_Transform(line, 1, 0, 0, 1, 20, 20)
+    pdfium.FPDFPage_InsertObject(page, line)
+    page.gen_content()
+    out = io.BytesIO()
+    made.save(out)
+    return out.getvalue()
+
+
 def mixed() -> bytes:
     """Three pages: text, scanned, text."""
     import pypdfium2
@@ -172,6 +197,7 @@ def write(into: Path, pages: int = 3) -> None:
     made = {
         "bericht.pdf": text,
         "scan.pdf": scanned(text),
+        "stempel.pdf": stamped(),
         "gemischt.pdf": mixed(),
         "skript.pdf": pdf(1, script=True),
         "lang.pdf": pdf(MANY),

@@ -19,10 +19,11 @@ where she holds `page.create`, carrying a link to its source.
   `drive.file_too_large`). Google is asked with no transaction open (I5).
 - The write, in one transaction after Google: the page (`PageService.create` as a
   draft, version source `import`, `page.create` judged again), titled by the file's
-  name, locked for AI (`no_ai`) when the file counts as locked (`locks.locked_chain`):
+  name, locked for AI (`no_ai`) when the file counts as locked:
   the file or any folder above it (the linked one included) locked anywhere in the
   organisation, by a link's own lock or its page's, or below a locked folder by that
-  folder's last walk (I8: the lock follows the file into the page; review M11 R6-1);
+  folder's last walk (I8: the lock follows the file into the page; review M11 R6-1),
+  or when the link's space has the policy `none` (review M5 MB5-4, `locks.locked_as_copy`);
   a lock set later does not reach the page (a copy at that moment); then the source link at
   the new page through the connection that opened the file (`LinkStore.store`,
   `linked`; locked alike), and the audit `drive.taken_over` (ids and the lock only,
@@ -88,7 +89,7 @@ class TakeOver:
         named = named_below(link, file_id)
         if named is None and (link.is_folder or link.mime not in takeover.CONVERTERS):
             raise unavailable()  # as it was attached; judged again on Google's answer
-        linked_file = link.file_id
+        linked_file, linked_in = link.file_id, link.space_id
         opened = await self.details.opening(actor, link, own_only=space_id != link.space_id)
         if opened is None:
             raise attaching.file_not_found()
@@ -100,20 +101,20 @@ class TakeOver:
         file, text, chain = await Fetching(self.session, self.between).fetch(
             actor, opened, linked_file, named, as_text
         )
-        return await self._write(actor, link_id, chain, opened, file, text, space_id, parent_id)
+        locked = await locks.locked_as_copy(self.session, actor.org_id, chain, linked_in)
+        return await self._write(actor, link_id, locked, opened, file, text, space_id, parent_id)
 
     async def _write(
         self,
         actor: Actor,
         link_id: uuid.UUID,
-        chain: frozenset[str],
+        locked: bool,
         opened: Opened,
         file: RemoteFile,
         text: Markdown,
         space_id: uuid.UUID,
         parent_id: uuid.UUID | None,
     ) -> TakenOver:
-        locked = await locks.locked_chain(self.session, actor.org_id, chain)
         page = await PageService(self.session).create(
             actor,
             space_id,

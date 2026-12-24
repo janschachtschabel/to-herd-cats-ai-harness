@@ -13,7 +13,13 @@ import pytest
 
 import app
 from app.modules.conversion import docling_child
-from app.modules.conversion.docling_child import MAX_PAGES, TOO_LARGE, TooManyPages, runs_of
+from app.modules.conversion.docling_child import (
+    MAX_PAGES,
+    TOO_LARGE,
+    Pages,
+    TooManyPages,
+    runs_of,
+)
 from app.modules.conversion.texts import Markdown
 
 APP = Path(app.__file__).parent
@@ -109,7 +115,7 @@ def test_a_run_of_pages_that_fails_costs_no_other(
 ) -> None:
     """Review RA8-14: one scan nobody can read must not lose the report around it."""
     runs = [(False, 1, 2), (True, 3, 3), (False, 4, 9)]
-    monkeypatch.setattr(docling_child, "pdf_runs", lambda path, *, ocr: runs)
+    monkeypatch.setattr(docling_child, "pdf_pages", lambda path, *, ocr: Pages(runs, {}))
     monkeypatch.setattr(docling_child, "_pdf_converter", lambda models, *, ocr: _Converter(broken))
     monkeypatch.setattr(docling_child, "_markdown", lambda result: result)
     if text is None:
@@ -118,6 +124,51 @@ def test_a_run_of_pages_that_fails_costs_no_other(
         return
     found = docling_child.convert_pdf(tmp_path / "f.pdf", tmp_path, ocr=True)
     assert (found.text, found.truncated) == (text, not whole)
+
+
+class _Read:
+    """A conversion of the scanned pages 2 and 3, by page as Docling exports it."""
+
+    status = "success"
+    assembled = types.SimpleNamespace(elements=[])
+
+    def __init__(self, texts: dict[int, str]) -> None:
+        self.document = types.SimpleNamespace(
+            tables=[], export_to_markdown=lambda *, page_no, image_placeholder: texts[page_no]
+        )
+
+
+@pytest.mark.parametrize(
+    ("recognised", "text"),
+    [
+        (
+            {2: "Eingegangen am 12.03.2026\n\nDer Brief", 3: "Seite drei"},
+            "Eingegangen am 12.03.2026\n\nDer Brief\n\nSeite drei",
+        ),
+        ({2: "Der Br", 3: "Seite drei"}, "Eingegangen am 12.03.2026\n\nDer Br\n\nSeite drei"),
+        ({2: "", 3: "Seite drei"}, "Eingegangen am 12.03.2026\n\nSeite drei"),
+        (None, "Eingegangen am 12.03.2026"),
+    ],
+)
+def test_a_stamped_scan_never_says_less_than_its_stamp(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, recognised: dict[int, str] | None, text: str
+) -> None:
+    """Review M5 MB5-3: OCR reads the page, and what the file itself said of it stays
+    where OCR read less, or nothing at all."""
+
+    class Converter:
+        def convert(self, path: Path, *, page_range: tuple[int, int]) -> _Read:
+            assert page_range == (2, 3)
+            if recognised is None:
+                raise RuntimeError("a scan nobody can read")
+            return _Read(recognised)
+
+    pages = Pages([(True, 2, 3)], {2: "Eingegangen am 12.03.2026\n"})
+    monkeypatch.setattr(docling_child, "pdf_pages", lambda path, *, ocr: pages)
+    monkeypatch.setattr(docling_child, "_pdf_converter", lambda models, *, ocr: Converter())
+    monkeypatch.setattr(docling_child, "_is_success", lambda result: True)
+    found = docling_child.convert_pdf(tmp_path / "f.pdf", tmp_path, ocr=True)
+    assert (found.text, found.truncated) == (text, recognised is None)
 
 
 def _imported(tree: ast.AST) -> set[str]:

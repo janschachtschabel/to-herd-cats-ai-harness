@@ -163,6 +163,30 @@ async def test_a_waiting_docling_file_is_no_lag_of_the_worker(
     assert conversion_gauges().docling_lag._value.get() == 0
 
 
+async def test_a_waiting_docling_file_says_that_the_conversion_is_off(
+    wiki: Wiki, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review M5 MB5-2: nobody takes it, so it must not look as if it were being done."""
+    monkeypatch.setattr(get_settings(), "convert_docling", True)
+    made = await _uploads(wiki, {"bericht.pdf": PDF, "lies.txt": b"Hallo\n"})
+
+    async def shown() -> dict[str, tuple[str, bool]]:
+        listed = await wiki.editor.get(f"/api/pages/{made['bericht.pdf']['page_id']}/attachments")
+        return {
+            item["filename"]: (item["conversion"]["state"], item["conversion"]["switched_off"])
+            for item in listed.json()["items"]
+        }
+
+    assert await shown() == {"bericht.pdf": ("queued", False), "lies.txt": ("queued", False)}
+    monkeypatch.setattr(get_settings(), "convert_docling", False)
+    assert await shown() == {"bericht.pdf": ("queued", True), "lies.txt": ("queued", False)}
+    row = await session.get(AttachmentConversion, uuid.UUID(made["bericht.pdf"]["id"]))
+    assert row is not None
+    row.state, row.markdown = ConversionState.DONE, "Text"
+    await session.flush()
+    assert (await shown())["bericht.pdf"] == ("done", False)
+
+
 async def test_the_database_knows_the_two_lanes_and_text_by_default(
     wiki: Wiki, session: AsyncSession
 ) -> None:

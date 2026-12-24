@@ -191,6 +191,7 @@
       "deleteText": "“{{name}}” is deleted. Links to it stop working.",
       "conversion": {
         "queued": "Being converted to Markdown …",
+        "switchedOff": "Waiting: converting PDF and Office files is switched off.",
         "done": "Available as Markdown",
         "truncated": "Available as Markdown, shortened",
         "failed": "Conversion failed",

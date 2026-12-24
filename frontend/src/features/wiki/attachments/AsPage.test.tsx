@@ -10,6 +10,7 @@ const done: Schemas['ConversionOut'] = {
   error_code: null,
   truncated: false,
   converted_at: '2026-12-18T10:00:00Z',
+  switched_off: false,
   version: 2,
 }
 

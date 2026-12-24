@@ -165,7 +165,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   und derselbe Virenscan, Umwandlung und Suche eingeschlossen. So kommen auch PDF- und
   Office-Dateien aus Drive ins Wiki, die „Als Seite übernehmen“ ablehnt; Google Docs,
   Sheets und Slides haben keine eigene Datei (422 `drive.copy_unavailable`). Ist die
-  Datei irgendwo für KI gesperrt, wird es auch der Anhang. Neues Audit `drive.copied`
+  Datei irgendwo für KI gesperrt, wird es auch der Anhang; ebenso, auch bei „Als Seite
+  übernehmen“, wenn der Bereich des Verweises keine KI zulässt. Neues Audit `drive.copied`
   (nur IDs und die Sperre); keine Migration, keine neue Einstellung
   ([`DRIVE.md`](de/DRIVE.md#für-personen)).
 - **PDF- und Office-Anhänge werden durchsuchbar, auch gescannte** (M5 Rest Task 8,
@@ -181,7 +182,11 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   seine eine Datei (fehlt es, meldet die Rolle `convert.landlock_missing`, lehnt der
   Kernel die Regeln ab, `convert.landlock_refused`; was dann lesbar ist, steht in
   [`SICHERHEIT.md`](de/SICHERHEIT.md)). Eine Datei, die die Rolle fünfmal mitreißt, wird aufgegeben; „Neu
-  umwandeln“ bei abgeschalteter Rolle ist 409 `attachment.conversion_off`. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
+  umwandeln“ bei abgeschalteter Rolle ist 409 `attachment.conversion_off`; eine Datei,
+  die auf die abgeschaltete Rolle wartet, sagt das an ihrer Zeile und löst
+  keinen Alarm aus (`herd_conversion_docling_lag_seconds` bleibt 0). Auch ein Scan mit Stempel oder
+  Seitenzahl als einzigem Text wird erkannt, und Wörter oder Zeilen, die Doclings
+  Tabellenmodell auslässt, setzt die App zurück. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
   365 MiB, Apache-2.0), die beim ersten Start mit festem Hash geholt werden. Ohne sie
   ändert sich nichts. Metriken `herd_conversion_docling_backlog`,
   `herd_conversion_docling_lag_seconds`, Alarm `HerdDoclingLagging`

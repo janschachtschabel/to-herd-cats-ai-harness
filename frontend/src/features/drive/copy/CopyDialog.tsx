@@ -16,6 +16,7 @@ import { PageOptions } from '@/features/wiki/PageParentSelect'
 import { useTree } from '@/features/wiki/queries'
 import { buildTree, flattenTree } from '@/features/wiki/tree'
 import type { Attachment, Space } from '@/lib/api'
+import { useLockNote } from '../links/useLockNote'
 import type { DriveLink } from '../queries'
 import { useCopyFile } from './queries'
 
@@ -92,6 +93,7 @@ function CopyForm({
   const [spaceId, setSpaceId] = useState(home ? link.space_id : (spaces[0]?.id ?? ''))
   const [pageId, setPageId] = useState(home ? (link.page_id ?? '') : '')
   const tree = useTree(spaceId)
+  const lockNote = useLockNote(link)
   const options = useMemo(() => flattenTree(buildTree(tree.data ?? [])), [tree.data])
   // What is sent is what the field shows: only a page the list holds.
   const chosen = options.find((option) => option.node.id === pageId)?.node
@@ -144,9 +146,7 @@ function CopyForm({
       {spaceId !== link.space_id && (
         <p className="text-xs text-muted-foreground">{t('drive.copy.otherSpace')}</p>
       )}
-      <p className="text-sm text-muted-foreground">
-        {t(link.no_ai || link.locked_elsewhere ? 'drive.copy.willLock' : 'drive.copy.mayLock')}
-      </p>
+      <p className="text-sm text-muted-foreground">{t(`drive.copy.${lockNote}`)}</p>
       <SaveError error={copy.error} />
       <p role="status" className="text-sm">
         {copy.isPending && t('drive.copy.running')}

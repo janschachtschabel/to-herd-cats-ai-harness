@@ -267,9 +267,15 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   table, a slide under its title). PDF pages go through Docling's layout and table
   models; a page **without text** (a scan) is read with Tesseract, German and English
   (`HERD_CONVERT_OCR`, on by default: otherwise a scanned PDF ends as
-  `conversion.empty`). Pages that hold text are never read by OCR, pictures are not
+  `conversion.empty`). So is a page with hardly any text of its own (fewer than 200
+  characters) under one picture that covers at least 60 % of it: a scan with a stamp or
+  a page number. If OCR reads less there than the file itself says, the file's own text
+  is kept as well. Any other page that holds text is never read by OCR, pictures are not
   described, and macros and scripts in a file never run. Recognised text can hold
-  mistakes; the file itself stays the original.
+  mistakes; the file itself stays the original. Where Docling's table model leaves out
+  words or whole rows of a PDF's table, the app puts them back into their cells and rows,
+  and where their place is not certain, as a paragraph behind the table; a table for
+  which that is not possible marks the text as cut short.
 - **Limits:** 25 MiB a file (`HERD_CONVERT_DOCLING_MAX_BYTES`) and 200 PDF pages, slides
   or sheets, else `conversion.too_large`. A Word file has no page limit, because it has
   no pages until a program lays it out: size, time, memory and the length of the text
@@ -313,7 +319,9 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   queued by the worker's cleanup round. Not in the Hostinger stack: the role needs about
   5 GiB of memory beside the app.
 - **Switching it off:** Files already converted keep their text; files still waiting keep
-  waiting, new ones get no state, and "Convert again" is refused with the reason.
+  waiting, and the list says that the conversion is switched off; new ones get no state,
+  and "Convert again" is refused with the reason. The lag below reads 0 meanwhile, so no
+  alert fires; the backlog still counts what waits.
 - **Watching it:** `herd_conversion_docling_backlog` and
   `herd_conversion_docling_lag_seconds`, read by the ordinary worker, so that they show
   a missing role too; the alert `HerdDoclingLagging` fires above an hour of waiting, for

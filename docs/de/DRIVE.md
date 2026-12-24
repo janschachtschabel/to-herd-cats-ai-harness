@@ -132,8 +132,10 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   Anhang an eine Seite (nächster Punkt). Höchstens 5 MiB je Datei (auch Googles eigene
   Grenze für den Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis,
   dessen Seite, dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über
-  welchen Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere
-  Sperre erreicht die Kopie nicht mehr. Welche Ordner über der Datei liegen, sieht dabei
+  welchen Verweis man übernimmt), wird auch die Seite gesperrt angelegt; ebenso, wenn der
+  Bereich des Verweises, über den man übernimmt, die KI-Richtlinie „Keine KI“ hat, gleich
+  in welchen Bereich die Seite kommt. Der Dialog sagt es vorher. Eine spätere Sperre oder
+  eine später geänderte Richtlinie erreicht die Kopie nicht mehr. Welche Ordner über der Datei liegen, sieht dabei
   die Verbindung, über die man übernimmt: Eine Datei, die einer Person direkt
   freigegeben wurde und bei Google in einem gesperrten Ordner liegt, den diese
   Verbindung nicht sieht, wird über die eigene Verbindung als ungesperrte Seite
@@ -156,7 +158,8 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   Office-Dateien ebenso, wo die Rolle `convert` läuft
   ([`WIKI.md`](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Fehlt dem
   Namen die Endung, bekommt die Kopie die ihres Typs. Ist die Datei irgendwo für KI
-  gesperrt, wird es auch der Anhang; dafür gilt dasselbe wie bei der Übernahme als
+  gesperrt oder hat der Bereich des Verweises die KI-Richtlinie „Keine KI“, wird es auch
+  der Anhang; dafür gilt dasselbe wie bei der Übernahme als
   Seite, ebenso dafür, dass die Verbindung eines Bereichs nur an Seiten dieses Bereichs
   kopiert. Eine Sperre, die gesetzt wird, während die Kopie noch läuft, erreicht sie.
   Bei einer großen Datei kann das Kopieren eine Minute oder länger dauern; der Dialog
@@ -458,7 +461,10 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   Verweis der Datei oder eines Ordners der Kette über ihr (die bis zu 5 Schritte, der
   verwiesene Ordner eingeschlossen) ist irgendwo in der Organisation gesperrt (selbst
   oder über seine Seite), oder der letzte Durchlauf eines gesperrten Ordner-Verweises
-  (`folder_ids`) hält einen Ordner der Kette. Eine Sperre weiter oben, als beide
+  (`folder_ids`) hält einen Ordner der Kette; oder der Bereich des benutzten Verweises
+  hat die Richtlinie `none` (`locks.locked_as_copy`, Prüfung M5 MB5-4, Stand dieses
+  Augenblicks; nur dieser Bereich und nur für das, was hier entsteht: Agenten lesen einen
+  Verweis nach ihrer eigenen Regel). Eine Sperre weiter oben, als beide
   reichen, sieht die Übernahme nicht; ebenso nichts, was die öffnende Verbindung nicht
   sieht (Kette über eine eigene Verbindung, Prüfung M11 Task 7). Reiner Text: auch Zeichen, die nur am
   Zeilenanfang wirken (`-`, `+`, `=`, `1.`), sind maskiert (R6-2). Audit
@@ -481,8 +487,8 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   (422 `attachment.rejected_by_scan`), Umwandlung, Ereignis und Audit wie bei jedem
   Upload. Verweis, Seite und Verbindung werden vor dem Speichern der Datei noch einmal
   angesehen (eine Ablehnung speichert nichts) und danach geprüft, in der Transaktion,
-  die den Anhang anlegt; `attachment.no_ai`, wenn `locks.locked_chain` die Datei dann
-  als gesperrt kennt. Diese Transaktion hält die Verbindung, die Verweise, die für die
+  die den Anhang anlegt; `attachment.no_ai`, wenn `locks.locked_as_copy` es dann
+  sagt. Diese Transaktion hält die Verbindung, die Verweise, die für die
   Datei zählen, und deren Seiten `FOR SHARE`: Auf eine Sperre, die gerade gesetzt wird,
   wartet sie, eine spätere wartet auf die Kopie. Während Google, der Scanner oder die
   Ablage antwortet, ist keine Transaktion offen. Der Grabstein der Datei steht fest,

@@ -38,7 +38,7 @@ from app.modules.conversion.docling_bounded import (
 from app.modules.conversion.lanes import DOCLING_TYPES
 from app.modules.conversion.texts import Markdown
 from app.worker.conversion import docling_limits
-from scripts.convert_samples import EXPECTED, SCRIPTED
+from scripts.convert_samples import EXPECTED, HEAD, ROWS, SCRIPTED
 
 _ENDINGS = {"document": ".docx", "sheet": ".xlsx", "presentation": ".pptx", "pdf": ".pdf"}
 MIMES = {
@@ -47,8 +47,6 @@ MIMES = {
 }
 OFFICE = ("brief.docx", "zahlen.xlsx", "folien.pptx")
 WITH_MODELS = tuple(name for name in EXPECTED if name not in OFFICE)
-# A row of the table as a row: its cells beside each other, none lost.
-ROW = re.compile(r"\|\s*Küche\s*\|\s*14,5\s*\|\s*2,60\s*\|")
 LINES = 25  # of a failed child's last words
 TABLES = ("bericht.pdf", *OFFICE)
 
@@ -114,6 +112,17 @@ def said_by_a_child(sample: Path, limits: Limits) -> list[str]:
     return [f"exit {ran.returncode}", *ran.stderr.decode(errors="replace").splitlines()[-LINES:]]
 
 
+def missing(name: str, text: str) -> list[str]:
+    """What a conversion of the sample lacks: words, and each row of its table as a row,
+    its cells beside each other (review M5 MB5-5). A scan is judged by its words alone."""
+    problems = [f"without {word!r}" for word in EXPECTED[name] if word not in text]
+    for row in (HEAD, *ROWS) if name in TABLES else ():
+        cells = r"\s*\|\s*".join(re.escape(cell) for cell in row)
+        if not re.search(rf"^\|\s*{cells}\s*\|", text, re.M):
+            problems.append(f"without the row {row}")
+    return problems
+
+
 async def converted(samples: Path, name: str, limits: Limits) -> list[str]:
     """What is wrong with the conversion of one sample."""
     try:
@@ -122,9 +131,7 @@ async def converted(samples: Path, name: str, limits: Limits) -> list[str]:
         return ["TooCostly", *said_by_a_child(samples / name, limits)]
     except TooLarge:
         return ["TooLarge"]
-    problems = [f"without {word!r}" for word in EXPECTED[name] if word not in found.text]
-    if name in TABLES and not ROW.search(found.text):
-        problems.append("without the table's row")
+    problems = missing(name, found.text)
     if found.truncated:
         problems.append("truncated")
     if SCRIPTED in found.text:

@@ -191,6 +191,7 @@
       "deleteText": "„{{name}}“ wird gelöscht. Links darauf funktionieren dann nicht mehr.",
       "conversion": {
         "queued": "Wird in Markdown umgewandelt …",
+        "switchedOff": "Wartet: Die Umwandlung von PDF- und Office-Dateien ist ausgeschaltet.",
         "done": "Als Markdown verfügbar",
         "truncated": "Als Markdown verfügbar, gekürzt",
         "failed": "Umwandlung fehlgeschlagen",
