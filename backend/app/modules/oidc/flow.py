@@ -243,6 +243,9 @@ class FlowService:
             claims = await keys.verify(raw, flow.nonce)
         except protocol.ProviderFailure as failure:
             return _refused(failure.code, linking)
+        provider_now = await providers.held(provider.id)
+        if provider_now is None or not provider_now.enabled:  # deleted or off meanwhile
+            return _refused("oidc.unavailable", linking)
         if linking is not None:
             return await self._link(provider, linking, claims.sub)
         now = self.clock.now()

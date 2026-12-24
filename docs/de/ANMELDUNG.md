@@ -134,7 +134,9 @@ eigenes Passwort im Profil (mit dem alten).
   das die Sitzung absichtlich am Leben hält. Compose setzt den Wert in
   beiden Dateien, Helm als `api.sessionIdleHours`. Abmelden beendet sie; ein
   Passwortwechsel, eine Deaktivierung und **Verwaltung → Personen → „Abmelden“** („überall abmelden“, Audit)
-  beenden alle Sitzungen einer Person.
+  beenden alle Sitzungen einer Person. Eine Anmeldung, die in diesem Moment läuft
+  (Passwort, zweiter Faktor oder Anbieter), hinterlässt keine Sitzung, die das
+  überdauert: Sie wartet die Änderung ab und wird nach ihr beurteilt.
 - **Eigene Sitzungen:** Im Profil unter „Angemeldete Geräte“ sieht jede Person ihre
   laufenden Sitzungen (Browser und System ohne Version, etwa „Firefox · Linux“,
   Anmeldezeit, letzte Nutzung; „Dieses Gerät“ markiert die eigene) und meldet eine

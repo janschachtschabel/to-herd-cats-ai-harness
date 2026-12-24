@@ -262,9 +262,10 @@ class UserService:
         await record(self.session, actor, action, "user", user.id, details)
 
     async def _current(self, actor: Actor, user_id: uuid.UUID) -> User:
-        """The person as committed now, with the organisation's admin writes locked."""
+        """The person as committed now, with the organisation's admin writes locked and
+        the person's row held (no sign-in opens a session meanwhile)."""
         await self.users.lock_admin_writes(actor.org_id)
-        user = await self.users.get_current(actor.org_id, user_id)
+        user = await self.users.hold(actor.org_id, user_id)
         if user is None:
             raise NotFound(code="users.not_found")
         return user

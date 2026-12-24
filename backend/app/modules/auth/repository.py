@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.repository import locked_batch
 from app.modules.auth.models import UserSession
 from app.modules.totp.repository import ChallengeRepository
+from app.modules.users.repository import UserRepository
 
 # A session's last use is written at most this often (J7).
 TOUCH_EVERY = timedelta(minutes=1)
@@ -144,9 +145,12 @@ class SessionRepository:
     ) -> int:
         """All of these people's sessions, except `keep` if given, and every sign-in of
         theirs that waits for the second factor; how many sessions there were (with
-        `now`: how many of them were still running, R18-11)."""
+        `now`: how many of them were still running, R18-11). The people's rows are held
+        first (`UserRepository.hold`), so no sign-in under way outlives this; a caller
+        that writes their identities or TOTP holds them before that."""
         if not user_ids:
             return 0
+        await UserRepository(self.session).hold_all(org_id, user_ids)
         await ChallengeRepository(self.session).delete_for_users(org_id, user_ids)
         stmt = delete(UserSession).where(
             UserSession.org_id == org_id, UserSession.user_id.in_(user_ids)

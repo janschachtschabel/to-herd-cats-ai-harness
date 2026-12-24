@@ -38,6 +38,17 @@ class ProviderRepository:
             stmt = stmt.with_for_update()
         return await self.session.scalar(stmt)
 
+    async def held(self, provider_id: uuid.UUID) -> OidcProvider | None:
+        """The provider as committed now, neither changed nor deleted until the
+        transaction ends; taken before the person who signs in through it."""
+        stmt = (
+            select(OidcProvider)
+            .where(OidcProvider.org_id == self.org_id, OidcProvider.id == provider_id)
+            .with_for_update(read=True, key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(stmt)
+
     async def by_key(self, key: str) -> OidcProvider | None:
         return await self.session.scalar(
             select(OidcProvider).where(OidcProvider.org_id == self.org_id, OidcProvider.key == key)
