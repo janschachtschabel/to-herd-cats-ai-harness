@@ -104,6 +104,8 @@ Network“** oder auf der Kommandozeile mit `lms server start --bind 0.0.0.0`. D
 Ollama, mit Port `1234`: `http://host.docker.internal:1234/v1`. Schalten Sie seine
 Anmeldung ein, tragen Sie seinen Schlüssel unter „Schlüssel eingeben“ ein.
 
+![Der Dialog „Verbindung einrichten“, ausgefüllt für Ollama auf diesem Rechner: Art Lokal, Adresse http://host.docker.internal:11434/v1, ohne Schlüssel, Modell qwen4:35b-a3b, Datenort Lokal](../images/tour/de/50-ai-connection-local.webp)
+
 Qwen 4 35B ist eine Mischung von Experten: Von seinen 35 Milliarden Parametern arbeiten je
 Token nur 3 Milliarden, daher läuft es, langsamer, auch nur auf Prozessor und
 Arbeitsspeicher. Die 4-Bit-Variante `qwen4:35b-a3b-q4_K_M` braucht etwa halb so viel

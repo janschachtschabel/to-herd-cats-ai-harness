@@ -219,6 +219,12 @@ kann.
 
 ![KI-Verbindungen: die Stub-Verbindung mit ihrem Modell und den Reitern für Zuweisungen, Verbrauch und Budgets](../images/tour/de/36-ai-connections.webp)
 
+Eine neue Verbindung zu einem Modell auf demselben Rechner, hier Ollama mit Qwen 4: die
+Art „Lokal“, die Adresse über `host.docker.internal`, ohne Schlüssel und mit dem Datenort
+„Lokal“ ([Ein Sprachmodell anbinden](KI.md#ein-sprachmodell-anbinden)).
+
+![Der Dialog „Verbindung einrichten“, ausgefüllt für Ollama auf diesem Rechner: Art Lokal, Adresse http://host.docker.internal:11434/v1, ohne Schlüssel, Modell qwen4:35b-a3b, Datenort Lokal](../images/tour/de/50-ai-connection-local.webp)
+
 Die Systemseite zeigt die Einstellungen des Servers, nur zum Lesen; bei Geheimnissen
 nur, ob sie gesetzt sind ([Konfiguration](KONFIGURATION.md)).
 

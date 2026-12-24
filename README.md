@@ -11,7 +11,7 @@ anything leaves the house. It runs on one server with Docker, in English and Ger
 
 ![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
 
-The app at a glance: [`docs/FEATURES.md`](docs/FEATURES.md); every view in 49 pictures:
+The app at a glance: [`docs/FEATURES.md`](docs/FEATURES.md); every view in 50 pictures:
 [`docs/TOUR.md`](docs/TOUR.md). The documents are also a website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
 

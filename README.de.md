@@ -13,7 +13,7 @@ Server mit Docker, auf Deutsch und Englisch.
 ![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
 
 Die App auf einen Blick: [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md); jede Ansicht in
-49 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md). Die Dokumente gibt es auch als
+50 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md). Die Dokumente gibt es auch als
 Website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness/de/](https://janschachtschabel.github.io/to-herd-cats-ai-harness/de/).
 

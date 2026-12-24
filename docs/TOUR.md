@@ -211,6 +211,12 @@ The skill library ships instructions for agents, which an administrator can adop
 
 ![AI connections: the stub connection with its model and the tabs for assignments, usage and budgets](images/tour/en/36-ai-connections.webp)
 
+A new connection to a model on the same computer, here Ollama with Qwen 4: the kind
+"Local", the address through `host.docker.internal`, no key and the data location
+"Local" ([Connecting a language model](AI.md#connecting-a-language-model)).
+
+![The dialog "Set up connection" filled in for Ollama on this computer: kind Local, address http://host.docker.internal:11434/v1, no key, model qwen4:35b-a3b, data location Local](images/tour/en/50-ai-connection-local.webp)
+
 The system page shows the server's settings, read only; secrets show only whether
 they are set ([Configuration](CONFIGURATION.md)).
 

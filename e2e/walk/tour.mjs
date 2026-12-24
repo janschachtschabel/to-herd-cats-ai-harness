@@ -75,6 +75,17 @@ const WORDS = {
     agentAsk: "Please create a ticket: book the room for the kick-off.",
     agentTicket: "Book the room for the kick-off",
     pending: "Waiting for a decision",
+    connection: {
+      open: "Set up connection",
+      name: "Name",
+      kind: "Kind",
+      local: "Local",
+      baseUrl: "Address (base URL)",
+      noKey: "No key",
+      models: "Models",
+      location: "Data location",
+      title: "Ollama on this computer",
+    },
   },
   de: {
     language: "Deutsch",
@@ -128,6 +139,17 @@ const WORDS = {
     agentAsk: "Lege bitte ein Ticket an: Raum für den Kick-off buchen.",
     agentTicket: "Raum für den Kick-off buchen",
     pending: "Wartet auf Entscheidung",
+    connection: {
+      open: "Verbindung einrichten",
+      name: "Name",
+      kind: "Art",
+      local: "Lokal",
+      baseUrl: "Adresse (Basis-URL)",
+      noKey: "Ohne Schlüssel",
+      models: "Modelle",
+      location: "Datenort",
+      title: "Ollama auf diesem Rechner",
+    },
   },
 }[LANG];
 
@@ -547,6 +569,25 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     });
     await owner.shot("audit", { url: "/admin/audit" });
     await owner.shot("sign-in-providers", { url: "/admin/sign-in" });
+    // A connection to a model on the same computer, filled in as docs/AI.md "A language
+    // model on your own machine" says, and left unsaved (nothing listens there).
+    await owner.page.goto("/admin/ai");
+    await owner.page.getByRole("button", { name: WORDS.connection.open }).first().click();
+    const words = WORDS.connection;
+    const form = owner.page.getByRole("dialog", { name: words.open });
+    await form.getByLabel(words.name, { exact: true }).fill(words.title);
+    await form.getByLabel(words.kind, { exact: true }).selectOption({ label: words.local });
+    await form
+      .getByLabel(words.baseUrl, { exact: true })
+      .fill("http://host.docker.internal:11434/v1");
+    await form.getByRole("radio", { name: words.noKey }).check();
+    await form.getByLabel(words.models, { exact: true }).fill("qwen4:35b-a3b");
+    await form.getByLabel(words.location, { exact: true }).selectOption({ label: words.local });
+    await owner.shot("ai-connection-local", {
+      ready: (p) => expect(p.getByRole("dialog", { name: words.open })).toBeVisible(),
+      full: false,
+    });
+    await owner.page.keyboard.press("Escape");
   } finally {
     const out = findings.write();
     console.log(`tour: ${out.shots.length} pictures, ${out.findings.length} findings`);

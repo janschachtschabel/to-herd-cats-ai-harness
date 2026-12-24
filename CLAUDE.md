@@ -157,9 +157,12 @@ pages become slugs, links into the other language the other site, anything else 
 address) builds it with MkDocs Material from `docs/site/requirements.txt` (hashes;
 `requirements.in` names the one top package), run by `.github/workflows/pages.yml` (a pull
 request builds only, `main` publishes). A new document adds its `Page` there.
-Operations: `README.md` (what the app is, the three installation paths, first steps,
-the documents, development; final package Task 9), `docs/INSTALLATION.md` (Hostinger,
-Compose and Helm compared, the Hostinger and Compose guides; Helm in
+Operations: `README.md` (what the app does first, by area, then a trial on one's own
+computer, the installation paths, first steps, releases, the documents, the architecture;
+Jan, 24 Dec 2026), `docs/DEVELOPMENT.md`/`docs/de/ENTWICKLUNG.md` (running from a checkout,
+demo data, trying AI with the stub, the check commands; moved out of the README),
+`docs/INSTALLATION.md` (a trial on one's own computer with the Compose reference,
+Hostinger, Compose and Helm compared, the Hostinger and Compose guides; Helm in
 `deploy/helm/to-herd-cats-ai/README.md`), `docs/BETRIEB.md` (Betriebshinweise and
 Freigaben und Updates, moved out of the README), `docs/KONFIGURATION.md` (one row per
 setting, `| \`HERD_NAME\` | Standard | gelesen von | Wirkung | Compose | Chart |
@@ -225,7 +228,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 49 stations as
+the wizard, loads the demo in that language and takes 50 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -311,6 +314,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   day's usage). A change of a connection's `base_url` to another origin
   (`origins.same_origin`) names its key again in the same change, `env:` or none too
   (422 `ai.connection_secret_required`, audit AU7-7); a path on the same origin keeps it.
+  The connection dialog offers `extra_body.reasoning_effort` as „Denkaufwand“
+  (`connections/form.REASONING_EFFORTS`: none, low, medium, high, or the provider's
+  default; other `extra_body` keys kept as stored, `extraBodyOf` sorts the keys):
+  `gpt-6-luna` calls tools over Chat Completions only with `none`. Every Compose file maps
+  `host.docker.internal` to the host (`extra_hosts: host-gateway`) for a model server
+  there (Ollama, LM Studio; `docs/AI.md` „Connecting a language model“).
 - Agents (`modules/agents`): agents and personal agents, the read and write scope per
   place (`scope.py`), triggers and places (`triggers.py`, `place.py`), runs (`runs.py`,
   `executor.py`, `step_host.py`, journal `journal.py`, cancel and waiting

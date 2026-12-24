@@ -101,6 +101,8 @@ command line with `lms server start --bind 0.0.0.0`. Then as for Ollama, with po
 `1234`: `http://host.docker.internal:1234/v1`. If you switch on its authentication,
 enter its key under "Enter key".
 
+![The dialog "Set up connection" filled in for Ollama on this computer: kind Local, address http://host.docker.internal:11434/v1, no key, model qwen4:35b-a3b, data location Local](images/tour/en/50-ai-connection-local.webp)
+
 Qwen 4 35B is a mixture of experts: of its 35 billion parameters only 3 billion work on
 each token, so it also runs, more slowly, on the processor and main memory alone. The
 4-bit variant `qwen4:35b-a3b-q4_K_M` needs about half the memory of the default one and

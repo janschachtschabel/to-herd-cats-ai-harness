@@ -297,6 +297,17 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Drive und Gmail in einem Projekt ([`GOOGLE.md`](de/GOOGLE.md)); der Rundgang in Bildern
   zeigt 49 Ansichten statt 40, darunter die Verwaltung, Versionen, die Drive-Suche, einen
   Antwortentwurf und eine Freigabe, und die Themendokumente zeigen sie an ihrer Stelle.
+- **README neu geordnet:** zuerst, was die App kann, dann ein Versuch auf dem eigenen
+  Rechner mit Docker, erste Schritte (die erste Person, Rollen, ein Sprachmodell); die
+  Entwicklung steht jetzt in [`ENTWICKLUNG.md`](de/ENTWICKLUNG.md). „Ein Sprachmodell
+  anbinden“ ([`KI.md`](de/KI.md#ein-sprachmodell-anbinden)) führt durch OpenAI mit
+  `gpt-6-luna` und ein Modell auf dem eigenen Rechner (Ollama, LM Studio, etwa Qwen 4); der
+  Rundgang zeigt 50 Ansichten, darunter den Verbindungsdialog für Ollama.
+- **Denkaufwand im Verbindungsdialog:** Eine KI-Verbindung lässt den Denkaufwand
+  (`reasoning_effort`: keiner, niedrig, mittel, hoch oder der Standard des Anbieters)
+  einstellen; `gpt-6-luna` ruft Werkzeuge über Chat Completions nur mit „keiner“ auf.
+- **`host.docker.internal`:** Alle Compose-Dateien (auch der Hostinger-Stack) führen den
+  Namen auf den Rechner, damit die App ein Ollama oder LM Studio dort erreicht.
 
 ## Einstellungen
 
