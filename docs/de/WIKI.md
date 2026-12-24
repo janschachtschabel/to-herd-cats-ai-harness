@@ -318,7 +318,8 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   Speicher und die Länge des Textes begrenzen sie. 5 Minuten je Datei
   (`HERD_CONVERT_DOCLING_SECONDS`) und 4 GiB Adressraum
   (`HERD_CONVERT_DOCLING_MEMORY_MB`), sonst `conversion.too_costly`. Ein langes PDF, vor
-  allem ein gescanntes, kann mehr als 5 Minuten brauchen: die Sekunden erhöhen oder der
+  allem ein gescanntes, kann mehr als 5 Minuten brauchen (gemessen mit 4 CPUs: 23 bis 37
+  Seiten mit Text je Minute, 16 bis 23 gescannte): die Sekunden erhöhen oder der
   Rolle mehr CPUs geben (sie nutzt bis zu 4). Auch eine beschädigte Datei
   und eine mit Passwort enden als `conversion.too_costly`. Lassen sich nur einzelne Seiten
   eines PDFs nicht lesen, werden die übrigen zu Text, und der Text ist als gekürzt

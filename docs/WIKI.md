@@ -297,7 +297,8 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   bound it. 5 minutes a file
   (`HERD_CONVERT_DOCLING_SECONDS`) and 4 GiB of address space
   (`HERD_CONVERT_DOCLING_MEMORY_MB`), else `conversion.too_costly`. A long PDF, above all
-  a scanned one, can need more than 5 minutes: raise the seconds, or give the role more
+  a scanned one, can need more than 5 minutes (measured on 4 CPUs: 23 to 37 pages a
+  minute with text, 16 to 23 scanned): raise the seconds, or give the role more
   CPUs (it uses up to 4). A broken file and one with a password end as
   `conversion.too_costly` too. If only some pages of a PDF cannot be read, the others
   become text and the text is marked as cut short.

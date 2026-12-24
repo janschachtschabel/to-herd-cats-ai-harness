@@ -333,8 +333,10 @@ Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
 - Die Suche nach Bedeutung findet Verwandtes, nicht sicher eine Antwort: Gemessen gehen
   4,2 % der Antworten verloren, und 16 % der Texte einer anderen Frage kommen durch
   ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest)).
-- Die Rolle `convert` ist noch nicht gemessen (Seiten je Minute, Speicher an echten
-  Dateien); auf Hostinger gibt es weder sie noch das Suchmodell.
+- Die Rolle `convert` liest rund 23 bis 37 Seiten einer PDF mit Text je Minute und 16 bis
+  23 gescannte (4 vCPU, [`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest));
+  sehr lange Scans brauchen mehr Zeit, als der Standard einer Datei gibt. Auf Hostinger
+  gibt es weder sie noch das Suchmodell.
 - Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
   am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich
   „Allgemein“ und sein Kanal `#allgemein` immer so.

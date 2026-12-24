@@ -165,6 +165,11 @@ def test_au8_4_a_byte_windows_1252_does_not_hold_is_a_replacement_character(char
     assert subject == "50 €"
 
 
+def test_au8_4_utf_8_declared_as_us_ascii_stays_readable() -> None:
+    kind = "Content-Type: text/plain; charset=us-ascii"
+    assert read(_mail("a@example.org", "Grüße, 50 €".encode(), kind)).text == "Grüße, 50 €"
+
+
 def test_au8_4_undeclared_text_is_still_read_as_utf_8() -> None:
     assert read(_mail("a@example.org", "50 €".encode())).text == "50 €"
 

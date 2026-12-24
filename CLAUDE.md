@@ -41,10 +41,10 @@ M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named 
 note as „gegen Stubs belegt, gegen Google offen“, decision 19). After 1.1.0 the rest of
 M5 is built (file conversion, embeddings, hybrid search, Docling; plan
 `2026-12-18-m5-rest.md`, Tasks 1–13, closed by Task 13: delivery, demo
-`docs/demo/m5.md` with both acceptance sentences, spec, Steckbrief, documents; still open:
-the module review C and the review of the whole M5 rest, and the proof and measurement of
-the `convert` image in the workflow Models, whose build broke on 6a00632 and was mended in
-Task 13). Rules of its first two tasks (Task 1, one converter register under bounds in
+`docs/demo/m5.md` with both acceptance sentences, spec, Steckbrief, documents; the module
+reviews and the audit of the whole app in two rounds with their fixes and re-check:
+`docs/superpowers/reviews/2026-12-24-audit-der-app.md`; the `convert` image proven and
+measured in the workflow Models). Rules of its first two tasks (Task 1, one converter register under bounds in
 `modules/conversion`, built; Docling runs in a role of its own and never registers in
 the register, decision 12; Task 2, HTML files as download-only wiki attachments, built:
 `wiki/filetypes.HTML` only for UTF-8 text without NUL whose first 1,024 bytes after one
@@ -3610,7 +3610,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   through `text.clean` (controls out, header bidi marks out, a lone surrogate
   U+FFFD; a refused or unknown charset, utf-7 too, read with replacement characters
   and `mail.charset_unknown`; `iso-8859-1` and `us-ascii` as declared are read as
-  windows-1252, as browsers do, its gaps U+FFFD, audit AU8-4), every text part joined in the mail's order, one branch
+  windows-1252, as browsers do, its gaps U+FFFD, `us-ascii` first as UTF-8 where its
+  bytes read so, audit AU8-4), every text part joined in the mail's order, one branch
   of each `multipart/alternative` (`mime/bodies.shown`, audit AU7-3), HTML through
   `html_text.to_text` under one `Budget` for all parts, the first 500
   addresses of a field and the last 20 references (more: `mail.header_limit`), ids

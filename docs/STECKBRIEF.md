@@ -37,8 +37,8 @@ Personen, Speicher bei Downloads, das Lesekind, hängende Server und der Eingang
 Postfächern ([E-Mail (M11)](#e-mail-m11)); nach 1.1.0 aus M5-Rest (Task 7, 18.12.2026) die
 Umwandlung von 200 Anhängen auf einem Worker
 ([Umwandlung](#gemessen-umwandlung-von-anhängen-m5-rest)) und die Suche nach Bedeutung mit
-dem echten Modell (Tasks 12 und 13, 24.12.2026, [Hybride
-Suche](#gemessen-hybride-suche-m5-rest)). Was nicht gemessen ist, steht unter [Nicht
+dem echten Modell, dazu die Rolle `convert` mit echten PDFs (Tasks 8, 12 und 13,
+24.12.2026, [Hybride Suche](#gemessen-hybride-suche-m5-rest)). Was nicht gemessen ist, steht unter [Nicht
 gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 
 ## Kurzbeschreibung
@@ -1794,7 +1794,8 @@ Nur über den Index fände die dritte Person 0,969 und bekäme 40 bis 120 statt 
 Zeilen; darum rechnet die Suche bis 10.000 sichtbare Stücke exakt. PostgreSQL wählte den
 Index von sich aus nicht (es schätzt die sichtbaren Zeilen viel zu niedrig); die Suche
 schaltet darum für diese eine Anweisung `enable_sort` und `jit` aus. Der erste Lauf davor
-verfehlte das Planziel (127,3 ms dazu statt 91,4 ms).
+verfehlte das Planziel (127,3 ms dazu statt 91,4 ms). Nach dem Modulreview (MC5-4: höchstens
+drei Stücke je Quelle) lag p95 zusammen bei 98, 89 und 58 ms, recall@20 weiter bei 1,000.
 
 Mit dem echten Modell (Workflow „Models“, 24.12.2026, Lauf 51495468484 auf `6a00632`,
 4 vCPU, sonst frei; `backend/scripts/embedding_eval/query_times.py`; der Lauf davor,
@@ -1824,12 +1825,25 @@ Eine API mit dem Modell braucht danach gerechnet 1.820 bis 1.960 MiB (240 bis 37
 eigener Bedarf), mit langen Anfragen mehr: Limit 3 GiB, das Chart lehnt unter 2,5 GiB
 ab. Der Worker braucht mit dem Modell ein Limit von 4 GiB.
 
-**Die Rolle `convert` ist nicht gemessen.** Im selben Lauf brach der Bau ihres Images ab
-(beim Binden von libxslt fehlten zwei Bibliotheken; in `Dockerfile.convert` behoben, der
-Beweis steht aus). Darum stehen Seiten je Minute, der Speicher des Containers an echten
-PDF-Dateien, die Größe des Images, Trivy und die Smoke-Prüfung mit einem gescannten PDF
-erst nach dem nächsten Lauf fest; die 5 GiB sind das Limit, mit dem sie ausgeliefert
-wird, keine Messung.
+**Die Rolle `convert`, gemessen** mit den echten Modellen von Docling und mit Tesseract
+(Workflow „Models“, 24.12.2026, drei Läufe auf `5d20705`, `a29a8ee` und `942f5bc`, je
+4 vCPU, Container mit 5 GiB, ohne Netz; `backend/scripts/convert_check.py`):
+
+| Was | Gemessen (drei Läufe) |
+| --- | --- |
+| PDF mit Text und Tabelle (`bericht.pdf`) | 24,8, 22,8 und 37,4 Seiten je Minute |
+| gescannte PDF mit Texterkennung (`scan.pdf`) | 18,9, 16,5 und 22,7 Seiten je Minute |
+| DOCX, XLSX, PPTX (je eine kleine Datei) | 2,5 bis 3,6 s, fast ganz der Start des Kindprozesses |
+| größter Kindprozess | 1.628 bis 1.727 MiB (RSS), 2.661 bis 2.822 MiB Adressraum (Grenze 4.096 MiB) |
+| Container insgesamt | höchstens 1,43 GB von 5 GiB |
+| Image | 1,76 GB (ohne die Modelle, rund 365 MiB) |
+| Trivy auf dem Image | nichts der Stufen HIGH und CRITICAL |
+
+Seit `a29a8ee` stimmt der Text aller acht Beispieldateien, auch der eines Scans mit
+Stempel; ein Smoke-Lauf wandelt im ausgelieferten Aufbau eine gescannte PDF um. Die
+Beispiele sind klein und erfunden: Bei langen oder dichten Seiten sind die Zeiten länger.
+Eine gescannte PDF mit 100 Seiten braucht danach gerechnet 4 bis 6 Minuten und kann damit
+über die 300 Sekunden kommen, die eine Datei bekommt (`HERD_CONVERT_DOCLING_SECONDS`).
 
 Nicht gemessen: ein ganzer API- oder Worker-Prozess mit dem Modell und der Aufbau eines
 ganzen Index mit ihm, Bestände mit vielen Tickets und Dateien (jede Art mit rund 10.000
