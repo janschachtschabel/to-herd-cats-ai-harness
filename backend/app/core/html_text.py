@@ -44,6 +44,13 @@ class Text(NamedTuple):
     truncated: bool
 
 
+class Budget:
+    """Parser events left, `MAX_NODES` unless several texts share one."""
+
+    def __init__(self, nodes: int = MAX_NODES) -> None:
+        self.left = nodes
+
+
 class _Stop(Exception):
     pass
 
@@ -57,17 +64,17 @@ class _Open(NamedTuple):
 
 
 class _Reader(HTMLParser):
-    def __init__(self, writer: Writer) -> None:
+    def __init__(self, writer: Writer, budget: Budget) -> None:
         super().__init__(convert_charrefs=True)
         self.out = writer
         self.open: list[_Open] = []
         self.hidden = 0  # dropped elements open
-        self.nodes = 0
+        self.budget = budget
         self.lists: list[list[int]] = []  # per open list: [next number] or [] (bullets)
 
     def _count(self) -> None:
-        self.nodes += 1
-        if self.nodes > MAX_NODES:
+        self.budget.left -= 1
+        if self.budget.left < 0:
             raise _Stop
 
     # -- events --------------------------------------------------------------------------
@@ -212,9 +219,9 @@ class _Reader(HTMLParser):
             out.text(url)
 
 
-def _convert(html: str, limit: int, markdown: bool) -> Text:
+def _convert(html: str, limit: int, markdown: bool, budget: Budget | None = None) -> Text:
     writer = Writer(limit=limit, markdown=markdown)
-    reader = _Reader(writer)
+    reader = _Reader(writer, budget or Budget())
     truncated = False
     try:
         reader.feed(html)
@@ -227,10 +234,10 @@ def _convert(html: str, limit: int, markdown: bool) -> Text:
     return Text(text, truncated or len(text) > limit)
 
 
-def to_text(html: str, *, limit: int) -> Text:
+def to_text(html: str, *, limit: int, budget: Budget | None = None) -> Text:
     """`html` as plain text: blocks as paragraphs, list items with "- ", a link as
-    "text (address)"."""
-    return _convert(html, limit, markdown=False)
+    "text (address)"; `budget` where several texts share one."""
+    return _convert(html, limit, markdown=False, budget=budget)
 
 
 def to_markdown(html: str, *, limit: int) -> Text:

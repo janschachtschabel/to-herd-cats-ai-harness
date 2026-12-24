@@ -93,6 +93,24 @@ def html_bomb(size: int) -> bytes:
     return head + _fill(unit, size)
 
 
+def html_parts(size: int) -> bytes:
+    """Many HTML parts that belong together (audit AU7-3): all of them are read, within
+    the bounds of one."""
+    head = _HEAD + b"Content-Type: multipart/mixed; boundary=h\r\n\r\n"
+    part = b"--h\r\nContent-Type: text/html\r\n\r\n" + _fill(b"<b>x</b>", size // 190) + b"\r\n"
+    return head + part * 190 + b"--h--\r\n"
+
+
+def text_alternatives(size: int) -> bytes:
+    """Alternatives in alternatives, each with a long blank plain part."""
+    opening = b"".join(
+        b"Content-Type: multipart/alternative; boundary=v%d\r\n\r\n--v%d\r\n\r\n%s\r\n--v%d\r\n"
+        % (n, n, b" " * (size // 9), n)
+        for n in range(9)
+    )
+    return _HEAD + opening + b"Content-Type: text/html\r\n\r\n<p>deep</p>\r\n"
+
+
 def html_unclosed_comment(size: int) -> bytes:
     head = _HEAD + b"Content-Type: text/html\r\n\r\n<p>text<!-- "
     return head + _fill(b"<script>never</script> -", size)
@@ -136,6 +154,8 @@ SHAPES: dict[str, Callable[[int], bytes]] = {
         delivery_status_blocks,
         many_attachments,
         html_bomb,
+        html_parts,
+        text_alternatives,
         html_unclosed_comment,
         quoted_printable_soft_breaks,
         charset_punycode,
