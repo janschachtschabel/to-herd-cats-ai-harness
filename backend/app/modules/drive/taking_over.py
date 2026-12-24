@@ -38,7 +38,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require
 from app.core.config import get_settings
-from app.core.html_writer import clean
+from app.core.markdown_escape import clean
 from app.modules.audit.recorder import record
 from app.modules.drive import attaching, limit, locks, takeover
 from app.modules.drive.client import DriveClient

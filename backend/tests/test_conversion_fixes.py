@@ -189,7 +189,7 @@ def _from_text_whole(data: bytes) -> Markdown:
     """`texts.from_text` as written before it stopped early: every paragraph written."""
     import re  # noqa: PLC0415
 
-    from app.core.html_writer import clean  # noqa: PLC0415
+    from app.core.markdown_escape import clean  # noqa: PLC0415
 
     text = clean(texts.decoded(data).replace("\r\n", "\n").replace("\r", "\n"))
     paragraphs = [p for p in re.split(r"\n[ \t]*\n", text) if p.strip()]

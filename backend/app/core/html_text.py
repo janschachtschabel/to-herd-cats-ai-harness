@@ -1,7 +1,8 @@
 """HTML as plain text or Markdown (plan M11 decisions 10 and 12): the only code that
 imports `html.parser` (`tests/test_mail_imports.py`). Pure.
 
-- Nothing is executed, loaded or kept as markup: `script`, `style`, `head`,
+- Nothing is executed, loaded or kept as markup: `script`, `style`, `head` (it ends
+  where the body begins, with or without `</head>`),
   `template`, `svg` and the other elements of `DROPPED` vanish with their content,
   images vanish (also their `alt`), attributes are never read but a link's `href`.
 - A link keeps its address only for `https`, `http` and `mailto`
@@ -35,6 +36,11 @@ BLOCKS = frozenset(
 )
 # Elements an opening tag of the same name (or of a block, for `p`) closes.
 SELF_CLOSING = frozenset("p li dt dd tr td th".split())
+# What may stand in a head; anything else, or text, ends one whose `</head>` is left out
+# (HTML living standard, 13.2.6.4.4 "in head"; audit AU8-1).
+IN_HEAD = frozenset(
+    "base basefont bgsound head link meta noframes noscript script style template title".split()
+)
 HEADINGS = {f"h{n}": n for n in range(1, 7)}
 EMPHASIS = {"b": "**", "strong": "**", "i": "_", "em": "_"}
 
@@ -81,6 +87,8 @@ class _Reader(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self._count()
+        if self.hidden and tag not in IN_HEAD:
+            self._end_head(whole=tag == "body")
         if tag in VOID:
             if not self.hidden and tag in ("br", "hr"):
                 self.out.line() if tag == "br" else self.out.block()
@@ -119,6 +127,8 @@ class _Reader(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         self._count()
+        if self.open and self.open[-1].tag == "head" and not data.isspace():
+            self._end_head()
         if not self.hidden:
             self.out.text(data)
 
@@ -135,6 +145,15 @@ class _Reader(HTMLParser):
         self._count()
 
     # -- structure -------------------------------------------------------------------------
+
+    def _end_head(self, *, whole: bool = False) -> None:
+        """The open head ends if it is innermost, or (`whole`, for a `body`) wherever."""
+        for index in range(len(self.open) - 1, -1, -1):
+            if self.open[index].tag == "head":
+                self._close_to(index)
+                return
+            if not whole:
+                return
 
     def _close_to(self, index: int) -> None:
         while len(self.open) > index:

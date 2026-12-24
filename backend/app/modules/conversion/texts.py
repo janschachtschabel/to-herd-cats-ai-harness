@@ -6,11 +6,11 @@ gives `Markdown(text, truncated)` of at most `MAX_CHARS` characters (a page's
 `wiki.models.MAX_CONTENT_CHARS`, written here so the module imports no database
 model), cut at a line's end.
 
-- Markdown stays Markdown, cleaned (`html_writer.clean`: no NUL, no control character
+- Markdown stays Markdown, cleaned (`markdown_escape.clean`: no NUL, no control character
   but tab and line feed, U+2028/2029 as line feeds), without reference definitions of
   `data:` addresses (Google's export carries a document's pictures that way; a page
   never loads them).
-- Plain text marks nothing up: every line escaped (`html_writer.markdown_text`: inline
+- Plain text marks nothing up: every line escaped (`markdown_escape.markdown_text`: inline
   marks, headings, fences, quotes, tables) and the marks that act only at a line's
   start too (`-`, `+`, `=`: lists, setext underlines, rules; a leading number's `.` or
   `)`: ordered lists; review M11 R6-2), its paragraphs kept, a line break within one a
@@ -23,14 +23,11 @@ from collections.abc import Iterator
 from typing import NamedTuple
 
 from app.core.html_text import to_markdown
-from app.core.html_writer import clean, markdown_text
+from app.core.markdown_escape import LINE_STARTS, clean, line_start, markdown_text
 
 MAX_CHARS = 200_000  # a page's `MAX_CONTENT_CHARS` (`tests/test_conversion_registry.py`)
 _DATA_REFERENCE = re.compile(r"^ {0,3}\[[^\]\n]{1,999}\]:[ \t]*<?data:", re.IGNORECASE)
-# What acts only at a line's start once inline marks are escaped: a list's bullet, a
-# setext underline or rule, an ordered list's number and delimiter.
 _BLANK_LINE = re.compile(r"\n[ \t]*\n")
-_LINE_START = re.compile(r"^(?:[-+=]|[0-9]+(?=[.)]))")
 
 
 class Markdown(NamedTuple):
@@ -86,11 +83,8 @@ def _paragraphs(text: str) -> Iterator[str]:
 
 def _plain_line(line: str) -> str:
     written = markdown_text(line.strip())
-    start = _LINE_START.match(written)
-    if start is None:
-        return written
-    at = start.end() if start.group().isdigit() else 0  # before the number's `.`/`)`
-    return written[:at] + "\\" + written[at:]
+    # Asked here first: a call saved on nearly every line of a large file.
+    return line_start(written) if written and written[0] in LINE_STARTS else written
 
 
 def from_html(data: bytes) -> Markdown:
