@@ -10,8 +10,9 @@ from urllib.parse import urlsplit
 
 import httpx
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.oauth import discovery
+from app.modules.oauth import clients, discovery
 from app.modules.oauth.protocol import RULES
 from tests.factories_dms import People
 from tests.factories_oauth import CLIENTS
@@ -119,3 +120,18 @@ async def test_each_host_is_asked_directly_or_through_the_proxy_on_its_own(
     assert found.status == "ok" and found.token_endpoint == f"{issuer}/token"
     assert {proxy for host, proxy in asked if host == "mcp.in.example"} == {None}
     assert {proxy for host, proxy in asked if host == "login.example"} == {"http://proxy:3128"}
+
+
+async def test_no_transaction_is_held_while_foreign_servers_answer(
+    ai_people: People, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Audit AU7-4: the rights check's transaction ends before the first request."""
+    held: list[bool] = []
+
+    async def answer(url: str) -> discovery.Discovery:
+        held.append(session.in_transaction())
+        return discovery.Discovery(discovery.DiscoveryStatus.NO_METADATA)
+
+    monkeypatch.setattr(clients, "discover", answer)
+    await _discover(ai_people, "https://mcp.example/mcp")
+    assert held == [False]
