@@ -114,7 +114,12 @@ export function ClientsSection() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={clients.hasMore} loading={clients.loadingMore} onLoad={clients.loadMore} />
+      <LoadMore
+        hasMore={clients.hasMore}
+        loading={clients.loadingMore}
+        error={clients.moreError}
+        onLoad={clients.loadMore}
+      />
       <ClientDialog open={creating} onOpenChange={setCreating} />
     </section>
   )

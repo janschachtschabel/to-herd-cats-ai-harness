@@ -55,6 +55,7 @@ export function MyConnectionsPage() {
           <LoadMore
             hasMore={servers.hasMore}
             loading={servers.loadingMore}
+            error={servers.moreError}
             onLoad={servers.loadMore}
           />
           {others.length > 0 && (
@@ -77,6 +78,7 @@ export function MyConnectionsPage() {
           <LoadMore
             hasMore={connectors.hasMore}
             loading={connectors.loadingMore}
+            error={connectors.moreError}
             onLoad={connectors.loadMore}
           />
         </div>

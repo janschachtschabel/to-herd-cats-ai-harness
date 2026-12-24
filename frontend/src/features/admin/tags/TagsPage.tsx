@@ -40,7 +40,12 @@ export function TagsPage() {
       ) : (
         <TagTable scope={null} tags={tags.items} />
       )}
-      <LoadMore hasMore={tags.hasMore} loading={tags.loadingMore} onLoad={tags.loadMore} />
+      <LoadMore
+        hasMore={tags.hasMore}
+        loading={tags.loadingMore}
+        error={tags.moreError}
+        onLoad={tags.loadMore}
+      />
       <TagDialog open={creating} scope={null} onOpenChange={setCreating} />
     </div>
   )

@@ -49,7 +49,12 @@ export function SprintsView() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={sprints.hasMore} loading={sprints.loadingMore} onLoad={sprints.loadMore} />
+      <LoadMore
+        hasMore={sprints.hasMore}
+        loading={sprints.loadingMore}
+        error={sprints.moreError}
+        onLoad={sprints.loadMore}
+      />
       {abilities.manageSprints && (
         <CreateSprintDialog spaceId={space.id} open={creating} onOpenChange={setCreating} />
       )}

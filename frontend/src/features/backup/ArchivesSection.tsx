@@ -137,6 +137,7 @@ export function ArchivesSection({
       <LoadMore
         hasMore={archives.hasMore}
         loading={archives.loadingMore}
+        error={archives.moreError}
         onLoad={archives.loadMore}
       />
     </section>

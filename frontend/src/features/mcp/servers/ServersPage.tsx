@@ -96,7 +96,12 @@ export function ServersPage() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={servers.hasMore} loading={servers.loadingMore} onLoad={servers.loadMore} />
+      <LoadMore
+        hasMore={servers.hasMore}
+        loading={servers.loadingMore}
+        error={servers.moreError}
+        onLoad={servers.loadMore}
+      />
       <ServerDialog
         open={creating}
         onOpenChange={setCreating}

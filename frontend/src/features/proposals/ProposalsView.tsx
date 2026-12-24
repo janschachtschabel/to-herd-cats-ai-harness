@@ -77,6 +77,7 @@ export function ProposalsView() {
       <LoadMore
         hasMore={proposals.hasMore}
         loading={proposals.loadingMore}
+        error={proposals.moreError}
         onLoad={proposals.loadMore}
       />
     </section>

@@ -58,6 +58,7 @@ export function ConnectorsPage() {
           <LoadMore
             hasMore={connectors.hasMore}
             loading={connectors.loadingMore}
+            error={connectors.moreError}
             onLoad={connectors.loadMore}
           />
         </section>

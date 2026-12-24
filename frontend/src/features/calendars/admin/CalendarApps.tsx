@@ -49,7 +49,12 @@ export function CalendarApps() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={apps.hasMore} loading={apps.loadingMore} onLoad={apps.loadMore} />
+      <LoadMore
+        hasMore={apps.hasMore}
+        loading={apps.loadingMore}
+        error={apps.moreError}
+        onLoad={apps.loadMore}
+      />
       <GoogleAppDialog open={creating} onOpenChange={setCreating} />
     </section>
   )

@@ -109,6 +109,7 @@ export function RunList({
     refetch: () => unknown
     hasMore: boolean
     loadingMore: boolean
+    moreError: unknown
     loadMore: () => void
   }
   showAgent: boolean
@@ -126,7 +127,12 @@ export function RunList({
           <RunRow key={run.id} run={run} showAgent={showAgent} now={now} />
         ))}
       </ul>
-      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      <LoadMore
+        hasMore={list.hasMore}
+        loading={list.loadingMore}
+        error={list.moreError}
+        onLoad={list.loadMore}
+      />
     </>
   )
 }

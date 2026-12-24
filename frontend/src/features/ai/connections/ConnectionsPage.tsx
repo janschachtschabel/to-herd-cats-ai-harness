@@ -57,6 +57,7 @@ export function ConnectionsPage() {
       <LoadMore
         hasMore={connections.hasMore}
         loading={connections.loadingMore}
+        error={connections.moreError}
         onLoad={connections.loadMore}
       />
       <ConnectionDialog open={creating} onOpenChange={setCreating} />

@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { api, ApiError, unwrap, type Message, type MessageWrite, type Page } from '@/lib/api'
-import { pagedQuery, usePaged } from '@/lib/paging'
+import { pageFailure, pagedQuery, usePaged } from '@/lib/paging'
 import { messagingKeys } from '../keys'
 import {
   addPending,
@@ -44,8 +44,7 @@ export function useMessages(conversationId: string, includeSystem = true) {
     messages: query.data?.pages.flatMap((page) => page.items) ?? [],
     loaded: query.isSuccess,
     isPending: query.isPending,
-    isError: query.isError,
-    error: query.error,
+    ...pageFailure(query),
     refetch: () => void query.refetch(),
     hasOlder: query.hasNextPage,
     loadingOlder: query.isFetchingNextPage,

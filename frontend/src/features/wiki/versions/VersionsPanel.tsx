@@ -134,6 +134,7 @@ export function VersionsPanel({ page }: { page: WikiPage }) {
           <LoadMore
             hasMore={versions.hasMore}
             loading={versions.loadingMore}
+            error={versions.moreError}
             onLoad={versions.loadMore}
           />
           {from !== undefined && to !== undefined && from !== to ? (

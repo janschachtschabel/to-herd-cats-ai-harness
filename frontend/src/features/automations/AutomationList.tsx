@@ -114,6 +114,7 @@ export interface AutomationListData {
   refetch: () => unknown
   hasMore: boolean
   loadingMore: boolean
+  moreError: unknown
   loadMore: () => void
 }
 
@@ -138,7 +139,12 @@ export function AutomationList({
           <AutomationRow key={automation.id} automation={automation} showOwner={showOwner} />
         ))}
       </ul>
-      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      <LoadMore
+        hasMore={list.hasMore}
+        loading={list.loadingMore}
+        error={list.moreError}
+        onLoad={list.loadMore}
+      />
     </>
   )
 }

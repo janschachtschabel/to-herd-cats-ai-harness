@@ -79,7 +79,12 @@ export function TicketsPage({
       ) : (
         <TicketRows tickets={tickets.items} spaceNames={names} />
       )}
-      <LoadMore hasMore={tickets.hasMore} loading={tickets.loadingMore} onLoad={tickets.loadMore} />
+      <LoadMore
+        hasMore={tickets.hasMore}
+        loading={tickets.loadingMore}
+        error={tickets.moreError}
+        onLoad={tickets.loadMore}
+      />
       {creatable.length > 0 && (
         <CreateTicketDialog open={creating} onOpenChange={setCreating} spaces={creatable} />
       )}

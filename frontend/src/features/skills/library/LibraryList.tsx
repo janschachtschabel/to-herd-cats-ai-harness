@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
+import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import type { useLibrary } from './queries'
 import { adoptable, byCategory, textIn } from './state'
 
@@ -69,11 +69,12 @@ export function LibraryList({
           </ul>
         </section>
       ))}
-      {library.hasMore && (
-        <Button variant="outline" disabled={library.loadingMore} onClick={library.loadMore}>
-          {t('actions.loadMore')}
-        </Button>
-      )}
+      <LoadMore
+        hasMore={library.hasMore}
+        loading={library.loadingMore}
+        error={library.moreError}
+        onLoad={library.loadMore}
+      />
     </div>
   )
 }

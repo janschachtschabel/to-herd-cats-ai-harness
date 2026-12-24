@@ -59,6 +59,7 @@ export function AccountOverview() {
       <LoadMore
         hasMore={overview.hasMore}
         loading={overview.loadingMore}
+        error={overview.moreError}
         onLoad={overview.loadMore}
       />
     </section>

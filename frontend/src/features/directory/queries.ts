@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api, unwrap, type DirectoryEntry } from '@/lib/api'
-import { pagedQuery } from '@/lib/paging'
+import { pageFailure, pagedQuery } from '@/lib/paging'
 
 export type DirectoryType = 'user' | 'group' | 'agent'
 
@@ -32,8 +32,7 @@ export function useDirectory(
   return {
     items: all.filter((entry) => !exclude.has(principalKey(entry))),
     isPending: query.isPending,
-    isError: query.isError,
-    error: query.error,
+    ...pageFailure(query),
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,
     loadMore: () => void query.fetchNextPage(),

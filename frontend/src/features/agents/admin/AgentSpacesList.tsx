@@ -40,7 +40,12 @@ export function AgentSpacesList({ agentId }: { agentId: string }) {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={spaces.hasMore} loading={spaces.loadingMore} onLoad={spaces.loadMore} />
+      <LoadMore
+        hasMore={spaces.hasMore}
+        loading={spaces.loadingMore}
+        error={spaces.moreError}
+        onLoad={spaces.loadMore}
+      />
     </section>
   )
 }

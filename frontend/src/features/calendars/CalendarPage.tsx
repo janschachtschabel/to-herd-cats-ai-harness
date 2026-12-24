@@ -179,7 +179,7 @@ export function CalendarPage({
           <aside className="lg:w-56 lg:shrink-0">
             {sources.calendars.isPending || sources.spaces.isPending ? (
               <LoadingState rows={3} />
-            ) : sources.calendars.isError ? (
+            ) : sources.calendars.isError && !sources.calendars.moreError ? (
               <ErrorState error={sources.calendars.error} onRetry={sources.calendars.refetch} />
             ) : (
               <div className="flex flex-col gap-3">
@@ -187,6 +187,12 @@ export function CalendarPage({
                   <ErrorState error={sources.spaces.error} onRetry={sources.spaces.refetch} />
                 )}
                 <CalendarList groups={sources.groups} hidden={hidden} onToggle={toggle} />
+                {sources.calendars.moreError && (
+                  <ErrorState
+                    error={sources.calendars.moreError}
+                    onRetry={sources.calendars.loadMore}
+                  />
+                )}
               </div>
             )}
             <div className="mt-4 flex flex-col gap-2">
@@ -230,7 +236,10 @@ export function CalendarPage({
             <ProposalStrip range={windowOf(range, zone)} zone={zone} calendars={sources.infos} />
             {events.isError && (
               <div className="mb-3">
-                <ErrorState error={events.error} onRetry={events.refetch} />
+                <ErrorState
+                  error={events.error}
+                  onRetry={events.moreError ? events.loadMore : events.refetch}
+                />
               </div>
             )}
             {events.isPending ? (

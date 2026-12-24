@@ -64,7 +64,12 @@ function RemoteList({ accountId }: { accountId: string }) {
           />
         ))}
       </ul>
-      <LoadMore hasMore={remote.hasMore} loading={remote.loadingMore} onLoad={remote.loadMore} />
+      <LoadMore
+        hasMore={remote.hasMore}
+        loading={remote.loadingMore}
+        error={remote.moreError}
+        onLoad={remote.loadMore}
+      />
     </>
   )
 }

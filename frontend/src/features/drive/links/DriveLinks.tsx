@@ -78,7 +78,12 @@ function Links({ target, role, editable, onSpace }: Props & { onSpace: boolean }
           ))}
         </ul>
       )}
-      <LoadMore hasMore={links.hasMore} loading={links.loadingMore} onLoad={links.loadMore} />
+      <LoadMore
+        hasMore={links.hasMore}
+        loading={links.loadingMore}
+        error={links.moreError}
+        onLoad={links.loadMore}
+      />
       {canAttach && (
         <AttachDialog
           target={target}

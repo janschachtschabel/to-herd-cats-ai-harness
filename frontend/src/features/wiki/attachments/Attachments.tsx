@@ -135,7 +135,12 @@ export function Attachments({ page }: { page: WikiPage }) {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      <LoadMore
+        hasMore={list.hasMore}
+        loading={list.loadingMore}
+        error={list.moreError}
+        onLoad={list.loadMore}
+      />
       {abilities.edit && (
         <ConfirmDialog
           open={deleting !== null}

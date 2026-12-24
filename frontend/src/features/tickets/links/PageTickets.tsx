@@ -67,7 +67,12 @@ export function PageTickets({ page, editable }: { page: WikiPage; editable: bool
           }
         />
       )}
-      <LoadMore hasMore={tickets.hasMore} loading={tickets.loadingMore} onLoad={tickets.loadMore} />
+      <LoadMore
+        hasMore={tickets.hasMore}
+        loading={tickets.loadingMore}
+        error={tickets.moreError}
+        onLoad={tickets.loadMore}
+      />
       {link.error && !picking ? (
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(t, link.error)}

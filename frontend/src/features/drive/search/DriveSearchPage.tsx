@@ -59,13 +59,12 @@ export function DriveSearchPage({ q, onSearch }: { q: string; onSearch: (q: stri
           {found.truncated && (
             <p className="mt-2 text-xs text-muted-foreground">{t('drive.search.truncated')}</p>
           )}
-          {found.moreError && !found.loadingMore ? (
-            <div className="mt-2">
-              <ErrorState error={found.moreError} onRetry={found.loadMore} />
-            </div>
-          ) : (
-            <LoadMore hasMore={found.hasMore} loading={found.loadingMore} onLoad={found.loadMore} />
-          )}
+          <LoadMore
+            hasMore={found.hasMore}
+            loading={found.loadingMore}
+            error={found.moreError}
+            onLoad={found.loadMore}
+          />
         </>
       )}
     </div>

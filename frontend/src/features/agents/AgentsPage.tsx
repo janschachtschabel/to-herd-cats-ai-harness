@@ -81,7 +81,12 @@ export function AgentsPage() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={agents.hasMore} loading={agents.loadingMore} onLoad={agents.loadMore} />
+      <LoadMore
+        hasMore={agents.hasMore}
+        loading={agents.loadingMore}
+        error={agents.moreError}
+        onLoad={agents.loadMore}
+      />
       <AgentDialog open={creating} connections={connections.items} onOpenChange={setCreating} />
       <ExternalAgentDialog open={creatingExternal} onOpenChange={setCreatingExternal} />
       <ExternalAgentDialog

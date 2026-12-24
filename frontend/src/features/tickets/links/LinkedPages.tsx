@@ -72,7 +72,12 @@ export function LinkedPages({ ticket, editable }: { ticket: Ticket; editable: bo
           ))}
         </ul>
       )}
-      <LoadMore hasMore={pages.hasMore} loading={pages.loadingMore} onLoad={pages.loadMore} />
+      <LoadMore
+        hasMore={pages.hasMore}
+        loading={pages.loadingMore}
+        error={pages.moreError}
+        onLoad={pages.loadMore}
+      />
       {link.error && !picking ? (
         <p role="alert" className="text-xs text-destructive">
           {errorMessage(t, link.error)}

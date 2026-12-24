@@ -7,6 +7,7 @@ import { ExternalMark } from '@/features/agents/external/ExternalMark'
 import type { DirectoryEntry } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { MoreFailed } from '@/features/shared/states'
 import { principalKey, useDirectory, type DirectoryType } from './queries'
 
 interface ControlProps {
@@ -186,17 +187,20 @@ function PickerStatus({
   }
   if (d.hasMore) {
     return (
-      <button
-        type="button"
-        tabIndex={-1}
-        className={`${base} w-full text-left underline-offset-2 hover:underline`}
-        onMouseDown={(event) => {
-          event.preventDefault()
-          d.loadMore()
-        }}
-      >
-        {t('directory.loadMore')}
-      </button>
+      <>
+        <MoreFailed error={d.moreError} />
+        <button
+          type="button"
+          tabIndex={-1}
+          className={`${base} w-full text-left underline-offset-2 hover:underline`}
+          onMouseDown={(event) => {
+            event.preventDefault()
+            d.loadMore()
+          }}
+        >
+          {t('directory.loadMore')}
+        </button>
+      </>
     )
   }
   return null
