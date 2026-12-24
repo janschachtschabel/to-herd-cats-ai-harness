@@ -45,12 +45,19 @@ GIVEN_UP = (
     .correlate(EmbeddingIndex)
     .scalar_subquery()
 )
+# The sources that got in: one that AI may not read, or without a text, has no chunk.
+GOT_IN = (
+    select(func.count())
+    .where(SearchChunk.index_id == EmbeddingIndex.id, SearchChunk.ordinal == 0)
+    .correlate(EmbeddingIndex)
+    .scalar_subquery()
+)
 # Worked to its end, and good enough to be used: every source got in, or all but one or
-# one in a hundred (tried again once it is in use), and never nothing at all.
+# one in a hundred of those AI may read (tried again once it is in use), and never nothing
+# at all.
 BUILT = ~ANY_OPEN & or_(
     GIVEN_UP == 0,
-    (GIVEN_UP <= func.greatest(1, EmbeddingIndex.jobs_total // 100))
-    & exists().where(SearchChunk.index_id == EmbeddingIndex.id),
+    (GOT_IN > 0) & (GIVEN_UP <= func.greatest(1, (GOT_IN + GIVEN_UP) // 100)),
 )
 # Worked to its end and not good enough: it stays as it is until a source given up
 # changes or somebody starts anew.

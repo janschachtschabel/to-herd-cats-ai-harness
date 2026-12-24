@@ -302,7 +302,10 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Minuten erneut versucht, dann jede Stunde; nach 24 Versuchen fällt er weg (Ergebnis
   `failed`, Protokoll `index.source_dropped` mit Art und ID der Quelle), bis sich der Text
   ändert. Eine Generation im Aufbau gibt eine Quelle stattdessen beim dritten Fehler auf,
-  siehe unten. Ändert sich eine aufgegebene Quelle, wird sie sofort wieder versucht.
+  siehe unten. Ändert sich eine aufgegebene Quelle, wird sie sofort wieder versucht. Ein
+  Versuch zählt, sobald der Worker den Auftrag nimmt; so wird auch eine Quelle aufgegeben,
+  die den ganzen Worker mitreißt (aus Speichermangel beendet); er nimmt sie jeweils nach
+  10 Minuten wieder. Ein ordentlich beendeter Worker zählt nichts.
 - **Eine Richtlinie ändern** stellt in derselben Anfrage alle Seiten, Tickets und Dateien
   des Bereichs ein: etwa 1,4 s bei 50.000 Seiten. Stücke, die stehen und erlaubt
   bleiben, werden nicht neu eingebettet.
@@ -316,7 +319,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   in Stapeln. Vollständig heißt: Jede beim Start eingestellte Quelle ist bearbeitet; ein
   inzwischen geänderter Text, der noch ruht, hält den Wechsel nicht auf und folgt in der
   neuen Generation. Auch eine Quelle, die sich nicht indexieren lässt, oder eine von
-  hundert hält ihn nicht auf: Die neue Generation versucht sie wieder, sobald sie in
+  hundert, die KI lesen darf, hält ihn nicht auf: Die neue Generation versucht sie wieder, sobald sie in
   Gebrauch ist, und die Seite zählt sie. Scheitern mehr oder kommt gar nichts hinein (kein
   Speicher für das Modell, eine volle Platte), steht die Generation mit ihrer Zahl als
   **fehlgeschlagen** da, die Suche behält, was sie hatte (die alte Generation oder nur den
@@ -399,7 +402,7 @@ Einzuschalten ist nichts.
   eingebettet, bevor die Transaktion des Werkzeugs beginnt.
 - **PostgreSQL:** Bis 10.000 Stücke, die jemand sehen darf, werden die nächsten exakt
   berechnet, die Rechte zuerst; darüber führt der HNSW-Index, gegen die Rechte geprüft, und
-  der exakte Weg springt ein, wenn weniger als 200 übrig bleiben, solange die Person
+  der exakte Weg springt ein, wenn weniger als 200 übrig bleiben (höchstens drei je Quelle), solange die Person
   höchstens 50.000 Stücke sieht; darüber nimmt die Suche, was der Index gab, also
   vielleicht weniger Treffer nach Bedeutung (`hnsw_short`). Für große Bestände ist
   **pgvector 0.8 oder neuer empfohlen**: Dort geht die Indexsuche weiter, bis genug

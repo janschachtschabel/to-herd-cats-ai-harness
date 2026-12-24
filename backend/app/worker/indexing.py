@@ -6,9 +6,9 @@ loads the model (`embedder.loaded`, in a thread; none: that is all, the search s
 full text), gives every organisation without a generation its first (`indexer.first`,
 `FIRST_AT_ONCE` a round) and settles what is built (`indexer.settle`, also a
 generation whose last job went with its source). Then it works up to `AT_ONCE` due jobs
-of generations built by this model, each claimed only when its turn comes
-(`lease_repository.claim`), those of a generation in use before those of one being
-built (review M5 RA11-7, RA11-9), and settles again:
+of generations built by this model, each claimed only when its turn comes, its attempt
+counted with that (`index_claims.claimed`), those of a generation in use before those of
+one being built (review M5 RA11-7, RA11-9), and settles again:
 
 1. a short transaction reads the job at its claimed lease and version and its source
    (`SourceRepository.read`: text, its version, eligibility by decision 15); chunks
@@ -25,17 +25,18 @@ built (review M5 RA11-7, RA11-9), and settles again:
 
 A source gone or not eligible (`none`, `restricted` without `local`, locked, trashed, a
 file not converted) loses its chunks (`removed`). A failing model or a failing write
-counts against the job (`IndexRepository.failed`: tried again later, at last given up:
-`failed`) and never ends the round. Each outcome is counted after its commit
-(`herd_index_jobs_total`). Never a text in a log.
+uses up the attempt (`IndexRepository.failed`: tried again later, at last given up:
+`failed`) and never ends the round; so does a source that takes the process down (no
+memory for the model), whose lease runs out (audit AU1-5). `changed` gives the attempt
+back, and so does a worker that stops in good order. Each outcome is counted after its
+commit (`herd_index_jobs_total`). Never a text in a log.
 """
 
 import asyncio
 import logging
-import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from contextlib import suppress
+from datetime import timedelta
 
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,14 +46,13 @@ from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.core.db_errors import is_timeout
 from app.core.repository import limit_time
-from app.modules.calendars.lease_repository import claim
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.search import chunks, embedder, index_metrics, indexer
-from app.modules.search.chunk_models import IndexJob, IndexState
 from app.modules.search.embedder import Embedder
 from app.modules.search.generation_repository import GenerationRepository
-from app.modules.search.index_repository import IndexRepository, ToIndex, of_model
+from app.modules.search.index_repository import IndexRepository, ToIndex
 from app.modules.search.source_repository import Source, SourceRepository
+from app.worker.index_claims import Claimed, claimed, give_back
 from app.worker.round_loop import RoundLoop
 
 logger = logging.getLogger(__name__)
@@ -63,19 +63,13 @@ SWEEP_BATCH = 500
 SWEEPS = 20
 LEASE = timedelta(minutes=10)
 POLL_SECONDS = 5.0
+STOP_SECONDS = 5.0  # for giving a job back when the process stops
 # Below PostgreSQL's `deadlock_timeout` (1 s): a switch that meets writers gives way.
 SETTLE_LOCK_MS = 500
 SETTLE_STATEMENT_MS = 60_000
 
 Load = Callable[[Settings], Embedder | None]
 Pieces = list[tuple[str, list[float]]]
-
-
-@dataclass
-class Claimed:
-    id: uuid.UUID
-    until: datetime
-    version: int
 
 
 class Lost(Exception):
@@ -116,7 +110,7 @@ class IndexLoop(RoundLoop):
         switched = await self._settle(model)
         worked = 0
         while worked < AT_ONCE and not self.paused():
-            job = await self._claim(model)
+            job = await claimed(self.database, model.name, self.clock.now(), LEASE)
             if job is None:
                 break
             worked += 1
@@ -163,22 +157,18 @@ class IndexLoop(RoundLoop):
                 logger.info("index.settle_waits")
         return switched
 
-    async def _claim(self, model: Embedder) -> Claimed | None:
-        async with self.database.session_factory() as session, session.begin():
-            for state in (IndexState.READY, IndexState.BUILDING):
-                claimed = await claim(
-                    session,
-                    IndexJob,
-                    now=self.clock.now(),
-                    lease=LEASE,
-                    limit=1,
-                    among=of_model(model.name, state),
-                )
-                if claimed:
-                    return Claimed(*claimed[0])
-        return None
+    async def one(self, model: Embedder, job: Claimed) -> str | None:
+        if job.used_up:
+            return await self._failed(job)
+        try:
+            return await self._work(model, job)
+        except asyncio.CancelledError:  # an orderly stop: nothing counted, due as before
+            with suppress(Exception):
+                async with asyncio.timeout(STOP_SECONDS):
+                    await give_back(self.database, job)
+            raise
 
-    async def one(self, model: Embedder, claimed: Claimed) -> str | None:
+    async def _work(self, model: Embedder, claimed: Claimed) -> str | None:
         async with self.database.session_factory() as session, session.begin():
             repo = IndexRepository(session)
             job = await repo.job(claimed.id, claimed.until, claimed.version)

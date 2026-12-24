@@ -20,8 +20,10 @@
   iteratively (pgvector 0.8; task 12).
 - `IndexJob`: a source to (re)index for one generation, unique per generation and
   source while open, leased (`leased_until`, `version`, served by
-  `calendars/lease_repository.claim`), `attempts` (failures of the model or of
-  writing; after `MAX_ATTEMPTS` a building generation gives the source up, its job kept
+  `calendars/lease_repository.claim`), `attempts` (counted when
+  the job is claimed, so one that takes the worker down counts too, audit AU1-5, and given
+  back where nothing failed: the text changed, a row was busy, the worker stops in good
+  order; after `MAX_ATTEMPTS` a building generation gives the source up, its job kept
   and counted, while one in use tries hourly, up to `TRIES_IN_USE`; review MC5-1). A
   change of a source given up begins its attempts anew (migration
   `m5_index_new_try`). `queued_at` is the first change not indexed yet
@@ -162,8 +164,9 @@ class IndexJob(UuidPk, OrgScoped, Base):
 
     @classmethod
     def given_up(cls) -> ColumnElement[bool]:
-        """Failed `MAX_ATTEMPTS` times: worked no more in a generation being built."""
-        return and_(cls.attempts >= MAX_ATTEMPTS)
+        """Failed `MAX_ATTEMPTS` times: worked no more in a generation being built. One
+        still leased is at its last attempt, or its worker died in it."""
+        return and_(cls.attempts >= MAX_ATTEMPTS, cls.leased_until.is_(None))
 
     @classmethod
     def due_order(cls) -> tuple[UnaryExpression[datetime], UnaryExpression[uuid.UUID]]:
