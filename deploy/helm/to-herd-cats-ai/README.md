@@ -104,6 +104,16 @@ either back. A changed value of the Job makes a Job of a new name, so an upgrade
 meets an unchangeable one. Details:
 [`docs/WIKI.md`](../../../docs/WIKI.md#pdf-and-office-files-the-role-convert).
 
+The search by meaning (since M5 rest, off by default) needs the embedding model in a claim
+of your own, `embedding.existingClaim` (about 1.2 GiB; read-only at `/models` in API and
+worker, `ReadWriteMany` or `ReadOnlyMany` when their pods run on several nodes).
+`embedding.fetch=true` lets an init container of the worker fetch it from huggingface.co,
+checked against its hashes; the claim must then be writable, and with
+`networkPolicy.enabled` the worker's egress (`networkPolicy.aiEgress`) must allow it.
+Raise `worker.resources.limits.memory` to 4Gi and `api.resources.limits.memory` to 3Gi:
+the chart refuses less than 3.5Gi and 2.5Gi with a claim. Details:
+[`docs/AI.md`](../../../docs/AI.md#the-semantic-index).
+
 Since M8, `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, default 120) limits the calls
 per access token and minute, counted in PostgreSQL across all API pods;
 `mcp.maxCallsPerRun` (worker, default 20) the calls of external tools per run,

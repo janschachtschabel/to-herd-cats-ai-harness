@@ -219,35 +219,42 @@ For the same reason a Prometheus in the default network does not reach the metri
 ## Smoke test
 
 `bash smoke.sh` builds the image, starts its own compose project on port 18080 with
-throwaway volumes (and a throwaway `.env` if there is none), logs in, checks
-`/ready`, the user id and the published ports, creates a page with an attachment (the
-files volume), opens the page's live-editing WebSocket with the owner's cookie (the
-collab process authenticates it) and without one (closed with 4401), checks that the
-live collab instances announced themselves (one in role `all`, two with
-`compose.nodes.yml`) and that the page is bound to exactly one of them, opens the live
-stream (`/api/stream`), posts a message in `#allgemein` and waits for its
-`message.created` event, checks that the worker counted the delivery
-(`herd_outbox_dispatch_total{handler="publish_live",result="ok"}`), lets a one-off
-automation come due 15 s after it was made (an agent on an AI connection to a closed
-local port: only the term counts) and checks that its log holds exactly one started term
-and the worker counted one (`herd_automation_firings_total{outcome="started"}`), and
-makes a backup in the service `backup` (`backup run`, offsite off), waits for the
-worker's gauge of it, restores the archive into a second database (`herd_restore`) and
-finds the page and its file there, makes a second backup with restic into a repository
-in the container's `/tmp` (`offsite=ok`, one snapshot), and tears everything down again. It ends with `SMOKE OK`. `SMOKE_SKIP_BUILD=1` uses an image built
-beforehand. `SMOKE_NODES=1` runs the same on `compose.nodes.yml` (project
-`to-herd-cats-ai-smoke-nodes`, ports `SMOKE_PORT`/`SMOKE_PORT_B`, default 18080/18081):
-`/ready` of both API nodes and the worker, the message posted on node A and received on
-a stream of node B; at the end the demo (docs/SICHERUNG.md, "Demo-Daten") is loaded on
-node A into the installation the smoke filled (so with the typed word `demo.example`
-after a refusal without it, and a backup first), its progress arrives as
-`backup.changed` on a stream of node B, node B reads its end (`done`, both agents with
-the library's skills) and a demo person signs in there. Every mode first asks the image
-for the demo's builders and the skill library with its `LICENSE` and `NOTICE`.
-`SMOKE_S3=1` runs it on `compose.s3.yml` (project
-`to-herd-cats-ai-smoke-s3`, role `all` only): the attachment must not reach `/data`,
-`storage check` answers `ok s3`, the restore writes the files under the prefix
-`restored` and `storage copy --to local` reads them back.
+throwaway volumes (and a throwaway `.env` if there is none), logs in, checks `/ready`, the
+user id and the published ports, creates a page with an attachment (the files volume),
+opens the page's live-editing WebSocket with the owner's cookie (the collab process
+authenticates it) and without one (closed with 4401), checks that the live collab
+instances announced themselves (one in role `all`, two with `compose.nodes.yml`) and that
+the page is bound to exactly one of them, opens the live stream (`/api/stream`), posts a
+message in `#allgemein` and waits for its `message.created` event, checks that the worker
+counted the delivery (`herd_outbox_dispatch_total{handler="publish_live",result="ok"}`),
+lets a one-off automation come due 15 s after it was made (an agent on an AI connection to
+a closed local port: only the term counts) and checks that its log holds exactly one
+started term and the worker counted one
+(`herd_automation_firings_total{outcome="started"}`), and makes a backup in the service
+`backup` (`backup run`, offsite off), waits for the worker's gauge of it, restores the
+archive into a second database (`herd_restore`) and finds the page and its file there,
+makes a second backup with restic into a repository in the container's `/tmp`
+(`offsite=ok`, one snapshot), and tears everything down again. It ends with `SMOKE OK`.
+`SMOKE_SKIP_BUILD=1` uses an image built beforehand. `SMOKE_NODES=1` runs the same on
+`compose.nodes.yml` (project `to-herd-cats-ai-smoke-nodes`, ports
+`SMOKE_PORT`/`SMOKE_PORT_B`, default 18080/18081): `/ready` of both API nodes and the
+worker, the message posted on node A and received on a stream of node B; at the end the
+demo (docs/SICHERUNG.md, "Demo-Daten") is loaded on node A into the installation the smoke
+filled (so with the typed word `demo.example` after a refusal without it, and a backup
+first), its progress arrives as `backup.changed` on a stream of node B, node B reads its
+end (`done`, both agents with the library's skills) and a demo person signs in there.
+Every mode first asks the image for the demo's builders and the skill library with its
+`LICENSE` and `NOTICE`. Each mode also uploads a text file, waits for the worker to
+convert it and finds it by a word of its text, and checks that the image holds the runtime
+of the embedding model but the index stays off without the model. `SMOKE_CONVERT=1` adds
+`compose.convert.yml` (its image `to-herd-cats-ai-convert:<tag>` built beforehand): a PDF,
+a scanned PDF and a DOCX become text and are found by a word. With `SMOKE_EMBEDDING=1`
+besides, it fetches the embedding model (about 1.2 GiB from huggingface.co) and asks a
+question in other words than the PDF's; both run in the workflow "Models"
+(`.github/actions/convert-image`), not in every CI run. `SMOKE_S3=1` runs it on
+`compose.s3.yml` (project `to-herd-cats-ai-smoke-s3`, role `all` only): the attachment
+must not reach `/data`, `storage check` answers `ok s3`, the restore writes the files
+under the prefix `restored` and `storage copy --to local` reads them back.
 
 ## Load measurement
 

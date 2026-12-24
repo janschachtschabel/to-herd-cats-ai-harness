@@ -442,12 +442,15 @@ Hostinger guide ([HOSTINGER.md](HOSTINGER.md), also for your own server) and
 
 ### The Compose reference variant
 
-`deploy/compose/` builds the image from the checkout and is the reference for
-operators: offsite copies of the backups with restic, attachments in S3
-(`compose.s3.yml`), several API nodes (`compose.nodes.yml`), separate database roles
-(`compose.roles.yml`) and text from PDF and Office attachments, scans included
-(`compose.convert.yml`; about 5 GiB of memory more,
-[WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)).
+`deploy/compose/` builds the image from the checkout and is the reference for operators:
+offsite copies of the backups with restic, attachments in S3 (`compose.s3.yml`), several
+API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) and text
+from PDF and Office attachments, scans included (`compose.convert.yml`; about 5 GiB of
+memory more, [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). The search by
+meaning is there too once its model is fetched: `docker compose --profile embedding run
+--rm fetch-embedding-model`, then `HERD_MODEL_DIR=/models` in `.env` and `docker compose
+up -d --wait` (about 4 GiB of memory for the app, 1.2 GiB of disk;
+[AI.md](AI.md#the-semantic-index)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git

@@ -518,6 +518,18 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
   (`HERD_STORAGE=s3`, [`BACKUP.md`](BACKUP.md), "Attachments in S3"): its key would be
   a value in the `.env`, and the service `backup` has no way out. For that, take the
   reference under `deploy/compose/` (`compose.s3.yml`) or the chart.
+- **The search goes by words here** (full text over pages, tickets, messages and files).
+  The search by meaning ([AI.md](AI.md#the-semantic-index)) needs a model that is
+  fetched once and a setting that names its place, and this stack does without both; nor
+  is there anything to switch it on in the administration. Text, Markdown, CSV and HTML
+  attachments are turned into text here too, and the search finds their words. PDF and
+  Office attachments stay files to download, without text.
+- **What a bigger server would need** for them, under `deploy/compose/` or with the chart:
+  for the search by meaning about 4 GiB of memory for the service `app` alone (the peak
+  while indexing was measured at 2,828 MiB for the model, the rest is reckoned) and 1.2
+  GiB of disk; for PDF and Office about 5 GiB of memory more, an image of about 2 GB and
+  365 MiB of models. With both, PostgreSQL and the system: a VPS with 16 GB of memory
+  (reckoned, not tried on one).
 - This stack does not offer changing the key `HERD_SECRET_KEY`: the tool for it
   (`scripts.rotate_secrets`, [OPERATIONS.md](OPERATIONS.md)) is not in the image, needs
   `HERD_SECRET_KEY_PREVIOUS` and a way to the database, and this stack has neither. If
