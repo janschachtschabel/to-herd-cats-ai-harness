@@ -550,14 +550,13 @@ das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als O
 genau dieses Abbild auf dem Runner echte Dateien umgewandelt hat, in einem Job ohne das
 Recht zu veröffentlichen; ein zweiter lädt es hoch, wenn seine Kennung dieselbe ist. Tag, Version in `backend/pyproject.toml` und `version` und
 `appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
-`.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
-neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
-G5-1).
+`.env.example`) muss als Standard `latest` nennen, das die Freigabe neben `X.Y.Z` und
+`X.Y` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`).
 Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](../RELEASE-1.0.0.md))
 wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
-Chart, der Hostinger-Standard `1.1` und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
+Chart und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
 der Tag `v1.1.0` fehlt noch, und bis er gesetzt ist, gibt es kein Image und kein Chart
 in der Registry (also auch nicht für den Hostinger-Stack). Die Schritte für Jan stehen
 am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt

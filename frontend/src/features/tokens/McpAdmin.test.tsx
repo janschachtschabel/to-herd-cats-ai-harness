@@ -76,6 +76,36 @@ describe('MCP administration', () => {
     })
   })
 
+  test('AU5-6: a choice made before another admin saved never overwrites theirs unseen', async () => {
+    let settings: Settings = { enabled: true, data_location: 'external', version: 1 }
+    const api = mockApi({
+      ...shell,
+      'GET /api/ai/mcp': () => settings,
+      'PUT /api/ai/mcp': (call) =>
+        (call.body as Settings).version === settings.version
+          ? { ...(call.body as Settings), version: settings.version + 1 }
+          : apiError(409, 'mcp.settings_version_conflict'),
+      'GET /api/ai/mcp/tokens': page([]),
+    })
+    const { user, queryClient } = await renderApp('/admin/ai/mcp')
+    await user.click(await screen.findByRole('checkbox', { name: /Zugangstoken erlauben/ }))
+    settings = { enabled: true, data_location: 'local', version: 2 }
+    await queryClient.invalidateQueries()
+    // The field she left alone shows what the other admin set.
+    await waitFor(() => expect(screen.getByLabelText('Datenort der Clients')).toHaveValue('local'))
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(await screen.findByText(/inzwischen geändert/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aktuelle Fassung laden' }))
+    await waitFor(() => expect(screen.queryByText(/inzwischen geändert/)).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() =>
+      expect(api.find('PUT', '/api/ai/mcp').map((c) => c.body)).toEqual([
+        { enabled: false, data_location: 'local', version: 1 },
+        { enabled: false, data_location: 'local', version: 2 },
+      ]),
+    )
+  })
+
   test('lists every token of the organisation with its owner; revokes and shows calls', async () => {
     const person = makeAdminToken({ name: 'Laptop', user: { id: 'u1', name: 'Lea Löwe' } })
     const agent = makeAdminToken({

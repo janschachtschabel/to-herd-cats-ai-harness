@@ -97,6 +97,23 @@ describe('live editor', () => {
     expect(reload !== null).toBe(code !== 4401)
   })
 
+  test('AU5-10: without a clipboard the text about to be lost is shown, never called copied', async () => {
+    const current = makePage({ space_id: space.id, content_md: 'alt' })
+    liveApi('editor', () => current)
+    const { user } = await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
+    await waitFor(() => expect(connections).toHaveLength(1))
+    join(connections[0]!)
+    typeInto(connections[0]!.doc, 'mein Text')
+    act(() => connections[0]!.handlers.onClose(4403))
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    await user.click(
+      await screen.findByRole('button', { name: 'Meinen Text als Markdown kopieren' }),
+    )
+    const shown = await screen.findByRole('textbox', { name: /Kopieren ging nicht/ })
+    expect((shown as HTMLTextAreaElement).value).toContain('mein Text')
+    expect(screen.queryByText('Kopiert')).toBeNull()
+  })
+
   test('a server error on every attempt ends "Verbindet …" with the Markdown editor (U3)', async () => {
     const current = makePage({ space_id: space.id, content_md: 'alt' })
     liveApi('editor', () => current)

@@ -35,7 +35,7 @@ export function GenerationRow({ generation }: { generation: Schemas['GenerationO
               : null}
         </span>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm [overflow-wrap:anywhere] text-muted-foreground">
         <code>{generation.model}</code>
         {generation.matches ? null : <> · {t('ai.index.otherModel')}</>}
       </p>

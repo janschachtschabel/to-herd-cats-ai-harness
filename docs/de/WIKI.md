@@ -517,7 +517,13 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   Editor nicht an, und ein solches Bild im gespeicherten Markdown erscheint als
   Codeblock (die Seitenansicht zeigt es nicht). Schickt ein anderer Client trotzdem ein
   solches Bild in den gemeinsamen Stand, lädt der Editor es nicht (er zeigt nur die
-  Stelle), und speichern lässt sich dieser Stand nicht.
+  Stelle), und speichern lässt sich dieser Stand nicht. **Geladen werden nur Bilder
+  dieser App** (die Adresse eines Anhangs, wie „Markdown kopieren“ sie gibt): Der Browser
+  darf keinen anderen Server fragen, so erfährt niemand sonst, wer die Seite liest. Ein
+  Bild mit einer `https`-Adresse eines anderen Servers zeigt die Seitenansicht als
+  seinen Text mit einem Link, „[Bild von außen: …]“; im Live-Editor erscheinen nur die
+  Stelle und der Alternativtext. Soll es in der Seite stehen, hängen Sie die Datei an
+  und nehmen deren Adresse.
 - **Speicherprüfung:** Vor jeder Live-Speicherung liest der Collab-Prozess das Markdown,
   das er schreiben will, wieder ein und vergleicht es mit dem Dokument im Editor;
   außerdem muss es die Prüfung beim Öffnen (unten) bestehen. Fällt eine der beiden

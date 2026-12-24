@@ -37,7 +37,7 @@ export function EmbeddingIndexPage() {
               <h2 id="index-model" className="font-medium">
                 {t('ai.index.model')}
               </h2>
-              <p className="mt-1 text-sm">
+              <p className="mt-1 text-sm [overflow-wrap:anywhere]">
                 <code>{state.model}</code>
               </p>
               <p className="mt-2 text-sm" role="status">

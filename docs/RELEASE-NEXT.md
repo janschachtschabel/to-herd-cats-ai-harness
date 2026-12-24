@@ -219,6 +219,22 @@ Was erst nach 1.1.0 kommt (M5 Rest):
 - **Freigaben:** Eine Freigabe führt genau einen Aufruf aus; wird er abgelehnt oder endet
   der Lauf vorher, zeigt die Karte „Veraltet“ statt „führt es gleich aus“.
 - **Liste der Freigaben:** Ohne das Recht, KI zu nutzen, ist sie leer.
+- **Hostinger-Stack:** Das Profil `port` startet; bisher verweigerte Linux dem Container
+  den Start (Audit AU5-1).
+- **Suche und Auswahllisten per Tastatur:** Pfeiltasten und Enter wirken erst auf die
+  Treffer des getippten Textes, und der gewählte Eintrag bleibt im Bild (AU5-2, AU5-3).
+- **Nichts wird mehr ungesehen überschrieben:** Hat jemand anderes inzwischen
+  gespeichert, melden das jetzt auch die Eingeladenen eines Termins, ein E-Mail-Entwurf,
+  die Stufe und die Skills eines Agenten und die MCP-Einstellungen (AU5-4 bis AU5-6).
+- **Auf dem Telefon** passen Drive-Treffer, Kalender und Verwaltungsseiten in die Breite
+  (AU5-7 bis AU5-9).
+- **Kopieren ohne https:** Kann der Browser nicht kopieren, sagt die App das und zeigt
+  den Text zum Kopieren von Hand (AU5-10).
+- **Lesbarkeit und Tastatur:** Schaltflächen in Fehlermeldungen sind auch im dunklen
+  Design gut lesbar; breite Code-Blöcke und Tabellen lassen sich mit der Tastatur
+  verschieben (AU5-11).
+- **Bilder von anderen Servern** erscheinen in einer Seite als ihr Text mit einem Link
+  statt als kaputtes Bild ([`WIKI.md`](de/WIKI.md), AU5-12).
 
 ## Einstellungen
 

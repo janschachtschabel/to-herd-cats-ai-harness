@@ -238,7 +238,11 @@ export function CalendarPage({
             ) : (
               // Kept while the next window loads (its last answer stays): the grid keeps
               // the keyboard's focus when a step turns the month.
-              <div className="overflow-x-auto" aria-busy={events.isPlaceholder || undefined}>
+              // `relative`: its screen-reader texts scroll with it, not with the page.
+              <div
+                className="relative overflow-x-auto"
+                aria-busy={events.isPlaceholder || undefined}
+              >
                 {view === 'month' && (
                   <MonthView
                     {...shared}

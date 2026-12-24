@@ -4,9 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
-import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { Field, FormActions, isConflict, SaveError } from '@/features/shared/forms'
 import { ErrorState, LoadingState } from '@/features/shared/states'
-import { ApiError } from '@/lib/api'
 import { addressList, parseAddresses } from '../format'
 import { useDraftMutations, useSendDraft, type DraftFields } from '../mutations'
 import { useDraft, type Draft, type Mailbox } from '../queries'
@@ -60,7 +59,10 @@ function DraftForm({
   const { t } = useTranslation()
   const { save, discard } = useDraftMutations(mailbox.id)
   const send = useSendDraft()
-  const [values, setValues] = useState<Values>(() => valuesOf(draft))
+  // What she typed, with the version it was typed over: untouched, the fields follow the
+  // draft; typed over, a colleague's change meanwhile is a conflict (AU5-5).
+  const [typed, setTyped] = useState<{ values: Values; version: number } | null>(null)
+  const values = typed?.values ?? valuesOf(draft)
   const [confirming, setConfirming] = useState<Draft | null>(null)
   const [discarding, setDiscarding] = useState(false)
   const editable = EDITABLE.has(draft.state)
@@ -69,25 +71,37 @@ function DraftForm({
   const cc = parseAddresses(values.cc)
   const invalid = [...to.invalid, ...cc.invalid]
   const dirty = JSON.stringify(values) !== JSON.stringify(valuesOf(draft))
-  const conflict = save.error instanceof ApiError && save.error.isVersionConflict
+  const conflict = isConflict(save.error)
 
-  const set = (key: keyof Values, value: string) => setValues((was) => ({ ...was, [key]: value }))
+  const set = (key: keyof Values, value: string) =>
+    setTyped({
+      values: { ...values, [key]: value },
+      version: typed && dirty ? typed.version : draft.version,
+    })
   const fields = (): DraftFields => ({
     to: to.people,
     cc: cc.people,
     subject: values.subject,
     text: values.text,
   })
+  /** Saves what stands in the fields at the version it was typed over, or, once she was
+   *  told of a conflict, at the current one. What she types meanwhile stays. */
+  const store = async () => {
+    const version = conflict || !typed ? draft.version : typed.version
+    const saved = await save
+      .mutateAsync({ draft: { ...draft, version }, body: fields() })
+      .catch(() => null)
+    if (saved) setTyped((now) => (now === typed ? null : now && { ...now, version: saved.version }))
+    return saved
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (invalid.length === 0) save.mutate({ draft, body: fields() })
+    if (invalid.length === 0) void store()
   }
   const toSend = async () => {
     if (invalid.length > 0) return
     // What goes out is what is saved: save first, then ask with the saved recipients.
-    const saved = dirty
-      ? await save.mutateAsync({ draft, body: fields() }).catch(() => null)
-      : draft
+    const saved = dirty ? await store() : draft
     if (saved) setConfirming(saved)
   }
 

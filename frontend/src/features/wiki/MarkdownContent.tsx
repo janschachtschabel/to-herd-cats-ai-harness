@@ -4,7 +4,10 @@ import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { ScrollablePre, ScrollableTable } from '@/features/shared/scrollable'
+import { InLink } from './inLink'
 import { headingId, resolveWikiLinks, safeUrl } from './markdown'
+import { PageImage } from './PageImage'
 
 const WIKI = 'wiki:'
 const MISSING = 'wiki-missing:'
@@ -82,23 +85,13 @@ interface Props {
   lookup?: Map<string, string>
   /** Offered on a link to a page that does not exist (only to people who may create). */
   onCreateMissing?: (title: string) => void
-  /** Load only images of this app (a converted file's preview, plan M5 rest Review
-   *  Focus 5): an image from another host shows as its words, never fetched. */
+  /** Show an image from another host as its words alone, without the link to it (a
+   *  converted file's preview, plan M5 rest Review Focus 5); none is ever fetched. */
   localImagesOnly?: boolean
   /** Headings carry ids for anchors (default). Off in a dialog over a page (a file's
    *  preview), so its ids never repeat the page's and no anchor moves the page behind
    *  it (RA6-9). */
   headingIds?: boolean
-}
-
-/** A relative address (no scheme, not `//host`): served by this app. Read as the
- *  browser's URL parser reads it: leading controls and spaces, tabs and line breaks
- *  dropped, `\\` as `/`. */
-function isLocal(src: string): boolean {
-  let start = 0
-  while (start < src.length && src.charCodeAt(start) <= 0x20) start++
-  const url = src.slice(start).replace(/[\t\n\r]/g, '')
-  return !/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[/\\]{2}/.test(url)
 }
 
 export function MarkdownContent({
@@ -109,7 +102,6 @@ export function MarkdownContent({
   localImagesOnly = false,
   headingIds = true,
 }: Props) {
-  const { t } = useTranslation()
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
   const components: Components = {
     h1: heading(1, headingIds),
@@ -123,7 +115,7 @@ export function MarkdownContent({
         if (path === null) return <MissingLink title={href}>{children}</MissingLink>
         return (
           <Link to="/spaces/$spaceId/p/$" params={{ spaceId, _splat: path }}>
-            {children}
+            <InLink.Provider value>{children}</InLink.Provider>
           </Link>
         )
       }
@@ -139,20 +131,16 @@ export function MarkdownContent({
       const external = /^(https?:|mailto:)/i.test(href)
       return (
         <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-          {children}
+          <InLink.Provider value>{children}</InLink.Provider>
         </a>
       )
     },
     img: ({ src, alt }) => {
       if (typeof src !== 'string' || !src) return null
-      if (localImagesOnly && !isLocal(src))
-        return (
-          <span className="text-muted-foreground italic">
-            {alt ? t('wiki.links.outsideImage', { alt }) : t('wiki.links.outsideImageUnnamed')}
-          </span>
-        )
-      return <img src={src} alt={alt ?? ''} />
+      return <PageImage src={src} alt={alt ?? ''} linked={!localImagesOnly} />
     },
+    pre: ScrollablePre,
+    table: ScrollableTable,
   }
   return (
     <div className="wiki-prose">

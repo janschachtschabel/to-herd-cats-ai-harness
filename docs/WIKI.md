@@ -183,8 +183,8 @@ images and ZIP files: attachments without text.
   failed request it does not ask again until "Try again" or a reload brings an answer.
   Finished files offer **Preview** (the text is loaded only when opened and shown like a
   page, but without raw HTML, without `javascript:` links, without images from other
-  hosts, which appear only as "[Image from outside: …]", without alternative text as
-  "[Image from outside]", without anchors on the headings and without resolved wiki
+  hosts, which appear only as "[Image from elsewhere: …]", without alternative text as
+  "[Image from elsewhere]", without anchors on the headings and without resolved wiki
   links or mentions; once closed nothing of the text stays in the browser, opened again
   it is loaded anew) and, for whoever may create pages in a space, **Create as page**
   (space, parent page and title, prefilled with the file's space and page and the file
@@ -485,7 +485,12 @@ saves exactly what is there. In the live editor:
   `file:` or `data:`, and such an image in the stored Markdown appears as a code block
   (the page view does not show it). If another client still sends such an image into
   the shared state, the editor does not load it (it only shows the spot), and that
-  state cannot be saved.
+  state cannot be saved. **Only images of this app are loaded** (an attachment's address,
+  as "Copy Markdown" gives it): the browser may ask no other server, so a reader's
+  address reaches nobody else. An image with an `https` address of another server shows
+  in the page view as its words with a link, "[Image from elsewhere: …]"; in the live
+  editor only its spot and its alternative text show. To have it in the page, attach the
+  file and use that address.
 - **Save check:** before every live save the collab process reads the Markdown it is
   about to write back in and compares it with the document in the editor; it also has
   to pass the check on opening (below). If either fails, that state is not saved: the

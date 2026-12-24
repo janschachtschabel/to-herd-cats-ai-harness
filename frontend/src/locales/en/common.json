@@ -16,6 +16,7 @@
     "save": "Save"
   },
   "states": {
+    "copyFailed": "Copying did not work: select the text and copy it yourself.",
     "loading": "Loading …",
     "loadingMore": "Loading …",
     "traceId": "Trace ID {{traceId}}"
