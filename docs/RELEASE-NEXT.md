@@ -232,8 +232,16 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   geändert hat (AU6-2, AU7-6).
 - **Automationen zur Zeitumstellung:** Eine Uhrzeit, die es am Tag der Umstellung auf
   Sommerzeit nicht gibt, rückt wie im Kalender um die Stunde vor statt zurück (AU6-3).
-- **Lange Listen aus Drive und im Posteingang** bleiben stehen, wenn eine weitere Seite
-  nicht lädt; „Erneut versuchen“ holt nur diese Seite.
+- **Lange Listen** (Gruppen, Tickets, Nachrichten, Kalender, Drive, Posteingang und alle
+  übrigen) bleiben stehen, wenn eine weitere Seite nicht lädt; „Erneut versuchen“ holt
+  nur diese Seite.
+- **KI-Zuweisungen:** Die Seite zeigt auch beim zweiten Besuch den gespeicherten Stand,
+  lädt mehr als 100 Gruppen und behält Eingaben, wenn das Nachladen scheitert (AU9-1).
+- **Konflikte beim Speichern:** Ändert jemand nach der Meldung noch einmal denselben
+  Wert, wird das erneut gemeldet statt überschrieben.
+- **Kleinere Korrekturen in der Verwaltung:** Ein MCP-Server zeigt seine Verbindung oder
+  OAuth-App (AU9-3); die Seite „System“ ist auf dem Telefon lesbar (AU9-6); eine neue
+  Person beginnt mit der Sprache der Person, die sie anlegt.
 - **Auf dem Telefon** passen Drive-Treffer, Kalender und Verwaltungsseiten in die Breite
   (AU5-7 bis AU5-9).
 - **Kopieren ohne https:** Kann der Browser nicht kopieren, sagt die App das und zeigt
