@@ -22,7 +22,7 @@ on:
       - backend/scripts/embedding_eval/compare_onnx.py
       - backend/scripts/embedding_eval/query_times.py
       - backend/tests/test_embedder.py
-      - backend/tests/test_embedder_model.py
+      - backend/tests/test_embedder_model.py tests/test_embedder_probe_tmp.py
       - backend/tests/test_embedder_runtime.py
       - backend/uv.lock
       - Dockerfile
@@ -90,7 +90,7 @@ jobs:
       - name: Fetch the pinned model
         run: uv run --no-sync python -m app.stack fetch-embedding-model --into "$RUNNER_TEMP/models" --print-hashes
       - name: The runtime's own libraries, the model card's example and a German one
-        run: uv run --no-sync pytest -q tests/test_embedder.py tests/test_embedder_runtime.py tests/test_embedder_model.py
+        run: uv run --no-sync pytest -q tests/test_embedder.py tests/test_embedder_runtime.py tests/test_embedder_model.py tests/test_embedder_probe_tmp.py
         env:
           HERD_TEST_EMBEDDING_MODEL_DIR: ${{ runner.temp }}/models
       - name: The app's vectors (ONNX Runtime)
