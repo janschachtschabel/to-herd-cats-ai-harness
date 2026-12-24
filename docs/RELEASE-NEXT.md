@@ -166,8 +166,12 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Überschriften, Listen und Tabellen (Docling von IBM), Seiten ohne Text liest Tesseract,
   deutsch und englisch; alles auf der eigenen Maschine. Standardmäßig aus. Sie läuft in
   einem eigenen Abbild (`Dockerfile.convert`, `ghcr.io/<owner>/to-herd-cats-ai-convert`),
-  damit das der App klein bleibt: Compose mit `compose.convert.yml`, Chart mit
-  `convert.docling.enabled`. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
+  damit das der App klein bleibt: Compose mit `compose.convert.yml` (neben S3 oder
+  getrennten Datenbankrollen dazu `compose.convert.s3.yml` oder
+  `compose.convert.roles.yml`), Chart mit `convert.docling.enabled`. In Compose läuft sie
+  in einem Netz ohne Weg hinaus; wo der Kernel Landlock kennt, liest der Kindprozess nur
+  seine eine Datei. Eine Datei, die die Rolle fünfmal mitreißt, wird aufgegeben; „Neu
+  umwandeln“ bei abgeschalteter Rolle ist 409 `attachment.conversion_off`. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
   365 MiB, Apache-2.0), die beim ersten Start mit festem Hash geholt werden. Ohne sie
   ändert sich nichts. Metriken `herd_conversion_docling_backlog`,
   `herd_conversion_docling_lag_seconds`, Alarm `HerdDoclingLagging`

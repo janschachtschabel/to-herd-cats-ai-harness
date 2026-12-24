@@ -202,8 +202,9 @@ images and ZIP files: attachments without text.
   once converted, the text (a file without conversion: 404
   `attachment.not_convertible`). With the page's edit right `POST
   /api/attachments/{id}/conversion` (`version`) starts a failed conversion again (else
-  409 `attachment.conversion_state` or `attachment.conversion_version_conflict`). `POST
-  /api/attachments/{id}/page` (`space_id`, optional `parent_id`, `title`) makes a draft
+  409 `attachment.conversion_state` or `attachment.conversion_version_conflict`, or
+  `attachment.conversion_off` for a PDF or Office file while `HERD_CONVERT_DOCLING` is
+  off: nothing would take it up). `POST /api/attachments/{id}/page` (`space_id`, optional `parent_id`, `title`) makes a draft
   from the converted text where she may create pages (an unseen space: 404
   `space.not_found`; not converted yet: 409 `attachment.not_converted`): the title is
   `title` or the file name without its last extension (direction marks removed,
@@ -268,17 +269,40 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   `conversion.empty`). Pages that hold text are never read by OCR, pictures are not
   described, and macros and scripts in a file never run. Recognised text can hold
   mistakes; the file itself stays the original.
-- **Limits:** 25 MiB a file (`HERD_CONVERT_DOCLING_MAX_BYTES`) and 200 pages, slides or
-  sheets, else `conversion.too_large`; 5 minutes a file
+- **Limits:** 25 MiB a file (`HERD_CONVERT_DOCLING_MAX_BYTES`) and 200 PDF pages, slides
+  or sheets, else `conversion.too_large`. A Word file has no page limit, because it has
+  no pages until a program lays it out: size, time, memory and the length of the text
+  bound it. 5 minutes a file
   (`HERD_CONVERT_DOCLING_SECONDS`) and 4 GiB of address space
   (`HERD_CONVERT_DOCLING_MEMORY_MB`), else `conversion.too_costly`. A long PDF, above all
   a scanned one, can need more than 5 minutes: raise the seconds, or give the role more
   CPUs (it uses up to 4). A broken file and one with a password end as
-  `conversion.too_costly` too. One file at a time, each in a child
-  process of its own without settings, secrets or a way to the network.
+  `conversion.too_costly` too. If only some pages of a PDF cannot be read, the others
+  become text and the text is marked as cut short.
+- **Attempts:** one file at a time. An attempt counts as soon as it begins, so a file that
+  takes the whole role down with it is given up after the fifth (`conversion.error`)
+  instead of coming back for ever. Stopping the role gives the running attempt back.
+- **What a hostile file can reach:** each file is read in a child process of its own,
+  without settings or secrets in its environment, and the role's own settings are closed
+  to it. Where the Linux kernel has Landlock (5.13 and later, not blocked by the
+  container's seccomp profile), the child besides reads only the programs, the models and
+  its own copy of the file, and writes only its own directory; from Linux 6.7 on it opens
+  no TCP connection either. **Without Landlock** the role says so once at its start
+  (`convert.landlock_missing`) and converts all the same, but a file that took the child
+  over could read what the role can read: every attachment and a mounted database
+  password.
+- **Its network:** Compose puts the role into a network without a way out (`internal`),
+  which holds the database and the store of `compose.s3.yml`. An S3 store outside this
+  file set lies beyond it and needs the ordinary network as well, and with it the way to
+  the internet; the lines to add are in
+  [the Compose README](../deploy/compose/README.md#pdf-and-office-files).
+  In the chart the pod is held to the database and the store **only with
+  `networkPolicy.enabled=true`** (off by default) and a cluster network that enforces
+  NetworkPolicies; else it can reach whatever the cluster lets it.
 - **Switching it on:** Compose: `docker compose -f compose.yml -f compose.convert.yml up
   -d --build --wait` in `deploy/compose/` (the first build compiles Tesseract and takes
-  some minutes; name both files in every later command too). Chart: `convert.docling.enabled=true`. Both
+  some minutes; name both files in every later command too; with `compose.s3.yml` or
+  `compose.roles.yml` add `compose.convert.s3.yml` or `compose.convert.roles.yml`). Chart: `convert.docling.enabled=true`. Both
   fetch the two pinned models (about 365 MiB) from huggingface.co once, each file checked
   by its hash; without internet access fetch them elsewhere with
   `deploy/scripts/fetch-docling-models.sh`. Without the models the role ends with
@@ -286,7 +310,7 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   queued by the worker's cleanup round. Not in the Hostinger stack: the role needs about
   5 GiB of memory beside the app.
 - **Switching it off:** Files already converted keep their text; files still waiting keep
-  waiting, new ones get no state.
+  waiting, new ones get no state, and "Convert again" is refused with the reason.
 - **Watching it:** `herd_conversion_docling_backlog` and
   `herd_conversion_docling_lag_seconds`, read by the ordinary worker, so that they show
   a missing role too; the alert `HerdDoclingLagging` fires above an hour of waiting, for

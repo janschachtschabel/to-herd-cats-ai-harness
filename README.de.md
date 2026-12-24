@@ -78,8 +78,9 @@ Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, s
 Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
 und Vorführung ([`docs/KALENDER.md`](docs/de/KALENDER.md),
 [Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche
-und Embeddings (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
+belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Von M5 fehlt
+nur noch die hybride Suche (Task 12): Gesucht wird im Volltext, der semantische Index
+dafür ist schon da (wahlfrei).** Aus M1:
 Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
 Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
 Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
