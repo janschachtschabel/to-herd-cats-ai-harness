@@ -89,7 +89,7 @@ async def test_another_wording_finds_what_the_words_do_not(
 
 
 async def test_a_hit_by_meaning_quotes_the_chunk_where_the_words_stand(wiki: Wiki) -> None:
-    before = " ".join(f"wort{n}" for n in range(30))
+    before = " ".join(f"wort{n}" for n in range(20))
     await _page(wiki, "Lang", f"{before} ⟦Marke⟧.\n\n{NEAR} <b>Fett</b>")
     (hit,) = (await _search(wiki.viewer))["items"]
     assert "⟦Kolleginnen⟧" in hit["snippet"] and "⟦Marke⟧" not in hit["snippet"]

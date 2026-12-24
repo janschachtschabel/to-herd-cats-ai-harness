@@ -8,6 +8,7 @@ from typing import Any
 
 import yaml
 
+from app.core.migrations import MIGRATIONS_DIR
 from app.modules.conversion.docling_child import LANGUAGES
 from scripts.check_licenses import CPU_PINS
 from tests.test_convert_environment import PIN
@@ -33,6 +34,12 @@ def test_every_file_it_copies_reaches_the_build() -> None:
     for path in copied:
         assert (ROOT / path).exists(), path
         assert in_context(path), path
+
+
+def test_it_carries_the_migrations_ready_compares_the_database_with() -> None:
+    """Without them `/ready` can never answer 200 (`core/migrations.MIGRATIONS_DIR`)."""
+    assert MIGRATIONS_DIR == ROOT / "backend" / "alembic"
+    assert "COPY backend/app ./app\nCOPY backend/alembic ./alembic\n" in STAGES["python"]
 
 
 def test_torch_comes_by_hash_from_the_cpu_index() -> None:

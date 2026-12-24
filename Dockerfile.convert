@@ -32,7 +32,8 @@ WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY backend/app ./app
-RUN python -m compileall -q app
+COPY backend/alembic ./alembic
+RUN python -m compileall -q app alembic
 
 # --- libxslt: Debian's source package, without its cryptography ----------------------------
 # lxml (Docling's DOCX reader) is built below instead of taken from PyPI, whose wheel links

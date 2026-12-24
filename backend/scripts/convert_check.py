@@ -129,6 +129,9 @@ async def converted(samples: Path, name: str, limits: Limits) -> list[str]:
         problems.append("truncated")
     if SCRIPTED in found.text:
         problems.append("with the script's words")
+    if problems:  # what it became: these files are our own
+        tables = [line for line in found.text.splitlines() if line.startswith("|")]
+        problems += tables[:LINES]
     return problems
 
 
