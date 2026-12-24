@@ -3046,8 +3046,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
       with exit 5 (`launch.CONVERT_EXIT_CODE`; `convert.docling_missing`,
       `convert.models_missing`). It spools to `/tmp/herd-convert` (its `/data` is
       read-only; `docling_bounded.spool`, emptied at the start by `clear_spool`, RA8-12).
-      `main.hold_in` first makes the process undumpable (its `/proc` closed to the child)
-      and logs `convert.landlock_missing` where the kernel has no Landlock.
+      `main.hold_in(limits)` first makes the process undumpable (its `/proc` closed to the
+      child; without Landlock tini and the health check still show the same environment,
+      re-check RC8-3), lets it adopt what a child leaves (`conversion/leftovers.py`,
+      subreaper; ended after each child, else `conversion.child_left`, RC8-5) and logs
+      `convert.landlock_missing` where the kernel has no Landlock,
+      `convert.landlock_refused` where a first child (`docling_bounded.held_in`) does not
+      come up under the rules (RC8-9).
     - Attempts (both lanes, RA8-7): counted when they begin (`conversion_outcome.begun`,
       `MAX_ATTEMPTS` 5, then `GivenUp`: `conversion.error`), given back when the process
       stops in the middle or its slots are taken (`released`).
@@ -3073,8 +3078,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
       `tokenizers` conflicts with the extra `embedding`; `torch-cpu.txt`: PyTorch's CPU
       wheels by hash, `--no-deps`; `setuptools` left out, it bundles an LGPL package).
       Never PyPI's torch (NVIDIA), never PyPI's `lxml` wheel (GNU libiconv, LGPL): built
-      from its source on a libxslt built without crypto (Debian's links libgcrypt, LGPL;
-      RA8-2/3).
+      from its source on a static libxslt built without crypto from the source package of
+      the base image's Debian release (`apt-get source`; GNOME's newer ones refuse its
+      libxml2; Debian's binary links libgcrypt, LGPL; RA8-2/3, RC8-1). libxslt, Tesseract,
+      Leptonica and tini are named by no scanner: looked up by hand before each release
+      (`docs/OPERATIONS.md`, RC8-4).
     - Licences: `check_licenses.ALLOWED_CONVERT` (`ALLOWED` plus `MIT-CMU`, `BSL-1.0`;
       Jan, 23.12.2026) and `READ_IN_SOURCE_CONVERT` (per release) hold for that image
       alone, judged in its build (`<convert python> scripts/check_licenses.py convert`);
@@ -3106,8 +3114,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
       `scripts/convert_check.py` in the composite action `.github/actions/convert-image`
       (image, card licences, real conversions without a network, pages per minute, memory,
       `SMOKE_CONVERT=1`, Trivy), run by the workflow Models (job `convert`) and by
-      `release.yml` (`publish-convert`), which then pushes that very image as
-      `ghcr.io/<owner>/to-herd-cats-ai-convert` (RA8-15). Here
+      `release.yml` (`prove-convert`, may not publish; hands the image and its id to
+      `publish-convert`, which compares the id and pushes that very image as
+      `ghcr.io/<owner>/to-herd-cats-ai-convert`, RA8-15, RC8-8). A failed file prints its
+      child's last words (`said_by_a_child`; the role throws them away). Here
       `tests/test_conversion_docling.py` runs with `HERD_TEST_DOCLING_PYTHON` and, for
       PDF, `HERD_TEST_DOCLING_MODELS`.
   - Preview, retry, page (Task 4, decision 8; no migration, no setting;
@@ -3417,28 +3427,37 @@ both languages. The interface review against unslop (CC BY 4.0) is
     open while the model works: the route (`SearchService`, `between`), an agent's step
     (`ToolSpec.ahead`, run by `step_host` before the tool's transaction; its result is
     `CallContext.ahead`, never journaled) and `/mcp` (`mcp_tools/service`). In a thread,
-    `SLOTS` 2 a process (`core/slot_gate.py`), `WAIT` 0.2 s, `PAGE_WAIT` 2 s for a
-    combined list's further page. The model loads in the background, begun by the first
-    search of an org with a ready generation, never on a request's path. A ticket key, a
+    `SLOTS` 2 a process (`core/slot_gate.py`; 8 more wait in order, one person holds at
+    most `PER_PERSON` 3 places, `asker`; a request that goes away gives up a place not
+    begun, RA12-9), `WAIT` 0.2 s, `PAGE_WAIT` 5 s for a combined list's further page, a
+    load still going on included (RA12-1). The model loads in the background, begun by
+    the API's start (`near.warm` in `web/public._lifespan`, where any org has a ready
+    generation) or the first search. A failed lookup is outcome `failed`, in a savepoint,
+    so the caller's transaction stays usable (RA12-8). A ticket key, a
     quoted phrase or `-word` stays full text (`exact_input`). Agents' queries are embedded
     in the worker, by the model it holds for the index (no further copy); the API holds
-    one of its own (the chart refuses `embedding.existingClaim` with an API memory limit
-    below 2Gi).
+    one of its own, about 1.6 GiB (the chart refuses `embedding.existingClaim` with an
+    API memory limit below 2.5Gi; 3Gi recommended, RA12-3).
   - Rights are never restated: `kinds.Kind.seen` is the statement each kind's full text
     search uses (ids and `text_version`), inside the one statement that ranks. Messages
     have words only; AI-locked content has no chunk and is found by words alone.
   - `HybridRepository.nearest`: visible chunks counted to `EXACT_MAX` + 1 (10,001); up to
     10,000 exact, rights first; beyond, the HNSW index leads with the rights as `EXISTS
     … OFFSET 0`, `hnsw.ef_search` 1,000, the iterative scan from pgvector 0.8; fewer than
-    200 rows: exact. The planner never takes the index by itself (it underestimates what
+    200 rows: exact up to `EXACT_LIMIT` 50,000 visible chunks, beyond what the index gave
+    (`hnsw_short`, RA12-7). `quotes` asks `seen` and the text's version again (RA12-6).
+    The planner never takes the index by itself (it underestimates what
     is seen): `enable_sort` and `jit` are off for that one statement and restored after.
     The vector is bound once in an uncorrelated subquery. Never compare a chunk with the
     row's `version`.
   - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
-    a kind and list; below `hybrid.MIN_SIMILARITY` 0.2 (an estimate; the workflow judges
-    it) a chunk is no hit. A combined cursor names its generation; it never goes on as
-    full text nor in another generation (422 `validation_failed`); a list begun as full
-    text goes on so.
+    a kind and list; below `hybrid.MIN_SIMILARITY` 0.25 (agents: `AGENT_SIMILARITY` 0.3;
+    both interim, the workflow prints and judges answers lost and noise let through,
+    RA12-4) a chunk is no hit. A combined cursor (`cursor.Shown`) names its generation and
+    a 4-byte mark of every hit shown, ≤ 800: the next page is the best of what was not
+    shown, never a place in the ranking (RA12-2). It never goes on as full text nor in
+    another generation (409 `search.list_expired`; malformed 422); the palette keeps its
+    hits and offers to search again. A list begun as full text goes on so.
   - Metrics `herd_search_total{outcome}`, `herd_search_nearest_total{path}`,
     `herd_search_embedding_seconds`; the query is in no log, metric or error.
   - Measuring: `scripts/measure_search.py` (+ `_report`, made-up vectors
