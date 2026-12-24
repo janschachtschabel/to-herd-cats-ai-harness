@@ -67,7 +67,7 @@ describe('taking a Drive file over as a page', () => {
     api({ 'GET /api/spaces': page([{ ...home, ai_policy: 'none' }, other]) })
     const { user } = await show(makeDriveLink())
     const said =
-      'Der Bereich der Verknüpfung lässt keine KI zu: die neue Seite wird für KI gesperrt.'
+      'Der Bereich der Verknüpfung lässt keine KI zu: die neue Seite und ihre Verknüpfung zur Datei werden für KI gesperrt. Agenten lesen die Datei dann auch in anderen Bereichen nicht mehr.'
     expect(await screen.findByText(said)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Bereich'), 'space-2')
     expect(screen.getByText(said)).toBeInTheDocument()

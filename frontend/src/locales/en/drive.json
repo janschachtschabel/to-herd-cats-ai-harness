@@ -196,7 +196,7 @@
       "space": "Space",
       "otherSpace": "The new page lies in another space than the link: whoever may read there reads its content, even without access at Google.",
       "willLock": "The file is locked for AI: the new page will be too.",
-      "willLockSpace": "The space of the link allows no AI: the new page will be locked for AI.",
+      "willLockSpace": "The space of the link allows no AI: the new page and its link to the file will be locked for AI. Agents then no longer read the file in other spaces either.",
       "mayLock": "If the file or a folder above it is locked for AI anywhere, the new page will be too.",
       "submit": "Take over",
       "made": "The page “{{title}}” was made.",
