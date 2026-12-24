@@ -6,6 +6,9 @@
 - A secret arrives as a value (stored as `enc:`) or as an `env:HERD_AI_*` name. It is
   never in an answer, an audit entry or a log line: audit details name fields, and for
   the secret only its kind (`secret: "enc" | "env" | null`).
+- A stored secret goes only to the origin it was given for (audit AU7-7): a `base_url`
+  with another scheme, host or port needs the secret stated again in the same change, an
+  `env:` name too, or `null` (422 `ai.connection_secret_required`); a new path keeps it.
 - Checking a connection and listing its models talk to the provider with no
   transaction open (no pooled connection held while a provider answers slowly).
 - Every write names the version it read (409 `ai.connection_version_conflict`).
@@ -40,6 +43,7 @@ from app.modules.ai.provider import CheckStatus, ProviderFailure, Target
 from app.modules.ai.repository import ConnectionRepository
 from app.modules.ai.schemas import ConnectionCreate, ConnectionUpdate, SecretIn, stored_prices
 from app.modules.audit.recorder import changes, record, snapshot
+from app.modules.connectors.origins import same_origin
 from app.modules.users.repository import UserRepository
 
 # Fields an update may change, besides the secret; audited by name and value.
@@ -142,6 +146,8 @@ class ConnectionService:
             value = getattr(data, name)
             if name == "base_url":
                 value = _base_url(value, connection.kind)
+                if "secret" not in data.model_fields_set:
+                    _check_secret_stays(connection, value)
             elif name == "prices":
                 value = stored_prices(value)
             setattr(connection, name, value)
@@ -152,9 +158,7 @@ class ConnectionService:
         connection.version += 1
         await self.session.flush()
         await self._audit(actor, "ai_connection.updated", connection, details)
-        if details["changes"].keys() & _DECIDES_AI_USE:
-            everyone = await UserRepository(self.session).active_ids(actor.org_id)
-            await access_changed(self.session, actor, everyone, space_id=None)
+        await self._announce(actor, details["changes"])
         return connection
 
     async def delete(self, actor: Actor, connection_id: uuid.UUID, version: int) -> None:
@@ -205,7 +209,14 @@ class ConnectionService:
         await self.session.flush()
         details = {"changes": changes(before, connection)}
         await self._audit(actor, "ai_connection.models_listed", connection, details)
+        await self._announce(actor, details["changes"])
         return connection
+
+    async def _announce(self, actor: Actor, changed: dict[str, Any]) -> None:
+        """Every active person's `ai.use` may have changed with one of these fields."""
+        if changed.keys() & _DECIDES_AI_USE:
+            everyone = await UserRepository(self.session).active_ids(actor.org_id)
+            await access_changed(self.session, actor, everyone, space_id=None)
 
     async def _current(
         self, repo: ConnectionRepository, connection_id: uuid.UUID, version: int
@@ -244,6 +255,13 @@ def _base_url(url: str, kind: ConnectionKind) -> str:
     except egress.EgressBlocked as blocked:
         details = {"reason": blocked.reason}
         raise ValidationFailed(code="ai.base_url_not_allowed", details=details) from None
+
+
+def _check_secret_stays(connection: AiConnection, base_url: str) -> None:
+    before = connection.base_url
+    moved = base_url != before and not same_origin(base_url, before, plain_http=True)
+    if moved and connection.secret_ref is not None:
+        raise ValidationFailed(code="ai.connection_secret_required")
 
 
 def _secret_ref(secret: SecretIn | None) -> str | None:

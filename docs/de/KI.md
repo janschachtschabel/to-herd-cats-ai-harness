@@ -21,7 +21,7 @@ Eine Verbindung beschreibt einen Anbieter, der das OpenAI-Protokoll spricht:
 |---|---|
 | `kind` | `openai`, `openai_compatible`, `b_api` (Modellname ist ein Routenname, nie Streaming), `local` (darf http und private Adressen); nicht änderbar |
 | `base_url` | z. B. `https://api.openai.com/v1`; ohne Benutzerdaten, Query oder Fragment |
-| `secret` | `{"value": "sk-…"}` (verschlüsselt gespeichert) oder `{"env": "HERD_AI_…"}`; `null` entfernt ihn. Antworten zeigen nur `{"set": true, "kind": "enc"}` |
+| `secret` | `{"value": "sk-…"}` (verschlüsselt gespeichert) oder `{"env": "HERD_AI_…"}`; `null` entfernt ihn. Antworten zeigen nur `{"set": true, "kind": "enc"}`. Er geht nur an den Server, für den er angegeben wurde: Eine neue `base_url` mit anderem Schema, Host oder Port braucht `secret` in derselben Änderung (422 `ai.connection_secret_required`), auch ein `env:`-Name; ein anderer Pfad auf demselben Server behält ihn |
 | `models` | angebotene Modelle; das erste ist das Standardmodell der Verbindung |
 | `param_family` | `max_completion_tokens` (GPT-5/6) oder `max_tokens` (ältere und offene Modelle) |
 | `extra_body` | zusätzliche Felder je Aufruf (z. B. `reasoning_effort`); keine reservierten oder geheimnisähnlichen Schlüssel |

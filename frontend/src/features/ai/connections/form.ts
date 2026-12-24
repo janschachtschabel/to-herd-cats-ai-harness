@@ -108,6 +108,14 @@ function secretOf(values: ConnectionValues): Schemas['SecretIn'] | null | undefi
   }
 }
 
+/** Whether `typed` leads to another server than `stored` (scheme, host or port): the
+ *  stored key does not go there, so it has to be given again (audit AU7-7). An address
+ *  not finished yet leads nowhere. */
+export function movesServer(stored: string, typed: string): boolean {
+  if (!URL.canParse(stored) || !URL.canParse(typed.trim())) return false
+  return new URL(stored).origin !== new URL(typed.trim()).origin
+}
+
 const numbers = (values: ConnectionValues) => ({
   max_concurrency: values.max_concurrency,
   requests_per_minute: values.requests_per_minute,

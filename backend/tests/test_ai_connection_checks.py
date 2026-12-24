@@ -9,10 +9,13 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 from pydantic import SecretStr
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import egress
 from app.core.config import get_settings
 from app.core.egress import Network
+from app.core.outbox import EventOutbox
 from tests.support.openai_stub import OpenAIStub
 
 BASE = "/api/ai/connections"
@@ -235,3 +238,23 @@ async def test_a_failed_listing_names_its_state_and_changes_nothing(
     assert KEY not in response.text and "provider says no" not in response.text
     again = await owner.get(f"{BASE}/{connection['id']}")
     assert again.json()["version"] == 1 and again.json()["models"] == ["m1", "m2"]
+
+
+async def test_listed_models_that_changed_tell_everyone_her_rights_may_have(
+    owner: AsyncClient, session: AsyncSession, openai_stub: OpenAIStub
+) -> None:
+    """Audit AU7-5: `models` decides `ai.use`; open tabs reload `/auth/me`."""
+
+    async def told() -> int:
+        query = select(func.count()).where(EventOutbox.type == "access.changed")
+        return await session.scalar(query) or 0
+
+    connection = await local(owner, openai_stub, models=[])
+    openai_stub.state.models = ["alpha"]
+    path = f"{BASE}/{connection['id']}/models"
+    before = await told()
+    assert (await owner.post(path, json={"version": 1})).status_code == 200
+    first = await told()
+    assert first > before
+    assert (await owner.post(path, json={"version": 2})).status_code == 200
+    assert await told() == first  # the same list: nothing to tell

@@ -116,6 +116,38 @@ describe('ai administration', () => {
     )
   })
 
+  test('an address on another server asks for the key again (audit AU7-7)', async () => {
+    const connection = makeConnection()
+    const api = mockApi({
+      ...shell(AI_ADMIN),
+      'GET /api/ai/connections': page([connection]),
+      'PATCH /api/ai/connections/:id': apiError(422, 'ai.connection_secret_required'),
+    })
+    const { user } = await renderApp('/admin/ai')
+    const card = await screen.findByRole('article', { name: 'Stub' })
+    await user.click(within(card).getByRole('button', { name: 'Bearbeiten' }))
+    const dialog = await screen.findByRole('dialog')
+    const url = within(dialog).getByLabelText('Adresse (Basis-URL)')
+    await user.type(url, '/neu')
+    expect(within(dialog).getByLabelText('Beibehalten')).toBeChecked() // the same server
+    await user.clear(url)
+    await user.type(url, 'https://andere.example/v1')
+    expect(within(dialog).getByText(/führt zu einem anderen Server/)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Beibehalten')).toBeDisabled()
+    const key = within(dialog).getByLabelText('Schlüssel (wird verschlüsselt gespeichert)')
+    expect(key).toBeRequired()
+    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    expect(await within(dialog).findByText(/gehört zu einem anderen Server/)).toBeInTheDocument()
+    await user.type(key, 'sk-again')
+    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() =>
+      expect(api.find('PATCH', `/api/ai/connections/${connection.id}`)[1]?.body).toMatchObject({
+        base_url: 'https://andere.example/v1',
+        secret: { value: 'sk-again' },
+      }),
+    )
+  })
+
   test('editing keeps the key unless a new one is given; a stale version says so', async () => {
     const connection = makeConnection()
     const api = mockApi({
