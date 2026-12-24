@@ -145,9 +145,17 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
   Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
   Gebrauch und schaltet in einer Transaktion um. Metriken `herd_index_jobs_total`,
-  `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`. Die Suche
-  nutzt den Index erst mit Task 12
+  `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`
   ([`KI.md`](de/KI.md#der-semantische-index)).
+- **Suchen nach Bedeutung** (M5 Rest Task 12): Ist der Index fertig, findet die Suche
+  (Strg+K, das Werkzeug `search` der Agenten, `/mcp`) Seiten, Tickets und umgewandelte
+  Dateien auch dann, wenn sie es mit anderen Wörtern sagen; Nachrichten weiter nur nach
+  Wörtern. Volltext und die nächsten Stücke kommen nach ihren Rängen in eine Reihenfolge
+  (RRF), die Rechte stehen in derselben Anweisung. Ohne Modell, bei einem
+  Ticket-Schlüssel, "Anführungszeichen" oder `-wort` und wenn der Vektor nicht binnen
+  0,2 Sekunden da ist, antwortet die Suche wie bisher. Metriken `herd_search_total`,
+  `herd_search_nearest_total`, `herd_search_embedding_seconds`; keine neue Einstellung,
+  keine Migration ([`KI.md`](de/KI.md#suchen-nach-wörtern-und-nach-bedeutung)).
 - **Eine Drive-Datei als Anhang kopieren** (M5 Rest Task 9): „Als Anhang kopieren“ an
   einem Drive-Verweis, im Inhalt eines verwiesenen Ordners und an einem Treffer der
   Drive-Suche hängt die Datei, wie sie jetzt ist, an eine Seite, die man bearbeiten darf
@@ -197,7 +205,9 @@ Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (
 `embedding`), nicht im Hostinger-Stack. Das Abbild enthält
 die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell. Mit dem Modell braucht der
 Worker ein Speicherlimit von 4 GiB (gemessen: 2.828 MiB in der Spitze); das Chart lehnt
-`embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab.
+`embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab. Auch jeder
+API-Prozess lädt das Modell, für die Suchanfragen: Planen Sie 2 GiB (eine Schätzung); das
+Chart lehnt ein API-Limit darunter ab.
 
 ## Hinweise zum Update
 

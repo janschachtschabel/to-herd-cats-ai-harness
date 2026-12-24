@@ -141,7 +141,8 @@ zählt sie nicht mit.
   Leer (Standard) prüft nichts. Ein Beispiel-Dienst steht auskommentiert in
   `deploy/compose/compose.yml`.
 - **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
-  aller Seiten, die man lesen darf, optional nur im aktuellen Bereich. Entwürfe findet
+  aller Seiten, die man lesen darf, optional nur im aktuellen Bereich; mit dem
+  semantischen Index auch nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)). Entwürfe findet
   nur, wer sie sehen darf. Erfasst wird der ganze Inhalt, außer wenn PostgreSQL ihn
   nicht in einen Suchindex fasst (über 1 MiB Wortformen, etwa sehr viele verschiedene
   Wörter aus seltenen Schriftzeichen): dann der Titel und vom Inhalt so viel vom Anfang,
