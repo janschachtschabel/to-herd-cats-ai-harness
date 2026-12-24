@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
 from app.core.repository import advisory_xact_lock
-from app.modules.ai.models import DataLocation
+from app.modules.ai.models import AiPolicy, DataLocation
 from app.modules.drive.link_models import DriveLink, TargetKind
 from app.modules.drive.sight import (
     for_agents_sql,
@@ -18,6 +18,7 @@ from app.modules.drive.sight import (
     readable_links_sql,
     way_in_sql,
 )
+from app.modules.spaces.models import Space
 from app.modules.tickets.models import WorkItem
 from app.modules.wiki.models import Page
 
@@ -100,6 +101,13 @@ class LinkRepository:
         walk holds one of them (`drive/locks.py`, review M11 R6-1)."""
         found = select(DriveLink.id).where(self._reaching(file_ids), locked_sql(DriveLink))
         stmt = select(exists(found))
+        return bool(await self.session.scalar(stmt))
+
+    async def closed_to_ai(self, space_id: uuid.UUID) -> bool:
+        """Whether the space's policy lets no AI read it (`none`), as committed now."""
+        stmt = select(Space.ai_policy == AiPolicy.NONE.value).where(
+            Space.org_id == self.org_id, Space.id == space_id
+        )
         return bool(await self.session.scalar(stmt))
 
     def _reaching(self, file_ids: Sequence[str]) -> ColumnElement[bool]:

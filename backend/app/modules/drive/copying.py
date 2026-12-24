@@ -24,10 +24,11 @@ the role `convert`), and nothing leads back to Drive.
   judged once it is, in the transaction that adds the attachment (review M5 RA9-1,
   RA9-3: a store may take seconds): there the connection is read afresh `FOR SHARE` and
   what decides the lock for AI is held (`locks.hold_pages`, `locks.hold_links`). Locked
-  (`attachment.no_ai`) when the file counts as locked anywhere (`locks.locked_chain`,
-  I8). A lock set after that does not reach the copy. A copy refused there leaves its
-  file to the due loop (`AttachmentService._store_ahead`). Audit `drive.copied` on the
-  link: ids and the lock only (U1)."""
+  (`attachment.no_ai`) when the file counts as locked anywhere or the link's space has
+  the policy `none` (`locks.locked_as_copy`, I8, review M5 MB5-4). A lock set after that
+  does not reach the copy. A copy refused there leaves its file to the due loop
+  (`AttachmentService._store_ahead`). Audit `drive.copied` on the link: ids and the lock
+  only (U1)."""
 
 import asyncio
 import unicodedata
@@ -180,11 +181,11 @@ class _Admission:
 
     async def judge(self, page: Page) -> bool:
         org_id = self.actor.org_id
-        await self.details.links.link(self.actor, self.link_id)
+        link, _ = await self.details.links.link(self.actor, self.link_id)
         await locks.hold_pages(self.session, org_id, self.chain)
         await self._connection(page, share=True)
         await locks.hold_links(self.session, org_id, self.chain)
-        return await locks.locked_chain(self.session, org_id, self.chain)
+        return await locks.locked_as_copy(self.session, org_id, self.chain, link.space_id)
 
     async def _connection(self, page: Page, *, share: bool) -> None:
         accounts = DriveAccountRepository(self.session, self.actor.org_id)

@@ -93,6 +93,16 @@ describe('copying a Drive file as an attachment', () => {
     )
   })
 
+  test('a space without AI says the attachment will be locked', async () => {
+    api({ 'GET /api/spaces': page([{ ...home, ai_policy: 'none' }, other]) })
+    await show(makeDriveLink({ mime: PDF }))
+    expect(
+      await screen.findByText(
+        'Der Bereich der Verknüpfung lässt keine KI zu: der Anhang wird für KI gesperrt.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   test('subpages are indented so that a browser keeps it', async () => {
     api({
       'GET /api/spaces/space-1/pages/tree': page([nodeOf(holder), nodeOf(sibling), nodeOf(child)]),

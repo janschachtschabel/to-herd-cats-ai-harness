@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.ai.models import AiPolicy, DataLocation
 from app.modules.drive import limit
 from app.modules.drive.client import DriveClient
 from app.modules.drive.link_repository import LinkRepository
@@ -158,6 +159,31 @@ async def test_a_locked_file_makes_a_locked_attachment(
     assert r.json()["no_ai"] is (lock != "none")
     listed = await people.alice.get(f"/api/pages/{page['id']}/attachments")
     assert [i["no_ai"] for i in listed.json()["items"]] == [lock != "none"]
+
+
+@pytest.mark.parametrize("policy", list(AiPolicy))
+async def test_the_policy_none_of_the_links_space_locks_the_attachment(
+    people: People,
+    linked_file: LinkedFile,
+    drive_google: DriveStub,
+    make_space: MakeSpace,
+    session: AsyncSession,
+    policy: AiPolicy,
+) -> None:
+    """Review M5 MB5-4: as for the take-over; any other policy is the page's space's."""
+    link = await attached(people, linked_file, drive_google, "f-n", PDF, content=PDF_BYTES)
+    south = await make_space(
+        SpaceKind.TEAM, "Süd", members=[(people.users["alice"], SpaceRole.EDITOR)]
+    )
+    page = await a_page(people.alice, south.id)
+    linked_file.space.ai_policy = policy
+    linked_file.space.allowed_locations = (
+        [DataLocation.LOCAL.value] if policy == AiPolicy.RESTRICTED else []
+    )
+    await session.flush()
+    r = await copy(people.alice, link, page)
+    assert r.status_code == 201, r.text
+    assert r.json()["no_ai"] is (policy == AiPolicy.NONE)
 
 
 @pytest.mark.parametrize("meanwhile", ["locked", "disconnected", "detached", "page_gone"])

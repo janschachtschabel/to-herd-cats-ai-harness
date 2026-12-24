@@ -165,7 +165,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   und derselbe Virenscan, Umwandlung und Suche eingeschlossen. So kommen auch PDF- und
   Office-Dateien aus Drive ins Wiki, die „Als Seite übernehmen“ ablehnt; Google Docs,
   Sheets und Slides haben keine eigene Datei (422 `drive.copy_unavailable`). Ist die
-  Datei irgendwo für KI gesperrt, wird es auch der Anhang. Neues Audit `drive.copied`
+  Datei irgendwo für KI gesperrt, wird es auch der Anhang; ebenso, auch bei „Als Seite
+  übernehmen“, wenn der Bereich des Verweises keine KI zulässt. Neues Audit `drive.copied`
   (nur IDs und die Sperre); keine Migration, keine neue Einstellung
   ([`DRIVE.md`](de/DRIVE.md#für-personen)).
 - **PDF- und Office-Anhänge werden durchsuchbar, auch gescannte** (M5 Rest Task 8,

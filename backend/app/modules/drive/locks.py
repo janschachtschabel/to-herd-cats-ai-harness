@@ -1,7 +1,7 @@
 """Whether a Drive file counts as locked for AI (I8; plan M11 decision 7, review M11
 R6-1): the file or any folder above it is locked anywhere in the organisation. One
 rule for every path that turns a file's content into something agents may read (task
-6's take-over, task 17's `read_drive_file`).
+6's take-over, the copy as an attachment, task 17's `read_drive_file`).
 
 - `chain_of` (Google, no transaction open, I5): the file and the folders above it
   (`below.above`: its parents and theirs, at most `below.MAX_STEPS` `files.get`).
@@ -10,6 +10,12 @@ rule for every path that turns a file's content into something agents may read (
   of them; so a locked folder further up than the live walk reaches still counts as
   far as its own walk went down. A lock deeper than both is not seen (said in
   `docs/DRIVE.md`).
+- `locked_as_copy`: whether what is made of the file here (a page, an attachment) is
+  locked for AI: `locked_chain`, or the policy `none` of the space of the link it is
+  taken through (review M5 MB5-4, as an attachment's page, RA4-4): what AI may not read
+  there does not open by lying elsewhere. Only that link's space, and the policy as
+  committed now: its row is not held, as a change of the policy holds it while it waits
+  for other writers. A policy changed later does not reach the copy.
 - `hold_pages` and `hold_links`, before `locked_chain` in a transaction that writes the
   copy (review M5 RA9-1): what decides the answer is held `FOR SHARE` until the commit,
   so a lock being set is waited for and seen, and one set later waits until the copy is
@@ -42,3 +48,11 @@ async def hold_links(session: AsyncSession, org_id: uuid.UUID, chain: Collection
 
 async def locked_chain(session: AsyncSession, org_id: uuid.UUID, chain: Collection[str]) -> bool:
     return await LinkRepository(session, org_id).any_locked(sorted(chain))
+
+
+async def locked_as_copy(
+    session: AsyncSession, org_id: uuid.UUID, chain: Collection[str], space_id: uuid.UUID
+) -> bool:
+    if await locked_chain(session, org_id, chain):
+        return True
+    return await LinkRepository(session, org_id).closed_to_ai(space_id)

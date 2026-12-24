@@ -119,7 +119,7 @@ def stamped(words: str = STAMP, *, width: float = 1.0) -> bytes:
     size = 12.0 if len(words) < 60 else 3.0  # on the page as a whole
     line = pdfium.FPDFPageObj_NewTextObj(made, b"Helvetica", size)
     text = (words + "\0").encode("utf-16-le")
-    pdfium.FPDFText_SetText(line, ctypes.cast(text, ctypes.POINTER(ctypes.c_ushort)))
+    pdfium.FPDFText_SetText(line, (ctypes.c_ushort * (len(text) // 2)).from_buffer_copy(text))
     pdfium.FPDFPageObj_Transform(line, 1, 0, 0, 1, 20, 20)
     pdfium.FPDFPage_InsertObject(page, line)
     page.gen_content()
