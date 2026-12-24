@@ -113,7 +113,9 @@ zurückgehalten). **Freigeben** setzt den Lauf fort; **Ablehnen** (mit
 optionalem Grund) teilt das dem Agenten mit, er arbeitet ohne diese Änderung weiter.
 Hat sich das Objekt zwischen Anfrage und Ausführung geändert (z. B. hat jemand die Seite
 bearbeitet), wird nichts ausgeführt; die Karte zeigt „Veraltet“, und der Agent kann neu
-fragen. Schreibende **externe Werkzeuge** (Stufe 4) fragen immer: Die Karte nennt das
+fragen. Dasselbe sagt die Karte, wenn der freigegebene Aufruf abgelehnt wird (etwa weil
+sein Server ausgeschaltet wurde) oder der Lauf vorher endet. Eine Freigabe führt einen
+Aufruf aus. Schreibende **externe Werkzeuge** (Stufe 4) fragen immer: Die Karte nennt das
 Werkzeug, die entscheidende Person sieht dazu Server und Werkzeug („Tracker ·
 create_issue“) und die Argumente,
 die nach der Freigabe an den Server gehen. Hat sich der Server oder das Werkzeug seit

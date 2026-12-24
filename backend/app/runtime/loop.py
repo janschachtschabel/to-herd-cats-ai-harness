@@ -47,6 +47,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import ModelRequestParameters
 
 from app.runtime import tools
+from app.runtime.call_ids import distinct
 from app.runtime.models import BuiltModel
 from app.runtime.untrusted import frame_untrusted
 
@@ -245,6 +246,7 @@ async def _request(
         response = await model_request(
             built.model, history, model_settings=built.settings, model_request_parameters=params
         )
+    response = distinct(response)
     duration_ms = round((time.monotonic() - started) * 1000)
     text = storable("".join(p.content for p in response.parts if isinstance(p, TextPart)))
     calls = [

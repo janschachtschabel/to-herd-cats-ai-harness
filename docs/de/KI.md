@@ -131,6 +131,9 @@ Ein Lauf bucht seinen Verbrauch auf die auslösende Person, den Agenten und den 
 seines Ortes (Kanal, Seiten- oder Ticket-Thread; eine Direktnachricht hat keinen
 Bereich), sodass `by=space` seit M7 auch die Läufe zeigt.
 
+Ein Aufruf, der läuft, während sein Lauf abgebrochen wird oder seine Rechte verliert,
+wird ebenfalls gebucht, auch wenn seine Antwort nicht mehr verwendet wird.
+
 Bekannte Untererfassung (beides selten, beides nur zu wenig gezählt, nie doppelt):
 
 - Stirbt ein Worker während eines Anbieteraufrufs oder verliert er seine Sperrfrist,

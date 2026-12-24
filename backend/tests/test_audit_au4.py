@@ -18,10 +18,11 @@ from app.modules.agents.executor_repository import claim
 from app.modules.agents.run_models import StopReason
 from app.modules.ai.models import UsageRecord
 from app.modules.tickets.models import WorkItem
+from app.runtime import loop
 from tests.factories_agents import LEASE, Bench
 from tests.factories_external import Ext
 from tests.factories_tools import call
-from tests.factories_writing import Work
+from tests.factories_writing import Work, events
 from tests.support import openai_stub
 from tests.test_approvals import confirm, decide
 from tests.test_run_external_writes import asked
@@ -45,7 +46,9 @@ async def test_a_call_under_way_at_a_cancel_is_booked(bench: Bench) -> None:
     assert booked == 1
 
 
-async def test_one_release_runs_one_call(work: Work, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def same_call_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A provider that gives every call of an answer the same id."""
     chat = openai_stub._chat
 
     def same_ids(reply: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
@@ -55,6 +58,10 @@ async def test_one_release_runs_one_call(work: Work, monkeypatch: pytest.MonkeyP
         return answer
 
     monkeypatch.setattr(openai_stub, "_chat", same_ids)
+
+
+async def _twice_on_one_release(work: Work) -> int:
+    """The tickets made once the first of two identical calls was released."""
     await confirm(work, "create_ticket")
     args = {"space_id": str(work.space.id), "title": "Einmal", "description_md": "x"}
     twice = call("create_ticket", **args)["tool_calls"] * 2
@@ -65,11 +72,27 @@ async def test_one_release_runs_one_call(work: Work, monkeypatch: pytest.MonkeyP
     (approval,) = items
     assert (await decide(work, approval, "approve")).status_code == 200
     await work.bench.run_next()
-    released = await work.bench.session.scalar(select(func.count()).select_from(Approval))
     made = await work.bench.session.scalar(
         select(func.count()).select_from(WorkItem).where(WorkItem.title == "Einmal")
     )
-    assert made == 1, f"{made} tickets after one of {released} releases"
+    return made or 0
+
+
+@pytest.mark.usefixtures("same_call_ids")
+async def test_one_release_runs_one_call(work: Work) -> None:
+    assert await _twice_on_one_release(work) == 1
+    rows = (await work.bench.session.scalars(select(Approval).order_by(Approval.id))).all()
+    assert [(a.state, a.outcome) for a in rows] == [("approved", "ran"), ("pending", None)]
+
+
+@pytest.mark.usefixtures("same_call_ids")
+async def test_a_used_release_runs_nothing_more(
+    work: Work, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The gate holds by itself: a call that finds its release used up does not run."""
+    monkeypatch.setattr(loop, "distinct", lambda message: message)
+    assert await _twice_on_one_release(work) == 1
+    assert "approval_used" in work.bench.stub.state.texts()
 
 
 async def test_a_release_whose_call_is_refused_is_settled(ext: Ext) -> None:
@@ -83,3 +106,15 @@ async def test_a_release_whose_call_is_refused_is_settled(ext: Ext) -> None:
     assert ext.stub.state.calls == []
     shown = (await ext.bench.people.alice.get(f"/api/approvals/{approval['id']}")).json()
     assert shown["outcome"] == "stale"
+
+
+async def test_a_run_ended_before_it_came_back_settles_its_release(ext: Ext) -> None:
+    approval = await asked(ext, title="Login kaputt")
+    assert (await decide_external(ext, approval, "approve")).status_code == 200
+    r = await ext.bench.people.alice.post(f"/api/runs/{approval['run_id']}/cancel")
+    assert r.status_code == 200, r.text
+    assert ext.stub.state.calls == []
+    shown = (await ext.bench.people.alice.get(f"/api/approvals/{approval['id']}")).json()
+    assert (shown["state"], shown["outcome"]) == ("approved", "stale")
+    (settled,) = await events(ext.bench.session, "approval.settled")
+    assert settled.payload["approval_id"] == approval["id"]

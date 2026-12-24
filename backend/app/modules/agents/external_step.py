@@ -38,8 +38,8 @@ A take-up after a lost worker replays the first entry: the model learns that the
 outcome is unknown, and the call is never sent again on its own, read or write (a
 write tool's release is used up: `ran`). A second transaction that runs out of time
 leaves that same entry as the result. A call that fails before anything is sent
-(unavailable, not connected, refused by the policy) records its failure as the
-result in the first transaction.
+(unavailable, not connected, refused by the policy, beyond the cap) records its
+failure as the result in the first transaction and settles its release `stale`.
 
 Every call counts once in `herd_external_tool_calls_total` after its step committed
 (`external_metrics.py`); a step that waits for a release counts when it runs again.
@@ -60,7 +60,8 @@ from app.core.config import get_settings
 from app.core.db_errors import is_timeout
 from app.core.outbox import caused_by
 from app.mcp.client import Refused
-from app.modules.agents.approvals.gate import Passed, gate
+from app.modules.agents.approvals.gate import Passed, gate, settle_left
+from app.modules.agents.approvals.models import ApprovalOutcome
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.external_metrics import CallOutcome, count, outcome_of
 from app.modules.agents.external_repository import SENT, sent_calls
@@ -160,13 +161,13 @@ async def _before(
         if server is not None and not await policy_allows(
             session, host.run, DataLocation(server.data_location)
         ):
-            kept = await _record(host, steps, run, step, call, args, external.refused(remote))
+            kept = await _refuse(host, steps, run, step, call, args, external.refused(remote))
             return _Ended(kept, refused)
         limit = get_settings().mcp_max_calls_per_run
         if await sent_calls(session, claimed.org_id, claimed.id) >= limit:
             capped = external.limited(remote, limit)
             return _Ended(
-                await _record(host, steps, run, step, call, args, capped), CallOutcome.LIMITED
+                await _refuse(host, steps, run, step, call, args, capped), CallOutcome.LIMITED
             )
         try:
             prepared = await ToolCaller(session).prepare(
@@ -174,7 +175,7 @@ async def _before(
             )
         except ExternalToolError as error:
             failed = external.failure_of(remote, error)
-            kept = await _record(host, steps, run, step, call, args, failed)
+            kept = await _refuse(host, steps, run, step, call, args, failed)
             return _Ended(kept, outcome_of(error))
         location = await location_of(steps, host.run)
         ctx = ToolContext(
@@ -238,6 +239,21 @@ async def _after(
         return await _record(
             host, steps, run, step, call, args, result, duration_ms, personal=personal
         )
+
+
+async def _refuse(
+    host: Host,
+    steps: RunSteps,
+    run: Run,
+    step: int,
+    call: ToolCall,
+    args: BaseModel,
+    result: ToolResult,
+) -> ToolResult:
+    """A call refused before the gate: its release, if it had one, is `stale` (AU4-3)."""
+    ref = CallRef(step, call.id)
+    await settle_left(steps.session, host.ref(), ref, ApprovalOutcome.STALE)
+    return await _record(host, steps, run, step, call, args, result)
 
 
 async def _record(

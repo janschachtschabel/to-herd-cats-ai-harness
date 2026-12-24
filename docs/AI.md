@@ -130,6 +130,9 @@ A run books its usage to the person who triggered it, the agent and the space of
 place (channel, page or ticket thread; a direct message has no space), so that since M7
 `by=space` also shows the runs.
 
+A call under way when its run is cancelled, or when the run loses its rights, is booked
+too, although its answer is no longer used.
+
 Known under-counting (both rare, both only counting too little, never twice):
 
 - If a worker dies during a provider call or loses its lease, that call is paid for but

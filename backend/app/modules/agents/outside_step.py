@@ -194,7 +194,12 @@ async def _before(
                 )
                 sends = outside.begin is not None
                 if grant == Grant.CONFIRM or held_back or sends:
-                    held = await gate(ctx, spec, args, personal=reads.personal, settles=not sends)
+                    held = await gate(
+                        *(ctx, spec, args),
+                        personal=reads.personal,
+                        settles=not sends,
+                        repeats=not sends,
+                    )
                     if not isinstance(held, Passed):
                         prepared = held
                     elif sends:

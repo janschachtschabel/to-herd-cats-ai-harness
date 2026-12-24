@@ -52,6 +52,16 @@ class WaitedRepository:
         )
         return await self.session.scalar(stmt.limit(1)) is not None
 
+    async def unsettled(self, run_id: uuid.UUID) -> list[Approval]:
+        """The run's approved releases without an outcome, oldest first."""
+        stmt = select(Approval).where(
+            Approval.org_id == self.org_id,
+            Approval.run_id == run_id,
+            Approval.state == ApprovalState.APPROVED,
+            Approval.outcome.is_(None),
+        )
+        return list((await self.session.scalars(stmt.order_by(Approval.id))).all())
+
     async def expire_pending(self, run_id: uuid.UUID) -> None:
         """A run that ends leaves nothing open to decide or answer."""
         for model, pending, expired in (
