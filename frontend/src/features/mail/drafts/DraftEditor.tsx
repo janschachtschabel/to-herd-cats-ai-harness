@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { Field, FormActions, isConflict, SaveError } from '@/features/shared/forms'
+import { useTypedVersion } from '@/features/shared/opened'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { addressList, parseAddresses } from '../format'
 import { useDraftMutations, useSendDraft, type DraftFields } from '../mutations'
@@ -45,6 +46,9 @@ const valuesOf = (draft: Draft): Values => ({
   text: draft.text,
 })
 
+type Opened = { value: Values; version: number }
+const openedOf = (draft: Draft): Opened => ({ value: valuesOf(draft), version: draft.version })
+
 const EDITABLE = new Set(['draft', 'failed'])
 
 function DraftForm({
@@ -59,10 +63,12 @@ function DraftForm({
   const { t } = useTranslation()
   const { save, discard } = useDraftMutations(mailbox.id)
   const send = useSendDraft()
-  // What she typed, with the version it was typed over: untouched, the fields follow the
+  // What she typed, with the draft it was typed over: untouched, the fields follow the
   // draft; typed over, a colleague's change meanwhile is a conflict (AU5-5).
-  const [typed, setTyped] = useState<{ values: Values; version: number } | null>(null)
-  const values = typed?.values ?? valuesOf(draft)
+  const [typed, setTyped] = useState<{ values: Values; opened: Opened } | null>(null)
+  const live = openedOf(draft)
+  const version = useTypedVersion(typed?.opened ?? live, live, save.error)
+  const values = typed?.values ?? live.value
   const [confirming, setConfirming] = useState<Draft | null>(null)
   const [discarding, setDiscarding] = useState(false)
   const editable = EDITABLE.has(draft.state)
@@ -70,13 +76,13 @@ function DraftForm({
   const to = parseAddresses(values.to)
   const cc = parseAddresses(values.cc)
   const invalid = [...to.invalid, ...cc.invalid]
-  const dirty = JSON.stringify(values) !== JSON.stringify(valuesOf(draft))
+  const dirty = JSON.stringify(values) !== JSON.stringify(live.value)
   const conflict = isConflict(save.error)
 
   const set = (key: keyof Values, value: string) =>
     setTyped({
       values: { ...values, [key]: value },
-      version: typed && dirty ? typed.version : draft.version,
+      opened: typed && dirty ? typed.opened : live,
     })
   const fields = (): DraftFields => ({
     to: to.people,
@@ -85,13 +91,13 @@ function DraftForm({
     text: values.text,
   })
   /** Saves what stands in the fields at the version it was typed over, or, once she was
-   *  told of a conflict, at the current one. What she types meanwhile stays. */
+   *  told of a conflict, at the one that conflict was about. What she types meanwhile stays. */
   const store = async () => {
-    const version = conflict || !typed ? draft.version : typed.version
     const saved = await save
       .mutateAsync({ draft: { ...draft, version }, body: fields() })
       .catch(() => null)
-    if (saved) setTyped((now) => (now === typed ? null : now && { ...now, version: saved.version }))
+    if (saved)
+      setTyped((now) => (now === typed ? null : now && { ...now, opened: openedOf(saved) }))
     return saved
   }
   const submit = (event: FormEvent) => {

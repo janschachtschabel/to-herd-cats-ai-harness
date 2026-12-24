@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Field, FormActions } from '@/features/shared/forms'
-import { typedVersion } from '@/features/shared/opened'
+import { useTypedVersion } from '@/features/shared/opened'
 import type { WikiPage } from '@/lib/api'
 import { useUpdatePage } from './queries'
 import { WikiError } from './WikiError'
@@ -37,13 +37,13 @@ function RenameForm({ page, onDone }: { page: WikiPage; onDone: () => void }) {
   const update = useUpdatePage(page)
   const [title, setTitle] = useState(page.title)
   const [opened] = useState({ value: page.title, version: page.version })
+  const live = { value: page.title, version: page.version }
+  const version = useTypedVersion(opened, live, update.error)
   const blank = title.trim() === ''
 
   function submit(event: FormEvent) {
     event.preventDefault()
     if (blank) return
-    const live = { value: page.title, version: page.version }
-    const version = typedVersion(opened, live, update.error)
     update.mutate({ title: title.trim(), version }, { onSuccess: onDone })
   }
 

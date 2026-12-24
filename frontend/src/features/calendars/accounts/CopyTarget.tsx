@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { isConflict, SaveError } from '@/features/shared/forms'
-import { typedVersion } from '@/features/shared/opened'
+import { useTypedVersion } from '@/features/shared/opened'
 import { copyChoices } from './copyTarget'
 import { useAccountMutations } from './mutations'
 import { useLinkName } from './names'
@@ -30,11 +30,11 @@ export function CopyTarget({
   const live = { value: stored, version: account.version }
   // Her choice, and the target it was made against.
   const [chosen, setChosen] = useState<{ to: string | null; opened: typeof live } | null>(null)
+  const version = useTypedVersion(chosen?.opened ?? live, live, copyTarget.error)
   const value = chosen ? chosen.to : stored
   const choices = copyChoices(links, stored)
   const current = links.find((link) => link.id === stored)
   const save = (linkId: string | null) => {
-    const version = typedVersion(chosen?.opened ?? live, live, copyTarget.error)
     copyTarget.mutate(
       { account: { ...account, version }, linkId },
       { onSuccess: () => setChosen(null) },

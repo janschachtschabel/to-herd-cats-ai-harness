@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { Field, SaveError } from '@/features/shared/forms'
-import { typedVersion } from '@/features/shared/opened'
+import { useTypedVersion } from '@/features/shared/opened'
 import { ApiError } from '@/lib/api'
 import { useAccountMutations } from '../mutations'
 import { useDriveApps, type DriveAccount } from '../queries'
@@ -147,9 +147,10 @@ function RenameForm({
   const [label, setLabel] = useState(account.label)
   const live = { value: account.label, version: account.version }
   const [opened] = useState(live)
+  const version = useTypedVersion(opened, live, error)
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (label.trim()) onSave(label.trim(), typedVersion(opened, live, error))
+    if (label.trim()) onSave(label.trim(), version)
   }
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>

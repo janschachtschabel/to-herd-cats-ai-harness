@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { SaveError } from '@/features/shared/forms'
-import { typedVersion } from '@/features/shared/opened'
+import { useTypedVersion } from '@/features/shared/opened'
 import type { TicketStatus } from '@/lib/api'
 import { CATEGORIES, type StatusCategory } from '../display'
 import { DeleteStatusDialog } from './DeleteStatusDialog'
@@ -30,15 +30,13 @@ export function StatusRow({
   const live = { value: status.name, version: status.version }
   const [draft, setDraft] = useState<{ name: string; opened: typeof live } | null>(null)
   const name = draft?.name ?? status.name
+  const version = useTypedVersion(draft?.opened ?? live, live, update.error)
   const [deleting, setDeleting] = useState(false)
   const dirty = name.trim() !== status.name && name.trim() !== ''
   const rename = (event: FormEvent) => {
     event.preventDefault()
     if (!dirty || !draft) return
-    update.mutate(
-      { name: name.trim(), version: typedVersion(draft.opened, live, update.error) },
-      { onSuccess: () => setDraft(null) },
-    )
+    update.mutate({ name: name.trim(), version }, { onSuccess: () => setDraft(null) })
   }
   const reload = () => {
     setDraft(draft && { ...draft, opened: live })
