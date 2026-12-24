@@ -13,9 +13,12 @@ on:
       - .github/workflows/models.yml
       - backend/app/core/config_search.py
       - backend/app/modules/search/embedder.py
+      - backend/app/modules/search/hybrid.py
       - backend/app/modules/search/model.py
+      - backend/app/modules/search/near.py
       - backend/app/stack/fetch_model.py
       - backend/scripts/embedding_eval/compare_onnx.py
+      - backend/scripts/embedding_eval/query_times.py
       - backend/tests/test_embedder.py
       - backend/tests/test_embedder_model.py
       - backend/tests/test_embedder_runtime.py
@@ -86,6 +89,8 @@ jobs:
           HERD_TEST_EMBEDDING_MODEL_DIR: ${{ runner.temp }}/models
       - name: The app's vectors (ONNX Runtime)
         run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx onnx "$RUNNER_TEMP/models" "$RUNNER_TEMP/onnx.json"
+      - name: A search's own part (query times, memory, questions and answers against the floor)
+        run: uv run --no-sync python -m scripts.embedding_eval.query_times "$RUNNER_TEMP/models"
       - name: The measured vectors (PyTorch, the comparison's versions, an environment of its own)
         run: |
           uv venv "$RUNNER_TEMP/torch"

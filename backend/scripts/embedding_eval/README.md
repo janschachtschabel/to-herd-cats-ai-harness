@@ -15,6 +15,7 @@ importieren sie zur Laufzeit über `importlib`.
 | `models.py` | lädt und rechnet ein Modell in einem Kindprozess auf 1 oder 4 Kernen |
 | `search.py` | Volltext wie die App, Vektor mit pgvector/HNSW, RRF (Entscheidung 18) |
 | `measure.py` | `fetch`, `run`, `rerank`; schreibt `results/` |
+| `query_times.py` | Suche mit dem echten Modell im Workflow „Models“: Zeit je Anfrage, Speicher, Kosinus der Antworten gegen die Untergrenze (Task 12) |
 | `report.py` | Tabellen, Spannen und das Urteil nach den Regeln unten |
 
 ## Der Datensatz
