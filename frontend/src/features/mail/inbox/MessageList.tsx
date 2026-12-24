@@ -48,7 +48,7 @@ export function MessageList({
   }
 
   if (list.isPending) return <LoadingState rows={5} />
-  if (list.isError && !list.moreError) {
+  if (list.isError) {
     return <AskFailed error={list.error} onRetry={() => void list.refetch()} />
   }
   if (list.items.length === 0) {
@@ -73,7 +73,12 @@ export function MessageList({
           <AskFailed error={list.moreError} onRetry={list.loadMore} />
         </div>
       ) : (
-        <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+        <LoadMore
+          hasMore={list.hasMore}
+          loading={list.loadingMore}
+          error={list.moreError}
+          onLoad={list.loadMore}
+        />
       )}
     </div>
   )

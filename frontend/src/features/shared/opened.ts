@@ -69,14 +69,25 @@ export function useOpenedRow<R extends Versioned, B extends object>(
   }
 }
 
+type Value<V> = Versioned & { value: V }
+
 /** The version a form with one value saves at: the live one while the stored value is
- *  still the one its input was made against, or once a conflict was told. */
-export function typedVersion<V>(
-  opened: Versioned & { value: V },
-  live: Versioned & { value: V },
-  error: unknown,
-): number {
-  return isConflict(error) || same(opened.value, live.value) ? live.version : opened.version
+ *  still the one its input was made against. */
+export function typedVersion<V>(opened: Value<V>, live: Value<V>): number {
+  return same(opened.value, live.value) ? live.version : opened.version
+}
+
+/** `typedVersion` for a form whose save failed with `error`: once a conflict was told,
+ *  the input stands against the row it was told about. A change after that one is a
+ *  conflict of its own (audit 9). */
+export function useTypedVersion<V>(opened: Value<V>, live: Value<V>, error: unknown): number {
+  const [told, setTold] = useState<{ error: unknown; from: Value<V>; row: Value<V> } | null>(null)
+  const kept = told && same(told.from, opened) ? told : null
+  const base = kept?.row ?? opened
+  if (isConflict(error) && kept?.error !== error && live.version > base.version) {
+    setTold({ error, from: opened, row: live })
+  }
+  return typedVersion(base, live)
 }
 
 /** Ticks made here (`id` → wanted) applied to the stored set, so a tick somebody else

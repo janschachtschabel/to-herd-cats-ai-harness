@@ -105,6 +105,7 @@ export function LinkedAccounts({ linked, linkError }: { linked?: string; linkErr
       <LoadMore
         hasMore={identities.hasMore}
         loading={identities.loadingMore}
+        error={identities.moreError}
         onLoad={identities.loadMore}
       />
       {offered.length > 0 && (

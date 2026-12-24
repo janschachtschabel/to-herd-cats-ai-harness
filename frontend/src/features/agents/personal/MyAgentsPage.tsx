@@ -67,7 +67,12 @@ export function MyAgentsPage() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={agents.hasMore} loading={agents.loadingMore} onLoad={agents.loadMore} />
+      <LoadMore
+        hasMore={agents.hasMore}
+        loading={agents.loadingMore}
+        error={agents.moreError}
+        onLoad={agents.loadMore}
+      />
       <PersonalAgentDialog open={creating} onOpenChange={setCreating} />
       <PersonalAgentDialog
         key={editing?.id ?? 'none'}

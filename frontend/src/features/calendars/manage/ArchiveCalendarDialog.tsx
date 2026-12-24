@@ -42,8 +42,8 @@ export function ArchiveCalendarDialog({
         <SaveError
           error={archive.error}
           onReload={() => {
-            archive.reset()
-            void reload()
+            // When the calendars cannot be read, the conflict stays and says so.
+            void reload().then(archive.reset, () => undefined)
           }}
         />
       }

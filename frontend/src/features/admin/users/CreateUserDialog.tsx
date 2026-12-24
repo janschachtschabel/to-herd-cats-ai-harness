@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useMe } from '@/features/auth/queries'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
 import type { Schemas } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
@@ -36,10 +37,17 @@ export function CreateUserDialog({
 
 function CreateUserForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
+  const me = useMe()
   const create = useCreateUser()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '', password: null, system_role: 'member', locale: 'de' },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: null,
+      system_role: 'member',
+      locale: me?.user.locale ?? 'de',
+    },
   })
   const errors = form.formState.errors
   const onSubmit = form.handleSubmit((values) => create.mutate(values, { onSuccess: onDone }))

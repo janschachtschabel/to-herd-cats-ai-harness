@@ -88,11 +88,12 @@ export function ItemList({
       {listed.truncated && (
         <p className="text-xs text-muted-foreground">{t('drive.pick.truncated')}</p>
       )}
-      {listed.moreError && !listed.loadingMore ? (
-        <ErrorState error={listed.moreError} onRetry={listed.loadMore} />
-      ) : (
-        <LoadMore hasMore={listed.hasMore} loading={listed.loadingMore} onLoad={listed.loadMore} />
-      )}
+      <LoadMore
+        hasMore={listed.hasMore}
+        loading={listed.loadingMore}
+        error={listed.moreError}
+        onLoad={listed.loadMore}
+      />
     </div>
   )
 }

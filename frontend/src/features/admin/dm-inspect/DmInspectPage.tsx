@@ -114,7 +114,12 @@ function DmList({ userId, onChoose }: { userId: string; onChoose: (dm: Inspectab
           </li>
         ))}
       </ul>
-      <LoadMore hasMore={dms.hasMore} loading={dms.loadingMore} onLoad={dms.loadMore} />
+      <LoadMore
+        hasMore={dms.hasMore}
+        loading={dms.loadingMore}
+        error={dms.moreError}
+        onLoad={dms.loadMore}
+      />
     </section>
   )
 }

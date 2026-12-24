@@ -14,21 +14,24 @@ function targetOf(target: Schemas['TargetOut'] | null): Target | null {
 /** The organisation's standard: who has no person or group assignment uses it; empty
  *  means nobody has AI until an administrator assigns it. */
 export function DefaultAssignment({
-  overview,
+  initial,
   version,
   connections,
+  onTouched,
   onSaved,
   onReload,
 }: {
-  overview: Schemas['AssignmentsOut']
+  initial: Schemas['TargetOut'] | null
   version: number
   connections: readonly Connection[]
+  /** Something was chosen, or a save is on its way: what is shown here stays. */
+  onTouched: () => void
   onSaved: (now: Schemas['AssignmentsOut']) => void
   onReload: () => void
 }) {
   const { t } = useTranslation()
   const save = useSetDefault()
-  const [target, setTarget] = useState<Target | null>(targetOf(overview.default))
+  const [target, setTarget] = useState<Target | null>(targetOf(initial))
   const [saved, setSaved] = useState(false)
 
   return (
@@ -44,6 +47,7 @@ export function DefaultAssignment({
         value={target}
         onChange={(next) => {
           setTarget(next)
+          onTouched()
           setSaved(false)
         }}
         noneLabel={t('ai.assignments.noDefault')}
@@ -53,7 +57,8 @@ export function DefaultAssignment({
         <Button
           size="sm"
           disabled={save.isPending || (target !== null && target.model === '')}
-          onClick={() =>
+          onClick={() => {
+            onTouched()
             save.mutate(
               { target, version },
               {
@@ -63,7 +68,7 @@ export function DefaultAssignment({
                 },
               },
             )
-          }
+          }}
         >
           {t('actions.save')}
         </Button>

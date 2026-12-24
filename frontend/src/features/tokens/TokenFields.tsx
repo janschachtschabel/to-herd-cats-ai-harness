@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import { HelpRadio } from '@/features/shared/help/HelpRadio'
+import { LoadMore } from '@/features/shared/states'
 import type { TokenValues } from './form'
 
 /** The spaces one may limit a token to: those its owner reads (an external agent: its
@@ -11,6 +11,8 @@ export interface SpaceChoices {
   items: readonly { id: string; name: string }[]
   isPending: boolean
   hasMore: boolean
+  loadingMore: boolean
+  moreError: unknown
   loadMore: () => void
 }
 
@@ -109,13 +111,12 @@ export function ScopeFields({
               ))}
             </ul>
           )}
-          {spaces.hasMore && (
-            <div>
-              <Button type="button" size="xs" variant="outline" onClick={spaces.loadMore}>
-                {t('actions.loadMore')}
-              </Button>
-            </div>
-          )}
+          <LoadMore
+            hasMore={spaces.hasMore}
+            loading={spaces.loadingMore}
+            error={spaces.moreError}
+            onLoad={spaces.loadMore}
+          />
           {error && (
             <p role="alert" className="text-xs text-destructive">
               {t('tokens.scope.required')}

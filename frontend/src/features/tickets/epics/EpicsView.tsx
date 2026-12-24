@@ -49,7 +49,12 @@ export function EpicsView() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={epics.hasMore} loading={epics.loadingMore} onLoad={epics.loadMore} />
+      <LoadMore
+        hasMore={epics.hasMore}
+        loading={epics.loadingMore}
+        error={epics.moreError}
+        onLoad={epics.loadMore}
+      />
       {abilities.create && (
         <CreateTicketDialog
           open={creating}

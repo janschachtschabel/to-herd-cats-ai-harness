@@ -50,7 +50,12 @@ export function SkillList({
           </li>
         ))}
       </ul>
-      <LoadMore hasMore={skills.hasMore} loading={skills.loadingMore} onLoad={skills.loadMore} />
+      <LoadMore
+        hasMore={skills.hasMore}
+        loading={skills.loadingMore}
+        error={skills.moreError}
+        onLoad={skills.loadMore}
+      />
     </>
   )
 }

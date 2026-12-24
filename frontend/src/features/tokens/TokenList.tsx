@@ -15,6 +15,7 @@ interface PagedTokens<T> {
   refetch: () => unknown
   hasMore: boolean
   loadingMore: boolean
+  moreError: unknown
   loadMore: () => void
 }
 
@@ -65,7 +66,12 @@ export function TokenList<T extends Token>({
           </li>
         ))}
       </ul>
-      <LoadMore hasMore={tokens.hasMore} loading={tokens.loadingMore} onLoad={tokens.loadMore} />
+      <LoadMore
+        hasMore={tokens.hasMore}
+        loading={tokens.loadingMore}
+        error={tokens.moreError}
+        onLoad={tokens.loadMore}
+      />
       <CallsDialog token={calls} owner={owner} onClose={() => setCalls(null)} />
       <ConfirmDialog
         open={revoking !== null}

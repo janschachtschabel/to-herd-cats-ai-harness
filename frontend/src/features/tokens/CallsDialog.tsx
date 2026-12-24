@@ -67,7 +67,12 @@ function CallList({ owner, tokenId }: { owner: CallsOwner; tokenId: string }) {
           </li>
         ))}
       </ul>
-      <LoadMore hasMore={calls.hasMore} loading={calls.loadingMore} onLoad={calls.loadMore} />
+      <LoadMore
+        hasMore={calls.hasMore}
+        loading={calls.loadingMore}
+        error={calls.moreError}
+        onLoad={calls.loadMore}
+      />
     </div>
   )
 }

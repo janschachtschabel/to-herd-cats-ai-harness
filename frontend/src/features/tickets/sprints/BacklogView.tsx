@@ -137,7 +137,12 @@ export function BacklogView() {
           }
         />
       )}
-      <LoadMore hasMore={tickets.hasMore} loading={tickets.loadingMore} onLoad={tickets.loadMore} />
+      <LoadMore
+        hasMore={tickets.hasMore}
+        loading={tickets.loadingMore}
+        error={tickets.moreError}
+        onLoad={tickets.loadMore}
+      />
     </section>
   )
 }

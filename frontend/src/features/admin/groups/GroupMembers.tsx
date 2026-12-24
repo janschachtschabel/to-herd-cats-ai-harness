@@ -12,7 +12,13 @@ import {
 } from '@/components/ui/table'
 import { useUsers } from '@/features/admin/users/queries'
 import { Field, SaveError } from '@/features/shared/forms'
-import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  LoadMore,
+  MoreFailed,
+} from '@/features/shared/states'
 import { useAddGroupMember, useGroupMembers, useRemoveGroupMember } from './queries'
 
 export function GroupMembers({ groupId }: { groupId: string }) {
@@ -70,7 +76,12 @@ export function GroupMembers({ groupId }: { groupId: string }) {
           </TableBody>
         </Table>
       )}
-      <LoadMore hasMore={members.hasMore} loading={members.loadingMore} onLoad={members.loadMore} />
+      <LoadMore
+        hasMore={members.hasMore}
+        loading={members.loadingMore}
+        error={members.moreError}
+        onLoad={members.loadMore}
+      />
       <form onSubmit={onAdd} className="flex flex-wrap items-end gap-2 rounded-lg border p-4">
         <div className="min-w-64 flex-1">
           <Field label={t('groups.members.add')} hint={t('groups.members.addHint')}>
@@ -100,6 +111,7 @@ export function GroupMembers({ groupId }: { groupId: string }) {
           </Button>
         )}
       </form>
+      <MoreFailed error={users.loadingMore ? null : (users.error ?? users.moreError)} />
       <SaveError error={add.error ?? remove.error} />
     </div>
   )

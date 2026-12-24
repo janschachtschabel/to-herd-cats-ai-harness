@@ -1,4 +1,9 @@
-import { infiniteQueryOptions, useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  type QueryKey,
+  type UseInfiniteQueryResult,
+} from '@tanstack/react-query'
 import type { Page } from './api'
 
 /** Query options for a cursor-paged list endpoint ("Mehr laden"). */
@@ -14,6 +19,25 @@ export function pagedQuery<T>(
   })
 }
 
+/** The errors a further page failed with. A list read again after one keeps its error
+ *  until the answer is there, while the query no longer says which page it was. */
+const further = new WeakSet<object>()
+
+/** What failed, the one way for every paged list: a further page's failure is not the
+ *  list's (`isError`, `error`), whose items still hold; it is `moreError`, said below
+ *  the list, and `loadMore` asks for that page alone again. */
+export function pageFailure(
+  query: Pick<UseInfiniteQueryResult, 'isError' | 'error' | 'isFetchNextPageError'>,
+) {
+  if (query.isFetchNextPageError && query.error) further.add(query.error)
+  const more = query.error !== null && further.has(query.error)
+  return {
+    isError: query.isError && !more,
+    error: more ? null : query.error,
+    moreError: more ? query.error : null,
+  }
+}
+
 /** A paged list with its loaded items flattened. */
 export function usePaged<T>(options: ReturnType<typeof pagedQuery<T>>) {
   const query = useInfiniteQuery(options)
@@ -21,10 +45,7 @@ export function usePaged<T>(options: ReturnType<typeof pagedQuery<T>>) {
   return {
     items,
     isPending: query.isPending,
-    isError: query.isError,
-    error: query.error,
-    /** Only a further page failed: the items read so far still hold. */
-    moreError: query.isFetchNextPageError ? query.error : null,
+    ...pageFailure(query),
     refetch: query.refetch,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,

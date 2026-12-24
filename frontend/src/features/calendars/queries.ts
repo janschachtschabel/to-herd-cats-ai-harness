@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { useEffect } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '@/lib/api'
 import { spaceQuery } from '@/features/spaces/queries'
-import { pagedQuery } from '@/lib/paging'
+import { pageFailure, pagedQuery } from '@/lib/paging'
 import type { StoredEvent } from './event/form'
 import { calendarKeys } from './keys'
 import { seriesOccurrence } from './linkedSeries'
@@ -115,6 +115,8 @@ export function useLoaded<T>(
     isPlaceholder: isPlaceholderData,
     isError: query.isError,
     error: query.error,
+    /** A further page failed: what is listed stays, `loadMore` asks for it again. */
+    moreError: pageFailure(query).moreError,
     /** When it last failed (0: never), for what waits on its next answer. */
     failedAt: query.errorUpdatedAt,
     refetch: () => void query.refetch(),

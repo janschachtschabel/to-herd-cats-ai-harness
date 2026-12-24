@@ -45,7 +45,12 @@ export function FiringLog({ automationId }: { automationId: string }) {
             </li>
           ))}
         </ul>
-        <LoadMore hasMore={log.hasMore} loading={log.loadingMore} onLoad={log.loadMore} />
+        <LoadMore
+          hasMore={log.hasMore}
+          loading={log.loadingMore}
+          error={log.moreError}
+          onLoad={log.loadMore}
+        />
       </>
     )
   return (

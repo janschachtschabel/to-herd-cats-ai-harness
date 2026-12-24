@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
 import type { BoardCell, BoardRow, Schemas, TicketSummary } from '@/lib/api'
+import { MoreFailed } from '@/features/shared/states'
 import { cn } from '@/lib/utils'
 import { CATEGORY_DOT } from '../display'
 import { type BoardFilters, useColumnMore } from '../board/queries'
@@ -138,6 +139,7 @@ function DailyCell({
           </li>
         ))}
       </ul>
+      <MoreFailed error={more.error} />
       {cards.length < cell.count && more.hasMore && (
         <Button
           variant="ghost"

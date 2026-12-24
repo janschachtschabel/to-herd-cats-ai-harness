@@ -125,7 +125,12 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
           </TableBody>
         </Table>
       )}
-      <LoadMore hasMore={members.hasMore} loading={members.loadingMore} onLoad={members.loadMore} />
+      <LoadMore
+        hasMore={members.hasMore}
+        loading={members.loadingMore}
+        error={members.moreError}
+        onLoad={members.loadMore}
+      />
       {!question && <SaveError error={setMember.error ?? remove.error} />}
       <MemberQuestionDialog
         question={question}

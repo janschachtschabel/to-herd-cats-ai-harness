@@ -46,7 +46,7 @@ export function useReloadCalendars() {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
-      queryClient.refetchQueries({ queryKey: calendarKeys.calendars }),
-      queryClient.refetchQueries({ queryKey: calendarKeys.spaces }),
+      queryClient.refetchQueries({ queryKey: calendarKeys.calendars }, { throwOnError: true }),
+      queryClient.refetchQueries({ queryKey: calendarKeys.spaces }, { throwOnError: true }),
     ])
 }

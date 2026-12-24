@@ -30,9 +30,6 @@ export function ExternalAgentFields({
   const [person, setPerson] = useState<DirectoryEntry | null>(responsible)
   return (
     <>
-      <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-        {t('agents.external.explain')}
-      </p>
       <Field label={t('agents.fields.name')} error={errors.name?.message}>
         {(props) => <Input {...props} {...form.register('name')} />}
       </Field>

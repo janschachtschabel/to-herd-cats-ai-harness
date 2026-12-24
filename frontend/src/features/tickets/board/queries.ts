@@ -85,6 +85,7 @@ export function useColumnMore(
     items: query.data?.pages.flatMap((page) => page.items) ?? [],
     hasMore: first !== null && (!query.data || query.hasNextPage),
     loading: query.isFetching,
+    error: query.isFetching ? null : query.error,
     loadMore: () => void (query.data ? query.fetchNextPage() : query.refetch()),
   }
 }

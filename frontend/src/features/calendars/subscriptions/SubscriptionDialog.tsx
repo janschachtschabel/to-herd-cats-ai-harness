@@ -68,7 +68,9 @@ function Panel({
   const list = useSubscriptions(spaceId)
   const subscription = list.items.find((each) => each.calendar_id === calendarId)
   if (list.isPending) return <LoadingState rows={3} />
-  if (list.isError) return <ErrorState error={list.error} onRetry={list.refetch} />
+  if (list.isError && !(list.moreError && subscription)) {
+    return <ErrorState error={list.error} onRetry={list.moreError ? list.loadMore : list.refetch} />
+  }
   if (!subscription) {
     return <p className="text-sm text-muted-foreground">{t('calendar.subscriptions.gone')}</p>
   }

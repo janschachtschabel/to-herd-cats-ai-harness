@@ -113,6 +113,7 @@ export function InspectionView({
         <LoadMore
           hasMore={messages.hasMore}
           loading={messages.loadingMore}
+          error={messages.moreError}
           onLoad={messages.loadMore}
         />
       )}

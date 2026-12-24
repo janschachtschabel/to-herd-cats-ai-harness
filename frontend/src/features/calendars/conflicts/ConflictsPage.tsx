@@ -44,7 +44,7 @@ export function ConflictsPage() {
         />
         {conflicts.isPending ? (
           <LoadingState rows={2} />
-        ) : conflicts.isError ? (
+        ) : conflicts.isError && !conflicts.moreError ? (
           <ErrorState error={conflicts.error} onRetry={conflicts.refetch} />
         ) : conflicts.items.length === 0 ? (
           <EmptyState text={t('calendar.conflicts.empty')} />
@@ -64,6 +64,7 @@ export function ConflictsPage() {
             <LoadMore
               hasMore={conflicts.hasMore}
               loading={conflicts.loadingMore}
+              error={conflicts.moreError}
               onLoad={conflicts.loadMore}
             />
           </>

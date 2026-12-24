@@ -73,6 +73,7 @@ export function SessionsSection() {
       <LoadMore
         hasMore={sessions.hasMore}
         loading={sessions.loadingMore}
+        error={sessions.moreError}
         onLoad={sessions.loadMore}
       />
       <SaveError error={end.error} />

@@ -53,6 +53,7 @@ export function MailboxesOverview() {
       <LoadMore
         hasMore={mailboxes.hasMore}
         loading={mailboxes.loadingMore}
+        error={mailboxes.moreError}
         onLoad={mailboxes.loadMore}
       />
     </section>

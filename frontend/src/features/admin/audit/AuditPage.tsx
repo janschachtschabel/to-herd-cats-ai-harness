@@ -130,7 +130,12 @@ export function AuditPage() {
           </TableBody>
         </Table>
       )}
-      <LoadMore hasMore={entries.hasMore} loading={entries.loadingMore} onLoad={entries.loadMore} />
+      <LoadMore
+        hasMore={entries.hasMore}
+        loading={entries.loadingMore}
+        error={entries.moreError}
+        onLoad={entries.loadMore}
+      />
     </div>
   )
 }

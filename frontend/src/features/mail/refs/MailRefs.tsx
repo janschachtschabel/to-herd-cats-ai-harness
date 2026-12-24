@@ -29,7 +29,12 @@ export function MailRefs({ ticketNumber }: { ticketNumber: number }) {
           <MailRefRow key={ref.id} mailRef={ref} />
         ))}
       </ul>
-      <LoadMore hasMore={refs.hasMore} loading={refs.loadingMore} onLoad={refs.loadMore} />
+      <LoadMore
+        hasMore={refs.hasMore}
+        loading={refs.loadingMore}
+        error={refs.moreError}
+        onLoad={refs.loadMore}
+      />
     </section>
   )
 }

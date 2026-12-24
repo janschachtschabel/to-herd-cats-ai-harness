@@ -66,7 +66,12 @@ export function ApprovalsPage() {
               </li>
             ))}
           </ul>
-          <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+          <LoadMore
+            hasMore={list.hasMore}
+            loading={list.loadingMore}
+            error={list.moreError}
+            onLoad={list.loadMore}
+          />
         </>
       )}
     </div>

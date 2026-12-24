@@ -123,7 +123,12 @@ function AssignForm({
           ))}
         </ul>
       )}
-      <LoadMore hasMore={offered.hasMore} loading={offered.loadingMore} onLoad={offered.loadMore} />
+      <LoadMore
+        hasMore={offered.hasMore}
+        loading={offered.loadingMore}
+        error={offered.moreError}
+        onLoad={offered.loadMore}
+      />
       <SaveError error={save.error} onReload={() => save.reset()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
