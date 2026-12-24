@@ -77,6 +77,11 @@ class Accounts:
         if identity is None and claims.email:
             found = await self.users.get_by_email(self.org_id, claims.email)
             by_email = await self._held(found.id if found else None)
+            identity = await self.identities.by_subject(provider.id, claims.sub)
+            if identity is not None:  # linked while she was waited for (AU9-5)
+                if by_email is None or identity.user_id != by_email.id:
+                    return Refuse("oidc.flow_invalid")  # to someone else: she tries again
+                by_subject, by_email = by_email, None
         admission: Admission = decide(rules_of(provider), claims, by_subject, by_email)
         match admission:
             case Login(user_id):

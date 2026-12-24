@@ -7,8 +7,11 @@
   every node: the fetch is claimed by one `UPDATE` of `jwks_fetched_at` and committed
   before the provider is asked (a key rotation is picked up, a stream of forged
   `kid`s cannot make us hammer the provider).
+- While the very first fetch is under way a further sign-in waits for its keys, at most
+  as long as that fetch may take, with no transaction open (audit AU9).
 """
 
+import asyncio
 import logging
 from datetime import timedelta
 from typing import Any
@@ -21,9 +24,16 @@ from app.modules.oidc import protocol
 from app.modules.oidc.id_token import IdClaims, IdTokenInvalid, verify_id_token
 from app.modules.oidc.models import OidcProvider
 from app.modules.oidc.providers import issuers_of
+from app.modules.oidc.repository import ProviderRepository
 
 JWKS_REFETCH = timedelta(minutes=1)
+FIRST_FETCH = timedelta(seconds=protocol.TIMEOUT_SECONDS)
+PAUSE_SECONDS = 0.2
 logger = logging.getLogger(__name__)
+
+
+async def pause() -> None:
+    await asyncio.sleep(PAUSE_SECONDS)
 
 
 class ProviderKeys:
@@ -58,7 +68,7 @@ class ProviderKeys:
         await self.session.flush()
 
     async def verify(self, raw: str, nonce: str) -> IdClaims:
-        jwks = self.provider.jwks or await self.refetch() or {"keys": []}
+        jwks = self.provider.jwks or await self.refetch() or await self._first() or {"keys": []}
         try:
             return self._check(raw, jwks, nonce)
         except IdTokenInvalid as invalid:
@@ -97,6 +107,20 @@ class ProviderKeys:
         self.provider.jwks_fetched_at = now
         await self.session.flush()
         return jwks
+
+    async def _first(self) -> dict[str, Any] | None:
+        """The keys another sign-in is fetching for the first time; None once that fetch
+        must have ended without any."""
+        providers = ProviderRepository(self.session, self.provider.org_id)
+        for _ in range(int(protocol.TIMEOUT_SECONDS / PAUSE_SECONDS)):
+            jwks, asked = await providers.jwks_now(self.provider.id)
+            await self.session.commit()  # no pooled connection waits
+            if jwks is not None:
+                return jwks
+            if asked is None or self.clock.now() - asked >= FIRST_FETCH:
+                return None
+            await pause()
+        return None
 
     def _check(self, raw: str, jwks: dict[str, Any], nonce: str) -> IdClaims:
         return verify_id_token(

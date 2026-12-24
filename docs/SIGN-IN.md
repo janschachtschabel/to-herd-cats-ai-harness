@@ -427,7 +427,8 @@ SameSite=Lax, path `/`, without domain; over http for trying out `herd_oidc` wit
 browser finds no flow (`oidc.flow_invalid`, against login CSRF). The
 ID token is checked with PyJWT: only RS256/ES256 (never `none` or HMAC), keys from
 the provider's JWKS (stored; an unknown `kid` fetches it anew at most once a
-minute), `iss` exact, `aud` contains the client ID, `azp` with several audiences,
+minute; while a new provider's first fetch is under way, a second sign-in waits for it),
+`iss` exact, `aud` contains the client ID, `azp` with several audiences,
 `exp`/`iat`/`nbf` with 60 s leeway, `nonce`. No userinfo call. After a
 restore all open flows are deleted.
 
