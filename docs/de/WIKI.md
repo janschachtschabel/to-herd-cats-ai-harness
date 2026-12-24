@@ -144,6 +144,11 @@ zählt sie nicht mit.
   `failed`) zählt die Ergebnisse; Namen oder Inhalte landen nie in Logs oder Metriken.
   Leer (Standard) prüft nichts. Ein Beispiel-Dienst steht auskommentiert in
   `deploy/compose/compose.yml`.
+- **Dateien eines Bereichs:** Der Reiter „Dateien“ zeigt alle Anhänge der Seiten, die jemand
+  im Bereich lesen darf, die neuesten zuerst, und filtert nach Namen (Dateien an Entwürfen
+  nur für die, die Entwürfe sehen, an Seiten im Papierkorb nie). Autoren legen dort Dateien
+  ab, an eine Seite ihrer Wahl oder an die Seite „Ablage“, die mit der ersten losen Datei
+  entsteht.
 - **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
   aller Seiten, die man lesen darf, optional nur im aktuellen Bereich; mit dem
   semantischen Index auch nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)). Entwürfe findet

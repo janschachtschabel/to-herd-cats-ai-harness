@@ -66,6 +66,11 @@ class SpaceService:
         await self.spaces.set_member(space.id, Principal.user(user.id), SpaceRole.ADMIN)
         return space
 
+    async def renamed_person(self, user: User, before: str) -> None:
+        """The person goes by another name now, and so does their own space."""
+        if user.name != before:
+            await self.spaces.rename_personal(user.org_id, user.id, before, user.name)
+
     async def create_general(self, org_id: uuid.UUID) -> Space | None:
         """The open space every installation starts with (bootstrap), unless it exists;
         the space it created."""
@@ -92,15 +97,20 @@ class SpaceService:
         include_others_personal: bool = True,
         among: Select[uuid.UUID] | None = None,
     ) -> Page[Space]:
-        """Every space the actor may read; without `include_others_personal`, other
-        people's personal spaces (which admins may read) are left out; with `among`,
-        only the spaces it selects."""
+        """Every space the actor may read, their own personal one first; without
+        `include_others_personal`, other people's personal spaces (which admins may
+        read) are left out; with `among`, only the spaces it selects."""
         after = decode_id_cursor(params.cursor) if params.cursor else None
-        own = None if include_others_personal else actor.principal.id
         ids = visible_space_ids(actor)
         if among is not None:
             ids = ids.where(Space.id.in_(among))
-        rows = await self.spaces.page_among(ids, after, params.limit + 1, personal_only_of=own)
+        rows = await self.spaces.page_among(
+            ids,
+            after,
+            params.limit + 1,
+            own_of=actor.principal.id,
+            others_personal=include_others_personal,
+        )
         return id_page(rows, params.limit, lambda s: s.id)
 
     async def update(

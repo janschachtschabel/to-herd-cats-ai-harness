@@ -14,58 +14,20 @@ import { useConnectors, useOAuthClients } from '@/features/mcp/connectorQueries'
 import { ClientDialog } from '@/features/mcp/connectors/ClientDialog'
 import { ConnectorDialog } from '@/features/mcp/connectors/ConnectorDialog'
 import { ServerDialog } from '@/features/mcp/servers/ServerDialog'
+import { PresentationDialog } from '@/features/profile/presentation/PresentationDialog'
 import { SkillFormDialog } from '@/features/skills/SkillFormDialog'
 import { SpaceSettingsDialog } from '@/features/spaces/SpaceSettingsDialog'
 import { useSystemTags } from '@/features/tags/queries'
 import { TagDialog } from '@/features/tags/TagDialog'
-import type { Group, Schemas } from '@/lib/api'
+import type { Group } from '@/lib/api'
 import { makeApp } from './calendarSync'
 import { makeExternalAgent } from './external'
 import { makeMailbox } from './mail'
 import { makeClient, makeConnector, makeServer } from './mcp'
 import { makeSkillDetail } from './skills'
-import { makeSpace, makeTag, makeUser } from './api'
+import { makeMe, makeSpace, makeTag, makeUser } from './api'
 import { noop } from './liveRow'
-
-export const connection: Schemas['ConnectionOut'] = {
-  id: '00000000-0000-7000-8000-00000000c001',
-  name: 'Stub',
-  kind: 'local',
-  base_url: 'http://127.0.0.1:8099/v1',
-  secret: { set: true, kind: 'enc' },
-  models: ['gpt-6-luna'],
-  param_family: 'max_tokens',
-  extra_body: {},
-  supports_tools: true,
-  data_location: 'local',
-  max_concurrency: 4,
-  requests_per_minute: 60,
-  purpose: 'chat',
-  enabled: true,
-  prices: {},
-  streaming: true,
-  version: 1,
-  created_at: '2026-11-13T08:00:00Z',
-  updated_at: '2026-11-13T08:00:00Z',
-}
-
-export const provider: Schemas['ProviderOut'] = {
-  id: '00000000-0000-7000-8000-0000000001a1',
-  key: 'firma',
-  name: 'Firma',
-  kind: 'generic',
-  issuer: 'https://login.example.com',
-  client_id: 'client-123',
-  client_secret: { set: true, kind: 'enc' },
-  scopes: 'openid email profile',
-  trust_email: false,
-  allow_signup: false,
-  allowed_domains: [],
-  enabled: true,
-  discovered: true,
-  callback_url: 'https://herd.example/api/auth/oidc/firma/callback',
-  version: 1,
-}
+import { connection, provider } from './rows'
 
 const group: Group = {
   id: '00000000-0000-7000-8000-0000000002a1',
@@ -101,6 +63,8 @@ export interface Case<R extends Row> {
   /** Where the current row is read: by itself, or in a list (`paged`). */
   read: string
   paged?: boolean
+  /** What the API answers around the row, where that is not the row itself. */
+  wrap?: (row: R) => object
   /** The list the row is one of, as its page holds it. */
   useList?: () => unknown
 }
@@ -112,6 +76,18 @@ const define = <R extends Row>(given: Given<R>) =>
 
 /** Each form of a row, with what is typed here and what somebody else changed. */
 export const cases = [
+  define({
+    name: "one's own profile",
+    row: makeMe([]).user,
+    theirs: { position: 'Leitung' },
+    named: 'Position',
+    form: (user) => <PresentationDialog open user={user} onOpenChange={noop} />,
+    label: 'Vorstellung',
+    mine: { introduction: 'Neu' },
+    patch: '/api/auth/me',
+    read: '/api/auth/me',
+    wrap: (user) => makeMe([], user),
+  }),
   define({
     name: 'AI connection',
     row: connection,

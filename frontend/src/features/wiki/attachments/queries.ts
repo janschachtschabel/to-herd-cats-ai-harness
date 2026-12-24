@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, unwrap, type Attachment, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
@@ -22,19 +22,28 @@ export function useAttachments(pageId: string) {
 }
 
 /** The file is the raw request body; its name travels in `?filename=`. */
+export async function uploadAttachment(pageId: string, file: File): Promise<Attachment> {
+  return unwrap(
+    await api.POST('/api/pages/{page_id}/attachments', {
+      params: { path: { page_id: pageId }, query: { filename: file.name } },
+      body: file as unknown as string,
+      bodySerializer: (body: unknown) => body as BodyInit,
+      headers: { 'Content-Type': 'application/octet-stream' },
+    }),
+  )
+}
+
+/** The page's files changed: its list and the space's (`files/queries.ts`). */
+function filesChanged(queryClient: QueryClient, pageId: string) {
+  void queryClient.invalidateQueries({ queryKey: ['wiki', 'files'] })
+  return queryClient.invalidateQueries({ queryKey: attachmentsQuery(pageId).queryKey })
+}
+
 export function useUploadAttachment(pageId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (file: File) =>
-      unwrap(
-        await api.POST('/api/pages/{page_id}/attachments', {
-          params: { path: { page_id: pageId }, query: { filename: file.name } },
-          body: file as unknown as string,
-          bodySerializer: (body: unknown) => body as BodyInit,
-          headers: { 'Content-Type': 'application/octet-stream' },
-        }),
-      ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: attachmentsQuery(pageId).queryKey }),
+    mutationFn: (file: File) => uploadAttachment(pageId, file),
+    onSuccess: () => filesChanged(queryClient, pageId),
   })
 }
 
@@ -47,7 +56,7 @@ export function useDeleteAttachment(pageId: string) {
           params: { path: { attachment_id: attachmentId } },
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: attachmentsQuery(pageId).queryKey }),
+    onSuccess: () => filesChanged(queryClient, pageId),
   })
 }
 

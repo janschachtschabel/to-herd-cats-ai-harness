@@ -4,6 +4,7 @@ import {
   CalendarClock,
   CalendarDays,
   Inbox,
+  Files,
   Layers,
   ScrollText,
   SquareKanban,
@@ -20,12 +21,21 @@ import { cn } from '@/lib/utils'
 import { wikiAbilities } from './abilities'
 
 export type SpaceView =
-  'wiki' | 'proposals' | 'board' | 'epics' | 'sprints' | 'backlog' | 'skills' | 'automations'
+  | 'wiki'
+  | 'files'
+  | 'proposals'
+  | 'board'
+  | 'epics'
+  | 'sprints'
+  | 'backlog'
+  | 'skills'
+  | 'automations'
 
 const tab =
   'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
-/** The views of a space: its wiki (pages, trash, settings), its proposals for page
+/** The views of a space: its wiki (pages, trash, settings), the files of
+ *  its pages, its proposals for page
  *  editors (with the number of open ones), with `ticket.read` its board, its epics, its sprints and its backlog, and its skills for those who may
  *  read them (AI and a role in the space, or `skill.manage`), and its automations
  *  for people with AI and a role here (or `agent.manage`), and with `calendar.read` its
@@ -58,6 +68,10 @@ export function SpaceTabs({
       <Link to="/spaces/$spaceId" params={params} {...look('wiki')}>
         <BookOpen className="size-4" aria-hidden />
         {t('tickets.space.wiki')}
+      </Link>
+      <Link to="/spaces/$spaceId/files" params={params} {...look('files')}>
+        <Files className="size-4" aria-hidden />
+        {t('wiki.files.title')}
       </Link>
       {wikiAbilities(space, me).edit && (
         <ProposalsTab space={space} linkProps={look('proposals')} />

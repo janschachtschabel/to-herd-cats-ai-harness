@@ -135,6 +135,10 @@ not count them.
   (`clean`, `found`, `failed`) counts the results; names or content never end up in
   logs or metrics. Empty (the default) checks nothing. An example service is in
   `deploy/compose/compose.yml`, commented out.
+- **Files of a space:** the tab "Files" lists every attachment on the pages someone may read
+  in the space, newest first, and filters by name (files on drafts only for those who see
+  drafts, on trashed pages never). Authors add files there, onto a page they choose or onto
+  the page "Files", which the first loose file creates.
 - **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
   all pages you may read, optionally only in the current space; with the semantic index
   also by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)). Drafts are found only

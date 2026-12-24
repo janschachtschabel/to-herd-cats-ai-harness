@@ -20,6 +20,7 @@ from app.demo import mcp as demo_mcp
 from app.demo import messaging as demo_messaging
 from app.demo import oidc as demo_oidc
 from app.demo import pages as demo_pages
+from app.demo import people as demo_people
 from app.demo import sprints as demo_sprints
 from app.demo import ticket_texts
 from app.demo import tickets as demo_tickets
@@ -148,6 +149,7 @@ async def seed(
         for key, email in seeded.emails.items()
     }
     try:
+        await demo_people.introduce(people, locale=locale)
         await _content(admin, people, seeded, built, step, settle=settle, wait_seconds=wait_seconds)
         if "ai" in built and ai is not None:
             await step("ai")

@@ -346,6 +346,25 @@
       "emptyTagged": "Keine Seite mit diesem Tag ist zur Prüfung fällig.",
       "treeLabel": "Seiten mit fälliger Prüfung",
       "treeLabelTagged": "Seiten mit dem Tag „{{name}}“ und fälliger Prüfung"
+    },
+    "files": {
+      "title": "Dateien",
+      "description": "Alle Dateien aus den Seiten dieses Bereichs, die neuesten zuerst.",
+      "page": "Auf die Seite",
+      "loosePage": "Ablageseite des Bereichs",
+      "drop": "Dateien ablegen",
+      "dropping": "Wird hochgeladen …",
+      "dropped_one": "{{count}} Datei liegt jetzt auf der Seite „{{page}}“.",
+      "dropped_other": "{{count}} Dateien liegen jetzt auf der Seite „{{page}}“.",
+      "search": "Dateien nach Namen suchen",
+      "empty": "Hier gibt es noch keine Dateien.",
+      "noMatch": "Keine Datei heißt so.",
+      "onPage": "auf der Seite",
+      "refused": "Nicht abgelegt:"
+    },
+    "own": {
+      "intro": "Dein eigener Platz für Notizen, Wissen und Dateien. Andere im Team sehen ihn nicht; nur die Verwaltung kann ihn öffnen, und das wird protokolliert.",
+      "empty": "Hier ist noch nichts. Fang mit einer Seite an oder lege Dateien ab."
     }
   },
   "errors": {

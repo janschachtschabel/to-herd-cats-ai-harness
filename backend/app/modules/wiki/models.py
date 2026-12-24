@@ -185,6 +185,7 @@ class Attachment(UuidPk, OrgScoped, Base):
     __table_args__ = (
         Index("ix_attachment_page_id", "page_id"),
         Index("ix_attachment_org_id_sha256", "org_id", "sha256"),
+        Index("ix_attachment_space_id_id", "space_id", "id"),  # a space's files, newest first
     )
 
     space_id: Mapped[uuid.UUID] = mapped_column(
@@ -211,3 +212,16 @@ class Attachment(UuidPk, OrgScoped, Base):
     )
     # Bumped by the lock (the attachment's only write); a write names the version it read.
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+
+
+class SpaceFilesPage(OrgScoped, Base):
+    """The page that takes a space's loose files (`space_files.py`), at most one."""
+
+    __tablename__ = "space_files_page"
+
+    space_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("space.id", ondelete="CASCADE"), primary_key=True
+    )
+    page_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("page.id", ondelete="CASCADE"), index=True, nullable=False
+    )

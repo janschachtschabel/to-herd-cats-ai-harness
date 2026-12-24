@@ -73,7 +73,7 @@ describe('shell', () => {
     const links = within(nav.querySelector('[data-section="spaces"]') as HTMLElement)
       .findAllByRole('link')
       .then((all) => all.map((a) => a.textContent))
-    expect(await links).toEqual(['Bereiche', 'Handbuch', 'Team Dienste', 'Mein Bereich'])
+    expect(await links).toEqual(['Bereiche', 'Mein Bereich', 'Handbuch', 'Team Dienste'])
   })
 
   test('the sidebar asks for its own spaces only and offers the rest page by page', async () => {

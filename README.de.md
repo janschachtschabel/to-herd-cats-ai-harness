@@ -91,7 +91,19 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ![Der Agent Hilda: seine Selbstständigkeitsstufe und darunter jedes Werkzeug mit dem, was es darf](docs/images/tour/de/32-agent.webp)
 
-### Personen, Sicherheit und Betrieb
+### Personen und ihr eigener Bereich
+
+- **Profile**: Jede Person stellt sich dem Team mit Bild, Name, Position und ein paar
+  Sätzen vor; die Seite „Team“ zeigt alle, und ein Klick auf den Namen an einer Nachricht
+  führt zum Profil.
+- **Ein eigener Bereich**: Jede Person hat „Mein Bereich“ für Notizen, Seiten und
+  Dateien. Nur sie und die Administratoren können ihn sehen.
+- **Alle Dateien eines Bereichs in einer Liste**, die neuesten zuerst, mit Suche nach
+  Namen; neue Dateien legen Sie gleich dort ab.
+
+![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](docs/images/tour/de/52-team-profile.webp)
+
+### Sicherheit und Betrieb
 
 - **Rollen** in der Installation (Eigentümer, Administrator, Mitglied, Gast) und in jedem
   Bereich (Leser, Autor, Moderator, Verwalter); persönliche, Team- und offene Bereiche.
@@ -102,7 +114,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](docs/images/tour/de/34-administration.webp)
 
-Jede Ansicht in 50 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
+Jede Ansicht in 54 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
 [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md).
 
 ## Installation
@@ -166,9 +178,10 @@ ordnet, **Verwalter** verwaltet den Bereich und seine Mitglieder. Einzelheiten:
 ### Das eigene Profil
 
 Jede Person richtet ihr Profil unter **Profil und Einstellungen** (Menü oben rechts)
-selbst ein: Sprache, Zeitzone, Kennwort und zweiter Faktor, Sitzungen, verknüpfte
-Anmeldekonten, Kalender, Drive, Postfächer und Zugangstoken. Name, E-Mail-Adresse und
-Rolle setzt eine Administratorin ([Ihr Profil](docs/de/BENUTZUNG.md#ihr-profil)).
+selbst ein: zuoberst Bild, Name, Position und Vorstellung, die das Team sieht, darunter
+Sprache, Zeitzone, Kennwort und zweiter Faktor, Sitzungen, verknüpfte Anmeldekonten,
+Kalender, Drive, Postfächer und Zugangstoken. E-Mail-Adresse und Rolle setzt eine
+Administratorin ([Ihr Profil](docs/de/BENUTZUNG.md#ihr-profil)).
 
 ### Ein Sprachmodell
 

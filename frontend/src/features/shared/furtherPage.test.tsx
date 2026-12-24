@@ -4,6 +4,7 @@ import { SidebarSpaces } from '@/app/shell/SidebarSpaces'
 import { GroupsPage } from '@/features/admin/groups/GroupsPage'
 import { LinkPicker } from '@/features/calendars/accounts/LinkPicker'
 import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
+import { TeamPage } from '@/features/people/TeamPage'
 import { BoardColumn } from '@/features/tickets/board/BoardColumn'
 import type { BoardColumn as Column } from '@/lib/api'
 import { apiError, makeEntry, makeMe, makeSpace, mockApi, type Call } from '@/test/api'
@@ -17,6 +18,14 @@ const noop = vi.fn()
 const FAILED = /Auf dem Server ist ein Fehler aufgetreten/
 
 const cases = [
+  {
+    name: 'the people of the team',
+    path: '/api/people',
+    ui: <TeamPage />,
+    item: (name: string) => ({ id: name, name, position: '', photo_tag: null }),
+    more: 'Mehr laden',
+    again: 'Erneut versuchen',
+  },
   {
     name: 'the groups of the administration',
     path: '/api/admin/groups',

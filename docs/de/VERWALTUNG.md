@@ -86,6 +86,10 @@ aufbewahren ([Zweiter Faktor](ANMELDUNG.md#zweiter-faktor-totp)).
   anderen Anbieter angelegt haben. Sie kommen erst hinein, wenn ein Administrator sie
   freigibt ([Selbstregistrierung](ANMELDUNG.md#selbstregistrierung-und-freigabe)).
 - Wer den zweiten Faktor verloren hat, bekommt ihn unter „Bearbeiten“ zurückgesetzt.
+- Jede Person stellt sich selbst vor: Bild, Name, Position und Vorstellung ändert sie
+  unter **Profil und Einstellungen**, und die Seite **„Team“** zeigt sie allen außer
+  Gästen ([Ihr Profil](BENUTZUNG.md#ihr-profil)). Das Audit-Protokoll hält einen
+  geänderten Namen vorher und nachher fest, beim Übrigen nur, dass es sich geändert hat.
 
 **Verwaltung → Gruppen** fasst Personen zusammen, etwa „Vertrieb“ oder „Betriebsrat“.
 Eine Gruppe kann mit einer Rolle Mitglied eines Bereichs sein, so bekommen neue
@@ -113,7 +117,8 @@ Ein Bereich enthält Wiki, Tickets, Board, Kalender, Dateien und Kanäle eines T
 „Allgemein“ gibt es von Anfang an; weitere legt jede Person in der Seitenleiste unter
 **Bereiche** an („Bereich anlegen“): einen **Team**-Bereich für benannte Mitglieder oder
 einen **offenen** Bereich, den jedes Mitglied der Installation lesen kann. Außerdem hat
-jede Person einen persönlichen Bereich („Mein Bereich“), den nur sie sieht.
+jede Person von Anfang an einen persönlichen Bereich („Mein Bereich“) für eigene Notizen
+und Dateien; außer ihr können ihn nur Administratoren sehen.
 
 Auf der Seite des Bereichs zeigt **„Mitglieder“** denen, die ihn verwalten, die
 Mitglieder und die eigenen Einstellungen des Bereichs:

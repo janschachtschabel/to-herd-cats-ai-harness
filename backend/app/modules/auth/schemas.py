@@ -5,7 +5,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from app.core.permissions import Action
 from app.modules.orgs.schemas import OrgOut
-from app.modules.users.schemas import UserOut
+from app.modules.users.schemas import OwnUserOut
 
 
 class LoginRequest(BaseModel):
@@ -29,7 +29,7 @@ class MeOut(BaseModel):
     them (nothing else about the connection); null without. `session_limits`: what the
     sessions list tells the person (R18-11)."""
 
-    user: UserOut
+    user: OwnUserOut
     org: OrgOut
     permissions: list[Action]
     ai_model: str | None

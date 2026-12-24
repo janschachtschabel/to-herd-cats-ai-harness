@@ -145,9 +145,15 @@ export function makeUser(overrides: Partial<User> = {}): User {
   }
 }
 
-export function makeMe(permissions: Permission[], user: Partial<User> = {}): Me {
+export function makeMe(permissions: Permission[], user: Partial<Me['user']> = {}): Me {
   return {
-    user: makeUser({ email: 'me@example.com', name: 'Mia Muster', ...user }),
+    user: {
+      ...makeUser({ email: 'me@example.com', name: 'Mia Muster' }),
+      position: '',
+      introduction: '',
+      photo_tag: null,
+      ...user,
+    },
     org: { id: id(), name: 'Beispiel GmbH' },
     permissions,
     ai_model: null,

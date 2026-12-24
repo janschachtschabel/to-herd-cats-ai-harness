@@ -19,6 +19,7 @@ UPLOADS = frozenset(
         ("POST", "/api/skills/import"),
         ("POST", "/api/calendars/{calendar_id}/import"),
         ("POST", "/api/drive/links/{link_id}/attachment"),
+        ("PUT", "/api/auth/me/photo"),
     }
 )
 
@@ -29,7 +30,6 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/api/auth/login"),
         ("POST", "/api/auth/login/second-factor"),
         ("POST", "/api/auth/logout"),
-        ("PATCH", "/api/auth/me"),
         ("DELETE", "/api/auth/me/identities/{identity_id}"),
         ("POST", "/api/auth/me/identities/{key}/link"),
         ("POST", "/api/auth/me/password"),

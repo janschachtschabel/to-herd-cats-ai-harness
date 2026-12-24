@@ -1,0 +1,41 @@
+import type { Schemas } from '@/lib/api'
+
+export const connection: Schemas['ConnectionOut'] = {
+  id: '00000000-0000-7000-8000-00000000c001',
+  name: 'Stub',
+  kind: 'local',
+  base_url: 'http://127.0.0.1:8099/v1',
+  secret: { set: true, kind: 'enc' },
+  models: ['gpt-6-luna'],
+  param_family: 'max_tokens',
+  extra_body: {},
+  supports_tools: true,
+  data_location: 'local',
+  max_concurrency: 4,
+  requests_per_minute: 60,
+  purpose: 'chat',
+  enabled: true,
+  prices: {},
+  streaming: true,
+  version: 1,
+  created_at: '2026-11-13T08:00:00Z',
+  updated_at: '2026-11-13T08:00:00Z',
+}
+
+export const provider: Schemas['ProviderOut'] = {
+  id: '00000000-0000-7000-8000-0000000001a1',
+  key: 'firma',
+  name: 'Firma',
+  kind: 'generic',
+  issuer: 'https://login.example.com',
+  client_id: 'client-123',
+  client_secret: { set: true, kind: 'enc' },
+  scopes: 'openid email profile',
+  trust_email: false,
+  allow_signup: false,
+  allowed_domains: [],
+  enabled: true,
+  discovered: true,
+  callback_url: 'https://herd.example/api/auth/oidc/firma/callback',
+  version: 1,
+}

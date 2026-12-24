@@ -266,6 +266,18 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await anna.page.keyboard.press("Escape");
     await anna.shot("profil", { url: "/profile" });
+    await anna.shot("team", {
+      url: "/team",
+      ready: (p) => expect(p.getByRole("main").getByText("Ben Berg")).toBeVisible(),
+    });
+    await anna.page.getByRole("main").getByRole("link", { name: /Ben Berg/ }).click();
+    await anna.shot("team-profil", {
+      ready: (p) => expect(p.getByRole("heading", { name: "Ben Berg", level: 1 })).toBeVisible(),
+    });
+    await anna.shot("bereich-dateien", {
+      url: `${spaceUrl}/files`,
+      ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(2),
+    });
     await anna.shot("profil-zugangstoken", { url: "/profile/tokens" });
 
     // --- Ben, editor.

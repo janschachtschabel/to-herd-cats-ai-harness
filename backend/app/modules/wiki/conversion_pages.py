@@ -19,13 +19,13 @@ made a draft page, a copy at that moment; the file stays where it is.
   the lock; never the file's name or text (U1). The page's own `page.created` audit
   names its path, as for every page."""
 
-import unicodedata
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require
 from app.core.errors import Conflict, ValidationFailed
+from app.core.plain_text import one_line
 from app.modules.audit.recorder import record
 from app.modules.wiki.conversion_models import ConversionState
 from app.modules.wiki.conversions import ConversionService, reach
@@ -43,31 +43,12 @@ def title_from(filename: str) -> str:
     return stem if dot and stem else filename
 
 
-# Bidi controls (embeddings, overrides, isolates, marks): dropped (review M5 RA4-2).
-BIDI_CONTROLS = frozenset(
-    [chr(c) for c in range(0x202A, 0x202F)]
-    + [chr(c) for c in range(0x2066, 0x206A)]
-    + ["\u200e", "\u200f", "\u061c"]
-)
-# Line and paragraph separators, besides the C0/C1 controls: read as a space.
-_BREAKS = frozenset({"\u2028", "\u2029"})
-
-
-def _kept(c: str) -> str:
-    if c in BIDI_CONTROLS:
-        return ""
-    if c in _BREAKS or unicodedata.category(c) == "Cc":
-        return " "
-    return c
-
-
 def cleaned_title(raw: str) -> str:
     """NFC; bidi controls dropped; C0/C1 controls and line or paragraph separators as
     spaces; white space folded; at most 200 characters. Everything else stays: zero
     width joiners and non-joiners (an emoji family, Persian spelling), variation
     selectors and characters newer than Python's Unicode data (review M5 RA4-2)."""
-    kept = "".join(_kept(c) for c in unicodedata.normalize("NFC", raw))
-    title = " ".join(kept.split())[:MAX_TITLE_CHARS].strip()
+    title = one_line(raw)[:MAX_TITLE_CHARS].strip()
     if not title:
         raise ValidationFailed(code="attachment.title_invalid")
     return title

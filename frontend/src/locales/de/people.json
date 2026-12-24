@@ -1,0 +1,53 @@
+{
+  "nav": {
+    "team": "Team"
+  },
+  "people": {
+    "title": "Team",
+    "description": "Wer hier arbeitet, und wofür.",
+    "introduceYourself": "Dich vorstellen",
+    "search": "Nach Name oder Position suchen",
+    "empty": "Dazu passt niemand.",
+    "you": "{{name}} (du)",
+    "back": "Zurück zum Team",
+    "message": "Nachricht schreiben",
+    "edit": "Profil bearbeiten",
+    "left": "Dieses Konto ist deaktiviert.",
+    "noIntroduction": "{{name}} hat sich noch nicht vorgestellt.",
+    "noOwnIntroduction": "Du hast dich noch nicht vorgestellt.",
+    "fields": {
+      "name": "Name",
+      "position": "Position",
+      "introduction": "Vorstellung"
+    },
+    "own": {
+      "title": "Dein Profil",
+      "editTitle": "Dein Profil bearbeiten",
+      "whoSees": "Alle im Team sehen dein Bild, deinen Namen, deine Position und deine Vorstellung. Gäste sehen das Profil nicht.",
+      "view": "So sieht dich das Team",
+      "noPosition": "Noch keine Position angegeben",
+      "noIntroduction": "Noch keine Vorstellung. Schreib in ein paar Sätzen, woran du arbeitest und wobei man dich fragen kann.",
+      "nameHint": "So heißt du überall in der App, zum Beispiel bei deinen Nachrichten.",
+      "positionHint": "Zum Beispiel „Vertrieb, Region Nord“.",
+      "introductionHint": "Woran arbeitest du, wobei kann man dich fragen, wann bist du erreichbar? Höchstens 2000 Zeichen, Zeilenumbrüche bleiben.",
+      "choosePicture": "Bild auswählen",
+      "changePicture": "Bild ändern",
+      "removePicture": "Bild entfernen",
+      "pictureSaving": "Bild wird gespeichert …",
+      "pictureSet": "Dein neues Bild ist gespeichert.",
+      "pictureGone": "Dein Bild ist entfernt.",
+      "notAPicture": "Diese Datei kann dein Browser nicht als Bild öffnen. Nimm zum Beispiel ein JPEG oder PNG."
+    }
+  },
+  "errors": {
+    "people": {
+      "not_found": "Diese Person gibt es nicht.",
+      "no_photo": "Diese Person hat kein Bild."
+    },
+    "users": {
+      "photo_type": "Diese Datei ist kein JPEG-Bild, das die App lesen kann.",
+      "photo_too_large": "Das Bild ist zu groß: höchstens 512 Pixel je Seite.",
+      "photo_bytes": "Das Bild ist zu groß: höchstens 256 KiB."
+    }
+  }
+}

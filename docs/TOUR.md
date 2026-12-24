@@ -87,6 +87,16 @@ Every save is a version; two versions can be compared and an older one brought b
 
 ![The versions of the page "Leave": version 3 brings back version 1, and the difference to version 2 in red](images/tour/en/43-page-versions.webp)
 
+All files on a space's pages stand in the tab "Files", newest first; new ones can be added
+right there.
+
+![The files of Team North with their page, size and date](images/tour/en/53-space-files.webp)
+
+Each person has a space of their own for notes and files. Only they and the administrators
+can see it.
+
+![Anna's own space with its hint what it is for and who can see it](images/tour/en/54-own-space.webp)
+
 ## Messages
 
 Channels belong to a space; replies go into a thread so the channel stays readable. A
@@ -180,7 +190,14 @@ and a weekly reminder paused by hand ([AI agents](AI-AGENTS.md)).
 
 ![The automations of Team North: one paused by hand, one active with its next term](images/tour/en/28-automations.webp)
 
-![The profile with language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
+In the profile you introduce yourself to the team and set up your own account
+([Your profile](USAGE.md#your-profile)).
+
+![The profile with the introduction, language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
+
+![The team with pictures, names and positions](images/tour/en/51-team.webp)
+
+![Ben's profile as the team sees it: picture, position and introduction](images/tour/en/52-team-profile.webp)
 
 Access tokens let an AI client such as Claude Code or Codex work over MCP on your
 behalf, never with more rights than you have ([MCP](MCP.md)).

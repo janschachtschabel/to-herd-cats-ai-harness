@@ -1,0 +1,53 @@
+{
+  "nav": {
+    "team": "Team"
+  },
+  "people": {
+    "title": "Team",
+    "description": "Who works here, and on what.",
+    "introduceYourself": "Introduce yourself",
+    "search": "Search by name or position",
+    "empty": "Nobody matches.",
+    "you": "{{name}} (you)",
+    "back": "Back to the team",
+    "message": "Write a message",
+    "edit": "Edit profile",
+    "left": "This account is deactivated.",
+    "noIntroduction": "{{name}} has not written an introduction yet.",
+    "noOwnIntroduction": "You have not written an introduction yet.",
+    "fields": {
+      "name": "Name",
+      "position": "Position",
+      "introduction": "Introduction"
+    },
+    "own": {
+      "title": "Your profile",
+      "editTitle": "Edit your profile",
+      "whoSees": "Everyone in the team sees your picture, name, position and introduction. Guests do not see the profile.",
+      "view": "How the team sees you",
+      "noPosition": "No position given yet",
+      "noIntroduction": "No introduction yet. Write a few sentences about what you work on and what people can ask you.",
+      "nameHint": "Your name everywhere in the app, for example at your messages.",
+      "positionHint": "For example “Sales, northern region”.",
+      "introductionHint": "What do you work on, what can people ask you, when can you be reached? At most 2,000 characters; line breaks are kept.",
+      "choosePicture": "Choose picture",
+      "changePicture": "Change picture",
+      "removePicture": "Remove picture",
+      "pictureSaving": "Saving the picture …",
+      "pictureSet": "Your new picture is saved.",
+      "pictureGone": "Your picture is removed.",
+      "notAPicture": "Your browser cannot open this file as a picture. Try a JPEG or PNG, for example."
+    }
+  },
+  "errors": {
+    "people": {
+      "not_found": "This person does not exist.",
+      "no_photo": "This person has no picture."
+    },
+    "users": {
+      "photo_type": "This file is not a JPEG picture the app can read.",
+      "photo_too_large": "The picture is too large: at most 512 pixels a side.",
+      "photo_bytes": "The picture is too large: at most 256 KiB."
+    }
+  }
+}

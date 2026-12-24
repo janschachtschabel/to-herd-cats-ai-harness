@@ -10,7 +10,7 @@ import { makeMe, mockApi, page } from '@/test/api'
 import { arrives, guarded, Live, noop } from '@/test/liveRow'
 import { makeMailbox } from '@/test/mail'
 import { makeClient } from '@/test/mcp'
-import { connection, provider } from '@/test/openedForms'
+import { connection, provider } from '@/test/rows'
 import { renderWithRouter } from '@/test/withRouter'
 
 // A secret typed here goes to the address the form shows, never to one somebody else

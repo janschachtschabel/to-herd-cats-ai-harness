@@ -11,6 +11,7 @@ import { calendarEventKeys } from '@/features/calendars/live'
 import { driveKeys, GOOGLE_ROOT } from '@/features/drive/keys'
 import { MAIL_PROVIDER_ROOT, mailKeys } from '@/features/mail/keys'
 import { noteRunProgress } from '@/features/agents/live'
+import { peopleKeys } from '@/features/people/queries'
 import { proposalEventKeys } from '@/features/proposals/live'
 import { proposalKeys } from '@/features/proposals/queries'
 import { skillProposalKeys } from '@/features/skills/proposals/queries'
@@ -63,6 +64,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         calendarKeys.all,
         driveKeys.all,
         mailKeys.all,
+        peopleKeys.all,
       ]
     case 'access.changed':
       // Reload whatever is shown; what is gone answers 404 and is dropped.
