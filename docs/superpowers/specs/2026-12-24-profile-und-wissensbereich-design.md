@@ -46,7 +46,8 @@ und um eine Dateiübersicht ergänzt, die jedem Bereich nützt.
    Zusatzdaten (Ort, Kamera) selbst. In der Datenbank (`person_photo`), damit Sicherung
    und Löschung ohne Dateiablage auskommen.
 4. Wer es sieht: alle mit `directory.read` (alle außer Gästen); jede Person sich selbst.
-   Für Gäste und Unbekanntes 404 `people.not_found`. **Nie** die E-Mail-Adresse oder
+   Gästen fehlt das Recht (403, für jede Id gleich); Unbekanntes ist 404
+   `people.not_found`. **Nie** die E-Mail-Adresse oder
    Rolle. Von Deaktivierten nur der Name mit dem Hinweis; wer auf Freigabe wartet,
    existiert für niemanden.
 5. Orte: „Dein Profil“ zuoberst in „Profil und Einstellungen“; „Team“ in der Seitenleiste

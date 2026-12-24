@@ -1,5 +1,7 @@
 """What a person changes about themselves: their language, their time zone (an IANA
-name from `calendars/zones.py`, or none) and their password.
+name from `calendars/zones.py`, or none), their password and how the team sees them:
+name, position, introduction and picture. The audit log keeps the name before and after
+(people are called by it); of the others only that they changed, never what they say.
 
 No right is needed beyond acting at all (a deactivated person does not act). The
 person's row is locked like an administrator's change of it, so the version check
@@ -10,6 +12,7 @@ runs with no connection and no lock held (checked again under the lock afterward
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,9 +25,13 @@ from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.auth.repository import SessionRepository
 from app.modules.calendars import zones
 from app.modules.orgs.repository import OrganizationRepository
+from app.modules.users import photo
 from app.modules.users.models import User
+from app.modules.users.photo_repository import PhotoRepository
 from app.modules.users.repository import UserRepository
 from app.modules.users.schemas import ProfileUpdate
+
+PRESENTATION = ("position", "introduction")
 
 
 class ProfileService:
@@ -33,21 +40,40 @@ class ProfileService:
         self.users = UserRepository(session)
 
     async def update(self, actor: Actor, data: ProfileUpdate, version: int) -> User:
-        user = await self._me(actor)
-        if user.version != version:
-            raise Conflict(code="users.version_conflict")
-        before = snapshot(user, ("locale", "time_zone"))
-        if data.locale is not None:
-            user.locale = data.locale
+        user = await self._me_at(actor, version)
+        before = snapshot(user, ("locale", "time_zone", "name"))
+        said = snapshot(user, PRESENTATION)
+        for field in ("locale", "name", *PRESENTATION):
+            if (value := getattr(data, field)) is not None:
+                setattr(user, field, value)
         if "time_zone" in data.model_fields_set:
             if data.time_zone is not None and data.time_zone not in zones.names():
                 raise ValidationFailed(code="users.invalid_time_zone")
             user.time_zone = data.time_zone
-        if changed := changes(before, user):
-            user.version += 1
-            await self.session.flush()
-            await record(self.session, actor, "user.updated", "user", user.id, {"changes": changed})
+        await self._changed(actor, user, changes(before, user), sorted(changes(said, user)))
         return user
+
+    async def set_photo(self, actor: Actor, data: bytes | None, version: int) -> User:
+        """The picture, a JPEG `users/photo.clean` returned; None takes it away."""
+        user = await self._me_at(actor, version)
+        tag = photo.tag_of(data) if data is not None else None
+        if tag != user.photo_tag:
+            await PhotoRepository(self.session).put(actor.org_id, user.id, data)
+            user.photo_tag = tag
+            await self._changed(actor, user, {}, ["photo"])
+        return user
+
+    async def _changed(
+        self, actor: Actor, user: User, changed: dict[str, Any], fields: list[str]
+    ) -> None:
+        if not changed and not fields:
+            return
+        user.version += 1
+        await self.session.flush()
+        details: dict[str, Any] = {"changes": changed} if changed else {}
+        if fields:
+            details["fields"] = fields
+        await record(self.session, actor, "user.updated", "user", user.id, details)
 
     async def change_password(
         self,
@@ -85,6 +111,12 @@ class ProfileService:
             actor.org_id, user.id, keep=keep_session
         )
         await record(self.session, actor, "user.password_changed", "user", user.id)
+
+    async def _me_at(self, actor: Actor, version: int) -> User:
+        user = await self._me(actor)
+        if user.version != version:
+            raise Conflict(code="users.version_conflict")
+        return user
 
     async def _me(self, actor: Actor) -> User:
         await self.users.lock_admin_writes(actor.org_id)

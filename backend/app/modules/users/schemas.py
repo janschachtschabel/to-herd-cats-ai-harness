@@ -2,12 +2,14 @@
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
 from app.core.password_rule import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.core.plain_text import one_line, paragraphs
 from app.core.principal import SystemRole
-from app.modules.users.models import TIME_ZONE_MAX
+from app.modules.users.models import INTRODUCTION_MAX, NAME_MAX, POSITION_MAX, TIME_ZONE_MAX
 
 
 class UserOut(BaseModel):
@@ -25,6 +27,15 @@ class UserOut(BaseModel):
     # Self-registered and waiting for an admin to approve or reject (then null).
     awaiting_approval_since: datetime | None
     version: int
+
+
+class OwnUserOut(UserOut):
+    """The person as `/auth/me` shows them to themselves: with how they present
+    themselves to the team. `photo_tag`: the picture's tag (null: none)."""
+
+    position: str
+    introduction: str
+    photo_tag: str | None
 
 
 class AdminUserOut(UserOut):
@@ -74,15 +85,46 @@ class UserUpdate(BaseModel):
     )
 
 
+def _fitting(text: str, most: int) -> str:
+    """Cleaning can lengthen a text (NFC takes a few characters apart)."""
+    if len(text) > most:
+        raise ValueError("too long")
+    return text
+
+
+def _name(raw: str) -> str:
+    if not (name := _fitting(one_line(raw), NAME_MAX)):
+        raise ValueError("blank")
+    return name
+
+
+def _position(raw: str) -> str:
+    return _fitting(one_line(raw), POSITION_MAX)
+
+
+def _introduction(raw: str) -> str:
+    return _fitting(paragraphs(raw), INTRODUCTION_MAX)
+
+
 class ProfileUpdate(BaseModel):
     """What a person sets about themselves (`PATCH /api/auth/me`): a field left out
     stays as it is; `time_zone` null clears it (an IANA name otherwise, 422
-    `users.invalid_time_zone`)."""
+    `users.invalid_time_zone`). `name`, `position` and `introduction` are how the team
+    sees them: plain text, the last with line breaks; an empty text clears the last two."""
 
     model_config = ConfigDict(extra="forbid")
 
     locale: str | None = Field(default=None, pattern=r"^(de|en)$")
     time_zone: str | None = Field(default=None, max_length=TIME_ZONE_MAX)
+    name: Annotated[str, AfterValidator(_name)] | None = Field(
+        default=None, min_length=1, max_length=NAME_MAX
+    )
+    position: Annotated[str, AfterValidator(_position)] | None = Field(
+        default=None, max_length=POSITION_MAX
+    )
+    introduction: Annotated[str, AfterValidator(_introduction)] | None = Field(
+        default=None, max_length=INTRODUCTION_MAX
+    )
 
 
 class ProfileUpdateIn(ProfileUpdate):

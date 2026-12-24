@@ -2356,6 +2356,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set My Photo
+         * @description A JPEG of at most 512 pixels a side (415 `users.photo_type`, 422
+         *     `users.photo_too_large`); its metadata are dropped.
+         */
+        put: operations["set_my_photo_api_auth_me_photo_put"];
+        post?: never;
+        /** Remove My Photo */
+        delete: operations["remove_my_photo_api_auth_me_photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me/sessions": {
         parameters: {
             query?: never;
@@ -4854,6 +4876,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List People
+         * @description The active people of the organisation by name, as they present themselves.
+         */
+        get: operations["list_people_api_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Person */
+        get: operations["read_person_api_people__person_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Photo
+         * @description The person's picture. Named with its own tag, the browser may keep it for a day.
+         */
+        get: operations["read_photo_api_people__person_id__photo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proposals/{proposal_id}": {
         parameters: {
             query?: never;
@@ -5677,6 +5756,46 @@ export interface paths {
         get: operations["export_space_api_spaces__space_id__export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Space Files
+         * @description The files on the space's pages the caller sees, newest first.
+         */
+        get: operations["list_space_files_api_spaces__space_id__files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/files/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Files Page
+         * @description The space's page for loose files (`page.create`), made if there is none yet.
+         */
+        post: operations["files_page_api_spaces__space_id__files_page_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7953,7 +8072,7 @@ export interface components {
          *     status of the space in order.
          */
         BoardRowOut: {
-            assignee: components["schemas"]["PersonOut"] | null;
+            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
             /** Cells */
             cells: components["schemas"]["BoardCellOut"][];
         };
@@ -8775,7 +8894,7 @@ export interface components {
          *     the board's `changed_since`.
          */
         DailyCardOut: {
-            assignee: components["schemas"]["PersonOut"] | null;
+            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -8802,7 +8921,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["PersonOut"];
+            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -9587,7 +9706,7 @@ export interface components {
          * @description An epic with how many children it has per status category (its progress).
          */
         EpicOut: {
-            assignee: components["schemas"]["PersonOut"] | null;
+            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -9613,7 +9732,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["PersonOut"];
+            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -10113,6 +10232,20 @@ export interface components {
              * @enum {string}
              */
             type: "file";
+        };
+        /**
+         * FilesPageOut
+         * @description The page a file goes to when no other is chosen; upload to
+         *     `/api/pages/{page_id}/attachments`.
+         */
+        FilesPageOut: {
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+            /** Title */
+            title: string;
         };
         /**
          * FiringOut
@@ -11338,7 +11471,7 @@ export interface components {
             /** Permissions */
             permissions: components["schemas"]["Action"][];
             session_limits: components["schemas"]["SessionLimitsOut"];
-            user: components["schemas"]["UserOut"];
+            user: components["schemas"]["OwnUserOut"];
         };
         /**
          * MessageAuthorOut
@@ -11577,7 +11710,7 @@ export interface components {
          * @description A ticket on my board, with the name of its space.
          */
         MyCardOut: {
-            assignee: components["schemas"]["PersonOut"] | null;
+            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -11602,7 +11735,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["PersonOut"];
+            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -11898,6 +12031,41 @@ export interface components {
             items: components["schemas"]["OwnSessionOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * OwnUserOut
+         * @description The person as `/auth/me` shows them to themselves: with how they present
+         *     themselves to the team. `photo_tag`: the picture's tag (null: none).
+         */
+        OwnUserOut: {
+            /** Awaiting Approval Since */
+            awaiting_approval_since: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Introduction */
+            introduction: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Locale */
+            locale: string;
+            /** Name */
+            name: string;
+            /** Photo Tag */
+            photo_tag: string | null;
+            /** Position */
+            position: string;
+            system_role: components["schemas"]["SystemRole"];
+            /** Time Zone */
+            time_zone: string | null;
+            /** Version */
+            version: number;
         };
         /** PageCreate */
         PageCreate: {
@@ -12391,6 +12559,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[PersonOut] */
+        Page_PersonOut_: {
+            /** Items */
+            items: components["schemas"]["app__modules__people__schemas__PersonOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[PersonalServerOut] */
         Page_PersonalServerOut_: {
             /** Items */
@@ -12472,6 +12647,13 @@ export interface components {
         Page_SkillVersionOut_: {
             /** Items */
             items: components["schemas"]["SkillVersionOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[SpaceFileOut] */
+        Page_SpaceFileOut_: {
+            /** Items */
+            items: components["schemas"]["SpaceFileOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -12667,18 +12849,26 @@ export interface components {
             type?: components["schemas"]["PrincipalType"];
         };
         /**
-         * PersonOut
-         * @description `name` is null only for someone the organisation does not know (any more).
+         * PersonProfileOut
+         * @description With what the person says about themselves. Of someone who left
+         *     (`is_active` false) only the name.
          */
-        PersonOut: {
+        PersonProfileOut: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Introduction */
+            introduction: string;
+            /** Is Active */
+            is_active: boolean;
             /** Name */
-            name: string | null;
-            type: components["schemas"]["PrincipalType"];
+            name: string;
+            /** Photo Tag */
+            photo_tag: string | null;
+            /** Position */
+            position: string;
         };
         /** PersonRefOut */
         PersonRefOut: {
@@ -12799,8 +12989,14 @@ export interface components {
         };
         /** ProfileUpdateIn */
         ProfileUpdateIn: {
+            /** Introduction */
+            introduction?: string | null;
             /** Locale */
             locale?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Position */
+            position?: string | null;
             /** Time Zone */
             time_zone?: string | null;
             /** Version */
@@ -14140,6 +14336,46 @@ export interface components {
             name: string;
         };
         /**
+         * SpaceFileOut
+         * @description A file with the title of the page it hangs on (`page_id`). `conversion` is not
+         *     told here (always null): the page's own list and the preview do.
+         */
+        SpaceFileOut: {
+            conversion: components["schemas"]["ConversionOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mime */
+            mime: string;
+            /** No Ai */
+            no_ai: boolean;
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+            /** Page Title */
+            page_title: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size */
+            size: number;
+            uploaded_by: components["schemas"]["PrincipalRef"];
+            /** Url */
+            url: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * SpaceKind
          * @enum {string}
          */
@@ -14748,7 +14984,7 @@ export interface components {
          *     sprint by name (module review M4b, finding 10).
          */
         TicketOut: {
-            assignee: components["schemas"]["PersonOut"] | null;
+            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -14776,7 +15012,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["PersonOut"];
+            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -14839,7 +15075,7 @@ export interface components {
          *     still open: it waits for the agent to pick it up through `/mcp` (plan M8).
          */
         TicketSummaryOut: {
-            assignee: components["schemas"]["PersonOut"] | null;
+            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -14864,7 +15100,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["PersonOut"];
+            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -15489,6 +15725,38 @@ export interface components {
         app__modules__messaging__schemas__ExpectedVersion: {
             /** Version */
             version: number;
+        };
+        /**
+         * PersonOut
+         * @description A colleague as the team sees them. Deliberately no e-mail address and no role.
+         *     `photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).
+         */
+        app__modules__people__schemas__PersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Photo Tag */
+            photo_tag: string | null;
+            /** Position */
+            position: string;
+        };
+        /**
+         * PersonOut
+         * @description `name` is null only for someone the organisation does not know (any more).
+         */
+        app__modules__tickets__schemas__PersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            type: components["schemas"]["PrincipalType"];
         };
         /**
          * ExpectedVersion
@@ -20819,6 +21087,74 @@ export interface operations {
             };
         };
     };
+    set_my_photo_api_auth_me_photo_put: {
+        parameters: {
+            query: {
+                /** @description the person's `version` the client read */
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_my_photo_api_auth_me_photo_delete: {
+        parameters: {
+            query: {
+                /** @description the person's `version` the client read */
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_own_sessions_api_auth_me_sessions_get: {
         parameters: {
             query?: {
@@ -26127,6 +26463,104 @@ export interface operations {
             };
         };
     };
+    list_people_api_people_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PersonOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_person_api_people__person_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo_api_people__person_id__photo_get: {
+        parameters: {
+            query?: {
+                /** @description the `photo_tag` read */
+                tag?: string;
+            };
+            header?: never;
+            path: {
+                person_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_proposal_api_proposals__proposal_id__get: {
         parameters: {
             query?: never;
@@ -27858,6 +28292,72 @@ export interface operations {
                 };
                 content: {
                     "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_space_files_api_spaces__space_id__files_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SpaceFileOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    files_page_api_spaces__space_id__files_page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilesPageOut"];
                 };
             };
             /** @description Validation Error */

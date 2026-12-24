@@ -24,6 +24,7 @@ from app.modules.maintenance.middleware import MaintenanceMiddleware
 from app.modules.messaging.live import LiveHub
 from app.modules.search import near
 from app.modules.skills.transfer import MAX_IMPORT_BYTES as SKILL_IMPORT_MAX_BYTES
+from app.modules.users.photo import PHOTO_MAX_BYTES
 from app.version import app_version
 from app.web.api_routes import api_router
 from app.web.collab_proxy import router as collab_relay
@@ -43,6 +44,7 @@ def body_limits(settings: Settings) -> list[RouteLimit]:
             re.compile(r"/api/calendars/[^/]+/import"),
             settings.calendar_import_max_bytes,
         ),
+        RouteLimit("PUT", re.compile(r"/api/auth/me/photo"), PHOTO_MAX_BYTES),
         RouteLimit("POST", re.compile(r"/api/backups/archives"), settings.backup_upload_max_bytes),
     ]
 

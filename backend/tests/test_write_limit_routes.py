@@ -19,6 +19,7 @@ UPLOADS = frozenset(
         ("POST", "/api/skills/import"),
         ("POST", "/api/calendars/{calendar_id}/import"),
         ("POST", "/api/drive/links/{link_id}/attachment"),
+        ("PUT", "/api/auth/me/photo"),
     }
 )
 

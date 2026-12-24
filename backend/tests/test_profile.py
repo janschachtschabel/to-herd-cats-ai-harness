@@ -28,13 +28,13 @@ async def test_stale_version_is_a_conflict(member_client: AsyncClient) -> None:
     assert r.json()["error"]["code"] == "users.version_conflict"
 
 
-async def test_only_the_language_can_be_set(member_client: AsyncClient) -> None:
+async def test_nothing_else_can_be_set(member_client: AsyncClient) -> None:
     version = (await member_client.get(ME)).json()["user"]["version"]
     for bad in (
         {"locale": "fr", "version": version},
         {"locale": "en"},
         {"locale": "en", "version": version, "system_role": "owner"},
-        {"locale": "en", "version": version, "name": "Neu"},
+        {"locale": "en", "version": version, "email": "neu@example.com"},
     ):
         assert (await member_client.patch(ME, json=bad)).status_code == 422, bad
 

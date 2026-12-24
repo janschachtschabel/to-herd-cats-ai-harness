@@ -51,6 +51,7 @@ RETENTION: Mapping[str, Retention] = {
         "people are deactivated, never deleted (authorship stays readable); only a"
         " rejected sign-up, never active, is deleted (users/removal_repository.py)"
     ),
+    "person_photo": Keep("a person's picture; replaced or removed by them, goes with them"),
     "user_group": Keep(_SETTING),
     "group_member": Keep(_SETTING),
     "space": Keep(_CONTENT),
@@ -70,6 +71,7 @@ RETENTION: Mapping[str, Retention] = {
     "page_version": Keep("a page's history; goes with its page"),
     "page_collab_state": Keep("one live-editing state per page; goes with its page"),
     "attachment": Keep(_CONTENT),
+    "space_files_page": Keep("which page takes a space's loose files; goes with either"),
     "attachment_conversion": Keep("a file's conversion to Markdown; goes with its attachment"),
     "embedding_index": Keep(
         "one row per generation of the semantic index; the older is retired when a new one is "

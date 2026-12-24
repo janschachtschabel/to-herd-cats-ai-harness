@@ -3866,7 +3866,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonOut"
+                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
               },
               {
                 "type": "null"
@@ -6137,7 +6137,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonOut"
+                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
               },
               {
                 "type": "null"
@@ -6200,7 +6200,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/PersonOut"
+            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -8121,7 +8121,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonOut"
+                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
               },
               {
                 "type": "null"
@@ -8183,7 +8183,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/PersonOut"
+            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -9509,6 +9509,26 @@
           "score"
         ],
         "title": "FileHitOut",
+        "type": "object"
+      },
+      "FilesPageOut": {
+        "description": "The page a file goes to when no other is chosen; upload to\n`/api/pages/{page_id}/attachments`.",
+        "properties": {
+          "page_id": {
+            "format": "uuid",
+            "title": "Page Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_id",
+          "title"
+        ],
+        "title": "FilesPageOut",
         "type": "object"
       },
       "FiringOut": {
@@ -12603,7 +12623,7 @@
             "$ref": "#/components/schemas/SessionLimitsOut"
           },
           "user": {
-            "$ref": "#/components/schemas/UserOut"
+            "$ref": "#/components/schemas/OwnUserOut"
           }
         },
         "required": [
@@ -13246,7 +13266,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonOut"
+                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
               },
               {
                 "type": "null"
@@ -13305,7 +13325,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/PersonOut"
+            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -13998,6 +14018,110 @@
           "next_cursor"
         ],
         "title": "OwnSessionPage",
+        "type": "object"
+      },
+      "OwnUserOut": {
+        "description": "The person as `/auth/me` shows them to themselves: with how they present\nthemselves to the team. `photo_tag`: the picture's tag (null: none).",
+        "properties": {
+          "awaiting_approval_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awaiting Approval Since"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "introduction": {
+            "title": "Introduction",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Tag"
+          },
+          "position": {
+            "title": "Position",
+            "type": "string"
+          },
+          "system_role": {
+            "$ref": "#/components/schemas/SystemRole"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "system_role",
+          "is_active",
+          "locale",
+          "time_zone",
+          "last_login_at",
+          "awaiting_approval_since",
+          "version",
+          "position",
+          "introduction",
+          "photo_tag"
+        ],
+        "title": "OwnUserOut",
         "type": "object"
       },
       "PageCreate": {
@@ -15702,6 +15826,33 @@
         "title": "Page[OverlayOut]",
         "type": "object"
       },
+      "Page_PersonOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__people__schemas__PersonOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[PersonOut]",
+        "type": "object"
+      },
       "Page_PersonalServerOut_": {
         "properties": {
           "items": {
@@ -16024,6 +16175,33 @@
           "items"
         ],
         "title": "Page[SkillVersionOut]",
+        "type": "object"
+      },
+      "Page_SpaceFileOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpaceFileOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[SpaceFileOut]",
         "type": "object"
       },
       "Page_SpaceMemberOut_": {
@@ -16594,15 +16772,27 @@
         "title": "PersonNameOut",
         "type": "object"
       },
-      "PersonOut": {
-        "description": "`name` is null only for someone the organisation does not know (any more).",
+      "PersonProfileOut": {
+        "description": "With what the person says about themselves. Of someone who left\n(`is_active` false) only the name.",
         "properties": {
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
+          "introduction": {
+            "title": "Introduction",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
           "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo_tag": {
             "anyOf": [
               {
                 "type": "string"
@@ -16611,18 +16801,22 @@
                 "type": "null"
               }
             ],
-            "title": "Name"
+            "title": "Photo Tag"
           },
-          "type": {
-            "$ref": "#/components/schemas/PrincipalType"
+          "position": {
+            "title": "Position",
+            "type": "string"
           }
         },
         "required": [
-          "type",
           "id",
-          "name"
+          "name",
+          "position",
+          "photo_tag",
+          "introduction",
+          "is_active"
         ],
-        "title": "PersonOut",
+        "title": "PersonProfileOut",
         "type": "object"
       },
       "PersonRefOut": {
@@ -16942,6 +17136,18 @@
       "ProfileUpdateIn": {
         "additionalProperties": false,
         "properties": {
+          "introduction": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Introduction"
+          },
           "locale": {
             "anyOf": [
               {
@@ -16953,6 +17159,31 @@
               }
             ],
             "title": "Locale"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
           },
           "time_zone": {
             "anyOf": [
@@ -20563,6 +20794,88 @@
         "title": "SpaceCreate",
         "type": "object"
       },
+      "SpaceFileOut": {
+        "description": "A file with the title of the page it hangs on (`page_id`). `conversion` is not\ntold here (always null): the page's own list and the preview do.",
+        "properties": {
+          "conversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mime": {
+            "title": "Mime",
+            "type": "string"
+          },
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "page_id": {
+            "format": "uuid",
+            "title": "Page Id",
+            "type": "string"
+          },
+          "page_title": {
+            "title": "Page Title",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "uploaded_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "page_id",
+          "filename",
+          "mime",
+          "size",
+          "sha256",
+          "uploaded_by",
+          "created_at",
+          "url",
+          "no_ai",
+          "version",
+          "conversion",
+          "page_title"
+        ],
+        "title": "SpaceFileOut",
+        "type": "object"
+      },
       "SpaceKind": {
         "enum": [
           "open",
@@ -22067,7 +22380,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonOut"
+                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
               },
               {
                 "type": "null"
@@ -22133,7 +22446,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/PersonOut"
+            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -22278,7 +22591,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PersonOut"
+                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
               },
               {
                 "type": "null"
@@ -22337,7 +22650,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/PersonOut"
+            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -24017,6 +24330,74 @@
           "version"
         ],
         "title": "ExpectedVersion",
+        "type": "object"
+      },
+      "app__modules__people__schemas__PersonOut": {
+        "description": "A colleague as the team sees them. Deliberately no e-mail address and no role.\n`photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Tag"
+          },
+          "position": {
+            "title": "Position",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position",
+          "photo_tag"
+        ],
+        "title": "PersonOut",
+        "type": "object"
+      },
+      "app__modules__tickets__schemas__PersonOut": {
+        "description": "`name` is null only for someone the organisation does not know (any more).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PrincipalType"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ],
+        "title": "PersonOut",
         "type": "object"
       },
       "app__modules__wiki__schemas__ExpectedVersion": {
@@ -32386,6 +32767,104 @@
           }
         },
         "summary": "Change My Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/me/photo": {
+      "delete": {
+        "operationId": "remove_my_photo_api_auth_me_photo_delete",
+        "parameters": [
+          {
+            "description": "the person's `version` the client read",
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "the person's `version` the client read",
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove My Photo",
+        "tags": [
+          "auth"
+        ]
+      },
+      "put": {
+        "description": "A JPEG of at most 512 pixels a side (415 `users.photo_type`, 422\n`users.photo_too_large`); its metadata are dropped.",
+        "operationId": "set_my_photo_api_auth_me_photo_put",
+        "parameters": [
+          {
+            "description": "the person's `version` the client read",
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "description": "the person's `version` the client read",
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set My Photo",
         "tags": [
           "auth"
         ]
@@ -41139,6 +41618,175 @@
         ]
       }
     },
+    "/api/people": {
+      "get": {
+        "description": "The active people of the organisation by name, as they present themselves.",
+        "operationId": "list_people_api_people_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PersonOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List People",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/people/{person_id}": {
+      "get": {
+        "operationId": "read_person_api_people__person_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Person Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Person",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/people/{person_id}/photo": {
+      "get": {
+        "description": "The person's picture. Named with its own tag, the browser may keep it for a day.",
+        "operationId": "read_photo_api_people__person_id__photo_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Person Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "the `photo_tag` read",
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "the `photo_tag` read",
+              "maxLength": 64,
+              "title": "Tag",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Photo",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/api/proposals/{proposal_id}": {
       "get": {
         "operationId": "get_proposal_api_proposals__proposal_id__get",
@@ -44459,6 +45107,133 @@
           }
         },
         "summary": "Export Space",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/files": {
+      "get": {
+        "description": "The files on the space's pages the caller sees, newest first.",
+        "operationId": "list_space_files_api_spaces__space_id__files_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_SpaceFileOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Space Files",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/files/page": {
+      "post": {
+        "description": "The space's page for loose files (`page.create`), made if there is none yet.",
+        "operationId": "files_page_api_spaces__space_id__files_page_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Files Page",
         "tags": [
           "wiki"
         ]

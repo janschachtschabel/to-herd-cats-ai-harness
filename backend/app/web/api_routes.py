@@ -15,6 +15,7 @@ from app.modules.ai import router as ai
 from app.modules.ai import usage_router as ai_usage
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.deps import csrf_guard
+from app.modules.auth.photo_router import router as own_photo_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.sessions_router import router as own_sessions_router
 from app.modules.auth.write_limits import COUNTED
@@ -60,6 +61,7 @@ from app.modules.messaging import router_social as messaging_social
 from app.modules.oauth import router as oauth
 from app.modules.oidc import admin_router as oidc_admin
 from app.modules.oidc.router import router as oidc_router
+from app.modules.people.router import router as people_router
 from app.modules.proposals import router as proposals
 from app.modules.search.index_router import embedding_index
 from app.modules.search.router import router as search_router
@@ -84,6 +86,7 @@ from app.modules.users.router import router as users_router
 from app.modules.wiki import router as wiki
 from app.modules.wiki.attachments_router import attachments, page_attachments
 from app.modules.wiki.conversion_router import conversions as attachment_conversions
+from app.modules.wiki.space_files_router import space_files
 from app.modules.wiki.transfer_router import page_export, space_transfer
 from app.modules.wiki.versions_router import page_versions
 
@@ -96,6 +99,7 @@ def api_router() -> APIRouter:
     api.include_router(setup.status_router)
     api.include_router(setup.router)
     api.include_router(auth_router)
+    api.include_router(own_photo_router, dependencies=COUNTED)
     api.include_router(own_sessions_router)
     api.include_router(totp_router)
     api.include_router(oidc_router)
@@ -111,6 +115,7 @@ def api_router() -> APIRouter:
     api.include_router(proposals.space_proposals, dependencies=COUNTED)
     api.include_router(proposals.proposals, dependencies=COUNTED)
     api.include_router(page_attachments, dependencies=COUNTED)
+    api.include_router(space_files, dependencies=COUNTED)
     api.include_router(attachments, dependencies=COUNTED)
     api.include_router(attachment_conversions, dependencies=COUNTED)
     api.include_router(space_transfer, dependencies=COUNTED)
@@ -189,6 +194,7 @@ def api_router() -> APIRouter:
     api.include_router(calendar_sync_admin.admin, dependencies=COUNTED)
     api.include_router(search_router)
     api.include_router(directory_router)
+    api.include_router(people_router)
     api.include_router(audit_router)
     api.include_router(ai.connections)
     api.include_router(connectors.shared)
