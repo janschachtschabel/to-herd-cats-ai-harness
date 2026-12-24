@@ -110,8 +110,8 @@ describe('system-wide tags', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(api.find('PATCH', `/api/tags/${tag.id}`).map((c) => c.body)).toEqual([
-      { name: 'Neu', color: '#2563eb', version: 1 },
-      { name: 'Neu', color: '#2563eb', version: 2 },
+      { name: 'Neu', version: 1 },
+      { name: 'Neu', version: 2 },
     ])
   })
 

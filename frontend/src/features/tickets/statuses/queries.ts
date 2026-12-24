@@ -23,12 +23,13 @@ export function useCreateStatus(spaceId: string) {
   )
 }
 
+/** Changes one field at the status's version, or at the one a typed name was made at. */
 export function useUpdateStatus(status: TicketStatus) {
-  return useStatusMutation(async (change: Omit<Schemas['StatusUpdate'], 'version'>) =>
+  return useStatusMutation(async (change: Partial<Schemas['StatusUpdate']>) =>
     unwrap(
       await api.PATCH('/api/ticket-statuses/{status_id}', {
         params: { path: { status_id: status.id } },
-        body: { ...change, version: status.version },
+        body: { ...change, version: change.version ?? status.version },
       }),
     ),
   )

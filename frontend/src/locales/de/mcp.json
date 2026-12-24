@@ -379,6 +379,7 @@
   },
   "errors": {
     "connector": {
+      "auth_kind_invalid": "Diese Art von Zugang ist hier nicht möglich.",
       "env_not_allowed": "Ein persönlicher Zugang kann keine Umgebungsvariable nutzen.",
       "header_name_invalid": "Dieser Name der Kopfzeile ist nicht erlaubt.",
       "in_use": "Ein Server nutzt diesen Konnektor; stell ihn zuerst um.",
@@ -388,6 +389,7 @@
       "oauth_client_invalid": "Diese OAuth-App gibt es nicht.",
       "oauth_fixed": "Die Art eines OAuth-Konnektors lässt sich nicht ändern.",
       "oauth_unconfigured": "OAuth ist nicht eingerichtet: Der Betrieb muss HERD_PUBLIC_URL setzen.",
+      "secret_invalid": "Das Passwort oder der Schlüssel fehlt oder lässt sich so nicht speichern.",
       "server_invalid": "Für diesen Server ist kein persönlicher Zugang vorgesehen.",
       "server_taken": "Du hast für diesen Server schon einen Zugang.",
       "version_conflict": "Der Konnektor wurde inzwischen geändert."

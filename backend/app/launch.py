@@ -19,18 +19,16 @@
 
 Once the servers are built, the start-up heap is frozen (`core/heap.py`: full garbage
 collections no longer walk it). SIGTERM and SIGINT stop every server in an orderly
-way (the worker finishes the batch in progress); if one ends (for example because its
-port is taken), the others are stopped too.
+way (the worker finishes the batch in progress), the internal port last, as the collab
+child saves through it (`launch_servers.py`, audit AU7-1); if one ends (for example
+because its port is taken), the others are stopped too.
 """
 
 import asyncio
 import logging
-import signal
-import socket
 import sys
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
-from typing import Literal, Protocol
+from collections.abc import Callable
+from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI
@@ -45,6 +43,7 @@ from app.core.logging import configure_logging
 from app.core.migrations import upgrade_head
 from app.core.spool import remove_stale_spools
 from app.launch_collab import CollabProcess, collab_command, collab_env, run_collab
+from app.launch_servers import HttpServer, Server, run_servers
 from app.modules.messaging.live import LiveHub
 from app.modules.orgs.service import BootstrapRefused, ensure_bootstrap
 from app.modules.setup.notice import announce
@@ -98,38 +97,6 @@ def keep_alive_seconds() -> int:
         raise ValueError(
             f"HERD_KEEP_ALIVE_SECONDS must be a whole number of seconds from {low} to {high}"
         ) from None
-
-
-class Server(Protocol):
-    should_exit: bool
-
-    async def serve(self) -> None: ...
-
-
-class _Server(uvicorn.Server):
-    """A uvicorn server that leaves signal handling to `run_servers`.
-
-    Each uvicorn.Server installs its own SIGTERM handler; with two of them the second
-    replaces the first, and only one server would ever hear the signal.
-
-    `before_shutdown` runs when the server begins to stop: uvicorn waits for open
-    responses to finish, and live streams (`/api/stream`) never do unless told to.
-    """
-
-    def __init__(
-        self, config: uvicorn.Config, before_shutdown: Callable[[], None] | None = None
-    ) -> None:
-        super().__init__(config)
-        self.before_shutdown = before_shutdown
-
-    @contextmanager
-    def capture_signals(self) -> Iterator[None]:
-        yield
-
-    async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
-        if self.before_shutdown is not None:
-            self.before_shutdown()
-        await super().shutdown(sockets)
 
 
 def _closing_streams(app: object) -> Callable[[], None] | None:
@@ -189,36 +156,6 @@ def internal_config(settings: Settings, worker: Readiness) -> uvicorn.Config:
     )
 
 
-async def _serve(server: Server) -> int:
-    """Run one server; its exit code. Uvicorn calls sys.exit(1) when it cannot start, and
-    a SystemExit escaping a task would tear down the loop before the other server stops."""
-    try:
-        await server.serve()
-    except SystemExit as exc:
-        return exc.code if isinstance(exc.code, int) else 1
-    return 0
-
-
-async def run_servers(servers: Sequence[Server]) -> int:
-    """Serve until a signal arrives or one server ends; then stop all. The exit code."""
-
-    def stop() -> None:
-        for server in servers:
-            server.should_exit = True
-
-    loop = asyncio.get_running_loop()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(sig, stop)
-    tasks = [asyncio.create_task(_serve(server)) for server in servers]
-    try:
-        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        stop()
-        return max(await asyncio.gather(*tasks))
-    finally:
-        for sig in (signal.SIGTERM, signal.SIGINT):
-            loop.remove_signal_handler(sig)
-
-
 async def bootstrap(settings: Settings) -> Standing:
     """The organisation and first owner, in their own transaction, before serving, or
     the setup wizard opened (its `Standing`). A guessable first password stops the start
@@ -244,7 +181,7 @@ async def serve_convert(settings: Settings) -> int:
         return CONVERT_EXIT_CODE
     hold_in(docling_limits(settings))
     server = ConvertServer(get_database())
-    internal = _Server(internal_config(settings, server))
+    internal = HttpServer(internal_config(settings, server))
     freeze_startup_heap()
     return await run_servers([internal, server])
 
@@ -254,7 +191,7 @@ async def serve(settings: Settings) -> int:
         return await serve_convert(settings)
     if settings.role == "worker":
         alone = create_worker(get_database())
-        servers_alone: list[Server] = [_Server(internal_config(settings, alone)), alone]
+        servers_alone: list[Server] = [HttpServer(internal_config(settings, alone)), alone]
         freeze_startup_heap()
         return await run_servers(servers_alone)
     remove_stale_spools(settings.data_dir)
@@ -262,9 +199,10 @@ async def serve(settings: Settings) -> int:
     # While nobody exists: the wizard's address and code on stdout, once per start.
     await announce(standing, settings, get_database().session_factory)
     worker = create_worker(get_database()) if settings.role == "all" else None
+    public, internal = server_configs(settings, worker)
     servers: list[Server] = [
-        _Server(config, before_shutdown=_closing_streams(config.app))
-        for config in server_configs(settings, worker)
+        HttpServer(public, before_shutdown=_closing_streams(public.app)),
+        HttpServer(internal, last=True),
     ]
     if worker is not None:
         servers.append(worker)

@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,7 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import type { Schemas } from '@/lib/api'
 import { bodySchema } from '@/lib/schemas'
 import { AGENT_STATUSES } from '../display'
@@ -18,9 +19,16 @@ type Values = Schemas['AgentCreate']
 const schema = bodySchema('AgentCreate')
 
 /** What a personal agent's form sends: the rest the API takes from its owner. */
-function fieldsOf(values: Values) {
+function fieldsOf(values: Values | Agent) {
   const { name, intro, instructions, status } = values
   return { name, intro, instructions, status }
+}
+
+const FIELD_LABELS = {
+  name: 'agents.fields.name',
+  intro: 'agents.fields.intro',
+  instructions: 'agents.fields.instructions',
+  status: 'agents.fields.status',
 }
 
 /** Who the agent is and what it is told; its status. A personal agent takes its
@@ -111,30 +119,26 @@ function EditForm({ agent, onDone }: { agent: Agent; onDone: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateAgent(agent.id)
-  const [version, setVersion] = useState(agent.version)
+  const row = useOpenedRow(agent, fieldsOf)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: agent.name,
-      intro: agent.intro,
-      instructions: agent.instructions,
-      status: agent.status,
-    },
+    defaultValues: fieldsOf(agent),
   })
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...agentQuery(agent.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...agentQuery(agent.id), staleTime: 0 }),
+      update.reset,
+    )
   return (
     <form
       noValidate
       className="flex flex-col gap-4"
       onSubmit={form.handleSubmit((values) =>
-        update.mutate({ ...fieldsOf(values), version }, { onSuccess: onDone }),
+        update.mutate(row.changes(fieldsOf(values)), { onSuccess: onDone }),
       )}
     >
       <Fields form={form} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <Actions pending={update.isPending} submit={t('actions.save')} onDone={onDone} />
     </form>

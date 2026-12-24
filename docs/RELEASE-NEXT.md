@@ -226,6 +226,14 @@ Was erst nach 1.1.0 kommt (M5 Rest):
 - **Nichts wird mehr ungesehen überschrieben:** Hat jemand anderes inzwischen
   gespeichert, melden das jetzt auch die Eingeladenen eines Termins, ein E-Mail-Entwurf,
   die Stufe und die Skills eines Agenten und die MCP-Einstellungen (AU5-4 bis AU5-6).
+  Dasselbe gilt für alle übrigen Formulare, etwa KI-Verbindungen, Anmeldeanbieter,
+  Modellzuordnungen, Agenten, MCP-Server, Bereiche, Personen und Tags: Sie senden nur,
+  was geändert wurde, und nennen nach einem Konflikt, was jemand anderes inzwischen
+  geändert hat (AU6-2, AU7-6).
+- **Automationen zur Zeitumstellung:** Eine Uhrzeit, die es am Tag der Umstellung auf
+  Sommerzeit nicht gibt, rückt wie im Kalender um die Stunde vor statt zurück (AU6-3).
+- **Lange Listen aus Drive und im Posteingang** bleiben stehen, wenn eine weitere Seite
+  nicht lädt; „Erneut versuchen“ holt nur diese Seite.
 - **Auf dem Telefon** passen Drive-Treffer, Kalender und Verwaltungsseiten in die Breite
   (AU5-7 bis AU5-9).
 - **Kopieren ohne https:** Kann der Browser nicht kopieren, sagt die App das und zeigt
@@ -244,6 +252,20 @@ Was erst nach 1.1.0 kommt (M5 Rest):
 - **Wiederherstellen in eine laufende Installation** löscht keine Datei des Archivs mehr
   und räumt auch die Dateien auf, die nur der alte Stand kannte
   ([`SICHERUNG.md`](de/SICHERUNG.md)).
+- **Neustart beim Schreiben:** Wird ein Container gestoppt, der API und Live-Bearbeitung
+  zusammen ausführt, speichert er jetzt die letzten Eingaben, bevor er endet.
+- **Lange Live-Bearbeitung mit vielen neuen Verbindungen:** Eine Seite, die lange nicht
+  gespeichert werden konnte, verliert ihre Eingaben nicht mehr nach 200 Verbindungen.
+- **Auslagerung mit restic:** Eine Sperre, die ein abgebrochener Lauf hinterlassen hat,
+  hält die folgenden Sicherungen nicht mehr auf.
+- **E-Mails mit mehreren Textteilen** werden ganz angezeigt und ganz ins Ticket
+  übernommen, etwa mit Text vor und nach einem Anhang.
+- **KI-Verbindung auf einen anderen Server umstellen:** Dafür ist der Schlüssel neu
+  anzugeben; der gespeicherte geht nie an eine neue Adresse.
+- **Verbundene Kalender**, die tagelang nicht erreichbar waren, halten den Abgleich der
+  übrigen nicht mehr auf.
+- **Fehlermeldungen:** Einige Fehler, die bisher nur allgemein gemeldet wurden, nennen
+  jetzt ihre Ursache.
 
 ## Einstellungen
 

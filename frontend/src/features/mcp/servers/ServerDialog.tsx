@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -10,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
 import type { CreatedServer, Server } from '../display'
@@ -29,6 +30,18 @@ import {
 
 const createSchema = bodySchema('ServerCreate')
 const updateSchema = bodySchema('ServerUpdate')
+
+const FIELD_LABELS = {
+  name: 'mcp.servers.fields.name',
+  url: 'mcp.servers.fields.url',
+  data_location: 'mcp.servers.fields.dataLocation',
+  connector_scope: 'mcp.servers.fields.access',
+  connector_id: 'mcp.servers.fields.access',
+  oauth_client_id: 'mcp.servers.fields.access',
+  enabled: 'mcp.servers.fields.enabled',
+}
+/** How the server is reached is one choice: the access and what it names. */
+const TOGETHER = [['connector_scope', 'connector_id', 'oauth_client_id']]
 
 /** The body's schema, plus: a shared access needs its connector. */
 function serverResolver(toBody: (values: ServerValues) => unknown, create: boolean) {
@@ -116,28 +129,28 @@ function EditForm({ server, onDone }: { server: Server; onDone: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateServer(server.id)
-  const [version, setVersion] = useState(server.version)
+  const row = useOpenedRow(server, (r) => updateBody(serverValues(r), r.version), TOGETHER)
   const form = useForm<ServerValues>({
-    resolver: serverResolver((v) => updateBody(v, version), false),
+    resolver: serverResolver((v) => updateBody(v, row.version), false),
     defaultValues: serverValues(server),
   })
   const url = useWatch({ control: form.control, name: 'url' })
-  const moved = urlChanged(server, url)
-  const elsewhere = originChanged(server, url)
+  const moved = urlChanged(row.opened, url)
+  const elsewhere = originChanged(row.opened, url)
   const scope = useWatch({ control: form.control, name: 'connector_scope' })
   const connector = useWatch({ control: form.control, name: 'connector_id' })
-  const sharedStays = scope === 'shared' && connector === (server.connector_id ?? '')
+  const sharedStays = scope === 'shared' && connector === (row.opened.connector_id ?? '')
 
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...serverQuery(server.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...serverQuery(server.id), staleTime: 0 }),
+      update.reset,
+    )
 
   return (
     <form
       onSubmit={form.handleSubmit((values) =>
-        update.mutate(updateBody(values, version), { onSuccess: onDone }),
+        update.mutate(row.changes(updateBody(values, row.version)), { onSuccess: onDone }),
       )}
       noValidate
       className="flex flex-col gap-4"
@@ -159,6 +172,7 @@ function EditForm({ server, onDone }: { server: Server; onDone: () => void }) {
           {t('mcp.servers.keepSharedConnector')}
         </label>
       )}
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

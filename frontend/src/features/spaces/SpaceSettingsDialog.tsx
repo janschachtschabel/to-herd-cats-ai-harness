@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -9,7 +8,9 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { missingLocations, withAiPolicy } from '@/features/ai/policy/policy'
 import { SpaceAiPolicyFields } from '@/features/ai/policy/SpaceAiPolicyFields'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import type { Schemas, Space } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
 import { AgentWritePolicyFields } from './AgentWritePolicyFields'
@@ -18,6 +19,29 @@ import { ReviewIntervalFields } from './ReviewIntervalFields'
 
 type Values = Schemas['SpaceUpdateIn']
 const schema = bodySchema('SpaceUpdateIn')
+
+const FIELD_LABELS = {
+  name: 'spaces.fields.name',
+  icon: 'spaces.fields.icon',
+  description: 'spaces.fields.description',
+  ai_policy: 'ai.policy.title',
+  allowed_locations: 'ai.policy.title',
+  agent_write_policy: 'spaces.agentWrite.title',
+  review_interval_days: 'spaces.review.title',
+}
+/** The locations mean something only with the policy they belong to. */
+const TOGETHER = [['ai_policy', 'allowed_locations']]
+
+const valuesOf = (space: Space): Values => ({
+  name: space.name,
+  description: space.description,
+  icon: space.icon,
+  version: space.version,
+  ai_policy: space.ai_policy,
+  allowed_locations: space.allowed_locations,
+  agent_write_policy: space.agent_write_policy,
+  review_interval_days: space.review_interval_days,
+})
 
 export function SpaceSettingsDialog({
   space,
@@ -42,39 +66,30 @@ export function SpaceSettingsDialog({
 }
 
 /** Saves against the version it was opened with; after a 409 the person reloads that
- *  version and saves again, their input kept as typed. */
+ *  version and saves again: what they changed, their input kept as typed. */
 export function SpaceSettingsForm({ space, onDone }: { space: Space; onDone: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateSpace(space.id)
-  const [version, setVersion] = useState(space.version)
+  const row = useOpenedRow(space, (r) => withAiPolicy(valuesOf(r)), TOGETHER)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: space.name,
-      description: space.description,
-      icon: space.icon,
-      version: space.version,
-      ai_policy: space.ai_policy,
-      allowed_locations: space.allowed_locations,
-      agent_write_policy: space.agent_write_policy,
-      review_interval_days: space.review_interval_days,
-    },
+    defaultValues: valuesOf(space),
   })
   const errors = form.formState.errors
 
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...spaceQuery(space.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...spaceQuery(space.id), staleTime: 0 }),
+      update.reset,
+    )
 
   const onSubmit = form.handleSubmit((values) => {
     if (missingLocations(values)) {
       form.setError('allowed_locations', { message: t('ai.policy.locationsRequired') })
       return
     }
-    update.mutate({ ...withAiPolicy(values), version }, { onSuccess: onDone })
+    update.mutate(row.changes(withAiPolicy(values)), { onSuccess: onDone })
   })
 
   return (
@@ -103,6 +118,7 @@ export function SpaceSettingsForm({ space, onDone }: { space: Space; onDone: () 
       <SpaceAiPolicyFields form={form} />
       <AgentWritePolicyFields form={form} />
       <ReviewIntervalFields form={form} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

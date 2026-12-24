@@ -147,7 +147,6 @@ describe('the automation form', () => {
     const later = { ...values, preset: { ...values.preset, time: '09:00' } }
     expect(updateBody(later, stored)).toEqual({
       version: 4,
-      instruction: 'Alt',
       schedule: { kind: 'recurring', cron: '0 9 * * 1-5', time_zone: 'Europe/Berlin' },
     })
   })

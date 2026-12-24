@@ -452,7 +452,13 @@ die Zeiträume überlappend (die 4 Wochen schließen die 7 Tage ein, die 6 Monat
 Wochen): offsite reicht deshalb **weniger weit zurück** als das Volume, mit den
 Standardwerten 15 Stände bis rund 5 Monate statt 17 bis rund 6½ Monate. Wer offsite
 länger braucht, setzt die Zahlen höher (sie gelten für beide). Ein noch nicht
-angelegtes Repository legt der erste Lauf an (`restic init`). restic verschlüsselt auf
+angelegtes Repository legt der erste Lauf an (`restic init`). Jeder spätere Lauf beginnt
+mit `restic unlock`: Ein abgebrochenes restic (ein Redeploy, kein Speicher mehr) lässt eine
+Sperre zurück, die das Ausdünnen von da an verweigern würde. Nur veraltete Sperren gehen,
+nie die eines noch laufenden restic; die Sperre eines anderen Containers gilt nach 30
+Minuten als veraltet, ein Lauf innerhalb dieser Zeit kann also noch einmal scheitern
+(`HerdOffsiteBackupFailing`; der nächste heilt es). Scheitert `unlock` selbst, steht
+`backup.offsite_unlock_failed` im Protokoll, und die Kopie läuft trotzdem. restic verschlüsselt auf
 dem Client mit dem Repository-Passwort: **ohne dieses Passwort ist die Offsite-Kopie
 wertlos**, es gehört wie `HERD_SECRET_KEY` getrennt verwahrt.
 

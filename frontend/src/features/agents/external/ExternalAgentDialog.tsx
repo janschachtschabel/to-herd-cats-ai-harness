@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -11,15 +10,24 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useMe } from '@/features/auth/queries'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import type { DirectoryEntry } from '@/lib/api'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
 import { agentQuery, useCreateAgent, useUpdateAgent, type Agent } from '../queries'
 import { ExternalAgentFields } from './ExternalAgentFields'
-import { createBody, updateBody, type ExternalValues } from './form'
+import { agentValues, createBody, updateBody, type ExternalValues } from './form'
 
 const resolver = bodyResolver<ExternalValues>(bodySchema('AgentCreate'), createBody)
+
+const FIELD_LABELS = {
+  name: 'agents.fields.name',
+  intro: 'agents.fields.intro',
+  responsible_user_id: 'agents.fields.responsible',
+  status: 'agents.fields.status',
+}
 
 /** Create an external agent (no `agent`) or change one (with its version; 409: reload,
  *  the input is kept). It works from outside through `/mcp` with its tokens. */
@@ -107,22 +115,16 @@ function EditForm({ agent, onDone }: { agent: Agent; onDone: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateAgent(agent.id)
-  const [version, setVersion] = useState(agent.version)
+  const row = useOpenedRow(agent, (r) => updateBody(agentValues(r), r.version))
   const form = useForm<ExternalValues>({
     resolver,
-    defaultValues: {
-      name: agent.name,
-      intro: agent.intro,
-      responsible_user_id: agent.responsible_user_id,
-      status: agent.status,
-      level: agent.level === 1 ? '1' : '2',
-    },
+    defaultValues: agentValues(agent),
   })
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...agentQuery(agent.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...agentQuery(agent.id), staleTime: 0 }),
+      update.reset,
+    )
   const responsible: DirectoryEntry = {
     type: 'user',
     id: agent.responsible_user_id,
@@ -133,10 +135,11 @@ function EditForm({ agent, onDone }: { agent: Agent; onDone: () => void }) {
       noValidate
       className="flex flex-col gap-4"
       onSubmit={form.handleSubmit((values) =>
-        update.mutate(updateBody(values, version), { onSuccess: onDone }),
+        update.mutate(row.changes(updateBody(values, row.version)), { onSuccess: onDone }),
       )}
     >
       <ExternalAgentFields form={form} responsible={responsible} withLevel={false} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <Actions pending={update.isPending} submit={t('actions.save')} onDone={onDone} />
     </form>

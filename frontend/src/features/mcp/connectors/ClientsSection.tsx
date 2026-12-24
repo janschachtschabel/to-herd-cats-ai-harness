@@ -58,7 +58,7 @@ function ClientCard({ client }: { client: OAuthClient }) {
           <Trash2 aria-hidden />
         </Button>
       </div>
-      <ClientDialog key={client.version} open={editing} client={client} onOpenChange={setEditing} />
+      <ClientDialog open={editing} client={client} onOpenChange={setEditing} />
       <ConfirmDialog
         open={confirming}
         title={t('mcp.clients.deleteTitle')}

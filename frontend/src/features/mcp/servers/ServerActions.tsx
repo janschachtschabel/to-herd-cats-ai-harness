@@ -69,7 +69,7 @@ export function ServerActions({ server }: { server: Server }) {
       )}
       {refresh.data && <RefreshSummary result={refresh.data} />}
       {failure ? <SaveError error={failure} /> : null}
-      <ServerDialog key={server.version} open={editing} server={server} onOpenChange={setEditing} />
+      <ServerDialog open={editing} server={server} onOpenChange={setEditing} />
       <ConfirmDialog
         open={confirming}
         title={t('mcp.servers.deleteTitle')}

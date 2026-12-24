@@ -40,6 +40,7 @@
       "baseUrlHint": "Zum Beispiel https://api.openai.com/v1. Leer: die Adresse der Art.",
       "secretStored": "Ein Schlüssel ist gespeichert. Er wird nicht angezeigt.",
       "secretMissing": "Kein Schlüssel gespeichert.",
+      "secretForNewServer": "Die Adresse führt zu einem anderen Server. Der gespeicherte Schlüssel geht nicht dorthin: Gib ihn noch einmal an oder wähle „Ohne Schlüssel“.",
       "secretEnvHint": "Name einer Umgebungsvariablen des Servers, beginnend mit HERD_AI_. Nur, wenn der Betrieb den Schlüssel dort hinterlegt hat.",
       "secretEnvPlaceholder": "HERD_AI_…",
       "modelsHint": "Ein Modell je Zeile; das erste ist das Standardmodell. Leer: die Modelle der Art.",
@@ -426,7 +427,8 @@
       "provider_failed": "Der Anbieter hat die Modellliste nicht geliefert.",
       "budget_version_conflict": "Jemand hat dieses Budget inzwischen geändert.",
       "budget_limit_missing": "Bitte ein Token- oder ein Währungslimit angeben.",
-      "budget_not_found": "Dieses Budget gibt es nicht mehr."
+      "budget_not_found": "Dieses Budget gibt es nicht mehr.",
+      "connection_secret_required": "Diese Adresse gehört zu einem anderen Server. Gib den Schlüssel dafür noch einmal an oder entferne ihn."
     },
     "agent": {
       "not_found": "Diesen Agenten gibt es nicht (mehr).",

@@ -74,7 +74,10 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   davon liegt im System: Jede Liste, jede Suche und jede Mail fragt den Mailserver
   neu, und das System ändert dort nichts (keine Mail wird dadurch „gelesen“).
 - **Eine Mail** erscheint immer als Text: Absender immer mit Adresse, Bilder und
-  Formatierungen nie, eine Mail nur aus HTML als daraus gewonnener Text. Von einer
+  Formatierungen nie, eine Mail nur aus HTML als daraus gewonnener Text. Kommt der Text
+  in mehreren Teilen (etwa vor und nach einem Bild), erscheinen alle nacheinander; bringt
+  eine Mail ihren Text einfach und als HTML mit, die einfache Fassung, oder die aus HTML,
+  wenn die einfache leer ist. Von einer
   großen Mail wird nur der Anfang geholt (2 MiB, einstellbar); die Seite sagt dann,
   dass sie gekürzt ist und vielleicht nicht alle Anhänge nennt. Bei Gmail zeigt eine
   solche Mail nur ihre Kopfzeilen und nennt keinen Anhang. Eine Mail über der

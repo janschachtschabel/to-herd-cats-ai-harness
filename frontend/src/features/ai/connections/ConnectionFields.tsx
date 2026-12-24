@@ -8,24 +8,35 @@ import { Field } from '@/features/shared/forms'
 import { FieldHelp } from '@/features/shared/help/FieldHelp'
 import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { CONNECTION_KINDS, DATA_LOCATIONS, PARAM_FAMILIES, PURPOSES } from '../display'
-import type { ConnectionValues, SecretMode } from './form'
+import { movesServer, type ConnectionValues, type SecretMode } from './form'
 
 /** The fields of a connection. The kind is fixed once created; the secret is only
- *  ever written (a value, an environment variable, or removed), never read back. */
+ *  ever written (a value, an environment variable, or removed), never read back; an
+ *  address on another server than `storedUrl` asks for it again. */
 export function ConnectionFields({
   form,
   creating = false,
   secretSet = false,
+  storedUrl = '',
 }: {
   form: UseFormReturn<ConnectionValues>
   creating?: boolean
   secretSet?: boolean
+  storedUrl?: string
 }) {
   const { t } = useTranslation()
   const id = useId()
   const errors = form.formState.errors
   const mode = form.watch('secretMode')
+  const needsKey = secretSet && movesServer(storedUrl, form.watch('base_url'))
   const modes: SecretMode[] = creating ? ['value', 'env', 'none'] : ['keep', 'value', 'env', 'none']
+  const baseUrl = form.register('base_url', {
+    onChange: () => {
+      const { base_url, secretMode } = form.getValues()
+      if (secretSet && secretMode === 'keep' && movesServer(storedUrl, base_url))
+        form.setValue('secretMode', 'value')
+    },
+  })
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -52,7 +63,7 @@ export function ConnectionFields({
         hint={t('ai.connections.baseUrlHint')}
         error={errors.base_url?.message}
       >
-        {(props) => <Input {...props} type="url" inputMode="url" {...form.register('base_url')} />}
+        {(props) => <Input {...props} type="url" inputMode="url" {...baseUrl} />}
       </Field>
       <fieldset className="flex flex-col gap-2 rounded-lg border p-3">
         <legend className="px-1 text-sm font-medium">{t('ai.connections.fields.secret')}</legend>
@@ -61,6 +72,9 @@ export function ConnectionFields({
             {secretSet ? t('ai.connections.secretStored') : t('ai.connections.secretMissing')}
           </p>
         )}
+        <p role="status" className="text-sm font-medium empty:hidden">
+          {needsKey && t('ai.connections.secretForNewServer')}
+        </p>
         <FieldHelp id={`${id}-secret-hint`}>{t('ai.connections.secretModeHint')}</FieldHelp>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {modes.map((value) => (
@@ -68,6 +82,7 @@ export function ConnectionFields({
               <input
                 type="radio"
                 value={value}
+                disabled={value === 'keep' && needsKey}
                 aria-describedby={`${id}-secret-hint`}
                 {...form.register('secretMode')}
               />
@@ -82,6 +97,7 @@ export function ConnectionFields({
                 {...props}
                 type="password"
                 autoComplete="new-password"
+                aria-required={creating ? undefined : needsKey}
                 {...form.register('secretValue')}
               />
             )}

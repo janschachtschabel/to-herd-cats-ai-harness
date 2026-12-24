@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { changedKeys } from '@/features/shared/opened'
 import { useFreshBudget, useRemoveBudget, useSetBudget } from '../budgetQueries'
 import {
   formatEuro,
@@ -115,18 +117,30 @@ export function BudgetRow({ budget }: { budget: Budget }) {
 }
 
 /** Changes the limits against the version it opened with; after a 409 the person
- *  loads the current version and saves again, their input kept as typed. */
+ *  loads the current version and saves again, what they typed kept. */
 function EditBudget({ budget, onDone }: { budget: Budget; onDone: () => void }) {
   const { t, i18n } = useTranslation()
   const set = useSetBudget()
   const fresh = useFreshBudget()
   const [value, setValue] = useState(() => limitInput(budget, i18n.language))
   const [errors, setErrors] = useState<LimitErrors>({})
-  const [version, setVersion] = useState<number | null>(budget.version)
+  const shown = (row: Budget) => limitInput(row, i18n.language)
+  const [opened] = useState(budget)
+  // Null once it was removed meanwhile: saving then sets it anew as typed.
+  const [current, setCurrent] = useState<Budget | null>(budget)
 
+  // Both limits go together, so one nobody touched here takes the stored value.
   const reload = async () => {
-    const current = await fresh(budget.id)
-    setVersion(current?.version ?? null)
+    const read = (await fresh(budget.id)) ?? null
+    if (read && current) {
+      const was = shown(current)
+      const now = shown(read)
+      setValue((typed) => ({
+        tokens: typed.tokens === was.tokens ? now.tokens : typed.tokens,
+        cost: typed.cost === was.cost ? now.cost : typed.cost,
+      }))
+    }
+    setCurrent(read)
     set.reset()
   }
 
@@ -136,7 +150,10 @@ function EditBudget({ budget, onDone }: { budget: Budget; onDone: () => void }) 
     setErrors({})
     const { tokens_per_day, cost_per_day } = limits
     set.mutate(
-      { target: targetOf(budget), body: { tokens_per_day, cost_per_day, version } },
+      {
+        target: targetOf(budget),
+        body: { tokens_per_day, cost_per_day, version: current?.version ?? null },
+      },
       { onSuccess: onDone },
     )
   }
@@ -151,7 +168,11 @@ function EditBudget({ budget, onDone }: { budget: Budget; onDone: () => void }) 
       }}
     >
       <LimitFields value={value} onChange={setValue} errors={errors} />
-      <SaveError error={set.error} onReload={() => void reload()} />
+      <ChangedMeanwhile
+        fields={current ? changedKeys(shown(opened), shown(current)) : []}
+        labels={{ tokens: 'ai.budgets.tokens', cost: 'ai.budgets.cost' }}
+      />
+      <SaveError error={set.error} onReload={() => void reload().catch(() => undefined)} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('actions.cancel')}
