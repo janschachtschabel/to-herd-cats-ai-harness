@@ -95,7 +95,7 @@ def test_the_check_loads_no_settings_and_no_database() -> None:
     )
     done = subprocess.run(
         [sys.executable, "-E", "-s", "-c", script],
-        cwd=bounded._ROOT,
+        cwd=bounded.ROOT,
         capture_output=True,
         check=True,
     )
