@@ -29,7 +29,8 @@ restore in between):
    safety archive and `via`), the safety run recorded here too, tombstones for the
    files only the old state knew, deleted ones waiting for their grace included
    (`core/storage_tombstones.py`: they go after a new grace, unless used again), a
-   second look that the archive's files are all there, and maintenance off.
+   second look that the archive's files are all there (those the storage still refuses
+   are counted in the audit and the report), and maintenance off.
    If a step here fails, maintenance stays on (`restore.finish_failed`): the database
    holds the archive, not yet ready to serve; `docs/BACKUP.md` says what to do.
 
@@ -60,14 +61,13 @@ from app.modules.backups.repository import (
 from app.modules.maintenance.models import MaintenanceReason
 from app.modules.maintenance.repository import stay_on
 from app.modules.maintenance.service import MaintenanceService
-from app.ops.archive import FILES_PREFIX
 from app.ops.backup import create_backup
-from app.ops.manifest import Manifest
 from app.ops.replace_steps import Plan, failed, old_files, put_back, swap, uncertain
 from app.ops.restore import (
     RestoreFailed,
     RestoreRefused,
     RestoreReport,
+    file_keys,
     heads,
     remove_files,
     restore_files,
@@ -193,14 +193,14 @@ async def _replace(
             raise  # interrupted (a signal, a cancel): as it came
         raise RestoreFailed(code) from exc
     try:
-        await put_back(plan, storage)
-        return await _finish(conn, plan, safety, old)
+        missing = await put_back(plan, storage)
+        return await _finish(conn, plan, safety, old, missing)
     except Exception as exc:
         raise RestoreFailed("restore.finish_failed") from exc
 
 
 async def _finish(
-    conn: AsyncConnection, plan: Plan, safety: BackupRun, old: set[str]
+    conn: AsyncConnection, plan: Plan, safety: BackupRun, old: set[str], missing: int
 ) -> RestoreReport:
     # The run gets the connection inside a transaction (review M11 R16-1): no migration
     # commits on its own (`c2e8a4f6b9d3` builds its index in it), so a 1.0.0 archive's
@@ -219,20 +219,21 @@ async def _finish(
             revision_from=plan.manifest.alembic_revision,
             revision_to=revision_to,
             clock=plan.clock,
-            replaced={"replaced": True, "safety_archive": safety.archive, "via": plan.via},
+            replaced={
+                "replaced": True,
+                "safety_archive": safety.archive,
+                "via": plan.via,
+                **({"files_missing": missing} if missing else {}),
+            },
         )
         runs = BackupRunRepository(session)
         installation = await runs.installation()
         if installation is not None:
             await runs.copy_finished(installation[0], safety)
-            await bury(session, installation[0], old - _file_keys(plan.manifest))
+            await bury(session, installation[0], old - set(file_keys(plan.manifest)))
         await MaintenanceService(session).end_all(via=plan.via)
         await session.commit()
     tables = await row_counts(conn)
     await conn.commit()
-    files = sum(1 for name in plan.manifest.members if name.startswith(FILES_PREFIX))
-    return RestoreReport(plan.manifest.alembic_revision, revision_to, tables, files)
-
-
-def _file_keys(manifest: Manifest) -> set[str]:
-    return {n.removeprefix(FILES_PREFIX) for n in manifest.members if n.startswith(FILES_PREFIX)}
+    files = len(file_keys(plan.manifest))
+    return RestoreReport(plan.manifest.alembic_revision, revision_to, tables, files, missing)
