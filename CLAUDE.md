@@ -1940,7 +1940,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     by its own `no_ai` or its page's, or a locked folder link whose stored walk
     `folder_ids` holds one; review M11 R6-1, whichever link the take-over goes
     through; a lock above both the live walk and the stored one is not seen, documented
-    in `docs/DRIVE.md`; Task 17 reuses `drive/locks.py`); the source link at the new
+    in `docs/DRIVE.md`; Task 17 reuses `drive/locks.py`) or the space of the link gone
+    through has the policy `none` (`locks.locked_as_copy`, also the copy's below, review
+    M5 MB5-4; that link's space alone, read as committed, its row not held; never used
+    by agents' tools, whose rule stays `locked_chain`); the source link at the new
     page through the opening connection
     (`LinkStore.store(..., linked=True, no_ai=)`: `attaching.may_attach(linked=)`
     skips the folder rule, the connection is judged as ever); audit `drive.taken_over`
@@ -1974,7 +1977,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     stored, holding no row; `_store_ahead` commits the file's tombstone, then stores it
     with no transaction open (a refused copy's file goes with the due loop after 48 h);
     then the page is read again and `judge(page)` decides in the transaction that adds
-    the row, its answer `attachment.no_ai` (`locks.locked_chain`). Lock order there:
+    the row, its answer `attachment.no_ai` (`locks.locked_as_copy`: `locked_chain` or
+    the link's space with the policy `none`, MB5-4). Lock order there:
     `locks.hold_pages` (pages of links that reach the chain) → the connection → `locks.
     hold_links` (those links, then an advisory lock per file, `LinkRepository.
     hold_file`, which `LinkStore.store(no_ai=True)` takes too), rows `FOR SHARE` in id
@@ -2040,7 +2044,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     that page's attachments again; while it runs a `role="status"` says so and the
     dialog may be closed, the copy goes on (RA9-5); its page list is
     `wiki/PageParentSelect.PageOptions` (no-break spaces, RA9-4). Both
-    buttons are `links/FileActions` (link rows, a folder's content, search hits; only with a space where she makes pages). The
+    buttons are `links/FileActions` (link rows, a folder's content, search hits; only with a space where she makes pages).
+    Both dialogs say the lock for AI beforehand (`links/useLockNote`: `willLock`,
+    `willLockSpace` for a link's space without AI, else `mayLock`). The
     deepest level a picker opens (5) lists its folders as links
     without opening them (`pick/ItemList`, `drive.pick.deepest`, R7-3); a browsed
     account's root is named by its owner („Meine Ablage“ or the space's, R7-5).
@@ -3044,7 +3050,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     (`conversion/lanes.py`, pure: `Lane`, `DOCLING_TYPES`, `types_of(docling=)`,
     `lane_of`; index `ix_attachment_conversion_lane_due`). `HERD_CONVERT_DOCLING`
     (`false`; API at the upload, the worker's cleanup) queues PDF, DOCX, XLSX and PPTX in
-    the lane `docling`; off, they get no row, and rows already there wait.
+    the lane `docling`; off, they get no row, and rows already there wait:
+    `ConversionOut.switched_off` (`conversions.is_switched_off`, review M5 MB5-2), which
+    the interface words without a spinner and does not poll.
     - Role `convert` (`HERD_ROLE=convert`, `app/convert/main.py`; only in the convert
       image): one `ConversionLoop(lane=Lane.DOCLING, docling=…)` beside the internal
       port, no migration, no session or key. Without its interpreter or models it ends
@@ -3077,8 +3085,20 @@ both languages. The interface review against unslop (CC BY 4.0) is
       in that environment); the only file that imports `docling`
       (`tests/test_conversion_docling_child.py`).
     - PDF: layout heron and TableFormer V2 on the CPU (torch); pages without text by
-      Tesseract (`deu`+`eng`, `HERD_CONVERT_OCR`, `true`), never pages with text; no
-      cloud, no plugin, nothing fetched.
+      Tesseract (`deu`+`eng`, `HERD_CONVERT_OCR`, `true`), also a page of fewer than
+      `docling_child.LITTLE_CHARS` (200) characters under one picture over `COVERED`
+      (60 %) of it (a stamped scan, review M5 MB5-3): then written page by page, the text
+      layer's words before OCR's where OCR read less (`pdf_pages` → `Pages(runs,
+      layers)`). Any other page with text never; no cloud, no plugin, nothing fetched.
+    - Tables: Docling drops words its table model finds no cell for, whole rows too.
+      `conversion/table_words.keep_all(result)` (review M5 MB5-1; standard library alone,
+      before the export) puts each back into the empty cell its column and row name, a
+      lost line between two placed rows whose words each fit one column into a row of its
+      own (never inside a row span), anything else as a paragraph behind the table (with
+      the table's `prov`, else an export by page loses it); never writes over Docling's
+      text; beyond `MAX_PAIRS`, or where Docling's classes are not as known, the text is
+      marked truncated. Proof with Docling's own classes:
+      `tests/support/docling_tables.py`; the rules `tests/test_table_words.py`.
     - Environment `backend/convert/` (`pyproject.toml`, `uv.lock` of its own, as its
       `tokenizers` conflicts with the extra `embedding`; `torch-cpu.txt`: PyTorch's CPU
       wheels by hash, `--no-deps`; `setuptools` left out, it bundles an LGPL package).
@@ -3114,9 +3134,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
       `HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `_SECONDS` (300), `_MEMORY_MB` (4096),
       `HERD_CONVERT_OCR` (`tests/test_conversion_settings_deploy.py`).
     - Gauges `herd_conversion_docling_backlog`, `herd_conversion_docling_lag_seconds`,
-      read by the ordinary worker (so a missing role shows); alert `HerdDoclingLagging`.
+      read by the ordinary worker (so a missing role shows; the lag 0 while
+      `HERD_CONVERT_DOCLING` is off, the backlog still counts, MB5-2); alert
+      `HerdDoclingLagging`.
     - Proof: `scripts/convert_samples.py` (made files, German text) and
-      `scripts/convert_check.py` in the composite action `.github/actions/convert-image`
+      `scripts/convert_check.py` (`missing`: every row of a sample's table by its own
+      pattern, `scan.pdf` by its words alone, MB5-5) in the composite action
+      `.github/actions/convert-image`
       (image, card licences, real conversions without a network, pages per minute, memory,
       `SMOKE_CONVERT=1`, Trivy), run by the workflow Models (job `convert`) and by
       `release.yml` (`prove-convert`, may not publish; hands the image and its id to
@@ -3390,8 +3414,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     10 min, only jobs of generations whose `model` is the loaded embedder's, the ready
     one's first): `indexer.sweep` (retired generations' chunks in batches of 500, model
     or not), the first generation (`indexer.first`), `settle` of every building one
-    without an urgent or leased job (`generation_repository.OPEN`; texts at rest are
-    worked in it once ready, RC11-1), then per job: read, chunks that stand at the text's
+    without an urgent or leased job (`generation_repository.OPEN`, given-up jobs not
+    counted; texts at rest are worked in it once ready, RC11-1), then per job: read, chunks that stand at the text's
     version left (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in
     `asyncio.to_thread` with the lease and the job's version looked at before each batch
     (an old text is embedded no further) and the lease renewed at half, write in one
@@ -3400,15 +3424,26 @@ both languages. The interface review against unslop (CC BY 4.0) is
     Every lease loop claims through `calendars/lease_repository.claim`, whose rows are
     picked once in a materialised CTE (`locked_batch`): never an `IN (subquery)` with
     LIMIT, which leases every due row where the table seems empty (RC11-3).
-    A failing model or write counts (1, 2 minutes, `MAX_ATTEMPTS` 3;
-    `index.embedding_failed`, `index.write_failed`, codes only) and never ends the round.
+    A failing model or write counts (`index.embedding_failed`, `index.write_failed`, codes
+    only) and never ends the round (`IndexRepository.failed`, review MC5-1): in the ready
+    generation tried after 1, 2 minutes, then hourly, dropped at `TRIES_IN_USE` 24 (log
+    `index.source_dropped`, kind and id); in a building one kept as given up at
+    `MAX_ATTEMPTS` 3 (`IndexJob.given_up`; never claimed again there). `settle` switches
+    only a `BUILT` generation: none given up, or at most `max(1, 1 %)` of `jobs_total` and
+    not all; those are due anew in it once ready. Else it stays `building` in the table
+    and reads `failed` in the API (derived, `GenerationRepository.failures`,
+    `jobs_failed`), the old one in use; never retried by itself: `start` replaces it, and
+    a change of a given-up source tries it anew (`herd_index_enqueue` resets attempts at
+    3, migration `f2b4d6a8c1e3`: a change of `MAX_ATTEMPTS` changes that function too).
     `indexer.start` begins a generation beside the ready one (409
-    `embedding_index.building`; one building with another model is retired first).
+    `embedding_index.building` while one is truly building; one building with another
+    model, or failed, is retired first).
   - Routes `GET|POST /api/ai/embedding-index` (`ai.manage`, else 404 `ai.not_found`;
     guard `ai`; POST exempt from the write limit, an admin's switch; 409
     `embedding_index.model_missing` without the model here; audited
     `embedding_index.started` {generation, jobs}); `EmbeddingIndexOut` names model,
-    presence, problem, `semantic`, generations with progress, never a chunk. No route
+    presence, problem, `semantic` (a ready generation of the present model, MC5-3),
+    generations with progress, never a chunk. No route
     drops an index. No `usage_record` (the local model has no connection). Metrics
     `herd_index_jobs_total{outcome}` (indexed, unchanged, removed, changed, lost, retried,
     failed), gauges `herd_index_backlog`, `herd_index_lag_seconds` (`index_gauges()`, the
@@ -3433,7 +3468,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     (`ToolSpec.ahead`, run by `step_host` before the tool's transaction; its result is
     `CallContext.ahead`, never journaled) and `/mcp` (`mcp_tools/service`). In a thread,
     `SLOTS` 2 a process (`core/slot_gate.py`; 8 more wait in order, one person holds at
-    most `PER_PERSON` 3 places, `asker`; a request that goes away gives up a place not
+    most `PER_PERSON` 3 places, `asker`: the route's person, a token's principal, a run's
+    asking person, never None there, MC5-2; a request that goes away gives up a place not
     begun, RA12-9), `WAIT` 0.2 s, `PAGE_WAIT` 5 s for a combined list's further page, a
     load still going on included (RA12-1). The model loads in the background, begun by
     the API's start (`near.warm` in `web/public._lifespan`, where any org has a ready
@@ -3447,7 +3483,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     search uses (ids and `text_version`), inside the one statement that ranks. Messages
     have words only; AI-locked content has no chunk and is found by words alone.
   - `HybridRepository.nearest`: visible chunks counted to `EXACT_MAX` + 1 (10,001); up to
-    10,000 exact, rights first; beyond, the HNSW index leads with the rights as `EXISTS
+    10,000 exact, rights first; at most `PER_SOURCE` 3 chunks of a source among the 200
+    (MC5-4: exact by `row_number()` over distances in a materialised CTE, never sorting
+    the vectors; by index 600 rows read, then `spread`); beyond, the HNSW index leads with the rights as `EXISTS
     … OFFSET 0`, `hnsw.ef_search` 1,000, the iterative scan from pgvector 0.8; fewer than
     200 rows: exact up to `EXACT_LIMIT` 50,000 visible chunks, beyond what the index gave
     (`hnsw_short`, RA12-7). `quotes` asks `seen` and the text's version again (RA12-6).

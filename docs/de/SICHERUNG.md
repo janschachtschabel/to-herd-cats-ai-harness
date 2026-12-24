@@ -319,7 +319,7 @@ keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wi
 umgelegt.
 
 **Damit die Suche ausprobieren:** `Abwesenheitsnotiz` findet die Textdatei, in jeder
-Installation. „Ich möchte freinehmen: Was regle ich vorher mit den Kollegen?“ findet die Seite „Urlaub“ und
+Installation. „Wie plane ich meine Ferien mit den Kollegen?“ findet die Seite „Urlaub“ und
 diese Datei, obwohl beide es anders sagen: Dafür braucht es das
 [Embedding-Modell](KI.md#der-semantische-index). Ohne es findet dieselbe Frage nichts.
 
