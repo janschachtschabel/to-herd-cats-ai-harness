@@ -34,22 +34,27 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY backend/app ./app
 RUN python -m compileall -q app
 
-# --- libxslt: from source, without its cryptography ----------------------------------------
+# --- libxslt: Debian's source package, without its cryptography ----------------------------
 # lxml (Docling's DOCX reader) is built below instead of taken from PyPI, whose wheel links
 # GNU libiconv (LGPL). Debian's libxml2 uses glibc's iconv, but Debian's libxslt brings
-# libgcrypt (LGPL) for functions nobody here calls: this one, static, has none. The hash is
-# also the one lxml's own buildlibxml.py names.
+# libgcrypt (LGPL) for functions nobody here calls: this one, static, has none. The source
+# is the image's own release's (GNOME's newer ones ask for a newer libxml2, re-check
+# RC8-1), fetched through apt's signatures with Debian's security patches applied, so a
+# rebuild without the cache takes up new ones. SOURCE says which version it was.
 FROM ${PYTHON_IMAGE} AS libxslt
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libc6-dev libxml2-dev make xz-utils
-ADD --checksum=sha256:9acfe68419c4d06a45c550321b3212762d92f41465062ca4ea19e632ee5d216e \
-    https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz /libxslt.tar.xz
-RUN mkdir -p /src/libxslt \
-    && tar -xJf /libxslt.tar.xz -C /src/libxslt --strip-components=1 \
-    && cd /src/libxslt \
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends autoconf automake dpkg-dev gcc libc6-dev \
+        libtool libxml2-dev make pkgconf xz-utils
+WORKDIR /src
+RUN apt-get source --only-source libxslt \
+    && cd libxslt-*/ \
+    && autoreconf -fi \
     && ./configure --prefix=/opt/libxslt --disable-shared --enable-static --with-pic \
         --without-python --without-crypto --without-debugger --without-plugins \
-    && make -j"$(nproc)" && make install
+    && make -j"$(nproc)" && make install \
+    && echo "libxslt $(dpkg-parsechangelog -S Version), Debian's source package" \
+        | tee /opt/libxslt/SOURCE
 
 # --- docling: its environment in /app/convert, judged, its licence texts in /licenses -----
 FROM python AS docling
@@ -61,7 +66,9 @@ COPY backend/convert/pyproject.toml backend/convert/uv.lock backend/convert/torc
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gcc libc6-dev libxml2-dev
 COPY --from=libxslt /opt/libxslt /opt/libxslt
-RUN XSLT_CONFIG=/opt/libxslt/bin/xslt-config \
+# Debian's xslt-config names no directory of its own, so gcc is told where to look.
+RUN XSLT_CONFIG=/opt/libxslt/bin/xslt-config CPATH=/opt/libxslt/include \
+        LIBRARY_PATH=/opt/libxslt/lib \
         uv sync --locked --no-dev --no-binary-package lxml
 # Without --no-config uv would read pyproject.toml here, whose overrides take torch out,
 # and install nothing at all without a word.
@@ -76,7 +83,8 @@ WORKDIR /src
 COPY backend/scripts/check_licenses.py backend/scripts/convert_licenses.py ./scripts/
 COPY backend/licenses/convert ./licenses
 RUN /app/convert/bin/python scripts/check_licenses.py convert \
-    && /app/convert/bin/python scripts/convert_licenses.py licenses /licenses
+    && /app/convert/bin/python scripts/convert_licenses.py licenses /licenses \
+    && cp /opt/libxslt/SOURCE /licenses/besides/libxslt-SOURCE.txt
 
 # --- tesseract: from source, with PNG alone (what Docling hands it), no network ----------
 FROM ${PYTHON_IMAGE} AS tesseract
@@ -146,7 +154,8 @@ COPY --from=docling /app/convert /app/convert
 COPY --from=docling /licenses /app/licenses/convert
 COPY --from=tesseract /opt/tesseract/bin/tesseract /usr/local/bin/tesseract
 COPY --from=tesseract /opt/tesseract/share/tessdata /usr/local/share/tessdata
-COPY --from=tessdata --chmod=0644 / /usr/local/share/tessdata/
+COPY --from=tessdata --chmod=0644 /deu.traineddata /eng.traineddata /osd.traineddata \
+    /usr/local/share/tessdata/
 COPY LICENSE NOTICE /app/
 # The volume the models are fetched into; a fresh named volume takes this owner over.
 RUN mkdir /data && chown 10001:10001 /data && mkdir /models && chown 10001:10001 /models
