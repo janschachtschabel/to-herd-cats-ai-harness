@@ -68,6 +68,16 @@ def test_lxml_is_built_without_lgpl_libraries() -> None:
     assert "lxml.etree" in RUNTIME  # the final check loads it with the runtime's libraries
 
 
+def test_a_static_libxslt_finds_what_debians_libxml2_was_linked_with() -> None:
+    """Built without shared libraries, libxslt links libxml2's private ones by name
+    (`-lz -llzma`), and lxml after it, which asks `xslt-config`: Debian's libxml2-dev
+    brings neither's headers nor links (workflow Models, run 51495468484)."""
+    for stage in ("libxslt", "docling"):
+        installed = re.search(r"apt-get install -y (.*?)\n[A-Z]", STAGES[stage], re.S)
+        assert installed is not None, stage
+        assert {"libxml2-dev", "zlib1g-dev", "liblzma-dev"} <= set(installed[1].split()), stage
+
+
 def test_the_pins_lie_where_the_gate_looks() -> None:
     docling = STAGES["docling"]
     assert re.search(r"WORKDIR /src/convert\nCOPY .*torch-cpu\.txt \./", docling)
