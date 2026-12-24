@@ -68,7 +68,6 @@ export function ConnectorCard({
         </Button>
       </div>
       <ConnectorDialog
-        key={connector.version}
         open={editing}
         scope={scope}
         connector={connector}

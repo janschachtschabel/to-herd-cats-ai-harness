@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -10,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
 import type { Connection } from '../display'
@@ -27,6 +28,23 @@ import {
 
 const createSchema = bodySchema('ConnectionCreate')
 const updateSchema = bodySchema('ConnectionUpdate')
+
+const FIELD_LABELS = {
+  name: 'ai.connections.fields.name',
+  base_url: 'ai.connections.fields.baseUrl',
+  models: 'ai.connections.fields.models',
+  prices: 'ai.connections.fields.prices',
+  data_location: 'ai.connections.fields.dataLocation',
+  purpose: 'ai.connections.fields.purpose',
+  param_family: 'ai.connections.fields.paramFamily',
+  max_concurrency: 'ai.connections.fields.maxConcurrency',
+  requests_per_minute: 'ai.connections.fields.requestsPerMinute',
+  enabled: 'ai.connections.fields.enabled',
+}
+
+/** A secret typed here goes with the address the form shows, never to one set
+ *  elsewhere meanwhile. */
+const TOGETHER = [['base_url', 'secret']]
 
 /** Create a connection (no `connection`) or change one. */
 export function ConnectionDialog({
@@ -93,27 +111,32 @@ function EditForm({ connection, onDone }: { connection: Connection; onDone: () =
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateConnection(connection.id)
-  const [version, setVersion] = useState(connection.version)
+  const row = useOpenedRow(connection, (r) => updateBody(connectionValues(r), r.version), TOGETHER)
   const form = useForm<ConnectionValues>({
-    resolver: bodyResolver(updateSchema, (v: ConnectionValues) => updateBody(v, version), fieldOf),
+    resolver: bodyResolver(
+      updateSchema,
+      (v: ConnectionValues) => updateBody(v, row.version),
+      fieldOf,
+    ),
     defaultValues: connectionValues(connection),
   })
 
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...connectionQuery(connection.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...connectionQuery(connection.id), staleTime: 0 }),
+      update.reset,
+    )
 
   return (
     <form
       onSubmit={form.handleSubmit((values) =>
-        update.mutate(updateBody(values, version), { onSuccess: onDone }),
+        update.mutate(row.changes(updateBody(values, row.version)), { onSuccess: onDone }),
       )}
       noValidate
       className="flex flex-col gap-4"
     >
       <ConnectionFields form={form} secretSet={connection.secret.set} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

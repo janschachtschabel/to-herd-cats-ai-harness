@@ -101,8 +101,13 @@ export function changeBody(opened: Mailbox, values: ImapValues): MailboxChange {
   if (values.smtpHost.trim() !== was.smtpHost) body.smtp_host = values.smtpHost.trim()
   if (values.smtpPort.trim() !== was.smtpPort) body.smtp_port = port(values.smtpPort)
   if (values.smtpSecurity !== was.smtpSecurity) body.smtp_security = values.smtpSecurity
-  if (values.password) body.password = values.password
-  return body
+  if (!values.password) return body
+  // A password typed here goes with the servers the form shows, never to one set
+  // elsewhere meanwhile.
+  const { username, imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security } =
+    createBody(values)
+  const route = { imap_host, imap_port, imap_security, smtp_host, smtp_port, smtp_security }
+  return { ...body, ...route, username, password: values.password }
 }
 
 const ROUTE: (keyof MailboxChange)[] = [

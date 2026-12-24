@@ -1,29 +1,34 @@
-import { useState, type FormEvent } from 'react'
-import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { NativeSelect } from '@/components/ui/native-select'
-import { Field, FormActions } from '@/features/shared/forms'
-import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
+import { useQueryClient } from '@tanstack/react-query'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
+import { useOpenedRow } from '@/features/shared/opened'
 import { useConnectImap, useMailboxMutations } from '../mutations'
-import type { Mailbox } from '../queries'
+import { mailboxesQuery, type Mailbox } from '../queries'
 import {
   changeBody,
   createBody,
   emptyValues,
-  missing,
   routeChanged,
-  securityForPort,
   valuesOf,
   type ImapValues,
-  type Security,
 } from './imap'
+import { ImapForm } from './ImapForm'
 import { MailError } from './MailError'
+
+const FIELD_LABELS = {
+  label: 'mail.imap.label',
+  username: 'mail.imap.username',
+  imap_host: 'mail.imap.imapHost',
+  imap_port: 'mail.imap.imapPort',
+  imap_security: 'mail.imap.security',
+  smtp_host: 'mail.imap.smtpHost',
+  smtp_port: 'mail.imap.smtpPort',
+  smtp_security: 'mail.imap.security',
+  file_sent: 'mail.imap.fileSent',
+}
 
 /** Connecting an IMAP mailbox (her own, or a space's with `spaceId`), or changing one
  *  (`mailbox`). The password field always starts empty: a stored one never comes
- *  back; changing the route (server, port, security, user name) asks for it again.
- *  The security follows a well-known port as it is typed and can be changed after. */
+ *  back; changing the route (server, port, security, user name) asks for it again. */
 export function ConnectImap({
   spaceId = null,
   mailbox,
@@ -35,190 +40,57 @@ export function ConnectImap({
   onDone: () => void
   onCancel: () => void
 }) {
-  const { t } = useTranslation()
-  const creating = !mailbox
-  const [values, setValues] = useState<ImapValues>(() =>
-    mailbox ? valuesOf(mailbox) : emptyValues(),
-  )
-  const [checked, setChecked] = useState(false)
+  if (mailbox) return <ChangeMailbox mailbox={mailbox} onDone={onDone} onCancel={onCancel} />
+  return <NewMailbox spaceId={spaceId} onDone={onDone} onCancel={onCancel} />
+}
+
+interface Ways {
+  onDone: () => void
+  onCancel: () => void
+}
+
+function NewMailbox({ spaceId, onDone, onCancel }: Ways & { spaceId: string | null }) {
   const connect = useConnectImap(spaceId)
-  const { change } = useMailboxMutations()
-  const pending = connect.isPending || change.isPending
-  const error = creating ? connect.error : change.error
-
-  const set = <K extends keyof ImapValues>(key: K, value: ImapValues[K]) =>
-    setValues((was) => ({ ...was, [key]: value }))
-  const setPort = (which: 'imap' | 'smtp', port: string) =>
-    setValues((was) =>
-      which === 'imap'
-        ? { ...was, imapPort: port, imapSecurity: securityForPort(port, was.imapSecurity) }
-        : { ...was, smtpPort: port, smtpSecurity: securityForPort(port, was.smtpSecurity) },
-    )
-
-  const empty = checked ? missing(values, { creating }) : []
-  const body = mailbox ? changeBody(mailbox, values) : null
-  const needsPassword = body !== null && routeChanged(body) && !values.password
-  const required = (key: keyof ImapValues) =>
-    empty.includes(key) ? t('mail.imap.required') : undefined
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    setChecked(true)
-    if (missing(values, { creating }).length > 0 || needsPassword) return
-    if (!mailbox) connect.mutate(createBody(values), { onSuccess: onDone })
-    else if (body && Object.keys(body).length > 0)
-      change.mutate({ mailbox, body }, { onSuccess: onDone })
-    else onDone()
-  }
-
-  const securityField = (which: 'imap' | 'smtp') => {
-    const key = which === 'imap' ? 'imapSecurity' : 'smtpSecurity'
-    return (
-      <Field label={t('mail.imap.security')} hint={t('mail.imap.securityHint')}>
-        {(props) => (
-          <NativeSelect
-            {...props}
-            value={values[key]}
-            onChange={(e) => set(key, e.target.value as Security)}
-          >
-            <option value="tls">{t('mail.imap.tls')}</option>
-            <option value="starttls">{t('mail.imap.starttls')}</option>
-          </NativeSelect>
-        )}
-      </Field>
-    )
-  }
-
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
-      <p className="text-sm text-muted-foreground">{t('mail.imap.text')}</p>
-      {creating && (
-        <Field
-          label={t('mail.imap.address')}
-          hint={t('mail.imap.addressHint')}
-          error={required('address')}
-        >
-          {(props) => (
-            <Input
-              {...props}
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-              value={values.address}
-              onChange={(e) => set('address', e.target.value)}
-            />
-          )}
-        </Field>
-      )}
-      <Field label={t('mail.imap.label')} hint={t('mail.imap.labelHint')}>
-        {(props) => (
-          <Input
-            {...props}
-            maxLength={120}
-            value={values.label}
-            onChange={(e) => set('label', e.target.value)}
-          />
-        )}
-      </Field>
-      <Field label={t('mail.imap.username')} hint={t('mail.imap.usernameHint')}>
-        {(props) => (
-          <Input
-            {...props}
-            autoComplete="username"
-            maxLength={254}
-            value={values.username}
-            onChange={(e) => set('username', e.target.value)}
-          />
-        )}
-      </Field>
-      <Field
-        label={t('mail.imap.password')}
-        hint={creating ? t('mail.imap.passwordHint') : t('mail.imap.passwordKeep')}
-        error={
-          required('password') ??
-          (checked && needsPassword ? t('mail.imap.passwordNeeded') : undefined)
-        }
-      >
-        {(props) => (
-          <Input
-            {...props}
-            type="password"
-            autoComplete="new-password"
-            maxLength={1024}
-            value={values.password}
-            onChange={(e) => set('password', e.target.value)}
-          />
-        )}
-      </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t('mail.imap.imapHost')} error={required('imapHost')}>
-          {(props) => (
-            <Input
-              {...props}
-              maxLength={253}
-              value={values.imapHost}
-              onChange={(e) => set('imapHost', e.target.value)}
-            />
-          )}
-        </Field>
-        <Field
-          label={t('mail.imap.imapPort')}
-          hint={t('mail.imap.imapPortHint')}
-          error={required('imapPort')}
-        >
-          {(props) => (
-            <Input
-              {...props}
-              inputMode="numeric"
-              value={values.imapPort}
-              onChange={(e) => setPort('imap', e.target.value)}
-            />
-          )}
-        </Field>
-        {securityField('imap')}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t('mail.imap.smtpHost')} error={required('smtpHost')}>
-          {(props) => (
-            <Input
-              {...props}
-              maxLength={253}
-              value={values.smtpHost}
-              onChange={(e) => set('smtpHost', e.target.value)}
-            />
-          )}
-        </Field>
-        <Field
-          label={t('mail.imap.smtpPort')}
-          hint={t('mail.imap.smtpPortHint')}
-          error={required('smtpPort')}
-        >
-          {(props) => (
-            <Input
-              {...props}
-              inputMode="numeric"
-              value={values.smtpPort}
-              onChange={(e) => setPort('smtp', e.target.value)}
-            />
-          )}
-        </Field>
-        {securityField('smtp')}
-      </div>
-      <HelpSwitch
-        checked={values.fileSent}
-        onChange={(on) => set('fileSent', on)}
-        label={t('mail.imap.fileSent')}
-        help={t('mail.imap.fileSentHint')}
-      />
-      <MailError error={error} />
-      <FormActions>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('actions.cancel')}
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {creating ? t('mail.imap.submit') : t('mail.imap.save')}
-        </Button>
-      </FormActions>
-    </form>
+    <ImapForm
+      creating
+      start={emptyValues()}
+      pending={connect.isPending}
+      onSave={(values) => connect.mutate(createBody(values), { onSuccess: onDone })}
+      onCancel={onCancel}
+    >
+      <MailError error={connect.error} />
+    </ImapForm>
+  )
+}
+
+/** Changing goes at the version the form was opened with until a 409 is answered by
+ *  loading the current row; only what differs from the opened one is sent. */
+function ChangeMailbox({ mailbox, onDone, onCancel }: Ways & { mailbox: Mailbox }) {
+  const queryClient = useQueryClient()
+  const { change } = useMailboxMutations()
+  const row = useOpenedRow(mailbox, (r) => createBody(valuesOf(r)))
+  const { opened } = row
+  const reload = () =>
+    row.reload(async () => {
+      const fresh = await queryClient.fetchQuery({ ...mailboxesQuery, staleTime: 0 })
+      return fresh.find((one) => one.id === mailbox.id)
+    }, change.reset)
+  const save = (values: ImapValues) => {
+    const body = changeBody(opened, values)
+    if (Object.keys(body).length === 0) return onDone()
+    change.mutate({ mailbox: { ...opened, version: row.version }, body }, { onSuccess: onDone })
+  }
+  return (
+    <ImapForm
+      start={valuesOf(mailbox)}
+      needsPassword={(values) => routeChanged(changeBody(opened, values))}
+      pending={change.isPending}
+      onSave={save}
+      onCancel={onCancel}
+    >
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
+      <MailError error={change.error} onReload={() => void reload()} />
+    </ImapForm>
   )
 }

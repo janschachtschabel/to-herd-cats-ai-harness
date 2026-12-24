@@ -603,7 +603,6 @@
       "archiveText": "Der Kalender verschwindet für alle aus jeder Liste, und seine Termine werden für alle gelöscht, auch für eingeladene Personen. Zurückholen lässt sich nichts davon.",
       "archiveSubscriptionText": "Der Kalender verschwindet für alle aus jeder Liste, seine Termine werden für alle gelöscht, und das Abo endet. Zurückholen lässt sich nichts davon.",
       "defaultNameKept": "Ein Standardkalender, der einmal einen Namen bekommen hat, behält einen: Gib einen Namen ein.",
-      "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst.",
       "accounts": "Verbundene Kalender …",
       "unlinkItem": "Verknüpfung lösen …"
     },

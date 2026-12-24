@@ -22,6 +22,7 @@
     "traceId": "Trace-ID {{traceId}}"
   },
   "forms": {
+    "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst.",
     "conflict": "Jemand hat diesen Eintrag inzwischen geändert. Lade die aktuelle Fassung und speichere dann erneut – deine Eingaben bleiben erhalten.",
     "reload": "Aktuelle Fassung laden"
   },

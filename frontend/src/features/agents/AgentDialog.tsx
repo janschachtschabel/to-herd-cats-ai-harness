@@ -1,13 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { chatConnections, type Connection } from '@/features/ai/display'
 import { useMe } from '@/features/auth/queries'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import type { DirectoryEntry, Schemas } from '@/lib/api'
 import { bodySchema } from '@/lib/schemas'
 import { AgentFields } from './AgentFields'
@@ -15,6 +16,32 @@ import { agentQuery, useCreateAgent, useUpdateAgent, type Agent } from './querie
 
 type Values = Schemas['AgentCreate']
 const schema = bodySchema('AgentCreate')
+
+const FIELD_LABELS = {
+  name: 'agents.fields.name',
+  intro: 'agents.fields.intro',
+  instructions: 'agents.fields.instructions',
+  connection_id: 'agents.fields.model',
+  model: 'agents.fields.model',
+  responsible_user_id: 'agents.fields.responsible',
+  status: 'agents.fields.status',
+  max_steps: 'agents.fields.maxSteps',
+  max_runtime_seconds: 'agents.fields.maxRuntime',
+}
+/** A model is one of its connection's. */
+const TOGETHER = [['connection_id', 'model']]
+
+const fieldsOf = (values: Values | Agent) => ({
+  name: values.name,
+  intro: values.intro,
+  instructions: values.instructions,
+  connection_id: values.connection_id,
+  model: values.model,
+  responsible_user_id: values.responsible_user_id,
+  status: values.status,
+  max_steps: values.max_steps,
+  max_runtime_seconds: values.max_runtime_seconds,
+})
 
 /** Create an agent (no `agent`) or change one (with its version; 409 on a stale one). */
 export function AgentDialog({
@@ -124,26 +151,16 @@ function EditForm({
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateAgent(agent.id)
-  const [version, setVersion] = useState(agent.version)
+  const row = useOpenedRow(agent, fieldsOf, TOGETHER)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: agent.name,
-      intro: agent.intro,
-      instructions: agent.instructions,
-      connection_id: agent.connection_id,
-      model: agent.model,
-      responsible_user_id: agent.responsible_user_id,
-      status: agent.status,
-      max_steps: agent.max_steps,
-      max_runtime_seconds: agent.max_runtime_seconds,
-    },
+    defaultValues: fieldsOf(agent),
   })
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...agentQuery(agent.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...agentQuery(agent.id), staleTime: 0 }),
+      update.reset,
+    )
   const responsible: DirectoryEntry = {
     type: 'user',
     id: agent.responsible_user_id,
@@ -152,12 +169,13 @@ function EditForm({
   return (
     <form
       onSubmit={form.handleSubmit((values) =>
-        update.mutate({ ...values, version }, { onSuccess: onDone }),
+        update.mutate(row.changes(fieldsOf(values)), { onSuccess: onDone }),
       )}
       noValidate
       className="flex flex-col gap-4"
     >
       <AgentFields form={form} connections={connections} responsible={responsible} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <Actions pending={update.isPending} submit={t('actions.save')} onDone={onDone} />
     </form>

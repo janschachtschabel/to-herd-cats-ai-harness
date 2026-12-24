@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,10 +9,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow, freshFromList } from '@/features/shared/opened'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
-import { useCreateConnector, useUpdateConnector, type ConnectorScope } from '../connectorQueries'
+import {
+  connectorsKey,
+  useCreateConnector,
+  useUpdateConnector,
+  type ConnectorScope,
+} from '../connectorQueries'
 import type { AuthKind, Connector } from '../display'
 import { requiring } from '../required'
 import {
@@ -29,6 +37,14 @@ import { useConnect } from './useConnect'
 
 const createSchema = bodySchema('ConnectorCreate')
 const updateSchema = bodySchema('ConnectorUpdate')
+
+const FIELD_LABELS = {
+  name: 'mcp.connectors.fields.name',
+  auth_kind: 'mcp.connectors.fields.kind',
+  header_name: 'mcp.connectors.fields.headerName',
+}
+/** A header's name belongs to the kind `header`. */
+const TOGETHER = [['auth_kind', 'header_name']]
 
 const KINDS: Record<ConnectorScope, readonly AuthKind[]> = {
   shared: ['bearer', 'header', 'oauth'],
@@ -141,8 +157,15 @@ function EditForm({
   onDone: () => void
 }) {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const update = useUpdateConnector(scope, connector.id)
-  const toBody = (values: ConnectorValues) => updateBody(values, connector.version)
+  const row = useOpenedRow(connector, (r) => updateBody(connectorValues(r), r.version), TOGETHER)
+  const toBody = (values: ConnectorValues) => updateBody(values, row.version)
+  const reload = () =>
+    row.reload(
+      () => freshFromList<Connector>(queryClient, connectorsKey(scope), connector.id),
+      update.reset,
+    )
   const form = useForm<ConnectorValues>({
     resolver: requiring(bodyResolver(updateSchema, toBody, fieldOf), (v) =>
       missingFields(v, false),
@@ -152,7 +175,9 @@ function EditForm({
   const kinds = KINDS[scope].filter((kind) => kind !== 'oauth')
   return (
     <form
-      onSubmit={form.handleSubmit((values) => update.mutate(toBody(values), { onSuccess: onDone }))}
+      onSubmit={form.handleSubmit((values) =>
+        update.mutate(row.changes(toBody(values)), { onSuccess: onDone }),
+      )}
       noValidate
       className="flex flex-col gap-4"
     >
@@ -162,7 +187,8 @@ function EditForm({
         keyModes={['keep', ...KEY_MODES[scope]]}
         keyStored={connector.has_secret}
       />
-      <SaveError error={update.error} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
+      <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('actions.cancel')}
