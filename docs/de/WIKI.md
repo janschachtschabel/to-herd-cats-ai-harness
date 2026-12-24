@@ -286,8 +286,9 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   liest Tesseract, deutsch und englisch (`HERD_CONVERT_OCR`, standardmäßig an: sonst
   endete ein gescanntes PDF als `conversion.empty`). Ebenso eine Seite
   mit kaum eigenem Text (unter 200 Zeichen) und einem Bild, das mindestens 60 % von ihr
-  bedeckt: ein Scan mit Stempel oder Seitenzahl. Liest die Texterkennung dort weniger,
-  als in der Datei selbst steht, bleibt deren eigener Text dazu erhalten. Jede andere
+  bedeckt: ein Scan mit Stempel oder Seitenzahl. Liest die Texterkennung dort nicht
+  jedes Wort genau so, wie es in der Datei selbst steht, steht deren eigener Text vor dem
+  erkannten; einige Wörter können also doppelt vorkommen. Jede andere
   Seite mit Text liest die Texterkennung nie, Bilder werden nicht beschrieben, Makros und
   Skripte einer Datei laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
   Lässt Doclings Tabellenmodell Wörter oder ganze Zeilen einer PDF-Tabelle aus, setzt die

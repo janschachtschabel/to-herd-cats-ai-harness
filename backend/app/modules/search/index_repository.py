@@ -43,6 +43,9 @@ BUSY = timedelta(seconds=5)
 RETRY = timedelta(minutes=1)
 LONGEST_RETRY = timedelta(hours=1)
 
+# A change of a source given up may have set it to 0 meanwhile (`herd_index_enqueue`).
+_ONE_BACK = func.greatest(IndexJob.attempts - 1, 0)
+
 logger = logging.getLogger(__name__)
 
 
@@ -92,6 +95,28 @@ class IndexRepository:
             )
         )
 
+    async def begun(self, job_id: uuid.UUID, state: IndexState) -> bool:
+        """One attempt more on the job just claimed, before anything is read of it: a
+        source that takes the whole process down counts too (audit AU1-5). False: its
+        attempts were used up that way; nothing is worked any more, only `failed` told."""
+        most = MAX_ATTEMPTS if state == IndexState.BUILDING else TRIES_IN_USE
+        made = await self.session.execute(
+            update(IndexJob)
+            .where(IndexJob.id == job_id, IndexJob.attempts < most)
+            .values(attempts=IndexJob.attempts + 1)
+            .execution_options(synchronize_session=False)
+        )
+        return bool(made.rowcount)  # type: ignore[attr-defined]
+
+    async def stopped(self, job_id: uuid.UUID, until: datetime) -> None:
+        """The worker stops in good order: due as before, nothing counted."""
+        await self.session.execute(
+            update(IndexJob)
+            .where(IndexJob.id == job_id, IndexJob.leased_until == until)
+            .values(leased_until=None, attempts=_ONE_BACK)
+            .execution_options(synchronize_session=False)
+        )
+
     async def job(self, job_id: uuid.UUID, until: datetime, version: int) -> ToIndex | None:
         """The claimed job, still at its lease and version."""
         row = (
@@ -133,10 +158,10 @@ class IndexRepository:
         )
 
     async def release(self, job: IndexJob, *, text_changed: bool) -> None:
-        """Not written, so unleased. Its text changed: it rests from now on, an urgent
-        job too (what made it urgent waits no longer than a text does), `queued_at`
-        kept, so the longest rest counts from the first change (RC11-2). Else busy: due
-        again in a moment, as urgent as it was."""
+        """Not written, so unleased, the attempt given back. Its text changed: it rests
+        from now on, an urgent job too (what made it urgent waits no longer than a text
+        does), `queued_at` kept, so the longest rest counts from the first change
+        (RC11-2). Else busy: due again in a moment, as urgent as it was."""
         now, soon = func.now(), func.now() + BUSY
         queued: ColumnElement[datetime]
         due: ColumnElement[datetime]
@@ -150,16 +175,15 @@ class IndexRepository:
         await self.session.execute(
             update(IndexJob)
             .where(IndexJob.id == job.id)
-            .values(leased_until=None, queued_at=queued, due_at=due)
+            .values(leased_until=None, attempts=_ONE_BACK, queued_at=queued, due_at=due)
             .execution_options(synchronize_session=False)
         )
 
     async def failed(self, job: IndexJob, now: datetime) -> str:
-        """Counted against the job, which is ours; the outcome. A generation being built
-        gives the source up at the third failure: the job stays, so `indexer.settle`
-        knows. One in use tries again after 1 and 2 minutes, then hourly (a fault that
-        passes loses no source), and drops it after `TRIES_IN_USE`."""
-        job.attempts += 1
+        """The attempt counted at the claim failed; the job is ours; the outcome. A
+        generation being built gives the source up at the third failure: the job stays,
+        so `indexer.settle` knows. One in use tries again after 1 and 2 minutes, then
+        hourly (a fault that passes loses no source), and drops it after `TRIES_IN_USE`."""
         job.leased_until = None
         state = await self.session.scalar(
             select(EmbeddingIndex.state).where(EmbeddingIndex.id == job.index_id)
@@ -172,7 +196,7 @@ class IndexRepository:
             await self.done(job)
             return "failed"
         quick = job.attempts < MAX_ATTEMPTS
-        due_at = now + (RETRY * 2 ** (job.attempts - 1) if quick else LONGEST_RETRY)
+        due_at = now + (RETRY * 2 ** max(job.attempts - 1, 0) if quick else LONGEST_RETRY)
         if job.due_at <= job.queued_at:  # still urgent: no change of the text delays it
             job.queued_at = due_at
         job.due_at = due_at

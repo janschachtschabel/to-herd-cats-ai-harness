@@ -145,7 +145,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
   Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
   Gebrauch und schaltet in einer Transaktion um. Lassen sich dabei mehr als eine Quelle
-  und mehr als eine von hundert nicht indexieren, schlägt sie sichtbar fehl, und die
+  und mehr als eine von hundert, die KI lesen darf, nicht indexieren (auch, weil dem Worker
+  der Speicher ausgeht), schlägt sie sichtbar fehl, und die
   Generation in Gebrauch bleibt; dort wird eine gescheiterte Quelle einen Tag lang
   stündlich erneut versucht (Migration `f2b4d6a8c1e3`). Metriken `herd_index_jobs_total`,
   `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`
@@ -169,7 +170,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Office-Dateien aus Drive ins Wiki, die „Als Seite übernehmen“ ablehnt; Google Docs,
   Sheets und Slides haben keine eigene Datei (422 `drive.copy_unavailable`). Ist die
   Datei irgendwo für KI gesperrt, wird es auch der Anhang; ebenso, auch bei „Als Seite
-  übernehmen“, wenn der Bereich des Verweises keine KI zulässt. Neues Audit `drive.copied`
+  übernehmen“, wenn der Bereich des Verweises keine KI zulässt (dann lesen Agenten diese
+  Datei auch in anderen Bereichen nicht mehr; der Dialog sagt es). Neues Audit `drive.copied`
   (nur IDs und die Sperre); keine Migration, keine neue Einstellung
   ([`DRIVE.md`](de/DRIVE.md#für-personen)).
 - **PDF- und Office-Anhänge werden durchsuchbar, auch gescannte** (M5 Rest Task 8,
@@ -188,7 +190,7 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   umwandeln“ bei abgeschalteter Rolle ist 409 `attachment.conversion_off`; eine Datei,
   die auf die abgeschaltete Rolle wartet, sagt das an ihrer Zeile und löst
   keinen Alarm aus (`herd_conversion_docling_lag_seconds` bleibt 0). Auch ein Scan mit Stempel oder
-  Seitenzahl als einzigem Text wird erkannt, und Wörter oder Zeilen, die Doclings
+  Seitenzahl als einzigem Text wird erkannt (der eigene Text der Datei bleibt immer erhalten), und Wörter oder Zeilen, die Doclings
   Tabellenmodell auslässt, setzt die App zurück. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
   365 MiB, Apache-2.0), die beim ersten Start mit festem Hash geholt werden. Ohne sie
   ändert sich nichts. Metriken `herd_conversion_docling_backlog`,

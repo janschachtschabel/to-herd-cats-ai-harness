@@ -10,7 +10,8 @@ what is relied on).
   the cells it touches that took none (there Docling reads the file itself).
 - Rows and columns are where the words lie that *were* placed, not where the model's
   boxes are: a row's height the median of its words, a column's span theirs; cells that
-  span several say nothing.
+  span several say nothing. A line within the height of a row's words (a number beside a
+  text that wraps) is of that row (audit AU1-4).
 - A lost word goes into a cell only where exactly one row and one column fit and that
   cell is empty. A line of lost words between two rows, each in exactly one column,
   becomes a row of its own there (or fills one the model left empty), never inside a
@@ -59,6 +60,7 @@ class _Seen:
     """What the placed words say of the table, and the words nobody placed."""
 
     rows: dict[int, float] = field(default_factory=dict)
+    heights: dict[int, tuple[float, float]] = field(default_factory=dict)
     columns: dict[int, tuple[float, float]] = field(default_factory=dict)
     lost: list[Word] = field(default_factory=list)
 
@@ -101,7 +103,7 @@ def _seen(table: Any) -> _Seen:
     boxes = [(cell, _box(cell.bbox)) for cell in table.table_cells if cell.bbox is not None]
     if len(words) * len(boxes) > MAX_PAIRS:
         raise TooManyPairs
-    rows: dict[int, list[float]] = {}
+    rows: dict[int, list[Word]] = {}
     columns: dict[int, list[Box]] = {}
     open_words: list[tuple[Word, list[int]]] = []
     took = set()
@@ -114,7 +116,7 @@ def _seen(table: Any) -> _Seen:
             took.add(at)
             cell = boxes[at][0]
             if cell.end_row_offset_idx - cell.start_row_offset_idx == 1:
-                rows.setdefault(cell.start_row_offset_idx, []).append(word.middle)
+                rows.setdefault(cell.start_row_offset_idx, []).append(word)
             if cell.end_col_offset_idx - cell.start_col_offset_idx == 1:
                 columns.setdefault(cell.start_col_offset_idx, []).append(word.at)
     seen = _Seen()
@@ -122,7 +124,11 @@ def _seen(table: Any) -> _Seen:
         read = {part for at in touched if at not in took for part in boxes[at][0].text.split()}
         if not set(word.text.split()) <= read:
             seen.lost.append(word)
-    seen.rows = {row: median(middles) for row, middles in rows.items()}
+    seen.rows = {row: median(word.middle for word in placed) for row, placed in rows.items()}
+    seen.heights = {
+        row: (min(word.at[1] for word in placed), max(word.at[3] for word in placed))
+        for row, placed in rows.items()
+    }
     seen.columns = {
         column: (min(at[0] for at in places), max(at[2] for at in places))
         for column, places in columns.items()
@@ -148,6 +154,12 @@ def _only_column(word: Word, seen: _Seen) -> int | None:
         if min(right, word.at[2]) > max(left, word.at[0])
     ]
     return found[0] if len(found) == 1 else None
+
+
+def _rows_of(word: Word, seen: _Seen) -> list[int]:
+    """The rows whose middle the word lies at, else those it lies within."""
+    at = [row for row, height in seen.rows.items() if abs(height - word.middle) < word.half]
+    return at or [row for row, (top, end) in seen.heights.items() if top < word.middle < end]
 
 
 class _Grid:
@@ -209,10 +221,7 @@ def _planned(seen: _Seen, grid: _Grid, num_cols: int) -> _Plan:
         return True
 
     for line in _lines(seen.lost):
-        near = [
-            [row for row, height in seen.rows.items() if abs(height - word.middle) < word.half]
-            for word in line
-        ]
+        near = [_rows_of(word, seen) for word in line]
         if not any(near):
             if not as_row(line):
                 plan.behind += line

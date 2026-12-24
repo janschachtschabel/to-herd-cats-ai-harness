@@ -127,7 +127,10 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   for AI (its link, that link's page, the same file elsewhere or a locked folder above
   it, whichever link you take it over through), the page is created locked as well; so it
   is when the space of the link you take it over through has the AI policy "No AI",
-  whatever space the page goes to. The dialog says so beforehand. A later lock, or a
+  whatever space the page goes to. The new page's link to the file is locked with it, and
+  one locked link counts for the whole organisation: agents then read this file through no
+  other link either, also in spaces that allow AI, until the page and its link are
+  unlocked or gone. People notice nothing of it. The dialog says so beforehand. A later lock, or a
   policy changed later, no longer reaches the copy. Which folders lie above the file is seen by the
   connection you take it over through: a file that was shared directly with a person and
   lies at Google in a locked folder that this connection does not see is taken over
@@ -445,7 +448,8 @@ take-over `fetching.py`; the converters in `backend/app/modules/conversion/`),
   the last walk of a locked folder link (`folder_ids`) holds a folder of the chain; or
   the space of the link gone through has the policy `none` (`locks.locked_as_copy`,
   review M5 MB5-4, as committed at that moment; only that link's space, and only for what
-  is made here: agents read a link by their own rule). A lock further up than both reach is not seen by the take-over; nor is anything the
+  is made here: agents read a link by their own rule, and that counts the new, locked link
+  for the file everywhere, audit AU1-3: kept, the lock follows the content). A lock further up than both reach is not seen by the take-over; nor is anything the
   opening connection does not see (a chain through your own connection, review M11
   Task 7). Plain text: characters that act only at the start of a line (`-`, `+`, `=`,
   `1.`) are escaped too (R6-2). Audit `drive.taken_over` (on the link: `page_id`,
