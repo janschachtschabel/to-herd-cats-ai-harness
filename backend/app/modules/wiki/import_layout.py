@@ -3,20 +3,21 @@ pages and at which path, which are attachments of which page, and what is skippe
 
 `a/b.md` and `a/b/index.md` (or `README.md`) are both the page `a/b`; files under
 `_attachments/<page path>/` are that page's attachments; `_attachments/manifest.json`
-names the attachments the archive's links point at (`attachment_links.py`).
+names the attachments the archive's links point at and those locked for AI
+(`attachment_links.py`). A page's front matter `no_ai` locks it for AI (`locked`).
 """
 
-import uuid
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app.core.slug import slugify
 from app.modules.wiki import archive, frontmatter
-from app.modules.wiki.attachment_links import MANIFEST, InvalidManifest, read_manifest
+from app.modules.wiki.attachment_links import MANIFEST, InvalidManifest, Manifest, read_manifest
 from app.modules.wiki.models import MAX_DEPTH, MAX_TITLE_CHARS
 
 ATTACHMENTS = "_attachments"
+NO_AI = "no_ai"  # the front matter key of a page locked for AI
 SLUG_CHARS = 74
 _INDEX_NAMES = {"index", "readme"}
 _MARKDOWN = (".md", ".markdown")
@@ -35,7 +36,7 @@ class ArchiveFile:
 class Layout:
     files: list[ArchiveFile] = field(default_factory=list)  # parents first
     attached: list[tuple[zipfile.ZipInfo, list[str]]] = field(default_factory=list)
-    listed: dict[str, uuid.UUID] = field(default_factory=dict)  # entry → old attachment
+    manifest: Manifest = field(default_factory=Manifest)
 
 
 def title_of(name: str) -> str:
@@ -45,6 +46,13 @@ def title_of(name: str) -> str:
 
 def strings(value: str | list[str]) -> list[str]:
     return [value] if isinstance(value, str) else value
+
+
+def locked(meta: frontmatter.Meta) -> bool:
+    """Whether the front matter locks the page for AI: `no_ai` with anything but a plain
+    `false`, so in doubt yes (audit AU2-1). Without the key the archive says nothing."""
+    value = meta.get(NO_AI)
+    return value is not None and str(value).lower() != "false"
 
 
 def page_title(meta: frontmatter.Meta, body: str, stem: str) -> str:
@@ -70,8 +78,9 @@ def layout(zipped: zipfile.ZipFile, skip: Callable[[zipfile.ZipInfo, str], None]
             continue
         if "/".join(parts) == MANIFEST:
             try:
-                found.listed = read_manifest(zipped, info)
+                found.manifest = read_manifest(zipped, info)
             except InvalidManifest:
+                found.manifest = Manifest(invalid=True)
                 skip(info, "invalid_manifest")
             continue
         if parts[0] == ATTACHMENTS:

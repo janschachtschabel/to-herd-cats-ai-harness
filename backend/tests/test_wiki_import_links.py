@@ -74,6 +74,7 @@ async def test_export_import_points_links_at_the_new_attachments(
     assert await _import(wiki.admin, copy.id, exported) == {
         "created": 1,
         "attachments": 1,
+        "locked": 0,
         "skipped": [],
     }
     copied = await _page_at(wiki.admin, copy.id, "bilder")

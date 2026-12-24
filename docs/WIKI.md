@@ -116,8 +116,10 @@ not count them.
   only once. When the last attachment of a content is deleted (also when a page is
   deleted for good), the file stays for another 48 hours (a tombstone,
   `storage_tombstone`); after that the worker removes it unless it is used again. This
-  way a running backup finds every file of its database state (M9). The file of a Drive
-  copy that was refused at the last moment goes the same way (M5 rest).
+  way a running backup finds every file of its database state (M9). Every file (an
+  upload, an import, a Drive copy) is stored first and gets such a tombstone with it;
+  the attachment follows once the file is there. So no database connection waits for a
+  slow storage, and the file of an upload that fails afterwards goes after 48 hours too.
 - **Virus scan (optional, since M9b):** with `HERD_CLAMAV_ADDRESS` (`host:port` of a
   `clamd` that the operator runs; chart `virusScan.clamavAddress`) the app checks every
   attachment, every wiki import (the whole archive) and every skill import before
@@ -142,7 +144,17 @@ not count them.
 - **Import and export:** "Import/Export" in the space's header. Export as a ZIP with
   one `.md` per page (front matter `title`, `status`, `tags`) and the attachments;
   import of the same format (space managers, up to 100 MiB, 2,000 entries). Every page
-  can also be downloaded on its own as `.md`.
+  can also be downloaded on its own as `.md`. While an export reads files or an import
+  stores them, no database connection is held; the pages of an import then appear all
+  at once or not at all.
+- **The AI lock travels with the export:** a page locked for AI has `no_ai: true` in its
+  front matter, and `_attachments/manifest.json` lists the ids of locked files under
+  `no_ai`. In a space with the AI policy "none" every page and file counts as locked. An
+  import takes these locks over and never lifts one. In doubt it locks: a `no_ai` with any
+  value but `false`, every file when the manifest cannot be read, and a file the
+  manifest does not list once it names locks. The result says how many pages and files
+  arrived locked. An export made before this change does not name any locks: check the
+  pages yourself after importing one.
 - **Versions by agents:** when an agent writes (or its proposal is accepted), the
   version has the source `agent`, the agent as author, the run (`run_id`) and the AI
   mark (`ai`); the person with whose rights the run wrote is not in the version.

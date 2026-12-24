@@ -124,8 +124,10 @@ zählt sie nicht mit.
   endgültigen Löschen einer Seite), bleibt die Datei noch 48 Stunden liegen (ein
   Grabstein, `storage_tombstone`); danach entfernt sie der Worker, wenn sie nicht
   wieder benutzt wird. So findet eine laufende Sicherung jede Datei ihres
-  Datenbank-Stands (M9). Ebenso geht die Datei einer Drive-Kopie, die erst im letzten
-  Moment abgelehnt wurde (M5 Rest).
+  Datenbank-Stands (M9). Jede Datei (ein Upload, ein Import, eine Drive-Kopie) wird
+  zuerst abgelegt und bekommt dabei einen solchen Grabstein; der Anhang folgt, sobald
+  die Datei liegt. So wartet keine Datenbankverbindung auf eine langsame Ablage, und
+  auch die Datei eines Uploads, der danach scheitert, geht nach 48 Stunden.
 - **Virenscan (optional, seit M9b):** Mit `HERD_CLAMAV_ADDRESS` (`host:port` eines
   `clamd`, den der Betrieb selbst betreibt; Chart `virusScan.clamavAddress`) prüft die
   App jeden Anhang, jeden Wiki-Import (das ganze Archiv) und jeden Skill-Import vor dem
@@ -151,7 +153,18 @@ zählt sie nicht mit.
 - **Import und Export:** „Import/Export“ im Kopf des Bereichs. Export als ZIP mit einer
   `.md` je Seite (Front Matter `title`, `status`, `tags`) und den Anhängen; Import
   desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
-  lässt sich auch einzeln als `.md` herunterladen.
+  lässt sich auch einzeln als `.md` herunterladen. Während ein Export Dateien liest oder
+  ein Import sie ablegt, ist keine Datenbankverbindung belegt; die Seiten eines Imports
+  erscheinen danach alle auf einmal oder gar nicht.
+- **Die KI-Sperre geht mit dem Export mit:** Eine für KI gesperrte Seite trägt
+  `no_ai: true` im Front Matter, und `_attachments/manifest.json` nennt unter `no_ai` die
+  IDs der gesperrten Dateien. In einem Bereich mit der KI-Richtlinie „keine“ gilt jede
+  Seite und jede Datei als gesperrt. Ein Import übernimmt diese Sperren und hebt nie eine
+  auf. Im Zweifel sperrt er: bei einem `no_ai` mit einem anderen Wert als `false`, bei
+  allen Dateien, wenn das Verzeichnis nicht lesbar ist, und bei einer Datei, die das
+  Verzeichnis nicht nennt, sobald es Sperren nennt. Das Ergebnis sagt, wie viele Seiten
+  und Dateien gesperrt ankamen. Ein Export aus der Zeit vor dieser Änderung nennt keine
+  Sperren: Prüfen Sie die Seiten nach dem Import selbst.
 - **Versionen von Agenten:** Schreibt ein Agent (oder wird sein Vorschlag angenommen),
   hat die Version die Quelle `agent`, den Agenten als Autor, den Lauf (`run_id`) und
   das KI-Kennzeichen (`ai`); die Person, mit deren Rechten der Lauf schrieb, steht

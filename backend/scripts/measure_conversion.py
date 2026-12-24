@@ -145,7 +145,7 @@ async def _chunks(data: bytes) -> AsyncIterator[bytes]:
 
 async def _seed(database: Database, data_dir: Path) -> list[uuid.UUID]:
     """The files on one page of a person's own space, their conversions due later."""
-    async with database.session_factory() as session, session.begin():
+    async with database.session_factory() as session:
         _, (person,) = await people(session, 1, uuid.uuid4().hex)
         user = person.user
         actor = Actor(user.org_id, Principal.user(user.id), user.system_role, frozenset())
@@ -156,13 +156,14 @@ async def _seed(database: Database, data_dir: Path) -> list[uuid.UUID]:
         ids = []
         for n in range(FILES):
             made = file_of(n)
-            added = await files.add(actor, page.id, made.name, _chunks(made.data), scanned=True)
+            added = await files.add(actor, page.id, made.name, _chunks(made.data))
             ids.append(added.id)
         await session.execute(
             update(AttachmentConversion)
             .where(AttachmentConversion.attachment_id.in_(ids))
             .values(next_attempt_at=func.now() + timedelta(hours=1))
         )
+        await session.commit()
     return ids
 
 
