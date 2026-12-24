@@ -72,11 +72,18 @@ if out=$(render "${on[@]}" --set convert.docling.seconds=10); then fail "convert
 
 # RA8-8 (review M5 task 8): a Job's pod template cannot be changed, so whatever changes it
 # must change the Job's name, or `helm upgrade` fails for the whole release.
-job() { render "${on[@]}" "$@" | awk '/^kind: Job$/ {job = 1} /^---$/ {job = 0} job'; }
+job() { render "${on[@]}" --show-only templates/job-docling-models.yaml "$@"; }
 job_name() { grep -m1 -o 'name: .*-docling-models-[0-9a-f]*' <<<"$1"; }
 before=$(job)
-for change in image.pullPolicy=Always 'imagePullSecrets[0].name=registry' podSecurityContext.fsGroup=2000; do
-  after=$(job --set "$change")
+for change in image.pullPolicy=Always 'imagePullSecrets[0].name=registry' \
+  convert.docling.models.env.HTTPS_PROXY=http://proxy:3128 convert.docling.models.existingClaim=mine; do
+  after=$(job --set "$change") || fail "$change does not render"
   [[ $after == "$before" || $(job_name "$after") != "$(job_name "$before")" ]] \
     || fail "$change changes the models' Job under its old name"
 done
+[[ -n $before && -n $(job_name "$before") ]] || fail "no Job of the models to compare"
+# The other way round: what is no part of the template keeps the name, a chart's version too.
+template=$(awk '/^  template:$/ {on = 1} on' <<<"$before")
+grep -q "helm.sh/chart\|app.kubernetes.io/version" <<<"$template" && fail "the models' pod carries the chart's version"
+[[ $(job_name "$(job --set convert.docling.seconds=600)") == "$(job_name "$before")" ]] \
+  || fail "a setting of the role convert makes a new models' Job"
