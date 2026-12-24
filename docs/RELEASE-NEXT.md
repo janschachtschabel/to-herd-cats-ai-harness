@@ -209,6 +209,15 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   mit dem echten Modell und einem PDF. Der Hostinger-Stack bleibt bei der Volltextsuche,
   [`HOSTINGER.md`](de/HOSTINGER.md#grenzen) sagt es und nennt, was ein größerer Server
   bräuchte. Vorführung mit beiden Abnahmesätzen: [`demo/m5.md`](demo/m5.md).
+- **Die KI-Sperre geht mit Export und Import mit**: Gesperrte Seiten und Dateien kommen
+  gesperrt an, das Ergebnis des Imports nennt ihre Zahl; ältere Exporte nennen keine
+  Sperren ([`WIKI.md`](de/WIKI.md)).
+- **Eine langsame Dateiablage hält nichts anderes mehr auf**: weder Uploads, Downloads,
+  Exporte und Importe die übrige App noch das Aufräumen die Termine, Automationen und
+  Erinnerungen.
+- **Wiederherstellen in eine laufende Installation** löscht keine Datei des Archivs mehr
+  und räumt auch die Dateien auf, die nur der alte Stand kannte
+  ([`SICHERUNG.md`](de/SICHERUNG.md)).
 
 ## Einstellungen
 
