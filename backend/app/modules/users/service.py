@@ -112,6 +112,7 @@ class UserService:
         before = snapshot(user, _AUDITED_FIELDS)
         if data.name is not None:
             user.name = data.name
+            await SpaceService(self.session).renamed_person(user, before["name"])
         if data.system_role is not None:
             user.system_role = data.system_role
         if data.locale is not None:

@@ -2274,7 +2274,7 @@ export interface paths {
         head?: never;
         /**
          * Update Me
-         * @description The caller's own settings (the language).
+         * @description The caller's own settings, and how the team sees them: content, so it counts.
          */
         patch: operations["update_me_api_auth_me_patch"];
         trace?: never;

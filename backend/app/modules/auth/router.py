@@ -8,6 +8,7 @@ from app.modules.auth.handover import hand_over
 from app.modules.auth.me import me_out
 from app.modules.auth.schemas import LoginRequest, MeOut
 from app.modules.auth.service import AuthService, SecondFactorNeeded
+from app.modules.auth.write_limits import COUNTED
 from app.modules.totp.cookies import set_challenge_cookie
 from app.modules.totp.schemas import SecondFactorNeededOut
 from app.modules.users.profile import ProfileService
@@ -65,7 +66,7 @@ async def touch_me(ctx: AuthDep) -> None:
     write for the write limit."""
 
 
-@router.patch("/me", response_model=MeOut)
+@router.patch("/me", response_model=MeOut, dependencies=COUNTED)
 async def update_me(
     body: ProfileUpdateIn,
     actor: ActorDep,
@@ -73,7 +74,7 @@ async def update_me(
     session: SessionDep,
     settings: SettingsDep,
 ) -> MeOut:
-    """The caller's own settings (the language)."""
+    """The caller's own settings, and how the team sees them: content, so it counts."""
     user = await ProfileService(session).update(actor, body, body.version)
     return await _me(AuthContext(user=user, session_id=ctx.session_id), session, settings)
 

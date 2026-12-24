@@ -1,29 +1,39 @@
 import { Link } from '@tanstack/react-router'
 import { Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/native-select'
 import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { errorMessage } from '@/lib/errors'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { PageOptions } from '../PageParentSelect'
+import { buildTree, flattenTree, isMemory } from '../tree'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
 import { useDropFiles, useSpaceFiles } from './queries'
 
 /** The files of all the space's pages in one list, each with its page; new ones are
- *  put here without choosing a page first (they go to the space's page for files). */
+ *  put here: on a page one chooses, else on the space's page for files. */
 export function FilesView() {
   const { t, i18n } = useTranslation()
-  const { space, abilities } = useWiki()
+  const { space, abilities, nodes } = useWiki()
   const [text, setText] = useState('')
   const q = useDebouncedValue(text.trim())
   const files = useSpaceFiles(space.id, q)
   const drop = useDropFiles(space.id)
   const input = useRef<HTMLInputElement>(null)
+  const pages = useMemo(
+    () => flattenTree(buildTree(nodes)).filter(({ node }) => !isMemory(node)),
+    [nodes],
+  )
+  const [pageId, setPageId] = useState('')
+  const page = nodes.find((node) => node.id === pageId)
   return (
     <section aria-labelledby="files-heading">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -32,11 +42,24 @@ export function FilesView() {
             {t('wiki.files.title')}
           </h2>
           <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-            {t('wiki.files.description')} {abilities.create && t('wiki.files.whereLoose')}
+            {t('wiki.files.description')}
           </p>
         </div>
         {abilities.create && (
-          <>
+          <div className="flex min-w-0 flex-wrap items-end gap-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <Label htmlFor="files-page">{t('wiki.files.page')}</Label>
+              <NativeSelect
+                id="files-page"
+                className="max-w-64"
+                value={page ? page.id : ''}
+                disabled={drop.isPending}
+                onChange={(event) => setPageId(event.target.value)}
+              >
+                <option value="">{t('wiki.files.loosePage')}</option>
+                <PageOptions options={pages} />
+              </NativeSelect>
+            </div>
             <input
               ref={input}
               type="file"
@@ -46,7 +69,11 @@ export function FilesView() {
               aria-label={t('wiki.files.drop')}
               onChange={(event) => {
                 const chosen = [...(event.target.files ?? [])]
-                if (chosen.length > 0) drop.mutate(chosen)
+                if (chosen.length > 0)
+                  drop.mutate({
+                    files: chosen,
+                    chosen: page && { page_id: page.id, title: page.title },
+                  })
                 event.target.value = ''
               }}
             />
@@ -54,7 +81,7 @@ export function FilesView() {
               <Upload aria-hidden />
               {drop.isPending ? t('wiki.files.dropping') : t('wiki.files.drop')}
             </Button>
-          </>
+          </div>
         )}
       </div>
       <div role="status" className="text-sm not-empty:mb-4">

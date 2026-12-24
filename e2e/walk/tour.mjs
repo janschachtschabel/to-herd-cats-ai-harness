@@ -563,7 +563,6 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       url: `${spaceUrl}/files`,
       ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(2),
     });
-    const spaces = await call(anna.context, "GET", "/api/spaces?limit=100");
     const own = spaces.items.find((s) => s.kind === "personal");
     await anna.shot("own-space", { url: `/spaces/${own.id}` });
   } finally {

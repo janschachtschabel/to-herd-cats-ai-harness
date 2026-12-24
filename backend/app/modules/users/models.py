@@ -57,7 +57,7 @@ class User(UuidPk, OrgScoped, Base):
     # working hours and the days of her all-day busy times (`calendars/freebusy.py`).
     time_zone: Mapped[str | None] = mapped_column(String(TIME_ZONE_MAX))
     # How the person presents themselves to the team (`modules/people`); their own to
-    # change. `photo_tag`: the picture's tag (`users/photos.py`), none without a picture.
+    # change. `photo_tag`: the picture's tag (`users/photo.py`), none without a picture.
     position: Mapped[str] = mapped_column(
         String(POSITION_MAX), default="", server_default="", nullable=False
     )

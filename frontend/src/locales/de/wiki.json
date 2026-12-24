@@ -350,7 +350,8 @@
     "files": {
       "title": "Dateien",
       "description": "Alle Dateien aus den Seiten dieses Bereichs, die neuesten zuerst.",
-      "whereLoose": "Neue Dateien kommen auf die Seite „Ablage“. Soll eine Datei zu einer anderen Seite gehören, lade sie dort unter „Anhänge“ hoch.",
+      "page": "Auf die Seite",
+      "loosePage": "Ablageseite des Bereichs",
       "drop": "Dateien ablegen",
       "dropping": "Wird hochgeladen …",
       "dropped_one": "{{count}} Datei liegt jetzt auf der Seite „{{page}}“.",

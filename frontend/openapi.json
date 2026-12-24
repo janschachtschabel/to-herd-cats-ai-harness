@@ -32540,7 +32540,7 @@
         ]
       },
       "patch": {
-        "description": "The caller's own settings (the language).",
+        "description": "The caller's own settings, and how the team sees them: content, so it counts.",
         "operationId": "update_me_api_auth_me_patch",
         "requestBody": {
           "content": {

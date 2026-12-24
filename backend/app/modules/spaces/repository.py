@@ -2,7 +2,19 @@ import uuid
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from sqlalchemy import ColumnElement, Select, delete, exists, false, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    delete,
+    exists,
+    false,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.permissions import SpaceRole
@@ -73,23 +85,42 @@ class SpaceRepository(BaseRepository[Space]):
         stmt = select(Space).where(Space.org_id == org_id, Space.owner_user_id == user_id)
         return await self.session.scalar(stmt)
 
+    async def rename_personal(
+        self, org_id: uuid.UUID, user_id: uuid.UUID, before: str, after: str
+    ) -> None:
+        """A person's own space goes by their name until somebody names it otherwise."""
+        stmt = (
+            update(Space)
+            .where(
+                Space.org_id == org_id,
+                Space.kind == SpaceKind.PERSONAL,
+                Space.owner_user_id == user_id,
+                Space.name == before,
+            )
+            .values(name=after, version=Space.version + 1)
+        )
+        await self.session.execute(stmt)
+
     async def page_among(
         self,
         ids: Select[uuid.UUID],
         after: uuid.UUID | None,
         limit: int,
         *,
-        personal_only_of: uuid.UUID | None = None,
+        own_of: uuid.UUID,
+        others_personal: bool = True,
     ) -> list[Space]:
-        """A page of the spaces in `ids`; with `personal_only_of`, personal spaces of
-        anyone else are left out (before paging)."""
-        stmt = select(Space).where(Space.id.in_(ids)).order_by(Space.id).limit(limit)
+        """A page of the spaces in `ids`; the own space of `own_of` first (it is
+        as young as its person, and would hide behind a page of older ones), the rest by
+        id. Without `others_personal`, personal spaces of anyone else are left out."""
+        own = and_(Space.kind == SpaceKind.PERSONAL, Space.owner_user_id == own_of)
+        own_first = case((own, 0), else_=1)
+        stmt = select(Space).where(Space.id.in_(ids)).order_by(own_first, Space.id).limit(limit)
         if after is not None:
-            stmt = stmt.where(Space.id > after)
-        if personal_only_of is not None:
-            stmt = stmt.where(
-                or_(Space.kind != SpaceKind.PERSONAL, Space.owner_user_id == personal_only_of)
-            )
+            passed = select(Space.id).where(own, Space.id == after).exists()
+            stmt = stmt.where(own_first == 1, or_(passed, Space.id > after))
+        if not others_personal:
+            stmt = stmt.where(or_(Space.kind != SpaceKind.PERSONAL, own))
         return list((await self.session.scalars(stmt)).all())
 
     async def member_page(

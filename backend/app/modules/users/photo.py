@@ -13,6 +13,8 @@ from app.modules.users.models import PHOTO_TAG_CHARS
 
 PHOTO_MAX_BYTES = 256 * 1024
 MAX_PIXELS_A_SIDE = 512
+# Each scan costs whoever shows the picture a pass; a browser writes one, or about ten.
+MAX_SCANS = 100
 
 _SOI, _EOI, _SOS = 0xD8, 0xD9, 0xDA
 _FRAMES = frozenset({0xC0, 0xC1, 0xC2})  # baseline, extended, progressive (Huffman)
@@ -37,11 +39,11 @@ def clean(data: bytes) -> bytes:
     if data[:2] != bytes((0xFF, _SOI)):
         raise PhotoTypeRefused()
     kept = [data[:2]]
-    at, framed, scanned = 2, False, False
+    at, framed, scans = 2, False, 0
     while True:
         marker, at = _marker(data, at)
         if marker == _EOI:
-            if not scanned:
+            if not scans:
                 raise PhotoTypeRefused()
             return b"".join([*kept, bytes((0xFF, _EOI))])
         body = _body(data, at)
@@ -52,10 +54,10 @@ def clean(data: bytes) -> bytes:
             _check_size(body)
             framed = True
         elif marker == _SOS:
-            if not framed:
+            if not framed or scans == MAX_SCANS:
                 raise PhotoTypeRefused()
             end = _scan_end(data, end)
-            scanned = True
+            scans += 1
         elif marker not in _TABLES and marker not in _METADATA:
             raise PhotoTypeRefused()
         if marker not in _METADATA or _needed(marker, body):

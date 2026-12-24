@@ -33,6 +33,9 @@
       "choosePicture": "Bild auswählen",
       "changePicture": "Bild ändern",
       "removePicture": "Bild entfernen",
+      "pictureSaving": "Bild wird gespeichert …",
+      "pictureSet": "Dein neues Bild ist gespeichert.",
+      "pictureGone": "Dein Bild ist entfernt.",
       "notAPicture": "Diese Datei kann dein Browser nicht als Bild öffnen. Nimm zum Beispiel ein JPEG oder PNG."
     }
   },

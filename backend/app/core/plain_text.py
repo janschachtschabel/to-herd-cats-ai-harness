@@ -25,6 +25,15 @@ def _kept(c: str) -> str:
     return c
 
 
+# Letters and symbols that show as nothing though they are neither spaces nor controls.
+_BLANK_LETTERS = frozenset("\u115f\u1160\u2800\u3164\uffa0")
+
+
+def shows(text: str) -> bool:
+    """Whether a reader sees anything of it: more than spaces, joiners and blanks."""
+    return any(unicodedata.category(c)[0] not in "CZM" and c not in _BLANK_LETTERS for c in text)
+
+
 def one_line(raw: str) -> str:
     """NFC, no controls, white space folded; may be empty."""
     kept = "".join(_kept(c) for c in unicodedata.normalize("NFC", raw))

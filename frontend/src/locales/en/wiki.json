@@ -350,7 +350,8 @@
     "files": {
       "title": "Files",
       "description": "All files on this space's pages, newest first.",
-      "whereLoose": "New files go onto the page “Files”. If a file belongs to another page, upload it there under “Attachments”.",
+      "page": "Onto the page",
+      "loosePage": "The space’s page for files",
       "drop": "Add files",
       "dropping": "Uploading …",
       "dropped_one": "{{count}} file is now on the page “{{page}}”.",

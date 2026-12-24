@@ -10,6 +10,7 @@ function useStored() {
   return (me: Me) => {
     queryClient.setQueryData(meQuery.queryKey, me)
     void queryClient.invalidateQueries({ queryKey: peopleKeys.all })
+    void queryClient.invalidateQueries({ queryKey: ['spaces'] }) // one's own goes by the name
   }
 }
 

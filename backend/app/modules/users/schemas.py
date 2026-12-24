@@ -7,7 +7,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
 from app.core.password_rule import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
-from app.core.plain_text import one_line, paragraphs
+from app.core.plain_text import one_line, paragraphs, shows
 from app.core.principal import SystemRole
 from app.modules.users.models import INTRODUCTION_MAX, NAME_MAX, POSITION_MAX, TIME_ZONE_MAX
 
@@ -93,7 +93,7 @@ def _fitting(text: str, most: int) -> str:
 
 
 def _name(raw: str) -> str:
-    if not (name := _fitting(one_line(raw), NAME_MAX)):
+    if not shows(name := _fitting(one_line(raw), NAME_MAX)):
         raise ValueError("blank")
     return name
 

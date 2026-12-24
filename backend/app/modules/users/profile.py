@@ -25,6 +25,7 @@ from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.auth.repository import SessionRepository
 from app.modules.calendars import zones
 from app.modules.orgs.repository import OrganizationRepository
+from app.modules.spaces.service import SpaceService
 from app.modules.users import photo
 from app.modules.users.models import User
 from app.modules.users.photo_repository import PhotoRepository
@@ -46,6 +47,7 @@ class ProfileService:
         for field in ("locale", "name", *PRESENTATION):
             if (value := getattr(data, field)) is not None:
                 setattr(user, field, value)
+        await SpaceService(self.session).renamed_person(user, before["name"])
         if "time_zone" in data.model_fields_set:
             if data.time_zone is not None and data.time_zone not in zones.names():
                 raise ValidationFailed(code="users.invalid_time_zone")

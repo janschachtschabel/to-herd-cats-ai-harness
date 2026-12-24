@@ -18,6 +18,7 @@ export function Presentation() {
   const [editing, setEditing] = useState(false)
   const picture = useChangePicture()
   const input = useRef<HTMLInputElement>(null)
+  const choose = useRef<HTMLButtonElement>(null)
   if (!me) return null
   const { user } = me
   return (
@@ -50,7 +51,8 @@ export function Presentation() {
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => setEditing(true)}>
+        {/* A picture on its way raises the version the form would save at. */}
+        <Button size="sm" disabled={picture.isPending} onClick={() => setEditing(true)}>
           <Pencil aria-hidden />
           {t('people.edit')}
         </Button>
@@ -68,6 +70,7 @@ export function Presentation() {
           }}
         />
         <Button
+          ref={choose}
           size="sm"
           variant="outline"
           disabled={picture.isPending}
@@ -81,12 +84,21 @@ export function Presentation() {
             size="sm"
             variant="ghost"
             disabled={picture.isPending}
-            onClick={() => picture.mutate({ file: null, version: user.version })}
+            onClick={() => {
+              choose.current?.focus() // this button goes with the picture
+              picture.mutate({ file: null, version: user.version })
+            }}
           >
             <Trash2 aria-hidden />
             {t('people.own.removePicture')}
           </Button>
         )}
+      </div>
+      <div role="status" className="text-sm not-empty:mt-3">
+        {picture.isPending
+          ? t('people.own.pictureSaving')
+          : picture.isSuccess &&
+            t(picture.data.user.photo_tag ? 'people.own.pictureSet' : 'people.own.pictureGone')}
       </div>
       <div className="mt-3 empty:hidden">
         {picture.error instanceof NotAPicture ? (
