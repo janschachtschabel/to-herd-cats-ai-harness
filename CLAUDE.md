@@ -245,7 +245,15 @@ both languages. The interface review against unslop (CC BY 4.0) is
   remark-gfm (never rehype-raw); live editor: Tiptap 3, Yjs, `@hocuspocus/provider`.
   Shared rules (audit 5): a form saves at the version its input was made at, never at
   the live query's current one (else another person's change is overwritten unseen);
-  only after a 409 (`shared/forms.isConflict`) at the current one. Copying goes through
+  only after a 409 (`shared/forms.isConflict`) at the current one. A dialog of a row
+  uses `shared/opened.useOpenedRow(row, bodyOf, together)`: it sends only what differs
+  from the row as opened (`together`: fields that go as one; a typed secret goes with
+  its address, never to one set elsewhere meanwhile) and after the reload names what
+  somebody else changed (`shared/ChangedMeanwhile`); one value saves at
+  `typedVersion`, a set applies its ticks to the stored one (`withTicks`). A new
+  dialog of a row adds a case to `test/openedForms.tsx`, one with a secret to
+  `shared/openedSecrets.test.tsx`. A list whose further page fails keeps what it shows
+  and retries that page (`moreError`). Copying goes through
   `lib/clipboard.copyText` (false without https or when refused: say so and show the
   text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
   `ScrollableTable` (a tab stop only while wider than its box). An image of another
@@ -289,7 +297,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   derived `ai.use`, usage per call (`usage_record`), policy (`policy.py`,
   `policy_filters.py`: what AI may read, filtered in SQL with the rights), budgets
   (`budgets.py` checks before every model call, `budget_repository.py` sums the UTC
-  day's usage).
+  day's usage). A change of a connection's `base_url` to another origin
+  (`origins.same_origin`) names its key again in the same change, `env:` or none too
+  (422 `ai.connection_secret_required`, audit AU7-7); a path on the same origin keeps it.
 - Agents (`modules/agents`): agents and personal agents, the read and write scope per
   place (`scope.py`), triggers and places (`triggers.py`, `place.py`), runs (`runs.py`,
   `executor.py`, `step_host.py`, journal `journal.py`, cancel and waiting
@@ -1518,7 +1528,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `EventValues.loaded`, the opened instants, used by `instantOf` while the fields
   still show them, so the end-before-start check and `boundsAt` work on instants on
   the day the clocks go back; `zonedToIso` reads a doubled wall time as the first, as
-  the server does (the automations form keeps a one-off term's loaded instant the same
+  the server does (the automations' `zoned.ts` too, and a skipped one moves on by the gap,
+  as `localise` does, audit AU6-3; the automations form keeps a one-off term's loaded instant the same
   way, `AutomationValues.loadedAt`); `clock.ts` names the zone time where the clock shows a time twice,
   and `layout.segmentOn` gives a box at least its real length (M10a-C-5); `moveStart` keeps the length and,
   only when creating, lets a one-day weekly rule follow), `event/change.ts` (`kindOf`
@@ -2869,6 +2880,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `done`; no backend state, nothing stored), said in words beside an icon; each links
     its page and its document (`HelpLink`, `docs.ts` now also `hostinger`,
     `benutzung`); the demo card opens the backup page's `DemoLoadDialog` in place.
+- Stopping (audit AU7-1): `app/launch_servers.py` runs a process's servers
+  (`HttpServer(config, last=)`, `run_servers`): the internal API server is `last`, it
+  stops only once the public one and the collab child ended (the child saves its open
+  pages through it) or `LAST_AFTER_SECONDS` (20) after the stop began. Proofs
+  `tests/test_audit7_shutdown_order.py`, `collab/test/integration-restart.test.mjs` (the
+  real `server.mjs`).
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -3578,7 +3595,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   broken mail is its head only, `mail.unreadable`/`mail.too_costly`), every text
   through `text.clean` (controls out, header bidi marks out, a lone surrogate
   U+FFFD; a refused or unknown charset, utf-7 too, read with replacement characters
-  and `mail.charset_unknown`), HTML through `html_text.to_text`, the first 500
+  and `mail.charset_unknown`), every text part joined in the mail's order, one branch
+  of each `multipart/alternative` (`mime/bodies.shown`, audit AU7-3), HTML through
+  `html_text.to_text` under one `Budget` for all parts, the first 500
   addresses of a field and the last 20 references (more: `mail.header_limit`), ids
   of at most `headers.MAX_ID` (250) characters, an attached message measured and
   written as it was sent (`parts.pieces`, never serialised to measure), codes from
@@ -3889,13 +3908,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
   epoch (409 `collab.not_owner` → 4409; the save locks the binding after the page).
   SIGTERM drains: draining, save, close 1012, release (`DELETE
   /internal/collab/instances/{id}`). There is no `HERD_COLLAB_URL` any more.
+  Unsaved grants (`collab/unsaved.mjs`): `state.dirty` maps a grant to its login
+  session; of connections that left one grant per session stays, and the API is asked
+  in batches of 200 (`MAX_EDITORS`), before a save beyond that too.
 - Operations (M9, `app/ops/`): `python -m app.ops backup create|verify|list|run|schedule`
   and `restore check|apply [--replace --confirm NAME [--allow-superuser]]`, `maintenance status|off`
   (dispatcher `ops/cli.py`, `run(argv, settings, clock)`);
   archive format 1 (`archive.py`, `manifest.py`), `pg_dump`/`pg_restore` only through
   `pgtools.py` (password in `PGPASSWORD` of a built environment; `pg_restore` reads
   the archive's dump as a stream, no scratch file), retention and restic (`retention.py`,
-  `offsite.py`, `forget --group-by host,tags`), advisory locks `herd.backup` and
+  `offsite.py`, `restic unlock` first, stale locks only, never `--remove-all`, its
+  failure only logged; `forget --group-by host,tags`), advisory locks `herd.backup` and
   `herd.schema` (session locks: commit right after taking one, never hold a
   transaction open; a restore holds both and marks only runs started by the archive's
   `created_at`). A backup writes only into the backup directory (`.part` files, removed
@@ -4291,7 +4314,8 @@ cd frontend && npm run dev            # proxies /api and /collab to http://local
 ```bash
 cd collab && npm ci && npm run lint && npm test   # live-editing process (Hocuspocus, node 22)
 cd collab && npm run test:integration             # real API on a throwaway database (psql, uv),
-                                                  # one instance and two (integration-instances)
+                                                  # one instance, two (integration-instances),
+                                                  # a stop under edits (integration-restart)
 ```
 
 ```bash

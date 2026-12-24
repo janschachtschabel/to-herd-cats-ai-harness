@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { SaveError } from '@/features/shared/forms'
+import { typedVersion } from '@/features/shared/opened'
 import type { TicketStatus } from '@/lib/api'
 import { CATEGORIES, type StatusCategory } from '../display'
 import { DeleteStatusDialog } from './DeleteStatusDialog'
@@ -25,12 +26,23 @@ export function StatusRow({
 }) {
   const { t } = useTranslation()
   const update = useUpdateStatus(status)
-  const [name, setName] = useState(status.name)
+  // A typed name and the status it was typed against; untouched, the field follows.
+  const live = { value: status.name, version: status.version }
+  const [draft, setDraft] = useState<{ name: string; opened: typeof live } | null>(null)
+  const name = draft?.name ?? status.name
   const [deleting, setDeleting] = useState(false)
   const dirty = name.trim() !== status.name && name.trim() !== ''
   const rename = (event: FormEvent) => {
     event.preventDefault()
-    if (dirty) update.mutate({ name: name.trim() })
+    if (!dirty || !draft) return
+    update.mutate(
+      { name: name.trim(), version: typedVersion(draft.opened, live, update.error) },
+      { onSuccess: () => setDraft(null) },
+    )
+  }
+  const reload = () => {
+    setDraft(draft && { ...draft, opened: live })
+    update.reset()
   }
   return (
     <li className="flex flex-col gap-2 p-2">
@@ -40,7 +52,7 @@ export function StatusRow({
           maxLength={40}
           className="min-w-32 flex-1"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => setDraft({ name: e.target.value, opened: draft?.opened ?? live })}
         />
         {dirty && (
           <Button type="submit" size="sm" disabled={update.isPending}>
@@ -93,7 +105,7 @@ export function StatusRow({
           </Button>
         </div>
       </form>
-      <SaveError error={update.error} onReload={() => update.reset()} />
+      <SaveError error={update.error} onReload={reload} />
       <DeleteStatusDialog
         status={status}
         others={others}

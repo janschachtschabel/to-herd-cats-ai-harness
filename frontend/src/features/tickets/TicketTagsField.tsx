@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { withTicks } from '@/features/shared/opened'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { spaceTagsQuery } from '@/features/wiki/tags/queries'
 import type { Tag, Ticket } from '@/lib/api'
@@ -79,19 +80,17 @@ function TagsForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) {
   const tags = useQuery(spaceTagsQuery(ticket.space_id))
   const save = useSetTicketTags(ticket)
   const reload = useReloadTicket(ticket.number)
-  const [chosen, setChosen] = useState(() => new Set(ticket.tags.map((tag) => tag.id)))
-  // The version the choice is based on: a change meanwhile is a conflict, not lost.
-  const [base, setBase] = useState(ticket.version)
-  const toggle = (id: string) =>
-    setChosen((before) => {
-      const next = new Set(before)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  // The ticket the choice is based on: a change meanwhile is a conflict, not lost; once
+  // it was loaded, the ticks made here apply to the tags it has now.
+  const [base, setBase] = useState(ticket)
+  const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const chosen = withTicks(
+    base.tags.map((tag) => tag.id),
+    ticks,
+  )
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate({ tagIds: [...chosen], base }, { onSuccess: onDone })
+    save.mutate({ tagIds: chosen, base: base.version }, { onSuccess: onDone })
   }
   if (tags.isPending) return <LoadingState rows={2} />
   if (tags.isError) return <ErrorState error={tags.error} onRetry={() => void tags.refetch()} />
@@ -110,8 +109,11 @@ function TagsForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) {
             <input
               type="checkbox"
               className="accent-primary"
-              checked={chosen.has(tag.id)}
-              onChange={() => toggle(tag.id)}
+              checked={chosen.includes(tag.id)}
+              onChange={(event) => {
+                const wanted = event.target.checked
+                setTicks((before) => new Map(before).set(tag.id, wanted))
+              }}
             />
             <span
               aria-hidden
@@ -126,7 +128,7 @@ function TagsForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) {
         error={save.error}
         onReload={() =>
           void reload().then((fresh) => {
-            setBase(fresh.version)
+            setBase(fresh)
             save.reset()
           })
         }
@@ -135,7 +137,7 @@ function TagsForm({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) {
         <Button type="button" variant="outline" onClick={onDone}>
           {t('actions.cancel')}
         </Button>
-        <Button type="submit" disabled={save.isPending || chosen.size > 20}>
+        <Button type="submit" disabled={save.isPending || chosen.length > 20}>
           {t('actions.save')}
         </Button>
       </FormActions>

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -9,9 +10,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow, freshFromList } from '@/features/shared/opened'
 import type { Schemas } from '@/lib/api'
-import { useCalendarAppMutations, type CalendarApp } from './appsQueries'
+import { appsKey, useCalendarAppMutations, type CalendarApp } from './appsQueries'
 
 interface EditValues {
   name: string
@@ -19,19 +22,21 @@ interface EditValues {
   secret: string
 }
 
-/** What changed against the app as listed, at its version: a name or client id that
- *  differs, and a new secret only when one was typed (an empty field keeps the stored
- *  one). Null when nothing changed. Endpoints are the template's and never sent: a
- *  secret or a client id alone disconnects nobody (`connectors/moving.py`). */
-function appChanges(app: CalendarApp, values: EditValues): Schemas['ClientUpdate'] | null {
-  const body: Schemas['ClientUpdate'] = { version: app.version }
-  const name = values.name.trim()
-  const clientId = values.client_id.trim()
-  if (name !== app.name) body.name = name
-  if (clientId !== app.client_id) body.client_id = clientId
-  if (values.secret) body.client_secret = { value: values.secret }
-  return Object.keys(body).length > 1 ? body : null
+const FIELD_LABELS = {
+  name: 'calendar.admin.apps.name',
+  client_id: 'calendar.admin.apps.clientIdLabel',
 }
+
+/** A new secret only when one was typed (an empty field keeps the stored one).
+ *  Endpoints are the template's and never sent: a secret or a client id alone
+ *  disconnects nobody (`connectors/moving.py`). */
+const bodyOf = (values: EditValues): Omit<Schemas['ClientUpdate'], 'version'> => ({
+  name: values.name.trim(),
+  client_id: values.client_id.trim(),
+  ...(values.secret && { client_secret: { value: values.secret } }),
+})
+
+const valuesOf = ({ name, client_id }: CalendarApp): EditValues => ({ name, client_id, secret: '' })
 
 /** „Ändern …“ on a Google app (module review M10b, C-4): its name, client id and a new
  *  client secret (a wrong one pasted, or Google's rotated), changed in place; the
@@ -62,9 +67,13 @@ export function GoogleAppEditDialog({
 
 function EditForm({ app, onDone }: { app: CalendarApp; onDone: () => void }) {
   const { t } = useTranslation()
-  const { update, reload } = useCalendarAppMutations()
+  const queryClient = useQueryClient()
+  const { update } = useCalendarAppMutations()
+  const row = useOpenedRow(app, (r) => bodyOf(valuesOf(r)))
+  const reload = () =>
+    row.reload(() => freshFromList<CalendarApp>(queryClient, appsKey, app.id), update.reset)
   const form = useForm<EditValues>({
-    defaultValues: { name: app.name, client_id: app.client_id, secret: '' },
+    defaultValues: valuesOf(app),
   })
   const errors = form.formState.errors
   const send = (values: EditValues) => {
@@ -73,8 +82,8 @@ function EditForm({ app, onDone }: { app: CalendarApp; onDone: () => void }) {
       for (const key of blank) form.setError(key, { message: t('calendar.admin.apps.required') })
       return
     }
-    const body = appChanges(app, values)
-    if (!body) return onDone()
+    const body = row.changes(bodyOf(values))
+    if (Object.keys(body).length === 1) return onDone()
     update.mutate({ id: app.id, body }, { onSuccess: onDone })
   }
   return (
@@ -105,13 +114,8 @@ function EditForm({ app, onDone }: { app: CalendarApp; onDone: () => void }) {
           />
         )}
       </Field>
-      <SaveError
-        error={update.error}
-        onReload={() => {
-          update.reset()
-          reload()
-        }}
-      />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
+      <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('actions.cancel')}

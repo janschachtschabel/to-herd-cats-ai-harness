@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
-import { SaveError } from '@/features/shared/forms'
+import { isConflict, SaveError } from '@/features/shared/forms'
 import type { Schemas } from '@/lib/api'
 import { useSetAgentTools } from '../adminQueries'
 import type { AgentTool } from '../levels'
@@ -24,11 +24,22 @@ export function ExternalAgentTools({
   const { t } = useTranslation()
   const save = useSetAgentTools(shown.agent_id)
   const [draft, setDraft] = useState<Record<string, ExternalAgentChoice>>({})
+  // The version the first choice was made at; a change elsewhere is then a conflict.
+  const [base, setBase] = useState<number | null>(null)
+  const choose = (name: string, choice: ExternalAgentChoice) => {
+    setBase((was) => was ?? shown.version)
+    setDraft((d) => ({ ...d, [name]: choice }))
+  }
+  const saved = () => {
+    setBase(null)
+    setDraft({})
+  }
   const tools = reachable(shown.tools)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate({ tools: entriesWith(shown.tools, draft), version: shown.version })
+    const version = isConflict(save.error) ? shown.version : (base ?? shown.version)
+    save.mutate({ tools: entriesWith(shown.tools, draft), version }, { onSuccess: saved })
   }
 
   return (
@@ -50,7 +61,7 @@ export function ExternalAgentTools({
                 key={tool.name}
                 tool={tool}
                 choice={draft[tool.name]}
-                onChoose={(choice) => setDraft((d) => ({ ...d, [tool.name]: choice }))}
+                onChoose={(choice) => choose(tool.name, choice)}
               />
             ))}
           </tbody>

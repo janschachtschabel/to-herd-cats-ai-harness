@@ -21,7 +21,7 @@ from fastapi import FastAPI
 
 from app.core.db import Database
 from app.core.listen import asyncpg_dsn
-from app.launch import _Server
+from app.launch import HttpServer
 from app.modules.messaging.live import LiveHub
 from app.modules.messaging.live_events import LIVE_CHANNEL
 from app.worker.dispatcher import Dispatcher
@@ -63,7 +63,7 @@ class LiveServer:
         config = uvicorn.Config(
             self.app, host="127.0.0.1", port=self.port, log_config=None, access_log=False
         )
-        self.server = _Server(config, before_shutdown=self.hub.close_all)
+        self.server = HttpServer(config, before_shutdown=self.hub.close_all)
         self.task = asyncio.create_task(self.server.serve())
         await until(lambda: self.server is not None and self.server.started)
         await until(lambda: self.hub.listening)

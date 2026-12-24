@@ -8,9 +8,12 @@ import { useSetPersonalAgents } from '../assignmentQueries'
  *  existing ones stop answering (they are kept). Saves at the overview's version. */
 export function PersonalAgentsSwitch({
   overview,
+  onSaved,
   onReload,
 }: {
   overview: Schemas['AssignmentsOut']
+  /** Absent while the overview is newer than what the edited parts were read at. */
+  onSaved?: (now: Schemas['AssignmentsOut']) => void
   onReload: () => void
 }) {
   const { t } = useTranslation()
@@ -35,7 +38,10 @@ export function PersonalAgentsSwitch({
           checked={overview.personal_agents}
           disabled={save.isPending}
           onChange={(event) =>
-            save.mutate({ enabled: event.target.checked, version: overview.version })
+            save.mutate(
+              { enabled: event.target.checked, version: overview.version },
+              { onSuccess: onSaved },
+            )
           }
         />
         {t('ai.assignments.personal.label')}

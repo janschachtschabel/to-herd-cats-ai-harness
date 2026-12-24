@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -10,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import { Callback } from './Callback'
 import { ProviderFields } from './ProviderFields'
 import {
@@ -28,6 +29,21 @@ import {
   useUpdateOidcProvider,
   type OidcProvider,
 } from './queries'
+
+/** A secret typed here goes with the address the form shows, never to one set
+ *  elsewhere meanwhile. */
+const TOGETHER = [['issuer', 'client_secret']]
+
+const FIELD_LABELS = {
+  name: 'oidcAdmin.form.name',
+  issuer: 'oidcAdmin.form.issuer',
+  client_id: 'oidcAdmin.form.clientId',
+  scopes: 'oidcAdmin.form.scopes',
+  trust_email: 'oidcAdmin.form.trustEmail',
+  allow_signup: 'oidcAdmin.form.allowSignup',
+  allowed_domains: 'oidcAdmin.form.domains',
+  enabled: 'oidcAdmin.form.enabled',
+}
 
 /** Set up a provider of `kind` (no `provider`) or change one. */
 export function ProviderDialog({
@@ -106,31 +122,32 @@ function EditForm({ provider, onDone }: { provider: OidcProvider; onDone: () => 
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateOidcProvider(provider.id)
-  const [current, setCurrent] = useState(provider)
+  const row = useOpenedRow(provider, (r) => updateBody(providerValues(r), r.version), TOGETHER)
   const form = useForm<ProviderValues>({
-    resolver: providerResolver(current),
+    resolver: providerResolver(row.current),
     defaultValues: providerValues(provider),
   })
 
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...oidcProviderQuery(provider.id), staleTime: 0 })
-    setCurrent(fresh)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...oidcProviderQuery(provider.id), staleTime: 0 }),
+      update.reset,
+    )
 
   return (
     <form
       onSubmit={form.handleSubmit((values) =>
-        update.mutate(updateBody(values, current.version), { onSuccess: onDone }),
+        update.mutate(row.changes(updateBody(values, row.version)), { onSuccess: onDone }),
       )}
       noValidate
       className="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t('oidcAdmin.callback')}</span>
-        <Callback url={current.callback_url} />
+        <Callback url={row.current.callback_url} />
       </div>
-      <ProviderFields form={form} secretSet={current.client_secret.set} />
+      <ProviderFields form={form} secretSet={row.current.client_secret.set} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

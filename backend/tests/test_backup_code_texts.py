@@ -58,6 +58,7 @@ NOT_SHOWN = {
     "backup.restore_files_put_back",
     "backup.restore_files_unchecked",
     "backup.retention_skipped",
+    "backup.offsite_unlock_failed",  # a log event (AU7-2): the push goes on
 }
 
 

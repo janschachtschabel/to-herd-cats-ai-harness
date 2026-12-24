@@ -153,7 +153,9 @@
       "personal_disabled": "Persönliche Agenten sind in dieser Organisation ausgeschaltet.",
       "personal_limit": "Du hast schon so viele eigene Agenten, wie erlaubt sind. Lösche einen, um einen neuen anzulegen.",
       "personal_space_only": "Ein persönlicher Agent arbeitet nur im persönlichen Bereich seiner Person.",
-      "connection_unavailable": "Die KI-Verbindung des Agenten ist ausgeschaltet oder bietet das Modell nicht mehr an. Speichere den Agenten erneut, damit er die aktuelle Zuordnung übernimmt."
+      "connection_unavailable": "Die KI-Verbindung des Agenten ist ausgeschaltet oder bietet das Modell nicht mehr an. Speichere den Agenten erneut, damit er die aktuelle Zuordnung übernimmt.",
+      "external_invalid": "Ein externer Agent hat keine KI-Verbindung und kein Modell, gehört niemandem persönlich und bekommt höchstens Stufe 2.",
+      "personal_space_missing": "Dein persönlicher Bereich fehlt; ohne ihn lässt sich kein eigener Agent anlegen. Wende dich an die Verwaltung."
     }
   }
 }

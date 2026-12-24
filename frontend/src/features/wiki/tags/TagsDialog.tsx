@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { FormActions } from '@/features/shared/forms'
+import { withTicks } from '@/features/shared/opened'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import type { WikiPage } from '@/lib/api'
 import { useWiki } from '../WikiContext'
@@ -45,20 +46,15 @@ function TagsForm({ page, onDone }: { page: WikiPage; onDone: () => void }) {
   const { space, abilities } = useWiki()
   const tags = useSpaceTags(space.id)
   const save = useSetPageTags(page)
-  const [chosen, setChosen] = useState<Set<string>>(() => new Set(page.tags))
-
-  function toggle(id: string) {
-    setChosen((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
+  // Only what was ticked here, applied to the page's tags as they are now: the save
+  // names the live version and takes nobody else's change back.
+  const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const chosen = withTicks(page.tags, ticks)
+  const tick = (id: string, wanted: boolean) => setTicks((prev) => new Map(prev).set(id, wanted))
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    save.mutate([...chosen], { onSuccess: onDone })
+    save.mutate(chosen, { onSuccess: onDone })
   }
 
   if (tags.isPending) return <LoadingState rows={2} />
@@ -79,8 +75,8 @@ function TagsForm({ page, onDone }: { page: WikiPage; onDone: () => void }) {
               <input
                 type="checkbox"
                 className="accent-primary"
-                checked={chosen.has(tag.id)}
-                onChange={() => toggle(tag.id)}
+                checked={chosen.includes(tag.id)}
+                onChange={(event) => tick(tag.id, event.target.checked)}
               />
               <span
                 aria-hidden
@@ -92,7 +88,7 @@ function TagsForm({ page, onDone }: { page: WikiPage; onDone: () => void }) {
           ))}
         </fieldset>
       </form>
-      {abilities.moderate && <NewTag spaceId={space.id} onCreated={(id) => toggle(id)} />}
+      {abilities.moderate && <NewTag spaceId={space.id} onCreated={(id) => tick(id, true)} />}
       <WikiError error={save.error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

@@ -442,7 +442,13 @@ restic counts the periods overlapping (the 4 weeks include the 7 days, the 6 mon
 weeks): offsite therefore reaches **less far back** than the volume, with the default
 values 15 snapshots back to about 5 months instead of 17 back to about 6½ months. If you
 need offsite to reach further, set the numbers higher (they apply to both). A repository
-not yet created is created by the first run (`restic init`). restic encrypts on the
+not yet created is created by the first run (`restic init`). Every later run begins with
+`restic unlock`: a restic that was killed (a redeploy, no memory left) leaves a lock that
+would refuse the thinning out from then on. Only stale locks go, never those of a restic
+still running; a lock from another container counts as stale after 30 minutes, so a run
+within that time can still fail once (`HerdOffsiteBackupFailing`; the next one heals it).
+If `unlock` itself fails, the log says `backup.offsite_unlock_failed` and the copy goes
+ahead. restic encrypts on the
 client with the repository password: **without this password the offsite copy is
 worthless**; like `HERD_SECRET_KEY` it must be kept separately.
 

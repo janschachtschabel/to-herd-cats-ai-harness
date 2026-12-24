@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { Permission, Schemas } from '@/lib/api'
 import { apiError, makeMe, mockApi, page } from '@/test/api'
@@ -116,6 +116,38 @@ describe('ai administration', () => {
     )
   })
 
+  test('an address on another server asks for the key again (audit AU7-7)', async () => {
+    const connection = makeConnection()
+    const api = mockApi({
+      ...shell(AI_ADMIN),
+      'GET /api/ai/connections': page([connection]),
+      'PATCH /api/ai/connections/:id': apiError(422, 'ai.connection_secret_required'),
+    })
+    const { user } = await renderApp('/admin/ai')
+    const card = await screen.findByRole('article', { name: 'Stub' })
+    await user.click(within(card).getByRole('button', { name: 'Bearbeiten' }))
+    const dialog = await screen.findByRole('dialog')
+    const url = within(dialog).getByLabelText('Adresse (Basis-URL)')
+    await user.type(url, '/neu')
+    expect(within(dialog).getByLabelText('Beibehalten')).toBeChecked() // the same server
+    await user.clear(url)
+    await user.type(url, 'https://andere.example/v1')
+    expect(within(dialog).getByText(/führt zu einem anderen Server/)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Beibehalten')).toBeDisabled()
+    const key = within(dialog).getByLabelText('Schlüssel (wird verschlüsselt gespeichert)')
+    expect(key).toBeRequired()
+    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    expect(await within(dialog).findByText(/gehört zu einem anderen Server/)).toBeInTheDocument()
+    await user.type(key, 'sk-again')
+    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() =>
+      expect(api.find('PATCH', `/api/ai/connections/${connection.id}`)[1]?.body).toMatchObject({
+        base_url: 'https://andere.example/v1',
+        secret: { value: 'sk-again' },
+      }),
+    )
+  })
+
   test('editing keeps the key unless a new one is given; a stale version says so', async () => {
     const connection = makeConnection()
     const api = mockApi({
@@ -133,8 +165,8 @@ describe('ai administration', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     expect(await within(dialog).findByText(/inzwischen geändert/)).toBeInTheDocument()
     const body = api.find('PATCH', `/api/ai/connections/${connection.id}`)[0]?.body as object
-    expect(body).not.toHaveProperty('secret')
-    expect(body).toMatchObject({ version: 3, models: ['gpt-6-luna', 'gpt-6-luna-mini'] })
+    // Nothing was changed, so nothing is sent: no secret, no field another may have changed.
+    expect(body).toEqual({ version: 3 })
 
     await user.click(within(dialog).getByRole('button', { name: 'Aktuelle Fassung laden' }))
     await user.click(within(dialog).getByLabelText('Umgebungsvariable'))
@@ -146,7 +178,8 @@ describe('ai administration', () => {
     await waitFor(() =>
       expect(api.find('PATCH', `/api/ai/connections/${connection.id}`)).toHaveLength(2),
     )
-    expect(api.find('PATCH', `/api/ai/connections/${connection.id}`)[1]?.body).toMatchObject({
+    expect(api.find('PATCH', `/api/ai/connections/${connection.id}`)[1]?.body).toEqual({
+      base_url: connection.base_url, // the key goes to the address shown
       secret: { env: 'HERD_AI_KEY' },
       version: 4,
     })
@@ -213,6 +246,45 @@ describe('ai administration', () => {
       target: { connection_id: connection.id, model: 'gpt-6-luna-mini' },
       version: 7,
     })
+  })
+
+  test('an assignment changed elsewhere is not written over; one of her own saves is no conflict', async () => {
+    const connection = makeConnection()
+    let version = 7
+    const api = mockApi({
+      ...shell(AI_ADMIN),
+      'GET /api/ai/connections': page([connection]),
+      'GET /api/ai/assignments': () => ({ default: null, personal_agents: true, version }),
+      'GET /api/ai/assignments/groups': page([]),
+      'GET /api/ai/assignments/users': page([]),
+      'PUT /api/ai/assignments/default': (call) => {
+        const body = call.body as { target: object; version: number }
+        if (body.version !== version) return apiError(409, 'ai.assignment_version_conflict')
+        version += 1
+        return { default: { ...body.target, connection_name: 'Stub' }, version }
+      },
+    })
+    const { user, queryClient } = await renderApp('/admin/ai/assignments')
+    const section = await screen.findByRole('region', { name: 'Standard der Organisation' })
+    const save = () => user.click(within(section).getByRole('button', { name: 'Speichern' }))
+    const sent = () =>
+      api
+        .find('PUT', '/api/ai/assignments/default')
+        .map((call) => (call.body as { version: number }).version)
+    await user.selectOptions(within(section).getByLabelText('Verbindung'), 'Stub')
+    await save()
+    await within(section).findByText('Gespeichert.')
+    await user.selectOptions(within(section).getByLabelText('Modell'), 'gpt-6-luna-mini')
+    await save()
+    await waitFor(() => expect(sent()).toEqual([7, 8]))
+    await within(section).findByText('Gespeichert.')
+
+    version = 20 // somebody else saved; a refetch in the background brings it
+    await user.selectOptions(within(section).getByLabelText('Modell'), 'gpt-6-luna')
+    await act(() => queryClient.refetchQueries())
+    await save()
+    expect(await within(section).findByText(/inzwischen geändert/)).toBeInTheDocument()
+    expect(sent()).toEqual([7, 8, 9])
   })
 
   test('usage per person and per agent over a period', async () => {

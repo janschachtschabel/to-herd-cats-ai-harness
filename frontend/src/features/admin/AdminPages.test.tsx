@@ -106,10 +106,7 @@ describe('administration', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     await waitFor(() =>
       expect(api.find('PATCH', `/api/admin/users/${lea.id}`)[0]?.body).toEqual({
-        name: 'Lea Löwe',
         system_role: 'admin',
-        locale: 'de',
-        password: null,
         version: 2,
       }),
     )

@@ -2,8 +2,8 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
-import { SaveError } from '@/features/shared/forms'
-import { ApiError } from '@/lib/api'
+import { isConflict, SaveError } from '@/features/shared/forms'
+import { typedVersion } from '@/features/shared/opened'
 import { copyChoices } from './copyTarget'
 import { useAccountMutations } from './mutations'
 import { useLinkName } from './names'
@@ -27,13 +27,20 @@ export function CopyTarget({
   const nameOf = useLinkName()
   const { copyTarget } = useAccountMutations()
   const stored = account.copy_link_id
-  const [chosen, setChosen] = useState<string | null | undefined>(undefined)
-  const value = chosen === undefined ? stored : chosen
+  const live = { value: stored, version: account.version }
+  // Her choice, and the target it was made against.
+  const [chosen, setChosen] = useState<{ to: string | null; opened: typeof live } | null>(null)
+  const value = chosen ? chosen.to : stored
   const choices = copyChoices(links, stored)
   const current = links.find((link) => link.id === stored)
-  const save = (linkId: string | null) =>
-    copyTarget.mutate({ account, linkId }, { onSuccess: () => setChosen(undefined) })
-  const conflict = copyTarget.error instanceof ApiError && copyTarget.error.isVersionConflict
+  const save = (linkId: string | null) => {
+    const version = typedVersion(chosen?.opened ?? live, live, copyTarget.error)
+    copyTarget.mutate(
+      { account: { ...account, version }, linkId },
+      { onSuccess: () => setChosen(null) },
+    )
+  }
+  const conflict = isConflict(copyTarget.error)
   const label = t('calendar.accounts.copy.label')
   return (
     <div
@@ -55,7 +62,7 @@ export function CopyTarget({
                 disabled={copyTarget.isPending}
                 onChange={(event) => {
                   copyTarget.reset()
-                  setChosen(event.target.value || null)
+                  setChosen({ to: event.target.value || null, opened: live })
                 }}
               >
                 <option value="">{t('calendar.accounts.copy.none')}</option>

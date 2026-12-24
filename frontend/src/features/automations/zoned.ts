@@ -70,10 +70,12 @@ export function zonedToIso(date: string, time: string, zone: string): string | n
   const t = TIME.exec(time)
   if (!d || !t || !isZone(zone)) return null
   const wanted = Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]))
-  let guess = wanted - (wallClock(wanted, zone) - wanted)
-  // A second pass settles a guess that crossed the zone's offset change (a skipped
-  // wall time lands as far past the gap as it was into it).
-  guess = wanted - (wallClock(guess, zone) - guess)
+  const first = wanted - (wallClock(wanted, zone) - wanted)
+  // A second pass settles a guess that crossed the zone's offset change.
+  const guess = wanted - (wallClock(first, zone) - first)
+  // A wall time the clock skips: read with the offset before the change it lands as far
+  // past the gap as it was into it; the later of the two guesses, on both sides of UTC.
+  if (wallClock(guess, zone) !== wanted) return new Date(Math.max(first, guess)).toISOString()
   // The same wall time half an hour, an hour or two earlier: the first of a doubled one.
   for (const minutes of [120, 60, 30]) {
     const earlier = guess - minutes * 60_000

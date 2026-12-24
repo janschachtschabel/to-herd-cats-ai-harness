@@ -61,8 +61,9 @@ describe('connecting an IMAP mailbox', () => {
     await user.type(screen.getByLabelText('Passwort'), 'geheim')
     await user.click(screen.getByRole('button', { name: 'Speichern' }))
     await waitFor(() => expect(done).toHaveBeenCalled())
-    expect(mocked.find('PATCH', '/api/mailboxes/box-1')[0]!.body).toEqual({
+    expect(mocked.find('PATCH', '/api/mailboxes/box-1')[0]!.body).toMatchObject({
       imap_host: 'mail.example.net',
+      smtp_host: 'smtp.example.com', // the password goes to the servers shown
       password: 'geheim',
       version: 1,
     })

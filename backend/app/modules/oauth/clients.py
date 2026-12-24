@@ -80,6 +80,7 @@ class ClientService:
         """A proposal from an MCP server's address; nothing is stored."""
         await self._repo(actor)
         _check_url(url)
+        await self.session.commit()  # nothing held while foreign servers answer (AU7-4)
         return await discover(url)
 
     async def get(self, actor: Actor, client_id: uuid.UUID) -> OAuthClient:
