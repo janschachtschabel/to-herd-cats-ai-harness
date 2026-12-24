@@ -263,7 +263,8 @@
     "conversation": {
       "not_found": "Dieses Gespräch gibt es nicht (mehr), oder du hast keinen Zugang mehr.",
       "archived": "Dieser Kanal ist archiviert. Hier kann niemand mehr schreiben.",
-      "version_conflict": "Jemand hat diesen Kanal inzwischen geändert."
+      "version_conflict": "Jemand hat diesen Kanal inzwischen geändert.",
+      "not_archived": "Dieser Kanal ist nicht (mehr) archiviert."
     },
     "channel": {
       "name_taken": "In diesem Bereich gibt es schon einen Kanal mit diesem Namen.",
@@ -276,7 +277,8 @@
       "system": "Systemmeldungen lassen sich nicht löschen.",
       "bad_parent": "Auf diese Nachricht kann man nicht im Thread antworten.",
       "body_invalid": "Die Nachricht ist leer oder zu lang.",
-      "client_id_conflict": "Diese Nachricht wurde schon anderswo gesendet."
+      "client_id_conflict": "Diese Nachricht wurde schon anderswo gesendet.",
+      "too_many_mentions": "Eine Nachricht kann höchstens 50 Personen oder Agenten erwähnen."
     },
     "reaction": {
       "invalid_emoji": "Das ist kein Emoji."
