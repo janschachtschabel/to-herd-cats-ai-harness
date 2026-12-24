@@ -504,6 +504,28 @@ async def test_both_ways_of_asking_the_index_give_the_same_rights(
     assert "hnsw" in ways
 
 
+@pytest.mark.parametrize("exact_max", [10_000, 0])
+async def test_a_long_text_leaves_places_for_others(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch, exact_max: int
+) -> None:
+    """MC5-4: the nearest are chunks; one handbook's may not take every place."""
+    from app.modules.search import near_metrics
+
+    ways: list[str] = []
+    monkeypatch.setattr(near_metrics, "nearest", ways.append)
+    monkeypatch.setattr(hybrid_repository, "EXACT_MAX", exact_max)
+    monkeypatch.setattr(hybrid_repository, "CANDIDATES", 4)
+    monkeypatch.setattr(hybrid_repository, "WANTED", 1)
+    nearer = "Wieviel Urlaub steht neuen Kolleginnen? " * 40
+    long = await _page(wiki, "Handbuch", "\n\n".join([nearer] * 8))
+    short = await _page(wiki)
+    assert await _ids(wiki.viewer, types="page") == [
+        long["id"],
+        short["id"],
+    ]
+    assert ways == ["exact" if exact_max else "hnsw"]
+
+
 async def test_too_few_from_the_index_are_looked_for_exactly(
     wiki: Wiki, monkeypatch: pytest.MonkeyPatch
 ) -> None:
