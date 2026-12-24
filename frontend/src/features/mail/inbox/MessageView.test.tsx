@@ -63,6 +63,13 @@ describe('a mail', () => {
     ).toBeInTheDocument()
   })
 
+  test('a header that does not read is said in its own words, not in a draft’s', async () => {
+    api(makeMail({ problems: ['mail.header_invalid'], sender: { name: '', address: '' } }))
+    await renderWithRouter(view())
+    expect(await screen.findByText(/Adressen können hier fehlen/)).toBeInTheDocument()
+    expect(screen.queryByText(/Betreff oder ein Name enthält Zeichen/)).toBeNull()
+  })
+
   test('attachments are downloads with name and size', async () => {
     api(
       makeMail({

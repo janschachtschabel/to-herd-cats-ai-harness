@@ -18,6 +18,7 @@ const PROBLEMS = new Set([
   'mail.too_costly',
   'mail.too_large',
   'mail.charset_unknown',
+  'mail.header_invalid',
   'mail.header_limit',
   'mail.part_limit',
 ])

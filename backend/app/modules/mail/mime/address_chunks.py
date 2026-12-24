@@ -20,18 +20,20 @@ _MARK = re.compile(r'[\\"(),:;<>]')
 
 class Chunks(NamedTuple):
     """A field's pieces; `oversized` when one is longer than `MAX_CHUNK` (the pieces
-    end before it), `more` when pieces beyond `MAX_CHUNKS` were left out."""
+    end before it), `more` when pieces beyond `MAX_CHUNKS` were left out, `grouped` when
+    the field up to there holds a group's marks (`:`, `;`)."""
 
     pieces: tuple[str, ...]
     oversized: bool
     more: bool
+    grouped: bool = False
 
 
 def chunks(value: str) -> Chunks:
     pieces: list[str] = []
     start = 0
     skip = -1  # a character a backslash escapes
-    quoted = angled = False
+    quoted = angled = grouped = False
     depth = 0  # comments nest
 
     def cut(end: int) -> bool:
@@ -70,15 +72,17 @@ def chunks(value: str) -> Chunks:
             continue
         elif mark == ":":  # a group's name is no address
             start = at + 1
+            grouped = True
         elif not cut(at):  # "," or a group's ";"
-            return _stopped(pieces, value[start:at])
+            return _stopped(pieces, value[start:at], grouped)
         else:
             start = at + 1
+            grouped = grouped or mark == ";"
     if not cut(len(value)):
-        return _stopped(pieces, value[start:])
-    return Chunks(tuple(pieces), False, False)
+        return _stopped(pieces, value[start:], grouped)
+    return Chunks(tuple(pieces), False, False, grouped)
 
 
-def _stopped(pieces: list[str], piece: str) -> Chunks:
+def _stopped(pieces: list[str], piece: str, grouped: bool) -> Chunks:
     oversized = len(piece.strip()) > MAX_CHUNK and len(pieces) < MAX_CHUNKS
-    return Chunks(tuple(pieces), oversized, not oversized)
+    return Chunks(tuple(pieces), oversized, not oversized, grouped)
