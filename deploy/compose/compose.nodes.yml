@@ -178,6 +178,10 @@ services:
     <<: *node
     environment: *api-env
     env_file: *ai-keys
+    # host.docker.internal: this server itself, for a model server running there
+    # (Ollama, LM Studio; docs/AI.md, "A language model on your own machine").
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on: *after-migrate
     ports:
       - "${HERD_BIND_ADDRESS:-127.0.0.1}:${HERD_HOST_PORT:-8080}:8080"
@@ -196,6 +200,10 @@ services:
     <<: *node
     environment: *api-env
     env_file: *ai-keys
+    # host.docker.internal: this server itself, for a model server running there
+    # (Ollama, LM Studio; docs/AI.md, "A language model on your own machine").
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on: *after-migrate
     ports:
       - "${HERD_BIND_ADDRESS:-127.0.0.1}:${HERD_HOST_PORT_B:-8081}:8080"
@@ -259,6 +267,10 @@ services:
       # Mirror copies carry the address of their event here (docs/CALENDAR.md).
       HERD_PUBLIC_URL: ${HERD_PUBLIC_URL:-}
     env_file: *ai-keys
+    # host.docker.internal: this server itself, for a model server running there
+    # (Ollama, LM Studio; docs/AI.md, "A language model on your own machine").
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on: *after-migrate
     # The due loop removes the files of deleted attachments after their grace
     # (core/storage_tombstones.py); with HERD_STORAGE=s3 it uses the store instead.

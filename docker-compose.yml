@@ -147,6 +147,10 @@ services:
       HERD_BACKUP_KEEP_DAILY: ${HERD_BACKUP_KEEP_DAILY:-7}
       HERD_BACKUP_KEEP_WEEKLY: ${HERD_BACKUP_KEEP_WEEKLY:-4}
       HERD_BACKUP_KEEP_MONTHLY: ${HERD_BACKUP_KEEP_MONTHLY:-6}
+    # host.docker.internal: this server itself, for a model server running there
+    # (Ollama, LM Studio; docs/AI.md, "A language model on your own machine").
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - app-data:/data
       - backups:/backups

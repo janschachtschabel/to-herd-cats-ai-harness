@@ -220,6 +220,10 @@ services:
     env_file:
       - path: ai.env
         required: false
+    # host.docker.internal: this server itself, for a model server running there
+    # (Ollama, LM Studio; docs/AI.md, "A language model on your own machine").
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "${HERD_BIND_ADDRESS:-127.0.0.1}:${HERD_HOST_PORT:-8080}:8080"
     read_only: true
