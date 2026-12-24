@@ -28,6 +28,18 @@ veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du ü
 „Bereiche“ in der Seitenleiste an. Mehr zu den Rollen in
 [WIKI.md](WIKI.md#rechte).
 
+**„Mein Bereich“** steht in der Seitenleiste zuoberst unter deinen Bereichen. Es gibt ihn
+vom ersten Tag an, für deine eigenen Notizen, Seiten und Dateien. Nur du und die
+Administratoren können ihn sehen; was du teilen willst, gehört in einen Team-Bereich.
+
+![Annas eigener Bereich mit dem Hinweis, wofür er da ist und wer ihn sieht](../images/tour/de/54-own-space.webp)
+
+Der Reiter **„Dateien“** eines Bereichs zeigt alle Dateien an seinen Seiten, die neuesten
+zuerst, und findet sie nach Namen. „Dateien ablegen“ lädt dort neue hoch: an eine Seite
+deiner Wahl oder an die Seite „Ablage“ des Bereichs für lose Dateien.
+
+![Die Dateien von Team Nord mit Seite, Größe und Datum](../images/tour/de/53-space-files.webp)
+
 ## Seiten
 
 Jeder Bereich hat ein **Wiki**: Seiten in einem Baum, geschrieben in Markdown oder
@@ -116,14 +128,25 @@ in [DRIVE.md](DRIVE.md#für-personen).
 
 ## Ihr Profil
 
-**Profil und Einstellungen** im Menü oben rechts richten Sie selbst ein: die Sprache der
-Oberfläche, Ihre Zeitzone (Kalender und Erinnerungen richten sich danach), Ihr Kennwort,
-einen zweiten Faktor mit einer Authenticator-App und seine Wiederherstellungscodes, die
-Geräte, auf denen Sie angemeldet sind (jedes lässt sich abmelden), Konten bei Google
-oder einem anderen Anbieter, mit denen Sie sich anmelden, Ihre eigenen Kalender, Google
-Drive und Postfächer, Zugangstoken für KI-Programme über MCP und welches KI-Modell Sie
-nutzen und wie viel. Name, E-Mail-Adresse und Rolle setzt eine Administratorin unter
-Verwaltung → Personen. Mehr in [ANMELDUNG.md](ANMELDUNG.md#anmeldung-mit-passwort).
+Zuoberst in **Profil und Einstellungen** (Menü oben rechts) stellen Sie sich dem Team vor:
+mit einem Bild, Ihrem Namen, Ihrer Position und ein paar Sätzen, woran Sie arbeiten und
+wobei man Sie fragen kann. „Profil bearbeiten“ ändert das jederzeit. **„Team“** in der
+Seitenleiste zeigt alle, findet sie nach Name oder Position und öffnet das Profil einer
+Person mit „Nachricht schreiben“; auch der Name an einer Nachricht führt dorthin. Ihre
+E-Mail-Adresse und Rolle stehen dort nicht. Gäste sehen nur ihr eigenes Profil.
 
-![Das Profil mit Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
+![Das Team mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
+
+![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
+
+Darunter richten Sie alles Übrige selbst ein: die Sprache der Oberfläche, Ihre Zeitzone
+(Kalender und Erinnerungen richten sich danach), Ihr Kennwort, einen zweiten Faktor mit
+einer Authenticator-App und seine Wiederherstellungscodes, die Geräte, auf denen Sie
+angemeldet sind (jedes lässt sich abmelden), Konten bei Google oder einem anderen
+Anbieter, mit denen Sie sich anmelden, Ihre eigenen Kalender, Google Drive und
+Postfächer, Zugangstoken für KI-Programme über MCP und welches KI-Modell Sie nutzen und
+wie viel. E-Mail-Adresse und Rolle setzt eine Administratorin unter Verwaltung →
+Personen. Mehr in [ANMELDUNG.md](ANMELDUNG.md#anmeldung-mit-passwort).
+
+![Das Profil mit Vorstellung, Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
 

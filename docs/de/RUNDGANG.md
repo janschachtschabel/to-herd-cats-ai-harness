@@ -91,6 +91,16 @@ wiederherstellen.
 
 ![Die Versionen der Seite „Urlaub“: Version 3 stellt Version 1 wieder her, der Unterschied zu Version 2 rot](../images/tour/de/43-page-versions.webp)
 
+Alle Dateien an den Seiten eines Bereichs stehen im Reiter „Dateien“, die neuesten zuerst;
+neue lassen sich gleich dort ablegen.
+
+![Die Dateien von Team Nord mit Seite, Größe und Datum](../images/tour/de/53-space-files.webp)
+
+Jede Person hat einen eigenen Bereich für Notizen und Dateien. Nur sie und die
+Administratoren können ihn sehen.
+
+![Annas eigener Bereich mit dem Hinweis, wofür er da ist und wer ihn sieht](../images/tour/de/54-own-space.webp)
+
 ## Nachrichten
 
 Kanäle gehören zu einem Bereich; Antworten gehen in einen Thread, damit der Kanal
@@ -187,7 +197,14 @@ eine tägliche Zusammenfassung und eine wöchentliche Erinnerung, von Hand pausi
 
 ![Die Aufgaben von Team Nord: eine von Hand pausiert, eine aktiv mit ihrem nächsten Termin](../images/tour/de/28-automations.webp)
 
-![Das Profil mit Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
+Im Profil stellst du dich dem Team vor und richtest dein Konto ein
+([Ihr Profil](BENUTZUNG.md#ihr-profil)).
+
+![Das Profil mit Vorstellung, Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
+
+![Das Team mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
+
+![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
 
 Mit einem Zugangstoken arbeitet ein KI-Programm wie Claude Code oder Codex über MCP in
 deinem Namen, nie mit mehr Rechten als du ([MCP](MCP.md)).

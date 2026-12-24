@@ -82,6 +82,10 @@ settings**, set up the second factor (an authenticator app) and keep the recover
   another provider. They cannot enter until an administrator approves them
   ([Self-registration](SIGN-IN.md#self-registration-and-approval)).
 - A person who lost their second factor gets it reset in **"Edit"**.
+- Each person introduces themselves: picture, name, position and introduction are theirs
+  to change under **Profile and settings**, and the page **"Team"** shows them to everyone
+  but guests ([Your profile](USAGE.md#your-profile)). The audit log notes a changed name
+  before and after; of the rest only that it changed.
 
 **Administration → Groups** brings people together, such as "Sales" or "Works council".
 A group can be a member of a space with one role, so new colleagues get the right spaces by
@@ -107,8 +111,8 @@ and only with which e-mail domains. Every such account waits for your approval (
 A space holds a team's wiki, tickets, board, calendar, files and channels. "Allgemein"
 exists from the start; anyone may create more in the sidebar under **Spaces** ("Create
 space"): a **team** space for named members, or an **open** space every member of the
-installation may read. Each person also has a personal space ("My space") that only they
-see.
+installation may read. Each person also has a personal space ("My space") from the
+start, for their own notes and files; besides them only administrators can see it.
 
 On the space's page, **"Members"** shows the members and the space's own settings to
 those who manage it:

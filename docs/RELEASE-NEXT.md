@@ -302,7 +302,17 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Entwicklung steht jetzt in [`ENTWICKLUNG.md`](de/ENTWICKLUNG.md). „Ein Sprachmodell
   anbinden“ ([`KI.md`](de/KI.md#ein-sprachmodell-anbinden)) führt durch OpenAI mit
   `gpt-6-luna` und ein Modell auf dem eigenen Rechner (Ollama, LM Studio, etwa Qwen 4); der
-  Rundgang zeigt 50 Ansichten, darunter den Verbindungsdialog für Ollama.
+  Rundgang zeigt 54 Ansichten, darunter den Verbindungsdialog für Ollama.
+- **Profile fürs Team:** Jede Person stellt sich unter „Profil und Einstellungen“ selbst vor,
+  mit Bild, Name, Position und Vorstellung; „Team“ in der Seitenleiste zeigt alle, mit
+  Suche und „Nachricht schreiben“. Gäste sehen nur sich selbst, E-Mail-Adresse und Rolle
+  stehen dort nicht. Den eigenen Namen ändert man jetzt selbst; ein persönlicher Bereich,
+  der noch so heißt, geht mit ([`BENUTZUNG.md`](de/BENUTZUNG.md#ihr-profil)).
+- **Der eigene Bereich** („Mein Bereich“), den jede Person schon hat, steht jetzt zuoberst
+  unter den Bereichen und sagt, wofür er da ist und wer ihn sieht.
+- **Reiter „Dateien“ in jedem Bereich:** alle Anhänge seiner Seiten, die neuesten zuerst,
+  nach Namen gefiltert; Dateien lassen sich dort an eine Seite ablegen, lose auf der Seite
+  „Ablage“ ([`WIKI.md`](de/WIKI.md)).
 - **Denkaufwand im Verbindungsdialog:** Eine KI-Verbindung lässt den Denkaufwand
   (`reasoning_effort`: keiner, niedrig, mittel, hoch oder der Standard des Anbieters)
   einstellen; `gpt-6-luna` ruft Werkzeuge über Chat Completions nur mit „keiner“ auf.
@@ -343,6 +353,10 @@ API-Limit unter 2,5 GiB ab.
   Erweiterung einspielen (`restore.vector_missing`).
 - Dieselbe Migration gibt `page` und `work_item` die Spalte `text_version` (mit Standard,
   ohne die Tabellen neu zu schreiben); zurück auf die Version davor geht wie immer.
+
+- Die Migration `a4c6e8b0d2f7` ergänzt `app_user` um `position` und `introduction` und legt
+  die Tabellen `person_photo` (Bilder) und `space_files_page` (die Ablageseite je Bereich)
+  und einen Index an, nur erweiternd.
 
 ## Bekannte Grenzen
 

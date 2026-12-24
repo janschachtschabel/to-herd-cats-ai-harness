@@ -84,7 +84,19 @@ desktop and on the phone.
 
 ![The agent Hilda: her autonomy level and, below, each tool with what it may do](docs/images/tour/en/32-agent.webp)
 
-### People, security and operation
+### People and their own space
+
+- **Profiles**: everyone introduces themselves to the team with a picture, name, position
+  and a few sentences; the page "Team" lists everybody, and a click on the name at a
+  message leads to the profile.
+- **A space of your own**: each person has "My space" for notes, pages and files. Only
+  they and the administrators can see it.
+- **All files of a space in one list**, newest first, with a search by name; new files are
+  added right there.
+
+![Ben's profile as the team sees it: picture, position and introduction](docs/images/tour/en/52-team-profile.webp)
+
+### Security and operation
 
 - **Roles** in the installation (owner, administrator, member, guest) and in each space
   (reader, author, moderator, manager); personal, team and open spaces.
@@ -95,7 +107,7 @@ desktop and on the phone.
 
 ![The administration's overview: a card for each area a person may open](docs/images/tour/en/34-administration.webp)
 
-Every view in 50 pictures: [the tour](docs/TOUR.md); the app at a glance:
+Every view in 54 pictures: [the tour](docs/TOUR.md); the app at a glance:
 [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Installation
@@ -156,9 +168,10 @@ manages the space and its members. Details: [Who may do what](docs/ADMINISTRATIO
 ### Each person's profile
 
 Everyone sets up their own profile under **Profile and settings** (menu at the top
-right): language, time zone, password and second factor, sessions, linked sign-in
-accounts, calendars, Drive, mailboxes and access tokens. Name, e-mail address and role
-are set by an administrator ([Your profile](docs/USAGE.md#your-profile)).
+right): at the top the picture, name, position and introduction the team sees, below that
+language, time zone, password and second factor, sessions, linked sign-in accounts,
+calendars, Drive, mailboxes and access tokens. The e-mail address and role are set by an
+administrator ([Your profile](docs/USAGE.md#your-profile)).
 
 ### A language model
 

@@ -26,6 +26,18 @@ pages and tickets, **Moderators** tidy up and publish, **Managers** add members.
 create a space through "Spaces" in the sidebar. More on the roles in
 [WIKI.md](WIKI.md#rights).
 
+**"My space"** is the first of your spaces in the sidebar. It is there from your first
+day, for your own notes, pages and files. Only you and the administrators can see it; to
+share something, put it in a team space.
+
+![Anna's own space with its hint what it is for and who can see it](images/tour/en/54-own-space.webp)
+
+The tab **"Files"** of a space lists all files on its pages, newest first, and finds them
+by name. "Add files" uploads new ones there: onto a page you choose, or onto the space's
+page "Files" for loose files.
+
+![The files of Team North with their page, size and date](images/tour/en/53-space-files.webp)
+
 ## Pages
 
 Every space has a **wiki**: pages in a tree, written in Markdown or together live in the
@@ -109,14 +121,25 @@ attachment**. More in [DRIVE.md](DRIVE.md#for-people).
 
 ## Your profile
 
-**Profile and settings** in the menu at the top right is yours to set up: the language
-of the interface, your time zone (the calendar and reminders use it), your password, a
-second factor with an authenticator app and its recovery codes, the devices you are
-signed in on (end any of them), accounts at Google or another provider you sign in with,
-your own calendars, Google Drive and mailboxes, access tokens for AI clients over MCP
-and which AI model you use and how much you used it. Your name, e-mail address and role
-are set by an administrator under Administration → People. More in [SIGN-IN.md](SIGN-
-IN.md#signing-in-with-a-password).
+At the top of **Profile and settings** (menu at the top right) you introduce yourself to
+the team: a picture, your name, your position and a few sentences about what you work on
+and what people can ask you. "Edit profile" changes it at any time. **"Team"** in the
+sidebar lists everybody, finds them by name or position and shows each person's profile
+with "Write a message"; the name at a message leads there too. Your e-mail address and
+role are not shown there. Guests see only their own profile.
 
-![The profile with language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
+![The team with pictures, names and positions](images/tour/en/51-team.webp)
+
+![Ben's profile as the team sees it: picture, position and introduction](images/tour/en/52-team-profile.webp)
+
+Below that you set up the rest yourself: the language of the interface, your time zone
+(the calendar and reminders use it), your password, a second factor with an
+authenticator app and its recovery codes, the devices you are signed in on (end any of
+them), accounts at Google or another provider you sign in with, your own calendars,
+Google Drive and mailboxes, access tokens for AI clients over MCP and which AI model you
+use and how much you used it. Your e-mail address and role are set by an administrator
+under Administration → People. More in
+[SIGN-IN.md](SIGN-IN.md#signing-in-with-a-password).
+
+![The profile with the introduction, language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
 

@@ -5,7 +5,7 @@
 to-herd-cats-ai is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
-[full tour](TOUR.md) has 50 pictures, the [guide for people](USAGE.md) says how each
+[full tour](TOUR.md) has 54 pictures, the [guide for people](USAGE.md) says how each
 part is used.
 
 ## Set up in the browser
@@ -26,6 +26,15 @@ optional conversion, PDF, Word, Excel and PowerPoint files and scans (by OCR) do
 the search finds them and a file can become a page. More: [Wiki](WIKI.md).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
+
+## People and their own space
+
+Everyone introduces themselves to the team with a picture, a position and a few sentences.
+Each person also has a space of their own for notes and files that only they and the
+administrators can see, and every space lists all its files in one place. More:
+[Your profile](USAGE.md#your-profile), [Spaces](USAGE.md#spaces).
+
+![The team with pictures, names and positions](images/tour/en/51-team.webp)
 
 ## Talk where the work is
 

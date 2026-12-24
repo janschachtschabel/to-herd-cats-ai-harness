@@ -229,7 +229,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 50 stations as
+the wizard, loads the demo in that language and takes 54 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -2808,6 +2808,29 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `test_mail_gmail_sending.py`, `test_mail_gmail_mailboxes.py` (renewal needs
     `oauth_units`), `test_mail_apps.py`, `test_private_path_gmail.py`,
     `test_mail_gmail_fixes.py`, the review's `test_review_m11_task10.py`.
+- Profiles and files (plan `2026-12-24-profile-und-wissensbereich.md`, spec
+  `2026-12-24-profile-und-wissensbereich-design.md`; migration `a4c6e8b0d2f7`, no setting):
+  - `app_user.position` (≤ 120) and `introduction` (≤ 2,000, plain text) with the name are
+    the person's own: `PATCH /api/auth/me` (`COUNTED`, `users/profile.ProfileService`; a
+    name that shows nothing 422, `core/plain_text.shows`). The audit keeps a name's old
+    and new value, of the rest only that it changed. A changed name renames the personal
+    space that still bears the old one (`SpaceService.renamed_person`, also from
+    `UserService.update`).
+  - Picture `PUT|DELETE /api/auth/me/photo` (`person_photo`): the browser cuts it to 256 px;
+    the server takes only a JPEG ≤ 256 KiB and ≤ 512 px a side and drops every metadata
+    segment (`users/photo.clean`, pure, never decodes).
+  - `modules/people` (`/api/people`, `/{id}`, its photo): `directory.read`, a person always
+    herself; never the e-mail address or role; of a deactivated one the name alone, one
+    awaiting approval 404 `people.not_found`. No agents there, and no agent or `/mcp` tool
+    reads profiles.
+  - `GET /api/spaces/{id}/files` (`wiki/space_files.py`): attachments of the pages she sees
+    (`page_seen`), newest first, `q` by name; `POST …/files/page` finds or makes the page
+    „Ablage“/“Files” for loose files (remembered in `space_files_page`). The personal space every person has is the own
+    knowledge space: never a second one; the space list puts one's own first
+    (`SpaceRepository.page_among`).
+  - Frontend `features/people` (`/team`, `/team/$personId`, `PersonAvatar`, `PersonName`),
+    `features/profile/presentation`, `features/wiki/files` (`/spaces/$spaceId/files`);
+    `peopleKeys.all` is in live's resync. Demo `app/demo/people.py`; e2e `people.spec.mjs`.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,
