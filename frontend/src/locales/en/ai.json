@@ -46,6 +46,7 @@
       "modelsHint": "One model per line; the first is the standard model. Empty: the kind's models.",
       "dataLocationHint": "External: a provider outside the EU. EU: a provider that processes data in the EU only. Local: in your own house. Spaces allow certain data locations in their AI policy; their content goes only there.",
       "paramFamilyAuto": "Automatic",
+      "reasoningEffortDefault": "The provider’s default",
       "on": "Enabled",
       "off": "Disabled",
       "noModels": "No models",
@@ -76,6 +77,7 @@
         "dataLocation": "Data location",
         "purpose": "Purpose",
         "paramFamily": "Token parameter",
+        "reasoningEffort": "Reasoning effort",
         "maxConcurrency": "Concurrent runs",
         "requestsPerMinute": "Requests per minute",
         "enabled": "Enabled"

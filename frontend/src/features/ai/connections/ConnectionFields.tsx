@@ -8,7 +8,7 @@ import { Field } from '@/features/shared/forms'
 import { FieldHelp } from '@/features/shared/help/FieldHelp'
 import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { CONNECTION_KINDS, DATA_LOCATIONS, PARAM_FAMILIES, PURPOSES } from '../display'
-import { movesServer, type ConnectionValues, type SecretMode } from './form'
+import { movesServer, REASONING_EFFORTS, type ConnectionValues, type SecretMode } from './form'
 
 /** The fields of a connection. The kind is fixed once created; the secret is only
  *  ever written (a value, an environment variable, or removed), never read back; an
@@ -175,6 +175,21 @@ export function ConnectionFields({
             </NativeSelect>
           )}
         </Field>
+        <Field
+          label={t('ai.connections.fields.reasoningEffort')}
+          hint={t('ai.connections.reasoningEffortHint')}
+        >
+          {(props) => (
+            <NativeSelect {...props} {...form.register('reasoning_effort')}>
+              <option value="">{t('ai.connections.reasoningEffortDefault')}</option>
+              {effortChoices(form.getValues('reasoning_effort')).map((effort) => (
+                <option key={effort} value={effort}>
+                  {effort}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
@@ -213,4 +228,10 @@ export function ConnectionFields({
       />
     </>
   )
+}
+
+/** The efforts offered, with a stored one outside the list kept as a choice. */
+function effortChoices(stored: string): string[] {
+  const offered: string[] = [...REASONING_EFFORTS]
+  return stored && !offered.includes(stored) ? [...offered, stored] : offered
 }
