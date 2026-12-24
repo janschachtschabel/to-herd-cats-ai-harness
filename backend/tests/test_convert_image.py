@@ -3,6 +3,7 @@ it needs reaches the build, its licences are judged and shipped, and nothing it 
 carry comes in. The workflow Models builds it and converts real files in it."""
 
 import re
+from fnmatch import fnmatch
 from typing import Any
 
 import yaml
@@ -146,3 +147,18 @@ def test_a_release_publishes_the_image_only_after_it_converted_files() -> None:
         assert f'docker push "$image:{tag}"' in runs
     # huggingface.co away must not hold up the app itself
     assert "models" not in jobs["publish"]["needs"]
+
+
+def test_the_job_runs_when_anything_the_role_is_made_of_changes() -> None:
+    """RA8-16: the role's start, its rows and its dependencies too."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/models.yml").read_text())
+    paths = workflow[True]["pull_request"]["paths"]  # YAML reads `on` as a boolean
+    for changed in (
+        "backend/app/launch.py",
+        "backend/app/modules/wiki/conversion_outcome.py",
+        "backend/app/modules/conversion/docling_child.py",
+        "backend/app/worker/conversion.py",
+        "backend/pyproject.toml",
+        "Dockerfile.convert",
+    ):
+        assert any(fnmatch(changed, path) for path in paths), changed
