@@ -18,5 +18,6 @@ async def index_state(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut
 @embedding_index.post("", response_model=EmbeddingIndexOut, status_code=202)
 async def reindex(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut:
     """A new generation beside the ready one; the worker builds it, then it replaces
-    the old one (409 `embedding_index.building`, `embedding_index.model_missing`)."""
+    the old one (409 `embedding_index.building`, `embedding_index.busy`,
+    `embedding_index.model_missing`)."""
     return await IndexService(session).start(actor)

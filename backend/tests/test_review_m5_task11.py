@@ -67,11 +67,12 @@ async def test_ra11_2_a_generation_whose_last_job_went_with_its_source_turns_rea
     ticket = await new_ticket(wiki.editor, wiki.space_id, "Weg")
     await indexing.run()
     await indexer.start(session, org, model.NAME, indexing.clock.now())
-    # the ticket's job waits (as after a failed embedding: due again later)
+    # the ticket's job waits, urgent still (as `IndexRepository.failed` leaves it)
+    later = indexing.clock.now() + timedelta(hours=1)
     await session.execute(
         update(IndexJob)
         .where(IndexJob.source_id == uuid.UUID(ticket["id"]))
-        .values(due_at=indexing.clock.now() + timedelta(hours=1))
+        .values(queued_at=later, due_at=later)
     )
     await indexing.run()
     assert len(await indexing.jobs(org)) == 1

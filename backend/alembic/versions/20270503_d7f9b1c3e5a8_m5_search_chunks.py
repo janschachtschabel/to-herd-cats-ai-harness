@@ -37,7 +37,11 @@ the first generation begins under the same lock, exclusive (`indexer.first`).
 the ids (RA11-6), `version` + 1, so a worker that read the source before writes nothing.
 A changed text (`quiet`) waits until it rested for a minute, at most 10 minutes after
 the first change (`queued_at`); everything else is due now (`due_at` = `queued_at`, and
-no later change of the text moves it; RA11-10).
+no later change of the text moves it; RA11-10). Past the 10 minutes a change leaves
+`due_at`: a job released then rests its minute whatever is typed (RC11-2).
+
+`search_chunk.embedding` is stored `PLAIN`, in the row: out of line the exact search
+took 2 to 3 times as long (RC11-6).
 
 Expand only: two columns with a default, new tables, functions and triggers.
 
@@ -98,6 +102,7 @@ RETURNS void LANGUAGE sql AS $$
         due_at = CASE
             WHEN NOT quiet THEN least(job.due_at, now())
             WHEN job.due_at <= job.queued_at THEN job.due_at
+            WHEN job.queued_at + interval '10 minutes' <= now() THEN job.due_at
             ELSE least(job.queued_at + interval '10 minutes', now() + interval '1 minute')
         END
 $$
@@ -307,6 +312,8 @@ def upgrade() -> None:
         "ALTER TABLE search_chunk ALTER COLUMN embedding TYPE herd_vector.vector(768)"
         " USING embedding::herd_vector.vector(768)"
     )
+    # In the row, not in TOAST (pgvector's default): the exact search reads every vector.
+    op.execute("ALTER TABLE search_chunk ALTER COLUMN embedding SET STORAGE PLAIN")
     op.create_index("ix_search_chunk_org_id", "search_chunk", ["org_id"])
     op.execute(
         "CREATE INDEX ix_search_chunk_embedding ON search_chunk"

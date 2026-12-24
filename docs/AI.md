@@ -253,7 +253,7 @@ works as before, with full text alone.
   queries prefixed `query: `), chosen after the measurement of plan M5 rest Task 10. It
   runs on the processor through ONNX Runtime (`onnx/model.onnx` of that revision). The
   measurement ran the same model under PyTorch; the workflow "Models" compares both (23
-  December 2026: 286 texts, cosine 1.000000 for the lowest).
+  December 2026: 321 texts, cosine 1.000000 for the lowest).
 - **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
   optional extra `embedding`, which the published image carries. The model itself is
   never in the image.
@@ -289,8 +289,9 @@ works as before, with full text alone.
   an assignment or publishing a page embeds nothing: each page and ticket counts the
   versions of its text alone (`text_version`). The worker takes due jobs one after the
   other, those of the generation in use first, embeds `HERD_INDEX_BATCH` chunks at a time
-  and writes them only if the text is still the one it read; otherwise the job comes
-  again. A job whose embedding or writing fails is tried again after 1 and 2 minutes and
+  and writes them only if the text is still the one it read. A text that changes
+  meanwhile is embedded no further and rests another minute; a source somebody is just
+  saving comes again after 5 seconds. A job whose embedding or writing fails is tried again after 1 and 2 minutes and
   dropped at the third failure.
 - **Changing a policy** queues every page, ticket and file of the space within the
   request: about 1.4 s for 50,000 pages. Chunks that stand and stay allowed are not
@@ -301,17 +302,20 @@ works as before, with full text alone.
   generation starts by itself once a worker holds the model. „Neu indexieren“ (`POST`,
   audited `embedding_index.started`) builds a new generation beside the one in use;
   search keeps the old one until the new one is complete, then both switch in one
-  transaction, and the worker deletes the old one's chunks afterwards in batches. While
+  transaction, and the worker deletes the old one's chunks afterwards in batches. Complete
+  means that every source queued at the start is worked; a text changed meanwhile and
+  still at rest does not hold up the switch and follows in the new generation. While
   one builds, another start answers 409 `embedding_index.building` (one begun with
-  another model is replaced instead); without the model 409
+  another model is replaced instead); while somebody's save stays open for more than half
+  a second, 409 `embedding_index.busy` (try again); without the model 409
   `embedding_index.model_missing`.
 - **An index no longer used:** without the model the index stays as it is, and there is
   no switch that deletes it. Its chunks keep their space in the database (a vector alone
   is about 3 KiB, and the archives grow with it), and every change of a text still
   queues a job, at most one per source. With the model back, the worker works them off.
 - **Memory and processor:** the worker loads the model once it is there. Measured at the
-  default batch of 8 chunks: 2,959 MiB at the peak (286 texts in 81 s on a runner with 4
-  vCPU). Give the worker a memory limit of **4 GiB**; the chart refuses
+  default batch of 8 chunks: 2,828 MiB at the peak (321 texts in 92.4 s on a runner with 4
+  vCPU; the same model under PyTorch: 3,773 MiB, 103.1 s). Give the worker a memory limit of **4 GiB**; the chart refuses
   `embedding.existingClaim` with a worker limit below 3.5 GiB, and a larger
   `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Once search
   uses the index, each API process will load the model for its queries too: plan memory

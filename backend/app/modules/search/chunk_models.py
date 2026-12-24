@@ -23,7 +23,8 @@
   `calendars/lease_repository.claim`), `attempts` (failures of the model or of
   writing; the third drops the job). `queued_at` is the first change not indexed yet
   and `due_at` when to work it: a changed text rests for a minute, at most 10 minutes
-  after `queued_at`; a job with `due_at` not after `queued_at` is urgent (a lock, a
+  after `queued_at` (released because the text changed again, a minute from then,
+  whatever is typed meanwhile); a job with `due_at` not after `queued_at` is urgent (a lock, a
   move, a policy, a new generation) and no later change of the text puts it off. Made
   by the database's triggers (migration `m5_search_chunks`): content changes write no
   outbox event (`wiki/events.py`), so a trigger is the one place that sees every write.
@@ -149,6 +150,11 @@ class IndexJob(UuidPk, OrgScoped, Base):
     @classmethod
     def due(cls, now: datetime) -> ColumnElement[bool]:
         return and_(cls.due_at <= now)
+
+    @classmethod
+    def urgent(cls) -> ColumnElement[bool]:
+        """Due from the moment it was queued: no text at rest."""
+        return and_(cls.due_at <= cls.queued_at)
 
     @classmethod
     def due_order(cls) -> tuple[UnaryExpression[datetime], UnaryExpression[uuid.UUID]]:

@@ -257,7 +257,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   CLS-Pooling, Anfragen mit dem Vorsatz `query: `), gewählt nach der Messung aus Task 10
   des Plans M5-Rest. Es läuft auf dem Prozessor mit ONNX Runtime (`onnx/model.onnx`
   dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; der Workflow „Models“
-  vergleicht beide (23.12.2026: 286 Texte, Kosinus im schlechtesten Fall 1,000000).
+  vergleicht beide (23.12.2026: 321 Texte, Kosinus im schlechtesten Fall 1,000000).
 - **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
   `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
   liegt nie im Abbild.
@@ -296,7 +296,9 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   zählt die Fassungen ihres Textes für sich (`text_version`). Der Worker nimmt fällige
   Aufträge nacheinander, zuerst die der Generation in Gebrauch, bettet
   `HERD_INDEX_BATCH` Stücke auf einmal ein und schreibt sie nur, wenn der Text noch der
-  gelesene ist; sonst kommt der Auftrag wieder. Scheitert das Einbetten oder Schreiben,
+  gelesene ist. Ändert er sich währenddessen, wird er nicht weiter eingebettet und ruht
+  noch eine Minute; eine Quelle, die gerade gespeichert wird, kommt nach 5 Sekunden
+  wieder. Scheitert das Einbetten oder Schreiben,
   wird der Auftrag nach 1 und nach 2 Minuten erneut versucht und beim dritten Fehler
   aufgegeben.
 - **Eine Richtlinie ändern** stellt in derselben Anfrage alle Seiten, Tickets und Dateien
@@ -309,17 +311,20 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   (`POST`, protokolliert als `embedding_index.started`) baut eine neue Generation neben
   der in Gebrauch; die Suche behält die alte, bis die neue vollständig ist, dann
   wechseln beide in einer Transaktion, und der Worker löscht die Stücke der alten danach
-  in Stapeln. Während eine aufgebaut wird, antwortet ein weiterer Start 409
+  in Stapeln. Vollständig heißt: Jede beim Start eingestellte Quelle ist bearbeitet; ein
+  inzwischen geänderter Text, der noch ruht, hält den Wechsel nicht auf und folgt in der
+  neuen Generation. Während eine aufgebaut wird, antwortet ein weiterer Start 409
   `embedding_index.building` (eine mit einem anderen Modell begonnene wird stattdessen
-  ersetzt), ohne Modell 409 `embedding_index.model_missing`.
+  ersetzt), solange jemandes Speichern länger als eine halbe Sekunde offen bleibt, 409
+  `embedding_index.busy` (noch einmal versuchen), ohne Modell 409 `embedding_index.model_missing`.
 - **Ein Index, den niemand mehr nutzt:** Ohne das Modell bleibt der Index, wie er ist;
   einen Schalter, der ihn löscht, gibt es nicht. Seine Stücke behalten ihren Platz in der
   Datenbank (allein ein Vektor etwa 3 KiB, und die Archive wachsen mit), und jede
   Änderung eines Textes stellt weiter einen Auftrag ein, höchstens einen je Quelle. Ist
   das Modell wieder da, arbeitet der Worker sie ab.
 - **Speicher und Prozessor:** Der Worker lädt das Modell, sobald es da ist. Gemessen mit
-  dem Standardstapel von 8 Stücken: in der Spitze 2.959 MiB (286 Texte in 81 s auf einem
-  Runner mit 4 vCPU). Geben Sie dem Worker ein Speicherlimit von **4 GiB**; das Chart
+  dem Standardstapel von 8 Stücken: in der Spitze 2.828 MiB (321 Texte in 92,4 s auf
+  einem Runner mit 4 vCPU; dasselbe Modell unter PyTorch: 3.773 MiB, 103,1 s). Geben Sie dem Worker ein Speicherlimit von **4 GiB**; das Chart
   lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab, und ein
   größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die Hälfte
   der Kerne. Sobald die Suche den Index nutzt, lädt auch jeder API-Prozess das Modell

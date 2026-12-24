@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import (
     ColumnElement,
+    case,
     delete,
     exists,
     func,
@@ -32,7 +33,9 @@ from app.modules.search.chunk_models import (
     SourceType,
 )
 
-REST = timedelta(minutes=1)  # as `herd_index_enqueue`: a changed text rests first
+# As `herd_index_enqueue`: a changed text rests, at most so long after its first change.
+REST = timedelta(minutes=1)
+LONGEST_REST = timedelta(minutes=10)
 BUSY = timedelta(seconds=5)
 
 
@@ -42,6 +45,7 @@ class ToIndex:
     index_id: uuid.UUID
     source_type: SourceType
     source_id: uuid.UUID
+    queued_at: datetime
 
 
 def of_model(model: str, state: IndexState) -> ColumnElement[bool]:
@@ -84,7 +88,11 @@ class IndexRepository:
         row = (
             await self.session.execute(
                 select(
-                    IndexJob.org_id, IndexJob.index_id, IndexJob.source_type, IndexJob.source_id
+                    IndexJob.org_id,
+                    IndexJob.index_id,
+                    IndexJob.source_type,
+                    IndexJob.source_id,
+                    IndexJob.queued_at,
                 ).where(
                     IndexJob.id == job_id,
                     IndexJob.leased_until == until,
@@ -92,7 +100,7 @@ class IndexRepository:
                 )
             )
         ).one_or_none()
-        return None if row is None else ToIndex(row[0], row[1], SourceType(row[2]), row[3])
+        return None if row is None else ToIndex(row[0], row[1], SourceType(row[2]), *row[3:])
 
     async def renew(self, job_id: uuid.UUID, until: datetime, new: datetime) -> bool:
         """The lease moved on to `new`, while it is still ours."""
@@ -115,18 +123,25 @@ class IndexRepository:
             .with_for_update(skip_locked=not wait)
         )
 
-    async def release(self, job: IndexJob) -> None:
-        """Changed or busy when its chunks were to be written: unleased, an urgent job
-        due again in a moment, a changed text after its rest."""
-        urgent = job.due_at <= job.queued_at
+    async def release(self, job: IndexJob, *, text_changed: bool) -> None:
+        """Not written, so unleased. Its text changed: it rests from now on, an urgent
+        job too (what made it urgent waits no longer than a text does), `queued_at`
+        kept, so the longest rest counts from the first change (RC11-2). Else busy: due
+        again in a moment, as urgent as it was."""
+        now, soon = func.now(), func.now() + BUSY
+        queued: ColumnElement[datetime]
+        due: ColumnElement[datetime]
+        if text_changed:
+            limit = IndexJob.queued_at + LONGEST_REST
+            queued = func.least(IndexJob.queued_at, now)
+            due = case((limit > now, func.least(limit, now + REST)), else_=now + REST)
+        else:
+            queued = case((IndexJob.urgent(), soon), else_=IndexJob.queued_at)
+            due = soon
         await self.session.execute(
             update(IndexJob)
             .where(IndexJob.id == job.id)
-            .values(
-                leased_until=None,
-                queued_at=func.now() + (BUSY if urgent else timedelta(0)),
-                due_at=func.now() + (BUSY if urgent else REST),
-            )
+            .values(leased_until=None, queued_at=queued, due_at=due)
             .execution_options(synchronize_session=False)
         )
 

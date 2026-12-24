@@ -3,9 +3,9 @@ seeded, held, switched and swept. Every statement but the worker's `unsettled` a
 `retired` names the organisation.
 
 Locks (review M5 RA11-3, RA11-4, RA11-6): whoever begins or switches generations holds
-them all `FOR UPDATE`, in their order, and waits for nothing else while it does
-(`lock`); a writer's trigger and the index loop's write hold those not retired `FOR KEY
-SHARE` in the same order (`herd_index_open`,
+them all `FOR UPDATE`, in their order, and waits for nothing else while it does (`lock`;
+for a new one after the advisory lock, `lock_to_start`); a writer's trigger and the index
+loop's write hold those not retired `FOR KEY SHARE` in the same order (`herd_index_open`,
 `IndexRepository.hold_generation`).
 """
 
@@ -14,9 +14,12 @@ from datetime import datetime
 
 from sqlalchemy import delete, exists, func, literal, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.repository import locked_batch
+from app.core.db_errors import is_timeout
+from app.core.errors import Conflict
+from app.core.repository import advisory_xact_lock, limit_time, locked_batch
 from app.modules.orgs.models import Organization
 from app.modules.search.chunk_models import (
     EmbeddingIndex,
@@ -30,6 +33,18 @@ from app.modules.wiki.conversion_models import AttachmentConversion, ConversionS
 from app.modules.wiki.models import Page
 
 LIVE = EmbeddingIndex.state != IndexState.RETIRED
+# What keeps a generation building: an urgent job (every seeded one) or one a worker has.
+# A changed text at rest does not (RC11-1): somebody is always writing somewhere, and it
+# is worked in the ready generation as it would be in the one before.
+OPEN = IndexJob.urgent() | IndexJob.leased_until.is_not(None)
+
+
+BUSY = "embedding_index.busy"
+STATEMENT_MS = 60_000
+
+
+def _first_key(org_id: uuid.UUID) -> str:
+    return f"herd.index.first:{org_id}"
 
 
 class GenerationRepository:
@@ -59,8 +74,22 @@ class GenerationRepository:
     async def try_first(self, org_id: uuid.UUID) -> bool:
         """The lock under which an organisation's first generation begins, unless a
         writer that saw none is still open (`herd_index_open` takes it shared)."""
-        key = func.hashtextextended(f"herd.index.first:{org_id}", 0)
+        key = func.hashtextextended(_first_key(org_id), 0)
         return bool(await self.session.scalar(select(func.pg_try_advisory_xact_lock(key))))
+
+    async def lock_to_start(self, org_id: uuid.UUID, wait_ms: int) -> list[EmbeddingIndex]:
+        """As `lock`, for a new generation: first the lock of `try_first`, so a second
+        press reads what the first one made and an organisation without a generation is
+        seeded beside no open writer (RC11-4). Each wait ends after `wait_ms`: 409
+        `embedding_index.busy` (RC11-5); the transaction is then of no more use."""
+        try:
+            await limit_time(self.session, wait_ms, STATEMENT_MS)
+            await advisory_xact_lock(self.session, _first_key(org_id))
+            return await self.lock(org_id)
+        except DBAPIError as exc:
+            if not is_timeout(exc):
+                raise
+            raise Conflict(code=BUSY) from exc
 
     async def orgs_without(self, limit: int) -> list[uuid.UUID]:
         rows = await self.session.scalars(
@@ -122,19 +151,19 @@ class GenerationRepository:
         index.jobs_total = count
         return count
 
-    async def has_jobs(self, index_id: uuid.UUID) -> bool:
+    async def has_open_jobs(self, index_id: uuid.UUID) -> bool:
         return bool(
-            await self.session.scalar(select(exists().where(IndexJob.index_id == index_id)))
+            await self.session.scalar(select(exists().where(IndexJob.index_id == index_id, OPEN)))
         )
 
     async def unsettled(self, model: str) -> list[EmbeddingIndex]:
-        """The model's building generations without a job, of every organisation."""
+        """The model's building generations without an open job, of every organisation."""
         rows = await self.session.scalars(
             select(EmbeddingIndex)
             .where(
                 EmbeddingIndex.state == IndexState.BUILDING,
                 EmbeddingIndex.model == model,
-                ~exists().where(IndexJob.index_id == EmbeddingIndex.id),
+                ~exists().where(IndexJob.index_id == EmbeddingIndex.id, OPEN),
             )
             .order_by(EmbeddingIndex.id)
         )
