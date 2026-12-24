@@ -6,13 +6,12 @@ An upload is read once into a spool (`core/uploads.py`), up to
 `HERD_ATTACHMENT_MAX_BYTES` (413 above), and its type decided by the content
 (`filetypes.py`, 415). The bytes are stored once per organisation and content, under
 a key built from the organisation and the SHA-256 (never from the file name); a file
-leaves the storage with the last attachment that uses it. Writing, counting and
-deleting one content's file are serialised (`lock_blob`), so an upload and a delete
-of the same content cannot lose the file; a file that needs an `Admission` (a Drive
-file's copy) is stored before its row is judged and is kept by its tombstone meanwhile
-(`_store_ahead`). A deleted attachment's file stays for a
+leaves the storage with the last attachment that uses it. Every file is stored before
+its row is judged and added, with no transaction open while the store writes, and is
+kept by its tombstone meanwhile (`store_ahead`; audit AU3-3, AU3-6); a download ends
+its transaction before it asks the store. A deleted attachment's file stays for a
 grace period (a tombstone, `core/storage_tombstones.py`, plan M9 decision 4) and is
-removed by the worker's due loop if no attachment uses it by then.
+removed by the worker if no attachment uses it by then.
 """
 
 import asyncio
@@ -20,6 +19,7 @@ import builtins
 import unicodedata
 import uuid
 from collections.abc import AsyncIterator, Mapping
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -54,6 +54,17 @@ class Admission(Protocol):
     async def judge(self, page: Page) -> bool:
         """Once the file is stored, in the transaction that adds its row, under the locks
         that keep the answer true until then: whether it is locked for AI from the start."""
+
+
+@dataclass(frozen=True, slots=True)
+class StoredAhead:
+    """A file in the storage that no row names yet (`AttachmentService.store_ahead`)."""
+
+    filename: str
+    mime: str
+    size: int
+    sha256: str
+    key: str
 
 
 def attachment_not_found() -> NotFound:
@@ -122,68 +133,85 @@ class AttachmentService:
         filename: str,
         stream: AsyncIterator[bytes],
         *,
-        scanned: bool = False,
         admission: Admission | None = None,
     ) -> Attachment:
-        """Read `stream`, scan it (the optional virus scan, before anything is stored;
-        `scanned`: an import's entry, whose whole archive was scanned), check the rights
-        (again), store the file, within the caller's transaction (an import's entries
-        stay part of the import's one transaction). With an `admission` the file is
-        stored first, outside any transaction (the caller's is committed), and the
-        rights and the admission are judged in the one that adds the row. A file the
-        worker converts to Markdown gets its conversion row `queued` here
-        (`conversions.py`)."""
+        """Read `stream`, scan it (the optional virus scan, before anything is stored),
+        check the rights (again) and the admission's `look`, store the file outside any
+        transaction (the caller's is committed), then judge the rights and the admission
+        in the transaction that adds the row (`add_stored`)."""
         name = clean_filename(filename)
         settings = get_settings()
         limit = settings.attachment_max_bytes
         with await spool(stream, limit, code="attachment.too_large") as body:
-            if not scanned:
-                await virus_scan.scan(settings, body.chunks())
+            await virus_scan.scan(settings, body.chunks())
             page = await self._editable(actor, page_id)
-            kind = await asyncio.to_thread(filetypes.detect, body.head, body.text, body.file, name)
-            attachments = self.repo(actor)
-            key = storage_key(actor.org_id, body.sha256)
-            no_ai = False
-            if admission is None:
-                await attachments.lock_blob(body.sha256)
-                await self.storage.put(key, body.chunks(), size=body.size, sha256=body.sha256)
-            else:
+            mime = await _mime(body, name)
+            if admission is not None:
                 await admission.look(page)
-                await self._store_ahead(actor, key, body)
-                page = await self._editable(actor, page_id)
-                no_ai = await admission.judge(page)
-            attachment = await attachments.add(
-                Attachment(
-                    org_id=actor.org_id,
-                    space_id=page.space_id,
-                    page_id=page.id,
-                    filename=name,
-                    mime=kind.mime,
-                    size=body.size,
-                    sha256=body.sha256,
-                    storage_key=key,
-                    no_ai=no_ai,
-                    uploaded_by_type=actor.principal.type,
-                    uploaded_by_id=actor.principal.id,
-                )
+            stored = await self._store(actor, name, mime, body)
+        return await self.add_stored(actor, page_id, stored, admission=admission)
+
+    async def store_ahead(
+        self, actor: Actor, filename: str, stream: AsyncIterator[bytes]
+    ) -> StoredAhead:
+        """Store a file no row names yet: an import's entry (rights and the virus scan of
+        the whole archive are the import's). 415, 413 and 422 as for an upload; the
+        caller's transaction is committed."""
+        name = clean_filename(filename)
+        limit = get_settings().attachment_max_bytes
+        with await spool(stream, limit, code="attachment.too_large") as body:
+            return await self._store(actor, name, await _mime(body, name), body)
+
+    async def add_stored(
+        self,
+        actor: Actor,
+        page_id: uuid.UUID,
+        stored: StoredAhead,
+        *,
+        admission: Admission | None = None,
+        no_ai: bool = False,
+    ) -> Attachment:
+        """The row of a file stored ahead, in the caller's transaction, judged by the
+        rights as they are now; `no_ai`: locked for AI from the start, as an `admission`
+        may demand too. A file the worker converts to Markdown gets its conversion row
+        `queued` here (`conversions.py`)."""
+        page = await self._editable(actor, page_id)
+        if admission is not None:
+            no_ai = await admission.judge(page) or no_ai
+        attachment = await self.repo(actor).add(
+            Attachment(
+                org_id=actor.org_id,
+                space_id=page.space_id,
+                page_id=page.id,
+                filename=stored.filename,
+                mime=stored.mime,
+                size=stored.size,
+                sha256=stored.sha256,
+                storage_key=stored.key,
+                no_ai=no_ai,
+                uploaded_by_type=actor.principal.type,
+                uploaded_by_id=actor.principal.id,
             )
-            await ConversionService(self.session).enqueue(attachment)
-        details = {"page_id": str(page.id), "filename": name, "size": attachment.size}
+        )
+        await ConversionService(self.session).enqueue(attachment)
+        details = {"page_id": str(page.id), "filename": stored.filename, "size": stored.size}
         await record(
             self.session, actor, "attachment.uploaded", "attachment", attachment.id, details
         )
         return attachment
 
-    async def _store_ahead(self, actor: Actor, key: str, body: Spooled) -> None:
+    async def _store(self, actor: Actor, name: str, mime: str, body: Spooled) -> StoredAhead:
         """Store the file before its row is judged, with no transaction open while the
         store writes. Its tombstone is committed first: if the row is then refused, or
-        the process dies, the due loop lets the file go after the grace, as a deleted
+        the process dies, the worker lets the file go after the grace, as a deleted
         attachment's; if the row is added, the file is in use and only the tombstone
-        goes. The young tombstone also keeps the due loop off the file meanwhile, so
+        goes. The young tombstone also keeps the worker off the file meanwhile, so
         the content's lock is not needed."""
+        key = storage_key(actor.org_id, body.sha256)
         await bury(self.session, actor.org_id, [key])
         await self.session.commit()
         await self.storage.put(key, body.chunks(), size=body.size, sha256=body.sha256)
+        return StoredAhead(name, mime, body.size, body.sha256, key)
 
     async def _editable(self, actor: Actor, page_id: uuid.UUID) -> Page:
         page = await self.reader.readable(actor, page_id)
@@ -207,7 +235,10 @@ class AttachmentService:
     async def open(
         self, actor: Actor, attachment_id: uuid.UUID
     ) -> tuple[Attachment, AsyncIterator[bytes]]:
+        """The attachment and its bytes. The transaction ends before the store is asked:
+        no pooled connection waits for it, nor for the reader (audit AU3-3)."""
         attachment, _ = await self._reachable(actor, attachment_id)
+        await self.session.commit()
         try:
             return attachment, await self.storage.open(attachment.storage_key)
         except StoredFileMissing:
@@ -253,3 +284,9 @@ class AttachmentService:
         except NotFound:
             raise attachment_not_found() from None
         return attachment, page
+
+
+async def _mime(body: Spooled, name: str) -> str:
+    """The type the content has, as allowed for `name` (415 otherwise)."""
+    kind = await asyncio.to_thread(filetypes.detect, body.head, body.text, body.file, name)
+    return kind.mime

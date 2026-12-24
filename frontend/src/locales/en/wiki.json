@@ -236,6 +236,8 @@
       "created_other": "{{count}} pages created.",
       "attachments_one": "{{count}} attachment taken over.",
       "attachments_other": "{{count}} attachments taken over.",
+      "locked_one": "{{count}} of them is locked for AI, as the archive says.",
+      "locked_other": "{{count}} of them are locked for AI, as the archive says.",
       "skipped_one": "{{count}} entry skipped:",
       "skipped_other": "{{count}} entries skipped:",
       "reasons": {

@@ -70,7 +70,12 @@ def _error(r: Any, status: int, code: str) -> None:
 async def test_import_builds_tree_from_folders_and_front_matter(wiki: Wiki) -> None:
     r = await _import(wiki.admin, wiki.space_id, _zip(FIXTURE))
     assert r.status_code == 200, r.text
-    assert r.json() == {"created": 6, "attachments": 0, "skipped": []}  # + implicit "it"
+    assert r.json() == {
+        "created": 6,
+        "attachments": 0,
+        "locked": 0,
+        "skipped": [],
+    }  # + implicit "it"
     tree = await _tree(wiki.admin, wiki.space_id)
     assert set(tree) == {
         "handbuch",
@@ -283,7 +288,7 @@ async def test_export_then_import_round_trips_tree_and_tags(
     copy = await make_space("team", "Kopie")
     r = await _import(wiki.admin, copy.id, exported)
     assert r.status_code == 200, r.text
-    assert r.json() == {"created": 6, "attachments": 1, "skipped": []}
+    assert r.json() == {"created": 6, "attachments": 1, "locked": 0, "skipped": []}
     again = await _tree(wiki.admin, copy.id)
     assert {p: (n["title"], n["status"]) for p, n in again.items()} == {
         p: (n["title"], n["status"]) for p, n in tree.items()

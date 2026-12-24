@@ -10492,13 +10492,16 @@ export interface components {
         };
         /**
          * ImportResultOut
-         * @description `created`: pages, folders without a file of their own included.
+         * @description `created`: pages, folders without a file of their own included. `locked`: how many
+         *     of the pages and files made are locked for AI, as the archive said.
          */
         ImportResultOut: {
             /** Attachments */
             attachments: number;
             /** Created */
             created: number;
+            /** Locked */
+            locked: number;
             /** Skipped */
             skipped: components["schemas"]["SkippedOut"][];
         };

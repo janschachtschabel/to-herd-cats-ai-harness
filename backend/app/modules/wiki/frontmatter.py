@@ -3,11 +3,13 @@
 Written as a subset of YAML that JSON can read too: every string in double quotes,
 lists in brackets (`tags: ["a", "b, c"]`), so names with commas, quotes or colons
 survive. Read are that form and the plain one other tools write (`title: Handbuch`,
-`tags: [a, b]`); nested YAML is not understood and such keys are ignored.
+`tags: [a, b]`); nested YAML is not understood and such keys read as empty. `true` and
+`false` are written plain and read as those words.
 """
 
 import json
 import re
+from collections.abc import Mapping
 
 FENCE = "---"
 _LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$")
@@ -15,7 +17,7 @@ _LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$")
 Meta = dict[str, str | list[str]]
 
 
-def serialise(meta: Meta, body: str) -> str:
+def serialise(meta: Mapping[str, str | list[str] | bool], body: str) -> str:
     lines = [FENCE]
     for key, value in meta.items():
         lines.append(f"{key}: {json.dumps(value, ensure_ascii=False)}")
@@ -39,13 +41,12 @@ def parse(text: str) -> tuple[Meta, str]:
             return meta, rest[offset:]
         match = _LINE.match(stripped)
         if match:
-            value = _value(match.group(2).strip())
-            if value is not None:
-                meta[match.group(1)] = value
+            meta[match.group(1)] = _value(match.group(2).strip())
     return {}, text  # never closed: not front matter
 
 
-def _value(raw: str) -> str | list[str] | None:
+def _value(raw: str) -> str | list[str]:
+    """A value that is not understood reads as empty."""
     if raw.startswith(("[", '"')):
         try:
             parsed = json.loads(raw)
@@ -57,10 +58,10 @@ def _value(raw: str) -> str | list[str] | None:
             return [str(item) for item in parsed if isinstance(item, str | int | float)]
         if raw.startswith("["):
             if not raw.endswith("]"):
-                return None
+                return ""
             return [_unquote(item) for item in _flow_items(raw[1:-1]) if item.strip()]
     if raw.startswith("{") or raw in ("|", ">"):
-        return None  # nested or block YAML: not understood
+        return ""  # nested or block YAML: not understood
     return _unquote(raw)
 
 

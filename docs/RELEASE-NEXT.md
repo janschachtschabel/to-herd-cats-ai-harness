@@ -235,6 +235,15 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   verschieben (AU5-11).
 - **Bilder von anderen Servern** erscheinen in einer Seite als ihr Text mit einem Link
   statt als kaputtes Bild ([`WIKI.md`](de/WIKI.md), AU5-12).
+- **Die KI-Sperre geht mit Export und Import mit**: Gesperrte Seiten und Dateien kommen
+  gesperrt an, das Ergebnis des Imports nennt ihre Zahl; ältere Exporte nennen keine
+  Sperren ([`WIKI.md`](de/WIKI.md)).
+- **Eine langsame Dateiablage hält nichts anderes mehr auf**: weder Uploads, Downloads,
+  Exporte und Importe die übrige App noch das Aufräumen die Termine, Automationen und
+  Erinnerungen.
+- **Wiederherstellen in eine laufende Installation** löscht keine Datei des Archivs mehr
+  und räumt auch die Dateien auf, die nur der alte Stand kannte
+  ([`SICHERUNG.md`](de/SICHERUNG.md)).
 
 ## Einstellungen
 

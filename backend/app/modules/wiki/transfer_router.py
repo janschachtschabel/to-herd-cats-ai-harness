@@ -35,10 +35,12 @@ class SkippedOut(BaseModel):
 
 
 class ImportResultOut(BaseModel):
-    """`created`: pages, folders without a file of their own included."""
+    """`created`: pages, folders without a file of their own included. `locked`: how many
+    of the pages and files made are locked for AI, as the archive said."""
 
     created: int
     attachments: int
+    locked: int
     skipped: list[SkippedOut]
 
     @classmethod
@@ -46,6 +48,7 @@ class ImportResultOut(BaseModel):
         return cls(
             created=result.created,
             attachments=result.attachments,
+            locked=result.locked,
             skipped=[SkippedOut(path=s.path, reason=s.reason) for s in result.skipped],
         )
 
