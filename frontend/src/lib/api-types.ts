@@ -3875,6 +3875,29 @@ export interface paths {
         patch: operations["lock_drive_link_api_drive_links__link_id__patch"];
         trace?: never;
     };
+    "/api/drive/links/{link_id}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Drive File
+         * @description The file as Google holds it now becomes an attachment of the page: a copy (later
+         *     changes do not follow), at most `HERD_ATTACHMENT_MAX_BYTES`, its type decided by the
+         *     content (415), locked for AI when the file is locked anywhere. Google's own
+         *     documents have no bytes: 422 `drive.copy_unavailable`.
+         */
+        post: operations["copy_drive_file_api_drive_links__link_id__attachment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drive/links/{link_id}/children": {
         parameters: {
             query?: never;
@@ -9246,6 +9269,20 @@ export interface components {
             oauth_client_id: string;
         };
         /**
+         * DriveCopyIn
+         * @description `page_id`: the page that gets the file (`page.edit` on it); `file_id`: a file
+         *     below the linked folder (else the linked file itself).
+         */
+        DriveCopyIn: {
+            /** File Id */
+            file_id?: string | null;
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+        };
+        /**
          * DriveFileOut
          * @description What Google says of the file now (`name` may differ from the link's title).
          */
@@ -9280,11 +9317,13 @@ export interface components {
         /**
          * DriveItemOut
          * @description A file or folder as Google gives it now (task 5: browsing and the search);
-         *     `web_link` built from its checked id; `convertible` as for a link.
+         *     `web_link` built from its checked id; `convertible` and `copyable` as for a link.
          */
         DriveItemOut: {
             /** Convertible */
             convertible: boolean;
+            /** Copyable */
+            copyable: boolean;
             /** Id */
             id: string;
             /**
@@ -9349,7 +9388,8 @@ export interface components {
          *     details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
          *     (task 5: when, and whether it stopped with more to find), null for a file;
          *     `convertible`: a file of a type that can be taken over as a page now
-         *     (`takeover.CONVERTERS`, review M11 R7-4).
+         *     (`takeover.CONVERTERS`, review M11 R7-4); `copyable`: one with bytes of its own,
+         *     which can be copied as an attachment (`fetching.copyable_type`, M5 rest task 9).
          */
         DriveLinkOut: {
             /**
@@ -9364,6 +9404,8 @@ export interface components {
             added_by_type: "user" | "agent";
             /** Convertible */
             convertible: boolean;
+            /** Copyable */
+            copyable: boolean;
             /**
              * Created At
              * Format: date-time
@@ -23880,6 +23922,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DriveLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_drive_file_api_drive_links__link_id__attachment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
                 };
             };
             /** @description Validation Error */

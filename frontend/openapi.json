@@ -7417,6 +7417,34 @@
         "title": "DriveConnectIn",
         "type": "object"
       },
+      "DriveCopyIn": {
+        "additionalProperties": false,
+        "description": "`page_id`: the page that gets the file (`page.edit` on it); `file_id`: a file\nbelow the linked folder (else the linked file itself).",
+        "properties": {
+          "file_id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "page_id": {
+            "format": "uuid",
+            "title": "Page Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_id"
+        ],
+        "title": "DriveCopyIn",
+        "type": "object"
+      },
       "DriveFileOut": {
         "description": "What Google says of the file now (`name` may differ from the link's title).",
         "properties": {
@@ -7512,10 +7540,14 @@
         "type": "object"
       },
       "DriveItemOut": {
-        "description": "A file or folder as Google gives it now (task 5: browsing and the search);\n`web_link` built from its checked id; `convertible` as for a link.",
+        "description": "A file or folder as Google gives it now (task 5: browsing and the search);\n`web_link` built from its checked id; `convertible` and `copyable` as for a link.",
         "properties": {
           "convertible": {
             "title": "Convertible",
+            "type": "boolean"
+          },
+          "copyable": {
+            "title": "Copyable",
             "type": "boolean"
           },
           "id": {
@@ -7574,7 +7606,8 @@
           "size",
           "modified",
           "web_link",
-          "convertible"
+          "convertible",
+          "copyable"
         ],
         "title": "DriveItemOut",
         "type": "object"
@@ -7655,7 +7688,7 @@
         "type": "object"
       },
       "DriveLinkOut": {
-        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk\n(task 5: when, and whether it stopped with more to find), null for a file;\n`convertible`: a file of a type that can be taken over as a page now\n(`takeover.CONVERTERS`, review M11 R7-4).",
+        "description": "`target`: `page` (`page_id`), `ticket` (`ticket_id`) or `space` (the space\nitself); `kind`: `file` or `folder`; `web_link`: Google's address of the file,\nbuilt from `file_id`; `no_ai`: this link is locked for AI; `locked_elsewhere`:\nanother link of the same file in the organisation is (or its page), never which;\n`via_space`: attached through the space's connection, which then serves its\ndetails to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk\n(task 5: when, and whether it stopped with more to find), null for a file;\n`convertible`: a file of a type that can be taken over as a page now\n(`takeover.CONVERTERS`, review M11 R7-4); `copyable`: one with bytes of its own,\nwhich can be copied as an attachment (`fetching.copyable_type`, M5 rest task 9).",
         "properties": {
           "added_by_id": {
             "format": "uuid",
@@ -7672,6 +7705,10 @@
           },
           "convertible": {
             "title": "Convertible",
+            "type": "boolean"
+          },
+          "copyable": {
+            "title": "Copyable",
             "type": "boolean"
           },
           "created_at": {
@@ -7799,6 +7836,7 @@
           "walked_at",
           "walk_truncated",
           "convertible",
+          "copyable",
           "version"
         ],
         "title": "DriveLinkOut",
@@ -37434,6 +37472,60 @@
           }
         },
         "summary": "Lock Drive Link",
+        "tags": [
+          "drive"
+        ]
+      }
+    },
+    "/api/drive/links/{link_id}/attachment": {
+      "post": {
+        "description": "The file as Google holds it now becomes an attachment of the page: a copy (later\nchanges do not follow), at most `HERD_ATTACHMENT_MAX_BYTES`, its type decided by the\ncontent (415), locked for AI when the file is locked anywhere. Google's own\ndocuments have no bytes: 422 `drive.copy_unavailable`.",
+        "operationId": "copy_drive_file_api_drive_links__link_id__attachment_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveCopyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copy Drive File",
         "tags": [
           "drive"
         ]

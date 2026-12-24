@@ -3,23 +3,22 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { useSpaces } from '@/features/spaces/queries'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { SaveError } from '@/features/shared/forms'
 import { formatDateTime } from '@/lib/format'
-import { makesPages, type DriveAbilities } from '../abilities'
+import type { DriveAbilities } from '../abilities'
 import { useLinkMutations } from '../mutations'
 import type { DriveLink } from '../queries'
 import { FolderBrowser } from '../pick/FolderBrowser'
-import { TakeOverDialog } from '../takeover/TakeOverDialog'
 import { Details } from './Details'
+import { FileActions } from './FileActions'
 
 type Open = 'details' | 'content' | null
 
 /** One linked file or folder: its title (as attached), „Bei Google öffnen“ (Google
  *  decides who may), its AI lock or that the same file is locked elsewhere (never
- *  where). Opening the details or a folder's content asks Google; the take-over offers
- *  itself for a type that converts. Whoever may edit the target refreshes the title,
+ *  where). Opening the details or a folder's content asks Google; a file is taken
+ *  over as a page or copied as an attachment (`FileActions`). Whoever may edit the target refreshes the title,
  *  walks a folder again and detaches (a locked link only with `drive.moderate`); the
  *  lock is `drive.moderate`'s. */
 export function LinkRow({
@@ -33,11 +32,8 @@ export function LinkRow({
 }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState<Open>(null)
-  // Offered for every file: the dialog says when its type cannot be taken over (R7-4).
-  const [taking, setTaking] = useState<{ fileId: string | null; convertible: boolean } | null>(null)
   const [detaching, setDetaching] = useState(false)
   const { refreshTitle, rewalk, lock, detach } = useLinkMutations()
-  const pageSpaces = useSpaces().items.filter((space) => makesPages(space.my_role))
   const folder = link.kind === 'folder'
   const Icon = folder ? Folder : FileText
   const toggle = (which: Open) => setOpen((was) => (was === which ? null : which))
@@ -80,15 +76,7 @@ export function LinkRow({
             {t('drive.links.content')}
           </Button>
         )}
-        {!folder && pageSpaces.length > 0 && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setTaking({ fileId: null, convertible: link.convertible })}
-          >
-            {t('drive.takeover.open')}
-          </Button>
-        )}
+        {!folder && <FileActions link={link} fileId={null} file={link} />}
         {editable && (
           <Button
             size="sm"
@@ -145,26 +133,10 @@ export function LinkRow({
         <FolderBrowser
           link={link}
           actions={(item) =>
-            item.kind !== 'folder' && pageSpaces.length > 0 ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setTaking({ fileId: item.id, convertible: item.convertible })}
-              >
-                {t('drive.takeover.open')}
-              </Button>
+            item.kind !== 'folder' ? (
+              <FileActions link={link} fileId={item.id} file={item} variant="outline" />
             ) : null
           }
-        />
-      )}
-      {taking && (
-        <TakeOverDialog
-          link={link}
-          fileId={taking.fileId}
-          convertible={taking.convertible}
-          spaces={pageSpaces}
-          open
-          onOpenChange={(on) => !on && setTaking(null)}
         />
       )}
       <ConfirmDialog

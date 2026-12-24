@@ -103,4 +103,5 @@ Mit einer Google-Drive-Verbindung im Profil hängst du Dateien und Ordner an Sei
 Aufgaben und Bereiche. Wer dort liest, sieht Titel und Link; den Inhalt öffnet Google
 nur für die, die selbst Zugriff haben. Die Drive-Suche (über Strg+K, „In Drive nach …
 suchen“) sucht in den angehängten Ordnern, und ein Google-Dokument kannst du **als Seite
-übernehmen**. Mehr in [DRIVE.md](DRIVE.md#für-personen).
+übernehmen** oder eine Datei, etwa eine PDF, **als Anhang** an eine Seite kopieren. Mehr
+in [DRIVE.md](DRIVE.md#für-personen).

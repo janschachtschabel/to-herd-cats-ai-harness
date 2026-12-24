@@ -10,9 +10,10 @@ calls with an access on it; `calendars/sync/google/client.py` maps the codes to 
   encoding are asked for (what httpx asked for before) and taken (deflate zlib-wrapped
   or raw; an answer without a byte is empty whatever it names, R2-1); the answer is
   unpacked here in slices, so at most `max_bytes` are held, counted after unpacking
-  (and as sent): beyond is `TooLarge`. A failed connection is `Unavailable` with
-  `google.timeout`, `.blocked`, `.tls` or `.unreachable`; a broken packing
-  `google.encoding`.
+  (and as sent): beyond is `TooLarge`; with `into` a success is handed on slice by
+  slice instead of held (its `Answer.body` empty; a large file, M5 rest task 9). A
+  failed connection is `Unavailable` with `google.timeout`, `.blocked`, `.tls` or
+  `.unreachable`; a broken packing `google.encoding`.
 - `waiting`: Google's ways of asking to wait (429; 403 `rateLimitExceeded`/
   `userRateLimitExceeded` by `Retry-After`, else a minute, held to 1 s to 1 h;
   `quotaExceeded`/`dailyLimitExceeded` an hour).
@@ -22,7 +23,7 @@ calls with an access on it; `calendars/sync/google/client.py` maps the codes to 
 
 import ssl
 import zlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -39,6 +40,8 @@ ACCEPT_ENCODING = "gzip, deflate"
 WAIT = timedelta(minutes=1)
 QUOTA_WAIT = timedelta(hours=1)
 SHORTEST, LONGEST = timedelta(seconds=1), timedelta(hours=1)
+# Takes a success's bytes as they come, unpacked.
+Into = Callable[[bytes], Awaitable[None]]
 THROTTLED = frozenset({"rateLimitExceeded", "userRateLimitExceeded"})
 QUOTA = frozenset({"quotaExceeded", "dailyLimitExceeded"})
 REFUSED = frozenset({"insufficientPermissions", "authError"})
@@ -131,10 +134,12 @@ async def send(
     request_seconds: float,
     max_bytes: int,
     error_bytes: int | None = None,
+    into: Into | None = None,
 ) -> Answer:
     """One request on a client from `http_client`; see the module's docstring. With
     `error_bytes` an answer that is no success is read under that cap instead, cut
-    there, so its status is judged whatever the caller's cap for content (R2-2)."""
+    there, so its status is judged whatever the caller's cap for content (R2-2); only a
+    success goes `into`."""
     sent = {
         **headers,
         "Accept-Encoding": ACCEPT_ENCODING,
@@ -146,10 +151,11 @@ async def send(
         )
         answer = await http.send(request, stream=True)
         try:
-            if error_bytes is not None and not 200 <= answer.status_code < 300:
+            success = 200 <= answer.status_code < 300
+            if error_bytes is not None and not success:
                 body = await _read(answer, error_bytes, cut=True)
             else:
-                body = await _read(answer, max_bytes)
+                body = await _read(answer, max_bytes, into=into if success else None)
         finally:
             await answer.aclose()
     except EgressBlocked:
@@ -213,11 +219,13 @@ def _unpacker(encoding: str) -> _Unpacker | None:
     return None if name in ("", "identity") else _Unpacker(name)
 
 
-async def _read(answer: httpx.Response, limit: int, *, cut: bool = False) -> bytes:
+async def _read(
+    answer: httpx.Response, limit: int, *, cut: bool = False, into: Into | None = None
+) -> bytes:
     """The body, unpacked, at most `limit` bytes (else `TooLarge`, or with `cut` the
     first `limit` bytes), sent in at most `limit` bytes too; a packed stream ends
     exactly where the answer does, and an answer without a byte is empty whatever its
-    packing says (R2-1)."""
+    packing says (R2-1). With `into` each slice goes there and nothing is returned."""
     unpacker = _unpacker(answer.headers.get("content-encoding", ""))
     parts: list[bytes] = []
     size = sent = 0
@@ -231,11 +239,18 @@ async def _read(answer: httpx.Response, limit: int, *, cut: bool = False) -> byt
                 if cut:
                     return b"".join(parts) + chunk[: limit - (size - len(chunk))]
                 raise TooLarge()
-            parts.append(chunk)
+            if into is None:
+                parts.append(chunk)
+            elif chunk:
+                await into(chunk)
         if cut and sent > limit:
             return b"".join(parts)
     if unpacker is not None and sent:
-        parts.append(unpacker.end())
+        end = unpacker.end()
+        if into is None:
+            parts.append(end)
+        elif end:
+            await into(end)
     return b"".join(parts)
 
 

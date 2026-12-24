@@ -116,7 +116,8 @@ not count them.
   only once. When the last attachment of a content is deleted (also when a page is
   deleted for good), the file stays for another 48 hours (a tombstone,
   `storage_tombstone`); after that the worker removes it unless it is used again. This
-  way a running backup finds every file of its database state (M9).
+  way a running backup finds every file of its database state (M9). The file of a Drive
+  copy that was refused at the last moment goes the same way (M5 rest).
 - **Virus scan (optional, since M9b):** with `HERD_CLAMAV_ADDRESS` (`host:port` of a
   `clamd` that the operator runs; chart `virusScan.clamavAddress`) the app checks every
   attachment, every wiki import (the whole archive) and every skill import before

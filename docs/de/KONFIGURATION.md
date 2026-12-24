@@ -195,7 +195,7 @@ Grenzen, die die App vor Überlast und schädlichen Dateien schützen; mehr in [
 | Name | Standard | gelesen von | Wirkung | Compose | Chart | Hostinger |
 |---|---|---|---|---|---|---|
 | `HERD_WRITE_RATE_PER_MINUTE` | 120; erlaubt 1 bis 100.000 | API, Worker | Schreibende Anfragen je Person oder Agent und Minute; darüber „zu viele Anfragen“. | ja | `writeLimit.perMinute` | – |
-| `HERD_UPLOAD_RATE_PER_MINUTE` | 30; erlaubt 1 bis 100.000 | API | Hochgeladene Dateien je Person und Minute, getrennt gezählt. | ja | `writeLimit.uploadsPerMinute` | – |
+| `HERD_UPLOAD_RATE_PER_MINUTE` | 30; erlaubt 1 bis 100.000 | API | Hochgeladene Dateien je Person und Minute, Kopien einer Drive-Datei als Anhang mitgezählt, getrennt gezählt. | ja | `writeLimit.uploadsPerMinute` | – |
 | `HERD_MAX_BODY_BYTES` | 1 MiB; mindestens 1 | API | Größte gewöhnliche Anfrage; Hochladen und Einlesen haben eigene Grenzen. | – | über `api.env` | – |
 | `HERD_BODY_READ_TIMEOUT_SECONDS` | 30; über 0 | API | Längste Pause beim Empfang einer hochgeladenen Datei, bevor abgebrochen wird. | – | über `api.env` | – |
 | `HERD_BODY_TOTAL_TIMEOUT_SECONDS` | 900; über 0 | API | Längste Gesamtdauer, die ein Hochladen oder Einlesen brauchen darf. | – | über `api.env` | – |

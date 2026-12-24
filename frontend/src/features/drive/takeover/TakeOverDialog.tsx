@@ -20,13 +20,15 @@ type TakenOver = Schemas['DriveTakeOverOut']
 /** „Als Seite übernehmen“: the linked file (or `fileId`, one below a linked folder)
  *  copied now as a draft page in a space where she makes pages (`spaces`), carrying a
  *  link to its source. A type that does not convert (`convertible`, the server's word
- *  of the link or the listed item, review M11 R7-4) says so before anything is asked;
+ *  of the link or the listed item, review M11 R7-4) says so before anything is asked, and
+ *  points to the copy as an attachment where the file has bytes (`copyable`);
  *  a locked file makes a locked page (said before and after); another space than the
  *  link's is reached only through her own connection (said too). */
 export function TakeOverDialog({
   link,
   fileId,
   convertible,
+  copyable,
   spaces,
   open,
   onOpenChange,
@@ -34,6 +36,7 @@ export function TakeOverDialog({
   link: DriveLink
   fileId: string | null
   convertible: boolean
+  copyable: boolean
   spaces: Space[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -58,9 +61,10 @@ export function TakeOverDialog({
         {made ? (
           <Made made={made} onClose={() => onOpenChange(false)} />
         ) : !convertible ? (
-          <p role="status" className="text-sm">
-            {t('drive.takeover.notConvertible')}
-          </p>
+          <div role="status" className="flex flex-col gap-1 text-sm">
+            <p>{t('drive.takeover.notConvertible')}</p>
+            {copyable && <p>{t('drive.takeover.copyInstead')}</p>}
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <Field label={t('drive.takeover.space')}>

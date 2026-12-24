@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from app.modules.drive import ids
 from app.modules.drive.browse import Browsed
 from app.modules.drive.details import Details
+from app.modules.drive.fetching import copyable_type
 from app.modules.drive.links import Listed
 from app.modules.drive.remote import RemoteFile
 from app.modules.drive.search import Found
@@ -29,7 +30,8 @@ class DriveLinkOut(BaseModel):
     details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
     (task 5: when, and whether it stopped with more to find), null for a file;
     `convertible`: a file of a type that can be taken over as a page now
-    (`takeover.CONVERTERS`, review M11 R7-4)."""
+    (`takeover.CONVERTERS`, review M11 R7-4); `copyable`: one with bytes of its own,
+    which can be copied as an attachment (`fetching.copyable_type`, M5 rest task 9)."""
 
     id: uuid.UUID
     target: Literal["page", "ticket", "space"]
@@ -50,6 +52,7 @@ class DriveLinkOut(BaseModel):
     walked_at: datetime | None
     walk_truncated: bool
     convertible: bool
+    copyable: bool
     version: int
 
     @classmethod
@@ -75,6 +78,7 @@ class DriveLinkOut(BaseModel):
             walked_at=link.walked_at,
             walk_truncated=link.walk_truncated,
             convertible=convertible_type(link.mime, is_folder=link.is_folder),
+            copyable=copyable_type(link.mime),
             version=link.version,
         )
 
@@ -138,7 +142,7 @@ class DriveLinkVersionIn(BaseModel):
 
 class DriveItemOut(BaseModel):
     """A file or folder as Google gives it now (task 5: browsing and the search);
-    `web_link` built from its checked id; `convertible` as for a link."""
+    `web_link` built from its checked id; `convertible` and `copyable` as for a link."""
 
     id: str
     name: str
@@ -148,6 +152,7 @@ class DriveItemOut(BaseModel):
     modified: datetime | None
     web_link: str
     convertible: bool
+    copyable: bool
 
     @classmethod
     def of(cls, file: RemoteFile) -> "DriveItemOut":
@@ -160,6 +165,7 @@ class DriveItemOut(BaseModel):
             modified=file.modified,
             web_link=ids.web_link(file.id, file.is_folder),
             convertible=convertible_type(file.mime, is_folder=file.is_folder),
+            copyable=copyable_type(file.mime),
         )
 
 

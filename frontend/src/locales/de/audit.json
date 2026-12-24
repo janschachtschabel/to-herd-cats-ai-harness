@@ -107,6 +107,7 @@
       "drive": {
         "account_identity_relearned": "Drive-Verbindung neu erkannt",
         "connected": "Google Drive verbunden",
+        "copied": "Drive-Datei als Anhang kopiert",
         "disconnected": "Google Drive getrennt",
         "link_locked": "Drive-Verknüpfung für KI gesperrt oder freigegeben",
         "paused": "Drive-Verbindungen angehalten",

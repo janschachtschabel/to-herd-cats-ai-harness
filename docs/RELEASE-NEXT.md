@@ -148,6 +148,18 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`. Die Suche
   nutzt den Index erst mit Task 12
   ([`KI.md`](de/KI.md#der-semantische-index)).
+- **Eine Drive-Datei als Anhang kopieren** (M5 Rest Task 9): „Als Anhang kopieren“ an
+  einem Drive-Verweis, im Inhalt eines verwiesenen Ordners und an einem Treffer der
+  Drive-Suche hängt die Datei, wie sie jetzt ist, an eine Seite, die man bearbeiten darf
+  (`POST /api/drive/links/{id}/attachment` mit `page_id`, optional `file_id`). Von da an
+  ist sie ein Anhang wie jeder andere: Wer die Seite liest, lädt sie herunter, auch ohne
+  Zugang bei Google; dieselben Dateitypen, dieselbe Größe (`HERD_ATTACHMENT_MAX_BYTES`)
+  und derselbe Virenscan, Umwandlung und Suche eingeschlossen. So kommen auch PDF- und
+  Office-Dateien aus Drive ins Wiki, die „Als Seite übernehmen“ ablehnt; Google Docs,
+  Sheets und Slides haben keine eigene Datei (422 `drive.copy_unavailable`). Ist die
+  Datei irgendwo für KI gesperrt, wird es auch der Anhang. Neues Audit `drive.copied`
+  (nur IDs und die Sperre); keine Migration, keine neue Einstellung
+  ([`DRIVE.md`](de/DRIVE.md#für-personen)).
 
 ## Einstellungen
 

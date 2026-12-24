@@ -10,7 +10,7 @@ die Grundlagen (Task 1: Zugänge, Rechte, Schalter), der nur lesende Drive-Clien
 Bereichen (Task 4), das **Blättern in Ordnern und die Suche** (Task 5), die
 **Übernahme als Seite** (Task 6), die **Oberfläche** dafür (Task 7), **Agenten, die
 Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
-[`demo/m11.md`](../demo/m11.md).
+[`demo/m11.md`](../demo/m11.md). Mit M5 Rest (Task 9) kam die **Kopie als Anhang** dazu.
 
 ![Ein Ticket mit einem angehängten Drive-Ordner, dazu Status, Zuweisung, Fälligkeit, Sprint und Tags](../images/tour/de/19-ticket.webp)
 
@@ -29,12 +29,13 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   kommt man auf eine Seite, die sagt, wie es ausging, und zurück zu der Seite führt, von
   der man aufgebrochen ist.
 - **Was die Oberfläche Google fragen lässt**: Die Liste der Verweise fragt Google nie.
-  Erst „Details“, „Inhalt“ eines Ordners, das Durchblättern beim Anhängen, die Suche
-  und „Als Seite übernehmen“ fragen Google, jeweils auf ausdrücklichen Druck; jede
-  dieser Anfragen zählt gegen die 60 je Person in 10 Minuten, und keine wird von selbst
-  wiederholt: weder nach einer Ablehnung oder einem Fehler (auch nicht nach einem
-  Fehler bei Google), noch wenn sich Rechte ändern oder das Netz zurückkommt. Nur eine
-  Anfrage, die das Netz gar nicht erreicht hat, wird einmal wiederholt.
+  Erst „Details“, „Inhalt“ eines Ordners, das Durchblättern beim Anhängen, die Suche,
+  „Als Seite übernehmen“ und „Als Anhang kopieren“ fragen Google, jeweils auf
+  ausdrücklichen Druck; jede dieser Anfragen zählt gegen die 60 je Person in 10 Minuten,
+  und keine wird von selbst wiederholt: weder nach einer Ablehnung oder einem Fehler
+  (auch nicht nach einem Fehler bei Google), noch wenn sich Rechte ändern oder das Netz
+  zurückkommt. Nur eine Anfrage, die das Netz gar nicht erreicht hat, wird einmal
+  wiederholt.
 - **Eine eigene Verbindung**: Wer im Unternehmen Drive nutzen darf (alle aktiven
   Personen außer Gästen, solange die Verwaltung Drive eingeschaltet hat), verbindet bis
   zu **drei** eigene Google-Konten. Beim Verbinden fragt Google nach der Zustimmung;
@@ -122,26 +123,43 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   bei Google nachgesehen). Google Docs kommen als formatierter Text, Google Sheets als
   Tabelle (das erste Blatt, höchstens 500 Zeilen), Google Slides als Text, dazu Text-,
   Markdown- und HTML-Dateien (HTML nur als Text: Skripte, Formulare und Bilder fallen
-  weg) und CSV-Dateien als Tabelle (wie ein Sheet; getrennt durch Komma, Semikolon
-  oder Tabulator, je nachdem, was die erste Zeile außerhalb von Anführungszeichen am
+  weg) und CSV-Dateien als Tabelle (wie ein Sheet; getrennt durch Komma, Semikolon oder
+  Tabulator, je nachdem, was die erste Zeile außerhalb von Anführungszeichen am
   häufigsten enthält; eine Zelle über 1.000 Zeichen wird gekürzt und die Seite als
   gekürzt gemeldet). Ob eine Datei sich übernehmen lässt, sagt der Server bei jedem
-  Verweis und jedem Eintrag einer Liste; nur dann bietet die Oberfläche „Als Seite
-  übernehmen“ an. PDF und Office-Dateien lassen sich nicht übernehmen; sie warten auf
-  die Rolle `convert` mit Docling (M5 Rest Teil B), die sie als an eine Seite kopierten
-  Anhang umwandeln wird. Höchstens 5 MiB je Datei (auch Googles eigene Grenze für den
-  Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis, dessen Seite,
-  dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über welchen
-  Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere Sperre
-  erreicht die Kopie nicht mehr. Welche Ordner über der Datei liegen, sieht dabei die
-  Verbindung, über die man übernimmt: Eine Datei, die einer Person direkt freigegeben
-  wurde und bei Google in einem gesperrten Ordner liegt, den diese Verbindung nicht
-  sieht, wird über die eigene Verbindung als ungesperrte Seite übernommen. Reiner Text
-  wird nicht als Formatierung gelesen: aus `- Punkt` oder `---` wird keine Liste und
-  keine Überschrift; bloße Adressen (`https://…`, `mailto:`) werden aber wie überall im
-  Wiki zu Links (nur diese drei Arten). Über die Verbindung eines Bereichs
-  entsteht eine Seite nur in diesem Bereich; in einen anderen Bereich übernimmt man nur
-  über die eigene Verbindung.
+  Verweis und jedem Eintrag einer Liste; geht es nicht, sagt der Dialog es, bevor Google
+  gefragt wird. PDF und Office-Dateien lassen sich nicht übernehmen; man kopiert sie als
+  Anhang an eine Seite (nächster Punkt). Höchstens 5 MiB je Datei (auch Googles eigene
+  Grenze für den Export gilt als „zu groß“). Ist die Datei für KI gesperrt (ihr Verweis,
+  dessen Seite, dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über
+  welchen Verweis man übernimmt), wird auch die Seite gesperrt angelegt; eine spätere
+  Sperre erreicht die Kopie nicht mehr. Welche Ordner über der Datei liegen, sieht dabei
+  die Verbindung, über die man übernimmt: Eine Datei, die einer Person direkt
+  freigegeben wurde und bei Google in einem gesperrten Ordner liegt, den diese
+  Verbindung nicht sieht, wird über die eigene Verbindung als ungesperrte Seite
+  übernommen. Reiner Text wird nicht als Formatierung gelesen: aus `- Punkt` oder `---`
+  wird keine Liste und keine Überschrift; bloße Adressen (`https://…`, `mailto:`) werden
+  aber wie überall im Wiki zu Links (nur diese drei Arten). Über die Verbindung eines
+  Bereichs entsteht eine Seite nur in diesem Bereich; in einen anderen Bereich übernimmt
+  man nur über die eigene Verbindung.
+- **Als Anhang kopieren** (M5 Rest Task 9): Wer eine Seite bearbeiten darf und eine
+  Datei öffnen kann, hängt sie als Kopie an diese Seite, so wie sie jetzt ist; spätere
+  Änderungen bei Google kommen nicht nach, und nichts führt von der Kopie zu Drive
+  zurück. Angeboten bei jeder Datei mit eigenem Inhalt (PDF, Office, Bilder, Text, ZIP
+  …), am Verweis, im Inhalt eines verwiesenen Ordners und bei einem Treffer der
+  Drive-Suche; Google Docs, Sheets und Slides haben keine Datei, die man kopieren
+  könnte, sie übernimmt man als Seite. Vorgewählt ist die Seite, an der der Verweis
+  hängt. Von da an ist die Kopie ein Anhang wie ein hochgeladener: Wer die Seite liest,
+  lädt sie herunter, auch ohne Zugang bei Google; es gelten dieselben Dateitypen,
+  dieselbe Größe (25 MiB) und derselbe Virenscan, und Text, Markdown, CSV und HTML
+  werden umgewandelt ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)). Fehlt dem
+  Namen die Endung, bekommt die Kopie die ihres Typs. Ist die Datei irgendwo für KI
+  gesperrt, wird es auch der Anhang; dafür gilt dasselbe wie bei der Übernahme als
+  Seite, ebenso dafür, dass die Verbindung eines Bereichs nur an Seiten dieses Bereichs
+  kopiert. Eine Sperre, die gesetzt wird, während die Kopie noch läuft, erreicht sie.
+  Bei einer großen Datei kann das Kopieren eine Minute oder länger dauern; der Dialog
+  sagt, dass es läuft, und lässt sich schließen. Die Kopie läuft dann weiter, und die
+  Seite zeigt, ob die Datei dort hängt.
 - **Trennen** einer Verbindung lässt ihre Verweise mit ihrem Titel stehen. Verbindet
   die Moderation den Bereich neu, übernimmt die neue Verbindung die Verweise, die über
   die alte Bereichsverbindung entstanden waren; wer eine solche Datei erneut anhängt,
@@ -196,24 +214,27 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; Verweise: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; Ordner und Suche: `walk.py`, `browse.py`, `search.py`,
 `search_plan.py`, `search_check.py`, `search_cursor.py`; Übernahme: `takeover.py`,
-`taking_over.py`, `locks.py`; die Umwandler in `backend/app/modules/conversion/`), `oauth/purpose_hooks.py`;
-Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; Abschnitt
-„Nachschlagen“.
+`taking_over.py`, `locks.py`; Kopie als Anhang: `copying.py`, mit der Übernahme geteilt
+`fetching.py`; die Umwandler in `backend/app/modules/conversion/`),
+`oauth/purpose_hooks.py`; Oberfläche `frontend/src/features/drive/` und
+`features/admin/integrations/`; Abschnitt „Nachschlagen“.
 
 ## Betrieb
 
-- Eine Einstellung: `HERD_DRIVE_READ_MAX_BYTES` (API, Standard 5 MiB, 64 KiB bis
-  25 MiB), das meiste einer Datei, das eine Übernahme als Seite liest (Googles Export
-  oder die Datei, entpackt gezählt; eine Größe, die Google nennt, wird vorher
-  verglichen); seit Task 17 liest sie auch der Worker für `read_drive_file`. Dazu
-  `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard 30, 1 bis 1.000): so viele Aufrufe
-  von `search_drive` und `read_drive_file`, die Google gefragt haben, macht ein Lauf
-  eines Agenten höchstens; gezählt werden Werkzeugaufrufe, nicht Anfragen an Google
-  (eine Suche stellt mehrere, Prüfung M11 R17-4). Beide stehen in den Compose-Dateien
-  (API und Worker bzw. nur Worker) und im Chart (`drive.readMaxBytes`,
-  `drive.maxReadsPerRun`); im Hostinger-Stack gelten die Standards. Der Worker erreicht
-  Google wie die API über den Egress-Schutz (`HERD_AI_EGRESS_PROXY`, mit
-  `networkPolicy.enabled` über `networkPolicy.aiEgress`).
+- Eine Einstellung: `HERD_DRIVE_READ_MAX_BYTES` (API, Standard 5 MiB, 64 KiB bis 25
+  MiB), das meiste einer Datei, das eine Übernahme als Seite liest (Googles Export oder
+  die Datei, entpackt gezählt; eine Größe, die Google nennt, wird vorher verglichen);
+  seit Task 17 liest sie auch der Worker für `read_drive_file`. Eine Kopie als Anhang
+  hat statt dessen die Grenze jedes Anhangs (`HERD_ATTACHMENT_MAX_BYTES`, 25 MiB) und 60
+  Sekunden für den Download, der stückweise in eine Datei unter `HERD_DATA_DIR/tmp`
+  geht, nie ganz in den Speicher. Dazu `HERD_DRIVE_MAX_READS_PER_RUN` (Worker, Standard
+  30, 1 bis 1.000): so viele Aufrufe von `search_drive` und `read_drive_file`, die
+  Google gefragt haben, macht ein Lauf eines Agenten höchstens; gezählt werden
+  Werkzeugaufrufe, nicht Anfragen an Google (eine Suche stellt mehrere, Prüfung M11
+  R17-4). Beide stehen in den Compose-Dateien (API und Worker bzw. nur Worker) und im
+  Chart (`drive.readMaxBytes`, `drive.maxReadsPerRun`); im Hostinger-Stack gelten die
+  Standards. Der Worker erreicht Google wie die API über den Egress-Schutz
+  (`HERD_AI_EGRESS_PROXY`, mit `networkPolicy.enabled` über `networkPolicy.aiEgress`).
 - Rückruf-Adressen: Jede Google-App hat ihre eigene
   (`https://<Domain>/api/ai/oauth/<App-ID>/callback`). Wer Kalender, Drive und Gmail
   anbindet, trägt bei Google alle drei ein (die der Kalender-, der Drive- und der
@@ -378,24 +399,26 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   `drive.account_unavailable` mit `details.state`.
 - `GET /api/drive/search?q=&limit=&cursor=`: Antwort `items` (je `link`, ein
   `DriveLinkOut`, und `file`: `id`, `name`, `mime`, `kind`, `size`, `modified`,
-  `web_link`, `convertible`), `next_cursor`, `truncated`. `convertible` (an
+  `web_link`, `convertible`, `copyable`), `next_cursor`, `truncated`. `convertible` (an
   `DriveLinkOut` und jedem Eintrag der Listen, Review M11 R7-4) sagt nach
-  `takeover.convertible_type`, ob „Als Seite übernehmen“ den Typ umwandeln kann; die
-  Oberfläche führt keine eigene Liste der Typen. Die Ordnerverweise, die man liest
-  (`readable_links_sql`, höchstens 500, älteste zuerst), je über eine Verbindung: die
-  des Bereichs, wenn der Verweis über sie entstand und man dort `drive.read` hat;
-  sonst die eigene, über die angehängt wurde, sonst die eigene älteste aktive; nie die
-  einer anderen Person. Je Verbindung ihre Ordner (`folder_ids`, sonst der Ordner)
-  in Anfragen zu höchstens 40, höchstens 8 Anfragen; mehr, eine abgelehnte Verbindung
-  oder Googles `incompleteSearch`: `truncated`. Eine Antwortseite ist eine Seite von
-  Googles Antwort auf eine Anfrage. Ein Treffer nennt den ältesten Verweis, dessen
-  Ordner ihn enthält, nach Googles Antwort neu gelesen. Über die Verbindung eines
-  Bereichs zählt ein Treffer nur, wenn sein Ordner noch unter dem verwiesenen liegt:
-  nach der Suche aufwärts geprüft (`search_check.still_below`: höchstens 5 Schritte,
-  höchstens 40 `files.get` je Antwortseite, jeder Ordner einmal; der Rest fehlt,
-  `truncated`; Review M11 R5-4). Ohne diese Prüfung arbeitet die Suche auf dem letzten
-  Einlesen (`folder_ids`); die Übernahme als Seite (Task 6) prüft die Kette ebenfalls
-  bei Google, nie über `folder_ids`, und so müssen es die Agenten (Task 17). Der Zeiger trägt Nummer der
+  `takeover.convertible_type`, ob „Als Seite übernehmen“ den Typ umwandeln kann,
+  `copyable` ebenda nach `fetching.copyable_type`, ob die Datei eigene Bytes hat (alles
+  außer Googles eigenen Typen `application/vnd.google-apps.*`); die Oberfläche führt
+  keine eigene Liste der Typen. Die Ordnerverweise, die man liest (`readable_links_sql`,
+  höchstens 500, älteste zuerst), je über eine Verbindung: die des Bereichs, wenn der
+  Verweis über sie entstand und man dort `drive.read` hat; sonst die eigene, über die
+  angehängt wurde, sonst die eigene älteste aktive; nie die einer anderen Person. Je
+  Verbindung ihre Ordner (`folder_ids`, sonst der Ordner) in Anfragen zu höchstens 40,
+  höchstens 8 Anfragen; mehr, eine abgelehnte Verbindung oder Googles
+  `incompleteSearch`: `truncated`. Eine Antwortseite ist eine Seite von Googles Antwort
+  auf eine Anfrage. Ein Treffer nennt den ältesten Verweis, dessen Ordner ihn enthält,
+  nach Googles Antwort neu gelesen. Über die Verbindung eines Bereichs zählt ein Treffer
+  nur, wenn sein Ordner noch unter dem verwiesenen liegt: nach der Suche aufwärts
+  geprüft (`search_check.still_below`: höchstens 5 Schritte, höchstens 40 `files.get` je
+  Antwortseite, jeder Ordner einmal; der Rest fehlt, `truncated`; Review M11 R5-4). Ohne
+  diese Prüfung arbeitet die Suche auf dem letzten Einlesen (`folder_ids`); die
+  Übernahme als Seite (Task 6) prüft die Kette ebenfalls bei Google, nie über
+  `folder_ids`, und so müssen es die Agenten (Task 17). Der Zeiger trägt Nummer der
   Anfrage, Googles Seitenzeichen, die als verschwunden gemeldeten Ordner und eine
   Prüfsumme der Anfragen; sind die Anfragen inzwischen anders: 409
   `drive.search_changed`.
@@ -440,6 +463,31 @@ Oberfläche `frontend/src/features/drive/` und `features/admin/integrations/`; A
   `drive.taken_over` (am Verweis: `page_id`, `space_id`, `link_id`, `no_ai`; nie Name
   oder Text). Der Name der Datei wird der Titel der Seite; deren eigenes
   `page.created` nennt wie bei jeder Seite ihren Pfad.
+- Kopie als Anhang (M5 Rest Task 9): `POST /api/drive/links/{id}/attachment` mit
+  `page_id` und optional `file_id` (eine Datei unter dem verwiesenen Ordner), Antwort
+  201 `AttachmentOut`. Zählt gegen die Schreibgrenze, auch die der Uploads, und unter
+  `long:drive:<principal>` (429 `drive.limited`). Reihenfolge, alles bevor Google
+  gefragt wird: der Verweis wie jede Route (404 `drive.link_not_found`), `page.edit` an
+  der Seite (deren eigenes 404 oder 403), eine `file_id` an einem Verweis auf eine Datei
+  422 `drive.not_a_folder`, ein Typ ohne eigene Bytes 422 `drive.copy_unavailable` (an
+  Googles Antwort noch einmal geprüft). Dann geöffnet wie die Übernahme, an die Seite
+  eines anderen Bereichs nur über eigene Verbindungen; die Kette der Datei jetzt bei
+  Google gelesen (404 `drive.file_not_found`), nie über `folder_ids`; eine Größe über
+  `HERD_ATTACHMENT_MAX_BYTES`, die Google nennt, 413 `attachment.too_large` vor dem
+  Laden, sonst beim Lesen gezählt. Gespeichert wird über `AttachmentService.upload`: Typ
+  am Inhalt (415 `attachment.type_not_allowed`, `attachment.type_mismatch`), Virenscan
+  (422 `attachment.rejected_by_scan`), Umwandlung, Ereignis und Audit wie bei jedem
+  Upload. Verweis, Seite und Verbindung werden vor dem Speichern der Datei noch einmal
+  angesehen (eine Ablehnung speichert nichts) und danach geprüft, in der Transaktion,
+  die den Anhang anlegt; `attachment.no_ai`, wenn `locks.locked_chain` die Datei dann
+  als gesperrt kennt. Diese Transaktion hält die Verbindung, die Verweise, die für die
+  Datei zählen, und deren Seiten `FOR SHARE`: Auf eine Sperre, die gerade gesetzt wird,
+  wartet sie, eine spätere wartet auf die Kopie. Während Google, der Scanner oder die
+  Ablage antwortet, ist keine Transaktion offen. Der Grabstein der Datei steht fest,
+  bevor sie gespeichert wird: Die Datei einer danach abgelehnten Kopie geht wie die
+  eines gelöschten Anhangs nach 48 Stunden. Audit
+  `drive.copied` (am Verweis: `attachment_id`, `page_id`, `space_id`, `no_ai`; nie Name
+  oder Inhalt; den Dateinamen nennt wie bei jedem Upload `attachment.uploaded`).
 - Agenten (Task 17, `drive/agent_access.py`, `drive/agent_reading.py`; die Werkzeuge in
   `agents/toolbox/drive_*.py`): Ein Lauf kennt einen Verweis nach
   `sight.readable_links_sql` (sein Akteur) und `sight.for_agents_sql` (Richtlinie für

@@ -2,6 +2,7 @@
 call, the search text as text, ids of one form only, forbidden like missing, nothing of
 a file in a log or an error."""
 
+import io
 import logging
 import re
 from datetime import UTC, datetime
@@ -192,6 +193,48 @@ async def test_exports_and_downloads_are_bounded(drive_egress: DriveStub) -> Non
         await client.download(unsized, 1024)
     with pytest.raises(ValueError):
         await client.export(doc, "text/markdown\r\nX: y", 1024)
+
+
+@pytest.mark.parametrize("packed", [False, True])
+async def test_a_download_goes_into_a_file_slice_by_slice(
+    drive_egress: DriveStub, packed: bool
+) -> None:
+    """`download_to` (plan M5 rest task 9): the bytes reach the file, never an answer."""
+    state = drive_egress.state
+    content = bytes(range(256)) * 1024
+    state.add("fileA001", "Bericht.pdf", mime="application/pdf", content=content)
+    client = _client(drive_egress)
+    file = await client.get("fileA001")
+    assert file is not None
+    state.packed = packed
+    into = io.BytesIO()
+    assert await client.download_to(file, into, len(content), seconds=20.0) is None
+    assert into.getvalue() == content
+    assert state.requests()[-1].query == {"supportsAllDrives": "true", "alt": "media"}
+
+
+async def test_a_download_into_a_file_is_bounded_and_takes_no_error_text(
+    drive_egress: DriveStub,
+) -> None:
+    state = drive_egress.state
+    state.add("textA001", "Notiz.txt", content=b"x" * 3000)
+    client = _client(drive_egress)
+    text = await client.get("textA001")
+    assert text is not None
+    asked = len(state.log)
+    with pytest.raises(TooLarge):  # its size says so: nothing is asked
+        await client.download_to(text, io.BytesIO(), 1024, seconds=20.0)
+    assert len(state.log) == asked
+    unsized = RemoteFile("textA001", "x", "text/plain", False, None, None, ())
+    into = io.BytesIO()
+    with pytest.raises(TooLarge):  # counted while read
+        await client.download_to(unsized, into, 1024, seconds=20.0)
+    assert len(into.getvalue()) <= 1024
+    gone = RemoteFile("missing1", "x", "text/plain", False, 6, None, ())
+    into = io.BytesIO()
+    with pytest.raises(FileUnavailable):
+        await client.download_to(gone, into, 1024, seconds=20.0)
+    assert into.getvalue() == b""
 
 
 async def test_no_file_name_reaches_a_log_or_an_error(

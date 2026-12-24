@@ -107,6 +107,7 @@
       "drive": {
         "account_identity_relearned": "Drive connection identity relearned",
         "connected": "Google Drive connected",
+        "copied": "Drive file copied as an attachment",
         "disconnected": "Google Drive disconnected",
         "link_locked": "Drive link AI lock set",
         "paused": "Drive connections paused",
