@@ -179,6 +179,9 @@ async def test_a_provider_deleted_while_it_is_asked_signs_nobody_in(
     owner = await make_real_client()
     await _signed_in(owner, real_db.owner_email)
     await make_provider(owner, oidc_egress, trust_email=True)
+    who = {"sub": "m-1", "email": real_db.member_email, "email_verified": True}
+    first = await sign_in(await make_real_client(), oidc_egress, **who)
+    assert error_of(first) is None, first.headers  # the provider's keys are known now
     exchange = protocol.exchange_code
 
     async def deleted_meanwhile(request: protocol.TokenRequest) -> str:
@@ -189,7 +192,6 @@ async def test_a_provider_deleted_while_it_is_asked_signs_nobody_in(
         return await exchange(request)
 
     monkeypatch.setattr(protocol, "exchange_code", deleted_meanwhile)
-    who = {"sub": "m-1", "email": real_db.member_email, "email_verified": True}
     answer = await sign_in(await make_real_client(), oidc_egress, **who)
     assert error_of(answer) == "oidc.unavailable", answer.headers
     _, member = await _people(real_db)

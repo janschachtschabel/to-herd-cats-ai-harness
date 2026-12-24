@@ -39,11 +39,15 @@ class ProviderRepository:
         return await self.session.scalar(stmt)
 
     async def held(self, provider_id: uuid.UUID) -> OidcProvider | None:
-        """The provider as committed now, neither changed nor deleted until the
-        transaction ends; taken before the person who signs in through it."""
+        """The provider if it is enabled now, not deleted until the transaction ends;
+        taken before the person who signs in through it."""
         stmt = (
             select(OidcProvider)
-            .where(OidcProvider.org_id == self.org_id, OidcProvider.id == provider_id)
+            .where(
+                OidcProvider.org_id == self.org_id,
+                OidcProvider.id == provider_id,
+                OidcProvider.enabled.is_(True),
+            )
             .with_for_update(read=True, key_share=True)
             .execution_options(populate_existing=True)
         )

@@ -136,8 +136,7 @@ class FlowService:
         reauth: bool = False,
     ) -> Started:
         """The provider's address for a sign-in, a link (`link_session`) or a sign-in
-        meant as the proof before linking (`reauth`, `fresh.py`). A process that started
-        before the migration first catches up (`setup/catch_up.py`, RS-1)."""
+        meant as the proof before linking (`reauth`, `fresh.py`); see `catch_up.py`, RS-1."""
         await when_waiting(self.session, self.settings)
         if not await self._limit(ip):
             raise RateLimited(code="oidc.rate_limited")
@@ -243,8 +242,7 @@ class FlowService:
             claims = await keys.verify(raw, flow.nonce)
         except protocol.ProviderFailure as failure:
             return _refused(failure.code, linking)
-        provider_now = await providers.held(provider.id)
-        if provider_now is None or not provider_now.enabled:  # deleted or off meanwhile
+        if await providers.held(provider.id) is None:  # deleted or off meanwhile
             return _refused("oidc.unavailable", linking)
         if linking is not None:
             return await self._link(provider, linking, claims.sub)
