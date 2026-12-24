@@ -23,7 +23,7 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
     return (
         f"demo ready: space {space} ({seeded.space_id}), {tickets} tickets, "
         f"{sprints} sprints, people {people}"
-        + (f", {len(seeded.files)} files at the page {_leave(seeded)}" if seeded.files else "")
+        + (_files(seeded) if seeded.files else "")
         + (f", agents Hilda and Otto (ticket HC-{seeded.ai.ticket_number})" if seeded.ai else "")
         + (f", {len(seeded.automations.ids)} automations" if seeded.automations else "")
         + ", MCP on with Anna's read token"
@@ -45,5 +45,9 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
     )
 
 
-def _leave(seeded: "Seeded") -> str:
-    return demo_pages.TEXTS[seeded.locale].leave_title
+def _files(seeded: "Seeded") -> str:
+    texts = demo_pages.TEXTS[seeded.locale]
+    return (
+        f", {len(seeded.files)} files at the page {texts.leave_title}"
+        f' (search "{texts.word}", or by meaning "{texts.question}")'
+    )

@@ -309,6 +309,12 @@ of that name exists already, it is taken as it is, never overwritten); otherwise
 result shows "Agents skipped". **What is not made:** no agent runs, no MCP token, no
 connection to the outside (OIDC, TOTP, Drive, mail, CalDAV), no switch is turned.
 
+**Try the search with it** (demo data in English; in German the words are in
+[SICHERUNG.md](de/SICHERUNG.md#demo-daten)): `out-of-office` finds the text file, in any
+installation. "What should I arrange before my holidays?" finds the page "Leave" and that
+file, although neither says it in these words: this needs the
+[embedding model](AI.md#the-semantic-index). Without it the same question finds nothing.
+
 **When loading is allowed:**
 
 - On a **fresh** installation the password is enough. Fresh means: no ticket, no

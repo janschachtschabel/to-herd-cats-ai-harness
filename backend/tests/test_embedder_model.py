@@ -9,7 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.search import embedder, model
+from app.demo.api import Locale
+from app.demo.pages import TEXTS
+from app.modules.search import chunks, embedder, model
+from app.modules.search.hybrid import MIN_SIMILARITY
 
 DIRECTORY = os.environ.get("HERD_TEST_EMBEDDING_MODEL_DIR")
 pytestmark = pytest.mark.skipif(not DIRECTORY, reason="HERD_TEST_EMBEDDING_MODEL_DIR not set")
@@ -39,3 +42,17 @@ def test_the_model_card_example() -> None:
         ["Urlaubsanträge stellst du im Personalportal.", "Der Server startet neu."], query=False
     )
     assert _dot(frage, urlaub) > _dot(frage, server)
+
+
+@pytest.mark.parametrize("locale", ["de", "en"])
+def test_the_demos_question_finds_its_page_and_its_file(locale: Locale) -> None:
+    """What the demo offers to search for by meaning (Task 13): cut as the index cuts it,
+    the leave page and the text file lie above the floor of a person's search."""
+    loaded = embedder.load(Path(str(DIRECTORY)))
+    assert loaded is not None
+    texts = TEXTS[locale]
+    (question,) = loaded.embed([texts.question], query=True)
+    for title, body in ((texts.leave_title, texts.leave), (texts.note_name, texts.note)):
+        pieces = chunks.split(chunks.source_text(title, body))
+        alike = max(_dot(question, v) for v in loaded.embed(pieces, query=False))
+        assert alike >= MIN_SIMILARITY, (title, round(alike, 3))

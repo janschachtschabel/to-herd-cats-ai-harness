@@ -2,7 +2,11 @@
 below it "Urlaub" ("Leave"), both published; the second is changed and restored, so
 its discussion gets three system entries (created, published, version restored). At
 "Urlaub" hang two files the worker turns into Markdown (plan M5 rest Task 7): a CSV
-table and a text file, uploaded as the browser uploads them."""
+table and a text file, uploaded as the browser uploads them.
+
+To try the search (Task 13): `word` finds the text file by its words; `question` asks
+for the page and the file in other words, so only the search by meaning (the embedding
+model, `docs/AI.md`) finds them. Neither stands on a page, or the words would find it."""
 
 import asyncio
 from dataclasses import dataclass
@@ -23,6 +27,8 @@ class PageTexts:
     table: str
     note_name: str  # a text file at "Urlaub"
     note: str
+    word: str  # finds the text file by its words, with or without the embedding model
+    question: str  # shares no telling word with the page and the file that answer it
 
 
 TEXTS: dict[Locale, PageTexts] = {
@@ -51,6 +57,8 @@ TEXTS: dict[Locale, PageTexts] = {
             "- Abwesenheitsnotiz einrichten\n"
             "- Offene Tickets an die Vertretung übergeben\n"
         ),
+        word="Abwesenheitsnotiz",
+        question="Was muss ich klären, bevor ich verreise?",
     ),
     "en": PageTexts(
         handbook_title="Handbook",
@@ -78,6 +86,8 @@ discussion.
             "- Set up an out-of-office note\n"
             "- Hand open tickets over to your cover\n"
         ),
+        word="out-of-office",
+        question="What should I arrange before my holidays?",
     ),
 }
 HANDBOOK = TEXTS["de"].handbook
