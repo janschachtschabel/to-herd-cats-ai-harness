@@ -47,11 +47,16 @@ export function Field({
   )
 }
 
+/** Whether a save failed because someone else saved first (409). */
+export function isConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.isVersionConflict
+}
+
 /** A failed save. A stale version gets the reload hint instead; the form stays as typed. */
 export function SaveError({ error, onReload }: { error: unknown; onReload?: () => void }) {
   const { t } = useTranslation()
   if (!error) return null
-  if (error instanceof ApiError && error.isVersionConflict) {
+  if (isConflict(error)) {
     return (
       <Alert>
         <AlertDescription className="flex flex-col gap-2 text-foreground">

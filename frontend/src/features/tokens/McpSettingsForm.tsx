@@ -11,23 +11,34 @@ import { mcpSettingsQuery, useSaveMcpSettings, type McpSettings } from './querie
 const LOCATIONS: readonly Schemas['DataLocation'][] = ['external', 'eu', 'local']
 
 /** The organisation's MCP switch (who holds `mcp.use`) and what an MCP client counts as
- *  for the spaces' AI policy. Saves at the read version; after a 409 the fresh version
+ *  for the spaces' AI policy. Saves at the version read; after a 409 the fresh version
  *  is loaded and the choice made is kept. */
 export function McpSettingsForm({ settings }: { settings: McpSettings }) {
   const { t } = useTranslation()
   const id = useId()
   const queryClient = useQueryClient()
   const save = useSaveMcpSettings()
-  const [enabled, setEnabled] = useState(settings.enabled)
-  const [location, setLocation] = useState(settings.data_location)
+  // Only what she touched differs from the stored row; it is saved at the version it was
+  // touched at, so another admin's change meanwhile is a conflict (AU5-6).
+  const [touched, setTouched] = useState<Partial<McpSettings>>({})
+  const [base, setBase] = useState(settings.version)
+  const { enabled, data_location: location } = { ...settings, ...touched }
   const changed = enabled !== settings.enabled || location !== settings.data_location
 
+  const touch = (change: Partial<McpSettings>) => {
+    if (!changed) setBase(settings.version)
+    setTouched((was) => ({ ...was, ...change }))
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate({ enabled, data_location: location, version: settings.version })
+    save.mutate(
+      { enabled, data_location: location, version: base },
+      { onSuccess: () => setTouched({}) },
+    )
   }
   const reload = async () => {
-    await queryClient.fetchQuery({ ...mcpSettingsQuery, staleTime: 0 })
+    const fresh = await queryClient.fetchQuery({ ...mcpSettingsQuery, staleTime: 0 })
+    setBase(fresh.version)
     save.reset()
   }
 
@@ -45,7 +56,7 @@ export function McpSettingsForm({ settings }: { settings: McpSettings }) {
       </div>
       <HelpSwitch
         checked={enabled}
-        onChange={setEnabled}
+        onChange={(on) => touch({ enabled: on })}
         label={t('tokens.admin.settings.enabled')}
         help={t('tokens.admin.settings.enabledHint')}
       />
@@ -61,7 +72,9 @@ export function McpSettingsForm({ settings }: { settings: McpSettings }) {
             id={`${id}-location`}
             aria-describedby={`${id}-location-hint`}
             value={location}
-            onChange={(event) => setLocation(event.target.value as Schemas['DataLocation'])}
+            onChange={(event) =>
+              touch({ data_location: event.target.value as Schemas['DataLocation'] })
+            }
           >
             {LOCATIONS.map((value) => (
               <option key={value} value={value}>
