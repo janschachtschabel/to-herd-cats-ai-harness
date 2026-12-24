@@ -4,7 +4,8 @@
 
 Operating and administering the AI connection. Status: M5 whole, with the [semantic
 index](#the-semantic-index) and the [search by
-meaning](#searching-by-words-and-by-meaning), M6 and M7 (budgets).
+meaning](#searching-by-words-and-by-meaning), M6 and M7 (budgets). Setting up OpenAI, Ollama or LM
+Studio step by step: [Connecting a language model](#connecting-a-language-model).
 
 Agents, runs, tools, releases, skills, memory and their operation (worker, metrics,
 alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the endpoint
@@ -12,6 +13,101 @@ alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the e
 OAuth) and the catalogue in [`MCP.md`](MCP.md).
 
 ![Administration → AI: a connection to a model provider, with the tabs for assignments, usage, budgets and MCP](images/tour/en/36-ai-connections.webp)
+
+## Connecting a language model
+
+Everything here happens under **Administration → AI → Connections** ("Set up
+connection"), with the right `ai.manage` (owners and administrators). A connection is a
+provider that speaks the OpenAI protocol (chat completions with tools); agents need a
+model that can call tools. Once a connection is set up:
+
+1. **Fetch models** reads the provider's list; the first model is the connection's
+   standard model.
+2. **Test** sends a short question (the answer is a state such as `ok`,
+   `unauthorized` or `unreachable`).
+3. Under **Assignments** choose the connection and a model as **"Organisation
+   standard"** (or only for some people or groups). Only then does anyone have AI.
+
+Agents are created afterwards under **Administration → Agents**
+([`AI-AGENTS.md`](AI-AGENTS.md)).
+
+### OpenAI
+
+| Field | Value |
+|---|---|
+| Kind | **OpenAI** |
+| Address (base URL) | empty (`https://api.openai.com/v1`) |
+| Key | "Enter key": your API key from platform.openai.com; stored encrypted (needs `HERD_SECRET_KEY`, [Keys](#keys)) |
+| Models | empty gives `gpt-6-luna`, OpenAI's current small model; or one per line |
+| Token parameter | Automatic (`max_completion_tokens`) |
+| Reasoning effort | **none** for agents |
+| Data location | External |
+
+Over chat completions, `gpt-6-luna` calls tools only with the reasoning effort `none`;
+with `low` to `high` it thinks before it answers but an agent run cannot use its tools.
+Leave "The provider's default" for a model that knows no such setting. Within the EU,
+the kind **OpenAI-compatible** takes any provider with the same interface at its https
+address, with the data location **EU** where it processes data in the EU only.
+
+### A language model on your own machine
+
+With **Ollama** or **LM Studio** the model runs on your own computer or server and no
+content leaves the house: the data location is **Local**, so even spaces whose AI policy
+allows only local models can use it. The kind **Local** may use `http` and private
+addresses; no key is needed.
+
+The address depends on where the app runs:
+
+- **The app in Docker on the same machine** (every Compose file of this repository): the
+  model server is `host.docker.internal`, which the Compose files map to the host
+  (`extra_hosts: host.docker.internal:host-gateway`). The model server must listen on
+  all addresses, not only on `127.0.0.1`, and a firewall on the host must let the Docker
+  network through (`ufw allow from 172.16.0.0/12 to any port 11434`, say).
+- **The app without Docker** (from a checkout): `127.0.0.1`.
+- **The model on another machine in the network:** its private address, e.g.
+  `http://192.168.1.20:11434/v1`.
+
+The model server has no sign-in of its own (Ollama) or only an optional one (LM Studio):
+whoever reaches its port can use it. Open it only to the network the app is in.
+
+**Ollama** ([ollama.com](https://ollama.com)):
+
+```bash
+ollama pull qwen4:35b-a3b          # Qwen 4, 35 billion parameters (3 billion active), about 37 GB
+OLLAMA_HOST=0.0.0.0 OLLAMA_CONTEXT_LENGTH=65536 ollama serve
+```
+
+On Linux with the system service, set both variables with `systemctl edit ollama`
+(`Environment="OLLAMA_HOST=0.0.0.0"` and `Environment="OLLAMA_CONTEXT_LENGTH=65536"`),
+then `systemctl restart ollama`; in the desktop app the context length is a slider in its
+settings. Ollama gives a model only 4,000 tokens of context on a machine with less than
+24 GiB of graphics memory, too little for an agent's instructions and tools; it
+recommends at least 64,000 for agents. `ollama ps` shows the context a loaded model has.
+
+| Field | Value |
+|---|---|
+| Kind | **Local** |
+| Address (base URL) | `http://host.docker.internal:11434/v1` (without Docker `http://127.0.0.1:11434/v1`) |
+| Key | No key |
+| Models | empty, then **Fetch models** (`qwen4:35b-a3b`) |
+| Token parameter | Automatic (`max_tokens`) |
+| Reasoning effort | The provider's default |
+| Data location | Local |
+
+**LM Studio** ([lmstudio.ai](https://lmstudio.ai)): download the model in the app (say
+Qwen 4 35B A3B), load it with a context length of at least 64,000 tokens, and start the
+server under **Developer** with **"Serve on Local Network"** switched on, or on the
+command line with `lms server start --bind 0.0.0.0`. Then as for Ollama, with port
+`1234`: `http://host.docker.internal:1234/v1`. If you switch on its authentication,
+enter its key under "Enter key".
+
+![The dialog "Set up connection" filled in for Ollama on this computer: kind Local, address http://host.docker.internal:11434/v1, no key, model qwen4:35b-a3b, data location Local](images/tour/en/50-ai-connection-local.webp)
+
+Qwen 4 35B is a mixture of experts: of its 35 billion parameters only 3 billion work on
+each token, so it also runs, more slowly, on the processor and main memory alone. The
+4-bit variant `qwen4:35b-a3b-q4_K_M` needs about half the memory of the default one and
+fits into 24 GB of graphics memory. A smaller model answers faster on a modest machine
+but uses tools less reliably.
 
 ## Connections (`/api/ai/connections`, right `ai.manage`)
 

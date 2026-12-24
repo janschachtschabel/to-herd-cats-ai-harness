@@ -1,4 +1,4 @@
-"""`python -m app.stack init` (plan M9 task 19): the Hostinger stack's first service.
+"""`python -m app.stack init` (plan M9 task 19): the Docker server stack's first service.
 
 It writes the generated secrets once, checks DOMAIN and the one-time admin values,
 and does nothing more while values are missing (exit 0)."""
@@ -124,7 +124,7 @@ async def test_an_ip_address_is_refused(dirs: tuple[Path, Path], domain: str) ->
     """Traefik's HTTP challenge gets no certificate for an IP address."""
     code, out = await _init(dirs, DOMAIN=domain)
     assert code == 2
-    assert domain in out and "IP" in out and "hstgr.cloud" in out
+    assert domain in out and "IP" in out and "host name" in out
 
 
 @pytest.mark.parametrize("domain", ["localhost", "wiki"])

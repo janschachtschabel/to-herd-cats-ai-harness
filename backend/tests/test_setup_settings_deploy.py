@@ -1,6 +1,6 @@
 """HERD_SETUP_ENABLED (plan Einrichtungsassistent, decision 13) reaches the API in both
 Compose files and the chart's API pods, with the code's default, and never the worker
-or collab; the Hostinger stack does not name it (its default holds there: the wizard is
+or collab; the Docker server stack does not name it (its default holds there: the wizard is
 its simplest way in, invariant E4)."""
 
 from pathlib import Path
@@ -43,6 +43,6 @@ def test_the_chart_holds_the_code_default_for_the_api_alone() -> None:
         assert NAME not in template.read_text(encoding="utf-8"), template.name
 
 
-def test_the_hostinger_stack_leaves_it_to_its_default() -> None:
+def test_the_docker_server_stack_leaves_it_to_its_default() -> None:
     for name in ("docker-compose.yml", ".env.example"):
         assert "HERD_SETUP" not in (ROOT / name).read_text(encoding="utf-8"), name

@@ -1,5 +1,5 @@
 """The root docker-compose.yml keeps to Jan's Hostinger rules (plan M9 task 19,
-/docs/HOSTINGER.md): a first deploy without any variable, no external network, no
+/docs/DOCKER-SERVER.md): a first deploy without any variable, no external network, no
 ports but those of the optional profile services, no build or bind mounts, plain YAML for web editors, prefixed Traefik names,
 secrets only through files. Static: no Docker needed (CI also runs the stack)."""
 

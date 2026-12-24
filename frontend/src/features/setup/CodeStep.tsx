@@ -78,7 +78,7 @@ export function CodeStep({
         )}
       </Field>
       <p className="text-xs text-muted-foreground">
-        <HelpLink doc="hostinger">{t('setup.code.doc')}</HelpLink>
+        <HelpLink doc="dockerServer">{t('setup.code.doc')}</HelpLink>
       </p>
       <SaveError error={check.error} />
       <div className="flex justify-end">

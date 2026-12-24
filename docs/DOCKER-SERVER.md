@@ -1,23 +1,25 @@
-# Installation on a Hostinger VPS (Docker Manager)
+# Installation on a server with Docker
 
-**English** · [Deutsch](de/HOSTINGER.md)
+**English** · [Deutsch](de/DOCKER-SERVER.md)
 
-The simplest path to an installation of your own: a Hostinger VPS with the Docker
-Manager, the file [`docker-compose.yml`](../docker-compose.yml) from the root folder of
-this repository and a few entries in a settings file. No command line needed, no proxy
-of your own, no certificates by hand: HTTPS is handled by the Traefik that Hostinger
-brings along on the VPS.
+The simplest path to an installation of your own: a server (a virtual server at a
+hosting provider, or one of your own) with Docker, the file
+[`docker-compose.yml`](../docker-compose.yml) from the root folder of this repository
+and a few entries in a settings file. It uses the ready image, so nothing is built on the
+server. Many hosting providers offer a server template with Docker, a Docker manager in
+their control panel that deploys a Compose file from a Git address, and a Traefik in
+front that handles HTTPS; with those, no command line is needed and no certificate by
+hand. Without a manager, the same works with `docker compose` on the command line.
 
-The same stack also runs on a server without Hostinger's Traefik: with
-`COMPOSE_PROFILES` in the `.env` it brings a Caddy of its own with HTTPS on ports of
-your choice, or exposes the app on a port for your own proxy
-([Ports](#ports-without-hostingers-traefik)). If you build yourself, want backups off site
+The stack also runs on a server without a Traefik: with `COMPOSE_PROFILES` in the
+`.env` it brings a Caddy of its own with HTTPS on ports of your choice, or exposes the
+app on a port for your own proxy ([Ports](#ports-without-a-traefik-on-the-server)). If you build yourself, want backups off site
 (restic) or several API nodes, take the reference under [`deploy/compose/`](../deploy/compose/README.md)
 or the Helm chart ([`deploy/helm/to-herd-cats-ai/README.md`](../deploy/helm/to-herd-cats-ai/README.md)).
 The three paths are compared in [INSTALLATION.md](INSTALLATION.md), every setting with
 its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 
-![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/hostinger.svg)
+![The stack on a server: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/docker-server.svg)
 
 ![After the first deploy: the setup wizard asks for the code from the log of the container app](images/tour/en/01-setup-code.webp)
 
@@ -25,43 +27,64 @@ its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 
 ## What you need
 
-- A Hostinger VPS with the **Docker Manager** (operating system template "Docker").
+- A server with **Docker and Compose** (version 2), reachable from the internet, and
+  either a Docker manager in your provider's panel or a shell on the server (SSH or a
+  web console). For HTTPS, a Traefik on the server that reads Docker labels and reaches
+  the app's network (it runs in the host's network, or `TRAEFIK_NETWORK` names the
+  network it is in), or ports 80 and 443 free for the stack's own Caddy
+  ([Ports](#ports-without-a-traefik-on-the-server)).
   Memory: at least 2 GB RAM, better 4 GB (app with worker and live editing plus
   PostgreSQL; measurements in the [fact sheet](STECKBRIEF.md) (German)).
 - A name for the app: a (sub)domain of your own such as `wiki.my-company.com` whose DNS
-  you can change, **or** the VPS's host name (`srvNNNNNN.hstgr.cloud`, shown in hPanel
-  with the VPS). That one already has DNS and gets a certificate too.
+  you can change, **or** the host name your provider gave the server, if it already
+  has DNS. That one gets a certificate too.
 - An e-mail address and a password for the first person (the owner). You enter them in
   the browser, in the setup wizard; they do not belong in the `.env`.
 
-**Only after the tag `v1.1.0` (as of 17.12.2026):** the image
-`ghcr.io/janschachtschabel/to-herd-cats-ai` appears with the first published release,
-1.1.0 (a tag `vX.Y.Z`, see [OPERATIONS.md](OPERATIONS.md#releases-and-updates)).
-Until Jan has tagged it, the Docker Manager finds no image for `HERD_IMAGE_TAG`
-(default `latest`), and the deployment fails while pulling. What 1.1.0 contains is in
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German).
+The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the release
+1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
+`HERD_IMAGE_TAG` (default `latest`) takes the newest release. What 1.1.0 contains is in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German). The text from PDF and Office files and
+the search by meaning came after it and need their own services, which this stack does not
+run.
 
 ## Step by step
 
 ### 1. Deploy without values
 
-In hPanel: VPS → **Docker Manager** → **Compose** → **Compose from URL**.
+**With a Docker manager:** create a new project from a Git address (often called
+"Compose from URL" or "from a repository"):
 
 - URL: `https://github.com/janschachtschabel/to-herd-cats-ai-harness`
-- Application name: accept the suggestion (it becomes the project name, e.g.
-  `to-herd-cats-ai-harness`; below `<project>`).
-- **Deploy**.
+- Project name: accept the suggestion (e.g. `to-herd-cats-ai-harness`; below
+  `<project>`).
+- Deploy.
 
-Hostinger takes the `docker-compose.yml` from the root folder (branch `main`) and
-creates `.env.example` as `.env`. The first start needs no values at all: the service
-`init` generates the database passwords and the app's keys once and puts them into
+The manager takes the `docker-compose.yml` from the root folder (branch `main`); if it
+does not create the `.env` from `.env.example` by itself, create it there with the same
+content.
+
+**On the command line:**
+
+```bash
+git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git <project>
+cd <project>
+cp .env.example .env
+docker compose up -d
+```
+
+Below, "redeploy" means the manager's redeploy, or `docker compose up -d` in this
+folder; "the project's folder" is this folder, or the one your manager keeps the project
+in.
+
+The first start needs no values at all: the service `init` generates the database passwords and the app's keys once and puts them into
 volumes of their own; it skips the domain and the first person while they are missing.
 After that `db-owner` creates the app's database role. `db`, `app` and `backup` run;
 `init` and `db-owner` show as "exited" (exit 0) – that is how it should be.
 
 ### 2. Enter `DOMAIN` and redeploy
 
-In the Docker Manager, on the project, **Edit** → `.env`:
+In the manager, on the project, edit the `.env` (or on the command line `nano .env`):
 
 ```
 DOMAIN=wiki.my-company.com
@@ -76,12 +99,13 @@ deployment fails and the log of `init` says what (see [Diagnosis](#diagnosis)).
 the value is corrected and redeployed; the app cannot be reached until then. No data
 is lost. All fields: [The fields of the `.env`](#the-fields-of-the-env).
 
-### 3. DNS: the name points to the VPS
+### 3. DNS: the name points to the server
 
 At your domain provider, create an **A record** for the name from `DOMAIN` that points
-to the VPS's IPv4 address (shown in hPanel). With IPv6, an AAAA record as well. As soon
-as the record takes effect (minutes to a few hours), Traefik fetches the certificate
-from Let's Encrypt by itself. With `srvNNNNNN.hstgr.cloud` this step is not needed.
+to the server's IPv4 address (shown by your provider). With IPv6, an AAAA record as
+well. As soon as the record takes effect (minutes to a few hours), Traefik (or the
+stack's Caddy) fetches the certificate from Let's Encrypt by itself. With a host name
+that already has DNS this step is not needed.
 
 Check: open `https://wiki.my-company.com`. A page "404 page not found" with a
 certificate "TRAEFIK DEFAULT CERT" means: DNS does not take effect yet, or `DOMAIN` does
@@ -93,8 +117,8 @@ Open `https://wiki.my-company.com`. As long as there is nobody in the installati
 it shows the **setup** (`/setup`) instead of the sign-in, in German or English:
 
 1. **Language and setup code.** You read the code in the log of the container `app`:
-   in the Docker Manager, on the project → container `app` → **Logs** (or in the web
-   console `cd /docker/<project> && docker compose logs app | grep "setup code"`). The
+   in the manager, on the project → container `app` → logs (or in the project's folder
+   `docker compose logs app | grep "setup code"`). The
    line reads `setup: Einrichtungscode / setup code: XXXXX-XXXXX-XXXXX-XXXXX`; above it
    is `setup: Einrichtung offen / setup is open: https://wiki.my-company.com/setup`.
    Upper and lower case, spaces and dashes do not matter when typing it.
@@ -158,14 +182,13 @@ After that:
 **Locked out right after the installation?** If signing in with the password fails
 (e.g. because it was cut without quotes), a new `ADMIN_PASSWORD` no longer helps: the
 first person already exists. As long as the installation has **no data** yet, simply
-start over in the web console:
+start over in the project's folder:
 
 ```bash
-cd /docker/<project>
 docker compose down -v      # deletes ALL data of this project: database, attachments, backups, keys
 ```
 
-Then redeploy in the Docker Manager (or `docker compose up -d`) and use the setup in
+Then redeploy and use the setup in
 the browser, or fill in the `.env` correctly (password in `'…'`). If the installation
 already has content, do **not** do this: `down -v` would delete it.
 
@@ -182,9 +205,9 @@ quotes, **except `ADMIN_PASSWORD`**: put that in single quotes
 | `ADMIN_EMAIL` | E-mail of the first person (owner, all rights), only for the [second way](#the-second-way-the-first-person-from-the-env). | the first person is created in the browser ([step 4](#4-set-up-in-the-browser)) |
 | `ADMIN_PASSWORD` | Her first password, **in single quotes** (`'…'`, without a `'` inside): 10 to 200 characters, not on the list of leaked passwords, without words from the e-mail address or the product name. Empty it after the first sign-in. | the first person is created in the browser |
 | `TRAEFIK_NETWORK` | Docker network through which Traefik reaches the app; created when it is missing. | `herd-web` |
-| `TRAEFIK_ENTRYPOINT` | Name of the HTTPS entrypoint of Hostinger's Traefik. | `websecure` |
-| `TRAEFIK_CERTRESOLVER` | Name of the certificate resolver of Hostinger's Traefik. | `letsencrypt` |
-| `COMPOSE_PROFILES` | Only for a server **without** Hostinger's Traefik: `caddy` (HTTPS of its own) or `port` (the app as HTTP for your own proxy), see [Ports](#ports-without-hostingers-traefik). Compose reads this line itself. | none: Traefik serves the app, no port is published |
+| `TRAEFIK_ENTRYPOINT` | Name of the HTTPS entrypoint of the server's Traefik. | `websecure` |
+| `TRAEFIK_CERTRESOLVER` | Name of the certificate resolver of the server's Traefik. | `letsencrypt` |
+| `COMPOSE_PROFILES` | Only for a server **without** a Traefik: `caddy` (HTTPS of its own) or `port` (the app as HTTP for your own proxy), see [Ports](#ports-without-a-traefik-on-the-server). Compose reads this line itself. | none: Traefik serves the app, no port is published |
 | `HTTP_PORT`, `HTTPS_PORT` | With `caddy`: the server's ports for HTTP (redirects to HTTPS) and HTTPS. | `80`, `443` |
 | `APP_BIND`, `APP_PORT` | With `port`: address and port on which the app can be reached as HTTP. | `127.0.0.1`, `8080` |
 | `HERD_IMAGE_TAG` | Version of the image (`ghcr.io/janschachtschabel/to-herd-cats-ai`): empty `latest`, the newest release (every deployment pulls it again); `1.1` follows every `1.1.x`, `1.1.3` stays exactly there. | `latest` |
@@ -200,10 +223,10 @@ quotes, **except `ADMIN_PASSWORD`**: put that in single quotes
 ### Narrowing the sender addresses
 
 The app notes the sender's address with sign-ins and changes (log, limits on sign-in
-attempts per address). Hostinger's Traefik passes it on. The default, however, believes
+attempts per address). The Traefik in front passes it on. The default, however, believes
 this statement from **every container in the network `herd-web`**, not only from
-Traefik. If other applications on the VPS share this network, one of them could claim a
-false address. Narrower works like this: in the web console, look up the network's
+Traefik. If other applications on the server share this network, one of them could claim a
+false address. Narrower works like this: on the server, look up the network's
 address through which Traefik comes (the "gateway"),
 
 ```bash
@@ -237,15 +260,15 @@ enter in the app; they are stored encrypted under this `HERD_SECRET_KEY`
 | `app` | the whole app in one container (`HERD_ROLE=all`): at the start the migrations, then API and interface, worker (notifications, agents, automations) and live editing (under `/collab` through the API); as long as there is nobody, it writes the setup code into its log at every start |
 | `backup` | backups after `HERD_BACKUP_SCHEDULE` into the volume `<project>_backups` |
 
-No service takes a port of the VPS; Traefik reaches the app through the network
+Without a profile no service takes a port of the server; Traefik reaches the app through the network
 `herd-web` (labels on the service `app`, router and service `herd-app`). The two
 services `caddy` and `port` run only when `COMPOSE_PROFILES` names them (next
 section).
 
-## Ports without Hostinger's Traefik
+## Ports without a Traefik on the server
 
-On Hostinger `COMPOSE_PROFILES` stays empty: Hostinger's Traefik holds the ports 80 and
-443, and the stack publishes no port. On another server without Traefik, one line in the
+With a Traefik on the server `COMPOSE_PROFILES` stays empty: Traefik holds the ports 80
+and 443, and the stack publishes no port. On a server without Traefik, one line in the
 `.env` switches on one of two services (both take the image `caddy`, Apache-2.0, without
 a configuration file):
 
@@ -264,7 +287,7 @@ proxy on the same server holds 80 and 443: the deployment then fails on the take
 
 1. Back up first (see below): `docker compose exec backup python -m app.ops backup run`.
 2. With an empty `HERD_IMAGE_TAG` (default `latest`): redeploy the project in the
-   Docker Manager (or in the web console `cd /docker/<project> && docker compose up -d`).
+   manager (or in the project's folder `docker compose up -d`).
    Every deployment pulls the image again (`pull_policy: always`), so the newest
    release. If you want to hold a version, enter it: `1.1` pulls only `1.1.x`, `1.1.0`
    stays exactly there; for a newer one, change the value and redeploy. If the registry
@@ -285,16 +308,15 @@ proxy on the same server holds 80 and 443: the deployment then fails on the take
 
 The service `backup` backs up the database and attachments after
 `HERD_BACKUP_SCHEDULE` as a verified archive into the volume **`<project>_backups`**,
-on the VPS under `/var/lib/docker/volumes/<project>_backups/_data/`. Every backup
+on the server under `/var/lib/docker/volumes/<project>_backups/_data/`. Every backup
 consists of **two files**: the archive `herd-<time>-<version>.tar` and its description
 `herd-<time>-<version>.manifest.json`. It clears away old backups according to the
 `HERD_BACKUP_KEEP_*` values. It is simpler in the app: **Administration → Backup**
 (owners only) shows the backups, backs up at the press of a button, downloads and
 uploads archives, checks and restores them ([`BACKUP.md`](BACKUP.md#in-the-administration)).
-In the web console:
+In the project's folder:
 
 ```bash
-cd /docker/<project>
 docker compose exec backup python -m app.ops backup run    # back up now
 docker compose exec backup python -m app.ops backup list   # the latest backups
 ls -l /var/lib/docker/volumes/<project>_backups/_data/     # the files
@@ -307,20 +329,19 @@ the reason is given by the column `error` and `docker compose logs --tail 50 bac
 
 ### Backups and keys off site
 
-The archives are on the same VPS. If the VPS is lost, they are gone with it. So copy
+The archives are on the same server. If the server is lost, they are gone with it. So copy
 them regularly to your own computer, **always both files** of each backup (`.tar` and
 `.manifest.json`; without the description the archive cannot be restored). On your
-computer (Linux, macOS or Windows with PowerShell), with the VPS's IP address from
-hPanel:
+computer (Linux, macOS or Windows with PowerShell), with the server's IP address:
 
 ```bash
 mkdir herd-backups
-scp 'root@<VPS-IP>:/var/lib/docker/volumes/<project>_backups/_data/herd-*' herd-backups/
+scp 'root@<server-IP>:/var/lib/docker/volumes/<project>_backups/_data/herd-*' herd-backups/
 ```
 
 Also keep the key `HERD_SECRET_KEY` **once**, separately from the archives (e.g. in
 your password manager). Without it, after a restore on a new server the stored AI keys
-and client secrets are unreadable. Show it in the web console:
+and client secrets are unreadable. Show it in the project's folder:
 
 ```bash
 docker compose exec app cat /secrets/secret_key   # keep it safe, do not pass it on
@@ -332,11 +353,11 @@ for that, take the reference under `deploy/compose/`.
 
 ### Restore
 
-**On the same VPS, while the app runs,** it is simplest in the app:
+**On the same server, while the app runs,** it is simplest in the app:
 **Administration → Backup**, on the archive "Restore …" (owners only; type the
 organisation's name to confirm). The app first backs up the current state
 (`pre_restore`), shows everyone the maintenance page, replaces database and attachments
-and signs everyone out afterwards. The same in the web console:
+and signs everyone out afterwards. The same in the project's folder:
 
 ```bash
 docker compose exec app python -m app.ops restore apply /backups/<archive>.tar \
@@ -346,36 +367,35 @@ docker compose exec app python -m app.ops restore apply /backups/<archive>.tar \
 The details are in [`BACKUP.md`](BACKUP.md) ("Restoring into a running installation",
 "In the administration").
 
-**On a new VPS** (or when the app no longer starts) the restore goes into an **empty**
+**On a new server** (or when the app no longer starts) the restore goes into an **empty**
 database; the steps below empty it. The details and all messages are in [`BACKUP.md`](BACKUP.md)
-("Restore"). In the web console, `<project>` is the project name, `<archive>` the
+("Restore"). In the project's folder, `<project>` is the project name, `<archive>` the
 backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
 
-1. **On a new VPS:** first deploy the stack as in step 1 above (without values). Then,
+1. **On a new server:** first deploy the stack as in step 1 above (without values). Then,
    from your computer, copy both files of the backup into the volume and give them to
    the app's user (10001):
 
    ```bash
    scp herd-backups/<archive>.tar herd-backups/<archive>.manifest.json \
-     'root@<VPS-IP>:/var/lib/docker/volumes/<project>_backups/_data/'
+     'root@<server-IP>:/var/lib/docker/volumes/<project>_backups/_data/'
    ```
 
    ```bash
    chown 10001:10001 /var/lib/docker/volumes/<project>_backups/_data/herd-*
    ```
 
-   **On the same VPS** the archives are already there; then first back up the current
+   **On the same server** the archives are already there; then first back up the current
    state as a way back:
    `docker compose exec backup python -m app.ops backup run`.
 
 2. Stop the app and the backup (the database keeps running):
 
    ```bash
-   cd /docker/<project>
    docker compose stop app backup
    ```
 
-3. **Only on a new VPS:** put the kept key back. The command asks for it; paste it and
+3. **Only on a new server:** put the kept key back. The command asks for it; paste it and
    press Enter (the input stays invisible):
 
    ```bash
@@ -411,7 +431,7 @@ backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
      --entrypoint "python -m app.ops" app restore apply /backups/<archive>.tar
    ```
 
-6. Start again: `docker compose up -d` (or redeploy in the Docker Manager). Everyone
+6. Start again: `docker compose up -d` (or redeploy in the manager). Everyone
    signs in anew, with their passwords from the backup.
 
 Restore only archives that come from your own installation: an archive runs as a script
@@ -423,22 +443,21 @@ The check refuses a dump with more than the app's schema
 (`archive.dump_foreign`).
 
 If the restore fails (`failed <code>`), the database stays empty. Then repeat from
-step 4 with another backup (on the same VPS e.g. with the one from step 1).
+step 4 with another backup (on the same server e.g. with the one from step 1).
 
 ## Diagnosis
 
-The web console in the Docker Manager is a root shell.
+In the project's folder (a manager that keeps a build log names the real cause of a
+failed deployment there):
 
 ```bash
-cat /docker/<project>/.build.log                     # the real cause of "deployment failed"
-cd /docker/<project> && docker compose config -q && echo CONFIG-OK
+docker compose config -q && echo CONFIG-OK
 docker compose ps -a                                 # init: exited (0), the others: running
 docker compose logs init                             # what init checked and skipped
 docker compose logs db-owner                         # role herd_owner created/kept: owns database herd …
 docker compose logs --tail 50 app                    # start, migrations, errors of the app
 docker network ls                                    # herd-web is there
 ss -tlnp | grep -E ':(80|443) '                      # Traefik holds 80/443 (host mode)
-cat /docker/traefik/docker-compose.yml               # names of entrypoint and resolver
 docker logs $(docker ps -q --filter name=traefik) --tail 40 2>&1   # router and certificate errors
 ```
 
@@ -451,8 +470,8 @@ corrected and redeployed. The data is kept. What `init` reported is shown by
 |---|---|
 | `DOMAIN must be a bare host name …` | `DOMAIN` holds an address instead of a name (`https://…`, `/` at the end, port, spaces). Enter only the host name. With non-ASCII letters the message names the `xn--` form that belongs there instead. |
 | `DOMAIN must be written in lower case …` | Capital letters in the name. Write it in lower case as the message suggests; otherwise live editing never connects. |
-| `DOMAIN must be a full name with a dot …` | A name without a dot (e.g. `localhost`). Enter the full name, e.g. `srvNNNNNN.hstgr.cloud`. |
-| `DOMAIN must be a name, not an IP address …` | There is no certificate for an IP address. Enter the VPS's host name or your own domain. |
+| `DOMAIN must be a full name with a dot …` | A name without a dot (e.g. `localhost`). Enter the full name, e.g. `wiki.my-company.com`. |
+| `DOMAIN must be a name, not an IP address …` | There is no certificate for an IP address. Enter the server's host name or your own domain. |
 | `ADMIN_PASSWORD is set but ADMIN_EMAIL is empty` | Set both together (or leave both empty). |
 | `ADMIN_EMAIL must be an e-mail address …` | A typo in the address. |
 | `ADMIN_PASSWORD must be 10 to 200 characters long` | Choose a longer password. |
@@ -471,9 +490,9 @@ happened, the wizard is closed and the line means nothing.
 
 Common cases:
 
-- **"404 page not found" with "TRAEFIK DEFAULT CERT":** DNS does not point to the VPS
-  yet, `DOMAIN` does not fit the address called, or entrypoint/resolver have other
-  names in `/docker/traefik/docker-compose.yml` (then set `TRAEFIK_ENTRYPOINT` or
+- **"404 page not found" with "TRAEFIK DEFAULT CERT":** DNS does not point to the
+  server yet, `DOMAIN` does not fit the address called, or entrypoint/resolver have other
+  names in your Traefik's configuration (then set `TRAEFIK_ENTRYPOINT` or
   `TRAEFIK_CERTRESOLVER`). The Traefik log names the reason.
 - **Sign-in does not work:** `docker compose logs app | grep -E "bootstrap|setup"`.
   If the line `setup code` is there, there is nobody yet: open `https://<DOMAIN>` and
@@ -512,7 +531,7 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
 
 ## Limits
 
-- A second copy of this stack on the same VPS would need other names for the Traefik
+- A second copy of this stack on the same server would need other names for the Traefik
   router (`herd-app` is fixed); for that, take the reference under `deploy/compose/`.
 - Attachments are in the volume `app-data`; this stack does not offer S3 storage
   (`HERD_STORAGE=s3`, [`BACKUP.md`](BACKUP.md), "Attachments in S3"): its key would be
@@ -528,7 +547,7 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
   for the search by meaning about 4 GiB of memory for the service `app` alone (the peak
   while indexing was measured at 2,828 MiB for the model, the rest is reckoned) and 1.2
   GiB of disk; for PDF and Office about 5 GiB of memory more, an image of about 2 GB and
-  365 MiB of models. With both, PostgreSQL and the system: a VPS with 16 GB of memory
+  365 MiB of models. With both, PostgreSQL and the system: a server with 16 GB of memory
   (reckoned, not tried on one).
 - This stack does not offer changing the key `HERD_SECRET_KEY`: the tool for it
   (`scripts.rotate_secrets`, [OPERATIONS.md](OPERATIONS.md)) is not in the image, needs
@@ -547,18 +566,17 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
   (`HERD_MIGRATE_DATABASE_URL`). If you need them, take the reference under
   `deploy/compose/` or the chart ([INSTALLATION.md](INSTALLATION.md)).
 - Very large uploads (up to 25 MB per attachment, 100 MB per import) over a slow line
-  may fail at time limits of Hostinger's Traefik; its settings belong to
-  `/docker/traefik`, not to this stack.
+  may fail at time limits of the Traefik in front; those are set in its own
+  configuration, not in this stack.
 - The Compose file is kept plain for web editors (no tabs, anchors or nested
-  variables); `backend/tests/test_hostinger_compose.py` checks this and the other
-  rules, and CI starts the stack (`deploy/scripts/hostinger-smoke.sh`).
+  variables); a test checks this and the other rules, and CI starts the stack.
 
 ## Trying it out with demo data
 
 If you want to see the app with content first, load the demo data after step 4: three
 people and the space "Team Nord" with pages, channels, messages, tickets, sprints and a
 calendar. Only the owner can do this (the first person, from the setup or from
-`ADMIN_EMAIL`), in the app, without the web console (also through the card
+`ADMIN_EMAIL`), in the app, without a command line (also through the card
 "Demo data" of "First steps"):
 
 1. Sign in as the owner, open **Administration → Backup**.
@@ -615,4 +633,4 @@ page offers two ways:
 
 All rules in detail (when loading is allowed, states, codes) are in
 [`BACKUP.md`](BACKUP.md#demo-data). CI plays exactly this sequence through on the
-stack (`deploy/scripts/hostinger-smoke.sh`).
+stack.

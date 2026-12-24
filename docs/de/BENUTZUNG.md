@@ -113,3 +113,17 @@ suchen“) sucht in den angehängten Ordnern, und ein Google-Dokument kannst du 
 in [DRIVE.md](DRIVE.md#für-personen).
 
 ![Die Drive-Suche mit einem Treffer in einem verwiesenen Ordner, mit „Bei Google öffnen“ und „Als Seite übernehmen“](../images/tour/de/44-drive-search.webp)
+
+## Ihr Profil
+
+**Profil und Einstellungen** im Menü oben rechts richten Sie selbst ein: die Sprache der
+Oberfläche, Ihre Zeitzone (Kalender und Erinnerungen richten sich danach), Ihr Kennwort,
+einen zweiten Faktor mit einer Authenticator-App und seine Wiederherstellungscodes, die
+Geräte, auf denen Sie angemeldet sind (jedes lässt sich abmelden), Konten bei Google
+oder einem anderen Anbieter, mit denen Sie sich anmelden, Ihre eigenen Kalender, Google
+Drive und Postfächer, Zugangstoken für KI-Programme über MCP und welches KI-Modell Sie
+nutzen und wie viel. Name, E-Mail-Adresse und Rolle setzt eine Administratorin unter
+Verwaltung → Personen. Mehr in [ANMELDUNG.md](ANMELDUNG.md#anmeldung-mit-passwort).
+
+![Das Profil mit Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
+

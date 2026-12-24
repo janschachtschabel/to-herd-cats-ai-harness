@@ -24,7 +24,7 @@ export const DOCS = {
   drive: { en: 'docs/DRIVE.md', de: 'docs/de/DRIVE.md' },
   mail: { en: 'docs/MAIL.md', de: 'docs/de/MAIL.md' },
   signIn: { en: 'docs/SIGN-IN.md', de: 'docs/de/ANMELDUNG.md' },
-  hostinger: { en: 'docs/HOSTINGER.md', de: 'docs/de/HOSTINGER.md' },
+  dockerServer: { en: 'docs/DOCKER-SERVER.md', de: 'docs/de/DOCKER-SERVER.md' },
   usage: { en: 'docs/USAGE.md', de: 'docs/de/BENUTZUNG.md' },
 } as const satisfies Record<string, Paths>
 

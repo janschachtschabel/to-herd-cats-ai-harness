@@ -17,8 +17,8 @@
     },
     "code": {
       "label": "Einrichtungscode",
-      "help": "Der Code steht im Protokoll des Containers app, sobald die Installation läuft: in Hostingers Docker Manager unter den Protokollen des Projekts, sonst mit „docker compose logs app“. Er gilt nur, bis die Einrichtung abgeschlossen ist.",
-      "doc": "Anleitung für die Installation bei Hostinger"
+      "help": "Der Code steht im Protokoll des Containers app, sobald die Installation läuft: in der Docker-Verwaltung deines Anbieters unter den Protokollen des Projekts, auf dem Server mit „docker compose logs app“. Er gilt nur, bis die Einrichtung abgeschlossen ist.",
+      "doc": "Anleitung für die Installation auf einem Server mit Docker"
     },
     "account": {
       "orgName": "Name der Organisation",

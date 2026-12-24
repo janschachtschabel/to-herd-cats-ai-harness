@@ -735,8 +735,8 @@ hinter jedem Abschnitt stehen im Nachschlageteil danach.
 ### Einstellungen
 
 Alle Einstellungen des Kalenders haben einen Standard; keine ist Pflicht (Plan M10,
-Entscheidung 22). Der Kalender läuft also auch ganz ohne sie, etwa im Hostinger-Stack
-([`HOSTINGER.md`](HOSTINGER.md#kalender)).
+Entscheidung 22). Der Kalender läuft also auch ganz ohne sie, etwa im Docker-Server-Stack
+([`DOCKER-SERVER.md`](DOCKER-SERVER.md#kalender)).
 
 | Variable | Standard | Wer liest sie | Bedeutung | Chart |
 |---|---|---|---|---|
@@ -2971,7 +2971,7 @@ Kalender dieses Kontos, der in beide Richtungen abgeglichen wird.
 - Ohne `HERD_PUBLIC_URL` tragen Kopien keinen Verweis auf den Termin hier: die
   Adresse lässt sich nicht bilden. Eine Installation, in der Personen Ziele für
   Einladungen wählen, setzt sie, und zwar dort, wo die Kopien entstehen: beim
-  **Worker** (Rolle `all` und der Hostinger-Stack haben sie ohnehin; `compose.nodes.yml`
+  **Worker** (Rolle `all` und der Docker-Server-Stack haben sie ohnehin; `compose.nodes.yml`
   reicht sie dem Dienst `worker` durch, der Chart mit `publicUrl` auch dem
   Worker-Deployment). Wird sie später gesetzt, ändert sich der Text jeder Kopie, und
   jede wird einmal neu gesendet.

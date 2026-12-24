@@ -41,6 +41,20 @@ darf; die Rolle in der Installation verleiht keine Rechte in einem Bereich, nur 
 Administratoren einen Bereich, dem sie nicht angehören, erreichen, indem sie ihn benennen,
 und dieser Zugriff steht im Protokoll.
 
+Jede Rolle im Bereich hat alles der Rolle über ihr in dieser Tabelle:
+
+| Rolle im Bereich | Was sie dazu darf |
+|---|---|
+| **Leser** | liest Seiten, Tickets und Kalender; schreibt und reagiert in den Kanälen des Bereichs; öffnet Drive-Dateien über die Verbindung des Bereichs |
+| **Autor** | schreibt und bearbeitet Seiten (auch Entwürfe) und Tickets, nimmt sich ein freies Ticket, legt Termine an und ändert sie; liest und sendet aus dem Team-Postfach |
+| **Moderator** | veröffentlicht Entwürfe anderer, leert den Papierkorb und holt daraus zurück, die Schlagwörter und Skills des Bereichs; verwaltet Kanäle und löscht Beiträge anderer; weist Tickets zu; legt Kalender an, importiert und archiviert sie; verbindet Drive und Team-Postfach des Bereichs und schaltet dessen Eingang |
+| **Verwalter** | Einstellungen und Mitglieder des Bereichs: wer mit welcher Rolle dazugehört, die KI-Richtlinie, die Schreibregel für Agenten, der Prüfabstand |
+
+Mitglieder und Administratoren lesen jeden **offenen** Bereich (wie „Allgemein“) als Leser,
+ohne hinzugefügt zu sein; Gäste sehen nur die Bereiche, zu denen sie gehören. Jede neue
+Person hat außerdem einen eigenen persönlichen Bereich. Agenten bekommen Rollen in
+Bereichen wie Menschen, zusätzlich zu ihrer eigenen Stufe ([AGENTEN.md](AGENTEN.md)).
+
 Die Verwaltung ist der Eintrag **Verwaltung** unten in der Seitenleiste. Sie zeigt nur die
 Seiten, die die Person öffnen darf.
 

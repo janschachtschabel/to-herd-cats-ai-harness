@@ -39,6 +39,20 @@ In each space a person or group has a role of its own: **Reader**, **Author**,
 installation role does not lend rights inside a space, except that administrators can
 reach a space they are not a member of by naming it, and that access is in the audit log.
 
+Each space role holds everything of the one above it in this table:
+
+| Space role | What it adds |
+|---|---|
+| **Reader** | reads pages, tickets and calendars; writes and reacts in the space's channels; opens Drive files through the space's connection |
+| **Author** | writes and edits pages (drafts too) and tickets, takes a free ticket, makes and changes events; reads and sends from the team mailbox |
+| **Moderator** | publishes others' drafts, empties and restores the trash, the space's tags and skills; manages channels and deletes others' posts; assigns tickets; makes, imports and archives calendars; connects the space's Drive and team mailbox and switches its intake |
+| **Manager** | the space's settings and members: who belongs with which role, the AI policy, the agents' write policy, the review interval |
+
+Members and administrators read every **open** space (such as "Allgemein") as Readers
+without being added; guests see only the spaces they belong to. A new person also has a
+personal space of their own. Agents get space roles like people, on top of their own
+level ([AI-AGENTS.md](AI-AGENTS.md)).
+
 The administration is the entry **Administration** at the bottom of the sidebar. It shows
 only the pages the person may open.
 

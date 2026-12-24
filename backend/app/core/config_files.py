@@ -1,7 +1,7 @@
 """Secrets read from files (`HERD_<NAME>_FILE`, plan M9 task 19): a part of `Settings`
 (`config.py` inherits it); `get_settings()` stays the one source.
 
-The Hostinger stack's `init` service writes the secrets into a volume, so that none is
+The Docker server stack's `init` service writes the secrets into a volume, so that none is
 an env value (`docker inspect` shows env values). A file's content replaces the value
 before any rule of the value applies, so a too short key from a file is refused like
 one from the environment. An empty value beside its file counts as unset. Errors name

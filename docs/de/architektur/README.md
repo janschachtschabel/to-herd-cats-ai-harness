@@ -10,12 +10,12 @@ liegen in `docs/architecture/`.
 
 | Diagramm | Art | Zeigt | Eingebunden in |
 |---|---|---|---|
-| [Überblick](../../architecture/overview.svg) | Architektur | Browser, Reverse-Proxy, API, Worker, Collab, PostgreSQL, Dateien, Sicherungen; draußen Modellanbieter, MCP, Google, IMAP/SMTP, OIDC hinter dem Egress-Schutz | [README](../../../README.de.md), [Steckbrief](../../STECKBRIEF.md) |
-| [Schichten](../../architecture/layers.svg) | Architektur | Router → Service → Repository, Outbox → Worker-Handler → NOTIFY → SSE, `app/runtime/` als einziger Ort für Pydantic AI | [README](../../../README.de.md) |
-| [Hostinger](../../architecture/hostinger.svg) | Architektur | Traefik, die Dienste der `docker-compose.yml` im Wurzelverzeichnis, ihre Volumes, die Einmal-Dienste `init` und `db-owner` | [Installation](../INSTALLATION.md), [Hostinger](../HOSTINGER.md) |
+| [Überblick](../../architecture/overview.svg) | Architektur | Browser, Reverse-Proxy, API, Worker, Collab, PostgreSQL, Dateien, Sicherungen; draußen Modellanbieter, MCP, Google, IMAP/SMTP, OIDC hinter dem Egress-Schutz | [Entwicklung](../ENTWICKLUNG.md), [Steckbrief](../../STECKBRIEF.md) |
+| [Schichten](../../architecture/layers.svg) | Architektur | Router → Service → Repository, Outbox → Worker-Handler → NOTIFY → SSE, `app/runtime/` als einziger Ort für Pydantic AI | [Entwicklung](../ENTWICKLUNG.md) |
+| [Docker-Server](../../architecture/docker-server.svg) | Architektur | Traefik, die Dienste der `docker-compose.yml` im Wurzelverzeichnis, ihre Volumes, die Einmal-Dienste `init` und `db-owner` | [Installation](../INSTALLATION.md), [Docker-Server](../DOCKER-SERVER.md) |
 | [Cluster](../../architecture/cluster.svg) | Architektur | Das Helm-Chart: Deployments, Jobs, HPA, PDB, NetworkPolicies, Secrets | [Installation](../INSTALLATION.md) |
 | [Agentenlauf](../../architecture/agent-run.svg) | Ablauf | Auslöser → Lauf → Schritt → Prüfungen → Werkzeug → Freigabe → Journal → Antwort | [Agenten](../AGENTEN.md) |
-| [Integrationen](../../architecture/integrations.svg) | Datenfluss | Drive, Mail, Kalender, MCP: was gespeichert wird und was beim Anbieter bleibt | [README](../../../README.de.md), [Agenten](../AGENTEN.md) |
+| [Integrationen](../../architecture/integrations.svg) | Datenfluss | Drive, Mail, Kalender, MCP: was gespeichert wird und was beim Anbieter bleibt | [Agenten](../AGENTEN.md) |
 | [Sicherung](../../architecture/backup.svg) | Zustände | Sichern, prüfen, einspielen, Wartung, Demo-Daten laden | [Sicherung](../SICHERUNG.md) |
 
 Gezeichnet ist nur, was es gibt. Jeder Baustein nennt in seiner Quelle die Dateien und

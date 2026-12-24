@@ -14,7 +14,7 @@ PAIRS = {
     "README.md": "README.de.md",
     "docs/FEATURES.md": "docs/de/FUNKTIONEN.md",
     "docs/INSTALLATION.md": "docs/de/INSTALLATION.md",
-    "docs/HOSTINGER.md": "docs/de/HOSTINGER.md",
+    "docs/DOCKER-SERVER.md": "docs/de/DOCKER-SERVER.md",
     "docs/USAGE.md": "docs/de/BENUTZUNG.md",
     "docs/TOUR.md": "docs/de/RUNDGANG.md",
     "docs/ADMINISTRATION.md": "docs/de/VERWALTUNG.md",
@@ -34,6 +34,7 @@ PAIRS = {
     "docs/DRIVE.md": "docs/de/DRIVE.md",
     "docs/MAIL.md": "docs/de/MAIL.md",
     "docs/architecture/README.md": "docs/de/architektur/README.md",
+    "docs/DEVELOPMENT.md": "docs/de/ENTWICKLUNG.md",
     "deploy/helm/to-herd-cats-ai/README.md": "deploy/helm/to-herd-cats-ai/README.de.md",
 }
 LINK = re.compile(r"\[(English|Deutsch)\]\(([^)\s#]+)\)")

@@ -106,3 +106,17 @@ document **as a page** or copy a file, a PDF for example, to a page **as an
 attachment**. More in [DRIVE.md](DRIVE.md#for-people).
 
 ![The Drive search with a hit in a linked folder, with "Open at Google" and "Take over as a page"](images/tour/en/44-drive-search.webp)
+
+## Your profile
+
+**Profile and settings** in the menu at the top right is yours to set up: the language
+of the interface, your time zone (the calendar and reminders use it), your password, a
+second factor with an authenticator app and its recovery codes, the devices you are
+signed in on (end any of them), accounts at Google or another provider you sign in with,
+your own calendars, Google Drive and mailboxes, access tokens for AI clients over MCP
+and which AI model you use and how much you used it. Your name, e-mail address and role
+are set by an administrator under Administration → People. More in [SIGN-IN.md](SIGN-
+IN.md#signing-in-with-a-password).
+
+![The profile with language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
+

@@ -13,7 +13,7 @@ ein Zurückbau braucht `contract_of` einer freigegebenen Revision
 ## Was neu ist
 
 Was vor dem Tag `v1.1.0` kam, steht auch in
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#zweisprachige-dokumente-rundgang-und-hostinger-stack-nach-dem-assistenten):
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#zweisprachige-dokumente-rundgang-und-docker-server-stack-nach-dem-assistenten):
 
 - Dokumente auf Englisch mit deutscher Kopie, der Rundgang in Bildern
   ([`TOUR.md`](TOUR.md), [`RUNDGANG.md`](de/RUNDGANG.md)), Demo-Daten auf Englisch
@@ -21,7 +21,7 @@ Was vor dem Tag `v1.1.0` kam, steht auch in
 - Jedes Themendokument mit Bildern aus dem Rundgang, „Die App auf einen Blick“
   ([`FEATURES.md`](FEATURES.md), [`FUNKTIONEN.md`](de/FUNKTIONEN.md)); die
   Architekturgrafiken einmal, englisch beschriftet (`docs/architecture/`).
-- Hostinger-Stack: Image `latest` als Standard, Profile `caddy` und `port`.
+- Docker-Server-Stack: Image `latest` als Standard, Profile `caddy` und `port`.
 - Oberfläche nach der Prüfung gegen „unslop“ geglättet
   ([Bericht](superpowers/reviews/2026-12-18-unslop.md)).
 
@@ -208,8 +208,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   nach Bedeutung ([`SICHERUNG.md`](de/SICHERUNG.md)). Ein Browsertest
   (`e2e/tests/search-hybrid.spec.mjs`) stellt dieselbe Frage ohne Modell und mit einem
   Stellvertreter; der Smoke-Test sucht nach einem Wort einer Datei, im Workflow „Models“
-  mit dem echten Modell und einem PDF. Der Hostinger-Stack bleibt bei der Volltextsuche,
-  [`HOSTINGER.md`](de/HOSTINGER.md#grenzen) sagt es und nennt, was ein größerer Server
+  mit dem echten Modell und einem PDF. Der Docker-Server-Stack bleibt bei der Volltextsuche,
+  [`DOCKER-SERVER.md`](de/DOCKER-SERVER.md#grenzen) sagt es und nennt, was ein größerer Server
   bräuchte. Vorführung mit beiden Abnahmesätzen: [`demo/m5.md`](demo/m5.md).
 - **Anmeldung und Sitzungsende:** Eine Anmeldung, die während eines Passwortwechsels,
   einer Deaktivierung oder des Abmeldens überall läuft, wartet die Änderung ab und wird
@@ -219,7 +219,7 @@ Was erst nach 1.1.0 kommt (M5 Rest):
 - **Freigaben:** Eine Freigabe führt genau einen Aufruf aus; wird er abgelehnt oder endet
   der Lauf vorher, zeigt die Karte „Veraltet“ statt „führt es gleich aus“.
 - **Liste der Freigaben:** Ohne das Recht, KI zu nutzen, ist sie leer.
-- **Hostinger-Stack:** Das Profil `port` startet; bisher verweigerte Linux dem Container
+- **Docker-Server-Stack:** Das Profil `port` startet; bisher verweigerte Linux dem Container
   den Start (Audit AU5-1).
 - **Suche und Auswahllisten per Tastatur:** Pfeiltasten und Enter wirken erst auf die
   Treffer des getippten Textes, und der gewählte Eintrag bleibt im Bild (AU5-2, AU5-3).
@@ -297,13 +297,24 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Drive und Gmail in einem Projekt ([`GOOGLE.md`](de/GOOGLE.md)); der Rundgang in Bildern
   zeigt 49 Ansichten statt 40, darunter die Verwaltung, Versionen, die Drive-Suche, einen
   Antwortentwurf und eine Freigabe, und die Themendokumente zeigen sie an ihrer Stelle.
+- **README neu geordnet:** zuerst, was die App kann, dann ein Versuch auf dem eigenen
+  Rechner mit Docker, erste Schritte (die erste Person, Rollen, ein Sprachmodell); die
+  Entwicklung steht jetzt in [`ENTWICKLUNG.md`](de/ENTWICKLUNG.md). „Ein Sprachmodell
+  anbinden“ ([`KI.md`](de/KI.md#ein-sprachmodell-anbinden)) führt durch OpenAI mit
+  `gpt-6-luna` und ein Modell auf dem eigenen Rechner (Ollama, LM Studio, etwa Qwen 4); der
+  Rundgang zeigt 50 Ansichten, darunter den Verbindungsdialog für Ollama.
+- **Denkaufwand im Verbindungsdialog:** Eine KI-Verbindung lässt den Denkaufwand
+  (`reasoning_effort`: keiner, niedrig, mittel, hoch oder der Standard des Anbieters)
+  einstellen; `gpt-6-luna` ruft Werkzeuge über Chat Completions nur mit „keiner“ auf.
+- **`host.docker.internal`:** Alle Compose-Dateien (auch der Docker-Server-Stack) führen den
+  Namen auf den Rechner, damit die App ein Ollama oder LM Studio dort erreicht.
 
 ## Einstellungen
 
 Neu, nur für den Worker ([`KONFIGURATION.md`](de/KONFIGURATION.md#dateien-und-anhänge)):
 `HERD_CONVERT_MAX_BYTES` (5 MiB, Chart `convert.maxBytes`) und
 `HERD_CONVERT_CPU_SECONDS` (20, Chart `convert.cpuSeconds`); in beiden Compose-Dateien,
-nicht im Hostinger-Stack. Dazu für API und Worker `HERD_CONVERT_DOCLING` (`false`, Chart
+nicht im Docker-Server-Stack. Dazu für API und Worker `HERD_CONVERT_DOCLING` (`false`, Chart
 `convert.docling.enabled`) und nur für die Rolle `convert`
 `HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `HERD_CONVERT_DOCLING_SECONDS` (300),
 `HERD_CONVERT_DOCLING_MEMORY_MB` (4096) und `HERD_CONVERT_OCR` (`true`), im Chart unter
@@ -313,7 +324,7 @@ Neu für den semantischen Index ([`KONFIGURATION.md`](de/KONFIGURATION.md#ki-und
 `HERD_MODEL_DIR` (API und Worker, leer = aus; Chart `embedding.existingClaim`, dann
 `/models`) und `HERD_INDEX_BATCH` (8, Worker; Chart `embedding.indexBatch`); in beiden
 Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (Profil
-`embedding`), nicht im Hostinger-Stack. Das Abbild enthält
+`embedding`), nicht im Docker-Server-Stack. Das Abbild enthält
 die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell. Mit dem Modell braucht der
 Worker ein Speicherlimit von 4 GiB (gemessen: 2.828 MiB in der Spitze); das Chart lehnt
 `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab. Auch jeder
@@ -342,7 +353,7 @@ Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
   ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest)).
 - Die Rolle `convert` liest rund 23 bis 37 Seiten einer PDF mit Text je Minute und 16 bis
   23 gescannte (4 vCPU, [`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest));
-  sehr lange Scans brauchen mehr Zeit, als der Standard einer Datei gibt. Auf Hostinger
+  sehr lange Scans brauchen mehr Zeit, als der Standard einer Datei gibt. Im Docker-Server-Stack
   gibt es weder sie noch das Suchmodell.
 - Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
   am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich

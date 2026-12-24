@@ -1,4 +1,4 @@
-"""Secrets from files (`HERD_<NAME>_FILE`, plan M9 task 19): the Hostinger stack's
+"""Secrets from files (`HERD_<NAME>_FILE`, plan M9 task 19): the Docker server stack's
 `init` service writes them into a volume, so that no secret is an env value."""
 
 from pathlib import Path

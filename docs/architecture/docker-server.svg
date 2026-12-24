@@ -1007,7 +1007,7 @@ The Atlas 3D view includes the unmodified minified build of
 License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
-        <title id="archify-diagram-title">Hostinger: the stack of docker-compose.yml</title>
+        <title id="archify-diagram-title">A server with Docker: the stack of docker-compose.yml</title>
         <desc id="archify-diagram-description">An architecture diagram of to-herd-cats-ai, drawn with Archify.</desc>
         <!-- Definitions -->
         <defs>
@@ -1112,15 +1112,15 @@ opened. The complete license is preserved in
         <text x="120" y="245" class="t-muted" font-size="10.5" text-anchor="middle">HTTPS, your domain</text>
         </g>
 
-        <g id="node-traefik" data-node-id="traefik" data-node-label="Traefik" tabindex="0" role="button" aria-label="Focus Traefik, Hostinger's, TLS, building block" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Hostinger's, TLS" data-node-context="building block">
-          <title>Traefik · Hostinger's, TLS · building block</title>
+        <g id="node-traefik" data-node-id="traefik" data-node-label="Traefik" tabindex="0" role="button" aria-label="Focus Traefik, the server's, TLS, building block" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="the server's, TLS" data-node-context="building block">
+          <title>Traefik · the server's, TLS · building block</title>
           <rect x="260" y="200" width="170" height="62" rx="8" class="c-mask"/>
           <rect x="260" y="200" width="170" height="62" rx="8" class="c-cloud" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(266 206) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
           <text data-node-label="" x="345" y="229" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Traefik</text>
-        <text x="345" y="245" class="t-muted" font-size="10.5" text-anchor="middle">Hostinger's, TLS</text>
+        <text x="345" y="245" class="t-muted" font-size="10.5" text-anchor="middle">the server's, TLS</text>
         </g>
 
         <g id="node-secrets" data-node-id="secrets" data-node-label="secrets, db-secret" tabindex="0" role="button" aria-label="Focus secrets, db-secret, volumes: secrets, building block" aria-pressed="false" data-node-kind="database" data-node-sublabel="volumes: secrets" data-node-context="building block">

@@ -356,7 +356,7 @@ For developers: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py
   servers through `mail.egress` (default: any address on the TCP ports 993, 143, 465
   and 587; can be narrowed to your own servers with `to`, an empty list removes the
   rule) and Gmail and Drive through `networkPolicy.aiEgress` (HTTPS, like the AI
-  providers). IMAP and SMTP never go through `HERD_AI_EGRESS_PROXY`. The Hostinger
+  providers). IMAP and SMTP never go through `HERD_AI_EGRESS_PROXY`. The Docker server
   stack (`docker-compose.yml` in the root directory) has no mail settings; the
   defaults apply there.
 - **Alerts** (`files/prometheus-rules.yaml` of the chart, with

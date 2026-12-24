@@ -90,9 +90,9 @@ describe('the setup wizard for every one', () => {
     const field = await screen.findByLabelText('Einrichtungscode')
     expect(described(field)).toMatch(/Containers app/)
     expect(described(field)).toMatch(/docker compose logs app/)
-    expect(screen.getByRole('link', { name: /Hostinger/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Server mit Docker/ })).toHaveAttribute(
       'href',
-      expect.stringContaining('docs/de/HOSTINGER.md'),
+      expect.stringContaining('docs/de/DOCKER-SERVER.md'),
     )
   })
 })

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The chart's `version` and `appVersion` must equal the service version in
-# backend/pyproject.toml, and the Hostinger stack (root docker-compose.yml and
+# backend/pyproject.toml, and the Docker server stack (root docker-compose.yml and
 # .env.example) must default to the image tag `latest`, which a release publishes
 # besides X.Y.Z and X.Y, so every redeploy takes the newest release (Jan, 18 Dec 2026;
 # before: X.Y, review G5-1). With an argument (a release tag such as v1.2.3), the tag

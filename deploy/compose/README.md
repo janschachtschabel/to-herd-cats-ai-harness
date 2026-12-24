@@ -10,12 +10,12 @@ app runs as user 10001 with a read-only filesystem (writable: `/tmp` and the vol
 published; port 9090 (`/health`, `/ready`, `/metrics`, the collab process's internal
 API) stays inside the compose network.
 
-For a Hostinger VPS (Docker Manager, "Compose from URL") or any server with a Traefik on
+For a server with a Docker manager ("Compose from URL") or any server with a Traefik on
 80/443, the simpler variant is the root [`docker-compose.yml`](../../docker-compose.yml):
 the published image, every secret generated on the first start, HTTPS through Traefik
-labels, no published port ([`docs/HOSTINGER.md`](../../docs/HOSTINGER.md)). This
+labels, no published port ([`docs/DOCKER-SERVER.md`](../../docs/DOCKER-SERVER.md)). This
 directory stays the build and reference variant. Every setting, with its default, who
-reads it and whether Compose, the chart or the Hostinger stack sets it, is listed in
+reads it and whether Compose, the chart or the Docker server stack sets it, is listed in
 [`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md) (German:
 [`docs/de/KONFIGURATION.md`](../../docs/de/KONFIGURATION.md)); the three ways to install
 are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
@@ -56,7 +56,7 @@ are ignored on purpose) and the provider keys that connections reference as
 environment (`app`; in `compose.nodes.yml` `api-a`, `api-b` and `worker`, never
 `migrate` or `collab`). Without `ai.env` the app starts as before. The tunables of
 runs are ordinary variables in `.env` (table below). To try agents without a provider,
-see "KI ausprobieren" in the main README (the local stub provider).
+see "Trying AI" in [`docs/DEVELOPMENT.md`](../../docs/DEVELOPMENT.md#trying-ai) (the local stub provider).
 
 ## Start
 

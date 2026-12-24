@@ -10,12 +10,12 @@ English; the German documents show the same pictures.
 
 | Diagram | Kind | Shows | Embedded in |
 |---|---|---|---|
-| [Overview](overview.svg) | Architecture | Browser, reverse proxy, API, worker, collab, PostgreSQL, files, backups; outside, model providers, MCP, Google, IMAP/SMTP, OIDC behind the egress guard | [README](../../README.md), [fact sheet](../STECKBRIEF.md) (German) |
-| [Layers](layers.svg) | Architecture | Router → service → repository, outbox → worker handler → NOTIFY → SSE, `app/runtime/` as the only place for Pydantic AI | [README](../../README.md) |
-| [Hostinger](hostinger.svg) | Architecture | Traefik, the services of the `docker-compose.yml` in the root directory, their volumes, the one-off services `init` and `db-owner` | [Installation](../INSTALLATION.md), [Hostinger](../HOSTINGER.md) |
+| [Overview](overview.svg) | Architecture | Browser, reverse proxy, API, worker, collab, PostgreSQL, files, backups; outside, model providers, MCP, Google, IMAP/SMTP, OIDC behind the egress guard | [Development](../DEVELOPMENT.md), [fact sheet](../STECKBRIEF.md) (German) |
+| [Layers](layers.svg) | Architecture | Router → service → repository, outbox → worker handler → NOTIFY → SSE, `app/runtime/` as the only place for Pydantic AI | [Development](../DEVELOPMENT.md) |
+| [Docker server](docker-server.svg) | Architecture | Traefik, the services of the `docker-compose.yml` in the root directory, their volumes, the one-off services `init` and `db-owner` | [Installation](../INSTALLATION.md), [Docker server](../DOCKER-SERVER.md) |
 | [Cluster](cluster.svg) | Architecture | The Helm chart: Deployments, Jobs, HPA, PDB, NetworkPolicies, Secrets | [Installation](../INSTALLATION.md) |
 | [Agent run](agent-run.svg) | Sequence | Trigger → run → step → checks → tool → release → journal → answer | [Agents](../AI-AGENTS.md) |
-| [Integrations](integrations.svg) | Data flow | Drive, mail, calendar, MCP: what is stored and what stays with the provider | [README](../../README.md), [Agents](../AI-AGENTS.md) |
+| [Integrations](integrations.svg) | Data flow | Drive, mail, calendar, MCP: what is stored and what stays with the provider | [Agents](../AI-AGENTS.md) |
 | [Backup](backup.svg) | States | Back up, verify, restore, maintenance, load demo data | [Backup](../BACKUP.md) |
 
 Only what exists is drawn. Each building block names, in its source, the files and lines
