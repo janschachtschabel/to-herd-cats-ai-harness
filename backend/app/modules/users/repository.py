@@ -25,6 +25,11 @@ class UserRepository(BaseRepository[User]):
         )
         return await self.session.scalar(stmt)
 
+    async def locale_of(self, org_id: uuid.UUID, user_id: uuid.UUID) -> str:
+        """The person's language, `de` for anyone who is no person of the organisation."""
+        stmt = select(User.locale).where(User.org_id == org_id, User.id == user_id)
+        return await self.session.scalar(stmt) or "de"
+
     async def hold(self, org_id: uuid.UUID, user_id: uuid.UUID) -> User | None:
         """The person's row as committed now, held until the transaction ends (audit
         AU2-2). Whatever opens a session judges the person on this row, and whatever

@@ -51,6 +51,7 @@ from app.modules.mail.inbox import InboxService
 from app.modules.mail.mime.headers import Address
 from app.modules.mail.mime.writing import InvalidOutgoing, Outgoing, new_message_id
 from app.modules.mail.takeover import same_mail, ticket_ref
+from app.modules.users.repository import UserRepository
 
 MAX_OPEN = 200
 VERSION_CONFLICT = "mail.draft_version_conflict"
@@ -132,7 +133,8 @@ class DraftService:
         if mail_ref_id is not None:
             ref = await ticket_ref(self.session, actor, mail_ref_id, mailbox_id, remote_id)
             same_mail(ref, mail)
-        pre = reply_of(mail, box.address or "", all=all)
+        locale = await UserRepository(self.session).locale_of(actor.org_id, actor.principal.id)
+        pre = reply_of(mail, box.address or "", all=all, locale=locale)
         draft = outgoing(pre.to, pre.cc, pre.subject, pre.text, pre.in_reply_to, pre.references)
         return await self._made(actor, mailbox_id, draft, thread, mail_ref_id)
 

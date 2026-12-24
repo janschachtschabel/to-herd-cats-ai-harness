@@ -290,6 +290,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   übrigen nicht mehr auf.
 - **Fehlermeldungen:** Einige Fehler, die bisher nur allgemein gemeldet wurden, nennen
   jetzt ihre Ursache.
+- **Antworten auf Mails** zitieren in der Sprache der antwortenden Person („On … UTC,
+  … wrote:“ in der englischen Oberfläche), nicht mehr immer deutsch.
 - **Dokumentation:** zwei neue Anleitungen, „Die App für ein Team einrichten“
   ([`VERWALTUNG.md`](de/VERWALTUNG.md)) und „Google einrichten“ für Anmeldung, Kalender,
   Drive und Gmail in einem Projekt ([`GOOGLE.md`](de/GOOGLE.md)); der Rundgang in Bildern
@@ -345,8 +347,6 @@ Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
 - Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
   am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich
   „Allgemein“ und sein Kanal `#allgemein` immer so.
-- Die Zitatzeile einer Antwort („Am … schrieb …“) ist immer deutsch, auch in der
-  englischen Oberfläche.
 - Eine erste Person aus `HERD_BOOTSTRAP_*` hat keine gespeicherte Sprache; die Demo lädt
   für sie deutsch, bis sie im Profil Englisch wählt (der Assistent fragt die Sprache).
 - Die Monatsansicht des Kalenders zeigt einen laufenden Sprint an jedem Tag als eigenen
