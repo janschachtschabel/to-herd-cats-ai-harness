@@ -130,6 +130,9 @@ A run books its usage to the person who triggered it, the agent and the space of
 place (channel, page or ticket thread; a direct message has no space), so that since M7
 `by=space` also shows the runs.
 
+A call under way when its run is cancelled, or when the run loses its rights, is booked
+too, although its answer is no longer used.
+
 Known under-counting (both rare, both only counting too little, never twice):
 
 - If a worker dies during a provider call or loses its lease, that call is paid for but
@@ -295,7 +298,10 @@ works as before, with full text alone.
   again after 1 and 2 minutes, then every hour; after 24 tries it is dropped (outcome
   `failed`, log `index.source_dropped` with the source's kind and id) until its text
   changes. A generation being built gives a source up at the third failure instead, see
-  below. A change of a source given up is tried at once.
+  below. A change of a source given up is tried at once. A try counts when the worker takes
+  the job, so a source that takes the whole worker down (killed for memory) is given up
+  too; it is taken again 10 minutes after each time. A worker stopped in good order counts
+  nothing.
 - **Changing a policy** queues every page, ticket and file of the space within the
   request: about 1.4 s for 50,000 pages. Chunks that stand and stay allowed are not
   embedded again.
@@ -308,7 +314,7 @@ works as before, with full text alone.
   transaction, and the worker deletes the old one's chunks afterwards in batches. Complete
   means that every source queued at the start is worked; a text changed meanwhile and
   still at rest does not hold up the switch and follows in the new generation. One source
-  that cannot be indexed, or one in a hundred, does not hold it up either: the new
+  that cannot be indexed, or one in a hundred of those AI may read, does not hold it up either: the new
   generation takes it up again once in use, and the page counts it. If more failed, or
   nothing got in at all (no memory for the model, a full disk), the generation is shown as
   **failed** with their number, search keeps what it had (the old generation, or full text
@@ -383,7 +389,7 @@ is meant; messages by their words alone. Nothing has to be switched on.
   is embedded before the tool's transaction opens.
 - **PostgreSQL:** up to 10,000 chunks a person can see, the nearest are computed exactly,
   rights first; beyond that the HNSW index leads, checked against the rights, and the exact
-  way stands in for it when fewer than 200 are left, as long as the person sees at most
+  way stands in for it when fewer than 200 are left (at most three of one source), as long as the person sees at most
   50,000 chunks; beyond that the search takes what the index gave, which may be fewer
   hits by meaning (`hnsw_short`). **pgvector 0.8 or later is recommended** for large
   stocks: its index scan goes on until enough hits may be seen. 0.6 and 0.7 work, but look

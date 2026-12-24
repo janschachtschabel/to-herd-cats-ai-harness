@@ -145,7 +145,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
   Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
   Gebrauch und schaltet in einer Transaktion um. Lassen sich dabei mehr als eine Quelle
-  und mehr als eine von hundert nicht indexieren, schlägt sie sichtbar fehl, und die
+  und mehr als eine von hundert, die KI lesen darf, nicht indexieren (auch, weil dem Worker
+  der Speicher ausgeht), schlägt sie sichtbar fehl, und die
   Generation in Gebrauch bleibt; dort wird eine gescheiterte Quelle einen Tag lang
   stündlich erneut versucht (Migration `f2b4d6a8c1e3`). Metriken `herd_index_jobs_total`,
   `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`
@@ -169,7 +170,8 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Office-Dateien aus Drive ins Wiki, die „Als Seite übernehmen“ ablehnt; Google Docs,
   Sheets und Slides haben keine eigene Datei (422 `drive.copy_unavailable`). Ist die
   Datei irgendwo für KI gesperrt, wird es auch der Anhang; ebenso, auch bei „Als Seite
-  übernehmen“, wenn der Bereich des Verweises keine KI zulässt. Neues Audit `drive.copied`
+  übernehmen“, wenn der Bereich des Verweises keine KI zulässt (dann lesen Agenten diese
+  Datei auch in anderen Bereichen nicht mehr; der Dialog sagt es). Neues Audit `drive.copied`
   (nur IDs und die Sperre); keine Migration, keine neue Einstellung
   ([`DRIVE.md`](de/DRIVE.md#für-personen)).
 - **PDF- und Office-Anhänge werden durchsuchbar, auch gescannte** (M5 Rest Task 8,
@@ -188,7 +190,7 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   umwandeln“ bei abgeschalteter Rolle ist 409 `attachment.conversion_off`; eine Datei,
   die auf die abgeschaltete Rolle wartet, sagt das an ihrer Zeile und löst
   keinen Alarm aus (`herd_conversion_docling_lag_seconds` bleibt 0). Auch ein Scan mit Stempel oder
-  Seitenzahl als einzigem Text wird erkannt, und Wörter oder Zeilen, die Doclings
+  Seitenzahl als einzigem Text wird erkannt (der eigene Text der Datei bleibt immer erhalten), und Wörter oder Zeilen, die Doclings
   Tabellenmodell auslässt, setzt die App zurück. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
   365 MiB, Apache-2.0), die beim ersten Start mit festem Hash geholt werden. Ohne sie
   ändert sich nichts. Metriken `herd_conversion_docling_backlog`,
@@ -209,6 +211,39 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   mit dem echten Modell und einem PDF. Der Hostinger-Stack bleibt bei der Volltextsuche,
   [`HOSTINGER.md`](de/HOSTINGER.md#grenzen) sagt es und nennt, was ein größerer Server
   bräuchte. Vorführung mit beiden Abnahmesätzen: [`demo/m5.md`](demo/m5.md).
+- **Anmeldung und Sitzungsende:** Eine Anmeldung, die während eines Passwortwechsels,
+  einer Deaktivierung oder des Abmeldens überall läuft, wartet die Änderung ab und wird
+  nach ihr beurteilt; das alte Passwort öffnet keine Sitzung mehr, die sie überdauert.
+- **Verbrauch:** Ein Modellaufruf, der beim Abbrechen eines Laufs noch läuft, wird jetzt
+  gebucht und zählt für die Tagesbudgets.
+- **Freigaben:** Eine Freigabe führt genau einen Aufruf aus; wird er abgelehnt oder endet
+  der Lauf vorher, zeigt die Karte „Veraltet“ statt „führt es gleich aus“.
+- **Liste der Freigaben:** Ohne das Recht, KI zu nutzen, ist sie leer.
+- **Hostinger-Stack:** Das Profil `port` startet; bisher verweigerte Linux dem Container
+  den Start (Audit AU5-1).
+- **Suche und Auswahllisten per Tastatur:** Pfeiltasten und Enter wirken erst auf die
+  Treffer des getippten Textes, und der gewählte Eintrag bleibt im Bild (AU5-2, AU5-3).
+- **Nichts wird mehr ungesehen überschrieben:** Hat jemand anderes inzwischen
+  gespeichert, melden das jetzt auch die Eingeladenen eines Termins, ein E-Mail-Entwurf,
+  die Stufe und die Skills eines Agenten und die MCP-Einstellungen (AU5-4 bis AU5-6).
+- **Auf dem Telefon** passen Drive-Treffer, Kalender und Verwaltungsseiten in die Breite
+  (AU5-7 bis AU5-9).
+- **Kopieren ohne https:** Kann der Browser nicht kopieren, sagt die App das und zeigt
+  den Text zum Kopieren von Hand (AU5-10).
+- **Lesbarkeit und Tastatur:** Schaltflächen in Fehlermeldungen sind auch im dunklen
+  Design gut lesbar; breite Code-Blöcke und Tabellen lassen sich mit der Tastatur
+  verschieben (AU5-11).
+- **Bilder von anderen Servern** erscheinen in einer Seite als ihr Text mit einem Link
+  statt als kaputtes Bild ([`WIKI.md`](de/WIKI.md), AU5-12).
+- **Die KI-Sperre geht mit Export und Import mit**: Gesperrte Seiten und Dateien kommen
+  gesperrt an, das Ergebnis des Imports nennt ihre Zahl; ältere Exporte nennen keine
+  Sperren ([`WIKI.md`](de/WIKI.md)).
+- **Eine langsame Dateiablage hält nichts anderes mehr auf**: weder Uploads, Downloads,
+  Exporte und Importe die übrige App noch das Aufräumen die Termine, Automationen und
+  Erinnerungen.
+- **Wiederherstellen in eine laufende Installation** löscht keine Datei des Archivs mehr
+  und räumt auch die Dateien auf, die nur der alte Stand kannte
+  ([`SICHERUNG.md`](de/SICHERUNG.md)).
 
 ## Einstellungen
 

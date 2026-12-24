@@ -27,8 +27,9 @@ restore in between):
    same transaction (an older archive has no maintenance table before it), then
    `finish_restore` (everyone signed out, `backup.restored` with `replaced`, the
    safety archive and `via`), the safety run recorded here too, tombstones for the
-   files only the old state used (`core/storage_tombstones.py`: they go after the
-   grace, unless used again), and maintenance off.
+   files only the old state knew, deleted ones waiting for their grace included
+   (`core/storage_tombstones.py`: they go after a new grace, unless used again), a
+   second look that the archive's files are all there, and maintenance off.
    If a step here fails, maintenance stays on (`restore.finish_failed`): the database
    holds the archive, not yet ready to serve; `docs/BACKUP.md` says what to do.
 
@@ -59,10 +60,10 @@ from app.modules.backups.repository import (
 from app.modules.maintenance.models import MaintenanceReason
 from app.modules.maintenance.repository import stay_on
 from app.modules.maintenance.service import MaintenanceService
-from app.ops.archive import FILES_PREFIX, read_sidecar
+from app.ops.archive import FILES_PREFIX
 from app.ops.backup import create_backup
 from app.ops.manifest import Manifest
-from app.ops.replace_steps import Plan, failed, swap, uncertain
+from app.ops.replace_steps import Plan, failed, old_files, put_back, swap, uncertain
 from app.ops.restore import (
     RestoreFailed,
     RestoreRefused,
@@ -174,6 +175,7 @@ async def _replace(
     added: list[str] = []
     try:  # from here on, whatever ends the replace ends maintenance (review M9b F4)
         await asyncio.sleep(drain)  # requests and steps under way end; the caches follow
+        old = await old_files(conn)
         storage = get_storage(plan.settings)  # local or S3 (`HERD_STORAGE`)
         added = await restore_files(storage, plan.archive, plan.manifest)
         await swap(plan)
@@ -191,12 +193,15 @@ async def _replace(
             raise  # interrupted (a signal, a cancel): as it came
         raise RestoreFailed(code) from exc
     try:
-        return await _finish(conn, plan, safety)
+        await put_back(plan, storage)
+        return await _finish(conn, plan, safety, old)
     except Exception as exc:
         raise RestoreFailed("restore.finish_failed") from exc
 
 
-async def _finish(conn: AsyncConnection, plan: Plan, safety: BackupRun) -> RestoreReport:
+async def _finish(
+    conn: AsyncConnection, plan: Plan, safety: BackupRun, old: set[str]
+) -> RestoreReport:
     # The run gets the connection inside a transaction (review M11 R16-1): no migration
     # commits on its own (`c2e8a4f6b9d3` builds its index in it), so a 1.0.0 archive's
     # new `maintenance` table never stands committed without its active row.
@@ -220,19 +225,13 @@ async def _finish(conn: AsyncConnection, plan: Plan, safety: BackupRun) -> Resto
         installation = await runs.installation()
         if installation is not None:
             await runs.copy_finished(installation[0], safety)
-            await bury(session, installation[0], _only_old_files(plan, safety))
+            await bury(session, installation[0], old - _file_keys(plan.manifest))
         await MaintenanceService(session).end_all(via=plan.via)
         await session.commit()
     tables = await row_counts(conn)
     await conn.commit()
     files = sum(1 for name in plan.manifest.members if name.startswith(FILES_PREFIX))
     return RestoreReport(plan.manifest.alembic_revision, revision_to, tables, files)
-
-
-def _only_old_files(plan: Plan, safety: BackupRun) -> set[str]:
-    """The files the replaced state had and the archive has not."""
-    old, _ = read_sidecar(plan.settings.backup_dir / (safety.archive or ""))
-    return _file_keys(old) - _file_keys(plan.manifest)
 
 
 def _file_keys(manifest: Manifest) -> set[str]:

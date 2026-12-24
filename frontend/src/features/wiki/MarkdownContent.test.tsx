@@ -69,4 +69,36 @@ describe('MarkdownContent', () => {
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(container.querySelector('input[type="checkbox"]')).toBeChecked()
   })
+
+  test('AU5-12: an image from elsewhere is its words with a link, never a broken image', async () => {
+    const { container } = renderMarkdown(
+      '![Lageplan](https://bilder.example/plan.png)\n\n![](https://bilder.example/x.png)',
+    )
+    expect(await screen.findByRole('link', { name: '[Bild von außen: Lageplan]' })).toHaveAttribute(
+      'href',
+      'https://bilder.example/plan.png',
+    )
+    expect(screen.getByRole('link', { name: '[Bild von außen]' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
+    )
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  test('AU5-12: inside a link the words belong to that link', async () => {
+    const { container } = renderMarkdown(
+      '[![Plan](https://bilder.example/p.png)](https://ziel.example)',
+    )
+    expect(await screen.findByRole('link', { name: '[Bild von außen: Plan]' })).toHaveAttribute(
+      'href',
+      'https://ziel.example',
+    )
+    expect(container.querySelectorAll('a')).toHaveLength(1)
+  })
+
+  test("AU5-12: this app's own images show, by path or by full address", async () => {
+    renderMarkdown(`![Eins](/api/attachments/a1/content) ![Zwei](${window.location.origin}/b.png)`)
+    expect(await screen.findByRole('img', { name: 'Eins' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Zwei' })).toBeInTheDocument()
+  })
 })

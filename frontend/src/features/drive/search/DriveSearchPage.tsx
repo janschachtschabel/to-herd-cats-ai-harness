@@ -72,8 +72,10 @@ function HitRow({ hit }: { hit: DriveHit }) {
   return (
     <li className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 font-medium break-words">{hit.file.name}</span>
+        <span className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-0">
+          <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 font-medium break-words">{hit.file.name}</span>
+        </span>
         <a
           href={hit.file.web_link}
           target="_blank"

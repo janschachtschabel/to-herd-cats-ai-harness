@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Actor, can
+from app.core.access import Action, Actor, can
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.models_base import utcnow
 from app.core.outbox import emit
@@ -80,7 +80,11 @@ class ApprovalService:
     async def mine(
         self, actor: Actor, state: ApprovalState | None, params: PageParams
     ) -> Page[Shown[Approval]]:
-        """Those addressed to the caller, newest first."""
+        """Those addressed to the caller, newest first; none while she has neither
+        `ai.use` nor `agent.manage`, as each by its id then answers 404 (AU2-3)."""
+        rights = (Action.AI_USE, Action.AGENT_MANAGE)
+        if not any([await can(self.session, actor, right) for right in rights]):
+            return Page[Shown[Approval]](items=[], next_cursor=None)
         before = decode_id_cursor(params.cursor) if params.cursor else None
         repo = WaitedRepository(self.session, actor.org_id)
         rows = await repo.approvals_of(actor.principal.id, state, before, params.limit + 1)

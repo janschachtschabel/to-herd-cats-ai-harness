@@ -88,7 +88,7 @@ class ProfileService:
 
     async def _me(self, actor: Actor) -> User:
         await self.users.lock_admin_writes(actor.org_id)
-        user = await self.users.get_current(actor.org_id, actor.principal.id)
+        user = await self.users.hold(actor.org_id, actor.principal.id)
         if user is None:  # an agent, or a person deleted meanwhile
             raise NotFound(code="users.not_found")
         return user

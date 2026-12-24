@@ -134,7 +134,8 @@ own password in the profile (with the old one).
   that keeps the session alive on purpose. Compose sets the value in
   both files, Helm as `api.sessionIdleHours`. Signing out ends it; a
   password change, a deactivation and **Administration → People → "Sign out"** ("sign out everywhere", audit)
-  end all of a person's sessions.
+  end all of a person's sessions. A sign-in under way at that moment (password, second
+  factor or provider) leaves no session that outlives it: it waits for the change and is judged by it.
 - **One's own sessions:** in the profile under "Signed-in devices" every person sees her
   running sessions (browser and system without version, such as "Firefox · Linux",
   sign-in time, last use; "This device" marks her own) and signs out a

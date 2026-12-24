@@ -7,7 +7,8 @@ part describes itself in its module:
 - due automations: `automations/firing.py` (at most BATCH per round);
 - due reminders: `calendar_due.py`;
 - the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
-- at most every CLEANUP_EVERY_SECONDS the cleanup: `due_cleanup.py`.
+- at most every CLEANUP_EVERY_SECONDS the cleanup: `due_cleanup.py`, whose buried files
+  go in a task of their own beside the rounds (`files_loop`).
 
 In maintenance (`paused`, plan M9 decision 9) a round does nothing; the first round
 after it begins the conversion backfill anew (module review M5 MA5-1). The time comes from
@@ -15,8 +16,7 @@ a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
 automations' (`automations/metrics.py`), then the calendar's (`calendars/gauges.py`),
 mail's, Drive's, the conversion's (`wiki/conversion_gauges.py`) and the index's
 (`search/gauges.py`) in steps of their
-own. Up to two database connections at a time; outside the worker's
-readiness, like the run loop.
+own. Up to three database connections at a time; outside the worker's readiness.
 """
 
 import asyncio
@@ -75,6 +75,7 @@ BATCH = 50
 REVIEW_STEPS = 20
 MAX_ERROR_WAIT_SECONDS = 30.0
 METRICS_SECONDS = 10.0
+STOP_SECONDS = 5.0  # a file being removed when the worker stops may end this long
 
 
 class DueLoop(DueCleanup):
@@ -106,12 +107,14 @@ class DueLoop(DueCleanup):
 
     async def serve(self, stop: asyncio.Event) -> None:
         metering = asyncio.create_task(self._metrics_loop(stop))
+        filing = asyncio.create_task(self.files_loop(stop))
         try:
             await self._serve(stop)
+            await asyncio.wait({filing}, timeout=STOP_SECONDS)
         finally:
-            metering.cancel()
-            with suppress(asyncio.CancelledError):
-                await metering
+            for task in (metering, filing):
+                task.cancel()
+            await asyncio.gather(metering, filing, return_exceptions=True)
 
     async def _serve(self, stop: asyncio.Event) -> None:
         failures = 0

@@ -228,6 +228,34 @@ async def test_under_the_personal_mark_a_query_through_the_space_account_waits_f
     assert MINE_TEXT.decode() in read["text"] and "f-in" in search["text"]
 
 
+async def test_a_released_search_is_asked_again_after_a_lost_worker(
+    drive_bench: DriveBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its release is settled before the provider is asked; the same call, asked again
+    because its answer was never recorded, still runs on it (audit AU4-2)."""
+    d = drive_bench
+    mine = call("read_drive_file", link_id=d.mine["id"])
+    assert await ask(d, mine, call("search_drive", query="Protokoll")) is None
+    (approval,) = await pending(d.bench.people.alice)
+    body = {"decision": "approve", "version": approval["version"]}
+    url = f"/api/approvals/{approval['id']}"
+    r = await d.bench.people.alice.post(f"{url}/decide", json=body)
+    assert r.status_code == 200, r.text
+    after = outside_step._after
+
+    async def dying(*args: Any) -> Any:
+        raise Crash
+
+    monkeypatch.setattr(outside_step, "_after", dying)
+    with pytest.raises(Crash):
+        await d.bench.run_next()
+    monkeypatch.setattr(outside_step, "_after", after)
+    assert await take_up_again(d.bench) == StopReason.COMPLETED
+    _, search = await drive_entries(d)
+    assert "f-in" in search["text"]
+    assert (await d.bench.people.alice.get(url)).json()["outcome"] == "ran"
+
+
 async def test_under_the_personal_mark_reading_needs_no_release(drive_bench: DriveBench) -> None:
     """Reading sends no words: under the mark it goes on through either connection."""
     d = drive_bench

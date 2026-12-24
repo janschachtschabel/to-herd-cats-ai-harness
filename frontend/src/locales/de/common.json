@@ -16,6 +16,7 @@
     "save": "Speichern"
   },
   "states": {
+    "copyFailed": "Kopieren ging nicht: Markiere den Text und kopiere ihn selbst.",
     "loading": "Wird geladen …",
     "loadingMore": "Lädt …",
     "traceId": "Trace-ID {{traceId}}"

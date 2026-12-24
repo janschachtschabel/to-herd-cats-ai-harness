@@ -127,16 +127,23 @@ class RunHost:
     async def after_model_call(self, step: int, reply: Reply) -> None:
         try:
             await once_more(self.run, lambda: self._record_reply(step, reply))
-        except (Lost, Halt):
+        except Lost:
+            raise
+        except Halt:  # cancelled or its rights gone meanwhile: the call is paid for (AU4-1)
+            await once_more(self.run, lambda: self._book(reply))
             raise
         except Exception as exc:  # the step cannot be recorded: count the call, stop now
-            async with self.unit() as session:
-                steps = RunSteps(session, self.run.claimed)
-                await steps.limit_time(STEP_LOCK_TIMEOUT_SECONDS, STEP_STATEMENT_TIMEOUT_SECONDS)
-                if await steps.owned() is None:
-                    raise Lost from exc
-                await self._usage(session, reply)
+            await self._book(reply)
             raise Halt("error", detail=type(exc).__name__) from exc
+
+    async def _book(self, reply: Reply) -> None:
+        """The usage alone of a call whose step is not recorded."""
+        async with self.unit() as session:
+            steps = RunSteps(session, self.run.claimed)
+            await steps.limit_time(STEP_LOCK_TIMEOUT_SECONDS, STEP_STATEMENT_TIMEOUT_SECONDS)
+            if await steps.owned() is None:
+                raise Lost
+            await self._usage(session, reply)
 
     async def _record_reply(self, step: int, reply: Reply) -> None:
         async with self.unit() as session:

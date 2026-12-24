@@ -674,7 +674,8 @@ keine zweite Wiederherstellung dazwischen):
    `COMMIT` liest, und die Transaktion rollt zurück. Vom Dump läuft nur, was zum Schema
    dieser Software gehört (siehe [Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf));
    unmittelbar vor dem `COMMIT` prüft der Tausch, dass seine Transaktion noch dieselbe
-   ist;
+   ist. Nach dem Tausch wird die Ablage noch einmal angesehen: Eine Datei des Archivs,
+   die ein noch laufendes Aufräumen inzwischen entfernt hat, wird zurückgelegt;
 5. `alembic upgrade head` (ein älteres Archiv wird angehoben) in einer Transaktion
    mit dem Wartungsmodus (keine Migration schreibt dazwischen fest, auch ein Archiv
    von 1.0.0 ohne die Wartungstabelle verlässt den Wartungsmodus nicht; scheitert
@@ -684,7 +685,8 @@ keine zweite Wiederherstellung dazwischen):
    `safety_archive` und `via: cli`); das Sicherheitsarchiv steht danach auch in der
    eingespielten Installation in `backup list`; Dateien, die nur der alte Stand
    brauchte, bekommen einen Grabstein und verschwinden nach 48 Stunden, wenn nichts
-   sie wieder braucht;
+   sie wieder braucht (auch die, deren Anhang kurz vorher gelöscht wurde, und die nach
+   dem Sicherheitsarchiv hochgeladenen);
 6. **Wartungsmodus aus** (Audit `maintenance.ended`).
 
 Die Ausgabe nennt Revisionen, Tabellen, Dateien und das Sicherheitsarchiv:
@@ -703,7 +705,8 @@ ist jede Person abgemeldet und meldet sich neu an. Ein Zugang über `/mcp` antwo
 ebenfalls 503; Zugangstoken bleiben gültig, wenn das Archiv sie enthält.
 
 **Was der Worker tut:** Die Schleifen pausieren (keine Ereignisse, keine Fälligkeiten,
-keine Aufräumarbeiten); Agenten-Läufe, die gerade laufen, werden wie bei einem Stopp
+keine Aufräumarbeiten; ein laufendes Aufräumen hält vor der nächsten Datei und dem
+nächsten Stoß Zeilen an); Agenten-Läufe, die gerade laufen, werden wie bei einem Stopp
 abgebrochen und nach der Wartung aus ihrem Journal fortgesetzt, sofern das Archiv sie
 enthält. Ein pausierter Worker bleibt `ready` (kein `HerdWorkerStalled`).
 

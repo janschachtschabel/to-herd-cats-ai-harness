@@ -1,5 +1,6 @@
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { ScrollablePre, ScrollableTable } from '@/features/shared/scrollable'
 import { safeUrl } from '@/features/wiki/markdown'
 import { asChips } from './mentions'
 
@@ -43,6 +44,8 @@ export function MessageMarkdown({ markdown, meId }: { markdown: string; meId?: s
       ) : (
         <span>{alt}</span>
       ),
+    pre: ScrollablePre,
+    table: ScrollableTable,
   }
   const source = asChips(markdown)
   return (

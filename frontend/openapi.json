@@ -10373,7 +10373,7 @@
         "type": "object"
       },
       "ImportResultOut": {
-        "description": "`created`: pages, folders without a file of their own included.",
+        "description": "`created`: pages, folders without a file of their own included. `locked`: how many\nof the pages and files made are locked for AI, as the archive said.",
         "properties": {
           "attachments": {
             "title": "Attachments",
@@ -10381,6 +10381,10 @@
           },
           "created": {
             "title": "Created",
+            "type": "integer"
+          },
+          "locked": {
+            "title": "Locked",
             "type": "integer"
           },
           "skipped": {
@@ -10394,6 +10398,7 @@
         "required": [
           "created",
           "attachments",
+          "locked",
           "skipped"
         ],
         "title": "ImportResultOut",

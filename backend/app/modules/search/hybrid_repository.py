@@ -17,7 +17,8 @@ Two ways, chosen by how many chunks there are to see (counted up to `EXACT_MAX`)
   keeps the vectors out of the sorting by source, which took twice the time with them.
 - **HNSW**, beyond: the index in the order of distance, the rights as `EXISTS` on what
   it yields, `hnsw.ef_search` at its most (1,000) and from pgvector 0.8 on scanning on
-  until enough passed (`hnsw.iterative_scan`). Fewer than `WANTED` even so: the exact
+  until enough passed (`hnsw.iterative_scan`). Fewer than `WANTED` even so, counted once
+  no source has more than its share (audit AU1-2: a few long texts can fill it): the exact
   way, slower and complete, up to `EXACT_LIMIT` chunks to see; beyond, what the index
   gave (review RA12-7: the distance to every one of them would have no bound; before 0.8
   whoever sees a small part of a very large stock always gets here). The planner would
@@ -134,11 +135,11 @@ class HybridRepository:
         """The `CANDIDATES` chunks of the kind nearest to `vector` among what is seen."""
         if await self.visible(kind, seen, EXACT_MAX) <= EXACT_MAX:
             return Nearest(await self._rows(self.exact(kind, seen, vector)), "exact")
-        found = await self._led_by_index(kind, seen, vector)
+        found = spread(await self._led_by_index(kind, seen, vector))
         if len(found) >= WANTED:
-            return Nearest(spread(found), "hnsw")
+            return Nearest(found, "hnsw")
         if await self.visible(kind, seen, EXACT_LIMIT) > EXACT_LIMIT:
-            return Nearest(spread(found), "hnsw_short")
+            return Nearest(found, "hnsw_short")
         return Nearest(await self._rows(self.exact(kind, seen, vector)), "hnsw_exact")
 
     async def _led_by_index(self, kind: HitType, seen: Seen, vector: list[float]) -> list[Chunk]:

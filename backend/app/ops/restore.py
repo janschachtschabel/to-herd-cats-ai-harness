@@ -120,20 +120,7 @@ async def restore_files(storage: Storage, archive: Path, manifest: Manifest) -> 
     when one fails)."""
     added: list[str] = []
     try:
-        with tarfile.open(archive, "r:") as tar:
-            for name, member in manifest.members.items():
-                if not name.startswith(FILES_PREFIX):
-                    continue
-                key = name.removeprefix(FILES_PREFIX)
-                if await storage.exists(key):
-                    continue  # the same content (checked)
-                handle = tar.extractfile(PREFIX + name)
-                if handle is None:
-                    raise RestoreFailed("archive.member_missing")
-                added.append(key)
-                await storage.put(
-                    key, read_chunks(handle), size=member["size"], sha256=member["sha256"]
-                )
+        await put_missing(storage, archive, manifest, added)
     except StoredContentMismatch:
         await remove_files(storage, added)
         raise RestoreFailed("archive.member_checksum") from None
@@ -144,6 +131,27 @@ async def restore_files(storage: Storage, archive: Path, manifest: Manifest) -> 
         await remove_files(storage, added)
         raise
     return added
+
+
+async def put_missing(
+    storage: Storage, archive: Path, manifest: Manifest, added: list[str]
+) -> None:
+    """Write the archive's files the storage lacks; each key goes into `added` before
+    its file is written."""
+    with tarfile.open(archive, "r:") as tar:
+        for name, member in manifest.members.items():
+            if not name.startswith(FILES_PREFIX):
+                continue
+            key = name.removeprefix(FILES_PREFIX)
+            if await storage.exists(key):
+                continue  # the same content (checked)
+            handle = tar.extractfile(PREFIX + name)
+            if handle is None:
+                raise RestoreFailed("archive.member_missing")
+            added.append(key)
+            await storage.put(
+                key, read_chunks(handle), size=member["size"], sha256=member["sha256"]
+            )
 
 
 async def remove_files(storage: Storage, keys: list[str]) -> None:

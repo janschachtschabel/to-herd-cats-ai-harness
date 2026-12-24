@@ -166,7 +166,8 @@ class TotpService:
     async def _me(self, actor: Actor, *, lock: bool = True) -> User:
         if lock:
             await self.users.lock_admin_writes(actor.org_id)
-        user = await self.users.get_current(actor.org_id, actor.principal.id)
+        read = self.users.hold if lock else self.users.get_current
+        user = await read(actor.org_id, actor.principal.id)
         if user is None:  # an agent, or a person deleted meanwhile
             raise NotFound(code="users.not_found")
         return user

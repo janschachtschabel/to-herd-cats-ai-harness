@@ -124,8 +124,10 @@ zählt sie nicht mit.
   endgültigen Löschen einer Seite), bleibt die Datei noch 48 Stunden liegen (ein
   Grabstein, `storage_tombstone`); danach entfernt sie der Worker, wenn sie nicht
   wieder benutzt wird. So findet eine laufende Sicherung jede Datei ihres
-  Datenbank-Stands (M9). Ebenso geht die Datei einer Drive-Kopie, die erst im letzten
-  Moment abgelehnt wurde (M5 Rest).
+  Datenbank-Stands (M9). Jede Datei (ein Upload, ein Import, eine Drive-Kopie) wird
+  zuerst abgelegt und bekommt dabei einen solchen Grabstein; der Anhang folgt, sobald
+  die Datei liegt. So wartet keine Datenbankverbindung auf eine langsame Ablage, und
+  auch die Datei eines Uploads, der danach scheitert, geht nach 48 Stunden.
 - **Virenscan (optional, seit M9b):** Mit `HERD_CLAMAV_ADDRESS` (`host:port` eines
   `clamd`, den der Betrieb selbst betreibt; Chart `virusScan.clamavAddress`) prüft die
   App jeden Anhang, jeden Wiki-Import (das ganze Archiv) und jeden Skill-Import vor dem
@@ -151,7 +153,18 @@ zählt sie nicht mit.
 - **Import und Export:** „Import/Export“ im Kopf des Bereichs. Export als ZIP mit einer
   `.md` je Seite (Front Matter `title`, `status`, `tags`) und den Anhängen; Import
   desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
-  lässt sich auch einzeln als `.md` herunterladen.
+  lässt sich auch einzeln als `.md` herunterladen. Während ein Export Dateien liest oder
+  ein Import sie ablegt, ist keine Datenbankverbindung belegt; die Seiten eines Imports
+  erscheinen danach alle auf einmal oder gar nicht.
+- **Die KI-Sperre geht mit dem Export mit:** Eine für KI gesperrte Seite trägt
+  `no_ai: true` im Front Matter, und `_attachments/manifest.json` nennt unter `no_ai` die
+  IDs der gesperrten Dateien. In einem Bereich mit der KI-Richtlinie „keine“ gilt jede
+  Seite und jede Datei als gesperrt. Ein Import übernimmt diese Sperren und hebt nie eine
+  auf. Im Zweifel sperrt er: bei einem `no_ai` mit einem anderen Wert als `false`, bei
+  allen Dateien, wenn das Verzeichnis nicht lesbar ist, und bei einer Datei, die das
+  Verzeichnis nicht nennt, sobald es Sperren nennt. Das Ergebnis sagt, wie viele Seiten
+  und Dateien gesperrt ankamen. Ein Export aus der Zeit vor dieser Änderung nennt keine
+  Sperren: Prüfen Sie die Seiten nach dem Import selbst.
 - **Versionen von Agenten:** Schreibt ein Agent (oder wird sein Vorschlag angenommen),
   hat die Version die Quelle `agent`, den Agenten als Autor, den Lauf (`run_id`) und
   das KI-Kennzeichen (`ai`); die Person, mit deren Rechten der Lauf schrieb, steht
@@ -286,8 +299,9 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   liest Tesseract, deutsch und englisch (`HERD_CONVERT_OCR`, standardmäßig an: sonst
   endete ein gescanntes PDF als `conversion.empty`). Ebenso eine Seite
   mit kaum eigenem Text (unter 200 Zeichen) und einem Bild, das mindestens 60 % von ihr
-  bedeckt: ein Scan mit Stempel oder Seitenzahl. Liest die Texterkennung dort weniger,
-  als in der Datei selbst steht, bleibt deren eigener Text dazu erhalten. Jede andere
+  bedeckt: ein Scan mit Stempel oder Seitenzahl. Liest die Texterkennung dort nicht
+  jedes Wort genau so, wie es in der Datei selbst steht, steht deren eigener Text vor dem
+  erkannten; einige Wörter können also doppelt vorkommen. Jede andere
   Seite mit Text liest die Texterkennung nie, Bilder werden nicht beschrieben, Makros und
   Skripte einer Datei laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
   Lässt Doclings Tabellenmodell Wörter oder ganze Zeilen einer PDF-Tabelle aus, setzt die
@@ -516,7 +530,13 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   Editor nicht an, und ein solches Bild im gespeicherten Markdown erscheint als
   Codeblock (die Seitenansicht zeigt es nicht). Schickt ein anderer Client trotzdem ein
   solches Bild in den gemeinsamen Stand, lädt der Editor es nicht (er zeigt nur die
-  Stelle), und speichern lässt sich dieser Stand nicht.
+  Stelle), und speichern lässt sich dieser Stand nicht. **Geladen werden nur Bilder
+  dieser App** (die Adresse eines Anhangs, wie „Markdown kopieren“ sie gibt): Der Browser
+  darf keinen anderen Server fragen, so erfährt niemand sonst, wer die Seite liest. Ein
+  Bild mit einer `https`-Adresse eines anderen Servers zeigt die Seitenansicht als
+  seinen Text mit einem Link, „[Bild von außen: …]“; im Live-Editor erscheinen nur die
+  Stelle und der Alternativtext. Soll es in der Seite stehen, hängen Sie die Datei an
+  und nehmen deren Adresse.
 - **Speicherprüfung:** Vor jeder Live-Speicherung liest der Collab-Prozess das Markdown,
   das er schreiben will, wieder ein und vergleicht es mit dem Dokument im Editor;
   außerdem muss es die Prüfung beim Öffnen (unten) bestehen. Fällt eine der beiden

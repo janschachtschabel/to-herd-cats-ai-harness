@@ -23,10 +23,6 @@ class AttachmentRepository:
             Attachment.space_id.in_(self.scope.space_ids),
         )
 
-    async def lock_blob(self, sha256: str) -> None:
-        """Serialise writing, counting and deleting the file of one content."""
-        await lock_blob(self.session, self.scope.org_id, sha256)
-
     async def add(self, attachment: Attachment) -> Attachment:
         self.session.add(attachment)
         await self.session.flush()
@@ -79,7 +75,7 @@ class AttachmentRepository:
 
 
 async def lock_blob(session: AsyncSession, org_id: uuid.UUID, sha256: str) -> None:
-    """Serialise writing, counting and deleting the file of one content (any actor)."""
+    """Serialise counting and deleting the file of one content (any actor)."""
     await advisory_xact_lock(session, f"attachment.blob:{org_id}:{sha256}")
 
 
@@ -88,3 +84,8 @@ async def uses_blob(session: AsyncSession, org_id: uuid.UUID, sha256: str) -> bo
     actor's view, since the file is shared organisation-wide."""
     stmt = select(func.count()).where(Attachment.org_id == org_id, Attachment.sha256 == sha256)
     return bool(await session.scalar(stmt))
+
+
+async def stored_keys(session: AsyncSession) -> set[str]:
+    """The storage key of every attachment, of any organisation (a replace)."""
+    return set((await session.scalars(select(Attachment.storage_key).distinct())).all())

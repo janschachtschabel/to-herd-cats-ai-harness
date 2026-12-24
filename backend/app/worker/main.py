@@ -24,8 +24,8 @@ routing and one for the metrics query at a time.
 Agent runs (`runs.py`) have a loop of their own beside these, outside `ready`; the
 outbox's NOTIFY wakes it too (a new message to an agent commits with an event). It
 adds up to `HERD_RUN_CONCURRENCY` + 3 database connections. Automations that come
-due fire in the due loop (`due.py`), also outside `ready`, with up to two connections
-(firing, gauges). An owner's "Jetzt sichern" is taken up by a loop of its own
+due fire in the due loop (`due.py`), also outside `ready`, with up to three connections
+(firing, gauges, deleted files). An owner's "Jetzt sichern" is taken up by a loop of its own
 (`modules/backups/jobs.py`), also outside `ready`, with up to two connections while a
 backup runs. Calendar subscriptions are fetched by a loop of their own
 (`calendar_fetch.py`, plan M10 I8), also outside `ready`, never in the due loop: up to

@@ -243,6 +243,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   react-hook-form + zod (schemas derived from `openapi.json`), next-themes. Tooling:
   `npm`, `oxlint`, `prettier`, `vitest` + Testing Library. Wiki view: react-markdown +
   remark-gfm (never rehype-raw); live editor: Tiptap 3, Yjs, `@hocuspocus/provider`.
+  Shared rules (audit 5): a form saves at the version its input was made at, never at
+  the live query's current one (else another person's change is overwritten unseen);
+  only after a 409 (`shared/forms.isConflict`) at the current one. Copying goes through
+  `lib/clipboard.copyText` (false without https or when refused: say so and show the
+  text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
+  `ScrollableTable` (a tab stop only while wider than its box). An image of another
+  origin is `wiki/PageImage`'s words with a link, never loaded (the CSP).
 - Messaging: outbox in `core/outbox.py` (`emit()` in the changing transaction, ids
   only), dispatcher and role `worker` in `app/worker/`, handlers per module
   (`modules/messaging/handlers.py`), live hub `modules/messaging/live.py` (asyncpg
@@ -294,7 +301,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   what it shares with `external_step.py` in `step_two_phase.py`) and an external tool's
   call in two transactions around the send (`external_step.py`, metric and cap:
   `external_metrics.py`, `external_repository.py`); external agents (`agent.kind`,
-  no runs). The worker's run loop is `app/worker/runs.py` (claims with
+  no runs). A model's repeated call ids are made distinct within an answer
+  (`runtime/call_ids.distinct`); one release runs one call: a settled one answers
+  `gate.USED`, but a reading call may be asked again after a lost worker (`repeats`);
+  a call refused before the gate or a run ended first settles its release `stale`
+  (`gate.settle_ended`); a model call whose run was cancelled meanwhile is still booked
+  (`step_host._book`); `GET /api/approvals` is empty without `ai.use` or `agent.manage`
+  (audit AU4-1..3, AU2-3). The worker's run loop is `app/worker/runs.py` (claims with
   `SKIP LOCKED` and a lease, renewed every third).
 - Automations (`modules/automations`): terms and schedules (`term.py`, `terms.py`,
   `schedule.py`, `heartbeat_terms.py`), firing one term (`firing.py`, `runs.py`),
@@ -308,7 +321,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   occurrence (`calendars/reminder_upkeep.py`); the cleanup steps and their periods are
   `worker/due_cleanup.py`, `DueCleanup`, a base of `DueLoop`, review M11c RM11C-5;
   each part runs whatever the others did, a failure logged `due.cleanup_part_failed`
-  with the part and raised after the rest, review G3-2;
+  with the part and raised after the rest, review G3-2; buried files go in a task of
+  their own beside the round, `files_loop` → `remove_buried_files`: `FILES_BATCH` 100,
+  `FILES_SECONDS` 30 a pass, maintenance, stop and the time asked before each file, so
+  a slow store holds up no term and a replace no longer meets a cleanup, audit AU3-1/2;
   each part describes itself in its own module, `due.py`'s
   docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
@@ -1943,7 +1959,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     in `docs/DRIVE.md`; Task 17 reuses `drive/locks.py`) or the space of the link gone
     through has the policy `none` (`locks.locked_as_copy`, also the copy's below, review
     M5 MB5-4; that link's space alone, read as committed, its row not held; never used
-    by agents' tools, whose rule stays `locked_chain`); the source link at the new
+    by agents' tools, whose rule stays `locked_chain`; the new link locked so locks the
+    file for agents in every space, kept on purpose and said in the dialog, audit
+    AU1-3); the source link at the new
     page through the opening connection
     (`LinkStore.store(..., linked=True, no_ai=)`: `attaching.may_attach(linked=)`
     skips the folder rule, the connection is judged as ever); audit `drive.taken_over`
@@ -1974,8 +1992,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     row, `attachment.uploaded`, as for every upload. `admission=` (`attachments.
     Admission`, only the copy passes one; review M5 RA9-1/RA9-3): `look(page)` judges
     link and connection (`attaching.may_attach(..., linked=True)`) before the file is
-    stored, holding no row; `_store_ahead` commits the file's tombstone, then stores it
-    with no transaction open (a refused copy's file goes with the due loop after 48 h);
+    stored, holding no row; the file is stored ahead of its row as every upload's
+    (`AttachmentService._store`; a refused copy's goes with the cleanup after 48 h);
     then the page is read again and `judge(page)` decides in the transaction that adds
     the row, its answer `attachment.no_ai` (`locks.locked_as_copy`: `locked_chain` or
     the link's space with the policy `none`, MB5-4). Lock order there:
@@ -3088,13 +3106,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
       Tesseract (`deu`+`eng`, `HERD_CONVERT_OCR`, `true`), also a page of fewer than
       `docling_child.LITTLE_CHARS` (200) characters under one picture over `COVERED`
       (60 %) of it (a stamped scan, review M5 MB5-3): then written page by page, the text
-      layer's words before OCR's where OCR read less (`pdf_pages` → `Pages(runs,
-      layers)`). Any other page with text never; no cloud, no plugin, nothing fetched.
+      layer's text before OCR's unless every word of it, as spelled and as often, is in
+      OCR's (`docling_child._words`, never a count of letters, audit AU1-1; `pdf_pages` →
+      `Pages(runs, layers)`). Any other page with text never; no cloud, no plugin,
+      nothing fetched.
     - Tables: Docling drops words its table model finds no cell for, whole rows too.
       `conversion/table_words.keep_all(result)` (review M5 MB5-1; standard library alone,
       before the export) puts each back into the empty cell its column and row name, a
       lost line between two placed rows whose words each fit one column into a row of its
-      own (never inside a row span), anything else as a paragraph behind the table (with
+      own (never inside a row span; a line within the height of a placed row's words,
+      beside a text that wraps, belongs to that row, audit AU1-4), anything else as a
+      paragraph behind the table (with
       the table's `prov`, else an export by page loses it); never writes over Docling's
       text; beyond `MAX_PAIRS`, or where Docling's classes are not as known, the text is
       marked truncated. Proof with Docling's own classes:
@@ -3424,13 +3446,18 @@ both languages. The interface review against unslop (CC BY 4.0) is
     Every lease loop claims through `calendars/lease_repository.claim`, whose rows are
     picked once in a materialised CTE (`locked_batch`): never an `IN (subquery)` with
     LIMIT, which leases every due row where the table seems empty (RC11-3).
-    A failing model or write counts (`index.embedding_failed`, `index.write_failed`, codes
+    An attempt counts with its claim (`worker/index_claims.claimed`, `IndexRepository.
+    begun`, audit AU1-5: a source that takes the process down is given up too), given back
+    by `release` and by an orderly stop (`give_back`); a leased job is never `given_up`,
+    one whose worker died in its last attempt is claimed once more only to be given up.
+    A failing model or write uses it up (`index.embedding_failed`, `index.write_failed`, codes
     only) and never ends the round (`IndexRepository.failed`, review MC5-1): in the ready
     generation tried after 1, 2 minutes, then hourly, dropped at `TRIES_IN_USE` 24 (log
     `index.source_dropped`, kind and id); in a building one kept as given up at
     `MAX_ATTEMPTS` 3 (`IndexJob.given_up`; never claimed again there). `settle` switches
-    only a `BUILT` generation: none given up, or at most `max(1, 1 %)` of `jobs_total` and
-    not all; those are due anew in it once ready. Else it stays `building` in the table
+    only a `BUILT` generation: none given up, or at most `max(1, 1 %)` of those given up
+    and those with chunks (`GOT_IN`: never what AI may not read) and not all; those are
+    due anew in it once ready. Else it stays `building` in the table
     and reads `failed` in the API (derived, `GenerationRepository.failures`,
     `jobs_failed`), the old one in use; never retried by itself: `start` replaces it, and
     a change of a given-up source tries it anew (`herd_index_enqueue` resets attempts at
@@ -3487,7 +3514,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     (MC5-4: exact by `row_number()` over distances in a materialised CTE, never sorting
     the vectors; by index 600 rows read, then `spread`); beyond, the HNSW index leads with the rights as `EXISTS
     … OFFSET 0`, `hnsw.ef_search` 1,000, the iterative scan from pgvector 0.8; fewer than
-    200 rows: exact up to `EXACT_LIMIT` 50,000 visible chunks, beyond what the index gave
+    200 left after `spread` (audit AU1-2): exact up to `EXACT_LIMIT` 50,000 visible chunks, beyond what the index gave
     (`hnsw_short`, RA12-7). `quotes` asks `seen` and the text's version again (RA12-6).
     The planner never takes the index by itself (it underestimates what
     is seen): `enable_sort` and `jit` are off for that one statement and restored after.
@@ -3875,7 +3902,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   under the lock by the next run; a killed run counts as failed). State
   in `modules/backups` (`backup_run`, gauges read by the worker). Settings in
   `core/config_ops.py` (`HERD_BACKUP_*`). Deleted files keep a tombstone for 48 h
-  (`core/storage_tombstones.py`). Rehearsal `deploy/scripts/restore-rehearsal.sh` with
+  (`core/storage_tombstones.py`). Every attachment's file is stored ahead of its row
+  (audit AU3-3/AU3-6, `wiki/attachments.py`): its tombstone committed, `storage.put` with
+  no transaction open, then the row in `add_stored`; the tombstone goes with a cleanup, so
+  an upload that fails leaves its file to the cleanup; downloads commit before they open
+  the file. Rehearsal `deploy/scripts/restore-rehearsal.sh` with
   `scripts/compare_databases.py` (on S3 with `HERD_STORAGE=s3` in its environment; it
   runs as a LOGIN-only owner role it makes, and also backs up a replaced installation
   and restores and replaces with that).
@@ -3884,7 +3915,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   transaction (`swap.py`: explicit `BEGIN`/`COMMIT`, COMMIT only after `pg_restore`
   ended well), migrate (in one transaction, `conn.begin()` before `upgrade_head`, so
   maintenance stays on if it fails; `restore apply` too, review R16-1),
-  `finish_restore`, maintenance off. A dump runs only the entries
+  `finish_restore`, maintenance off. What the old state held is read after the drain
+  (`replace_steps.old_files`: attachment and tombstone keys, buried again after the swap
+  unless the archive has them), and `put_back` stores a file of the archive that went
+  missing during the swap (audit AU3-1/AU3-4). Archives are read in threads, never on the
+  event loop (`verify_archive`, AU3-5). A dump runs only the entries
   of its table of contents that `ops/dump_toc.py` judges ours (a check still `NOT
   VALID` is its own `CHECK CONSTRAINT` entry and ours, R15a-1; `archive.dump_foreign`
   otherwise; checked in every check and before every restore, restored with
@@ -3946,7 +3981,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Settings `core/config_storage.py` (`HERD_STORAGE`, `HERD_S3_*`; the secret key as a
   value or `HERD_S3_SECRET_ACCESS_KEY_FILE`, read like every secret file by
   `core/config_files.py`, never in a repr, log, error or URL). A failing store answers
-  503 `storage.unavailable`. The worker's due loop removes tombstoned files, so the
+  503 `storage.unavailable`. The worker's `files_loop` removes tombstoned files, so the
   worker mounts the files where they are local (`compose.nodes.yml`; the chart beside an
   API pod on ReadWriteOnce). `python -m app.ops storage copy --to s3|local`
   (idempotent, `ops/storage_copy.py`) and `storage check`. Tests run against
@@ -3979,7 +4014,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Jan's list has its test, also one compose file in the root (no `compose.yml` or
   override file), Hostinger's entrypoint and resolver with the image's public port, no
   shell in an entrypoint or command, and the app's `HERD_BACKUP_SCHEDULE`/`KEEP_*` the
-  backup service's own variable and default; the setup wizard needs no variable,
+  backup service's own variable and default; the service `port` adds NET_BIND_SERVICE
+  alone, as the image's caddy binary carries that capability and does not start without
+  it, audit AU5-1, and the smoke asks the app through it; the setup wizard needs no variable,
   service or volume, `test_the_wizard_needs_no_variable`); CI runs
   `deploy/scripts/hostinger-smoke.sh`, which sets `DOMAIN` alone and makes the owner
   through the setup wizard (status open, a wrong code 403, the code read from the log
@@ -4010,7 +4047,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Tests that need the roles: `tests/factories_roles.py` (`database_roles`).
 - Retention (M9): `core/retention.py` holds a rule for every table (`Keep`, `Upkeep`,
   `Cleans`; `tests/test_retention.py` fails for a table without one); the due loop's
-  `worker/upkeep.py` deletes expired rows.
+  `worker/upkeep.py` deletes expired rows, each table on its own (a failure logged
+  `due.cleanup_part_failed` with the table, raised after the rest; an `OSError` or a pool
+  timeout ends the pass, audit AU3-8), maintenance asked before each batch.
   Rate-limit hits stay 10 minutes (`ratelimit.LONGEST_WINDOW`): a limiter counts over
   `WINDOW` (a minute) or, for keys starting with `ratelimit.LONG`, up to 10 minutes;
   `prune_stale(session, now)` drops each by its own window in two statements sharing
@@ -4042,7 +4081,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
   it before any lock. A password or OIDC sign-in of a person with TOTP opens no session: login
   answers 202 and leaves a `sign_in_challenge` (hash only, 5 min, 5 wrong codes) bound
   to the cookie `herd_sign_in` (`cookies.py`); `sign_in.py` is the second step.
-  Whatever ends a person's sessions ends her waiting sign-ins too. Codes are judged at
+  Whatever ends a person's sessions ends her waiting sign-ins too. Every path that opens
+  a session (password, second step, OIDC) or ends them (`SessionRepository.
+  delete_for_users`: reset, deactivate, everywhere, reject, role, a deleted provider)
+  holds the person's row first (`UserRepository.hold`/`hold_all` by id, `FOR NO KEY
+  UPDATE`, read fresh) and judges state, hash and factor on the held row; a rehash is
+  written only there (audit AU2-2). Order: OIDC provider (`ProviderRepository.held`) →
+  person → sessions, challenges, identities, TOTP; the setup's owner is made in the
+  session's own transaction (`tests/test_sign_in_races.py`). Codes are judged at
   the wall time (`timing.TOTP_CLOCK`, not the e2e clock; tests swap in a
   `SettableClock` through the fixture `totp_time`). New access tokens of a person with
   TOTP need a code (`gate.py`). Frontend `features/profile/totp`, the QR code with
@@ -4118,7 +4164,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (`tests/helpers.mjs`, `messaging-helpers.mjs`, `live-typing-helpers.mjs`,
   `tickets-helpers.mjs`, `ai-helpers.mjs`, `agents-helpers.mjs`,
   `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`,
-  `drive-helpers.mjs`, `mail-helpers.mjs`); wait on concrete
+  `drive-helpers.mjs`, `mail-helpers.mjs`); `narrow.spec.mjs` holds pages to 390 px
+  (nothing cut off, no sideways scrolling; add a page there); wait on concrete
   elements or responses (`openLive()` waits for the page's `/api/stream`), never fixed
   sleeps. The calendar (M10 Task 22): `calendar.spec.mjs` (a series with an invitation,
   the invitee's week and activity, an outsider and an admin outside the space, the
@@ -4409,6 +4456,17 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
   `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
   `live_decode.py` (payload → `LiveEvent`).
+- Markdown export and import (audit AU2-1, AU3-3; `modules/wiki/{export,transfer,
+  import_files,import_layout,attachment_links}.py`): the AI lock travels as `no_ai: true`
+  in the front matter and as ids under `no_ai` in `_attachments/manifest.json`
+  (`attachment_links.Manifest`); a space with the policy `none` exports everything locked
+  (`PageRepository.closed_to_ai`). An import only locks, never unlocks, and locks in doubt
+  (any value but `false`, an unreadable manifest, a file a manifest with locks does not
+  list); `ImportResult.locked` counts. An export commits after each batch's rows and reads
+  the files with no transaction open; an import stores all files ahead (`store_files`),
+  then writes pages and rows in one transaction, reading only its local spool.
+- Claiming a ticket (`tickets/claiming.py`) takes the space's status lock
+  (`statuses.lock_space`) before the ticket row, as deleting a status does (audit AU3-7).
 - Demo data: `backend/scripts/demo_seed.py` is the command only; the builders live in
   the image, `backend/app/demo/` (final package Task 2; `app` never imports `scripts`,
   and nothing in `app/demo` imports `app.modules`, `app.core.db` or SQLAlchemy but the

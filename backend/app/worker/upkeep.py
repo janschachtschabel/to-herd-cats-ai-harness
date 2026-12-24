@@ -28,10 +28,13 @@ clock that schedules, which can run ahead of the wall time (the browser tests mo
 and would end logins still valid; the backups at the clock's `now`, which their runs
 are written with (`app/ops`)."""
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from functools import partial
 
 from sqlalchemy import ColumnElement
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -44,6 +47,8 @@ from app.modules.calendars.archived_rows import empty_archived
 from app.modules.calendars.sync.event_link_repository import unsent_deletion
 from app.modules.calendars.sync.remote_deletion_repository import keep_copies_of_tombstones
 from app.worker.upkeep_repository import delete_older
+
+logger = logging.getLogger(__name__)
 
 EXPIRING: dict[str, Upkeep] = {
     table: rule
@@ -85,29 +90,53 @@ async def end_idle_sessions(session: AsyncSession, wall: datetime, limit: int) -
     return await SessionRepository(session, idle).end_idle(wall, limit=limit)
 
 
-async def run_upkeep(database: Database, *, wall: datetime, now: datetime, limit: int) -> int:
-    """The idle sessions' ends, then every expiring table at `wall`, batch by batch
-    (one transaction each), then the rows left in archived calendars, then the dead
-    backups at `now`; how many rows were removed."""
-    while True:
-        async with database.session_factory() as session, session.begin():
-            count = await end_idle_sessions(session, wall, limit)
-        if count < limit:
-            break
+async def run_upkeep(
+    database: Database,
+    *,
+    wall: datetime,
+    now: datetime,
+    limit: int,
+    paused: Callable[[], bool] = lambda: False,
+) -> int:
+    """The idle sessions' ends, then every expiring table at `wall`, then the rows left
+    in archived calendars, then the dead backups at `now`; how many rows were removed.
+    Batch by batch (one transaction each), none begun once `paused`. Each table has its
+    turn whatever the others did (audit AU3-8): an error is logged by its part's name
+    and the first one raised after the last; only a database out of reach ends it at
+    once."""
+    errors: list[Exception] = []
+
+    async def part(name: str, step: Callable[[AsyncSession], Awaitable[int]]) -> int:
+        done = 0
+        try:
+            while not paused():
+                async with database.session_factory() as session, session.begin():
+                    count = await step(session)
+                done += count
+                if count < limit:
+                    break
+        except (OSError, PoolTimeout):
+            raise
+        except Exception as exc:
+            details = {"part": name, "error": type(exc).__name__}
+            logger.warning("due.cleanup_part_failed", extra=details)
+            errors.append(exc)
+        return done
+
+    async def dead_backups(session: AsyncSession) -> int:
+        await BackupRunRepository(session).interrupt_dead(now)
+        return 0
+
+    await part("idle_sessions", lambda s: end_idle_sessions(s, wall, limit))
     removed = 0
     for table in EXPIRING:
-        while True:
-            async with database.session_factory() as session, session.begin():
-                count = await remove_expired(session, table, wall, limit)
-            removed += count
-            if count < limit:
-                break
-    while True:
-        async with database.session_factory() as session, session.begin():
-            count = await empty_archived(session, limit)
-        removed += count
-        if count < limit:
-            break
-    async with database.session_factory() as session, session.begin():
-        await BackupRunRepository(session).interrupt_dead(now)
+        removed += await part(table, partial(_expired, table=table, now=wall, limit=limit))
+    removed += await part("archived_calendars", lambda s: empty_archived(s, limit))
+    await part("dead_backups", dead_backups)
+    if errors:
+        raise errors[0]
     return removed
+
+
+async def _expired(session: AsyncSession, *, table: str, now: datetime, limit: int) -> int:
+    return await remove_expired(session, table, now, limit)

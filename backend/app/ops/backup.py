@@ -32,6 +32,7 @@ Any failure removes what was written and makes the run `failed` with a code
 is audited as `backup.created` by `system` with the trigger as `via`.
 """
 
+import asyncio
 import logging
 import os
 import uuid
@@ -174,8 +175,12 @@ async def _locked(
     try:
         archive_sha256 = await _write(settings, engine, path, started)
         written = True
-        if verify_archive(path):
+        if await asyncio.to_thread(verify_archive, path):  # several GiB of SHA-256
             raise BackupFailed("backup.verify_failed")
+    except asyncio.CancelledError:
+        if written:  # never read back: nobody may take it for a good one
+            _remove(path)
+        raise
     except Exception as exc:
         code = _code_of(exc)
         logger.warning("backup.failed", extra={"code": code, "error": type(exc).__name__})

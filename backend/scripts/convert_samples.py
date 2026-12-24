@@ -18,10 +18,11 @@ TITLE = "Prüfbericht über die Größe der Räume"
 SENTENCE = "Die Tür im Flur schließt nicht, der Fußboden wölbt sich, und es zieht spürbar."
 HEAD = ("Raum", "Fläche", "Höhe")
 ROWS = (("Küche", "14,5", "2,60"), ("Büro", "22,0", "2,75"), ("Flur", "8,3", "2,55"))
+STAMP = "Eingang 12.03.2026 Poststelle"  # the text layer of `stempel.pdf`, all of it
 EXPECTED: dict[str, tuple[str, ...]] = {
     "bericht.pdf": ("Prüfbericht", "schließt", "wölbt", "Küche", "14,5", "2,75"),
     "scan.pdf": ("Prüfbericht", "schließt", "Fußboden", "Küche", "Büro"),
-    "stempel.pdf": ("Eingang", "Prüfbericht", "schließt", "Küche", "Büro"),
+    "stempel.pdf": (*STAMP.split(), "Prüfbericht", "schließt", "Küche", "Büro"),
     "gemischt.pdf": ("Prüfbericht", "schließt", "Seite 1", "Seite 2", "Seite 3"),
     "skript.pdf": ("Prüfbericht", "schließt", "Seite 1"),
     "brief.docx": ("Prüfbericht", "schließt", "| Küche", "14,5"),
@@ -29,7 +30,6 @@ EXPECTED: dict[str, tuple[str, ...]] = {
     "folien.pptx": ("Prüfbericht", "schließt", "| Küche"),
 }
 SCRIPTED = "FREMDSKRIPT"  # what the script of `skript.pdf` would show
-STAMP = "Eingang 12.03.2026 Poststelle"  # the text layer of `stempel.pdf`, all of it
 MANY = 10_000  # the pages of `lang.pdf`, far beyond what the child takes
 _A4 = (595, 842)
 

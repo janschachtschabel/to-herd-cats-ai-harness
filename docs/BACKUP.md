@@ -657,7 +657,8 @@ restore in between):
    reads a `COMMIT`, and the transaction rolls back. Of the dump only what belongs to this
    software's schema runs (see [What an archive may run](#what-an-archive-may-run));
    right before the `COMMIT` the swap checks that its transaction is still the same
-   one;
+   one. After the swap the storage is looked at once more: a file of the archive that a
+   cleanup still under way removed meanwhile is put back;
 5. `alembic upgrade head` (an older archive is brought up to date) in one transaction
    with maintenance mode (no migration commits in between; even an archive of 1.0.0
    without the maintenance table does not leave maintenance mode; if it fails, the
@@ -666,7 +667,8 @@ restore in between):
    `backup.restored` (with `replaced`, `safety_archive` and `via: cli`); the safety
    archive is listed afterwards in `backup list` of the restored installation too;
    files that only the old state needed get a tombstone and disappear after 48 hours if
-   nothing needs them again;
+   nothing needs them again (also those whose attachment was deleted shortly before, and
+   those uploaded after the safety archive);
 6. **maintenance mode off** (audit `maintenance.ended`).
 
 The output names revisions, tables, files and the safety archive:
@@ -684,7 +686,8 @@ seconds belongs to the state being replaced). Afterwards every person is signed 
 signs in again. Access through `/mcp` answers 503 as well; access tokens stay valid if
 the archive holds them.
 
-**What the worker does:** the loops pause (no events, no due terms, no cleanup); agent
+**What the worker does:** the loops pause (no events, no due terms, no cleanup; a
+cleanup under way stops before its next file or batch of rows); agent
 runs in progress are cancelled as on a stop and continued from their journal after
 maintenance, provided the archive holds them. A paused worker stays `ready` (no
 `HerdWorkerStalled`).
