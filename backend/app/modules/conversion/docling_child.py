@@ -20,17 +20,20 @@ until something lays it out: it is bounded by time, memory, size and `MAX_CHARS`
 - A PDF's layout by `docling-layout-heron`, its tables by TableFormer V2, its text from
   the file. OCR (`tesseract` in this container, German and English) reads only pages
   that hold something but no text (`MIN_CHARS`), or little text and a picture over most of
-  the page (`LITTLE_CHARS`, MB5-3); where it reads less of a page than the file itself
-  says, that stays too. The pages are converted in runs of one kind, the runs with text
-  first and their models let go before the others'. A run that fails costs its own pages
-  only: the rest is the text, marked as not whole (RA8-14).
+  the page (`LITTLE_CHARS`, MB5-3); unless OCR read every word the file itself says of
+  a page, the file's own text stands before it (audit AU1-1). The pages are converted in
+  runs of one kind, the runs with text first and their models let go before the others'. A
+  run that fails costs its own pages only: the rest is the text, marked as not whole (RA8-14).
 - No picture is in the result: Docling's Markdown goes through `texts.from_markdown`
   (cleaned and cut)."""
 
 import gc
+import html
 import os
+import re
 import resource
 import sys
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from itertools import groupby, islice
 from pathlib import Path
@@ -52,6 +55,7 @@ COVERED = 0.6
 MAX_OBJECTS = 10_000  # of a page, looked at for that picture
 LANGUAGES = ("deu", "eng")
 THREADS = 4  # at most, for the models
+_BETWEEN = re.compile(r"[\s|*#]+")  # words, and what Markdown sets around them
 PDF = "application/pdf"
 TRY = "try"  # in place of a type: held in like any child, then nothing (RC8-9)
 
@@ -81,6 +85,11 @@ def runs_of(scanned: Iterable[bool]) -> list[Run]:
 
 def _letters(text: str) -> int:
     return len("".join(text.split()))
+
+
+def _words(text: str) -> Counter[str]:
+    """Exactly as spelled, without Markdown's marks and escapes."""
+    return Counter(filter(None, _BETWEEN.split(html.unescape(text.replace("\\", "")))))
 
 
 def _is_covered(page: Any) -> bool:
@@ -173,7 +182,7 @@ def _markdown(
 ) -> Markdown:
     """The document's Markdown, its tables with the words Docling found no cell for
     (`table_words`); `truncated` too where Docling gave up a part of it. With `layers`
-    page by page, each with its own text before it where OCR read less than that."""
+    page by page, each with its own text before it unless OCR read all its words."""
     whole = _is_success(result)
     whole = table_words.keep_all(result) and whole
 
@@ -187,7 +196,7 @@ def _markdown(
     parts = []
     for number in pages:
         read, own = written(page_no=number), layers.get(number, "")
-        if _letters(read.text) < _letters(own):
+        if not _words(own) <= _words(read.text):
             parts.append(from_text(own.encode()))
         parts.append(read)
     return _joined([*parts, Markdown("", not whole)])
