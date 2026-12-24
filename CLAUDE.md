@@ -4,9 +4,10 @@ Arbeite nach den Superpowers-Skills (https://github.com/obra/superpowers): brain
 
 Knowledge & agent cockpit for companies. The authority is the design spec
 `docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md` (German). M1 to M4, M4b,
-M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-fundament.md`,
+M5, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-fundament.md`,
 `…-m2-wiki.md`, `2026-11-13-m3-nachrichten.md`, `2026-11-13-m4-tickets.md`,
-`2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md`,
+`2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md` (its Tasks 1–7; the
+rest came after 1.1.0, below),
 `2026-11-14-m6-agenten-als-mitarbeiter.md`, `2026-11-14-m7-automatisierung.md`,
 `2026-11-15-m8-oeffnung.md`) and M9a (`2026-11-15-m9-produktion.md`, Tasks 1–11 and 5b)
 are built and made the never-tagged 1.0.0 (head `9e4b6d2f8a17`, release note
@@ -37,9 +38,13 @@ collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 agai
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
-note as „gegen Stubs belegt, gegen Google offen“, decision 19). Next, after 1.1.0: M5
-Tasks 8–12 (file conversion, embeddings, hybrid search, Docling) in the plan
-`2026-12-18-m5-rest.md` (Task 1, one converter register under bounds in
+note as „gegen Stubs belegt, gegen Google offen“, decision 19). After 1.1.0 the rest of
+M5 is built (file conversion, embeddings, hybrid search, Docling; plan
+`2026-12-18-m5-rest.md`, Tasks 1–13, closed by Task 13: delivery, demo
+`docs/demo/m5.md` with both acceptance sentences, spec, Steckbrief, documents; still open:
+the module review C and the review of the whole M5 rest, and the proof and measurement of
+the `convert` image in the workflow Models, whose build broke on 6a00632 and was mended in
+Task 13). Rules of its first two tasks (Task 1, one converter register under bounds in
 `modules/conversion`, built; Docling runs in a role of its own and never registers in
 the register, decision 12; Task 2, HTML files as download-only wiki attachments, built:
 `wiki/filetypes.HTML` only for UTF-8 text without NUL whose first 1,024 bytes after one
@@ -3452,8 +3457,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     row's `version`.
   - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
     a kind and list; below `hybrid.MIN_SIMILARITY` 0.25 (agents: `AGENT_SIMILARITY` 0.3;
-    both interim, the workflow prints and judges answers lost and noise let through,
-    RA12-4) a chunk is no hit. A combined cursor (`cursor.Shown`) names its generation and
+    measured on 24.12.2026: 4.2 % of the answers lost and 16.0 % noise let through, 10.8 %
+    and 6.2 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
+    cursor (`cursor.Shown`) names its generation and
     a 4-byte mark of every hit shown, ≤ 800: the next page is the best of what was not
     shown, never a place in the ranking (RA12-2). It never goes on as full text nor in
     another generation (409 `search.list_expired`; malformed 422); the palette keeps its
@@ -4110,7 +4116,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
   second, so a mail never seems older than `intake_since`), the app with
   `HERD_MAIL_ALLOWED_HOSTS=localhost` and `HERD_MAIL_POLL_MINUTES=1`. No Gmail in the
   browser (the backend's Gmail stub proves it). `tests/test_e2e_mail_drive_stubs.py`
-  holds the two processes. Attachment conversion (M5 rest Task 7):
+  holds the two processes. The search (M5 rest Task 13): `search-hybrid.spec.mjs` (helpers
+  `search-helpers.mjs`: `modelPresent`, `indexReady`, `searchPalette`) asks one question in
+  other words than its page and file: without a model nothing, with one both, never for an
+  outsider. The model is a stand-in (`tests/support/e2e_embedder.py`: `FakeEmbedder` with
+  the word groups of `MEANINGS`), installed by the launcher only with `HERD_E2E_EMBEDDER`,
+  a file whose presence means the model is there; the control port's `POST /model
+  {"present": bool}` makes and removes it. A process that loaded it keeps it: the spec
+  removes the model and restarts the app at its end, so the other specs search by words.
+  `HERD_E2E_DATABASE_TEMPLATE` names a database with the extension `vector` where the role
+  may not make it. How well the real model finds is `test_embedder_model.py`'s and the
+  workflow Models'. Attachment conversion (M5 rest Task 7):
   `attachments-convert.spec.mjs` (fixtures `e2e/fixtures/files/`: CSV, HTML with a
   script, style and `javascript:` link, a whitespace-only text, a text for the search;
   `helpers.uploadFixture` reads the upload's answer through `page.route` and
@@ -4216,6 +4232,9 @@ SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
 SMOKE_CONVERT=1 bash deploy/compose/smoke.sh            # compose.convert.yml: a PDF, a scan and a DOCX become text (fetches
                                                         # the models from huggingface.co); docker build -f Dockerfile.convert
+SMOKE_CONVERT=1 SMOKE_EMBEDDING=1 bash deploy/compose/smoke.sh  # also the embedding model (1.2 GiB): a question in other
+                                                        # words finds the PDF; workflow Models only. Every mode finds a
+                                                        # text file by its word and holds the index off without a model
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)
 # 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
 # deploy/scripts/measure-processes.sh (RSS/CPU per role from /proc); README of compose
@@ -4376,7 +4395,10 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   customer's mail delivered, an offer left as a draft; `HERD_MAIL_ALLOWED_HOSTS`),
   `summary.py` (the seed's last line), `pages.py` (also `attach_files`: Anna hangs a
   CSV table and a text file at „Urlaub“/„Leave“, by the raw upload route, queued for
-  conversion; `Seeded.files`, the summary counts them; `tests/test_demo_files.py`),
+  conversion; `Seeded.files`, the summary counts them and names `PageTexts.word`, which
+  finds the text file, and `PageTexts.question`, which only the search by meaning answers
+  (M5 rest Task 13; neither stands on a page; the real model must find both,
+  `test_embedder_model.py`, in the workflow Models); `tests/test_demo_files.py`),
   shared API helpers in
   `api.py`) goes through the public API only; extend it and its test with each
   milestone. Tests import the builders as `from app.demo import tickets as
