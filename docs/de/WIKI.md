@@ -155,14 +155,18 @@ zählt sie nicht mit.
   desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
   lässt sich auch einzeln als `.md` herunterladen. Während ein Export Dateien liest oder
   ein Import sie ablegt, ist keine Datenbankverbindung belegt; die Seiten eines Imports
-  erscheinen danach alle auf einmal oder gar nicht.
+  erscheinen danach alle auf einmal oder gar nicht. Eine Datei, die das Archiv nicht
+  hergibt, wird als `unreadable` übersprungen; kann die Ablage nicht schreiben (etwa bei
+  voller Platte), schlägt der Import fehl.
 - **Die KI-Sperre geht mit dem Export mit:** Eine für KI gesperrte Seite trägt
   `no_ai: true` im Front Matter, und `_attachments/manifest.json` nennt unter `no_ai` die
   IDs der gesperrten Dateien. In einem Bereich mit der KI-Richtlinie „keine“ gilt jede
   Seite und jede Datei als gesperrt. Ein Import übernimmt diese Sperren und hebt nie eine
   auf. Im Zweifel sperrt er: bei einem `no_ai` mit einem anderen Wert als `false`, bei
   allen Dateien, wenn das Verzeichnis nicht lesbar ist, und bei einer Datei, die das
-  Verzeichnis nicht nennt, sobald es Sperren nennt. Das Ergebnis sagt, wie viele Seiten
+  Verzeichnis nicht nennt, sobald es Sperren nennt. Wird die eigene Datei einer
+  gesperrten Seite übersprungen (etwa weil sie zu groß ist) oder ist sie nicht lesbar,
+  kommen ihre Anhänge und die leere Seite für ihre Unterseiten gesperrt an. Das Ergebnis sagt, wie viele Seiten
   und Dateien gesperrt ankamen. Ein Export aus der Zeit vor dieser Änderung nennt keine
   Sperren: Prüfen Sie die Seiten nach dem Import selbst.
 - **Versionen von Agenten:** Schreibt ein Agent (oder wird sein Vorschlag angenommen),

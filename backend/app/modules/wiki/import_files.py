@@ -38,7 +38,8 @@ async def store_files(
     skip: Callable[[zipfile.ZipInfo, str], None],
 ) -> list[ImportFile]:
     """Every file that may become an attachment, stored; `skip` hears of the others. The
-    caller's transaction is committed. A store that fails fails the import."""
+    caller's transaction is committed. A store that fails, a full disk too, fails the
+    import: only an entry the archive cannot give is `unreadable` (audit AU8-2)."""
     paths = {
         "/".join(file.slugs[:depth])
         for file in found.files
@@ -52,7 +53,7 @@ async def store_files(
             continue
         try:
             stored = await attachments.store_ahead(actor, parts[-1], _entry(zipped, info))
-        except archive.UNREADABLE:
+        except _Unreadable:
             skip(info, "unreadable")
             continue
         except StorageUnavailable:
@@ -64,10 +65,21 @@ async def store_files(
     return files
 
 
+class _Unreadable(Exception):
+    """The archive's entry could not be read (never the store's or the spool's failure)."""
+
+
 async def _entry(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> AsyncIterator[bytes]:
-    handle = await asyncio.to_thread(zipped.open, info)
+    handle = await _reading(zipped.open, info)
     try:
-        while chunk := await asyncio.to_thread(handle.read, 64 * 1024):
+        while chunk := await _reading(handle.read, 64 * 1024):
             yield chunk
     finally:
         handle.close()
+
+
+async def _reading[**P, T](read: Callable[P, T], *args: P.args, **kwargs: P.kwargs) -> T:
+    try:
+        return await asyncio.to_thread(read, *args, **kwargs)
+    except archive.UNREADABLE as error:
+        raise _Unreadable from error
