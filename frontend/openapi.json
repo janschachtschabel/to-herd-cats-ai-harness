@@ -41672,7 +41672,7 @@
     },
     "/api/search": {
       "get": {
-        "description": "Pages, messages, tickets and converted files the caller may see, best first;\nempty `q` gives an empty list. Tags narrow to pages and tickets.",
+        "description": "Pages, messages, tickets and converted files the caller may see, best first: by\ntheir words and, with a semantic index and the model at hand, by their meaning\n(messages by their words only); empty `q` gives an empty list. Tags narrow\nto pages and tickets.",
         "operationId": "search_api_search_get",
         "parameters": [
           {
