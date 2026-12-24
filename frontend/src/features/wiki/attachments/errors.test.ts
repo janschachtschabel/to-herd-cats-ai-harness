@@ -22,8 +22,9 @@ const NOT_ANSWERS = new Set([
   'attachment.conversion_retried',
   'attachment.taken_over',
   // Log events of the conversion and its worker loop (`conversion/bounded.py`,
-  // `worker/conversion.py`, `worker/due.py`).
+  // `conversion/leftovers.py`, `worker/conversion.py`, `worker/due.py`).
   'conversion.child_failed',
+  'conversion.child_left',
   'conversion.round_failed',
   'conversion.unexpected',
   'conversion.metrics_failed',
