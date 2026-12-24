@@ -3,93 +3,106 @@
 **English** · [Deutsch](README.de.md)
 
 **One place for what a small team knows and does, with AI agents as colleagues.**
-to-herd-cats-ai is a work system you run yourself, for a single person or a
-small team: a wiki, tickets and boards, channels and direct messages, a calendar, your
-mailboxes and Google Drive, all in shared spaces under one set of rights. AI agents work
-in the same spaces as the people, with the same rights and with your release before
-anything leaves the house. It runs on one server with Docker, in English and German.
+A work system you run yourself, for a single person or a small team: a wiki, tickets and
+boards, chat, a calendar, your mailboxes and Google Drive, all in shared spaces under one
+set of rights. AI agents work in the same spaces as the people, with the same rights,
+and ask before anything leaves the house. In English and German, light and dark, on the
+desktop and on the phone.
 
 ![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
 
-The app at a glance: [`docs/FEATURES.md`](docs/FEATURES.md); every view in 50 pictures:
-[`docs/TOUR.md`](docs/TOUR.md). The documents are also a website:
-[janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
+## Features
 
-## What it does
+### Knowledge and documents
 
-### Knowledge in a wiki
-
-Every space has a wiki: pages in a tree, written in Markdown or edited together live,
-with versions, a trash, tags and a discussion per page. Attached files become text the
-search can find: text, Markdown, CSV and HTML always, **PDF, Word, Excel and PowerPoint**
-with the optional conversion role (Docling, with OCR for scans, on your own server). A
-file from Google Drive can be taken over as a page or copied as an attachment.
+- A **wiki** in every space: pages in a tree, written in Markdown or edited together
+  live, with versions, a trash, tags and a discussion per page.
+- **Attachments become searchable text**: text, Markdown, CSV and HTML always; PDF,
+  Word, Excel and PowerPoint, scans included, with the optional conversion service on
+  your own server. A converted file can become a page of its own.
+- **Import and export** of whole spaces as Markdown; review reminders for pages that
+  should stay up to date.
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](docs/images/tour/en/08-page.webp)
 
-### Tickets, boards and sprints
+### Tasks and projects
 
-Epics, stories, tasks and bugs with keys such as `HC-12`, statuses per space, a board
-you move cards on, sprints with a backlog, a daily view of who changed what since the
-last working day, and "my board" across all spaces. A ticket has its own thread;
-nothing about a ticket is ever posted into a channel.
+- **Tickets** as epics, stories, tasks and bugs, with keys such as `HC-12`, statuses per
+  space, people assigned, tags, due dates and a thread per ticket.
+- A **board** to move cards on, **sprints** with a backlog, a **daily view** of what
+  changed since the last working day and **my board** across all spaces.
 
-### Messages, a calendar, mail and Drive
+### Communication
 
 - **Channels and direct messages** with threads, mentions, reactions and live delivery;
-  every page and ticket has its discussion.
-- **A calendar per space** with recurring events, invitations and answers, free and busy
-  times, reminders, `.ics` import and export, feeds and subscriptions, and two-way sync
-  with Google Calendar or any CalDAV server (Nextcloud, iCloud, Radicale …).
-- **Your own mailboxes** over IMAP and SMTP or Gmail: read, search, write and answer in
-  the app; a team mailbox can turn incoming mail into tickets. Nothing of a mail is
-  copied, the app asks the mailbox each time.
-- **Google Drive** files and folders linked to pages, tickets and spaces, searchable from
-  the app, without copying them.
+  every page and ticket has its own discussion.
+- An **activity view** with everything that concerns you: mentions, invitations,
+  answers, reminders.
+
+### Calendar
+
+- A **calendar per space** and your own: recurring events, invitations with answers,
+  free and busy times, finding a time for several people, reminders.
+- **`.ics` import and export**, feeds for other calendar apps, subscriptions to outside
+  calendars, and **two-way sync** with Google Calendar or a CalDAV server (Nextcloud,
+  iCloud, Radicale …).
+
+### Mail and Google Drive
+
+- **Your mailboxes** over IMAP and SMTP or Gmail: read, search, write and answer in the
+  app. A **team mailbox** turns incoming mail into tickets; any mail can become a ticket
+  or a message in a thread.
+- **Google Drive**: link files and folders to pages, tickets and spaces, search them
+  from the app, take a document over as a page.
 
 ![A ticket the mail intake made from a customer's mail, with the original under "From e-mail"](docs/images/tour/en/27-ticket-from-mail.webp)
 
-### One search
+### Search
 
-Ctrl+K searches pages, tickets, messages, converted files and mail taken over, only
-within what you may read. With the optional local search model (no cloud) a question in
-your own words also finds what says it differently.
+- **One search** (Ctrl+K) over pages, tickets, messages, converted files and mail taken
+  over, always only within what you may read. With the optional local search model a
+  question in your own words also finds what says it differently.
 
 ### AI agents as colleagues
 
-- **Any language model with the OpenAI protocol:** OpenAI, a provider in the EU, or a
-  model on your own machine with Ollama or LM Studio. The administration decides who
-  uses which model; people without AI work as before.
-- **Agents** are members of spaces like people. You mention them in a channel, assign
-  them a ticket or hand a thread over. Each has a level (read, propose, write) and a list
-  of tools: 38, from reading pages and tickets to writing calendar events and mail
-  drafts. Sending a mail, inviting outsiders and calling outside tools always wait for
-  the release of the person who asked.
-- **Skills** (instructions in the SKILL.md format) and a **library of 40 ready skills**,
-  memory pages per agent and space, and personal agents for each person.
-- **Automations:** one-off and recurring tasks, heartbeats and rules on events, with
-  budgets per organisation, person and agent.
-- **The AI policy per space** decides which data may go to which kind of provider
-  (external, EU, local); single pages and files can be locked for AI.
-- **MCP:** Claude Code, Codex and other clients use the app's tools with an access token,
-  and agents use the tools of outside MCP servers (GitHub, GitLab and others).
+- **Any language model with the OpenAI protocol**: OpenAI, a provider in the EU, or a
+  model on your own computer with Ollama or LM Studio. The administration decides who
+  may use which model; people without AI keep working as before.
+- **Agents are members of spaces** like people: mention them in a channel, assign them
+  a ticket or hand a conversation over. They read and write pages, tickets, messages,
+  calendar events and mail drafts, each step within the rights of the person who asked.
+- **You keep control**: each agent has a level (read, propose, write) and an allowed
+  list of tools; sending a mail, inviting outsiders and calling outside tools always
+  wait for your release. Each space decides which data may go to which kind of provider,
+  and single pages and files can be locked for AI.
+- **Skills and memory**: instructions in the SKILL.md format, a library of 40 ready
+  skills, memory pages per agent and space, and a personal agent for each person.
+- **Automations**: one-off and recurring tasks for agents, rules on events, with budgets
+  per organisation, person and agent.
+- **MCP** both ways: Claude Code, Codex and other clients use the app with an access
+  token, and agents use the tools of outside MCP servers such as GitHub or GitLab.
 
 ![The agent Hilda: her autonomy level and, below, each tool with what it may do](docs/images/tour/en/32-agent.webp)
 
-### Running it
+### People, security and operation
 
-A setup wizard in the browser for the first person; roles for owners, administrators,
-members and guests and per space; sign-in with password, optional second factor and
-Google or any OIDC provider; backups with schedule, offsite copies and restore from the
-administration; demo data to try it out; an audit log; Docker Compose, a Hostinger VPS
-or Kubernetes (Helm). Light and dark, usable on a phone.
+- **Roles** in the installation (owner, administrator, member, guest) and in each space
+  (reader, author, moderator, manager); personal, team and open spaces.
+- **Sign-in** with a password, an optional second factor, Google or any OIDC provider;
+  self-registration only with an administrator's approval.
+- **Backups** on a schedule, copies off site, restore from the administration; an
+  **audit log**; **demo data** to try everything out.
 
 ![The administration's overview: a card for each area a person may open](docs/images/tour/en/34-administration.webp)
 
-## Try it on your computer
+Every view in 50 pictures: [the tour](docs/TOUR.md); the app at a glance:
+[`docs/FEATURES.md`](docs/FEATURES.md).
 
-You need Docker with Compose, 4 GB of memory (2 GB will do) and a few GB of disk. The
-image is built from this repository:
+## Installation
+
+### Try it on your computer
+
+You need Docker with Compose, 4 GB of memory (2 GB will do) and a few GB of disk:
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
@@ -100,108 +113,86 @@ docker compose up -d --build --wait
 ```
 
 Open <http://127.0.0.1:8080> and sign in with `HERD_BOOTSTRAP_ADMIN_EMAIL` and
-`HERD_BOOTSTRAP_ADMIN_PASSWORD` from `.env`. Then load the demo data under
-**Administration → Backup** and connect a language model. Step by step, with a model on
-the same computer: [Trying it on your own computer](docs/INSTALLATION.md#trying-it-on-your-own-computer).
+`HERD_BOOTSTRAP_ADMIN_PASSWORD` from `.env`. Step by step:
+[Trying it on your own computer](docs/INSTALLATION.md#trying-it-on-your-own-computer).
 
-## Install on a server
+### On a server
 
-| Path | Suits | Guide |
+| Way | Suits | Guide |
 |---|---|---|
-| **Hostinger VPS** | the simplest start: enter a domain, then set up in the browser, no command line | [`docs/HOSTINGER.md`](docs/HOSTINGER.md) |
-| **Docker Compose** | a server of your own with Docker | [`docs/INSTALLATION.md`](docs/INSTALLATION.md#your-own-server-with-docker) |
-| **Helm** | a Kubernetes cluster | [Chart README](deploy/helm/to-herd-cats-ai/README.md) |
+| **A server with Docker** | the simplest start: the ready image, a domain, the setup in the browser | [`docs/DOCKER-SERVER.md`](docs/DOCKER-SERVER.md) |
+| **Docker Compose, built yourself** | your own image, several nodes, backups off site | [`docs/INSTALLATION.md`](docs/INSTALLATION.md#your-own-server-with-docker) |
+| **Kubernetes (Helm)** | a cluster | [Chart README](deploy/helm/to-herd-cats-ai/README.md) |
 
-Which path suits you and what each needs: [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
-Every setting with its default: [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
+Which way suits you: [`docs/INSTALLATION.md`](docs/INSTALLATION.md); every setting:
+[`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
 
-## First steps
+## First setup
 
-1. **The first person.** A fresh installation opens the **setup** in the browser: the
-   setup code from the start's output, the organisation's name and your own account. You
-   are the owner. Once someone exists the setup is closed for good, and its address
-   answers "not found" ([`docs/SIGN-IN.md`](docs/SIGN-IN.md#the-first-person)).
-2. **Your profile.** Everyone sets their own language, time zone, password, second
-   factor, sessions, linked sign-in accounts, calendars, Drive, mailboxes and access
-   tokens under **Profile and settings** (menu at the top right). Name, e-mail address
-   and role are set by an administrator.
-3. **More people and their roles.** Under **Administration → People** you add colleagues
-   with a role in the installation (**Administrator**, **Member** or **Guest**); in each
-   space they get a role of their own (**Reader**, **Author**, **Moderator** or
-   **Manager**). What each may do: [Who may do what](docs/ADMINISTRATION.md#who-may-do-what).
-4. **A language model.** Under **Administration → AI** you set up a connection, fetch its
-   models and choose one as "Organisation standard". OpenAI with `gpt-6-luna`, Ollama
-   and LM Studio step by step: [Connecting a language model](docs/AI.md#connecting-a-language-model).
-5. **Demo data** (only for trying it out): **Administration → Backup → Demo data** makes
-   three example people and the space "Team North" with pages, tickets, messages and a
-   calendar ([`docs/BACKUP.md`](docs/BACKUP.md#demo-data)).
+### The first administrator
 
-The whole setup for a team, area by area with pictures:
-[`docs/ADMINISTRATION.md`](docs/ADMINISTRATION.md); a tour for everyone who uses the app:
-[`docs/USAGE.md`](docs/USAGE.md).
+A fresh installation opens the **setup** in the browser. Enter the setup code from the
+start's output (the log of the container `app`), the organisation's name and your own
+account: you are the owner. Once someone exists, the setup is closed for good and its
+address answers "not found" ([The first person](docs/SIGN-IN.md#the-first-person)).
 
-## Releases
+![The setup: the language and the setup code from the start's output](docs/images/tour/en/01-setup-code.webp)
 
-**1.1.0** is the first published release, as the image
-`ghcr.io/janschachtschabel/to-herd-cats-ai:1.1.0` (also `1.1` and `latest`): what it
-contains and its known limits in [`docs/RELEASE-1.1.0.md`](docs/RELEASE-1.1.0.md)
-(German). The conversion of PDF and Office files and the search by meaning came after
-it and are on `main`, so far only in an image you build yourself; they are collected in
-[`docs/RELEASE-NEXT.md`](docs/RELEASE-NEXT.md) (German) until the next release.
-Calendars, Drive and Gmail are proven against stand-ins for Google; a check against real
-Google accounts is still open.
+### More people and their roles
+
+Under **Administration → People** you add colleagues and give each a role in the
+installation:
+
+| Role | May |
+|---|---|
+| **Administrator** | everything but backups and demo data: people, spaces, AI, sign-in, integrations |
+| **Member** | work in the spaces they belong to, read open spaces, make spaces of their own |
+| **Guest** | only the spaces they are invited to |
+
+In each space a person also gets a role of their own: **Reader** reads and chats,
+**Author** writes pages and tickets, **Moderator** publishes and organises, **Manager**
+manages the space and its members. Details: [Who may do what](docs/ADMINISTRATION.md#who-may-do-what).
+
+### Each person's profile
+
+Everyone sets up their own profile under **Profile and settings** (menu at the top
+right): language, time zone, password and second factor, sessions, linked sign-in
+accounts, calendars, Drive, mailboxes and access tokens. Name, e-mail address and role
+are set by an administrator ([Your profile](docs/USAGE.md#your-profile)).
+
+### A language model
+
+Under **Administration → AI** you set up a connection, fetch its models and choose one
+as "Organisation standard". OpenAI with `gpt-6-luna`, or Ollama and LM Studio on your
+own computer, step by step: [Connecting a language model](docs/AI.md#connecting-a-language-model).
+
+### Demo data
+
+To try everything out, **Administration → Backup → Demo data** makes three example people
+and the space "Team North" with pages, tickets, messages and a calendar
+([Demo data](docs/BACKUP.md#demo-data)).
+
+The whole setup for a team, area by area with pictures: [Setting up for a team](docs/ADMINISTRATION.md).
 
 ## Documentation
 
-- **Start:** [at a glance](docs/FEATURES.md), [the tour in pictures](docs/TOUR.md),
-  [using the app](docs/USAGE.md), [installation](docs/INSTALLATION.md),
-  [Hostinger](docs/HOSTINGER.md), [setting up for a team](docs/ADMINISTRATION.md).
-- **Using it:** [wiki](docs/WIKI.md), [messaging](docs/MESSAGING.md),
-  [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md), [Google Drive](docs/DRIVE.md),
-  [mail](docs/MAIL.md), [AI connections](docs/AI.md), [agents and automations](docs/AI-AGENTS.md),
-  [MCP](docs/MCP.md).
-- **Operating it:** [sign-in](docs/SIGN-IN.md), [Google](docs/GOOGLE.md),
-  [configuration](docs/CONFIGURATION.md), [operations and updates](docs/OPERATIONS.md),
-  [backup and restore](docs/BACKUP.md), [security](docs/SECURITY.md),
-  [architecture](docs/architecture/README.md), [development](docs/DEVELOPMENT.md).
-- **More:** the [fact sheet](docs/STECKBRIEF.md) with measured resources (German), the
-  [Compose reference](deploy/compose/README.md), the demos per milestone in
-  [`docs/demo/`](docs/demo/) (German) and the
-  [specification](docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md) (German).
+The documents are also a website:
+[janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
 
-## Architecture
-
-A modular monolith on PostgreSQL: one image runs the API, the worker (outbox, agent
-runs, schedules, sync and mail intake) and the live editor, as one process or as
-separate roles. Everything that goes out passes one guard.
-
-![Overview: browser and reverse proxy in front of the API; API, worker and collab with PostgreSQL, files and backups; model providers, MCP, Google, IMAP/SMTP and OIDC only through the egress guard](docs/architecture/overview.svg)
-
-In the code: router → service → repository; events go through the outbox to the
-worker's handlers and through NOTIFY and SSE into the browser; only `app/runtime/`
-talks to Pydantic AI.
-
-![Layers: router, service, repository and PostgreSQL; outbox, worker handlers, NOTIFY and SSE back to the browser; the run loop calls models only through app/runtime/](docs/architecture/layers.svg)
-
-Drive, mail, calendar and MCP: what lies with us and what stays with the provider.
-
-![Integrations: Drive files and mails stay with the provider and are asked on every request, only links and what was taken over are stored; calendars are mirrored; MCP results are in the journal](docs/architecture/integrations.svg)
-
-All seven diagrams and how they are made: [`docs/architecture/README.md`](docs/architecture/README.md).
-
-## Development
-
-Python 3.13 with FastAPI and SQLAlchemy, React 19 with TypeScript, a Node process for
-live editing. Running it from a checkout, the demo data, trying AI without a provider and
-every check command: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Rules for
-contributions: [`CLAUDE.md`](CLAUDE.md).
+- **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md),
+  [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md),
+  [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),
+  [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).
+- **Running it:** [installation](docs/INSTALLATION.md), [a server with Docker](docs/DOCKER-SERVER.md),
+  [setting up for a team](docs/ADMINISTRATION.md), [sign-in](docs/SIGN-IN.md),
+  [Google](docs/GOOGLE.md), [configuration](docs/CONFIGURATION.md),
+  [operations, releases and updates](docs/OPERATIONS.md), [backup and restore](docs/BACKUP.md),
+  [security](docs/SECURITY.md).
+- **Building it:** [development and architecture](docs/DEVELOPMENT.md).
 
 ## Licence
 
-Apache-2.0, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
-
-The bundled skill library (`backend/app/skill_library/`) is derived from
-[knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) by
-Anthropic, pinned to one commit, also under Apache-2.0. Every file is changed and names
-its source at its end; the list with source paths is in
-[`backend/app/skill_library/NOTICE`](backend/app/skill_library/NOTICE).
+Apache-2.0, see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). The bundled skill library
+is derived from [knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins)
+by Anthropic, also under Apache-2.0; every file names its source
+([`backend/app/skill_library/NOTICE`](backend/app/skill_library/NOTICE)).

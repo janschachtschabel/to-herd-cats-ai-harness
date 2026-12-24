@@ -6,6 +6,24 @@ Wie die App aus einem Checkout läuft, wie Demo-Daten geladen werden, wie sich K
 Anbieter ausprobieren lässt und wie die Prüfungen laufen. Die Regeln für Beiträge stehen
 in [`CLAUDE.md`](../../CLAUDE.md).
 
+## Wie die App gebaut ist
+
+Ein modularer Monolith auf PostgreSQL: Ein Image führt die API, den Worker (Outbox,
+Agentenläufe, Zeitpläne, Abgleich und E-Mail-Eingang) und den Live-Editor aus, als ein
+Prozess oder als getrennte Rollen. Alles, was nach außen geht, passiert eine Sperre.
+
+![Überblick: Browser und Reverse-Proxy vor der API; API, Worker und Collab mit PostgreSQL, Dateien und Sicherungen; Modellanbieter, MCP, Google, IMAP/SMTP und OIDC nur über die Egress-Sperre](../architecture/overview.svg)
+
+Im Code: Router → Service → Repository; Ereignisse gehen über die Outbox zu den Handlern
+des Workers und über NOTIFY und SSE in den Browser; nur `app/runtime/` spricht mit
+Pydantic AI. Python 3.13 mit FastAPI und SQLAlchemy, React 19 mit TypeScript, ein
+Node-Prozess für das Live-Bearbeiten.
+
+![Schichten: Router, Service, Repository und PostgreSQL; Outbox, Worker-Handler, NOTIFY und SSE zurück zum Browser; die Laufschleife ruft Modelle nur über app/runtime/](../architecture/layers.svg)
+
+Alle sieben Diagramme (englisch beschriftet) und wie sie entstehen:
+[die Architektur](architektur/README.md).
+
 ## Aus einem Checkout starten
 
 Voraussetzungen: Python 3.13 mit [`uv`](https://docs.astral.sh/uv/), Node 22 mit npm,

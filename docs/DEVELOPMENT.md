@@ -5,6 +5,23 @@
 How to run the app from a checkout, load demo data, try AI without a provider and run the
 checks. Rules for contributions are in [`CLAUDE.md`](../CLAUDE.md).
 
+## How it is built
+
+A modular monolith on PostgreSQL: one image runs the API, the worker (outbox, agent
+runs, schedules, sync and mail intake) and the live editor, as one process or as
+separate roles. Everything that goes out passes one guard.
+
+![Overview: browser and reverse proxy in front of the API; API, worker and collab with PostgreSQL, files and backups; model providers, MCP, Google, IMAP/SMTP and OIDC only through the egress guard](architecture/overview.svg)
+
+In the code: router → service → repository; events go through the outbox to the
+worker's handlers and through NOTIFY and SSE into the browser; only `app/runtime/`
+talks to Pydantic AI. Python 3.13 with FastAPI and SQLAlchemy, React 19 with TypeScript,
+a Node process for live editing.
+
+![Layers: router, service, repository and PostgreSQL; outbox, worker handlers, NOTIFY and SSE back to the browser; the run loop calls models only through app/runtime/](architecture/layers.svg)
+
+All seven diagrams and how they are made: [the architecture](architecture/README.md).
+
 ## Running from a checkout
 
 Requirements: Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Node 22 with npm,
