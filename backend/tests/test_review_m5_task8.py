@@ -7,16 +7,28 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import timedelta
 from importlib import metadata
 from pathlib import Path
 
 import pytest
 import yaml
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
+from app.core.models_base import utcnow
 from app.modules.conversion import docling_bounded
 from app.modules.conversion.bounded import TooCostly
 from app.modules.conversion.docling_bounded import PDF, Limits, convert_docling
+from app.modules.conversion.lanes import Lane
+from app.modules.wiki.conversion_models import ConversionState
+from app.worker import conversion
+from app.worker.conversion import ConversionLoop
 from scripts import check_licenses
+from tests.factories_conversion import conversion_of, uploaded
+from tests.factories_mail_loop import Beside
+from tests.factories_wiki import Wiki, new_page
+from tests.support.clock import SettableClock
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -141,3 +153,43 @@ async def test_what_a_dead_child_started_ends_with_it(
     finally:
         if _alive(pid):
             os.kill(pid, 9)
+
+
+class _Killed(BaseException):
+    """The process is gone in the middle of a file: nothing after it runs."""
+
+
+async def test_a_file_that_kills_the_role_is_given_up_in_the_end(
+    wiki: Wiki, session: AsyncSession, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """RA8-7: a claim counts nothing, so a file whose conversion takes the whole container
+    down (the child's 4 GiB, as much again for `tesseract` and /tmp against a limit of
+    5g) is taken again after every lease, for good, and first in line each time."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "convert_docling", True)
+    monkeypatch.setattr(settings, "convert_docling_python", Path(sys.executable))
+    monkeypatch.setattr(settings, "model_dir", tmp_path)
+
+    async def killed(*args: object, **kwargs: object) -> None:
+        raise _Killed
+
+    monkeypatch.setattr(conversion, "convert_docling", killed)
+    page = await new_page(wiki.editor, wiki.space_id, "Bericht")
+    body = await uploaded(wiki.editor, page, "bericht.pdf", b"%PDF-1.7\ngift")
+    clock = SettableClock(utcnow() + timedelta(hours=1))
+    tries = 0
+    for _ in range(12):
+        loop = ConversionLoop(
+            Beside(session),  # type: ignore[arg-type]
+            clock=clock,
+            paused=lambda: False,
+            lane=Lane.DOCLING,
+        )
+        try:
+            await loop.round()
+        except _Killed:
+            tries += 1
+        clock.set(clock.now() + timedelta(hours=1))
+    row = await conversion_of(session, str(body["id"]))
+    assert row is not None
+    assert row.state == ConversionState.FAILED, f"taken {tries} times, attempts {row.attempts}"
