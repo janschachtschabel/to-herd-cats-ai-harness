@@ -246,8 +246,8 @@
       "problems": {
         "search": {
           "model_missing": "Das Modell liegt nicht auf diesem Server (HERD_MODEL_DIR ist leer oder enthält kein Modell): Die Suche arbeitet nur mit Volltext.",
-          "model_unknown": "Das Verzeichnis enthält ein anderes Modell oder eine andere Fassung, als diese Version nutzt: Laden Sie es neu.",
-          "model_incomplete": "Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu."
+          "model_unknown": "Das Verzeichnis enthält ein anderes Modell oder eine andere Fassung, als diese Version nutzt: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext.",
+          "model_incomplete": "Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext."
         }
       },
       "semantic": "Die Suche nutzt den semantischen Index neben dem Volltext.",
@@ -257,7 +257,8 @@
       "generation": "Generation {{number}}",
       "states": {
         "ready": "in Gebrauch",
-        "building": "wird aufgebaut"
+        "building": "wird aufgebaut",
+        "failed": "fehlgeschlagen"
       },
       "startedAt": "begonnen {{when}}",
       "readyAt": "fertig seit {{when}}",
@@ -266,6 +267,9 @@
       "progress": "{{done}} von {{total}} Quellen ({{percent}} %)",
       "sources_one": "{{count}} Quelle beim Aufbau indexiert",
       "sources_other": "{{count}} Quellen beim Aufbau indexiert",
+      "failed": "{{failed}} von {{total}} Quellen ließen sich nicht indexieren, zu viele für den Gebrauch. Was vorher in Gebrauch war, bleibt es. Der Grund steht im Protokoll des Workers; „Neu indexieren“ beginnt von vorn.",
+      "retried_one": "{{count}} Quelle ließ sich nicht indexieren und wird stündlich erneut versucht, höchstens einen Tag lang; bis dahin findet die Suche sie nur nach ihren Wörtern.",
+      "retried_other": "{{count}} Quellen ließen sich nicht indexieren und werden stündlich erneut versucht, höchstens einen Tag lang; bis dahin findet die Suche sie nur nach ihren Wörtern.",
       "reindex": "Neu indexieren",
       "reindexHelp": "Baut eine neue Generation neben der, die in Gebrauch ist; die Suche behält die alte, bis die neue fertig ist.",
       "reindexBusy": "Eine Generation wird gerade aufgebaut; eine neue kann beginnen, sobald sie fertig ist.",

@@ -47,9 +47,11 @@ export function EmbeddingIndexPage() {
                       defaultValue: t('ai.index.problems.search.model_missing'),
                     })}
               </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {state.semantic ? t('ai.index.semantic') : t('ai.index.fullTextOnly')}
-              </p>
+              {state.model_present ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {state.semantic ? t('ai.index.semantic') : t('ai.index.fullTextOnly')}
+                </p>
+              ) : null}
             </section>
             {state.generations.length === 0 ? (
               <p className="rounded-lg border bg-muted/40 p-3 text-sm">{t('ai.index.none')}</p>

@@ -198,7 +198,8 @@ async def test_a_failing_write_counts_and_ends_no_round(
     for _ in range(2):
         indexing.clock.set(indexing.clock.now() + 5 * MINUTE)
         await indexing.run()
-    assert indexing.outcomes[-1] == "failed"
+    # given up by the generation being built, then due again in it (MC5-1)
+    assert indexing.outcomes[-2:] == ["failed", "retried"]
     (generation,) = await indexing.generations(wiki.space.org_id)
     assert generation.state == IndexState.READY  # settled without it
 

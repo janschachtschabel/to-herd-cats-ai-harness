@@ -1,5 +1,5 @@
 """The combined search (plan M5 rest decision 18, task 12): the best 200 of each kind by
-its words, the 200 chunks of each kind nearest to the query, fused by their ranks
+its words, the 200 chunks of each kind nearest to the query (three a source), fused by their ranks
 (`fusion.py`), and only what is shown read in full.
 
 A chunk below a floor of likeness is left out, else every search would end in 200

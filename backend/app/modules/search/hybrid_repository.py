@@ -5,12 +5,16 @@ the versions of their texts); rights, tags, drafts, trash, locks and AI policy s
 it alone, and both ways below hold it inside the one statement that ranks. A chunk
 counts only in the generation asked for and at the version its source's text has now.
 
+At most `PER_SOURCE` chunks of one source are ranked (review MC5-4): a text of 200,000
+characters makes some 110 chunks, and two handbooks would take every place there is.
+
 Two ways, chosen by how many chunks there are to see (counted up to `EXACT_MAX`):
 
 - **exact**, up to 10,000: the sources first, then the distance to every chunk of
-  theirs. `+ 0` in the order keeps the planner off the HNSW index, which knows nothing
-  of rights: it would look at its own nearest and drop what may not be seen, giving a
-  person who sees little of the organisation next to nothing.
+  theirs. Computing them all first (`MATERIALIZED`) keeps the planner off the HNSW index,
+  which knows nothing of rights: it would look at its own nearest and drop what may not
+  be seen, giving a person who sees little of the organisation next to nothing. It also
+  keeps the vectors out of the sorting by source, which took twice the time with them.
 - **HNSW**, beyond: the index in the order of distance, the rights as `EXISTS` on what
   it yields, `hnsw.ef_search` at its most (1,000) and from pgvector 0.8 on scanning on
   until enough passed (`hnsw.iterative_scan`). Fewer than `WANTED` even so: the exact
@@ -26,6 +30,8 @@ parameter's text would be parsed anew for each row compared.
 """
 
 import uuid
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from sqlalchemy import (
@@ -53,6 +59,7 @@ from app.modules.search.repository import START, STOP
 from app.modules.search.vector_type import Vector
 
 CANDIDATES = 200
+PER_SOURCE = 3
 WANTED = CANDIDATES
 EXACT_MAX = 10_000
 EXACT_LIMIT = 50_000  # what the exact way may compute where the index gave too few
@@ -82,6 +89,17 @@ class Chunk:
 class Nearest:
     chunks: list[Chunk]  # nearest first
     way: str  # `near_metrics.PATHS`
+
+
+def spread(found: Iterable[Chunk]) -> list[Chunk]:
+    """Of chunks, nearest first: the `CANDIDATES` first, at most `PER_SOURCE` a source."""
+    places: Counter[uuid.UUID] = Counter()
+    kept = []
+    for chunk in found:
+        places[chunk.source_id] += 1
+        if places[chunk.source_id] <= PER_SOURCE:
+            kept.append(chunk)
+    return kept[:CANDIDATES]
 
 
 def of_index(index_id: uuid.UUID) -> ColumnElement[bool]:
@@ -118,9 +136,9 @@ class HybridRepository:
             return Nearest(await self._rows(self.exact(kind, seen, vector)), "exact")
         found = await self._led_by_index(kind, seen, vector)
         if len(found) >= WANTED:
-            return Nearest(found, "hnsw")
+            return Nearest(spread(found), "hnsw")
         if await self.visible(kind, seen, EXACT_LIMIT) > EXACT_LIMIT:
-            return Nearest(found, "hnsw_short")
+            return Nearest(spread(found), "hnsw_short")
         return Nearest(await self._rows(self.exact(kind, seen, vector)), "hnsw_exact")
 
     async def _led_by_index(self, kind: HitType, seen: Seen, vector: list[float]) -> list[Chunk]:
@@ -162,11 +180,15 @@ class HybridRepository:
         self, kind: HitType, seen: Seen, vector: list[float]
     ) -> Select[uuid.UUID, int, float]:
         sources = seen.cte("seen").prefix_with("MATERIALIZED")
-        distance = _distance(vector)
+        distance = _distance(vector).label("distance")
+        every = self._joined(kind, sources).add_columns(distance)
+        far = every.cte("far").prefix_with("MATERIALIZED").c
+        nth = func.row_number().over(partition_by=far.source_id, order_by=far.distance)
+        found = select(*far, nth.label("nth")).subquery("ranked").c
         return (
-            self._joined(kind, sources)
-            .add_columns(distance.label("distance"))
-            .order_by(distance + 0, SearchChunk.id)
+            select(found.source_id, found.ordinal, found.distance)
+            .where(found.nth <= PER_SOURCE)
+            .order_by(found.distance, found.source_id, found.ordinal)
             .limit(CANDIDATES)
         )
 
@@ -185,7 +207,7 @@ class HybridRepository:
             select(SearchChunk.source_id, SearchChunk.ordinal, distance.label("distance"))
             .where(self._of(kind), may)
             .order_by(distance)
-            .limit(CANDIDATES)
+            .limit(CANDIDATES * PER_SOURCE)  # `spread` leaves out what is too much
         )
 
     async def quotes(

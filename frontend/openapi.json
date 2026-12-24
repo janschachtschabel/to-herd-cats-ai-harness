@@ -8070,7 +8070,7 @@
       "EmbeddingIndexOut": {
         "properties": {
           "generations": {
-            "description": "at most two: ready, building",
+            "description": "at most two: ready, and building or failed",
             "items": {
               "$ref": "#/components/schemas/GenerationOut"
             },
@@ -8100,7 +8100,7 @@
             "title": "Model Problem"
           },
           "semantic": {
-            "description": "a ready generation of the fixed model exists",
+            "description": "search uses the index: the model and a ready generation of it are here",
             "title": "Semantic",
             "type": "boolean"
           }
@@ -9814,6 +9814,11 @@
             "title": "Jobs Done",
             "type": "integer"
           },
+          "jobs_failed": {
+            "description": "sources that failed three times: given up by a generation being built, tried again hourly by one in use",
+            "title": "Jobs Failed",
+            "type": "integer"
+          },
           "jobs_total": {
             "title": "Jobs Total",
             "type": "integer"
@@ -9841,8 +9846,10 @@
             "title": "Ready At"
           },
           "state": {
+            "description": "failed: worked to its end, but too many sources could not be indexed; the one in use stays in use",
             "enum": [
               "building",
+              "failed",
               "ready"
             ],
             "title": "State",
@@ -9856,6 +9863,7 @@
           "matches",
           "jobs_total",
           "jobs_done",
+          "jobs_failed",
           "created_at",
           "ready_at"
         ],

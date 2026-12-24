@@ -76,6 +76,20 @@ async def test_a_run_finds_by_meaning_what_its_scope_and_the_policy_allow(
         assert f"Seite {hidden}" not in found
 
 
+async def test_a_runs_search_counts_for_the_person_who_asked(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MC5-2: as in the search route, so nobody's runs take every place."""
+    askers: list[Any] = []
+
+    async def noted(*_: Any, asker: Any = None, **__: Any) -> None:
+        askers.append(asker)
+
+    monkeypatch.setattr(near, "prepare", noted)
+    await _searched(bench)
+    assert askers == [bench.people.users["alice"].id]
+
+
 async def test_a_runs_query_is_embedded_with_no_transaction_open(
     bench: Bench, model_loaded: FakeEmbedder, monkeypatch: pytest.MonkeyPatch
 ) -> None:

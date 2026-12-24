@@ -298,9 +298,11 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   `HERD_INDEX_BATCH` Stücke auf einmal ein und schreibt sie nur, wenn der Text noch der
   gelesene ist. Ändert er sich währenddessen, wird er nicht weiter eingebettet und ruht
   noch eine Minute; eine Quelle, die gerade gespeichert wird, kommt nach 5 Sekunden
-  wieder. Scheitert das Einbetten oder Schreiben,
-  wird der Auftrag nach 1 und nach 2 Minuten erneut versucht und beim dritten Fehler
-  aufgegeben.
+  wieder. Scheitert das Einbetten oder Schreiben, wird der Auftrag nach 1 und nach 2
+  Minuten erneut versucht, dann jede Stunde; nach 24 Versuchen fällt er weg (Ergebnis
+  `failed`, Protokoll `index.source_dropped` mit Art und ID der Quelle), bis sich der Text
+  ändert. Eine Generation im Aufbau gibt eine Quelle stattdessen beim dritten Fehler auf,
+  siehe unten. Ändert sich eine aufgegebene Quelle, wird sie sofort wieder versucht.
 - **Eine Richtlinie ändern** stellt in derselben Anfrage alle Seiten, Tickets und Dateien
   des Bereichs ein: etwa 1,4 s bei 50.000 Seiten. Stücke, die stehen und erlaubt
   bleiben, werden nicht neu eingebettet.
@@ -313,7 +315,13 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   wechseln beide in einer Transaktion, und der Worker löscht die Stücke der alten danach
   in Stapeln. Vollständig heißt: Jede beim Start eingestellte Quelle ist bearbeitet; ein
   inzwischen geänderter Text, der noch ruht, hält den Wechsel nicht auf und folgt in der
-  neuen Generation. Während eine aufgebaut wird, antwortet ein weiterer Start 409
+  neuen Generation. Auch eine Quelle, die sich nicht indexieren lässt, oder eine von
+  hundert hält ihn nicht auf: Die neue Generation versucht sie wieder, sobald sie in
+  Gebrauch ist, und die Seite zählt sie. Scheitern mehr oder kommt gar nichts hinein (kein
+  Speicher für das Modell, eine volle Platte), steht die Generation mit ihrer Zahl als
+  **fehlgeschlagen** da, die Suche behält, was sie hatte (die alte Generation oder nur den
+  Volltext), und „Neu indexieren“ beginnt von vorn, sobald die Ursache behoben ist; sie
+  steht im Protokoll des Workers. Während eine aufgebaut wird, antwortet ein weiterer Start 409
   `embedding_index.building` (eine mit einem anderen Modell begonnene wird stattdessen
   ersetzt), solange jemandes Speichern länger als eine halbe Sekunde offen bleibt, 409
   `embedding_index.busy` (noch einmal versuchen), ohne Modell 409 `embedding_index.model_missing`.
@@ -338,8 +346,9 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   ganzer API-Prozess mit dem Modell wurde nicht gemessen. Ein Modell, das sich nicht laden
   lässt, wird alle 5 Minuten erneut versucht.
 - **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
-  Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`), die
-  Messwerte `herd_index_backlog` und `herd_index_lag_seconds`. Der Rückstand zählt nur
+  Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`
+  (aufgegeben)), die Messwerte `herd_index_backlog` (auch, was eine fehlgeschlagene
+  Generation aufgab) und `herd_index_lag_seconds`. Der Rückstand zählt nur
   die Generation in Gebrauch, nie eine im Aufbau, und ist ohne `HERD_MODEL_DIR` 0;
   `HerdIndexLagging` meldet sich, wenn er 15 Minuten lang über 30 Minuten liegt. Es wird
   kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und kostet je Aufruf
@@ -356,7 +365,9 @@ Einzuschalten ist nichts.
 - **Wie:** Die Anfrage wird im selben Prozess zu einem Vektor, nie bei einem Anbieter. Die
   besten 200 je Art nach Volltext und die 200 nächsten Stücke je Art kommen nach ihren
   Rängen in eine Reihenfolge (Reciprocal Rank Fusion, `Σ 1/(60 + Rang)`), eine Quelle mit
-  ihrem besten Stück. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
+  ihrem besten Stück. Höchstens drei Stücke einer Seite, eines Tickets oder einer Datei
+  belegen einen Platz unter den 200, damit wenige lange Dokumente die anderen nicht
+  verdrängen. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
   Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,26 zur
   Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
   draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
@@ -376,7 +387,8 @@ Einzuschalten ist nichts.
   beginnt beim Start, das Modell im Hintergrund zu laden, wo eine Generation fertig ist
   (gemessen: 2,4 Sekunden); bis dahin wird nach Wörtern gesucht. Je Prozess werden
   höchstens zwei Anfragen gleichzeitig eingebettet, acht weitere warten der Reihe nach,
-  und eine Person belegt höchstens drei dieser Plätze.
+  und eine Person belegt höchstens drei dieser Plätze, auch über `/mcp` (das Token eines
+  Agenten zählt für den Agenten) und im Worker mit allen Läufen, die sie angestoßen hat.
 - **Weitere Seiten** einer Liste gehen so weiter, wie sie begann: mit dem Besten, was noch nicht
   gezeigt wurde. So kommt nichts doppelt und fehlt nichts, wenn sich zwischendurch ein Text
   ändert. Eine Seite wartet bis zu 5 Sekunden auf ihren Vektor, auch auf ein Modell, das
@@ -403,8 +415,8 @@ Einzuschalten ist nichts.
   des Modells kostete weitere 1,6 GiB. Ein eigener Worker hält die Suchen der API davon
   getrennt.
 - **Gemessen** (`scripts/measure_search.py`, erfundene Vektoren, ohne Modell): bei 20.000
-  Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 127 ms für eine Person, die 9.967
-  davon sieht (Volltext allein 29 ms), 122 ms bei 17.001, 89 ms bei 1.679, und fand alle
+  Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 89 ms für eine Person, die 9.967
+  davon sieht (Volltext allein 22 ms), 98 ms bei 17.001, 58 ms bei 1.679, und fand alle
   der 20 nächsten. Nur Seiten: Gibt es ebenso viele Tickets und Dateien, kommt je Art ihr
   Teil dazu (geschätzt 40 bis 50 ms bei 10.000 Stücken, nicht gemessen). Die Zeit für das
   Einbetten der Anfrage ist nicht enthalten: mit dem echten Modell p50 28 ms, p95 37 ms

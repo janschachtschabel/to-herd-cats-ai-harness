@@ -34,7 +34,7 @@ from app.core.pagination import PageParams
 from app.core.principal import Principal, SystemRole
 from app.modules.search import near, near_metrics
 from app.modules.search.chunk_models import SearchChunk
-from app.modules.search.hybrid_repository import Chunk, HybridRepository
+from app.modules.search.hybrid_repository import Chunk, HybridRepository, spread
 from app.modules.search.kinds import kinds
 from app.modules.search.service import SearchService
 from scripts import search_stock
@@ -90,7 +90,7 @@ async def _recall(
         chosen.append(_found(truth, (await repository.nearest("page", pages.seen, vector)).chunks))
         await repository._tune()
         by_index = repository.by_index("page", pages.seen, vector)
-        alone.append(_found(truth, await repository._rows(by_index)))
+        alone.append(_found(truth, spread(await repository._rows(by_index))))
         await session.commit()
     return visible, chosen, alone
 

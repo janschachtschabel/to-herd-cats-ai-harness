@@ -64,9 +64,11 @@ class ReadTicketArgs(BaseModel):
     key: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 
 
-async def query_vector(units: Units, org_id: uuid.UUID, args: SearchArgs) -> near.Near | None:
+async def query_vector(
+    units: Units, org_id: uuid.UUID, asker: uuid.UUID, args: SearchArgs
+) -> near.Near | None:
     """The search's `ahead`: the query's vector, or None for the full text alone."""
-    return await near.prepare(units, org_id, args.query)
+    return await near.prepare(units, org_id, args.query, asker=asker)
 
 
 async def search(ctx: CallContext, args: SearchArgs) -> ToolResult:

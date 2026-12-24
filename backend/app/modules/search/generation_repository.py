@@ -12,7 +12,7 @@ loop's write hold those not retired `FOR KEY SHARE` in the same order (`herd_ind
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, exists, func, literal, select
+from sqlalchemy import delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,9 +35,26 @@ from app.modules.wiki.models import Page
 LIVE = EmbeddingIndex.state != IndexState.RETIRED
 # What keeps a generation building: an urgent job (every seeded one) or one a worker has.
 # A changed text at rest does not (RC11-1): somebody is always writing somewhere, and it
-# is worked in the ready generation as it would be in the one before.
-OPEN = IndexJob.urgent() | IndexJob.leased_until.is_not(None)
-
+# is worked in the ready generation as it would be in the one before. Nor does a source
+# given up (MC5-1): it counts below.
+OPEN = (IndexJob.urgent() & ~IndexJob.given_up()) | IndexJob.leased_until.is_not(None)
+ANY_OPEN = exists().where(IndexJob.index_id == EmbeddingIndex.id, OPEN)
+GIVEN_UP = (
+    select(func.count())
+    .where(IndexJob.index_id == EmbeddingIndex.id, IndexJob.given_up())
+    .correlate(EmbeddingIndex)
+    .scalar_subquery()
+)
+# Worked to its end, and good enough to be used: every source got in, or all but one or
+# one in a hundred (tried again once it is in use), and never nothing at all.
+BUILT = ~ANY_OPEN & or_(
+    GIVEN_UP == 0,
+    (GIVEN_UP <= func.greatest(1, EmbeddingIndex.jobs_total // 100))
+    & exists().where(SearchChunk.index_id == EmbeddingIndex.id),
+)
+# Worked to its end and not good enough: it stays as it is until a source given up
+# changes or somebody starts anew.
+FAILED = (EmbeddingIndex.state == IndexState.BUILDING) & ~ANY_OPEN & ~BUILT
 
 BUSY = "embedding_index.busy"
 STATEMENT_MS = 60_000
@@ -170,19 +187,35 @@ class GenerationRepository:
         index.jobs_total = count
         return count
 
-    async def has_open_jobs(self, index_id: uuid.UUID) -> bool:
-        return bool(
-            await self.session.scalar(select(exists().where(IndexJob.index_id == index_id, OPEN)))
+    async def built(self, index_id: uuid.UUID) -> bool:
+        return bool(await self.session.scalar(select(BUILT).where(EmbeddingIndex.id == index_id)))
+
+    async def failures(self, org_id: uuid.UUID) -> dict[uuid.UUID, tuple[int, bool]]:
+        """By live generation: how many sources failed `MAX_ATTEMPTS` times and wait
+        still, and whether the generation failed for them."""
+        rows = await self.session.execute(
+            select(EmbeddingIndex.id, GIVEN_UP, FAILED).where(EmbeddingIndex.org_id == org_id, LIVE)
         )
+        return {row[0]: (int(row[1] or 0), bool(row[2])) for row in rows}
+
+    async def try_again(self, index_id: uuid.UUID, now: datetime) -> int:
+        """The sources given up due now, for a generation just taken into use; how many."""
+        made = await self.session.execute(
+            update(IndexJob)
+            .where(IndexJob.index_id == index_id, IndexJob.given_up())
+            .values(queued_at=now, due_at=now)
+            .execution_options(synchronize_session=False)
+        )
+        return int(made.rowcount or 0)  # type: ignore[attr-defined]
 
     async def unsettled(self, model: str) -> list[EmbeddingIndex]:
-        """The model's building generations without an open job, of every organisation."""
+        """The model's generations built to their end, of every organisation."""
         rows = await self.session.scalars(
             select(EmbeddingIndex)
             .where(
                 EmbeddingIndex.state == IndexState.BUILDING,
                 EmbeddingIndex.model == model,
-                ~exists().where(IndexJob.index_id == EmbeddingIndex.id, OPEN),
+                BUILT,
             )
             .order_by(EmbeddingIndex.id)
         )

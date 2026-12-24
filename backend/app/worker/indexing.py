@@ -25,7 +25,7 @@ built (review M5 RA11-7, RA11-9), and settles again:
 
 A source gone or not eligible (`none`, `restricted` without `local`, locked, trashed, a
 file not converted) loses its chunks (`removed`). A failing model or a failing write
-counts against the job (`attempts`; due again after 1, 2 minutes; the third drops it:
+counts against the job (`IndexRepository.failed`: tried again later, at last given up:
 `failed`) and never ends the round. Each outcome is counted after its commit
 (`herd_index_jobs_total`). Never a text in a log.
 """
@@ -48,7 +48,7 @@ from app.core.repository import limit_time
 from app.modules.calendars.lease_repository import claim
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.search import chunks, embedder, index_metrics, indexer
-from app.modules.search.chunk_models import MAX_ATTEMPTS, IndexJob, IndexState
+from app.modules.search.chunk_models import IndexJob, IndexState
 from app.modules.search.embedder import Embedder
 from app.modules.search.generation_repository import GenerationRepository
 from app.modules.search.index_repository import IndexRepository, ToIndex, of_model
@@ -63,7 +63,6 @@ SWEEP_BATCH = 500
 SWEEPS = 20
 LEASE = timedelta(minutes=10)
 POLL_SECONDS = 5.0
-RETRY = timedelta(minutes=1)
 # Below PostgreSQL's `deadlock_timeout` (1 s): a switch that meets writers gives way.
 SETTLE_LOCK_MS = 500
 SETTLE_STATEMENT_MS = 60_000
@@ -288,8 +287,4 @@ class IndexLoop(RoundLoop):
             held = await repo.held_job(claimed.id, claimed.until, wait=True)
             if held is None:
                 return "lost"
-            if held.attempts + 1 >= MAX_ATTEMPTS:
-                await repo.done(held)
-                return "failed"
-            await repo.failed(held, self.clock.now() + RETRY * 2**held.attempts)
-        return "retried"
+            return await repo.failed(held, self.clock.now())

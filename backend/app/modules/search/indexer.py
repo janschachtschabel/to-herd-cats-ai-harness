@@ -8,16 +8,18 @@
   next round tries again.
 - `start(session, org_id, model, now)`: a new generation beside the ready one ("Neu
   indexieren"); 409 `embedding_index.building` while this model builds one. One that
-  another model was building is given up (no worker would ever finish it, RA11-8). It
-  waits for open writers for `START_LOCK_MS` at most, else 409 `embedding_index.busy`:
-  below PostgreSQL's `deadlock_timeout` (1 s), so in a circle it gives way, never
-  somebody's save (RC11-5).
-- `settle(session, index, now)`: a building generation without open jobs (urgent
-  or leased; a changed text at rest is worked in it afterwards, RC11-1) turns ready
-  and the one before is retired, in one short transaction: a search sees the old
-  generation or the new one, never a half-built one, and no writer waits for the old
-  one's chunks to be deleted (RA11-3). Call it holding nothing: it locks the
-  organisation's generations (RA11-6).
+  another model was building is given up (no worker would ever finish it, RA11-8), and
+  so is one that failed (MC5-1). It waits for open writers for `START_LOCK_MS` at
+  most, else 409 `embedding_index.busy`: below PostgreSQL's `deadlock_timeout` (1 s), so
+  in a circle it gives way, never somebody's save (RC11-5).
+- `settle(session, index, now)`: a building generation worked to its end (no job urgent
+  or leased; a changed text at rest is worked in it afterwards, RC11-1) turns ready and
+  the one before is retired, in one short transaction: a search sees the old generation
+  or the new one, never a half-built one, and no writer waits for the old one's chunks
+  to be deleted (RA11-3). Sources it gave up are due again in it, but if more than one
+  and more than one in a hundred failed, or nothing got in at all, it stays `building`,
+  shown as failed, and the one before stays in use (`generation_repository.BUILT`,
+  MC5-1). Call it holding nothing: it locks the organisation's generations (RA11-6).
 - `sweep(session, index_id, limit)`: a batch of a retired generation deleted, at last
   the generation; whether anything went.
 """
@@ -49,9 +51,10 @@ async def start(
 ) -> EmbeddingIndex:
     repo = GenerationRepository(session)
     generations = await repo.lock_to_start(org_id, START_LOCK_MS)
+    failures = await repo.failures(org_id)
     for g in generations:
         if g.state == IndexState.BUILDING:
-            if g.model == model:
+            if g.model == model and not failures[g.id][1]:
                 raise Conflict(code=BUILDING)
             g.state = IndexState.RETIRED
     await session.flush()
@@ -77,7 +80,7 @@ async def settle(session: AsyncSession, index_id: uuid.UUID, now: datetime) -> b
         return False
     generations = await repo.lock(found.org_id)
     index = next((g for g in generations if g.id == index_id), None)
-    if index is None or index.state != IndexState.BUILDING or await repo.has_open_jobs(index_id):
+    if index is None or index.state != IndexState.BUILDING or not await repo.built(index_id):
         return False
     for other in generations:
         if other.state == IndexState.READY:
@@ -85,7 +88,8 @@ async def settle(session: AsyncSession, index_id: uuid.UUID, now: datetime) -> b
     await session.flush()
     index.state = IndexState.READY
     index.ready_at = now
-    index.jobs_done = index.jobs_total
+    failed = await repo.try_again(index_id, now)
+    index.jobs_done = max(index.jobs_total - failed, 0)
     await session.flush()
     return True
 

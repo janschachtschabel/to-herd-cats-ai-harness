@@ -21,7 +21,10 @@
 - `IndexJob`: a source to (re)index for one generation, unique per generation and
   source while open, leased (`leased_until`, `version`, served by
   `calendars/lease_repository.claim`), `attempts` (failures of the model or of
-  writing; the third drops the job). `queued_at` is the first change not indexed yet
+  writing; after `MAX_ATTEMPTS` a building generation gives the source up, its job kept
+  and counted, while one in use tries hourly, up to `TRIES_IN_USE`; review MC5-1). A
+  change of a source given up begins its attempts anew (migration
+  `m5_index_new_try`). `queued_at` is the first change not indexed yet
   and `due_at` when to work it: a changed text rests for a minute, at most 10 minutes
   after `queued_at` (released because the text changed again, a minute from then,
   whatever is typed meanwhile); a job with `due_at` not after `queued_at` is urgent (a lock, a
@@ -56,7 +59,8 @@ from app.modules.search import model
 from app.modules.search.vector_type import Vector
 
 MAX_CHUNK_CHARS = 2_000
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 3  # `herd_index_enqueue` names it too
+TRIES_IN_USE = 24
 
 
 class IndexState(StrEnum):
@@ -155,6 +159,11 @@ class IndexJob(UuidPk, OrgScoped, Base):
     def urgent(cls) -> ColumnElement[bool]:
         """Due from the moment it was queued: no text at rest."""
         return and_(cls.due_at <= cls.queued_at)
+
+    @classmethod
+    def given_up(cls) -> ColumnElement[bool]:
+        """Failed `MAX_ATTEMPTS` times: worked no more in a generation being built."""
+        return and_(cls.attempts >= MAX_ATTEMPTS)
 
     @classmethod
     def due_order(cls) -> tuple[UnaryExpression[datetime], UnaryExpression[uuid.UUID]]:

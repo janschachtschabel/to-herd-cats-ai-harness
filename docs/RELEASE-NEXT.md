@@ -144,14 +144,17 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Sperre und Papierkorb nehmen die Stücke in
   derselben Transaktion heraus. Verwaltung → KI → Semantischer Index zeigt Modell,
   Generationen und Fortschritt; „Neu indexieren“ baut eine neue Generation neben der in
-  Gebrauch und schaltet in einer Transaktion um. Metriken `herd_index_jobs_total`,
+  Gebrauch und schaltet in einer Transaktion um. Lassen sich dabei mehr als eine Quelle
+  und mehr als eine von hundert nicht indexieren, schlägt sie sichtbar fehl, und die
+  Generation in Gebrauch bleibt; dort wird eine gescheiterte Quelle einen Tag lang
+  stündlich erneut versucht (Migration `f2b4d6a8c1e3`). Metriken `herd_index_jobs_total`,
   `herd_index_backlog`, `herd_index_lag_seconds`, Alarm `HerdIndexLagging`
   ([`KI.md`](de/KI.md#der-semantische-index)).
 - **Suchen nach Bedeutung** (M5 Rest Task 12): Ist der Index fertig, findet die Suche
   (Strg+K, das Werkzeug `search` der Agenten, `/mcp`) Seiten, Tickets und umgewandelte
   Dateien auch dann, wenn sie es mit anderen Wörtern sagen; Nachrichten weiter nur nach
   Wörtern. Volltext und die nächsten Stücke kommen nach ihren Rängen in eine Reihenfolge
-  (RRF), die Rechte stehen in derselben Anweisung. Ohne Modell, bei einem
+  (RRF), höchstens drei Stücke je Quelle, die Rechte stehen in derselben Anweisung. Ohne Modell, bei einem
   Ticket-Schlüssel, "Anführungszeichen" oder `-wort` und wenn der Vektor nicht binnen
   0,2 Sekunden da ist, antwortet die Suche wie bisher. Metriken `herd_search_total`,
   `herd_search_nearest_total`, `herd_search_embedding_seconds`; keine neue Einstellung,

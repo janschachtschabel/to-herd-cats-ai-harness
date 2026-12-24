@@ -168,8 +168,8 @@ class RunHost:
                 elif spec.outside is not None:
                     result = await call_outside(self, step, call, args, spec)
                 else:
-                    org_id = self.run.claimed.org_id
-                    ahead = await spec.ahead(self.unit, org_id, args) if spec.ahead else None
+                    org_id, asker = self.run.claimed.org_id, self.run.claimed.user_id
+                    ahead = await spec.ahead(self.unit, org_id, asker, args) if spec.ahead else None
                     result = await once_more(
                         self.run, lambda: self._tool_step(step, call, args, spec, ahead)
                     )
