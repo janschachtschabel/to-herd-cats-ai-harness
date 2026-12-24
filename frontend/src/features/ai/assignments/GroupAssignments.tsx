@@ -16,11 +16,13 @@ export function GroupAssignments({
   initial,
   version,
   connections,
+  onSaved,
   onReload,
 }: {
   initial: readonly Schemas['GroupAssignmentOut'][]
   version: number
   connections: readonly Connection[]
+  onSaved: (now: Schemas['AssignmentsOut']) => void
   onReload: () => void
 }) {
   const { t } = useTranslation()
@@ -130,7 +132,12 @@ export function GroupAssignments({
           size="sm"
           disabled={save.isPending}
           onClick={() =>
-            save.mutate(groupsBody(rows, version), { onSuccess: () => setSaved(true) })
+            save.mutate(groupsBody(rows, version), {
+              onSuccess: (now) => {
+                setSaved(true)
+                onSaved(now)
+              },
+            })
           }
         >
           {t('ai.assignments.saveGroups')}
