@@ -1,0 +1,205 @@
+"""SQL of the semantic index's jobs and chunks (plan M5 rest decision 15, task 11);
+generations: `generation_repository.py`, what is indexed: `source_repository.py`.
+
+A job is written in one transaction that never waits while it holds a row (review M5
+RA11-3..RA11-6): its generation (`hold_generation`, before anything else), then the
+source's rows (`SourceRepository.hold`: a page; a ticket; for a file its page, itself and its
+conversion) and the job, each `SKIP LOCKED`: what somebody is changing right now is
+busy, and the job is released for later. So a lock for AI commits either before the
+write, which then sees it, or after it, when its trigger deletes the chunks written.
+"""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import (
+    ColumnElement,
+    delete,
+    exists,
+    func,
+    insert,
+    select,
+    update,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.search.chunk_models import (
+    EmbeddingIndex,
+    IndexJob,
+    IndexState,
+    SearchChunk,
+    SourceType,
+)
+
+REST = timedelta(minutes=1)  # as `herd_index_enqueue`: a changed text rests first
+BUSY = timedelta(seconds=5)
+
+
+@dataclass(frozen=True)
+class ToIndex:
+    org_id: uuid.UUID
+    index_id: uuid.UUID
+    source_type: SourceType
+    source_id: uuid.UUID
+
+
+def of_model(model: str, state: IndexState) -> ColumnElement[bool]:
+    """Jobs of the generations in this state that `model` builds or built."""
+    return IndexJob.index_id.in_(
+        select(EmbeddingIndex.id).where(
+            EmbeddingIndex.model == model, EmbeddingIndex.state == state
+        )
+    )
+
+
+class IndexRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    # jobs
+
+    async def backlog(self) -> int:
+        """Jobs waiting for a generation in use or being built, of every organisation
+        (the worker's gauge)."""
+        live = select(EmbeddingIndex.id).where(EmbeddingIndex.state != IndexState.RETIRED)
+        found = await self.session.scalar(
+            select(func.count()).select_from(IndexJob).where(IndexJob.index_id.in_(live))
+        )
+        return int(found or 0)
+
+    async def oldest_due(self, now: datetime, model: str) -> datetime | None:
+        """The due time of the longest waiting job no lease holds of the generations in
+        use that `model` built (every organisation): one being built is no lag."""
+        return await self.session.scalar(
+            select(func.min(IndexJob.due_at)).where(
+                IndexJob.due_at <= now,
+                (IndexJob.leased_until.is_(None)) | (IndexJob.leased_until <= now),
+                of_model(model, IndexState.READY),
+            )
+        )
+
+    async def job(self, job_id: uuid.UUID, until: datetime, version: int) -> ToIndex | None:
+        """The claimed job, still at its lease and version."""
+        row = (
+            await self.session.execute(
+                select(
+                    IndexJob.org_id, IndexJob.index_id, IndexJob.source_type, IndexJob.source_id
+                ).where(
+                    IndexJob.id == job_id,
+                    IndexJob.leased_until == until,
+                    IndexJob.version == version,
+                )
+            )
+        ).one_or_none()
+        return None if row is None else ToIndex(row[0], row[1], SourceType(row[2]), row[3])
+
+    async def renew(self, job_id: uuid.UUID, until: datetime, new: datetime) -> bool:
+        """The lease moved on to `new`, while it is still ours."""
+        made = await self.session.execute(
+            update(IndexJob)
+            .where(IndexJob.id == job_id, IndexJob.leased_until == until)
+            .values(leased_until=new)
+            .execution_options(synchronize_session=False)
+        )
+        return bool(made.rowcount)  # type: ignore[attr-defined]
+
+    async def held_job(
+        self, job_id: uuid.UUID, until: datetime, *, wait: bool = False
+    ) -> IndexJob | None:
+        """The job at its lease, locked; None when the lease went or, without `wait`,
+        while somebody else holds the row."""
+        return await self.session.scalar(
+            select(IndexJob)
+            .where(IndexJob.id == job_id, IndexJob.leased_until == until)
+            .with_for_update(skip_locked=not wait)
+        )
+
+    async def release(self, job: IndexJob) -> None:
+        """Changed or busy when its chunks were to be written: unleased, an urgent job
+        due again in a moment, a changed text after its rest."""
+        urgent = job.due_at <= job.queued_at
+        await self.session.execute(
+            update(IndexJob)
+            .where(IndexJob.id == job.id)
+            .values(
+                leased_until=None,
+                queued_at=func.now() + (BUSY if urgent else timedelta(0)),
+                due_at=func.now() + (BUSY if urgent else REST),
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+    async def failed(self, job: IndexJob, due_at: datetime) -> None:
+        if job.due_at <= job.queued_at:  # still urgent: no change of the text delays it
+            job.queued_at = due_at
+        job.attempts += 1
+        job.leased_until = None
+        job.due_at = due_at
+
+    async def done(self, job: IndexJob) -> None:
+        await self.session.execute(delete(IndexJob).where(IndexJob.id == job.id))
+        await self.session.execute(
+            update(EmbeddingIndex)
+            .where(EmbeddingIndex.id == job.index_id, EmbeddingIndex.state == IndexState.BUILDING)
+            .values(jobs_done=func.least(EmbeddingIndex.jobs_done + 1, EmbeddingIndex.jobs_total))
+        )
+
+    async def hold_generation(self, index_id: uuid.UUID) -> bool:
+        """Whether the generation is still in use or being built; its row then held
+        against a switch (`FOR NO KEY UPDATE`, as `done` counts on it)."""
+        found = await self.session.scalar(
+            select(EmbeddingIndex.id)
+            .where(EmbeddingIndex.id == index_id, EmbeddingIndex.state != IndexState.RETIRED)
+            .with_for_update(key_share=True)
+        )
+        return found is not None
+
+    # chunks
+
+    async def stands(self, job: ToIndex, version: int) -> bool:
+        """Whether the source's chunks are there at this version of its text (they are
+        written all at once)."""
+        return bool(
+            await self.session.scalar(
+                select(
+                    exists().where(
+                        SearchChunk.index_id == job.index_id,
+                        SearchChunk.source_type == job.source_type.value,
+                        SearchChunk.source_id == job.source_id,
+                        SearchChunk.source_version == version,
+                    )
+                )
+            )
+        )
+
+    async def replace_chunks(
+        self,
+        job: ToIndex,
+        version: int,
+        pieces: list[tuple[str, list[float]]],
+    ) -> None:
+        await self.session.execute(
+            delete(SearchChunk).where(
+                SearchChunk.index_id == job.index_id,
+                SearchChunk.source_type == job.source_type.value,
+                SearchChunk.source_id == job.source_id,
+            )
+        )
+        if pieces:
+            await self.session.execute(
+                insert(SearchChunk),
+                [
+                    {
+                        "org_id": job.org_id,
+                        "index_id": job.index_id,
+                        "source_type": job.source_type.value,
+                        "source_id": job.source_id,
+                        "source_version": version,
+                        "ordinal": ordinal,
+                        "text": text,
+                        "embedding": vector,
+                    }
+                    for ordinal, (text, vector) in enumerate(pieces)
+                ],
+            )

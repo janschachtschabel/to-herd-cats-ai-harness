@@ -92,6 +92,9 @@ class Page(UuidPk, OrgScoped, Timestamps, Base):
     status: Mapped[PageStatus] = mapped_column(String(16), default=PageStatus.DRAFT, nullable=False)
     # Bumped by every write to the row; a write names the version it read (409).
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    # Bumped by the database (trigger `page_text_version`) only when title or text
+    # change: the version the semantic index's chunks name. Never written by the ORM.
+    text_version: Mapped[int] = mapped_column(Integer, server_default="1", nullable=False)
     # Bumped by every change that ends open live-editing sessions (spec 9).
     collab_generation: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     trashed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

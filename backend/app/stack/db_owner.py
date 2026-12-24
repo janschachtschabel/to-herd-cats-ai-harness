@@ -15,7 +15,11 @@ superuser, on every start:
   reaches the server's statement log;
 - the database, its schema `public` and every object in it are handed to the role. An
   installation that ran as the superuser moves on its next start, without a step by
-  hand; whatever an operator later makes as the superuser moves on the next start.
+  hand; whatever an operator later makes as the superuser moves on the next start;
+- the extension `vector` (pgvector, plan M5 rest decision 16) in its own schema
+  `herd_vector` (`core/vector_extension.py`; outside `public`, which a replace drops),
+  made once, an extension already elsewhere moved there; USAGE on the schema for
+  every role. A server without pgvector is a broken stack (exit 1).
 
 Output names roles and counts, never a password. Exit 0, 1 (cannot connect, broken
 password file) or 2 (a name it will not use).
@@ -33,6 +37,8 @@ from typing import NamedTuple, TextIO
 
 import asyncpg
 
+from app.core.vector_extension import SCHEMA as VECTOR_SCHEMA
+from app.core.vector_extension import STATEMENTS as VECTOR_STATEMENTS
 from app.stack.init import BROKEN, INVALID, Refused, ensure_secret, unusable
 
 _ROLE = re.compile(r"[a-z_][a-z0-9_]{0,62}")
@@ -103,11 +109,17 @@ async def run_db_owner(setup: OwnerSetup, *, out: TextIO) -> int:
     try:
         async with connection.transaction():
             made, moved = await _hand_over(connection, setup, password)
+        async with connection.transaction():
+            await _vector(connection)
+    except (asyncpg.FeatureNotSupportedError, asyncpg.UndefinedFileError):
+        say("the server has no extension vector (pgvector): use a pgvector image")
+        return BROKEN
     finally:
         await connection.close()
     state = "created" if made else "kept"
     say(f"role {setup.owner} {state}: owns database {setup.database}, schema public and "
-        f"every object in it ({moved} handed over), no superuser")  # fmt: skip
+        f"every object in it ({moved} handed over), no superuser; extension vector in "
+        f"schema {VECTOR_SCHEMA}")  # fmt: skip
     return 0
 
 
@@ -159,6 +171,19 @@ async def _hand_over(
             await connection.execute(statement)
             moved += 1
     return made, moved
+
+
+async def _vector(connection: asyncpg.Connection) -> None:
+    """The extension in its schema: made, or moved there from where it is."""
+    await connection.execute(VECTOR_STATEMENTS[0])
+    where = await connection.fetchval(
+        "SELECT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace"
+        " WHERE e.extname = 'vector'"
+    )
+    if where is not None and where != VECTOR_SCHEMA:
+        await connection.execute(f"ALTER EXTENSION vector SET SCHEMA {VECTOR_SCHEMA}")
+    for statement in VECTOR_STATEMENTS[1:]:
+        await connection.execute(statement)
 
 
 def scram_verifier(password: str) -> str:

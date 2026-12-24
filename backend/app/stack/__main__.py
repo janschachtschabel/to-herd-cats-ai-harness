@@ -3,7 +3,9 @@
 key from standard input, asked for without echo on a terminal, and `python -m
 app.stack db-owner` (`app/stack/db_owner.py`): the app's database role, made by the
 superuser, whose password comes from `--superuser-password-file` or, without it, from
-the environment variable HERD_DB_SUPERUSER_PASSWORD."""
+the environment variable HERD_DB_SUPERUSER_PASSWORD, and `python -m app.stack
+fetch-embedding-model [--into DIR] [--optional] [--print-hashes]`
+(`app/stack/fetch_model.py`): the pinned embedding model into the model directory."""
 
 import argparse
 import asyncio
@@ -12,6 +14,7 @@ import os
 import sys
 from pathlib import Path
 
+from app.stack import fetch_model
 from app.stack.db_owner import OwnerSetup, run_db_owner
 from app.stack.init import run_init
 from app.stack.secret_key import run_set_secret_key
@@ -35,7 +38,20 @@ def main(argv: list[str]) -> int:
     owner.add_argument(
         "--owner-password-file", type=Path, default=Path("/secrets/db_owner_password")
     )
+    fetch = commands.add_parser("fetch-embedding-model", help="the pinned embedding model")
+    fetch.add_argument("--into", type=Path, default=Path("/models"))
+    fetch.add_argument("--optional", action="store_true", help="exit 0 whatever happened")
+    fetch.add_argument("--print-hashes", action="store_true")
     args = top.parse_args(argv)
+    if args.command == "fetch-embedding-model":
+        with fetch_model.client() as http:
+            status = fetch_model.fetch(
+                args.into, out=sys.stdout, client=http, print_hashes=args.print_hashes
+            )
+        if status and args.optional:
+            print("fetch-embedding-model: without the model the index waits", flush=True)
+            return 0
+        return status
     if args.command == "db-owner":
         return asyncio.run(run_db_owner(_owner_setup(args), out=sys.stdout))
     if args.command == "set-secret-key":

@@ -114,9 +114,9 @@ answer people without the required right with 404 `ai.not_found`.
 
 ## Usage (`/api/ai/usage`)
 
-Every model call and every embedding batch is stored as a `usage_record` (person,
-agent, run, space, connection, model, tokens in/out/cached, duration, cost when a price
-is set; cached tokens count as input).
+Every model call is stored as a `usage_record` (person, agent, run, space, connection,
+model, tokens in/out/cached, duration, cost when a price is set; cached tokens count as
+input).
 
 - `GET /api/ai/usage?from=&to=&by=user|agent|space|connection&run_id=` (`ai.manage`):
   sums per UTC day, without `by` only per day, with `by` also per person, agent, space
@@ -240,6 +240,91 @@ call the strictest AI policy of the spaces the run has read applies (`policy_blo
 pages with `no_ai` it never reads or writes. Everything else (creating agents, levels
 and tools, the audience rule, runs, releases, skills, memory, personal agents, worker
 operation, metrics and alerts) is in [`AI-AGENTS.md`](AI-AGENTS.md).
+
+## The semantic index
+
+Besides full text, search can find what is meant: pages, tickets and converted
+attachments are cut into chunks and embedded with a local model. Nothing leaves the
+server for it, and no connection or provider is involved. Without the model everything
+works as before, with full text alone.
+
+- **Model:** one fixed model, `Snowflake/snowflake-arctic-embed-m-v2.0` at revision
+  `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 dimensions, CLS pooling,
+  queries prefixed `query: `), chosen after the measurement of plan M5 rest Task 10. It
+  runs on the processor through ONNX Runtime (`onnx/model.onnx` of that revision). The
+  measurement ran the same model under PyTorch; the workflow "Models" compares both (23
+  December 2026: 286 texts, cosine 1.000000 for the lowest).
+- **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
+  optional extra `embedding`, which the published image carries. The model itself is
+  never in the image.
+- **Fetching the model:** `python -m app.stack fetch-embedding-model --into /models`
+  downloads the files of that revision from huggingface.co, checks each against the
+  commit's hashes, writes it under a temporary name and renames it only after the check,
+  and writes the manifest `herd-model.json` last; a directory already holding this
+  revision is left as it is. A failure is one line and exit code 1; with `--optional`,
+  as the chart's init container runs it, it is that line and exit code 0: the worker
+  starts, and the index waits for the model. Compose: `docker compose --profile
+  embedding run --rm fetch-embedding-model` (volume `models`), then
+  `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` and, to fetch,
+  `embedding.fetch` ([CONFIGURATION.md](CONFIGURATION.md#ai-and-agents)). The app never
+  downloads anything itself; API and worker read the directory read-only.
+- **Database:** the index lives in PostgreSQL with the extension `vector` (pgvector),
+  in a schema of its own, `herd_vector`. `python -m app.stack db-owner`, which every
+  shipped stack runs as the superuser, creates it; with a database of your own, run
+  once as a superuser in the app's database:
+  `CREATE SCHEMA IF NOT EXISTS herd_vector; CREATE EXTENSION IF NOT EXISTS vector SCHEMA
+  herd_vector; GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;`. Without it the migration
+  stops with `migrate.vector_missing` and names these statements.
+- **What is indexed:** pages (drafts too; who may see a hit is decided when searching),
+  tickets and converted attachments, a page and a ticket with the title as a heading, a
+  file without its name, cut into chunks of 2,000 characters overlapping by 200. Never
+  what AI may not read: a trashed page, a page or file locked for AI (a file on a locked
+  page too), a space whose policy is `none`, or `restricted` without the data location
+  `local`. Locking a page or a file, or trashing a page, removes its chunks in the same
+  transaction; a changed policy takes effect through the index's jobs.
+- **How it keeps up:** a change of a source's title or text queues a job (database
+  triggers, in the same transaction as the change). It waits until the text has rested
+  for a minute, at most 10 minutes after the first change, so writing a page does not
+  embed it over and over; a lock, a move or a changed policy is due at once. A status,
+  an assignment or publishing a page embeds nothing: each page and ticket counts the
+  versions of its text alone (`text_version`). The worker takes due jobs one after the
+  other, those of the generation in use first, embeds `HERD_INDEX_BATCH` chunks at a time
+  and writes them only if the text is still the one it read; otherwise the job comes
+  again. A job whose embedding or writing fails is tried again after 1 and 2 minutes and
+  dropped at the third failure.
+- **Changing a policy** queues every page, ticket and file of the space within the
+  request: about 1.4 s for 50,000 pages. Chunks that stand and stay allowed are not
+  embedded again.
+- **Generations and „Neu indexieren“:** Administration → AI → Semantic index
+  (`GET /api/ai/embedding-index`, `ai.manage`) shows whether this server holds the
+  model, the generation in use and one being built with its progress. The first
+  generation starts by itself once a worker holds the model. „Neu indexieren“ (`POST`,
+  audited `embedding_index.started`) builds a new generation beside the one in use;
+  search keeps the old one until the new one is complete, then both switch in one
+  transaction, and the worker deletes the old one's chunks afterwards in batches. While
+  one builds, another start answers 409 `embedding_index.building` (one begun with
+  another model is replaced instead); without the model 409
+  `embedding_index.model_missing`.
+- **An index no longer used:** without the model the index stays as it is, and there is
+  no switch that deletes it. Its chunks keep their space in the database (a vector alone
+  is about 3 KiB, and the archives grow with it), and every change of a text still
+  queues a job, at most one per source. With the model back, the worker works them off.
+- **Memory and processor:** the worker loads the model once it is there. Measured at the
+  default batch of 8 chunks: 2,959 MiB at the peak (286 texts in 81 s on a runner with 4
+  vCPU). Give the worker a memory limit of **4 GiB**; the chart refuses
+  `embedding.existingClaim` with a worker limit below 3.5 GiB, and a larger
+  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Once search
+  uses the index, each API process will load the model for its queries too: plan memory
+  for it there as well (its own need is not measured yet). A model that does not load is
+  tried again every 5 minutes.
+- **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
+  chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed`), the gauges
+  `herd_index_backlog` and `herd_index_lag_seconds`. The lag counts the generation in
+  use alone, never one being built, and is 0 without `HERD_MODEL_DIR`;
+  `HerdIndexLagging` fires when it has been above 30 minutes for 15 minutes. No usage is
+  booked: the local model has no connection and costs nothing per call.
+- **Not yet:** search does not use the index yet (hybrid search is the next task);
+  there is no reranker.
 
 ## Testing without a provider
 

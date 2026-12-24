@@ -71,6 +71,17 @@ RETENTION: Mapping[str, Retention] = {
     "page_collab_state": Keep("one live-editing state per page; goes with its page"),
     "attachment": Keep(_CONTENT),
     "attachment_conversion": Keep("a file's conversion to Markdown; goes with its attachment"),
+    "embedding_index": Keep(
+        "one row per generation of the semantic index; the older is retired when a new one is "
+        "ready and deleted in batches by the index loop"
+    ),
+    "search_chunk": Keep(
+        "a chunk of the semantic index; goes with its source (triggers) or its generation"
+    ),
+    "index_job": Cleans(
+        "app.modules.search.index_repository:IndexRepository",
+        "a worked job is deleted; a job goes with its source or generation",
+    ),
     "tag": Keep(_CONTENT),
     "tagging": Keep("goes with its tag or the tagged page or ticket"),
     "collab_grant": Upkeep("expires_at", timedelta(hours=1), EXPIRY),

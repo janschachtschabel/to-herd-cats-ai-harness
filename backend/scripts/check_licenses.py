@@ -35,6 +35,7 @@ ALLOWED = frozenset(
         "OFL-1.1",
         "BlueOak-1.0.0",
         "CC0-1.0",
+        "Zlib",
     }
 )
 _ALLOWED_LOWER = {name.lower() for name in ALLOWED}
@@ -46,6 +47,7 @@ ALIASES = {
     "bsd license": "BSD-3-Clause",
     "apache software license": "Apache-2.0",
     "apache license 2.0": "Apache-2.0",
+    "apache 2.0": "Apache-2.0",
     "isc license (iscl)": "ISC",
     "isc license": "ISC",
     "mozilla public license 2.0 (mpl 2.0)": "MPL-2.0",
@@ -55,6 +57,12 @@ ALIASES = {
     "gnu general public license v2 (gplv2)": "GPL-2.0-only",
     "gnu general public license v3 (gplv3)": "GPL-3.0-only",
     "gnu lesser general public license v3 (lgplv3)": "LGPL-3.0-only",
+}
+# Releases whose metadata names no license, read by hand in their source: this version
+# only, so the next one is read again.
+READ_IN_SOURCE = {
+    # LICENSE of github.com/huggingface/tokenizers at v1.0.0
+    ("tokenizers", "1.0.0"): "Apache-2.0",
 }
 _SPDX_ID = re.compile(r"^[A-Za-z0-9.+-]+$")
 _OPERATORS = {"AND", "OR", "WITH"}
@@ -175,6 +183,7 @@ def check_python(names: list[str]) -> tuple[int, list[tuple[str, str]]]:
             problems.append((name, "not installed"))
             continue
         expression = python_license(dist.metadata)  # type: ignore[arg-type]
+        expression = expression or READ_IN_SOURCE.get((name, dist.version), "")
         if not allowed(expression):
             problems.append((f"{name}=={dist.version}", expression))
     return len(names), problems

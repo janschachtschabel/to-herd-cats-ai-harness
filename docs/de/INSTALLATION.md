@@ -71,6 +71,12 @@ beim Holen. Was 1.1.0 enthält, steht in [RELEASE-1.1.0.md](../RELEASE-1.1.0.md)
 
 - **Verbindungen nach außen:** Der Server muss die Registry `ghcr.io` erreichen, um das
   Abbild zu holen, und Let's Encrypt, um ein Zertifikat zu holen.
+- **PostgreSQL mit pgvector:** Jeder mitgelieferte Stack bringt ein pgvector-Abbild
+  (`pgvector/pgvector:pg17`) mit und legt die Erweiterung `vector` selbst an. Bei einer
+  eigenen Datenbank (Helm mit `postgresql.enabled=false`) braucht der Server pgvector,
+  und ein Superuser muss die Erweiterung einmal in der Datenbank der App anlegen
+  (Anweisungen in [KI.md](KI.md#der-semantische-index)); ohne sie bricht die Migration
+  mit `migrate.vector_missing` ab.
 - **Eine E-Mail-Adresse und ein Passwort** für die erste Person, die Inhaberin. Sie
   tippen beides bei der Einrichtung im Browser ein; in eine Datei gehört es nicht.
 
@@ -491,7 +497,8 @@ Die erste Person entsteht aus `HERD_BOOTSTRAP_ADMIN_*` im Secret oder, ohne sie,
 die Einrichtung im Browser; die braucht `HERD_SECRET_KEY` (`ai.existingSecret`). Den
 Einrichtungscode schreibt jeder API-Pod in sein Protokoll (`kubectl logs`, Zeile
 `setup code`). Das Volume für Anhänge braucht `ReadWriteMany`, sobald mehr als ein
-API-Pod läuft. Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
+API-Pod läuft. Das Modell des semantischen Index kommt aus einem eigenen Claim
+(`embedding.existingClaim`, [KI.md](KI.md#der-semantische-index)). Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
 
 ## Fehlersuche
 

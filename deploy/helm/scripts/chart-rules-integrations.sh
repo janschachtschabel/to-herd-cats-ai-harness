@@ -1,5 +1,6 @@
-# Chart rules for Google Drive and e-mail (plan M11 Task 21, decision 26) and for the
-# conversion of attachments (plan M5 rest, decision 11: the worker alone): the settings
+# Chart rules for Google Drive and e-mail (plan M11 Task 21, decision 26), for the
+# conversion of attachments (plan M5 rest, decision 11: the worker alone) and for the
+# semantic index's model (task 11, at the end): the settings
 # the API and the worker both read reach both with one value, the worker's own (the
 # intake's interval, an agent run's caps) the worker alone, collab and the migration job
 # none; with networkPolicy.enabled the API and the worker reach the mail ports through a
@@ -126,3 +127,56 @@ worker=$(doc Deployment t-to-herd-cats-ai-worker "$(render --set 'persistence.ac
 grep -q "claimName: t-to-herd-cats-ai-data" <<<"$worker" || fail "a shared files claim is no longer the worker's /data"
 grep -q "emptyDir" <<<"$worker" && grep -q "sizeLimit" <<<"$worker" && fail "the worker has a spool emptyDir beside its files claim"
 true
+
+# The semantic index (plan M5 rest, task 11): without embedding.existingClaim no pod gets
+# HERD_MODEL_DIR or the claim; the worker always gets HERD_INDEX_BATCH, the API never.
+out=$(render)
+api=$(doc Deployment t-to-herd-cats-ai-api "$out")
+worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
+grep -q "HERD_MODEL_DIR\|name: models" <<<"$api$worker" && fail "a pod gets the model without embedding.existingClaim"
+grep -A1 -- "- name: HERD_INDEX_BATCH\$" <<<"$worker" | grep -q 'value: "8"' \
+  || fail "the worker lacks HERD_INDEX_BATCH (\"8\" by default)"
+grep -q "HERD_INDEX_BATCH" <<<"$api" && fail "the API gets HERD_INDEX_BATCH"
+with_model=(--set embedding.existingClaim=herd-models --set worker.resources.limits.memory=4Gi)
+out=$(render "${with_model[@]}" --set embedding.indexBatch=32)
+for pod in api worker; do
+  pod_env=$(doc Deployment "t-to-herd-cats-ai-$pod" "$out")
+  grep -A1 -- "- name: HERD_MODEL_DIR\$" <<<"$pod_env" | grep -q 'value: /models' \
+    || fail "the $pod lacks HERD_MODEL_DIR=/models with embedding.existingClaim"
+  grep -A2 -- "- name: models\$" <<<"$pod_env" | grep -q "claimName: herd-models" \
+    || fail "the $pod does not mount embedding.existingClaim"
+  grep -A2 -- "- name: models\$" <<<"$pod_env" | grep -q "readOnly: true" \
+    || fail "the $pod mounts the model writable"
+  grep -q "fetch-embedding-model" <<<"$pod_env" && fail "the $pod fetches without embedding.fetch"
+done
+grep -A1 -- "- name: HERD_INDEX_BATCH\$" <<<"$(doc Deployment t-to-herd-cats-ai-worker "$out")" \
+  | grep -q 'value: "32"' || fail "embedding.indexBatch is not passed on"
+grep -q "HERD_MODEL_DIR" <<<"$(doc Deployment t-to-herd-cats-ai-collab "$out")" \
+  && fail "collab gets the model"
+out=$(render "${with_model[@]}" --set embedding.fetch=true \
+  --set worker.env.HTTPS_PROXY=http://proxy:3128 --set worker.env.HERD_LOG_LEVEL=debug)
+worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
+init=$(sed -n '/initContainers:/,/containers:/p' <<<"$worker")
+grep -q "fetch-embedding-model" <<<"$init" || fail "embedding.fetch adds no init container"
+grep -q -- '"--optional"' <<<"$init" || fail "a failed fetch keeps the worker from starting"
+grep -q "HTTPS_PROXY" <<<"$init" || fail "the fetch does not get the worker's proxy"
+grep -q "HERD_LOG_LEVEL\|HERD_DATABASE" <<<"$init" && fail "the fetch gets more of the worker's environment"
+grep -q "fetch-embedding-model" <<<"$(doc Deployment t-to-herd-cats-ai-api "$out")" \
+  && fail "the API fetches the model"
+out=$(render --set embedding.fetch=true || true)
+grep -q "embedding.fetch needs embedding.existingClaim" <<<"$out" \
+  || fail "embedding.fetch without a claim is not refused"
+# Indexing took 2,959 MiB at its peak (review M5 RA11-11): with the model, a worker limit
+# below 3.5Gi is refused, in every spelling; no limit at all is the operator's choice.
+for limit in 512Mi 2Gi 3500Mi 3.4Gi 3700M 3000000000; do
+  out=$(render --set embedding.existingClaim=herd-models \
+    --set-string worker.resources.limits.memory=$limit || true)
+  grep -q "worker.resources.limits.memory of at least 3.5Gi" <<<"$out" \
+    || fail "the model with a worker memory limit of $limit is not refused"
+done
+for limit in 3.5Gi 3584Mi 4Gi 4G 4294967296 null; do
+  out=$(render --set embedding.existingClaim=herd-models \
+    --set worker.resources.limits.memory=$limit || true)
+  grep -q "claimName: herd-models" <<<"$(doc Deployment t-to-herd-cats-ai-worker "$out")" \
+    || fail "the model with a worker memory limit of $limit is refused"
+done

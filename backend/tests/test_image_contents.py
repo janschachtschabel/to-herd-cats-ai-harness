@@ -122,3 +122,13 @@ def test_the_image_carries_the_products_licence_and_notices() -> None:
     notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
     assert "Inter" in notice and "SIL Open Font License" in notice
     assert "licenses/inter-OFL-1.1.txt" in notice
+
+
+def test_the_image_carries_the_licence_of_tokenizers() -> None:
+    """Ruling RA11-16: the wheel ships no licence text, so the image does."""
+    path = "backend/licenses/tokenizers-Apache-2.0.txt"
+    assert "Apache License" in (ROOT / path).read_text(encoding="utf-8")[:200]
+    assert in_context(path)
+    runtime = (ROOT / "Dockerfile").read_text(encoding="utf-8").rsplit("\nFROM ", 1)[1]
+    assert re.search(rf"^COPY {path} /app/licenses/$", runtime, re.M)
+    assert "licenses/tokenizers-Apache-2.0.txt" in (ROOT / "NOTICE").read_text(encoding="utf-8")

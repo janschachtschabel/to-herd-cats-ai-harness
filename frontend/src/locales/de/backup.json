@@ -120,6 +120,7 @@
         "file_conflict": "Eine Datei des Archivs liegt hier schon mit anderem Inhalt.",
         "storage_unavailable": "Der Dateispeicher antwortet nicht.",
         "server_too_old": "Der PostgreSQL-Server ist älter als der des Archivs.",
+        "vector_missing": "Der Datenbank fehlt die Erweiterung vector (pgvector) im Schema herd_vector; sie legt nur ein Superuser an.",
         "tools_too_old": "pg_restore ist älter als das pg_dump des Archivs, oder pg_restore/psql sind älter als 16.10 bzw. 17.6.",
         "secret_key_mismatch": "Der Schlüssel (HERD_SECRET_KEY) passt nicht zum Archiv.",
         "secret_key_missing": "Das Archiv hat verschlüsselte Werte, hier ist kein Schlüssel gesetzt.",

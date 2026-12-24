@@ -409,6 +409,10 @@ for _ in $(seq 1 30); do backed_up && break; sleep 1; done
 backed_up || fail "$worker does not export the backup's gauge"
 "${compose[@]}" exec -T db psql -q -U herd -d herd -c 'CREATE DATABASE herd_restore OWNER herd_owner' \
   >/dev/null
+# The vector extension in its schema, as docs/BACKUP.md makes it by hand (superuser).
+"${compose[@]}" exec -T db psql -q -v ON_ERROR_STOP=1 -U herd -d herd_restore \
+  -c 'CREATE SCHEMA herd_vector' -c 'CREATE EXTENSION vector SCHEMA herd_vector' \
+  -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC' >/dev/null
 target=(-e HERD_DATABASE_URL=postgresql+asyncpg://herd_owner@db:5432/herd_restore
   -e HERD_DATA_DIR=/tmp/restore-data)
 [[ $s3 == 1 ]] && target+=(-e HERD_S3_PREFIX=restored)

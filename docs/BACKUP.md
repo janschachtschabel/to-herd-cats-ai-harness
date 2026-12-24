@@ -72,6 +72,15 @@ recognises a mail already taken over by its reference and does not take it over 
 A draft that was being sent at the time of the backup shows afterwards as "Outcome
 unknown" and is only sent again by hand.
 
+The semantic index (M5, [AI.md](AI.md#the-semantic-index)) is included as data: its
+generations (`embedding_index`), the chunks with their vectors (`search_chunk`) and the
+waiting jobs (`index_job`). The model itself lies in its own directory
+(`HERD_MODEL_DIR`) and is not in the archive; it is fetched again where it is missing.
+The extension `vector` (in schema `herd_vector`) is not in the archive either: the
+target database must have it before a restore (`restore.vector_missing`, below), and
+`python -m app.stack db-owner` makes it; a replace keeps it, as the swap only replaces
+the schema `public`.
+
 ## Archive format 1
 
 An uncompressed tar file `herd-<UTC YYYYMMDDThhmmssZ>-<version>.tar` (mode 0600; a
@@ -739,8 +748,10 @@ altered archive can do:
    data, sequences, defaults, indexes and constraints in the schema `public`, functions
    and triggers only with the names from our migrations. Rights (`ACL`), the schema
    `public` itself and its comment (whoever owns it) as well as the extension `plpgsql`
-   with its comment are left out: the swap creates `public` itself, owned by the
-   restoring role, every installation has `plpgsql`, and the migration grants the
+   with its comment, the schema `herd_vector` and the extension `vector` with its comment
+are left out: the swap creates `public` itself, owned by the
+   restoring role, every installation has `plpgsql`, `vector` lives outside `public` and must be there
+before (`restore.vector_missing`), and the migration grants the
    runtime role's rights anew after the restore. That is also why every backup of an
    installation that was replaced once can be restored again (its dump names `public`
    with its owner). Anything else (another schema, another extension, a comment, a view,
@@ -919,6 +930,7 @@ It is refused with a code; nothing changes at the target then:
 | `restore.backup_running` | a backup is running at the target right now (it holds the lock `herd.backup`): stop it or suspend the CronJob, then again |
 | `restore.file_conflict` | a key of the archive lies in the storage with other content |
 | `restore.server_too_old` | the target server has a lower major version than the source server |
+| `restore.vector_missing` | the target database lacks the extension `vector` in schema `herd_vector` (a superuser makes it: `python -m app.stack db-owner`, or by hand, [Installation](INSTALLATION.md)) |
 | `restore.tools_too_old` | `pg_restore` is older than the archive's `pg_dump` (or missing); when restoring into a running installation also: `pg_restore` or `psql` older than 16.10 or 17.6 |
 | `archive.dump_foreign` | the dump holds more than this software's schema ([above](#what-an-archive-may-run)) |
 | `restore.secret_key_mismatch` | the archive has `enc:` values, and neither `HERD_SECRET_KEY` nor `HERD_SECRET_KEY_PREVIOUS` has the id from the manifest |
@@ -1051,7 +1063,9 @@ docker compose stop app backup             # with compose.nodes.yml: api-a api-b
 # Empty the database (the volume stays; only the database herd is created anew, owned
 # by the app's role, herd_owner, which db-owner created; never OWNER herd)
 docker compose exec db psql -U herd -d postgres \
-  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+  -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+  -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
 # check once more (now: ok), then restore
 docker compose run --rm --no-deps -v to-herd-cats-ai_backups:/backups \
   --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
@@ -1102,7 +1116,7 @@ is newer:
    kubectl patch cronjob/<f>-backup -p '{"spec":{"suspend":true}}'
    ```
 3. Empty the database. Shipped PostgreSQL:
-   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'`
+   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' -c '\connect herd' -c 'CREATE SCHEMA herd_vector' -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'`
    (the app's role, which the init container `db-owner` created);
    an external database is emptied by its operators (created anew, owned by the role from
    `database.url`).

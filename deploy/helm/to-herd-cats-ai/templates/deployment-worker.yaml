@@ -23,6 +23,14 @@
 {{- $files = false }}
 {{- end }}
 {{- $besideApi := and $files $created (not (has "ReadWriteMany" $modes)) }}
+{{- if and .Values.embedding.fetch (not .Values.embedding.existingClaim) }}
+{{- fail "embedding.fetch needs embedding.existingClaim: the claim the model is fetched into" }}
+{{- end }}
+{{- with (.Values.worker.resources.limits).memory }}
+{{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 3758096384)) }}
+{{- fail (printf "embedding.existingClaim needs worker.resources.limits.memory of at least 3.5Gi (4Gi recommended), not %v: indexing took 2,959 MiB at its peak and the pod would be killed again and again" .) }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -64,6 +72,34 @@ spec:
               topologyKey: kubernetes.io/hostname
       {{- end }}
       terminationGracePeriodSeconds: 30
+      {{- if and .Values.embedding.fetch .Values.embedding.existingClaim }}
+      initContainers:
+        # The pinned embedding model into the claim (docs/AI.md); a claim holding this
+        # revision is left as it is. A failed fetch never keeps the worker from starting
+        # (--optional): the index waits, and the next start of a pod fetches again.
+        - name: fetch-embedding-model
+          image: {{ include "herd.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/usr/bin/tini", "--", "python", "-m", "app.stack", "fetch-embedding-model", "--into", "/models", "--optional"]
+          {{- with .Values.worker.env }}
+          env:
+            {{- range $name, $value := . }}
+            {{- if has $name (list "HTTPS_PROXY" "HTTP_PROXY" "NO_PROXY") }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          securityContext:
+            {{- include "herd.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: models
+              mountPath: /models
+      {{- end }}
       containers:
         # The API's container name: the HerdNotReady alert covers the worker too.
         - name: to-herd-cats-ai
@@ -114,10 +150,12 @@ spec:
               mountPath: /data
             {{- with include "herd.s3VolumeMount" . }}{{ . | nindent 12 }}{{- end }}
             {{- with include "herd.backupsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
+            {{- with include "herd.modelsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
       volumes:
         {{- include "herd.volumes" . | nindent 8 }}
         {{- with include "herd.s3Volume" . }}{{ . | nindent 8 }}{{- end }}
         {{- with include "herd.backupsVolume" . }}{{ . | nindent 8 }}{{- end }}
+        {{- with include "herd.modelsVolume" . }}{{ . | nindent 8 }}{{- end }}
         - name: data
           {{- if $files }}
           persistentVolumeClaim:

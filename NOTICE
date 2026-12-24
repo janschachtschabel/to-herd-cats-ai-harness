@@ -18,3 +18,8 @@ The web interface bundles the typeface Inter, Copyright 2016 The Inter Project
 Authors (https://github.com/rsms/inter), through @fontsource-variable/inter, licensed
 under the SIL Open Font License, Version 1.1. The image carries that licence as
 /app/licenses/inter-OFL-1.1.txt.
+
+The image carries the library tokenizers by Hugging Face,
+https://github.com/huggingface/tokenizers, licensed under the Apache License, Version
+2.0. Its Python package holds no licence text, so the image carries it as
+/app/licenses/tokenizers-Apache-2.0.txt.

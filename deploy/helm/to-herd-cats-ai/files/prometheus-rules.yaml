@@ -530,3 +530,18 @@ groups:
         annotations:
           summary: "An attachment of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 15 minutes for its conversion"
           description: "The workers' conversion loop does not keep up (1 file at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
+
+      # The semantic index (plan M5 rest, task 11; docs/AI.md). Every worker reads from the
+      # database how long the longest waiting job of an index in use has been due
+      # (herd_index_lag_seconds; one being embedded is not waiting, one of a generation
+      # being built is no lag). A worker whose model does not load claims nothing, so the
+      # lag grows. Without HERD_MODEL_DIR and in maintenance it reads 0.
+      - alert: HerdIndexLagging
+        expr: |
+          max by (namespace, job) (herd_index_lag_seconds) > 1800
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A source of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 30 minutes for the semantic index"
+          description: "The workers' index loop does not keep up (herd_index_backlog waiting), its claim fails (index.round_failed in the workers' logs) or no worker has the embedding model (GET /api/ai/embedding-index, search.model_* in the logs). The search finds changed pages, tickets and files by their words only until then."

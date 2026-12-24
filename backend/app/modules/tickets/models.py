@@ -222,6 +222,9 @@ class WorkItem(UuidPk, OrgScoped, Timestamps, Base):
     sprint_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     # Bumped by every change to the row; a write names the version it read (409).
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    # Bumped by the database (trigger `work_item_text_version`) only when title or
+    # description change: the version the semantic index's chunks name.
+    text_version: Mapped[int] = mapped_column(Integer, server_default="1", nullable=False)
     # Read only by the list's text filter and the search; deferred.
     search_tsv: Mapped[str] = mapped_column(
         TSVECTOR, Computed(TICKET_TSV_SQL, persisted=True), deferred=True

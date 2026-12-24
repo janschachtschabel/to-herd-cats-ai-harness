@@ -8024,6 +8024,54 @@
         "title": "Effect",
         "type": "string"
       },
+      "EmbeddingIndexOut": {
+        "properties": {
+          "generations": {
+            "description": "at most two: ready, building",
+            "items": {
+              "$ref": "#/components/schemas/GenerationOut"
+            },
+            "title": "Generations",
+            "type": "array"
+          },
+          "model": {
+            "description": "the fixed model and its revision",
+            "title": "Model",
+            "type": "string"
+          },
+          "model_present": {
+            "description": "HERD_MODEL_DIR holds that model (this process)",
+            "title": "Model Present",
+            "type": "boolean"
+          },
+          "model_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why not: search.model_missing, search.model_unknown, search.model_incomplete",
+            "title": "Model Problem"
+          },
+          "semantic": {
+            "description": "a ready generation of the fixed model exists",
+            "title": "Semantic",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "model",
+          "model_present",
+          "model_problem",
+          "semantic",
+          "generations"
+        ],
+        "title": "EmbeddingIndexOut",
+        "type": "object"
+      },
       "EpicOut": {
         "description": "An epic with how many children it has per status category (its progress).",
         "properties": {
@@ -9706,6 +9754,69 @@
           "not_considered"
         ],
         "title": "FreeSlotsOut",
+        "type": "object"
+      },
+      "GenerationOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "jobs_done": {
+            "title": "Jobs Done",
+            "type": "integer"
+          },
+          "jobs_total": {
+            "title": "Jobs Total",
+            "type": "integer"
+          },
+          "matches": {
+            "description": "built by the model this installation fetches",
+            "title": "Matches",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "the model and revision that builds it",
+            "title": "Model",
+            "type": "string"
+          },
+          "ready_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready At"
+          },
+          "state": {
+            "enum": [
+              "building",
+              "ready"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation",
+          "state",
+          "model",
+          "matches",
+          "jobs_total",
+          "jobs_done",
+          "created_at",
+          "ready_at"
+        ],
+        "title": "GenerationOut",
         "type": "object"
       },
       "GooglePresetIn": {
@@ -29174,6 +29285,47 @@
         "summary": "Disconnect Connector",
         "tags": [
           "connectors"
+        ]
+      }
+    },
+    "/api/ai/embedding-index": {
+      "get": {
+        "operationId": "index_state_api_ai_embedding_index_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Index State",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "description": "A new generation beside the ready one; the worker builds it, then it replaces\nthe old one (409 `embedding_index.building`, `embedding_index.model_missing`).",
+        "operationId": "reindex_api_ai_embedding_index_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reindex",
+        "tags": [
+          "ai"
         ]
       }
     },

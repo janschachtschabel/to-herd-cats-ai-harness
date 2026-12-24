@@ -1458,6 +1458,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/embedding-index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Index State */
+        get: operations["index_state_api_ai_embedding_index_get"];
+        put?: never;
+        /**
+         * Reindex
+         * @description A new generation beside the ready one; the worker builds it, then it replaces
+         *     the old one (409 `embedding_index.building`, `embedding_index.model_missing`).
+         */
+        post: operations["reindex_api_ai_embedding_index_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/mcp": {
         parameters: {
             query?: never;
@@ -9482,6 +9504,34 @@ export interface components {
          * @enum {string}
          */
         Effect: "read" | "propose" | "write";
+        /** EmbeddingIndexOut */
+        EmbeddingIndexOut: {
+            /**
+             * Generations
+             * @description at most two: ready, building
+             */
+            generations: components["schemas"]["GenerationOut"][];
+            /**
+             * Model
+             * @description the fixed model and its revision
+             */
+            model: string;
+            /**
+             * Model Present
+             * @description HERD_MODEL_DIR holds that model (this process)
+             */
+            model_present: boolean;
+            /**
+             * Model Problem
+             * @description why not: search.model_missing, search.model_unknown, search.model_incomplete
+             */
+            model_problem: string | null;
+            /**
+             * Semantic
+             * @description a ready generation of the fixed model exists
+             */
+            semantic: boolean;
+        };
         /**
          * EpicOut
          * @description An epic with how many children it has per status category (its progress).
@@ -10143,6 +10193,37 @@ export interface components {
             next_cursor?: string | null;
             /** Not Considered */
             not_considered: string[];
+        };
+        /** GenerationOut */
+        GenerationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Generation */
+            generation: number;
+            /** Jobs Done */
+            jobs_done: number;
+            /** Jobs Total */
+            jobs_total: number;
+            /**
+             * Matches
+             * @description built by the model this installation fetches
+             */
+            matches: boolean;
+            /**
+             * Model
+             * @description the model and revision that builds it
+             */
+            model: string;
+            /** Ready At */
+            ready_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "building" | "ready";
         };
         /** GooglePresetIn */
         GooglePresetIn: {
@@ -18793,6 +18874,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    index_state_api_ai_embedding_index_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    reindex_api_ai_embedding_index_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
                 };
             };
         };

@@ -34,6 +34,7 @@ from tests.factories_restore import AT, KEY, Target, make_archive, source_settin
 from tests.real_db import RealDb
 from tests.replace_helpers import MARK, NAME, running, scalar
 from tests.support.clock import SettableClock
+from tests.support.vector_ext import create_database
 
 
 @asynccontextmanager
@@ -42,7 +43,7 @@ async def _empty_installation(tmp_path: Path) -> AsyncIterator[Settings]:
     name = f"herd_m9b_f22_{uuid.uuid4().hex[:10]}"
     connection = await asyncpg.connect(asyncpg_dsn(admin))
     try:
-        await connection.execute(f'CREATE DATABASE "{name}"')
+        await create_database(connection, admin, name)
         yield Settings(
             database_url=admin.set(database=name).render_as_string(hide_password=False),
             data_dir=tmp_path / "empty-data",

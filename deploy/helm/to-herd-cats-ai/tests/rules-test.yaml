@@ -1490,3 +1490,37 @@ tests:
       - eval_time: 60m
         alertname: HerdConversionLagging
         exp_alerts: []
+
+  # HerdIndexLagging: an index job waits more than 30 minutes, for 15 minutes.
+  - name: HerdIndexLagging fires after 15 minutes beyond 30 minutes of waiting
+    interval: 1m
+    input_series:
+      # the lag grows by a minute a minute from minute 0: 1,800 s at minute 30
+      - series: 'herd_index_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x80"
+      - series: 'herd_index_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x80"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: HerdIndexLagging
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: HerdIndexLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "A source of herd/herd-worker has waited more than 30 minutes for the semantic index"
+              description: "The workers' index loop does not keep up (herd_index_backlog waiting), its claim fails (index.round_failed in the workers' logs) or no worker has the embedding model (GET /api/ai/embedding-index, search.model_* in the logs). The search finds changed pages, tickets and files by their words only until then."
+
+  - name: HerdIndexLagging stays quiet while the loop keeps up or in maintenance
+    interval: 1m
+    input_series:
+      - series: 'herd_index_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 300 600 900 1200 0 300 600 900 1200 0x50"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdIndexLagging
+        exp_alerts: []

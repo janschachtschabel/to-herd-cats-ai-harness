@@ -183,6 +183,14 @@ services:
       # converted (bytes, 5 MiB, 64 KiB to 25 MiB); CPU seconds of one conversion's child.
       HERD_CONVERT_MAX_BYTES: ${HERD_CONVERT_MAX_BYTES:-5242880}
       HERD_CONVERT_CPU_SECONDS: ${HERD_CONVERT_CPU_SECONDS:-20}
+      # The semantic index (docs/AI.md): the pinned embedding model's directory, empty
+      # = off (full-text search only). Fetch it once with
+      # `docker compose --profile embedding run --rm fetch-embedding-model`, then set
+      # HERD_MODEL_DIR=/models. The worker embeds HERD_INDEX_BATCH chunks at a time
+      # with half of the cores; indexing took 2,959 MiB of memory at its peak (batch 8):
+      # give the container 4 GiB where you limit it.
+      HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
+      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}
       # E-mail (docs/MAIL.md): mail servers in your own network or on other ports than
       # 993, 143, 465 and 587 (names or CIDR, comma separated; empty: public ones on those
       # ports only); the largest mail read and attachment (bytes, 25 MiB, at most 30 MiB);
@@ -219,11 +227,31 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
     stop_grace_period: 30s
     restart: unless-stopped
+
+  # The pinned embedding model (docs/AI.md) into the volume models, once and by hand
+  # (profile embedding): `python -m app.stack fetch-embedding-model` checks every file
+  # against the commit's hashes at huggingface.co and writes the manifest last; a
+  # volume holding this revision is left as it is. The app reads it read-only.
+  fetch-embedding-model:
+    image: to-herd-cats-ai:${HERD_IMAGE_TAG:-local}
+    profiles: [embedding]
+    entrypoint: ["/usr/bin/tini", "--", "python", "-m", "app.stack"]
+    command: ["fetch-embedding-model", "--into", "/models"]
+    volumes:
+      - models:/models
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
 
   # Backups (plan M9, docs/BACKUP.md): `python -m app.ops backup schedule` makes an
   # archive (database dump and attachments) on HERD_BACKUP_SCHEDULE (cron, UTC), checks
@@ -303,3 +331,5 @@ volumes:
   backups:
   # The password of herd_owner (db-owner writes it once; app and backup read it).
   secrets:
+  # The pinned embedding model (fetch-embedding-model writes it; the app reads it).
+  models:

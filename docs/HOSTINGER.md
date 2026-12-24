@@ -402,7 +402,9 @@ backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
 
    ```bash
    docker compose exec db psql -U herd -d postgres \
-     -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+     -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+     -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+     -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
    docker compose run --rm --no-deps -v <project>_backups:/backups \
      --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
    docker compose run --rm --no-deps -v <project>_backups:/backups \

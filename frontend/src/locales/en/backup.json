@@ -120,6 +120,7 @@
         "file_conflict": "A file of the archive is here already with other content.",
         "storage_unavailable": "The file storage does not answer.",
         "server_too_old": "The PostgreSQL server is older than the archive's.",
+        "vector_missing": "The database lacks the extension vector (pgvector) in schema herd_vector; only a superuser can create it.",
         "tools_too_old": "pg_restore is older than the archive's pg_dump, or pg_restore/psql are older than 16.10 or 17.6.",
         "secret_key_mismatch": "The key (HERD_SECRET_KEY) does not fit the archive.",
         "secret_key_missing": "The archive has encrypted values and no key is set here.",

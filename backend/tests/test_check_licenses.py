@@ -9,8 +9,10 @@ from pathlib import Path
 import pytest
 
 from scripts.check_licenses import (
+    READ_IN_SOURCE,
     allowed,
     check_npm_lock,
+    check_python,
     python_license,
     requirement_names,
 )
@@ -38,6 +40,7 @@ from scripts.check_licenses import (
         "Python-2.0",
         "PostgreSQL",
         "ISC",
+        "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
     ],
 )
 def test_allowed_expressions(expression: str) -> None:
@@ -138,3 +141,23 @@ def test_npm_lock_checks_runtime_packages_only(tmp_path: Path) -> None:
         ("lib-gpl@1.0.0", "GPL-3.0-only"),
         ("no-license@1.0.0", ""),
     ]
+
+
+def test_a_release_without_a_license_counts_only_when_read_in_its_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    version = "1.0.0"
+
+    class Silent:
+        metadata = Message()
+
+        @property
+        def version(self) -> str:
+            return version
+
+    monkeypatch.setattr("scripts.check_licenses.metadata.distribution", lambda name: Silent())
+    assert READ_IN_SOURCE[("tokenizers", "1.0.0")] == "Apache-2.0"
+    assert check_python(["tokenizers"]) == (1, [])
+    assert check_python(["another"]) == (1, [("another==1.0.0", "")])
+    version = "1.0.1"  # a new release is read again
+    assert check_python(["tokenizers"]) == (1, [("tokenizers==1.0.1", "")])

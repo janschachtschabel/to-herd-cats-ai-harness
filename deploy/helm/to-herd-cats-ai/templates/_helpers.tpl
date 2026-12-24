@@ -318,6 +318,42 @@ file converted and the CPU seconds of one conversion's child. */}}
   value: {{ .Values.convert.cpuSeconds | int64 | quote }}
 {{- end -}}
 
+{{/* A Kubernetes memory quantity ("4Gi", "3500M", 4294967296) in bytes, a number. */}}
+{{- define "herd.bytes" -}}
+{{- $text := . | toString -}}
+{{- if kindIs "float64" . -}}{{- $text = . | int64 | toString -}}{{- end -}}
+{{- $unit := regexFind "[A-Za-z]+$" $text -}}
+{{- $units := dict "" 1 "m" 0.001 "k" 1e3 "M" 1e6 "G" 1e9 "T" 1e12 "P" 1e15 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 "Pi" 1125899906842624 -}}
+{{- if not (hasKey $units $unit) -}}{{- fail (printf "%s is no memory quantity" $text) -}}{{- end -}}
+{{- mulf (trimSuffix $unit $text | float64) (get $units $unit) | int64 -}}
+{{- end -}}
+
+{{/* The semantic index (docs/AI.md), API and worker: the embedding model's directory,
+only with embedding.existingClaim (the claim at /models). */}}
+{{- define "herd.embeddingEnv" -}}
+{{- if .Values.embedding.existingClaim -}}
+- name: HERD_MODEL_DIR
+  value: /models
+{{- end -}}
+{{- end -}}
+
+{{- define "herd.modelsVolume" -}}
+{{- with .Values.embedding.existingClaim -}}
+- name: models
+  persistentVolumeClaim:
+    claimName: {{ . }}
+{{- end -}}
+{{- end -}}
+
+{{- define "herd.modelsVolumeMount" -}}
+{{- if .Values.embedding.existingClaim -}}
+# The embedding model (docs/AI.md), read-only.
+- name: models
+  mountPath: /models
+  readOnly: true
+{{- end -}}
+{{- end -}}
+
 {{/* E-mail (docs/MAIL.md), API and worker alike: the private or other-port mail servers,
 the size and CPU limits of reading a mail, the sends a mailbox may make a day. */}}
 {{- define "herd.mailEnv" -}}
@@ -371,6 +407,9 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
 {{ include "herd.mailEnv" . }}
+{{- with include "herd.embeddingEnv" . }}
+{{ . }}
+{{- end }}
 {{ include "herd.mcpApiEnv" . }}
 {{ include "herd.oidcApiEnv" . }}
 {{ include "herd.securityApiEnv" . }}
@@ -418,6 +457,12 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
 # Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
 {{ include "herd.convertEnv" . }}
+# The semantic index (docs/AI.md): the index loop embeds this many chunks at a time.
+- name: HERD_INDEX_BATCH
+  value: {{ .Values.embedding.indexBatch | int64 | quote }}
+{{- with include "herd.embeddingEnv" . }}
+{{ . }}
+{{- end }}
 # E-mail (docs/MAIL.md): the intake of team mailboxes, agents reading and sending.
 {{ include "herd.mailEnv" . }}
 - name: HERD_MAIL_POLL_MINUTES

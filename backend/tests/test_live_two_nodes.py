@@ -22,6 +22,7 @@ from app.core.config import get_settings
 from app.core.listen import asyncpg_dsn
 from tests.factories import PASSWORD
 from tests.live_helpers import Stream, free_port, open_stream
+from tests.support.vector_ext import create_database
 
 BACKEND = Path(__file__).resolve().parent.parent
 OWNER = "owner@nodes.example"
@@ -35,7 +36,7 @@ async def scratch_url() -> AsyncIterator[str]:
     name = f"herd_live_{os.getpid()}_{uuid.uuid4().hex[:8]}"
     connection = await asyncpg.connect(asyncpg_dsn(admin))
     try:
-        await connection.execute(f'CREATE DATABASE "{name}"')
+        await create_database(connection, admin, name)
         yield admin.set(database=name).render_as_string(hide_password=False)
     finally:
         await connection.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
