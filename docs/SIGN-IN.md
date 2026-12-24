@@ -260,6 +260,11 @@ metadata addresses never. `HERD_AI_EGRESS_PROXY` does not apply to OIDC.
 
 ## Setting up Google
 
+![Administration → Sign-in: no provider yet, with the buttons to add Google or another provider](images/tour/en/49-sign-in-providers.webp)
+
+The same Google project also serves the calendar, Drive and Gmail; the whole way,
+consent screen included, is in [Setting up Google](GOOGLE.md).
+
 1. In the Google Cloud Console choose a project, set up the OAuth consent screen
    (for a Workspace organisation "Internal") and under "Credentials" create an
    **OAuth client ID** of the type **Web application**.
@@ -332,6 +337,8 @@ address, which an admin might take for that of the boss.
    explicitly listed). Otherwise `oidc.domain_not_allowed`.
 
 ## Self-registration and approval
+
+![Administration → People with the tabs "All people" and "Awaiting approval"](images/tour/en/41-people.webp)
 
 Nobody gets into the system without approval (decision J2, plan M9 Task 5b). A self-registered
 account is `member`, without a password, language German, has its

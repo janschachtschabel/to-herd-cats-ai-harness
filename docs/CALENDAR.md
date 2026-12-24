@@ -551,6 +551,9 @@ Only the switch you changed yourself is saved. Every change is in the audit.
 
 ### For administration: setting up a Google app
 
+How to make the app at Google, step by step and shared with sign-in, Drive and
+Gmail: [Setting up Google](GOOGLE.md).
+
 People connect Google only through a Google app of the organisation. Under
 **Administration → Calendar settings** there are "Google apps" and the overview
 "Connected accounts" for this.

@@ -84,7 +84,14 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
     "run": (
         "Operations|Betrieb",
         [
+            Page(
+                "administration",
+                "docs/ADMINISTRATION.md",
+                "docs/de/VERWALTUNG.md",
+                "Setting up for a team|Für ein Team einrichten",
+            ),
             Page("sign-in", "docs/SIGN-IN.md", "docs/de/ANMELDUNG.md"),
+            Page("google", "docs/GOOGLE.md", "docs/de/GOOGLE.md", "Setting up Google|Google einrichten"),
             Page("configuration", "docs/CONFIGURATION.md", "docs/de/KONFIGURATION.md"),
             Page("operations", "docs/OPERATIONS.md", "docs/de/BETRIEB.md"),
             Page("backup", "docs/BACKUP.md", "docs/de/SICHERUNG.md"),

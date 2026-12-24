@@ -97,6 +97,8 @@ arbeitet dann für dieselbe Person weiter. Nach drei Übergaben ist Schluss
 
 ### Freigaben und Rückfragen
 
+![Eine Freigabe-Karte: der Agent Otto will ein Ticket anlegen, mit seinen Angaben und den Knöpfen Freigeben und Ablehnen](../images/tour/de/46-agent-release.webp)
+
 Ein Werkzeug kann für einen Agenten auf **„Nach Freigabe“** stehen. Will der Agent es
 nutzen, erscheint im Gespräch (oder Thread) eine **Freigabekarte**: was er tun will (mit
 Diff bei Seiten), wer entscheidet, bis wann. Entscheiden darf nur die Person, die den

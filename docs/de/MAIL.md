@@ -90,6 +90,8 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   Ansicht der Mail nennt; ist ein Virenscanner eingerichtet, prüft er jeden Anhang
   vorher (ein Fund wird nicht ausgeliefert). Eine Person lädt höchstens zwei Anhänge
   zugleich.
+![Eine Antwort auf die Mail einer Kundin als Entwurf, mit Empfängerin, Betreff und der zitierten Mail](../images/tour/de/45-mail-draft.webp)
+
 - **Entwürfe**: Wer aus einem Postfach senden darf (das eigene; das eines Bereichs mit
   Autorenrechten dort), schreibt dort Entwürfe: eine neue Mail oder eine **Antwort**
   auf eine Mail des Posteingangs (Empfänger, Betreff „Re: …“ und die zitierte Mail
@@ -226,6 +228,9 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11)).
 
 ## Für die Verwaltung
+
+Wie man die Google-App für Gmail bei Google anlegt, Schritt für Schritt:
+[Google einrichten](GOOGLE.md).
 
 - Den Schalter für Mail gibt es unter den Integrationen; er ist anfangs **aus**.
   Ausschalten pausiert jedes Postfach, auch eines, das nach Fehlern angehalten war;

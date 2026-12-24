@@ -577,6 +577,9 @@ im Audit.
 
 ### Für die Verwaltung: eine Google-App einrichten
 
+Wie man die App bei Google anlegt, Schritt für Schritt und gemeinsam mit Anmeldung,
+Drive und Gmail: [Google einrichten](GOOGLE.md).
+
 Personen verbinden Google nur über eine Google-App der Organisation. Unter
 **Verwaltung → Kalender-Einstellungen** stehen dafür „Google-Apps“ und die Übersicht
 „Verbundene Konten“.

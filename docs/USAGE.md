@@ -15,6 +15,7 @@ differently; put words in "quotation marks" to find exactly them. You reach your
 (language, time zone, password, second factor) through the menu at the top right.
 Every view in a picture: [the tour in pictures](TOUR.md); the short version:
 [the app at a glance](FEATURES.md).
+Setting the app up for a team, as an administrator: [Setting up for a team](ADMINISTRATION.md).
 
 ## Spaces
 
@@ -93,6 +94,8 @@ a mail over as a ticket or into a thread with one click; the **intake** of a tea
 mailbox turns every new mail into a ticket. Drafts stay in the app until you send them.
 More in [MAIL.md](MAIL.md#for-people).
 
+![A reply to a customer's mail as a draft, with recipient, subject and the quoted mail](images/tour/en/45-mail-draft.webp)
+
 ## Drive
 
 With a Google Drive connection in your profile you attach files and folders to pages,
@@ -101,3 +104,5 @@ content only for those who have access themselves. The Drive search (through Ctr
 "Search Drive for …") searches the attached folders, and you can **take over** a Google
 document **as a page** or copy a file, a PDF for example, to a page **as an
 attachment**. More in [DRIVE.md](DRIVE.md#for-people).
+
+![The Drive search with a hit in a linked folder, with "Open at Google" and "Take over as a page"](images/tour/en/44-drive-search.webp)

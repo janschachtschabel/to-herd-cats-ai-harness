@@ -210,6 +210,10 @@ Person“: the wizard, the environment, a backup; when the wizard is open and cl
 good; password and OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows;
 `tests/test_security_doc.py`; „Einrichtung“: the code in the output as the one reasoned
 exception to no secrets in logs),
+`docs/GOOGLE.md` (the one Google Cloud project for sign-in, calendar, Drive and Gmail:
+APIs, consent screen, client, each app's callback, restricted scopes),
+`docs/ADMINISTRATION.md`/`docs/de/VERWALTUNG.md` (setting the app up for a team, area by
+area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
@@ -221,7 +225,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 40 stations as
+the wizard, loads the demo in that language and takes 49 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which

@@ -5,7 +5,7 @@
 to-herd-cats-ai ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
 Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
 Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
-aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 40 Bilder, die
+aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 49 Bilder, die
 [Anleitung](BENUTZUNG.md) sagt, wie jeder Teil benutzt wird.
 
 ## Im Browser einrichten
@@ -21,7 +21,10 @@ Anmeldung und KI anbinden, eine Sicherung machen, Demo-Daten laden. Mehr:
 
 Jeder Bereich hat seine Seiten in einem Baum, mit Versionen, Tags, Anhängen und
 Papierkorb. Mehrere Personen bearbeiten eine Seite gleichzeitig im Live-Editor; jede
-Seite kann ihre eigene Diskussion haben. Mehr: [Wiki](WIKI.md).
+Seite kann ihre eigene Diskussion haben. Angehängte CSV-, HTML- und Textdateien werden zu
+lesbarem Text; mit der optionalen Umwandlung auch PDF-, Word-, Excel- und
+PowerPoint-Dateien und Scans (per OCR), so dass die Suche sie findet und eine Datei zur
+Seite werden kann. Mehr: [Wiki](WIKI.md).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
@@ -54,7 +57,8 @@ lassen sich in beide Richtungen verknüpfen. Mehr: [Kalender](KALENDER.md).
 Team- und persönliche Postfächer über IMAP oder Gmail: aus einer Mail wird ein Ticket oder
 eine Nachricht in einem Thread, eine Antwort geht nach einer Prüfung hinaus. Drive-Dateien
 werden mit Seiten und Tickets verknüpft und jedes Mal bei Google gelesen; gespeichert
-wird von beiden nichts, außer du übernimmst es. Mehr: [Mail](MAIL.md),
+wird von beiden nichts, außer du übernimmst es (ein Google-Dokument als Seite, jede
+Datei, etwa eine PDF, als Anhang an eine Seite). Mehr: [Mail](MAIL.md),
 [Google Drive](DRIVE.md).
 
 ![Ein Ticket, das der E-Mail-Eingang aus der Mail einer Kundin gemacht hat, mit dem Original unter „Aus E-Mail“](../images/tour/de/27-ticket-from-mail.webp)

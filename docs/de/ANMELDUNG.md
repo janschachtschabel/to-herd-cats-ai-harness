@@ -261,6 +261,11 @@ Metadaten-Adressen nie. `HERD_AI_EGRESS_PROXY` gilt für OIDC nicht.
 
 ## Google einrichten
 
+![Verwaltung → Anmeldung: noch kein Anbieter, mit den Knöpfen für Google und einen anderen Anbieter](../images/tour/de/49-sign-in-providers.webp)
+
+Dasselbe Google-Projekt dient auch Kalender, Drive und Gmail; den ganzen Weg samt
+Zustimmungsbildschirm beschreibt [Google einrichten](GOOGLE.md).
+
 1. In der Google Cloud Console ein Projekt wählen, den OAuth-Zustimmungsbildschirm
    einrichten (für eine Workspace-Organisation „Intern“) und unter „Anmeldedaten“ eine
    **OAuth-Client-ID** vom Typ **Webanwendung** anlegen.
@@ -333,6 +338,8 @@ Adresse, das ein Admin für das der Chefin halten könnte.
    ausdrücklich gelistet). Sonst `oidc.domain_not_allowed`.
 
 ## Selbstregistrierung und Freigabe
+
+![Verwaltung → Personen mit den Reitern „Alle Personen“ und „Wartet auf Freigabe“](../images/tour/de/41-people.webp)
 
 Ohne Freigabe kommt niemand ins System (Entscheidung J2, Plan M9 Task 5b). Ein selbst
 registriertes Konto ist `member`, ohne Passwort, Sprache Deutsch, hat seinen

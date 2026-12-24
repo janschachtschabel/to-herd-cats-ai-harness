@@ -16,6 +16,7 @@ sie zu finden. Dein Profil
 (Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
 Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md); die kurze Fassung:
 [die App auf einen Blick](FUNKTIONEN.md).
+Die App als Verwaltung für ein Team einrichten: [Die App für ein Team einrichten](VERWALTUNG.md).
 
 ## Bereiche
 
@@ -100,6 +101,8 @@ mit einem Klick als Aufgabe oder in einen Thread; der **Eingang** eines
 Team-Postfachs macht aus jeder neuen Mail eine Aufgabe. Entwürfe bleiben in der App,
 bis du sendest. Mehr in [MAIL.md](MAIL.md#für-personen).
 
+![Eine Antwort auf die Mail einer Kundin als Entwurf, mit Empfängerin, Betreff und der zitierten Mail](../images/tour/de/45-mail-draft.webp)
+
 ## Drive
 
 Mit einer Google-Drive-Verbindung im Profil hängst du Dateien und Ordner an Seiten,
@@ -108,3 +111,5 @@ nur für die, die selbst Zugriff haben. Die Drive-Suche (über Strg+K, „In Dri
 suchen“) sucht in den angehängten Ordnern, und ein Google-Dokument kannst du **als Seite
 übernehmen** oder eine Datei, etwa eine PDF, **als Anhang** an eine Seite kopieren. Mehr
 in [DRIVE.md](DRIVE.md#für-personen).
+
+![Die Drive-Suche mit einem Treffer in einem verwiesenen Ordner, mit „Bei Google öffnen“ und „Als Seite übernehmen“](../images/tour/de/44-drive-search.webp)

@@ -221,6 +221,8 @@ PostgreSQL 16. `pg_dump` muss mindestens die Hauptversion des Servers haben.
 
 ## In der Verwaltung
 
+![Verwaltung → Sicherung: der Zeitplan, die Sicherungen, die Archive mit Herunterladen und Prüfen, und die Demo-Daten](../images/tour/de/47-backup.webp)
+
 **Verwaltung → Sicherung** sehen nur Personen mit dem Recht `backup.manage` (die Rolle
 `owner`); allen anderen antwortet jede Route unter `/api/backups` wie ein unbekanntes
 Archiv (404 `backup.not_found`), und der Menüpunkt fehlt.

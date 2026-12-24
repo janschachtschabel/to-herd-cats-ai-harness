@@ -100,6 +100,8 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   Drive" for a space's. The profile says "Drive is switched off" only when one of your
   own connections really rests because of that; otherwise (for example as a guest) it
   says that you cannot make a new one but can let go of the existing ones.
+![The Drive search with a hit in a linked folder, with "Open at Google" and "Take over as a page"](images/tour/en/44-drive-search.webp)
+
 - **Search**: The Drive search finds files by their text in all linked folders (and
   their subfolders as read) whose links you can read, each through the connection
   through which you would also open the details. It asks Google anew for every search;
@@ -173,6 +175,9 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   [`AI-AGENTS.md`](AI-AGENTS.md#reading-drive-since-m11).
 
 ## For the administration
+
+How to make the Google app at Google, step by step and shared with sign-in, calendar
+and Gmail: [Setting up Google](GOOGLE.md).
 
 - **Drive apps**: The administration adds a Google app for Drive (name, client ID,
   client secret; endpoints and the scope "read Drive" come from the template) and

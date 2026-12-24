@@ -93,6 +93,8 @@ limit"). Nothing about a ticket appears in a channel.
 
 ### Releases and questions
 
+![A release card: the agent Otto wants to create a ticket, with its arguments and the buttons Release and Reject](images/tour/en/46-agent-release.webp)
+
 A tool can be set to **"After approval"** for an agent. If the agent wants to use it, a
 **release card** appears in the conversation (or thread): what it wants to do (with a
 diff for pages), who decides, until when. Only the person who triggered the run may

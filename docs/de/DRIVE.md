@@ -103,6 +103,8 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   Bereichsverbindung“. Im Profil steht „Drive ist ausgeschaltet“ nur, wenn eine eigene
   Verbindung wirklich deshalb ruht; sonst (etwa als Gast) steht dort, dass man keine
   neue anlegen, die bestehenden aber lösen kann.
+![Die Drive-Suche mit einem Treffer in einem verwiesenen Ordner, mit „Bei Google öffnen“ und „Als Seite übernehmen“](../images/tour/de/44-drive-search.webp)
+
 - **Suche**: Die Drive-Suche findet Dateien nach ihrem Text in allen verwiesenen
   Ordnern (und deren eingelesenen Unterordnern), deren Verweise man lesen kann, jeweils
   über die Verbindung, über die man auch die Einzelheiten öffnen würde. Sie fragt
@@ -186,6 +188,9 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   [`AGENTEN.md`](AGENTEN.md#drive-lesen-seit-m11).
 
 ## Für die Verwaltung
+
+Wie man die Google-App bei Google anlegt, Schritt für Schritt und gemeinsam mit
+Anmeldung, Kalender und Gmail: [Google einrichten](GOOGLE.md).
 
 - **Drive-Apps**: Die Verwaltung trägt eine Google-App für Drive ein (Name, Client-ID,
   Geheimnis; Endpunkte und der Umfang „Drive lesen“ kommen aus der Vorlage) und meldet

@@ -570,6 +570,11 @@ binnen 90 Tagen. Ohne Fix: Abwägung und Eintrag hier.
 
 ## Protokolle
 
+![Verwaltung → Protokoll: wer wann was geändert hat, filterbar nach Person und Aktion](../images/tour/de/48-audit.webp)
+
+Neben den Protokollen unten führt die App ein **Audit-Protokoll** in der Datenbank, das
+Administratoren unter Verwaltung → Protokoll lesen.
+
 Alle Prozesse schreiben JSON-Zeilen nach stdout (`HERD_LOG_FORMAT=json`), jede mit
 `timestamp` (UTC), `level`, `logger`, `message`, `service` (`to-herd-cats-ai`),
 `trace_id` und `span_id`. Ziele: nur stdout, optional Traces über OTLP. Inhalte,
