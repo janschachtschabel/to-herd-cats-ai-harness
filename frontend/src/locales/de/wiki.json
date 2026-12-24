@@ -236,6 +236,8 @@
       "created_other": "{{count}} Seiten angelegt.",
       "attachments_one": "{{count}} Anhang übernommen.",
       "attachments_other": "{{count}} Anhänge übernommen.",
+      "locked_one": "{{count}} davon ist für KI gesperrt, wie es im Archiv steht.",
+      "locked_other": "{{count}} davon sind für KI gesperrt, wie es im Archiv steht.",
       "skipped_one": "{{count}} Eintrag übersprungen:",
       "skipped_other": "{{count}} Einträge übersprungen:",
       "reasons": {

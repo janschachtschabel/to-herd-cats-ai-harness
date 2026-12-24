@@ -79,6 +79,7 @@ function ImportSummary({ result, onDone }: { result: ImportResult; onDone: () =>
     <div className="flex flex-col gap-3 text-sm" role="status">
       <p>{t('wiki.transfer.created', { count: result.created })}</p>
       <p>{t('wiki.transfer.attachments', { count: result.attachments })}</p>
+      {result.locked > 0 && <p>{t('wiki.transfer.locked', { count: result.locked })}</p>}
       {result.skipped.length > 0 && (
         <div>
           <p className="font-medium">
