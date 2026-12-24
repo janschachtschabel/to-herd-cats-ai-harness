@@ -4,6 +4,7 @@ model; the PDF tests also need the fetched ones (`HERD_TEST_DOCLING_MODELS`) and
 Tesseract with its data. The workflow Models runs the same checks inside the image
 (`scripts/convert_check.py`)."""
 
+import json
 import os
 import subprocess
 import zipfile
@@ -41,6 +42,29 @@ def test_the_samples_and_what_they_must_hold_belong_together(samples: Path) -> N
 @pytest.mark.parametrize("name", convert_check.OFFICE)
 async def test_an_office_file(samples: Path, limits: Limits, name: str) -> None:
     assert await convert_check.converted(samples, name, limits) == []
+
+
+def test_a_table_of_doclings_own_classes_keeps_every_word() -> None:
+    """Review M5 MB5-1: what `table_words` relies on in Docling (the document shares the
+    table's cells, `insert_text`, where the text cells lie), without a model."""
+    ran = subprocess.run(  # noqa: S603
+        [str(PYTHON), "-m", "tests.support.docling_tables"],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+    )
+    lost_word, lost_row, no_place = json.loads(ran.stdout)
+    for text, truncated in (lost_word, lost_row, no_place):
+        lines = [line.replace(" ", "") for line in text.splitlines() if line.startswith("|")]
+        assert [*lines[:1], *lines[2:]] == [
+            "|Raum|Fläche|Höhe|",
+            "|Küche|14,5|2,60|",
+            "|Büro|22,0|2,75|",
+            "|Flur|8,3|2,55|",
+        ]
+        assert truncated is False
+    behind = no_place[0].splitlines()[-1]
+    assert behind.startswith("a|b") and "c" in behind
 
 
 LONG = """

@@ -269,7 +269,10 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   (`HERD_CONVERT_OCR`, on by default: otherwise a scanned PDF ends as
   `conversion.empty`). Pages that hold text are never read by OCR, pictures are not
   described, and macros and scripts in a file never run. Recognised text can hold
-  mistakes; the file itself stays the original.
+  mistakes; the file itself stays the original. Where Docling's table model leaves out
+  words or whole rows of a PDF's table, the app puts them back into their cells and rows,
+  and where their place is not certain, as a paragraph behind the table; a table for
+  which that is not possible marks the text as cut short.
 - **Limits:** 25 MiB a file (`HERD_CONVERT_DOCLING_MAX_BYTES`) and 200 PDF pages, slides
   or sheets, else `conversion.too_large`. A Word file has no page limit, because it has
   no pages until a program lays it out: size, time, memory and the length of the text

@@ -34,7 +34,7 @@ from itertools import groupby
 from pathlib import Path
 from typing import Any
 
-from app.modules.conversion import confinement, transport
+from app.modules.conversion import confinement, table_words, transport
 from app.modules.conversion.texts import Markdown, cut, from_markdown
 
 TOO_LARGE = 3  # exit status
@@ -120,12 +120,14 @@ def _pdf_converter(models: Path, *, ocr: bool) -> Any:
 
 
 def _markdown(result: Any) -> Markdown:
-    """The document's Markdown; `truncated` too where Docling gave up a part of it."""
+    """The document's Markdown, its tables with the words Docling found no cell for
+    (`table_words`); `truncated` too where Docling gave up a part of it."""
     from docling.datamodel.base_models import ConversionStatus
 
+    kept = table_words.keep_all(result)
     found = from_markdown(result.document.export_to_markdown(image_placeholder="").encode())
     whole = result.status == ConversionStatus.SUCCESS
-    return Markdown(found.text, found.truncated or not whole)
+    return Markdown(found.text, found.truncated or not (whole and kept))
 
 
 def _joined(parts: list[Markdown]) -> Markdown:

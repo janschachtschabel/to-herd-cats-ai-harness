@@ -287,6 +287,10 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   endete ein gescanntes PDF als `conversion.empty`). Seiten mit Text liest die
   Texterkennung nie, Bilder werden nicht beschrieben, Makros und Skripte einer Datei
   laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
+  Lässt Doclings Tabellenmodell Wörter oder ganze Zeilen einer PDF-Tabelle aus, setzt die
+  App sie in ihre Zellen und Zeilen zurück, und wo ihr Platz nicht sicher ist, als Absatz
+  hinter die Tabelle; geht das bei einer Tabelle nicht, ist der Text als gekürzt
+  gekennzeichnet.
 - **Grenzen:** 25 MiB je Datei (`HERD_CONVERT_DOCLING_MAX_BYTES`) und 200 PDF-Seiten,
   Folien oder Blätter, sonst `conversion.too_large`. Eine Word-Datei hat keine
   Seitengrenze, denn Seiten entstehen erst, wenn ein Programm sie umbricht: Größe, Zeit,
