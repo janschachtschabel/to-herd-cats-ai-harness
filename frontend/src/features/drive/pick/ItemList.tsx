@@ -11,6 +11,7 @@ export interface Listed {
   isPending: boolean
   isError: boolean
   error: unknown
+  moreError: unknown
   refetch: () => unknown
   hasMore: boolean
   loadingMore: boolean
@@ -87,7 +88,11 @@ export function ItemList({
       {listed.truncated && (
         <p className="text-xs text-muted-foreground">{t('drive.pick.truncated')}</p>
       )}
-      <LoadMore hasMore={listed.hasMore} loading={listed.loadingMore} onLoad={listed.loadMore} />
+      {listed.moreError && !listed.loadingMore ? (
+        <ErrorState error={listed.moreError} onRetry={listed.loadMore} />
+      ) : (
+        <LoadMore hasMore={listed.hasMore} loading={listed.loadingMore} onLoad={listed.loadMore} />
+      )}
     </div>
   )
 }

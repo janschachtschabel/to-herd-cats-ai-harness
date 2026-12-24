@@ -23,6 +23,8 @@ export function usePaged<T>(options: ReturnType<typeof pagedQuery<T>>) {
     isPending: query.isPending,
     isError: query.isError,
     error: query.error,
+    /** Only a further page failed: the items read so far still hold. */
+    moreError: query.isFetchNextPageError ? query.error : null,
     refetch: query.refetch,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,
