@@ -85,6 +85,12 @@ async def test_the_way_follows_what_a_person_sees(
     found = await repository.nearest("page", few, vectors[0])
     assert found.way == "hnsw_exact" and found.chunks == truth
 
+    # more to see than the exact way may compute: what the index gave (review RA12-7)
+    monkeypatch.setattr(hybrid_repository, "EXACT_LIMIT", 11)
+    found = await repository.nearest("page", few, vectors[0])
+    assert found.way == "hnsw_short" and len(found.chunks) < 200
+    assert {c.source_id for c in found.chunks} <= {c.source_id for c in truth}
+
 
 @pytest.mark.parametrize(
     ("version", "iterative"),

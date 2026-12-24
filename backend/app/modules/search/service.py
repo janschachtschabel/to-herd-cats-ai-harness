@@ -21,7 +21,8 @@ Two ways to the same shape of answer:
 - **words and meaning** (`hybrid.py`), when the query has a vector (`near.py`): the
   semantic index's nearest chunks fused with the full text's best.
 
-A list is continued the way it was begun (`cursor.py`). The vector is made with no
+A list is continued the way it was begun (`cursor.py`), or not at all: 409
+`search.list_expired`. The vector is made with no
 transaction open, so only a caller that lets its own go gets one: the route gives
 `between` (its session's commit, after the rights to a named space were judged), an
 agent's step and `/mcp` hand `for_ai` what they prepared before; anyone else searches by
@@ -36,12 +37,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
 from app.core.access import Action, Actor, require
+from app.core.errors import Conflict
 from app.core.pagination import PageParams
 from app.modules.ai.models import DataLocation
 from app.modules.search import cursor, near
-from app.modules.search.cursor import After
+from app.modules.search.cursor import After, Shown
 from app.modules.search.fusion import HitType
-from app.modules.search.hybrid import Hybrid
+from app.modules.search.hybrid import AGENT_SIMILARITY, Hybrid
 from app.modules.search.kinds import HIT_TYPES, AnyHit, Kind, id_of, kinds
 from app.modules.search.near import MAX_QUERY_CHARS, Near, query_of
 from app.modules.search.page_search import SearchHit
@@ -89,13 +91,16 @@ class SearchService:
             return pagination.Page[AnyHit](items=[])
         tags = list(dict.fromkeys(tag_ids or ()))
         asked = kinds(self.session, actor, q, types, space_id=space_id, tag_ids=tags)
-        found = await self._near(actor, q, asked, after)
-        if found is not None:
+        items: list[AnyHit]
+        last: After | Shown | None
+        if isinstance(after, After):
+            items, last = await self._by_words(asked, after, params.limit)
+        elif (found := await self._near(actor, q, asked, after)) is not None:
             items, last = await Hybrid(self.session, actor, q, found).page(
                 asked, after, params.limit
             )
         else:
-            items, last = await self._by_words(asked, after, params.limit)
+            items, last = await self._by_words(asked, None, params.limit)
         return pagination.Page[AnyHit](
             items=items, next_cursor=cursor.encode(last) if last else None
         )
@@ -119,24 +124,24 @@ class SearchService:
             return []
         asked = kinds(self.session, actor, q, AI_TYPES, ai=location)
         if near is not None:
-            items, _ = await Hybrid(self.session, actor, q, near).page(asked, None, limit)
+            hybrid = Hybrid(self.session, actor, q, near, floor=AGENT_SIMILARITY)
+            items, _ = await hybrid.page(asked, None, limit)
         else:
             items, _ = await self._by_words(asked, None, limit)
         return [hit for hit in items if isinstance(hit, AiHit)]
 
     async def _near(
-        self, actor: Actor, q: str, asked: Sequence[Kind], after: After | None
+        self, actor: Actor, q: str, asked: Sequence[Kind], after: Shown | None
     ) -> Near | None:
         """The query's vector; None: by words. A combined list goes on with it or not
         at all."""
-        if after is not None and after.index_id is None:
-            return None
         found = None
         if self.between is not None and any(kind.seen is not None for kind in asked):
             wait = near.WAIT if after is None else near.PAGE_WAIT
-            found = await near.prepare(self._unit, actor.org_id, q, wait=wait)
+            asker = actor.principal.id
+            found = await near.prepare(self._unit, actor.org_id, q, wait=wait, asker=asker)
         if after is not None and (found is None or found.index_id != after.index_id):
-            raise pagination.invalid_cursor()
+            raise Conflict(code="search.list_expired")
         return found
 
     @asynccontextmanager

@@ -7,12 +7,19 @@ query into its vector, in a thread. So a caller prepares before it opens the
 transaction it searches in: the search route (`SearchService`, `between`), a run's step
 (`ToolSpec.ahead`, in the worker, whose index loop holds the model anyway) and `/mcp`.
 
-- Nobody waits for the model to load: the first search begins it in the background
-  (`embedder.loaded`, tried again as it says) and is full text; only an organisation
-  with a ready generation begins it.
-- `WAIT` (0.2 s) for the vector, then full text. At most `SLOTS` work at once in the
-  process (`core/slot_gate.py`), `QUEUE` more wait within the same time; one that comes
-  too late keeps its place until its thread is done.
+- The model loads in the background (`embedder.loaded`, tried again as it says), begun
+  by the API's start (`warm`) or by the first search, and only where a generation is
+  ready.
+- `WAIT` (0.2 s) for all of it, a load still going on included, then full text. Only a
+  combined list's further page, which has no other way on, waits `PAGE_WAIT` (5 s;
+  loading took 2.4 s; review RA12-1).
+- At most `SLOTS` work at once in the process (`core/slot_gate.py`), `QUEUE` more wait
+  within the same time, first come first served; one person (`asker`) holds at most
+  `PER_PERSON` of these places, so nobody crowds the others out. Whoever goes away or
+  comes too late gives up a place not begun; one begun is kept until its thread is done
+  (review RA12-9).
+- A lookup that fails is a search by words like a failing model (review RA12-8); it
+  runs in a savepoint, so the caller's transaction stays usable.
 - A ticket's key, a quoted phrase and an excluded word (`-wort`) say exactly what is
   wanted: no vector (`exact_input`).
 
@@ -25,6 +32,7 @@ import logging
 import re
 import time
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import AbstractAsyncContextManager
@@ -41,15 +49,16 @@ from app.modules.search.generation_repository import GenerationRepository
 from app.modules.search.near_metrics import EMBEDDING, OUTCOMES, counted
 from app.modules.tickets.search import key_number
 
-__all__ = ["OUTCOMES", "Near", "counted", "exact_input", "prepare"]
+__all__ = ["OUTCOMES", "Near", "counted", "exact_input", "prepare", "warm"]
 
 logger = logging.getLogger(__name__)
 
 MAX_QUERY_CHARS = 1000
 WAIT = 0.2
-PAGE_WAIT = 2.0  # a further page of a combined list, which only the vector continues
+PAGE_WAIT = 5.0  # a further page of a combined list, which only the vector continues
 SLOTS = 2
 QUEUE = 8
+PER_PERSON = 3
 _OPERATOR = re.compile(r'"|(?:^|\s)-\w')
 
 Unit = AbstractAsyncContextManager[AsyncSession]
@@ -77,42 +86,96 @@ def exact_input(q: str) -> bool:
     return not q or key_number(q) is not None or _OPERATOR.search(q) is not None
 
 
-async def prepare(units: Units, org_id: uuid.UUID, q: str, *, wait: float = WAIT) -> Near | None:
+async def prepare(
+    units: Units,
+    org_id: uuid.UUID,
+    q: str,
+    *,
+    wait: float = WAIT,
+    asker: uuid.UUID | None = None,
+) -> Near | None:
     q = query_of(q)
-    found, outcome = await _prepare(units, org_id, q, wait)
+    found, outcome = await _prepare(units, org_id, q, wait, asker)
     if q:
         counted(outcome)
     return found
 
 
-async def _prepare(units: Units, org_id: uuid.UUID, q: str, wait: float) -> tuple[Near | None, str]:
+async def _prepare(
+    units: Units, org_id: uuid.UUID, q: str, wait: float, asker: uuid.UUID | None
+) -> tuple[Near | None, str]:
     if exact_input(q):
         return None, "words"
     settings = get_settings()
     if settings.model_dir is None:
         return None, "no_model"
-    async with units() as session:
-        index_id = await GenerationRepository(session).ready(org_id, model.NAME)
+    try:
+        async with units() as session, session.begin_nested():
+            index_id = await GenerationRepository(session).ready(org_id, model.NAME)
+    except Exception as error:  # noqa: BLE001 - words still find
+        logger.warning("search.generation_lookup_failed", extra={"error": type(error).__name__})
+        return None, "failed"
     if index_id is None:
         return None, "no_index"
+    until = time.monotonic() + wait
     at_hand, tried = embedder.at_hand(settings)
     if at_hand is None:
-        _load(settings)
-        return None, "no_model" if tried else "loading"
+        loading = _load(settings)
+        if tried:
+            return None, "no_model"
+        await asyncio.wait({asyncio.wrap_future(loading)}, timeout=wait)
+        at_hand, tried = embedder.at_hand(settings)
+        if at_hand is None:
+            return None, "no_model" if tried else "loading"
+    if asker is not None and _ASKING[asker] >= PER_PERSON:
+        return None, "busy"
+    vector, outcome = await _awaited(at_hand, q, until - time.monotonic(), asker)
+    return (None if vector is None else Near(index_id, vector)), outcome
+
+
+async def _awaited(
+    at_hand: Embedder, q: str, wait: float, asker: uuid.UUID | None
+) -> tuple[list[float] | None, str]:
     begun = asyncio.Event()
     task = asyncio.create_task(_embed(at_hand, q, begun))
     _WORKING.add(task)
     task.add_done_callback(_WORKING.discard)
-    await asyncio.wait({task}, timeout=wait)
-    if not task.done():
-        if begun.is_set():
-            return None, "timeout"
-        task.cancel()  # still waiting for a place: nobody needs it any more
-        return None, "busy"
-    vector, outcome = task.result()
-    return (None if vector is None else Near(index_id, vector)), outcome
+    if asker is not None:
+        _ASKING[asker] += 1
+        task.add_done_callback(lambda _: _left(asker))
+    try:
+        await asyncio.wait({task}, timeout=max(wait, 0.0))
+    finally:
+        if not begun.is_set():
+            task.cancel()  # too late or gone away: nobody needs its place any more
+    if task.done() and not task.cancelled():
+        return task.result()
+    return None, "timeout" if begun.is_set() else "busy"
 
 
+def _left(asker: uuid.UUID) -> None:
+    _ASKING[asker] -= 1
+    if not _ASKING[asker]:
+        del _ASKING[asker]
+
+
+async def warm(units: Units) -> None:
+    """At the API's start: the model begins to load where any organisation could search
+    with it. Never raises; whatever fails, the first search begins it."""
+    settings = get_settings()
+    if settings.model_dir is None:
+        return
+    try:
+        async with units() as session:
+            wanted = await GenerationRepository(session).any_ready(model.NAME)
+    except Exception as error:  # noqa: BLE001 - a start before the migration, say
+        logger.info("search.warming_skipped", extra={"error": type(error).__name__})
+        return
+    if wanted:
+        _load(settings)
+
+
+_ASKING: Counter[uuid.UUID] = Counter()  # places held or waited for, by person
 _WORKING: set[asyncio.Task[tuple[list[float] | None, str]]] = set()  # held until they end
 _THREADS = ThreadPoolExecutor(SLOTS, thread_name_prefix="herd-query")
 _LOADER = ThreadPoolExecutor(1, thread_name_prefix="herd-model")
@@ -120,10 +183,11 @@ _loading: Future[Embedder | None] | None = None
 _GATES: "WeakKeyDictionary[asyncio.AbstractEventLoop, SlotGate]" = WeakKeyDictionary()
 
 
-def _load(settings: Settings) -> None:
+def _load(settings: Settings) -> Future[Embedder | None]:
     global _loading
     if _loading is None or _loading.done():
         _loading = _LOADER.submit(embedder.loaded, settings)
+    return _loading
 
 
 def _gate() -> SlotGate:

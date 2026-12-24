@@ -1,48 +1,75 @@
 """The search's cursor (task 12 of plan M5 rest): bound to the way its list was made.
 
-A full text list goes on from (score, id) as ever and stays full text; a combined list
-also names the generation of the index it was made with. The scores of the two are no
-one order, so neither goes on as the other: without a vector, or once another
-generation is in use, a combined list's cursor is refused like any that cannot be used
-(422 `validation_failed`) and the reader searches again.
+A full text list goes on from (score, id) as ever and stays full text. A combined list's
+scores are ranks, which every text added or gone meanwhile moves, so no place in it holds
+from one page to the next (review RA12-2). Its cursor names the generation of the index
+it was made with and what was shown, each hit by `MARK` bytes of its id's digest: the
+next page is the best of what was not shown, so nothing comes twice and nothing left is
+skipped. After `MAX_SHOWN` hits the list ends (a cursor stays below 4,400 characters).
+
+A cursor that does not read is 422 `validation_failed`; one whose list cannot go on
+(no vector now, another generation in use) is 409 `search.list_expired`
+(`service.py`): the reader searches again.
 """
 
-import math
+import base64
+import hashlib
 import uuid
 from dataclasses import dataclass
 
 from app.core import pagination
-from app.core.errors import ValidationFailed
+
+COMBINED = "m."  # no base64: never the start of a (score, id) cursor
+MARK = 4
+MAX_SHOWN = 800
 
 
 @dataclass(frozen=True, slots=True)
 class After:
-    """The last hit shown; `index_id`: the generation of a combined list, else None."""
+    """The last hit shown of a list by words."""
 
     score: float
     id: uuid.UUID
-    index_id: uuid.UUID | None = None
 
     @property
     def key(self) -> tuple[float, uuid.UUID]:
         return (self.score, self.id)
 
 
-def encode(after: After) -> str:
-    if after.index_id is None:
+@dataclass(frozen=True, slots=True)
+class Shown:
+    """What was shown of a combined list, and its generation."""
+
+    index_id: uuid.UUID
+    marks: frozenset[bytes]
+
+    def holds(self, id_: uuid.UUID) -> bool:
+        return mark(id_) in self.marks
+
+
+def mark(id_: uuid.UUID) -> bytes:
+    return hashlib.sha256(id_.bytes).digest()[:MARK]
+
+
+def encode(after: After | Shown) -> str:
+    if isinstance(after, After):
         return pagination.encode_score_cursor(after.score, after.id)
-    return pagination.encode_parts_cursor(str(after.index_id), repr(after.score), str(after.id))
+    raw = after.index_id.bytes + b"".join(sorted(after.marks))
+    return COMBINED + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
-def decode(cursor: str) -> After:
-    try:
+def decode(cursor: str) -> After | Shown:
+    if not cursor.startswith(COMBINED):
         return After(*pagination.decode_score_cursor(cursor))
-    except ValidationFailed:
-        index_id, score, id_ = pagination.decode_parts_cursor(cursor, 3)
+    text = cursor.removeprefix(COMBINED)
     try:
-        after = After(float(score), uuid.UUID(id_), uuid.UUID(index_id))
-        if not math.isfinite(after.score):
-            raise ValueError("bad score")
-        return after
+        raw = base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
     except ValueError as exc:
         raise pagination.invalid_cursor(exc) from exc
+    marks = raw[16:]
+    if not marks or len(marks) % MARK or len(marks) > MARK * MAX_SHOWN:
+        raise pagination.invalid_cursor()
+    return Shown(
+        uuid.UUID(bytes=raw[:16]),
+        frozenset(marks[at : at + MARK] for at in range(0, len(marks), MARK)),
+    )

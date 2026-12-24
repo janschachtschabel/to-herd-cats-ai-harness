@@ -2,10 +2,12 @@
 its words, the 200 chunks of each kind nearest to the query, fused by their ranks
 (`fusion.py`), and only what is shown read in full.
 
-What is not alike at all is no hit: a chunk below `MIN_SIMILARITY` is left out, else
-every search would end in 200 "nearest" texts about something else and nothing would
-ever be not found. So a list ends after at most 200 sources a kind by words and 200 by
-meaning; further down it is no answer any more.
+A chunk below a floor of likeness is left out, else every search would end in 200
+"nearest" texts about something else. The floor takes the bulk of those away, not all:
+a hit by meaning is near, not certainly an answer, and a search that finds nothing is
+rare (review RA12-4). A list ends after at most 200 sources a kind by words and 200 by
+meaning; further down it is no answer any more. A further page is the best of what was
+not shown yet (`cursor.Shown`).
 
 A hit found by its words quotes them, marked, as ever; one found by its meaning alone
 quotes the chunk that was near, where most of the query's words stand, or its beginning.
@@ -20,36 +22,49 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.modules.search import near_metrics
-from app.modules.search.cursor import After
+from app.modules.search.cursor import MAX_SHOWN, Shown, mark
 from app.modules.search.fusion import Candidate, Found, HitType, fused
 from app.modules.search.hybrid_repository import CANDIDATES, Chunk, HybridRepository
 from app.modules.search.kinds import AnyHit, Kind, id_of
 from app.modules.search.near import Near
 
-# Cosine. An estimate between what the model gives a question with its answer and with
-# another text (0.33 and 0.07 in `tests/test_embedder_model.py`); the workflow „Models“
-# prints how many of the measured questions' answers lie below it.
-MIN_SIMILARITY = 0.2
+# Cosine, for people and for agents. Measured with the real model (24.12.2026): answers
+# p5 0.264, p50 0.427; the texts of another question p50 0.151, p95 0.306, a third of
+# them above 0.2. Both are interim until the workflow „Models“ has printed both shares
+# at 0.20 to 0.35 (`scripts/embedding_eval/query_times.py`, which judges both sides).
+# Agents get the stricter one: every hit shown to a run counts among what it read.
+MIN_SIMILARITY = 0.25
+AGENT_SIMILARITY = 0.3
 
 
 class Hybrid:
-    def __init__(self, session: AsyncSession, actor: Actor, q: str, near: Near) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        actor: Actor,
+        q: str,
+        near: Near,
+        *,
+        floor: float = MIN_SIMILARITY,
+    ) -> None:
         self.session = session
         self.q = q
         self.near = near
+        self.floor = floor
         self.repository = HybridRepository(session, actor.org_id, near.index_id)
 
     async def page(
-        self, kinds: Sequence[Kind], after: After | None, limit: int
-    ) -> tuple[list[AnyHit], After | None]:
-        """At most `limit` hits below `after`, and where the next page goes on."""
+        self, kinds: Sequence[Kind], after: Shown | None, limit: int
+    ) -> tuple[list[AnyHit], Shown | None]:
+        """At most `limit` hits not shown before, and where the next page goes on."""
         order = await self.candidates(kinds)
+        before = after.marks if after is not None else frozenset()
         if after is not None:
-            order = [c for c in order if (-c.score, c.id) > (-after.score, after.id)]
-        shown = order[:limit]
-        more = len(order) > limit
-        last = After(shown[-1].score, shown[-1].id, self.near.index_id) if more else None
-        return await self._hits(kinds, shown), last
+            order = [c for c in order if not after.holds(c.id)]
+        shown = order[: min(limit, MAX_SHOWN - len(before))]
+        marks = before | {mark(c.id) for c in shown}
+        more = len(order) > len(shown) and len(marks) < MAX_SHOWN
+        return await self._hits(kinds, shown), Shown(self.near.index_id, marks) if more else None
 
     async def candidates(self, kinds: Sequence[Kind]) -> list[Candidate]:
         words: list[Found] = []
@@ -60,7 +75,7 @@ class Hybrid:
                 continue
             nearest = await self.repository.nearest(kind.type, kind.seen, self.near.vector)
             near_metrics.nearest(nearest.way)
-            chunks += [(kind.type, c) for c in nearest.chunks if alike(c)]
+            chunks += [(kind.type, c) for c in nearest.chunks if self._alike(c)]
         chunks.sort(key=lambda found: (found[1].distance, found[1].source_id))
         return fused(words, [(kind, c.source_id, c.ordinal) for kind, c in chunks])
 
@@ -74,9 +89,15 @@ class Hybrid:
             if ids[kind.type]
             for hit in await kind.named(ids[kind.type])
         }
-        quotes = await self.repository.quotes(
-            self.q, {c.id: c.chunk for c in shown if c.chunk is not None and not c.by_words}
-        )
+        quotes: dict[uuid.UUID, str] = {}
+        for kind in kinds:
+            near = {
+                c.id: c.chunk
+                for c in shown
+                if c.type == kind.type and c.chunk is not None and not c.by_words
+            }
+            if near and kind.seen is not None:
+                quotes |= await self.repository.quotes(kind.type, kind.seen, self.q, near)
         hits: list[AnyHit] = []
         for c in shown:
             if (hit := found.get((c.type, c.id))) is None:  # gone since it was ranked
@@ -85,6 +106,5 @@ class Hybrid:
             hits.append(hit if c.by_words else replace(hit, snippet=quotes.get(c.id, "")))
         return hits
 
-
-def alike(chunk: Chunk) -> bool:
-    return 1.0 - chunk.distance >= MIN_SIMILARITY
+    def _alike(self, chunk: Chunk) -> bool:
+        return 1.0 - chunk.distance >= self.floor

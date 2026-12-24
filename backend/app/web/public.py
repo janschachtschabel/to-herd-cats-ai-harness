@@ -1,5 +1,6 @@
 """The public application (port HERD_PUBLIC_PORT)."""
 
+import asyncio
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -18,9 +19,10 @@ from app.core.telemetry import configure_tracing
 from app.demo.runner import DemoRunner
 from app.mcp.endpoint import router as mcp_endpoint
 from app.modules.backups.replacing import replace_runner
-from app.modules.maintenance.cache import maintenance_cache
+from app.modules.maintenance.cache import in_maintenance, maintenance_cache
 from app.modules.maintenance.middleware import MaintenanceMiddleware
 from app.modules.messaging.live import LiveHub
+from app.modules.search import near
 from app.modules.skills.transfer import MAX_IMPORT_BYTES as SKILL_IMPORT_MAX_BYTES
 from app.version import app_version
 from app.web.api_routes import api_router
@@ -50,7 +52,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """The live hub (`app.state.live`) listens while the app serves, and so does the
     process's maintenance cache, which ends the live streams when maintenance begins.
     A replace or a demo load an owner started in this process (`backups/replacing.py`,
-    `demo/runner.py`) is cancelled when it stops. Uvicorn runs this; apps driven
+    `demo/runner.py`) is cancelled when it stops. The embedding model begins to load
+    beside it (`search/near.warm`), nothing waits for it. Uvicorn runs this; apps driven
     without a lifespan (ASGI tests) have a hub that is not running, and `/api/stream`
     answers 503 there."""
     hub: LiveHub = app.state.live
@@ -58,14 +61,21 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     await hub.start(get_database())
     await cache.start(get_database())
     cache.on_start.append(hub.close_all)
+    warming = asyncio.create_task(_warm_search())
     try:
         yield
     finally:
+        warming.cancel()
         await replace_runner().stop()
         await app.state.demo.stop()
         cache.on_start.remove(hub.close_all)
         await cache.stop()
         await hub.stop()
+
+
+async def _warm_search() -> None:
+    if not in_maintenance():  # a restore may hold the tables: the first search loads it
+        await near.warm(get_database().session_factory)
 
 
 def create_public_app(settings: Settings | None = None) -> FastAPI:

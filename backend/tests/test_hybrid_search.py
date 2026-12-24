@@ -7,6 +7,7 @@ The stand-in model gives texts that share words a like vector; `NEAR` shares wor
 `QUESTION`, none of which the full text can match (every one of the question's words is
 needed there), so a source with `NEAR` is found by its vector alone."""
 
+import base64
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -16,16 +17,24 @@ from httpx import AsyncClient
 from sqlalchemy import insert, select, text, true, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.pagination import encode_parts_cursor
+from app.modules.ai.models import DataLocation
+from app.modules.search import hybrid as hybrid_module
 from app.modules.search import hybrid_repository, near
 from app.modules.search import repository as page_repository
+from app.modules.search import service as service_module
 from app.modules.search.chunk_models import EmbeddingIndex, SearchChunk
+from app.modules.search.cursor import MAX_SHOWN, Shown, decode, encode
+from app.modules.search.generation_repository import GenerationRepository
+from app.modules.search.hybrid import AGENT_SIMILARITY, MIN_SIMILARITY
+from app.modules.search.kinds import kinds
+from app.modules.search.service import SearchService
 from app.modules.spaces.models import Space
 from app.modules.tickets.repository import TicketRepository
 from app.modules.wiki import file_search_repository
+from tests.factories_calendar import actor_of
 from tests.factories_conversion import converted, uploaded
 from tests.factories_index import Indexing
-from tests.factories_near import hybrid, indexing, model_dir, model_loaded
+from tests.factories_near import hybrid, indexing, model_dir, model_loaded, unit_of
 from tests.factories_spaces import MakeSpace
 from tests.factories_tickets import new_ticket
 from tests.factories_wiki import Wiki, new_page, publish
@@ -80,7 +89,7 @@ async def test_another_wording_finds_what_the_words_do_not(
 
 
 async def test_a_hit_by_meaning_quotes_the_chunk_where_the_words_stand(wiki: Wiki) -> None:
-    before = " ".join(f"wort{n}" for n in range(40))
+    before = " ".join(f"wort{n}" for n in range(30))
     await _page(wiki, "Lang", f"{before} ⟦Marke⟧.\n\n{NEAR} <b>Fett</b>")
     (hit,) = (await _search(wiki.viewer))["items"]
     assert "⟦Kolleginnen⟧" in hit["snippet"] and "⟦Marke⟧" not in hit["snippet"]
@@ -339,7 +348,7 @@ async def test_a_page_after_the_model_went_away_is_refused_not_mixed(
     with monkeypatch.context() as gone:
         gone.setattr(near, "prepare", none)
         r = await wiki.viewer.get("/api/search", params={"q": QUESTION, "cursor": cursor})
-        assert r.status_code == 422 and r.json()["error"]["code"] == "validation_failed"
+        assert r.status_code == 409 and r.json()["error"]["code"] == "search.list_expired"
     assert len((await _search(wiki.viewer, limit=2, cursor=cursor))["items"]) == 1
 
 
@@ -350,30 +359,109 @@ async def test_a_page_after_a_new_generation_is_refused(wiki: Wiki, session: Asy
     r = await wiki.admin.post("/api/ai/embedding-index")
     assert r.status_code == 202, r.text
     r = await wiki.viewer.get("/api/search", params={"q": QUESTION, "cursor": cursor})
-    assert r.status_code == 422 and r.json()["error"]["code"] == "validation_failed"
+    assert r.status_code == 409 and r.json()["error"]["code"] == "search.list_expired"
 
 
 async def test_a_combined_cursor_somebody_made_up_is_refused(
     wiki: Wiki, session: AsyncSession
 ) -> None:
     here = await _page(wiki, "Seite")
-    index_id = str(await session.scalar(select(EmbeddingIndex.id)) or uuid.uuid4())
+    assert await _ids(wiki.viewer) == [here["id"]]
+    index_id = await session.scalar(select(EmbeddingIndex.id))
+    assert index_id is not None
+
+    def made(raw: bytes) -> str:
+        return "m." + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
     hostile = [
-        (index_id, "0.5", "x"),
-        ("x", "0.5", here["id"]),
-        (index_id, "nan", here["id"]),
-        (index_id, "-inf", here["id"]),
-        (index_id, "1e999", here["id"]),
-        (index_id, "", here["id"]),
-        (index_id, "0.5", here["id"], "0"),
-        (index_id, "0.5"),
-        (str(uuid.uuid4()), "0.5", here["id"]),
+        "m.",
+        "m.ä",
+        "m.a",
+        "m.!!!!",
+        "n." + made(index_id.bytes + b"abcd")[2:],
+        made(index_id.bytes),  # nothing shown
+        made(index_id.bytes[:9]),
+        made(index_id.bytes + b"abc"),
+        made(index_id.bytes + b"abcd" * (MAX_SHOWN + 1)),
     ]
-    for parts in hostile:
-        cursor = encode_parts_cursor(*parts)
+    for cursor in hostile:
         r = await wiki.viewer.get("/api/search", params={"q": QUESTION, "cursor": cursor})
-        assert r.status_code == 422, parts
+        assert r.status_code == 422, cursor
         assert r.json()["error"]["code"] == "validation_failed"
+    other = made(uuid.uuid4().bytes + b"abcd")
+    r = await wiki.viewer.get("/api/search", params={"q": QUESTION, "cursor": other})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "search.list_expired"
+    # one that names what she may not see tells nothing: it only leaves things out
+    whatever = made(index_id.bytes + b"abcd")
+    assert await _ids(wiki.viewer, cursor=whatever) == [here["id"]]
+
+
+async def test_a_combined_list_ends_after_the_most_a_cursor_holds(
+    wiki: Wiki, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for n in range(5):
+        await _page(wiki, f"Seite {n}", NEAR + " Suppe" * n)
+    monkeypatch.setattr(hybrid_module, "MAX_SHOWN", 4)
+    assert len(await _walk(wiki.viewer, 3)) == 4
+
+
+def test_the_longest_cursor_fits_a_url() -> None:
+    marks = frozenset(n.to_bytes(4) for n in range(MAX_SHOWN))
+    shown = Shown(uuid.uuid4(), marks)
+    assert len(encode(shown)) < 4400 and decode(encode(shown)) == shown
+
+
+async def test_the_agents_floor_is_the_stricter_one(
+    wiki: Wiki, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert MIN_SIMILARITY < AGENT_SIMILARITY
+    page = await _page(wiki)
+    actor = await actor_of(session, wiki.users["viewer"])
+    monkeypatch.setattr(service_module, "AGENT_SIMILARITY", 0.99)
+    found = await near.prepare(unit_of(session), actor.org_id, QUESTION)
+    assert found is not None
+    hits = await SearchService(session).for_ai(
+        actor, QUESTION, location=DataLocation.LOCAL, limit=8, near=found
+    )
+    assert hits == [] and await _ids(wiki.viewer) == [page["id"]]
+
+
+async def test_a_quote_is_judged_like_the_hit(wiki: Wiki, session: AsyncSession) -> None:
+    """RA12-6: a page out of sight or rewritten after it was ranked is not quoted."""
+    page = await _page(wiki)
+    assert (await _search(wiki.viewer, types="page"))["items"][0]["snippet"]
+    actor = await actor_of(session, wiki.users["viewer"])
+    index_id = await session.scalar(select(EmbeddingIndex.id))
+    assert index_id is not None
+    repository = hybrid_repository.HybridRepository(session, actor.org_id, index_id)
+    page_id = uuid.UUID(page["id"])
+
+    async def quoted() -> bool:
+        (kind,) = kinds(session, actor, QUESTION, ("page",))
+        assert kind.seen is not None
+        return bool(await repository.quotes("page", kind.seen, QUESTION, {page_id: 0}))
+
+    assert await quoted()
+    for change in ("text_version = text_version + 1", "status = 'draft'"):
+        async with session.begin_nested() as undone:
+            await session.execute(text(f"UPDATE page SET {change} WHERE id = :id"), {"id": page_id})
+            assert not await quoted(), change
+            await undone.rollback()
+
+
+async def test_a_lookup_that_fails_is_a_search_by_words(
+    wiki: Wiki, hybrid: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RA12-8: the request's transaction stays usable (a savepoint)."""
+    page = await _page(wiki, "Seite", "Urlaub")
+
+    async def broken(self: GenerationRepository, *_: Any) -> None:
+        await self.session.execute(text("SELECT 1/0"))
+
+    monkeypatch.setattr(GenerationRepository, "ready", broken)
+    assert await _ids(wiki.viewer, "Urlaub") == [page["id"]]
+    assert hybrid == ["failed"]
+    hybrid.clear()  # the fixture would call it a fall back
 
 
 async def test_a_list_begun_by_words_goes_on_by_words(
