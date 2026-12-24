@@ -123,7 +123,7 @@ test("a person without AI sees no AI entry point anywhere", async ({ browser }) 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("link", { name: "KI", exact: true })).toHaveCount(0);
     await page.goto("/profile");
-    await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Profil", exact: true })).toBeVisible();
     await expect(page.getByText("Meine KI")).toHaveCount(0);
     await page.goto("/admin/ai");
     await expect(page.getByRole("heading", { name: "Seite nicht gefunden" })).toBeVisible();
