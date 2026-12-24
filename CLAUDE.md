@@ -133,10 +133,11 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
 rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
-a local model into pgvector chunks, kept current by the worker; search does not use it
-yet. PDF, DOCX, XLSX and PPTX attachments become Markdown in the optional role `convert`
-(M5 rest Task 8: Docling and Tesseract, an image of its own, off by default). Planned,
-not present: hybrid search (M5 rest Task 12).
+a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
+12) combines full text and that index, for people, agents and `/mcp`; without a model or
+a ready index it is full text as before. PDF, DOCX, XLSX and PPTX attachments become
+Markdown in the optional role `convert` (M5 rest Task 8: Docling and Tesseract, an image
+of its own, off by default).
 Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
 default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
 a German copy (`README.de.md`, `docs/de/*.md`, the chart's `README.de.md`) linked by a
@@ -3029,8 +3030,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     statement (`AttachmentService.conversions`). `ConversionService.retry(actor, id,
     version)` (only from `failed`, `page.edit`, 404 `attachment.not_found` like an
     unseen attachment, 404 `attachment.not_convertible`, 409
-    `attachment.conversion_version_conflict`/`attachment.conversion_state`) is
-    Task 4's route.
+    `attachment.conversion_version_conflict`/`attachment.conversion_state`; a type
+    nobody takes up while `HERD_CONVERT_DOCLING` is off `attachment.conversion_off`,
+    review RA8-13) is Task 4's route.
   - PDF and Office files (Task 8, decisions 12, 13; migration `e9a1c3b5d7f2` on
     `d7f9b1c3e5a8`, expand only; `docs/WIKI.md` „PDF and Office files: the role
     `convert`“). Lanes: `attachment_conversion.lane` `text`|`docling`
@@ -3042,13 +3044,25 @@ both languages. The interface review against unslop (CC BY 4.0) is
       image): one `ConversionLoop(lane=Lane.DOCLING, docling=…)` beside the internal
       port, no migration, no session or key. Without its interpreter or models it ends
       with exit 5 (`launch.CONVERT_EXIT_CODE`; `convert.docling_missing`,
-      `convert.models_missing`). It spools to `/tmp` (its `/data` is read-only).
+      `convert.models_missing`). It spools to `/tmp/herd-convert` (its `/data` is
+      read-only; `docling_bounded.spool`, emptied at the start by `clear_spool`, RA8-12).
+      `main.hold_in` first makes the process undumpable (its `/proc` closed to the child)
+      and logs `convert.landlock_missing` where the kernel has no Landlock.
+    - Attempts (both lanes, RA8-7): counted when they begin (`conversion_outcome.begun`,
+      `MAX_ATTEMPTS` 5, then `GivenUp`: `conversion.error`), given back when the process
+      stops in the middle or its slots are taken (`released`).
     - `conversion/docling_bounded.convert_docling`: `office_limits.check` (≤ 5,000
       entries, ≤ 200 MiB unpacked) before a child starts; one child per file
       (`docling_child.py`, `python -E -s -m`, the interpreter of Docling's own environment
       `HERD_CONVERT_DOCLING_PYTHON`, set by the image), its own process group, wall time,
-      `RLIMIT_AS`, a cleared environment with Hugging Face's offline switches. `TooLarge`
-      (> 200 pages, slides, sheets) or `TooCostly`. `docling_child.py` and what it
+      `RLIMIT_AS`, a cleared environment with Hugging Face's offline switches; whatever it
+      started ends with it, however it ends (RA8-6). `conversion/confinement.confine`
+      (Landlock by ctypes, standard library alone, RA8-4): the child reads `SYSTEM`, the
+      programs, the models and its job, writes only its job directory, no TCP from Linux
+      6.7; what Docling newly needs to read goes into `SYSTEM`. `TooLarge` (> 200 PDF
+      pages, slides, sheets, counted by the libraries Docling reads them with; Word has
+      no page limit, RA8-11) or `TooCostly`; pages that fail leave the rest, truncated
+      (RA8-14). `docling_child.py` and what it
       imports of the app need the standard library alone (nothing of the app's packages is
       in that environment); the only file that imports `docling`
       (`tests/test_conversion_docling_child.py`).
@@ -3058,7 +3072,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     - Environment `backend/convert/` (`pyproject.toml`, `uv.lock` of its own, as its
       `tokenizers` conflicts with the extra `embedding`; `torch-cpu.txt`: PyTorch's CPU
       wheels by hash, `--no-deps`; `setuptools` left out, it bundles an LGPL package).
-      Never PyPI's torch (NVIDIA).
+      Never PyPI's torch (NVIDIA), never PyPI's `lxml` wheel (GNU libiconv, LGPL): built
+      from its source on a libxslt built without crypto (Debian's links libgcrypt, LGPL;
+      RA8-2/3).
     - Licences: `check_licenses.ALLOWED_CONVERT` (`ALLOWED` plus `MIT-CMU`, `BSL-1.0`;
       Jan, 23.12.2026) and `READ_IN_SOURCE_CONVERT` (per release) hold for that image
       alone, judged in its build (`<convert python> scripts/check_licenses.py convert`);
@@ -3072,9 +3088,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
       `HERD_MODEL_DIR/docling`; never in the image.
     - Image `Dockerfile.convert` (Tesseract and Leptonica from source by hash, tessdata_fast);
       Compose `compose.convert.yml` (services `fetch-docling-models`, `convert`; sets the
-      switch for `app`, with `compose.nodes.yml` `.env` must); chart
+      switch for `app`, with `compose.nodes.yml` `.env` must; network `convert`,
+      `internal`, with `db`, RA8-5; beside `compose.s3.yml` or `compose.roles.yml` add
+      `compose.convert.s3.yml` or `compose.convert.roles.yml`, RA8-9/10,
+      `tests/test_compose_convert.py`); chart
       `convert.docling.*` (`deployment-convert.yaml`, `job-docling-models.yaml`, the only
-      pod with a way to huggingface.co, `pvc-docling-models.yaml`, two NetworkPolicies;
+      pod with a way to huggingface.co, its name a hash of its rendered pod template
+      (RA8-8: nothing that changes with a release goes in there),
+      `pvc-docling-models.yaml`, two NetworkPolicies;
       rules `chart-rules-convert.sh`; the memory limit ≥ `memoryMb` + 512Mi or the render
       fails). Never the Hostinger stack. Settings of the role alone:
       `HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `_SECONDS` (300), `_MEMORY_MB` (4096),
@@ -3082,10 +3103,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
     - Gauges `herd_conversion_docling_backlog`, `herd_conversion_docling_lag_seconds`,
       read by the ordinary worker (so a missing role shows); alert `HerdDoclingLagging`.
     - Proof: `scripts/convert_samples.py` (made files, German text) and
-      `scripts/convert_check.py` in the workflow Models (job `convert`: image, card
-      licences, real conversions without a network, pages per minute, memory,
-      `SMOKE_CONVERT=1`, Trivy); `release.yml` publishes
-      `ghcr.io/<owner>/to-herd-cats-ai-convert` only after it. Here
+      `scripts/convert_check.py` in the composite action `.github/actions/convert-image`
+      (image, card licences, real conversions without a network, pages per minute, memory,
+      `SMOKE_CONVERT=1`, Trivy), run by the workflow Models (job `convert`) and by
+      `release.yml` (`publish-convert`), which then pushes that very image as
+      `ghcr.io/<owner>/to-herd-cats-ai-convert` (RA8-15). Here
       `tests/test_conversion_docling.py` runs with `HERD_TEST_DOCLING_PYTHON` and, for
       PDF, `HERD_TEST_DOCLING_MODELS`.
   - Preview, retry, page (Task 4, decision 8; no migration, no setting;
@@ -3387,6 +3409,46 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `test_dump_toc.py`, `test_index_resting.py`, `test_lease_claim.py`, the reviews'
     `test_review_m5_task11*.py` and `test_recheck_m5_task11*.py`; fixtures
     `tests/factories_index.py` (`indexing`, `model_dir`).
+- Search by words and by meaning (M5 rest Task 12, decisions 14–18; no migration, no
+  setting, no alert; `modules/search/{near,near_metrics,kinds,hybrid,hybrid_repository,
+  fusion,cursor,page_search}.py`; docs `AI.md` „Searching by words and by meaning“):
+  - `near.prepare(units, org_id, q)` → `Near(index_id, vector)` or None (then exactly the
+    full text search). Called **before** the transaction one searches in, with nothing
+    open while the model works: the route (`SearchService`, `between`), an agent's step
+    (`ToolSpec.ahead`, run by `step_host` before the tool's transaction; its result is
+    `CallContext.ahead`, never journaled) and `/mcp` (`mcp_tools/service`). In a thread,
+    `SLOTS` 2 a process (`core/slot_gate.py`), `WAIT` 0.2 s, `PAGE_WAIT` 2 s for a
+    combined list's further page. The model loads in the background, begun by the first
+    search of an org with a ready generation, never on a request's path. A ticket key, a
+    quoted phrase or `-word` stays full text (`exact_input`). Agents' queries are embedded
+    in the worker, by the model it holds for the index (no further copy); the API holds
+    one of its own (the chart refuses `embedding.existingClaim` with an API memory limit
+    below 2Gi).
+  - Rights are never restated: `kinds.Kind.seen` is the statement each kind's full text
+    search uses (ids and `text_version`), inside the one statement that ranks. Messages
+    have words only; AI-locked content has no chunk and is found by words alone.
+  - `HybridRepository.nearest`: visible chunks counted to `EXACT_MAX` + 1 (10,001); up to
+    10,000 exact, rights first; beyond, the HNSW index leads with the rights as `EXISTS
+    … OFFSET 0`, `hnsw.ef_search` 1,000, the iterative scan from pgvector 0.8; fewer than
+    200 rows: exact. The planner never takes the index by itself (it underestimates what
+    is seen): `enable_sort` and `jit` are off for that one statement and restored after.
+    The vector is bound once in an uncorrelated subquery. Never compare a chunk with the
+    row's `version`.
+  - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
+    a kind and list; below `hybrid.MIN_SIMILARITY` 0.2 (an estimate; the workflow judges
+    it) a chunk is no hit. A combined cursor names its generation; it never goes on as
+    full text nor in another generation (422 `validation_failed`); a list begun as full
+    text goes on so.
+  - Metrics `herd_search_total{outcome}`, `herd_search_nearest_total{path}`,
+    `herd_search_embedding_seconds`; the query is in no log, metric or error.
+  - Measuring: `scripts/measure_search.py` (+ `_report`, made-up vectors
+    `search_stock.py`; own database whose name holds `measure`; targets fixed in the
+    report), the real model's part `scripts/embedding_eval/query_times.py` in
+    `models.yml`. Tests: `tests/factories_near.py` (`hybrid`, `model_loaded`;
+    `both_modes` runs a search test module as full text and combined: a new search test
+    joins one of those), `test_near.py`, `test_fusion.py`, `test_hybrid_search.py`,
+    `test_hybrid_plans.py`, `test_agent_hybrid_search.py`, `test_measure_search_report.py`,
+    `test_query_times.py`.
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
