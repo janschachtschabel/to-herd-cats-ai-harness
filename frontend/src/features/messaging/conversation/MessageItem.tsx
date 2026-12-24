@@ -13,6 +13,7 @@ import { usesAi } from '@/features/ai/display'
 import { isCard } from '@/features/approvals/display'
 import { useMe } from '@/features/auth/queries'
 import { MessageCard } from '@/features/approvals/MessageCard'
+import { PersonName } from '@/features/people/PersonName'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { TicketCards } from '@/features/tickets/TicketCard'
 import { ViaToken } from '@/features/tokens/ViaToken'
@@ -111,7 +112,11 @@ function HumanMessage({ message }: { message: Message }) {
       )}
     >
       <header className="flex items-baseline gap-2">
-        <span className="text-sm font-semibold">{author}</span>
+        <PersonName
+          author={mail ? null : message.author}
+          name={author}
+          className="text-sm font-semibold"
+        />
         {(byAgent(message) || message.via_token) && <AgentBadge />}
         {mail && <Badge variant="secondary">{t('messaging.mail.badge')}</Badge>}
         {message.via_token && <ViaToken name={message.via_token} />}

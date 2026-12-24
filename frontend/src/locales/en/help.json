@@ -116,10 +116,6 @@
     },
     "assignWhere": "Skills are assigned at the agent: Administration → Agents → an agent → Level, tools, skills."
   },
-  "profile": {
-    "nameWhere": "Your name: {{name}}. The administration changes your name under People.",
-    "renameLink": "Change name"
-  },
   "users": {
     "fields": {
       "roleHint": "Owner: everything, backups too. Administrator: manages people, groups and settings; opens others' spaces only explicitly, and that is recorded in the audit log. Member: works in their spaces. Guest: only in spaces they are invited to, without their own connections and access tokens."

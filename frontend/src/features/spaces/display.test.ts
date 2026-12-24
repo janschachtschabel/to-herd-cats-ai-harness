@@ -20,11 +20,11 @@ describe('space display rules', () => {
     expect(groupByKind([teamA], ME).map((g) => g.kind)).toEqual(['team'])
   })
 
-  test("the sidebar leaves out other people's personal spaces", () => {
+  test("the sidebar begins with one's own space and leaves out other people's", () => {
     expect(sidebarSpaces([other, teamB, mine, open], ME).map((s) => s.name)).toEqual([
+      'Zora',
       'Handbuch',
       'Beta',
-      'Zora',
     ])
   })
 

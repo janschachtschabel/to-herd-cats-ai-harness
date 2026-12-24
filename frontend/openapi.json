@@ -3866,7 +3866,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+                "$ref": "#/components/schemas/PersonOut"
               },
               {
                 "type": "null"
@@ -6137,7 +6137,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+                "$ref": "#/components/schemas/PersonOut"
               },
               {
                 "type": "null"
@@ -6200,7 +6200,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+            "$ref": "#/components/schemas/PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -8121,7 +8121,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+                "$ref": "#/components/schemas/PersonOut"
               },
               {
                 "type": "null"
@@ -8183,7 +8183,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+            "$ref": "#/components/schemas/PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -13266,7 +13266,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+                "$ref": "#/components/schemas/PersonOut"
               },
               {
                 "type": "null"
@@ -13325,7 +13325,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+            "$ref": "#/components/schemas/PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -15826,33 +15826,6 @@
         "title": "Page[OverlayOut]",
         "type": "object"
       },
-      "Page_PersonOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/app__modules__people__schemas__PersonOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "Page[PersonOut]",
-        "type": "object"
-      },
       "Page_PersonalServerOut_": {
         "properties": {
           "items": {
@@ -16366,6 +16339,33 @@
         "title": "Page[TagOut]",
         "type": "object"
       },
+      "Page_TeamPersonOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TeamPersonOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[TeamPersonOut]",
+        "type": "object"
+      },
       "Page_TicketSummaryOut_": {
         "properties": {
           "items": {
@@ -16770,6 +16770,37 @@
           "name"
         ],
         "title": "PersonNameOut",
+        "type": "object"
+      },
+      "PersonOut": {
+        "description": "`name` is null only for someone the organisation does not know (any more).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PrincipalType"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ],
+        "title": "PersonOut",
         "type": "object"
       },
       "PersonProfileOut": {
@@ -22178,6 +22209,43 @@
         "title": "TargetOut",
         "type": "object"
       },
+      "TeamPersonOut": {
+        "description": "A colleague as the team sees them. Deliberately no e-mail address and no role.\n`photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photo_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Tag"
+          },
+          "position": {
+            "title": "Position",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position",
+          "photo_tag"
+        ],
+        "title": "TeamPersonOut",
+        "type": "object"
+      },
       "TestOut": {
         "properties": {
           "duration_ms": {
@@ -22380,7 +22448,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+                "$ref": "#/components/schemas/PersonOut"
               },
               {
                 "type": "null"
@@ -22446,7 +22514,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+            "$ref": "#/components/schemas/PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -22591,7 +22659,7 @@
           "assignee": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+                "$ref": "#/components/schemas/PersonOut"
               },
               {
                 "type": "null"
@@ -22650,7 +22718,7 @@
             "$ref": "#/components/schemas/Priority"
           },
           "reporter": {
-            "$ref": "#/components/schemas/app__modules__tickets__schemas__PersonOut"
+            "$ref": "#/components/schemas/PersonOut"
           },
           "space_id": {
             "format": "uuid",
@@ -24330,74 +24398,6 @@
           "version"
         ],
         "title": "ExpectedVersion",
-        "type": "object"
-      },
-      "app__modules__people__schemas__PersonOut": {
-        "description": "A colleague as the team sees them. Deliberately no e-mail address and no role.\n`photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).",
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "photo_tag": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Photo Tag"
-          },
-          "position": {
-            "title": "Position",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "position",
-          "photo_tag"
-        ],
-        "title": "PersonOut",
-        "type": "object"
-      },
-      "app__modules__tickets__schemas__PersonOut": {
-        "description": "`name` is null only for someone the organisation does not know (any more).",
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "type": {
-            "$ref": "#/components/schemas/PrincipalType"
-          }
-        },
-        "required": [
-          "type",
-          "id",
-          "name"
-        ],
-        "title": "PersonOut",
         "type": "object"
       },
       "app__modules__wiki__schemas__ExpectedVersion": {
@@ -41668,7 +41668,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_PersonOut_"
+                  "$ref": "#/components/schemas/Page_TeamPersonOut_"
                 }
               }
             },

@@ -116,10 +116,6 @@
     },
     "assignWhere": "Zugewiesen wird beim Agenten: Verwaltung → Agenten → ein Agent → Stufe, Werkzeuge, Skills."
   },
-  "profile": {
-    "nameWhere": "Dein Name: {{name}}. Deinen Namen ändert die Verwaltung unter Personen.",
-    "renameLink": "Namen ändern"
-  },
   "users": {
     "fields": {
       "roleHint": "Eigentümer: alles, auch Sicherungen. Administrator: verwaltet Personen, Gruppen und Einstellungen; fremde Bereiche öffnet er nur ausdrücklich, und das steht im Protokoll. Mitglied: arbeitet in seinen Bereichen. Gast: nur in Bereichen, in die er eingeladen ist, ohne eigene Verbindungen und Zugangstoken."

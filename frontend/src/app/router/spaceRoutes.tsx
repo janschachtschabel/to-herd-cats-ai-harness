@@ -9,6 +9,7 @@ const WikiHome = lazyRouteComponent(() => import('@/features/wiki/WikiHome'), 'W
 const PageScreen = lazyRouteComponent(() => import('@/features/wiki/PageScreen'), 'PageScreen')
 const TrashPage = lazyRouteComponent(() => import('@/features/wiki/trash/TrashPage'), 'TrashPage')
 const SpacePage = lazyRouteComponent(() => import('@/features/spaces/SpacePage'), 'SpacePage')
+const FilesView = lazyRouteComponent(() => import('@/features/wiki/files/FilesView'), 'FilesView')
 const BoardView = lazyRouteComponent(
   () => import('@/features/tickets/board/BoardView'),
   'BoardView',
@@ -93,6 +94,13 @@ const spaceSettingsRoute = createRoute({
     const { spaceId } = spaceSettingsRoute.useParams()
     return <SpacePage spaceId={spaceId} />
   },
+})
+
+/** The files of all the space's pages in one list. */
+const filesRoute = createRoute({
+  getParentRoute: () => spaceRoute,
+  path: '/files',
+  component: FilesView,
 })
 
 /** A space's tickets as a board (its statuses as columns) and its epics. */
@@ -196,6 +204,7 @@ export const spaceTree = spaceRoute.addChildren([
   pageRoute,
   trashRoute,
   spaceSettingsRoute,
+  filesRoute,
   boardRoute,
   epicsRoute,
   sprintsRoute,

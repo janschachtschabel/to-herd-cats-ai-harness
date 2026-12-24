@@ -547,6 +547,25 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     });
     await owner.shot("audit", { url: "/admin/audit" });
     await owner.shot("sign-in-providers", { url: "/admin/sign-in" });
+
+    // --- The team's profiles, a space's files and one's own space, appended for the
+    // same reason.
+    const people = await call(anna.context, "GET", "/api/people?q=Ben");
+    await anna.shot("team", {
+      url: "/team",
+      ready: (p) => expect(p.getByRole("main").getByText("Ben Berg")).toBeVisible(),
+    });
+    await anna.shot("team-profile", {
+      url: `/team/${people.items[0].id}`,
+      ready: (p) => expect(p.getByRole("heading", { name: "Ben Berg", level: 1 })).toBeVisible(),
+    });
+    await anna.shot("space-files", {
+      url: `${spaceUrl}/files`,
+      ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(2),
+    });
+    const spaces = await call(anna.context, "GET", "/api/spaces?limit=100");
+    const own = spaces.items.find((s) => s.kind === "personal");
+    await anna.shot("own-space", { url: `/spaces/${own.id}` });
   } finally {
     const out = findings.write();
     console.log(`tour: ${out.shots.length} pictures, ${out.findings.length} findings`);

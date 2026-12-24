@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query, Response
 from app.core.pagination import Page
 from app.core.security_headers import API_POLICY
 from app.modules.auth.deps import ActorDep, SessionDep
-from app.modules.people.schemas import PeopleQuery, PersonOut, PersonProfileOut
+from app.modules.people.schemas import PeopleQuery, PersonProfileOut, TeamPersonOut
 from app.modules.people.service import PeopleService
 
 router = APIRouter(prefix="/people", tags=["people"])
@@ -14,14 +14,14 @@ router = APIRouter(prefix="/people", tags=["people"])
 JPEG = "image/jpeg"
 
 
-@router.get("", response_model=Page[PersonOut])
+@router.get("", response_model=Page[TeamPersonOut])
 async def list_people(
     query: Annotated[PeopleQuery, Query()], actor: ActorDep, session: SessionDep
-) -> Page[PersonOut]:
+) -> Page[TeamPersonOut]:
     """The active people of the organisation by name, as they present themselves."""
     page = await PeopleService(session).search(actor, query)
-    return Page[PersonOut](
-        items=[PersonOut.of(user) for user in page.items], next_cursor=page.next_cursor
+    return Page[TeamPersonOut](
+        items=[TeamPersonOut.of(user) for user in page.items], next_cursor=page.next_cursor
     )
 
 

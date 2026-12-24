@@ -2,7 +2,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { ChevronDown, KeyRound, Languages, LogOut, Monitor, Moon, Sun, UserCog } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useTranslation } from 'react-i18next'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,17 +13,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { hasPermission, useLogout, useMe } from '@/features/auth/queries'
+import { PersonAvatar } from '@/features/people/PersonAvatar'
 import { useChangeLocale } from '@/features/profile/queries'
 import { SUPPORTED_LOCALES, type Locale } from '@/lib/i18n'
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-}
 
 const THEMES = [
   { value: 'light', icon: Sun },
@@ -48,9 +39,7 @@ export function UserMenu() {
         className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-accent"
         aria-label={t('userMenu.open', { name: user.name })}
       >
-        <Avatar className="size-7">
-          <AvatarFallback className="text-xs">{initials(user.name)}</AvatarFallback>
-        </Avatar>
+        <PersonAvatar person={user} className="size-7 text-xs" />
         <span className="max-w-40 truncate">{user.name}</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>

@@ -117,6 +117,8 @@ async def test_the_english_build_names_space_pages_channels_and_tickets_in_engli
     assert "Team North" in {c["name"] for c in calendars["items"]}
     me = await _get(anna, "/api/auth/me")
     assert (me["user"]["name"], me["user"]["locale"]) == (PEOPLE["anna"][0], "en")
+    assert me["user"]["position"] == "Head of Team North"
+    assert "plan the sprints" in me["user"]["introduction"]
 
 
 async def test_the_german_build_stays_the_default(

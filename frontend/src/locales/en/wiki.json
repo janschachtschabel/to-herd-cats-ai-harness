@@ -346,6 +346,24 @@
       "emptyTagged": "No page with this tag is due for review.",
       "treeLabel": "Pages whose review is due",
       "treeLabelTagged": "Pages tagged “{{name}}” whose review is due"
+    },
+    "files": {
+      "title": "Files",
+      "description": "All files on this space's pages, newest first.",
+      "whereLoose": "New files go onto the page “Files”. If a file belongs to another page, upload it there under “Attachments”.",
+      "drop": "Add files",
+      "dropping": "Uploading …",
+      "dropped_one": "{{count}} file is now on the page “{{page}}”.",
+      "dropped_other": "{{count}} files are now on the page “{{page}}”.",
+      "search": "Search files by name",
+      "empty": "There are no files here yet.",
+      "noMatch": "No file has that name.",
+      "onPage": "on the page",
+      "refused": "Not added:"
+    },
+    "own": {
+      "intro": "Your own place for notes, knowledge and files. Nobody else in the team sees it; only administrators can open it, and that is logged.",
+      "empty": "Nothing here yet. Start with a page or add files."
     }
   },
   "errors": {

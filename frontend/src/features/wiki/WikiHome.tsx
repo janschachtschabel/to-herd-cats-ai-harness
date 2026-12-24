@@ -1,17 +1,44 @@
 import { Link } from '@tanstack/react-router'
-import { FilePlus } from 'lucide-react'
+import { FilePlus, Files } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/features/shared/states'
+import { isOwnPersonal } from '@/features/spaces/display'
 import { buildTree } from './tree'
 import { useWiki } from './WikiContext'
 
-/** The space's start: its top-level pages, or how to begin. */
+/** The space's start: its top-level pages, or how to begin. In one's own space it says
+ *  first what it is for and who sees it. */
 export function WikiHome() {
   const { t } = useTranslation()
-  const { space, nodes, abilities, createPage } = useWiki()
+  const { space, me, nodes, abilities, createPage } = useWiki()
+  const own = isOwnPersonal(space, me?.user.id)
   const top = useMemo(() => buildTree(nodes), [nodes])
+  const intro = own && (
+    <p className="mb-4 max-w-prose text-sm text-muted-foreground">{t('wiki.own.intro')}</p>
+  )
+  if (own && top.length === 0) {
+    return (
+      <>
+        {intro}
+        <EmptyState text={t('wiki.own.empty')}>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={() => createPage()}>
+              <FilePlus aria-hidden />
+              {t('wiki.home.createFirst')}
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/spaces/$spaceId/files" params={{ spaceId: space.id }}>
+                <Files aria-hidden />
+                {t('wiki.files.drop')}
+              </Link>
+            </Button>
+          </div>
+        </EmptyState>
+      </>
+    )
+  }
   if (top.length === 0) {
     return (
       <EmptyState text={abilities.create ? t('wiki.home.emptyCreate') : t('wiki.home.empty')}>
@@ -26,6 +53,7 @@ export function WikiHome() {
   }
   return (
     <section aria-labelledby="wiki-home-heading">
+      {intro}
       <h2 id="wiki-home-heading" className="mb-3 text-base font-semibold">
         {t('wiki.home.title')}
       </h2>

@@ -12,7 +12,7 @@ class PeopleQuery(PageParams):
     q: str = Field(default="", max_length=100)
 
 
-class PersonOut(BaseModel):
+class TeamPersonOut(BaseModel):
     """A colleague as the team sees them. Deliberately no e-mail address and no role.
     `photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none)."""
 
@@ -22,11 +22,11 @@ class PersonOut(BaseModel):
     photo_tag: str | None
 
     @classmethod
-    def of(cls, user: User) -> "PersonOut":
+    def of(cls, user: User) -> "TeamPersonOut":
         return cls(id=user.id, name=user.name, position=user.position, photo_tag=user.photo_tag)
 
 
-class PersonProfileOut(PersonOut):
+class PersonProfileOut(TeamPersonOut):
     """With what the person says about themselves. Of someone who left
     (`is_active` false) only the name."""
 
@@ -45,5 +45,5 @@ class PersonProfileOut(PersonOut):
                 is_active=False,
             )
         return cls(
-            **PersonOut.of(user).model_dump(), introduction=user.introduction, is_active=True
+            **TeamPersonOut.of(user).model_dump(), introduction=user.introduction, is_active=True
         )

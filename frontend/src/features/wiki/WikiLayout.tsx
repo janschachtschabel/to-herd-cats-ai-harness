@@ -18,8 +18,20 @@ import { SpaceTransferMenu } from './transfer/SpaceTransferMenu'
 import { titleLookup, WikiContext, type Wiki } from './WikiContext'
 import { WikiTreePanel } from './WikiTreePanel'
 
+/** The views with an address of their own; every other one is the wiki's. */
+const VIEWS = [
+  'files',
+  'proposals',
+  'board',
+  'epics',
+  'sprints',
+  'backlog',
+  'skills',
+  'automations',
+] as const satisfies readonly SpaceView[]
+
 /** A space: its page tree on the left, the page (or trash, settings) on the right;
- *  the ticket views (board, epics, sprints, backlog) take the whole width. */
+ *  the files and the ticket views (board, epics, sprints, backlog) take the whole width. */
 export function WikiLayout({ spaceId }: { spaceId: string }) {
   const space = useSpace(spaceId)
   if (space.isPending) return <LoadingState />
@@ -55,21 +67,10 @@ function WikiFrame({ space }: { space: Space }) {
   const { abilities } = wiki
   const matchRoute = useMatchRoute()
   const params = { spaceId: space.id }
-  const view: SpaceView = matchRoute({ to: '/spaces/$spaceId/proposals', params, fuzzy: true })
-    ? 'proposals'
-    : matchRoute({ to: '/spaces/$spaceId/board', params })
-      ? 'board'
-      : matchRoute({ to: '/spaces/$spaceId/epics', params })
-        ? 'epics'
-        : matchRoute({ to: '/spaces/$spaceId/sprints', params })
-          ? 'sprints'
-          : matchRoute({ to: '/spaces/$spaceId/backlog', params })
-            ? 'backlog'
-            : matchRoute({ to: '/spaces/$spaceId/skills', params })
-              ? 'skills'
-              : matchRoute({ to: '/spaces/$spaceId/automations', params })
-                ? 'automations'
-                : 'wiki'
+  const view: SpaceView =
+    VIEWS.find((name) =>
+      matchRoute({ to: `/spaces/$spaceId/${name}`, params, fuzzy: name === 'proposals' }),
+    ) ?? 'wiki'
 
   return (
     <WikiContext.Provider value={wiki}>

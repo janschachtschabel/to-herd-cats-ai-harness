@@ -3,7 +3,7 @@ import type userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
 import { makeMe, mockApi, page } from '@/test/api'
 import { arrives, guarded, Live } from '@/test/liveRow'
-import { cases } from '@/test/openedForms'
+import { cases, type Row } from '@/test/openedForms'
 import { renderWithRouter } from '@/test/withRouter'
 
 // Audit 6/7, AU6-2 and AU7-6: a form saves at the version its input was made at, never
@@ -19,13 +19,13 @@ async function type(user: ReturnType<typeof userEvent.setup>, label: string, tex
 
 describe('forms save what was changed here, at the version it was made at', () => {
   test.each(cases)('$name', async (given) => {
-    const { row, theirs, patch, read } = given
+    const { row, theirs, patch, read, wrap = (r: Row) => r } = given
     const fresh = { ...row, ...theirs, version: 2 }
     const api = mockApi({
       'GET /api/admin/calendar/accounts': page([]),
       'GET /api/auth/me': makeMe(['ai.manage', 'mail.connect']),
-      [`GET ${read}`]: given.paged ? page([fresh]) : fresh,
-      [`PATCH ${patch}`]: guarded(2, { ...fresh, version: 3 }),
+      [`GET ${read}`]: given.paged ? page([fresh]) : wrap(fresh),
+      [`PATCH ${patch}`]: guarded(2, wrap({ ...fresh, version: 3 })),
     })
     const { user } = await renderWithRouter(
       <Live first={row} form={given.form} useList={given.useList} />,

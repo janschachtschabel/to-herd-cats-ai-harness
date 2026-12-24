@@ -27,12 +27,13 @@ export function groupByKind(
   })).filter((group) => group.spaces.length > 0)
 }
 
-/** What the sidebar lists: open and team spaces, then one's own personal space. Other
- *  people's personal spaces (visible to admins) stay on the spaces page. */
+/** What the sidebar lists: one's own personal space first, then the open and the team
+ *  spaces. Other people's personal spaces (visible to admins) stay on the spaces page. */
 export function sidebarSpaces(spaces: readonly Space[], meId: string | undefined): Space[] {
   return groupByKind(spaces, meId)
     .flatMap((group) => group.spaces)
     .filter((space) => space.kind !== 'personal' || isOwnPersonal(space, meId))
+    .sort((a, b) => Number(isOwnPersonal(b, meId)) - Number(isOwnPersonal(a, meId)))
 }
 
 /** Whether the members of a space can be changed by someone holding `my_role`. */

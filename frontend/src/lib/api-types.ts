@@ -8072,7 +8072,7 @@ export interface components {
          *     status of the space in order.
          */
         BoardRowOut: {
-            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
+            assignee: components["schemas"]["PersonOut"] | null;
             /** Cells */
             cells: components["schemas"]["BoardCellOut"][];
         };
@@ -8894,7 +8894,7 @@ export interface components {
          *     the board's `changed_since`.
          */
         DailyCardOut: {
-            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
+            assignee: components["schemas"]["PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -8921,7 +8921,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
+            reporter: components["schemas"]["PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -9706,7 +9706,7 @@ export interface components {
          * @description An epic with how many children it has per status category (its progress).
          */
         EpicOut: {
-            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
+            assignee: components["schemas"]["PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -9732,7 +9732,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
+            reporter: components["schemas"]["PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -11710,7 +11710,7 @@ export interface components {
          * @description A ticket on my board, with the name of its space.
          */
         MyCardOut: {
-            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
+            assignee: components["schemas"]["PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -11735,7 +11735,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
+            reporter: components["schemas"]["PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -12559,13 +12559,6 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
-        /** Page[PersonOut] */
-        Page_PersonOut_: {
-            /** Items */
-            items: components["schemas"]["app__modules__people__schemas__PersonOut"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-        };
         /** Page[PersonalServerOut] */
         Page_PersonalServerOut_: {
             /** Items */
@@ -12696,6 +12689,13 @@ export interface components {
         Page_TagOut_: {
             /** Items */
             items: components["schemas"]["TagOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[TeamPersonOut] */
+        Page_TeamPersonOut_: {
+            /** Items */
+            items: components["schemas"]["TeamPersonOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -12847,6 +12847,20 @@ export interface components {
             name: string;
             /** @default user */
             type?: components["schemas"]["PrincipalType"];
+        };
+        /**
+         * PersonOut
+         * @description `name` is null only for someone the organisation does not know (any more).
+         */
+        PersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            type: components["schemas"]["PrincipalType"];
         };
         /**
          * PersonProfileOut
@@ -14894,6 +14908,24 @@ export interface components {
             /** Model */
             model: string;
         };
+        /**
+         * TeamPersonOut
+         * @description A colleague as the team sees them. Deliberately no e-mail address and no role.
+         *     `photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).
+         */
+        TeamPersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Photo Tag */
+            photo_tag: string | null;
+            /** Position */
+            position: string;
+        };
         /** TestOut */
         TestOut: {
             /** Duration Ms */
@@ -14984,7 +15016,7 @@ export interface components {
          *     sprint by name (module review M4b, finding 10).
          */
         TicketOut: {
-            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
+            assignee: components["schemas"]["PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -15012,7 +15044,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
+            reporter: components["schemas"]["PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -15075,7 +15107,7 @@ export interface components {
          *     still open: it waits for the agent to pick it up through `/mcp` (plan M8).
          */
         TicketSummaryOut: {
-            assignee: components["schemas"]["app__modules__tickets__schemas__PersonOut"] | null;
+            assignee: components["schemas"]["PersonOut"] | null;
             /**
              * Awaiting Pickup
              * @default false
@@ -15100,7 +15132,7 @@ export interface components {
             number: number;
             parent: components["schemas"]["ParentOut"] | null;
             priority: components["schemas"]["Priority"];
-            reporter: components["schemas"]["app__modules__tickets__schemas__PersonOut"];
+            reporter: components["schemas"]["PersonOut"];
             /**
              * Space Id
              * Format: uuid
@@ -15725,38 +15757,6 @@ export interface components {
         app__modules__messaging__schemas__ExpectedVersion: {
             /** Version */
             version: number;
-        };
-        /**
-         * PersonOut
-         * @description A colleague as the team sees them. Deliberately no e-mail address and no role.
-         *     `photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).
-         */
-        app__modules__people__schemas__PersonOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string;
-            /** Photo Tag */
-            photo_tag: string | null;
-            /** Position */
-            position: string;
-        };
-        /**
-         * PersonOut
-         * @description `name` is null only for someone the organisation does not know (any more).
-         */
-        app__modules__tickets__schemas__PersonOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Name */
-            name: string | null;
-            type: components["schemas"]["PrincipalType"];
         };
         /**
          * ExpectedVersion
@@ -26482,7 +26482,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_PersonOut_"];
+                    "application/json": components["schemas"]["Page_TeamPersonOut_"];
                 };
             };
             /** @description Validation Error */
