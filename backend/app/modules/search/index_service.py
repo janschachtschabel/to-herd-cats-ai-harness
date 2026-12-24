@@ -4,7 +4,7 @@
 `state` answers the generations and whether this process's `HERD_MODEL_DIR` holds the
 fixed model (`embedder.problem`: the manifest and files only, nothing loaded). `start`
 begins a new generation (`indexer.start`: 409 `embedding_index.building` while the fixed
-model builds one, one another model was building is given up; 409
+model builds one, one another model was building and a failed one are given up; 409
 `embedding_index.busy` while a save stays open; 409
 `embedding_index.model_missing` without the model here: a generation no worker could
 build). Audited `embedding_index.started` (ids and the generation)."""
@@ -48,20 +48,24 @@ class IndexService:
 
     async def _state(self, actor: Actor) -> EmbeddingIndexOut:
         problem = await asyncio.to_thread(embedder.problem, get_settings().model_dir)
-        generations = await GenerationRepository(self.session).live(actor.org_id)
+        repository = GenerationRepository(self.session)
+        generations = await repository.live(actor.org_id)
+        failures = await repository.failures(actor.org_id)
         return EmbeddingIndexOut(
             model=model.NAME,
             model_present=problem is None,
             model_problem=problem,
-            semantic=any(g.state == "ready" and g.model == model.NAME for g in generations),
+            semantic=problem is None
+            and any(g.state == "ready" and g.model == model.NAME for g in generations),
             generations=[
                 GenerationOut(
                     generation=g.generation,
-                    state=g.state,
+                    state="failed" if failures[g.id][1] else g.state,
                     model=g.model,
                     matches=g.model == model.NAME,
                     jobs_total=g.jobs_total,
                     jobs_done=g.jobs_done,
+                    jobs_failed=failures[g.id][0],
                     created_at=g.created_at,
                     ready_at=g.ready_at,
                 )

@@ -4,7 +4,7 @@ same values (take the max). Registered by the first due loop of a process
 (`index_gauges()`), never on import. No labels.
 
 - `herd_index_backlog`: index jobs waiting, of the generation in use and the one being
-  built.
+  built (also those of sources it gave up).
 - `herd_index_lag_seconds`: how long the longest waiting job of a generation in use that
   the fixed model built has been due (no lease running); 0 with none, in maintenance
   (`index_lag_held`) and without `HERD_MODEL_DIR` (this installation searches full text

@@ -15,7 +15,8 @@ JOBS = Counter(
     "gone or may not be indexed: its chunks went), changed (the source or the job changed "
     "while it was embedded, or was being changed; due again), lost (the lease ran out, or "
     "the job went with its source), retried (the model or writing failed; due again "
-    "later), failed (for the third time; the job was dropped).",
+    "later), failed (given up: at the third failure in a generation being built, after a "
+    "day of tries in the one in use, where the job was dropped).",
     ["outcome"],
     registry=REGISTRY,
 )

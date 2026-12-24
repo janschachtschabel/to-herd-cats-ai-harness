@@ -9,6 +9,7 @@ busy, and the job is released for later. So a lock for AI commits either before 
 write, which then sees it, or after it, when its trigger deletes the chunks written.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -26,6 +27,8 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.search.chunk_models import (
+    MAX_ATTEMPTS,
+    TRIES_IN_USE,
     EmbeddingIndex,
     IndexJob,
     IndexState,
@@ -37,6 +40,10 @@ from app.modules.search.chunk_models import (
 REST = timedelta(minutes=1)
 LONGEST_REST = timedelta(minutes=10)
 BUSY = timedelta(seconds=5)
+RETRY = timedelta(minutes=1)
+LONGEST_RETRY = timedelta(hours=1)
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -49,12 +56,14 @@ class ToIndex:
 
 
 def of_model(model: str, state: IndexState) -> ColumnElement[bool]:
-    """Jobs of the generations in this state that `model` builds or built."""
-    return IndexJob.index_id.in_(
+    """Jobs of the generations in this state that `model` builds or built; of one being
+    built none it gave up."""
+    jobs = IndexJob.index_id.in_(
         select(EmbeddingIndex.id).where(
             EmbeddingIndex.model == model, EmbeddingIndex.state == state
         )
     )
+    return jobs & ~IndexJob.given_up() if state == IndexState.BUILDING else jobs
 
 
 class IndexRepository:
@@ -145,12 +154,29 @@ class IndexRepository:
             .execution_options(synchronize_session=False)
         )
 
-    async def failed(self, job: IndexJob, due_at: datetime) -> None:
-        if job.due_at <= job.queued_at:  # still urgent: no change of the text delays it
-            job.queued_at = due_at
+    async def failed(self, job: IndexJob, now: datetime) -> str:
+        """Counted against the job, which is ours; the outcome. A generation being built
+        gives the source up at the third failure: the job stays, so `indexer.settle`
+        knows. One in use tries again after 1 and 2 minutes, then hourly (a fault that
+        passes loses no source), and drops it after `TRIES_IN_USE`."""
         job.attempts += 1
         job.leased_until = None
+        state = await self.session.scalar(
+            select(EmbeddingIndex.state).where(EmbeddingIndex.id == job.index_id)
+        )
+        if state == IndexState.BUILDING and job.attempts >= MAX_ATTEMPTS:
+            return "failed"
+        if job.attempts >= TRIES_IN_USE:
+            source = {"source_type": str(job.source_type), "source_id": str(job.source_id)}
+            logger.error("index.source_dropped", extra=source)
+            await self.done(job)
+            return "failed"
+        quick = job.attempts < MAX_ATTEMPTS
+        due_at = now + (RETRY * 2 ** (job.attempts - 1) if quick else LONGEST_RETRY)
+        if job.due_at <= job.queued_at:  # still urgent: no change of the text delays it
+            job.queued_at = due_at
         job.due_at = due_at
+        return "retried"
 
     async def done(self, job: IndexJob) -> None:
         await self.session.execute(delete(IndexJob).where(IndexJob.id == job.id))

@@ -80,7 +80,7 @@ RETENTION: Mapping[str, Retention] = {
     ),
     "index_job": Cleans(
         "app.modules.search.index_repository:IndexRepository",
-        "a worked job is deleted; a job goes with its source or generation",
+        "a worked job is deleted, a failing one after 24 tries; it ends with source or generation",
     ),
     "tag": Keep(_CONTENT),
     "tagging": Keep("goes with its tag or the tagged page or ticket"),

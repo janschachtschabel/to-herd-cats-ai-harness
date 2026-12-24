@@ -9555,7 +9555,7 @@ export interface components {
         EmbeddingIndexOut: {
             /**
              * Generations
-             * @description at most two: ready, building
+             * @description at most two: ready, and building or failed
              */
             generations: components["schemas"]["GenerationOut"][];
             /**
@@ -9575,7 +9575,7 @@ export interface components {
             model_problem: string | null;
             /**
              * Semantic
-             * @description a ready generation of the fixed model exists
+             * @description search uses the index: the model and a ready generation of it are here
              */
             semantic: boolean;
         };
@@ -10252,6 +10252,11 @@ export interface components {
             generation: number;
             /** Jobs Done */
             jobs_done: number;
+            /**
+             * Jobs Failed
+             * @description sources that failed three times: given up by a generation being built, tried again hourly by one in use
+             */
+            jobs_failed: number;
             /** Jobs Total */
             jobs_total: number;
             /**
@@ -10268,9 +10273,10 @@ export interface components {
             ready_at: string | null;
             /**
              * State
+             * @description failed: worked to its end, but too many sources could not be indexed; the one in use stays in use
              * @enum {string}
              */
-            state: "building" | "ready";
+            state: "building" | "failed" | "ready";
         };
         /** GooglePresetIn */
         GooglePresetIn: {

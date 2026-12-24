@@ -19,6 +19,7 @@ function generation(overrides: Partial<Generation> = {}): Generation {
     matches: true,
     jobs_total: 120,
     jobs_done: 120,
+    jobs_failed: 0,
     created_at: '2026-12-19T08:00:00Z',
     ready_at: '2026-12-19T08:20:00Z',
     ...overrides,
@@ -105,10 +106,47 @@ describe('the semantic index in the AI administration', () => {
     })
     await renderApp('/admin/ai/index')
     expect(
-      await screen.findByText('Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu.'),
+      await screen.findByText(
+        'Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext.',
+      ),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Die Suche arbeitet nur mit Volltext/)).toBeInTheDocument()
+    // Whether an index is ready is no reason here: that line would contradict (MC5-3).
+    expect(screen.queryByText(/Noch kein Index dieses Modells/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/nutzt den semantischen Index/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Neu indexieren' })).toBeDisabled()
+  })
+
+  test('a failed rebuild says how many sources failed and may start anew', async () => {
+    const failed = generation({
+      generation: 2,
+      state: 'failed',
+      jobs_done: 80,
+      jobs_failed: 40,
+      ready_at: null,
+    })
+    mockApi({
+      ...shell(['ai.manage']),
+      'GET /api/ai/embedding-index': state({ generations: [generation(), failed] }),
+    })
+    await renderApp('/admin/ai/index')
+    expect(
+      await screen.findByRole('heading', { name: 'Generation 2 · fehlgeschlagen' }),
+    ).toBeVisible()
+    expect(screen.getByText(/40 von 120 Quellen ließen sich nicht indexieren/)).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Neu indexieren' })).toBeEnabled()
+  })
+
+  test('sources the index in use could not take in are named with their next try', async () => {
+    mockApi({
+      ...shell(['ai.manage']),
+      'GET /api/ai/embedding-index': state({
+        generations: [generation({ jobs_done: 119, jobs_failed: 1 })],
+      }),
+    })
+    await renderApp('/admin/ai/index')
+    expect(await screen.findByText('119 Quellen beim Aufbau indexiert')).toBeInTheDocument()
+    expect(screen.getByText(/^1 Quelle .* stündlich erneut versucht/)).toBeInTheDocument()
   })
 
   test('a refusal stays in the dialog, worded', async () => {
