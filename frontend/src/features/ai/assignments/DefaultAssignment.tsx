@@ -15,11 +15,15 @@ function targetOf(target: Schemas['TargetOut'] | null): Target | null {
  *  means nobody has AI until an administrator assigns it. */
 export function DefaultAssignment({
   overview,
+  version,
   connections,
+  onSaved,
   onReload,
 }: {
   overview: Schemas['AssignmentsOut']
+  version: number
   connections: readonly Connection[]
+  onSaved: (now: Schemas['AssignmentsOut']) => void
   onReload: () => void
 }) {
   const { t } = useTranslation()
@@ -50,7 +54,15 @@ export function DefaultAssignment({
           size="sm"
           disabled={save.isPending || (target !== null && target.model === '')}
           onClick={() =>
-            save.mutate({ target, version: overview.version }, { onSuccess: () => setSaved(true) })
+            save.mutate(
+              { target, version },
+              {
+                onSuccess: (now) => {
+                  setSaved(true)
+                  onSaved(now)
+                },
+              },
+            )
           }
         >
           {t('actions.save')}

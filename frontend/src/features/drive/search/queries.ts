@@ -31,8 +31,10 @@ export function useDriveSearch(q: string) {
     items: pages.flatMap((p) => p.items),
     truncated: pages.some((p) => p.truncated),
     isPending: query.isPending && q !== '',
-    isError: query.isError,
+    isError: query.isError && !query.isFetchNextPageError,
     error: query.error,
+    /** A further page failed: what is listed stays, `loadMore` asks for it again. */
+    moreError: query.isFetchNextPageError ? query.error : null,
     refetch: query.refetch,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,

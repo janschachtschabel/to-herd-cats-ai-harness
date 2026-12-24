@@ -48,7 +48,9 @@ export function MessageList({
   }
 
   if (list.isPending) return <LoadingState rows={5} />
-  if (list.isError) return <AskFailed error={list.error} onRetry={() => void list.refetch()} />
+  if (list.isError && !list.moreError) {
+    return <AskFailed error={list.error} onRetry={() => void list.refetch()} />
+  }
   if (list.items.length === 0) {
     return <EmptyState text={q ? t('mail.list.emptySearch') : t('mail.list.empty')} />
   }
@@ -66,7 +68,13 @@ export function MessageList({
           </li>
         ))}
       </ul>
-      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      {list.moreError && !list.loadingMore ? (
+        <div className="mt-2">
+          <AskFailed error={list.moreError} onRetry={list.loadMore} />
+        </div>
+      ) : (
+        <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { Field, SaveError } from '@/features/shared/forms'
+import { typedVersion } from '@/features/shared/opened'
 import { ApiError } from '@/lib/api'
 import { useAccountMutations } from '../mutations'
 import { useDriveApps, type DriveAccount } from '../queries'
@@ -66,8 +67,11 @@ export function AccountRow({
           account={account}
           pending={rename.isPending}
           error={rename.error}
-          onSave={(label) =>
-            rename.mutate({ account, label }, { onSuccess: () => setRenaming(false) })
+          onSave={(label, version) =>
+            rename.mutate(
+              { account: { ...account, version }, label },
+              { onSuccess: () => setRenaming(false) },
+            )
           }
           onCancel={() => {
             rename.reset()
@@ -136,14 +140,16 @@ function RenameForm({
   account: DriveAccount
   pending: boolean
   error: unknown
-  onSave: (label: string) => void
+  onSave: (label: string, version: number) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
   const [label, setLabel] = useState(account.label)
+  const live = { value: account.label, version: account.version }
+  const [opened] = useState(live)
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (label.trim()) onSave(label.trim())
+    if (label.trim()) onSave(label.trim(), typedVersion(opened, live, error))
   }
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>

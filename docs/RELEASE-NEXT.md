@@ -226,6 +226,14 @@ Was erst nach 1.1.0 kommt (M5 Rest):
 - **Nichts wird mehr ungesehen überschrieben:** Hat jemand anderes inzwischen
   gespeichert, melden das jetzt auch die Eingeladenen eines Termins, ein E-Mail-Entwurf,
   die Stufe und die Skills eines Agenten und die MCP-Einstellungen (AU5-4 bis AU5-6).
+  Dasselbe gilt für alle übrigen Formulare, etwa KI-Verbindungen, Anmeldeanbieter,
+  Modellzuordnungen, Agenten, MCP-Server, Bereiche, Personen und Tags: Sie senden nur,
+  was geändert wurde, und nennen nach einem Konflikt, was jemand anderes inzwischen
+  geändert hat (AU6-2, AU7-6).
+- **Automationen zur Zeitumstellung:** Eine Uhrzeit, die es am Tag der Umstellung auf
+  Sommerzeit nicht gibt, rückt wie im Kalender um die Stunde vor statt zurück (AU6-3).
+- **Lange Listen aus Drive und im Posteingang** bleiben stehen, wenn eine weitere Seite
+  nicht lädt; „Erneut versuchen“ holt nur diese Seite.
 - **Auf dem Telefon** passen Drive-Treffer, Kalender und Verwaltungsseiten in die Breite
   (AU5-7 bis AU5-9).
 - **Kopieren ohne https:** Kann der Browser nicht kopieren, sagt die App das und zeigt

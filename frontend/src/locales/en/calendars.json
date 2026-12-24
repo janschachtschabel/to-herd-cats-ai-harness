@@ -603,7 +603,6 @@
       "archiveText": "The calendar disappears from every list for everyone, and its events are deleted for everyone, invited people included. None of it can be brought back.",
       "archiveSubscriptionText": "The calendar disappears from every list for everyone, its events are deleted for everyone, and the subscription ends. None of it can be brought back.",
       "defaultNameKept": "A default calendar that was once given a name keeps one: enter a name.",
-      "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself.",
       "accounts": "Connected calendars …",
       "unlinkItem": "Unlink …"
     },

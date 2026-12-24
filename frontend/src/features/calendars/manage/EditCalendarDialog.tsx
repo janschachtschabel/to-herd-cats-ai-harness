@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
@@ -108,7 +109,7 @@ function EditForm({
       })}
     >
       <CalendarFields form={form} namePlaceholder={placeholder} />
-      {meanwhile.length > 0 && <ChangedMeanwhile fields={meanwhile} />}
+      <ChangedMeanwhile fields={meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={reload} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
@@ -126,17 +127,4 @@ const FIELD_LABELS: Record<CalendarField, string> = {
   name: 'calendar.manage.name',
   color: 'calendar.manage.tone',
   time_zone: 'calendar.manage.zone',
-}
-
-/** After loading the current version: which fields someone else changed (the form
- *  still shows what one typed, and only one's own changes are sent). */
-function ChangedMeanwhile({ fields }: { fields: CalendarField[] }) {
-  const { t } = useTranslation()
-  return (
-    <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
-      {t('calendar.manage.changedMeanwhile', {
-        fields: fields.map((field) => t(FIELD_LABELS[field])).join(', '),
-      })}
-    </p>
-  )
 }

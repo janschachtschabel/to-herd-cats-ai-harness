@@ -147,9 +147,8 @@ describe('sign-in administration', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     expect(await within(dialog).findByText(/inzwischen geändert/)).toBeInTheDocument()
     const body = api.find('PATCH', `/api/admin/oidc-providers/${provider.id}`)[0]?.body as object
-    expect(body).not.toHaveProperty('client_secret')
-    expect(body).not.toHaveProperty('issuer')
-    expect(body).toMatchObject({ version: 3, allowed_domains: ['example.com'] })
+    // Nothing was changed, so nothing is sent: neither the secret nor the issuer.
+    expect(body).toEqual({ version: 3 })
 
     await user.click(within(dialog).getByRole('button', { name: 'Aktuelle Fassung laden' }))
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
