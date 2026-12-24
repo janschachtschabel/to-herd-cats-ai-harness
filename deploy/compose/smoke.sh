@@ -207,8 +207,19 @@ if [[ $convert == 1 ]]; then
     found="$(sql "SELECT c.state, c.error_code, c.markdown LIKE '%Prüfbericht%' $row WHERE a.filename = '$name'")"
     [[ $found == "done||t" ]] || fail "$name was not converted: $found"
   done
-  holds="$("${compose[@]}" exec -T convert sh -c 'test -s /app/licenses/convert/INDEX.txt && ls -A /tmp | grep -c docling- || true' | tr -d '\r')"
+  holds="$("${compose[@]}" exec -T convert sh -c 'test -s /app/licenses/convert/INDEX.txt && ls -A /tmp/herd-convert | wc -l' || true | tr -d '\r')"
   [[ $holds == 0 ]] || fail "the role left a job directory behind, or the image lacks its licences: $holds"
+  # Its network has no way out (review M5 RA8-5); the database it reached all along.
+  "${compose[@]}" exec -T convert python -c '
+import socket, sys
+try:
+    socket.create_connection(("1.1.1.1", 443), 5).close()
+except OSError:
+    sys.exit(0)
+sys.exit(1)' || fail "the role convert reaches the internet"
+  # Whether this host has Landlock (docs/WIKI.md) is said, not demanded.
+  "${compose[@]}" logs convert 2>/dev/null >"$work/convert.log" || true
+  if grep -q convert.landlock_missing "$work/convert.log"; then echo "Landlock: no"; else echo "Landlock: yes"; fi
   echo "SMOKE OK (convert)"
   exit 0
 fi

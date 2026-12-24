@@ -32,13 +32,13 @@ on:
       - backend/app/convert/**
       - backend/app/core/config_convert.py
       - backend/app/modules/conversion/**
-      - backend/app/worker/conversion.py
+      - backend/app/worker/conversion*.py
       - backend/app/stack/fetch_docling.py
       - backend/app/stack/hub_files.py
       - backend/scripts/check_licenses.py
       - backend/scripts/convert_*.py
       - deploy/compose/compose.yml
-      - deploy/compose/compose.convert.yml
+      - deploy/compose/compose.convert*.yml
       - deploy/compose/smoke.sh
       - deploy/scripts/fetch-docling-models.sh
   workflow_call: # release.yml: the convert image is published only after this passed
