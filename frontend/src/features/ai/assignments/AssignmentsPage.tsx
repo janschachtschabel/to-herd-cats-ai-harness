@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import type { Schemas } from '@/lib/api'
 import { AiAdminTabs } from '../AiAdminTabs'
-import { useAssignments, useGroupAssignments } from '../assignmentQueries'
+import { useAssignments, type Assignments } from '../assignmentQueries'
 import type { Connection } from '../display'
 import { useConnections } from '../queries'
 import { DefaultAssignment } from './DefaultAssignment'
@@ -15,16 +15,17 @@ import { UserAssignments } from './UserAssignments'
 /** Who uses which model (`ai.manage`): person before group before the standard. */
 export function AssignmentsPage() {
   const { t } = useTranslation()
-  const overview = useAssignments()
-  const groups = useGroupAssignments()
+  const assignments = useAssignments()
   const connections = useConnections()
-  // A reload after a conflict starts the edited parts afresh from the server's state.
+  // A reload after a conflict starts the edited parts afresh from the server's state;
+  // one that fails leaves them as they are.
   const [generation, setGeneration] = useState(0)
   const reload = () => {
-    void Promise.all([overview.refetch(), groups.refetch()]).then(() => setGeneration((n) => n + 1))
+    void assignments.refetch().then((read) => {
+      if (read.isSuccess) setGeneration((n) => n + 1)
+    })
   }
 
-  const failed = overview.error ?? groups.error ?? connections.error
   return (
     <div>
       <PageHeader
@@ -32,9 +33,11 @@ export function AssignmentsPage() {
         description={t('ai.assignments.description')}
       />
       <AiAdminTabs />
-      {failed ? (
-        <ErrorState error={failed} onRetry={reload} />
-      ) : !overview.data || groups.isPending || connections.isPending ? (
+      {!assignments.data && assignments.isError ? (
+        <ErrorState error={assignments.error} onRetry={reload} />
+      ) : connections.isError && connections.items.length === 0 ? (
+        <ErrorState error={connections.error} onRetry={() => void connections.refetch()} />
+      ) : !assignments.data || connections.isPending ? (
         <LoadingState />
       ) : connections.items.length === 0 ? (
         <EmptyState text={t('ai.assignments.noConnection')}>
@@ -47,10 +50,12 @@ export function AssignmentsPage() {
         </EmptyState>
       ) : (
         <div className="flex max-w-3xl flex-col gap-8">
+          {assignments.isError && (
+            <ErrorState error={assignments.error} onRetry={() => void assignments.refetch()} />
+          )}
           <Edited
             key={generation}
-            overview={overview.data}
-            groups={groups.items}
+            current={assignments.data}
             connections={connections.items}
             onReload={reload}
           />
@@ -60,35 +65,52 @@ export function AssignmentsPage() {
   )
 }
 
+type Part = 'default' | 'groups'
+
 /** The parts edited here share one version: the one they were read at. A change by
- *  somebody else is then a conflict; one's own saves move it on. */
+ *  somebody else is then a conflict; one's own saves move it on. While nothing here is
+ *  touched the parts follow what is stored: the page may open with an older read. */
 function Edited({
-  overview,
-  groups,
+  current,
   connections,
   onReload,
 }: {
-  overview: Schemas['AssignmentsOut']
-  groups: readonly Schemas['GroupAssignmentOut'][]
+  current: Assignments
   connections: readonly Connection[]
   onReload: () => void
 }) {
-  const [version, setVersion] = useState(overview.version)
+  const [read, setRead] = useState(current)
+  const [version, setVersion] = useState(current.overview.version)
+  const [touched, setTouched] = useState<Record<Part, boolean>>({ default: false, groups: false })
+  if (current.overview.version > version && !touched.default && !touched.groups) {
+    setRead(current)
+    setVersion(current.overview.version)
+  }
+  const touch = (part: Part, now: boolean) => setTouched((parts) => ({ ...parts, [part]: now }))
   const saved = (now: Schemas['AssignmentsOut']) => setVersion(now.version)
+  const partSaved = (part: Part) => (now: Schemas['AssignmentsOut']) => {
+    touch(part, false)
+    saved(now)
+  }
+  const { overview } = current
   return (
     <>
       <DefaultAssignment
-        overview={overview}
+        key={`default-${read.overview.version}`}
+        initial={read.overview.default}
         version={version}
         connections={connections}
-        onSaved={saved}
+        onTouched={() => touch('default', true)}
+        onSaved={partSaved('default')}
         onReload={onReload}
       />
       <GroupAssignments
-        initial={groups}
+        key={`groups-${read.overview.version}`}
+        initial={read.groups}
         version={version}
         connections={connections}
-        onSaved={saved}
+        onTouched={() => touch('groups', true)}
+        onSaved={partSaved('groups')}
         onReload={onReload}
       />
       <UserAssignments connections={connections} />

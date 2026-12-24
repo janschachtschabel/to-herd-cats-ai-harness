@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { Schemas } from '@/lib/api'
-import { makeMe, mockApi, page } from '@/test/api'
+import { apiError, makeMe, mockApi, page, type Call } from '@/test/api'
 import { renderApp } from '@/test/render'
 
 // Audit 9, AU9-1. The group list is saved as a whole at one version, which stands for
@@ -84,4 +84,48 @@ test('the standard shown on a second visit is the stored one', async () => {
   })
   const section = await screen.findByRole('region', { name: 'Standard der Organisation' })
   expect(within(section).getByLabelText('Verbindung')).toHaveValue('')
+})
+
+test('what is being typed stays when the assignments cannot be read again', async () => {
+  let failing = false
+  mockApi({
+    'GET /api/auth/me': makeMe(['ai.manage', 'directory.read']),
+    'GET /api/spaces': page([]),
+    'GET /api/ai/connections': page([connection]),
+    'GET /api/ai/assignments': () =>
+      failing ? apiError(500, 'internal') : { default: target, personal_agents: true, version: 7 },
+    'GET /api/ai/assignments/groups': page([group('g-1', 'Büro')]),
+    'GET /api/ai/assignments/users': page([]),
+  })
+  const { user, queryClient } = await renderApp('/admin/ai/assignments')
+  const section = await screen.findByRole('region', { name: 'Standard der Organisation' })
+  await user.selectOptions(within(section).getByLabelText('Modell'), 'm-2')
+  failing = true
+  await act(() => queryClient.refetchQueries({ queryKey: ['ai', 'assignments'] }))
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(within(section).getByLabelText('Modell')).toHaveValue('m-2')
+  expect(section).toBeInTheDocument()
+})
+
+test('every page of the group list is read before it can be saved as a whole', async () => {
+  const api = mockApi({
+    'GET /api/auth/me': makeMe(['ai.manage', 'directory.read']),
+    'GET /api/spaces': page([]),
+    'GET /api/ai/connections': page([connection]),
+    'GET /api/ai/assignments': { default: target, personal_agents: true, version: 7 },
+    'GET /api/ai/assignments/groups': (call: Call) =>
+      call.query.get('cursor')
+        ? page([group('g-2', 'Lager')])
+        : page([group('g-1', 'Büro')], 'c-2'),
+    'GET /api/ai/assignments/users': page([]),
+    'PUT /api/ai/assignments/groups': { default: target, personal_agents: true, version: 8 },
+  })
+  const { user } = await renderApp('/admin/ai/assignments')
+  const section = await screen.findByRole('region', { name: /Gruppen/ })
+  await user.click(within(section).getByRole('button', { name: /speichern/i }))
+  await waitFor(() => expect(api.find('PUT', '/api/ai/assignments/groups')).toHaveLength(1))
+  expect(api.find('PUT', '/api/ai/assignments/groups')[0]!.body).toMatchObject({
+    items: [{ group_id: 'g-1' }, { group_id: 'g-2' }],
+    version: 7,
+  })
 })
