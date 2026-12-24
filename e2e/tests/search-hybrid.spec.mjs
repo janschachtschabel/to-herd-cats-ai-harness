@@ -25,6 +25,7 @@ import { watch } from "../setup/setup-helpers.mjs";
 test.describe.configure({ mode: "serial" });
 
 const QUESTION = "Was tun bei Fieber und Husten?";
+const SPACE = "Personal Nord";
 const TITLE = "Krankmeldung";
 const FILE = "merkblatt.txt";
 const TEXT = "Wer arbeitsunfähig ist, meldet sich bis neun Uhr bei der Teamleitung.";
@@ -39,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   anna = await browser.newContext();
   await signIn(anna, OWNER);
   await person(anna, MEMBER);
-  space = await call(anna, "POST", "/api/spaces", { name: "Personal Nord", kind: "team" });
+  space = await call(anna, "POST", "/api/spaces", { name: SPACE, kind: "team" });
   sheet = await publishedPage(anna, space.id, TITLE, TEXT);
   ben = await browser.newContext();
   await signIn(ben, MEMBER);
@@ -58,8 +59,13 @@ async function opened(context, path) {
   return page;
 }
 
-const ofPage = (options) => options.filter({ hasText: TITLE }).filter({ hasNotText: FILE });
-const ofFile = (options) => options.filter({ hasText: FILE });
+// In her space alone: other files of the suite publish the documents as pages, and
+// `docs/demo/m5.md` names both the file and its words.
+const inSpace = (options) =>
+  options.filter({ has: options.page().getByText(SPACE, { exact: true }) });
+const ofPage = (options) =>
+  inSpace(options).filter({ hasText: TITLE }).filter({ hasNotText: FILE });
+const ofFile = (options) => inSpace(options).filter({ hasText: FILE });
 
 test.afterEach(async () => {
   await closePages(anna, ben);
