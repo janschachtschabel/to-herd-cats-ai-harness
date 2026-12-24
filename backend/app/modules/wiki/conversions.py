@@ -7,7 +7,8 @@ leaves the rows that wait as they are.
 
 `markdown` gives the row with its text (the preview, task 4) to whoever reads the
 attachment's page. `retry` puts a failed one back into the queue ("Neu umwandeln"):
-`page.edit` on the attachment's page, at the row's `version`; the row due at once and
+`page.edit` on the attachment's page, at the row's `version`, and only while its type
+converts (409 `attachment.conversion_off`, review M5 RA8-13); the row due at once and
 its lease let go, so a worker still working an old lease writes nothing. Routes in
 `conversion_router.py`."""
 
@@ -88,6 +89,8 @@ class ConversionService:
             )
         if row.state != ConversionState.FAILED:
             raise Conflict(code="attachment.conversion_state", details={"state": row.state})
+        if attachment.mime not in converted_types():  # nobody would take it (RA8-13)
+            raise Conflict(code="attachment.conversion_off")
         row.state = ConversionState.QUEUED
         row.error_code = None
         row.converted_at = None

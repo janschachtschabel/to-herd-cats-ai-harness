@@ -2144,7 +2144,9 @@ export interface paths {
          * Retry Attachment Conversion
          * @description „Neu umwandeln“: a failed conversion queued again (`page.edit` on its page; 409
          *     `attachment.conversion_state` with `details.state` unless failed, 409
-         *     `attachment.conversion_version_conflict` at another version).
+         *     `attachment.conversion_version_conflict` at another version, 409
+         *     `attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is
+         *     off).
          */
         post: operations["retry_attachment_conversion_api_attachments__attachment_id__conversion_post"];
         delete?: never;
