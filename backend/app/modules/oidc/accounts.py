@@ -68,10 +68,15 @@ class Accounts:
         self, provider: OidcProvider, claims: IdClaims, now: datetime
     ) -> Admitted | Refuse:
         identity = await self.identities.by_subject(provider.id, claims.sub)
-        by_subject = await self._existing(identity.user_id if identity else None)
+        by_subject = await self._held(identity.user_id if identity else None)
+        if identity is not None and (
+            await self.identities.by_subject(provider.id, claims.sub) is None
+        ):
+            return Refuse("oidc.flow_invalid")  # unlinked while the person was waited for
         by_email = None
         if identity is None and claims.email:
-            by_email = _existing(await self.users.get_by_email(self.org_id, claims.email))
+            found = await self.users.get_by_email(self.org_id, claims.email)
+            by_email = await self._held(found.id if found else None)
         admission: Admission = decide(rules_of(provider), claims, by_subject, by_email)
         match admission:
             case Login(user_id):
@@ -152,10 +157,11 @@ class Accounts:
         )
         return Admitted(user, "signup")
 
-    async def _existing(self, user_id: uuid.UUID | None) -> ExistingUser | None:
+    async def _held(self, user_id: uuid.UUID | None) -> ExistingUser | None:
+        """The person as she is now, held until the sign-in is committed (AU2-2)."""
         if user_id is None:
             return None
-        return _existing(await self.users.get(self.org_id, user_id))
+        return _existing(await self.users.hold(self.org_id, user_id))
 
     async def _user(self, user_id: uuid.UUID) -> User:
         user = await self.users.get(self.org_id, user_id)

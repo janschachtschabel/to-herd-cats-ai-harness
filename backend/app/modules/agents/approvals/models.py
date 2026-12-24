@@ -12,11 +12,11 @@ inactive), who decides (`approved` or `rejected`, `decided_by`, `decided_at`, an
 optional `reason` for the model) before `expires_at`, else it is `expired`; it is
 `expired` too when its run ends otherwise (cancelled). `message_id`: the card in the
 run's conversation. `outcome`: what became of an approved call, set in the transaction
-where the run came back to it: `ran`, or `stale` (the fingerprint differed, so nothing
-ran), or `failed` (the call's step timed out and was rolled back, recorded with the
-timeout); null while it waits, when rejected or expired, and when the run stopped before
-(its rights were gone). `personal`: asked because the run carries the personal mark
-(module review M8 2, G2; `agents/personal_mark.py`).
+where the run came back to it: `ran`, or `stale` (the fingerprint differed or the call
+was refused, so nothing ran), or `failed` (the call's step timed out and was rolled
+back, recorded with the timeout); a run that ends before it came back to the call sets
+`stale` too; null while it waits and when rejected or expired. `personal`: asked because
+the run carries the personal mark (module review M8 2, G2; `agents/personal_mark.py`).
 
 `run_question`: `ask_user`'s question to the same person, `answer`ed (bounded) or
 `expired` like an approval.

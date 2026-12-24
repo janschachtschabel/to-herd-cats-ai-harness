@@ -47,6 +47,7 @@ from app.modules.oidc.providers import (
 )
 from app.modules.oidc.repository import IdentityRepository, ProviderRepository
 from app.modules.oidc.schemas import OidcSecretIn, ProviderCheckOut, ProviderCreate, ProviderUpdate
+from app.modules.users.repository import UserRepository
 
 _AUDITED = ("name", "issuer", "client_id", "scopes", "trust_email", "allow_signup", "enabled")
 DEFAULT_SCOPES = "openid email profile"
@@ -172,6 +173,7 @@ class ProviderService:
         people = await IdentityRepository(self.session, actor.org_id).user_ids_of_provider(
             provider.id
         )
+        await UserRepository(self.session).hold_all(actor.org_id, people)  # then what is theirs
         details = {"key": provider.key, "people": len(people)}
         await repo.delete(provider)
         await SessionRepository(self.session).delete_for_users(

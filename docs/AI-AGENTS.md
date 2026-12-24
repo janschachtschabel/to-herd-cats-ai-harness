@@ -106,7 +106,9 @@ marked run the card in her direct message alone with the agent is itself marked
 personal (also held back during an inspection by admins). **Release** continues the
 run; **Reject** (with an optional reason) tells the agent so, and it carries on without
 this change. If the object changed between request and execution (e.g. someone edited
-the page), nothing is carried out; the card shows "Stale", and the agent can ask again.
+the page), nothing is carried out; the card shows "Stale", and the agent can ask again. The card
+says the same when the released call is refused (its server was switched off, say) or the
+run ends before it. One release carries out one call.
 Writing **external tools** (level 4) always ask: the card names the tool, the deciding
 person also sees server and tool ("Tracker · create_issue") and the arguments that go to
 the server after the release. If the server or the tool changed since the request, the

@@ -211,6 +211,14 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   mit dem echten Modell und einem PDF. Der Hostinger-Stack bleibt bei der Volltextsuche,
   [`HOSTINGER.md`](de/HOSTINGER.md#grenzen) sagt es und nennt, was ein größerer Server
   bräuchte. Vorführung mit beiden Abnahmesätzen: [`demo/m5.md`](demo/m5.md).
+- **Anmeldung und Sitzungsende:** Eine Anmeldung, die während eines Passwortwechsels,
+  einer Deaktivierung oder des Abmeldens überall läuft, wartet die Änderung ab und wird
+  nach ihr beurteilt; das alte Passwort öffnet keine Sitzung mehr, die sie überdauert.
+- **Verbrauch:** Ein Modellaufruf, der beim Abbrechen eines Laufs noch läuft, wird jetzt
+  gebucht und zählt für die Tagesbudgets.
+- **Freigaben:** Eine Freigabe führt genau einen Aufruf aus; wird er abgelehnt oder endet
+  der Lauf vorher, zeigt die Karte „Veraltet“ statt „führt es gleich aus“.
+- **Liste der Freigaben:** Ohne das Recht, KI zu nutzen, ist sie leer.
 
 ## Einstellungen
 
