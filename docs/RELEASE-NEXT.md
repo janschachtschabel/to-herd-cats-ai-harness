@@ -210,8 +210,9 @@ Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (
 die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell. Mit dem Modell braucht der
 Worker ein Speicherlimit von 4 GiB (gemessen: 2.828 MiB in der Spitze); das Chart lehnt
 `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab. Auch jeder
-API-Prozess lädt das Modell, für die Suchanfragen: Planen Sie 2 GiB (eine Schätzung); das
-Chart lehnt ein API-Limit darunter ab.
+API-Prozess lädt das Modell, für die Suchanfragen: Planen Sie 3 GiB (gemessen:
+1.580 MiB für das Modell, dazu der eigene Bedarf); das Chart lehnt mit dem Modell ein
+API-Limit unter 2,5 GiB ab.
 
 ## Hinweise zum Update
 
