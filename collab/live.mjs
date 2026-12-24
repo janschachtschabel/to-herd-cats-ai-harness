@@ -118,6 +118,7 @@ export function liveExtension({
       if (answer.status !== 200) throw deny(context, DENIAL[answer.status] ?? CLOSE.forbidden);
       if (answer.body.generation !== context.generation) throw deny(context, CLOSE.generationEnded);
       const { user, session_ref: sessionRef, epoch = null } = answer.body;
+      context.sessionRef = sessionRef;
       context.epoch = epoch; // this instance's binding to the page, as of now
       if (!person(context, { userId: user.id, sessionRef })) throw deny(context, CLOSE.tooMany);
       return { user };
@@ -203,7 +204,9 @@ export function liveExtension({
 
     async onChange({ connection, context, documentName }) {
       const state = live.get(documentName);
-      if (connection && state && context?.grant) state.dirty.set(context.grant, true);
+      if (connection && state && context?.grant) {
+        state.dirty.set(context.grant, context.sessionRef);
+      }
     },
 
     async beforeHandleAwareness(payload) {
