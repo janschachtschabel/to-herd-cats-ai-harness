@@ -1,5 +1,6 @@
 """Proofs of the review of M5 task 8 (RA8-n): each fails on the reviewed code."""
 
+import asyncio
 import os
 import re
 import shutil
@@ -9,8 +10,12 @@ import tempfile
 from importlib import metadata
 from pathlib import Path
 
+import pytest
 import yaml
 
+from app.modules.conversion import docling_bounded
+from app.modules.conversion.bounded import TooCostly
+from app.modules.conversion.docling_bounded import PDF, Limits, convert_docling
 from scripts import check_licenses
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -104,3 +109,35 @@ def test_in_compose_the_converting_container_has_no_way_out() -> None:
     used = document["services"]["convert"].get("networks") or ["default"]
     networks = document.get("networks") or {}
     assert [name for name in used if not (networks.get(name) or {}).get("internal")] == []
+
+
+def _alive(pid: int) -> bool:
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except FileNotFoundError:
+        return False
+    return state != "Z"
+
+
+async def test_what_a_dead_child_started_ends_with_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RA8-6: only a child still running has its process group killed: one that died by
+    itself (out of memory, a crash) leaves its `tesseract` behind, which has no time limit
+    and runs beside the next file."""
+    monkeypatch.setattr(docling_bounded, "CHILD", "tests.support.docling_hostile")
+    said = tmp_path / "pid"
+    path = tmp_path / "file"
+    path.write_bytes(b"%PDF-1.7\ndies " + str(said).encode())
+    with pytest.raises(TooCostly):
+        await convert_docling(path, PDF, Limits(Path(sys.executable), tmp_path, 30, 4096, True))
+    pid = int(said.read_text())
+    try:
+        for _ in range(30):
+            if not _alive(pid):
+                break
+            await asyncio.sleep(0.1)
+        assert not _alive(pid)
+    finally:
+        if _alive(pid):
+            os.kill(pid, 9)
