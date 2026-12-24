@@ -345,11 +345,11 @@ is meant; messages by their words alone. Nothing has to be switched on.
   200 of each kind by full text and the 200 nearest chunks of each kind are put into one
   order by their ranks (reciprocal rank fusion, `Σ 1/(60 + rank)`), a source with its best
   chunk. A hit found by its words quotes them as before; one found by its meaning alone
-  quotes the chunk that was near. A chunk whose cosine with the query is below 0.25 (for
+  quotes the chunk that was near. A chunk whose cosine with the query is below 0.26 (for
   agents 0.3) is no hit. That keeps most unrelated texts out, not all: a hit by meaning is
   near the query, not certainly an answer to it, and in a large stock a search that finds
-  nothing becomes rare. Measured on 166 questions with the real model: 0.25 loses 4.2 % of
-  the answers and lets 16.0 % of another question's texts through, 0.3 loses 10.8 % and
+  nothing becomes rare. Measured on 166 questions with the real model: 0.26 loses 4.2 % of
+  the answers and lets 12.3 % of another question's texts through, 0.3 loses 10.8 % and
   lets 6.2 % through; an agent reads what it is given, so it gets the stricter one. A list
   ends after these candidates, at 800 hits at the latest.
 - **Rights are the full text's own**, in the statement that ranks the chunks: spaces,

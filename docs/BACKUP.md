@@ -311,7 +311,7 @@ connection to the outside (OIDC, TOTP, Drive, mail, CalDAV), no switch is turned
 
 **Try the search with it** (demo data in English; in German the words are in
 [SICHERUNG.md](de/SICHERUNG.md#demo-daten)): `out-of-office` finds the text file, in any
-installation. "What should I arrange before my holidays?" finds the page "Leave" and that
+installation. "I want time off: what do I sort out with my colleagues first?" finds the page "Leave" and that
 file, although neither says it in these words: this needs the
 [embedding model](AI.md#the-semantic-index). Without it the same question finds nothing.
 

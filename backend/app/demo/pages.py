@@ -58,7 +58,7 @@ TEXTS: dict[Locale, PageTexts] = {
             "- Offene Tickets an die Vertretung übergeben\n"
         ),
         word="Abwesenheitsnotiz",
-        question="Was muss ich klären, bevor ich verreise?",
+        question="Ich möchte freinehmen: Was regle ich vorher mit den Kollegen?",
     ),
     "en": PageTexts(
         handbook_title="Handbook",
@@ -87,7 +87,7 @@ discussion.
             "- Hand open tickets over to your cover\n"
         ),
         word="out-of-office",
-        question="What should I arrange before my holidays?",
+        question="I want time off: what do I sort out with my colleagues first?",
     ),
 }
 HANDBOOK = TEXTS["de"].handbook

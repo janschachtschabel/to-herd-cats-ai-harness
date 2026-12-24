@@ -1811,7 +1811,7 @@ daneben):
 | Kosinus zu den Antworten | p5 0,264, p50 0,427, p95 0,603 |
 | Kosinus zu Texten einer anderen Frage | p5 0,018, p50 0,151, p95 0,306 |
 | Schwelle 0,20 (nicht benutzt) | 2,4 % der Antworten verloren, 32,1 % Rauschen |
-| Schwelle 0,25 (Personen) | 4,2 % verloren, 16,0 % Rauschen |
+| Schwelle 0,26 (Personen) | 4,2 % verloren, 12,3 % Rauschen |
 | Schwelle 0,30 (Agenten) | 10,8 % verloren, 6,2 % Rauschen |
 | Indexieren: 321 Texte (166 Fragen, 155 Stücke), Stapel 8 | 107,1 s (davor 92,4 s), Spitze 2.828 MiB; mit PyTorch 119,5 s und 3.751 MiB |
 | ONNX gegen PyTorch | Kosinus im schlechtesten Fall 1,000000, Anfragen wie Stücke |

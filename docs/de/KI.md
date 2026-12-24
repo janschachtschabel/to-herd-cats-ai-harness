@@ -357,11 +357,11 @@ Einzuschalten ist nichts.
   besten 200 je Art nach Volltext und die 200 nächsten Stücke je Art kommen nach ihren
   Rängen in eine Reihenfolge (Reciprocal Rank Fusion, `Σ 1/(60 + Rang)`), eine Quelle mit
   ihrem besten Stück. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
-  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,25 zur
+  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,26 zur
   Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
   draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
   sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Gemessen an 166
-  Fragen mit dem echten Modell: 0,25 verliert 4,2 % der Antworten und lässt 16,0 % der
+  Fragen mit dem echten Modell: 0,26 verliert 4,2 % der Antworten und lässt 12,3 % der
   Texte einer anderen Frage durch, 0,3 verliert 10,8 % und lässt 6,2 % durch; ein Agent
   liest, was er bekommt, darum für ihn die strengere. Nach diesen Kandidaten endet die
   Liste, spätestens nach 800 Treffern.

@@ -30,10 +30,10 @@ from app.modules.search.near import Near
 
 # Cosine, for people and for agents. Measured with the real model (24.12.2026): answers
 # p5 0.264, p50 0.427; the texts of another question p50 0.151, p95 0.306, a third of
-# them above 0.2. Both are interim until the workflow „Models“ has printed both shares
-# at 0.20 to 0.35 (`scripts/embedding_eval/query_times.py`, which judges both sides).
+# them above 0.2. At 0.26 4.2 % of the answers are lost and 12.3 % of the noise passes, at
+# 0.3 10.8 % and 6.2 % (`scripts/embedding_eval/query_times.py` prints and judges both).
 # Agents get the stricter one: every hit shown to a run counts among what it read.
-MIN_SIMILARITY = 0.25
+MIN_SIMILARITY = 0.26
 AGENT_SIMILARITY = 0.3
 
 
