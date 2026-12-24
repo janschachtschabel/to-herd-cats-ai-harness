@@ -68,6 +68,16 @@ def test_lxml_is_built_without_lgpl_libraries() -> None:
     assert "lxml.etree" in RUNTIME  # the final check loads it with the runtime's libraries
 
 
+def test_a_static_libxslt_finds_what_debians_libxml2_was_linked_with() -> None:
+    """Built without shared libraries, libxslt links libxml2's private ones by name
+    (`-lz -llzma`), and lxml after it, which asks `xslt-config`: Debian's libxml2-dev
+    brings neither's headers nor links (workflow Models, run 51495468484)."""
+    for stage in ("libxslt", "docling"):
+        installed = re.search(r"apt-get install -y (.*?)\n[A-Z]", STAGES[stage], re.S)
+        assert installed is not None, stage
+        assert {"libxml2-dev", "zlib1g-dev", "liblzma-dev"} <= set(installed[1].split()), stage
+
+
 def test_the_pins_lie_where_the_gate_looks() -> None:
     docling = STAGES["docling"]
     assert re.search(r"WORKDIR /src/convert\nCOPY .*torch-cpu\.txt \./", docling)
@@ -130,7 +140,7 @@ def _runs(job: dict[str, Any]) -> str:
 
 def test_ci_converts_real_files_with_the_image_it_built() -> None:
     [_, proven] = _jobs("models.yml")["convert"]["steps"]
-    assert proven == {"uses": PROVEN}
+    assert proven == {"uses": PROVEN, "with": {"embedding": "1"}}
     job = yaml.safe_load((ROOT / PROVEN / "action.yml").read_text(encoding="utf-8"))["runs"]
     assert all(step.get("shell") == "bash" for step in job["steps"] if "run" in step)
     runs = _runs(job)
@@ -144,7 +154,10 @@ def test_ci_converts_real_files_with_the_image_it_built() -> None:
         assert step in runs, step
     check = next(s["run"] for s in job["steps"] if "convert_check" in s.get("run", ""))
     assert "--network none" in check
-    assert any(s.get("env", {}).get("SMOKE_CONVERT") == "1" for s in job["steps"])
+    (smoke,) = [s["env"] for s in job["steps"] if "SMOKE_CONVERT" in s.get("env", {})]
+    assert smoke["SMOKE_CONVERT"] == "1"
+    # The embedding model too (Task 13), where the workflow asks for it; a release does not.
+    assert smoke["SMOKE_EMBEDDING"] == "${{ inputs.embedding }}"
     assert any("trivy-action" in s.get("uses", "") for s in job["steps"])
 
 
@@ -157,6 +170,8 @@ def test_a_release_publishes_the_very_image_that_converted_files() -> None:
     assert prove["permissions"] == {"contents": "read"}
     assert publish["permissions"] == {"packages": "write"}
     assert set(publish["needs"]) == {"version", "prove-convert"}
+    (proven,) = [step for step in prove["steps"] if step.get("uses") == PROVEN]
+    assert "embedding" not in proven["with"]
     used = [step.get("uses", "").split("@")[0] for step in prove["steps"]]
     assert used.index(PROVEN) < used.index("actions/upload-artifact")
     assert "docker/login-action" not in used

@@ -62,7 +62,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Tabelle `ai_connection` (Felder aus Spezifikation 7.1; `version`); `GET/POST /api/ai/connections`, `PATCH/DELETE /api/ai/connections/{id}`, `POST …/{id}/test` (ein kleiner Aufruf, Ergebnis als Zustand, nie mit Antworttext des Anbieters), `POST …/{id}/models` (Modelle über `/models` einlesen); alles nur mit `ai.manage`, Audit für jede Änderung ohne Geheimnis.
 
-- [ ] Failing tests (Rollenmatrix; Geheimnis nie in Antwort, Log, Audit; `env:` und `enc:`; SSRF-Fälle aus dem Review Focus; b-api: Routenname, kein Streaming; `param_family`; Löschen einer benutzten Verbindung 409) → implement → gates → commit `ai: add connections with secret references and guarded egress`
+- [x] Failing tests (Rollenmatrix; Geheimnis nie in Antwort, Log, Audit; `env:` und `enc:`; SSRF-Fälle aus dem Review Focus; b-api: Routenname, kein Streaming; `param_family`; Löschen einer benutzten Verbindung 409) → implement → gates → commit `ai: add connections with secret references and guarded egress`
 
 ### Task 2: Zuordnung und `ai.use`
 
@@ -70,7 +70,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Standardzuordnung, Gruppen-Zuordnungen (geordnet), Personen-Zuordnungen inkl. „keine KI“; Auflösung `effective_assignment(user)` in einer Abfrage; `ai.use` in `/auth/me`; `GET/PUT /api/ai/assignments…` mit `ai.manage`.
 
-- [ ] Failing tests (Vorrang Person > Gruppe > Standard; geordnete Gruppen; Gast nie; deaktivierte Verbindung; Leck: Nicht-Admin erfährt nichts über Verbindungen außer dem Namen des eigenen Modells) → implement → gates → commit `ai: add assignments and the derived ai.use right`
+- [x] Failing tests (Vorrang Person > Gruppe > Standard; geordnete Gruppen; Gast nie; deaktivierte Verbindung; Leck: Nicht-Admin erfährt nichts über Verbindungen außer dem Namen des eigenen Modells) → implement → gates → commit `ai: add assignments and the derived ai.use right`
 
 ### Task 3: Verbrauch
 
@@ -78,7 +78,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** `usage_record` (Felder aus 7.4, ohne Budget); `record_usage()` als einziger Schreibweg, aufgerufen von der Laufschleife und vom Embedding-Stapel; optionale Preise je Verbindung und Modell; `GET /api/ai/usage` (gruppiert nach Tag und wahlweise Person, Agent, Bereich, Verbindung; Zeitraum; paginiert) mit `ai.manage`; eigene Summe für die Person unter `/api/ai/usage/me`.
 
-- [ ] Failing tests → implement → gates → commit `ai: record usage per call`
+- [x] Failing tests → implement → gates → commit `ai: record usage per call`
 
 ### Task 4: KI-Richtlinie je Bereich und KI-Sperre
 
@@ -86,7 +86,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** `PATCH` der Bereichseinstellungen mit `ai_policy` (`space.manage`); `no_ai` an Seite und Datei (`page.moderate`); reine Funktionen `strictest(policies)` und `connection_allowed(connection, policy)`; Hilfen für SQL-Filter „für KI lesbar“ (Bereich nicht `none`, Inhalt nicht `no_ai`), die Werkzeuge und Indexierung gemeinsam nutzen.
 
-- [ ] Failing tests (jede Kombination Richtlinie × `data_location`; Filter mit Mutationsprobe) → implement → gates → commit `ai: add the space ai policy and the no-ai lock`
+- [x] Failing tests (jede Kombination Richtlinie × `data_location`; Filter mit Mutationsprobe) → implement → gates → commit `ai: add the space ai policy and the no-ai lock`
 
 ### Task 5: Agenten als Principals, Profil, Lauf-Tabellen
 
@@ -94,7 +94,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** `agent` (Entscheidung 2), `run` (Agent, auslösende Person, Gespräch, auslösende Nachricht, Zustand `queued|running|done`, `stop_reason`, Zeiten, Versuch, Sperrfrist), `run_event` (Schritt, Art, Inhalt als JSON, Zeit); CRUD für Agenten mit `agent.manage`; Agent als Mitglied von Bereichen; `POST /api/dms` mit einem Agenten nur mit `ai.use`; eine Nachricht in einer solchen DM legt in derselben Transaktion einen Lauf an (nur wenn die Person `ai.use` hat und der Agent `active` ist, sonst bleibt die Nachricht ohne Lauf und der Client zeigt den Grund).
 
-- [ ] Failing tests (Rollenmatrix; Person ohne `ai.use`: 404 und kein Lauf; Agent pausiert; verantwortliche Person deaktiviert; Agent nie in Gruppen-DM oder Kanal in M5; M3-/M4-Tests bleiben grün) → implement → gates → commit `agents: add agent principals, profiles and runs`
+- [x] Failing tests (Rollenmatrix; Person ohne `ai.use`: 404 und kein Lauf; Agent pausiert; verantwortliche Person deaktiviert; Agent nie in Gruppen-DM oder Kanal in M5; M3-/M4-Tests bleiben grün) → implement → gates → commit `agents: add agent principals, profiles and runs`
 
 ### Task 6: Laufschleife (Stufe 1)
 
@@ -102,7 +102,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Worker-Schleife, die Läufe beansprucht (SKIP LOCKED, Sperrfrist, höchstens n zugleich je Verbindung nach `max_concurrency`, `requests_per_minute`); Kontext aus Anweisungen und begrenztem Gesprächsverlauf; Werkzeuge `search`, `read_page`, `read_ticket` über die Services mit dem Lauf-`Actor` (`read_scope`); Richtlinienprüfung vor jedem Modellaufruf; Stopgründe `completed`, `max_steps`, `deadline`, `no_progress`, `rights_revoked`, `policy_blocked`, `provider_refused`, `error`; Antwort als Nachricht `kind=agent` (`client_id` = Lauf-ID) oder, bei Abbruch, eine kurze übersetzbare Meldung mit Grund; `run_event` je Schritt; `record_usage` je Modellaufruf; Live-Ereignis `run.progress` (nur IDs und Schrittzähler) an die Teilnehmenden; Metriken (Läufe nach Stopgrund, Dauer, wartende Läufe) und Alarm für hängende Läufe.
 
-- [ ] Failing tests (Review Focus 1, 3, 6, 7 vollständig; ein Lauf je Gespräch; Wiederaufnahme nach Sperrfrist; Zeitlimit; dritter identischer Werkzeugaufruf; Import-Test für `app/runtime`) → implement → gates → commit `agents: run level-1 agents in direct messages`
+- [x] Failing tests (Review Focus 1, 3, 6, 7 vollständig; ein Lauf je Gespräch; Wiederaufnahme nach Sperrfrist; Zeitlimit; dritter identischer Werkzeugaufruf; Import-Test für `app/runtime`) → implement → gates → commit `agents: run level-1 agents in direct messages`
 
 ### Task 7: Oberfläche I (Verwaltung und Gespräch)
 
@@ -110,7 +110,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** alles nur sichtbar nach `permissions` (`ai.manage`, `agent.manage`, `ai.use`); Geheimnisfeld schreibt nur, zeigt nie; verständliche Zustände „keine Verbindung eingerichtet“, „Anbieter lehnt ab“, „durch Richtlinie des Bereichs gestoppt“; i18n de/en; Tastatur; Hell und Dunkel; 375 px.
 
-- [ ] Failing component tests → implement → Browser-Durchlauf gegen die echte App mit dem Stub-Server als Anbieter (Admin richtet Verbindung und Agenten ein, ordnet zu; Person mit KI schreibt dem Agenten, sieht Fortschritt und Antwort mit Quelle; Person ohne KI sieht nichts davon; `restricted`-Bereich stoppt den Lauf mit verständlichem Grund), Screenshots nach `.superpowers/sdd/m5/screens/` → gates → commits `web: add ai administration`, `web: add agents and the chat with an agent`
+- [x] Failing component tests → implement → Browser-Durchlauf gegen die echte App mit dem Stub-Server als Anbieter (Admin richtet Verbindung und Agenten ein, ordnet zu; Person mit KI schreibt dem Agenten, sieht Fortschritt und Antwort mit Quelle; Person ohne KI sieht nichts davon; `restricted`-Bereich stoppt den Lauf mit verständlichem Grund), Screenshots nach `.superpowers/sdd/m5/screens/` → gates → commits `web: add ai administration`, `web: add agents and the chat with an agent`
 
 ### Task 8: Embedding-Vergleich (F4) — braucht Hugging Face
 
@@ -118,7 +118,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Vergleich der drei Kandidaten aus Spezifikation 7.2 auf deutschen Wiki- und Ticket-Texten: Recall@10 und MRR der **Hybridsuche** (und zum Vergleich nur Volltext, nur Vektor), Durchsatz auf CPU (Texte je Sekunde, ein Kern und vier Kerne), RAM, Größe auf der Platte, Kaltstart, Abhängigkeiten und Lizenzen (Modell und Bibliotheken). Ehrlich messen; die Empfehlung nennt, was sie kostet. **Danach Entscheidung durch Jan; erst dann Task 9.**
 
-- [ ] Datensatz und Messung → Dokument → Commit `docs: compare the embedding candidates`
+- [x] Datensatz und Messung → Dokument → Commit `docs: compare the embedding candidates`
 
 ### Task 9: Embeddings und Indexierung
 
@@ -126,7 +126,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Zerlegung von Seiten (nach Überschriften), Tickets und umgewandelten Dateien in Abschnitte; Indexierung über Outbox-Ereignisse in eine Auftragstabelle, die der Worker stapelweise abarbeitet; Modell aus `HERD_MODEL_DIR` (Volume), träge geladen; keine Embeddings für `none`-Bereiche, für `restricted` nur bei erlaubter `data_location` der Embedding-Verbindung (lokal: immer); Neuindexierung als Auftrag mit Fortschritt (`GET/POST /api/ai/embedding-index`, `ai.manage`); `record_usage` je Stapel; Metriken und Alarm für Rückstand.
 
-- [ ] Failing tests → implement → gates → commit `search: index pages, tickets and files with local embeddings`
+- [x] Failing tests → implement → gates → commit `search: index pages, tickets and files with local embeddings`
 
 ### Task 10: Hybridsuche
 
@@ -134,7 +134,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Volltext und Vektor per Reciprocal Rank Fusion in einer Abfrage mit dem Rechtefilter; Prüfung vor der Ausgabe, dass die Quellversion des Abschnitts aktuell ist; ohne Modell oder für Nachrichten nur Volltext; Antwortform unverändert plus Trefferart Datei; das Werkzeug `search` des Agenten nutzt denselben Service mit dem Lauf-`Actor`.
 
-- [ ] Failing tests (Review Focus 8 mit Mutationsprobe; Abfrageplan nutzt die Indizes; Messung mit 10.000 Abschnitten) → implement → gates → commit `search: combine full text and vectors`
+- [x] Failing tests (Review Focus 8 mit Mutationsprobe; Abfrageplan nutzt die Indizes; Messung mit 10.000 Abschnitten) → implement → gates → commit `search: combine full text and vectors`
 
 ### Task 11: Dateien in Markdown umwandeln
 
@@ -142,7 +142,7 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** Auftrag je hochgeladener Datei; HTML, Text, Markdown im gewöhnlichen Worker (sicherer HTML-nach-Markdown-Weg ohne Skripte); PDF und Office in der Rolle `convert` mit Docling (Modelle über ein Volume, kein Netzzugriff zur Laufzeit, Zeit- und Größenlimit, Absturz eines Auftrags trifft nur diesen); Original und Markdown bleiben erhalten; Zustand je Datei sichtbar; Vorschau des Markdown und „Als Seite anlegen“; umgewandelter Text wird indexiert (Task 9), außer bei `no_ai`.
 
-- [ ] Failing tests (ohne Rolle `convert` bleibt die Datei ein Anhang, kein Fehler; feindliche Dateien: Zip-Bombe, riesige Seitenzahl, eingebettete Skripte; Rechte) → implement → gates → commit `files: convert uploads to markdown`
+- [x] Failing tests (ohne Rolle `convert` bleibt die Datei ein Anhang, kein Fehler; feindliche Dateien: Zip-Bombe, riesige Seitenzahl, eingebettete Skripte; Rechte) → implement → gates → commit `files: convert uploads to markdown`
 
 ### Task 12: Auslieferung, Browsertests, Dokumentation, Abnahme
 
@@ -150,7 +150,15 @@ Die Modellwahl für Embeddings fällt nach dem Vergleich in Task 8. Task 8 brauc
 
 **Produces:** e2e mit dem Stub-Anbieter (Admin richtet ein; Person mit KI chattet; Person ohne KI sieht nichts; `restricted` stoppt); Demo mit beiden Abnahmesätzen aus 14/M5; Steckbrief mit gemessenem Speicher des Workers mit geladenem Modell, Indexierungsdurchsatz, Suchzeiten; was hier nicht messbar ist, steht als nicht gemessen im Dokument. Ein Lauf gegen einen echten Anbieter ist nur möglich, wenn ein Schlüssel als Geheimnis der Umgebung vorliegt; sonst steht das als nicht geprüft im Dokument.
 
-- [ ] Tests und Skripte zuerst → alle Gates → commits `e2e: add ai scenarios`, `ops: deliver models, secrets and the convert role`, `docs: add m5 demo, fact sheet and ai notes`
+- [x] Tests und Skripte zuerst → alle Gates → commits `e2e: add ai scenarios`, `ops: deliver models, secrets and the convert role`, `docs: add m5 demo, fact sheet and ai notes`
+
+> **Abschluss [24.12.2026]:** Die Tasks 8 bis 11 und der Rest von Task 12 sind nach dem
+> Plan [`2026-12-18-m5-rest.md`](2026-12-18-m5-rest.md) gebaut; wo er abweicht, gilt er
+> (Modell, Rolle `convert`, Hybridsuche ohne Embedding-Verbindung). Auslieferung und
+> Dokumentation aus Task 12 kamen teils schon mit M6. Die Demo steht in
+> [`docs/demo/m5.md`](../../demo/m5.md). Der Smoke-Test richtet keinen antwortenden
+> Stub-Anbieter ein; das Gespräch mit einem Agenten prüft `e2e/tests/ai-agents.spec.mjs`.
+> Gegen einen echten Anbieter ist nichts geprüft.
 
 ---
 

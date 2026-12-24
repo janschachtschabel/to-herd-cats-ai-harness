@@ -3,138 +3,137 @@
 Stand: Version 1.1.0 (18.12.2026, vorbereitet bis zum Tag; Freigabehinweis
 [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md)): die Einrichtung im Browser (18.12.2026) und das
 Schlusspaket (Demo-Daten aus der Verwaltung, Skill-Bibliothek, Hilfe und Systemseite,
-Architektur, Rundgang) auf M11 (Google Drive und
-E-Mail; gebaut nach Version 1.0.0, 17.12.2026, beschrieben
-in [`DRIVE.md`](de/DRIVE.md) und [`MAIL.md`](de/MAIL.md)) auf M10 (Kalender, 03.12.2026,
-[`KALENDER.md`](de/KALENDER.md)) und M9 (Produktion) ganz: M9a (Sicherung und
-Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen, volles
-Chart, ASVS-Prüfung, Lasttest) und M9b
-(Einspielen im Betrieb und in der Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die
-ASVS-Lücken J7–J14, Hostinger-Stack), auf Meilenstein 8 (Öffnung: MCP), M7
-(Automatisierung), M6 (Agenten als Mitarbeiter) und M5 Tasks 1 bis 7 (KI-Grundlage),
-19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste veröffentlichte ist 1.1.0,
-was danach kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der Steckbrief wird mit jedem Meilenstein aktualisiert
-(Spezifikation 12.7). Die Messwerte aus M2 (Image, Compose, `docker stats`) bleiben
-stehen. Ohne Docker, an Prozessen auf der Maschine, sind gemessen: die Nachrichten aus
-M3, die Tickets aus M4, die Sprints und Boards aus M4b, die Agenten aus M6, die
-Automatisierung aus M7 und der Endpunkt `/mcp` aus M8 (Abschnitte
-[Gemessen: Nachrichten](#gemessen-nachrichten-m3-ohne-docker),
-[Tickets (M4)](#tickets-m4), [Sprints und Boards (M4b)](#sprints-und-boards-m4b),
-[Agenten (M6)](#agenten-m6), [Automatisierung (M7)](#automatisierung-m7) und
-[MCP (M8)](#mcp-m8)), dazu aus M9 (Task 10, 16.11.2026) der Lasttest mit 200
-Personen auf zwei API-Prozessen, die tatsächlich genutzten Datenbankverbindungen,
-Sicherung und Wiederherstellung von 10.000 Seiten mit 1 GiB Anhängen und die
-Schreibgrenze durch `NOTIFY` ([Lasttest](#gemessen-lasttest-mit-200-personen-m9),
+Architektur, Rundgang) auf M11 (Google Drive und E-Mail; gebaut nach Version 1.0.0,
+17.12.2026, beschrieben in [`DRIVE.md`](de/DRIVE.md) und [`MAIL.md`](de/MAIL.md)) auf M10
+(Kalender, 03.12.2026, [`KALENDER.md`](de/KALENDER.md)) und M9 (Produktion) ganz: M9a
+(Sicherung und Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen,
+volles Chart, ASVS-Prüfung, Lasttest) und M9b (Einspielen im Betrieb und in der
+Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die ASVS-Lücken J7–J14, Hostinger-Stack),
+auf Meilenstein 8 (Öffnung: MCP), M7 (Automatisierung), M6 (Agenten als Mitarbeiter) und
+M5 (KI-Grundlage), 19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste
+veröffentlichte ist 1.1.0, was danach kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
+Steckbrief wird mit jedem Meilenstein aktualisiert (Spezifikation 12.7). Die Messwerte aus
+M2 (Image, Compose, `docker stats`) bleiben stehen. Ohne Docker, an Prozessen auf der
+Maschine, sind gemessen: die Nachrichten aus M3, die Tickets aus M4, die Sprints und
+Boards aus M4b, die Agenten aus M6, die Automatisierung aus M7 und der Endpunkt `/mcp` aus
+M8 (Abschnitte [Gemessen: Nachrichten](#gemessen-nachrichten-m3-ohne-docker), [Tickets
+(M4)](#tickets-m4), [Sprints und Boards (M4b)](#sprints-und-boards-m4b), [Agenten
+(M6)](#agenten-m6), [Automatisierung (M7)](#automatisierung-m7) und [MCP (M8)](#mcp-m8)),
+dazu aus M9 (Task 10, 16.11.2026) der Lasttest mit 200 Personen auf zwei API-Prozessen,
+die tatsächlich genutzten Datenbankverbindungen, Sicherung und Wiederherstellung von
+10.000 Seiten mit 1 GiB Anhängen und die Schreibgrenze durch `NOTIFY`
+([Lasttest](#gemessen-lasttest-mit-200-personen-m9),
 [Sicherung](#gemessen-sicherung-und-wiederherstellung-m9),
-[NOTIFY](#gemessen-schreibgrenze-durch-notify-m9)), aus M9b die Live-Bearbeitung
-mit zwei Collab-Instanzen und Sicherung und Wiederherstellung mit S3
-([zwei Instanzen](#gemessen-live-bearbeitung-mit-40-editoren-und-zwei-instanzen-m9b),
+[NOTIFY](#gemessen-schreibgrenze-durch-notify-m9)), aus M9b die Live-Bearbeitung mit zwei
+Collab-Instanzen und Sicherung und Wiederherstellung mit S3 ([zwei
+Instanzen](#gemessen-live-bearbeitung-mit-40-editoren-und-zwei-instanzen-m9b),
 [S3](#gemessen-sicherung-und-wiederherstellung-mit-s3-m9b)) und aus M10 (Task 3c,
 19.11.2026) die Entfaltung der Kalenderserien beim Lesen
-([Kalender](#kalender-m10-entfaltung)) und aus Task 23 (03.12.2026) der Kalender
-mit Einladungen und Abgleich: Wochenansicht und „Meine Termine“, Verfügbarkeit, Erinnerungen mit drei
-Workern, Abgleich von 200 CalDAV-Konten und Import
-([Kalender (M10)](#kalender-m10)) und aus M11 (Task 23, 17.12.2026) die E-Mail:
-Posteingang mit 20 Personen, Speicher bei Downloads, das Lesekind, hängende Server
-und der Eingang von 100 Postfächern ([E-Mail (M11)](#e-mail-m11)); nach 1.1.0 aus M5-Rest
-(Task 7, 18.12.2026) die Umwandlung von 200 Anhängen auf einem Worker
-([Umwandlung](#gemessen-umwandlung-von-anhängen-m5-rest)). Was nicht gemessen ist, steht unter
-[Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
+([Kalender](#kalender-m10-entfaltung)) und aus Task 23 (03.12.2026) der Kalender mit
+Einladungen und Abgleich: Wochenansicht und „Meine Termine“, Verfügbarkeit, Erinnerungen
+mit drei Workern, Abgleich von 200 CalDAV-Konten und Import ([Kalender
+(M10)](#kalender-m10)) und aus M11 (Task 23, 17.12.2026) die E-Mail: Posteingang mit 20
+Personen, Speicher bei Downloads, das Lesekind, hängende Server und der Eingang von 100
+Postfächern ([E-Mail (M11)](#e-mail-m11)); nach 1.1.0 aus M5-Rest (Task 7, 18.12.2026) die
+Umwandlung von 200 Anhängen auf einem Worker
+([Umwandlung](#gemessen-umwandlung-von-anhängen-m5-rest)) und die Suche nach Bedeutung mit
+dem echten Modell (Tasks 12 und 13, 24.12.2026, [Hybride
+Suche](#gemessen-hybride-suche-m5-rest)). Was nicht gemessen ist, steht unter [Nicht
+gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht).
 
 ## Kurzbeschreibung
 
-Selbst betriebenes Arbeitssystem für Teams: Wiki, Aufgaben und Kanäle in Bereichen
-mit einem Rechtemodell, KI-Agenten als Teammitglieder. **Vorhanden (M1):**
-Anmeldung mit Sitzungen, Personen, Gruppen, Bereiche (offen, Team, persönlich),
-Rollen und Rechteprüfung, Audit, Verzeichnissuche, Oberfläche mit Navigation und
-Verwaltung. **Vorhanden (M2):** Wiki je Bereich mit Seitenbaum, Markdown-Editor,
-Live-Bearbeitung (Collab-Prozess, Generationen), Versionen mit Diff und
-Wiederherstellung, Papierkorb, Tags (systemweit und je Bereich), Anhänge,
-Volltextsuche, Markdown-Import und -Export. **Vorhanden (M3):** Kanäle je Bereich,
-Direktnachrichten, Threads, Erwähnungen, Reaktionen, Lesestand, Diskussion je Wiki-Seite
-mit Systemmeldungen, Aktivität „Für mich“, Suche in Nachrichten, Live-Zustellung über
-Server-Sent Events (auch über mehrere API-Knoten), Outbox mit Worker, Einsicht der
-Verwaltung in Direktnachrichten mit Begründung und Audit. **Vorhanden (M4):** Tickets je
-Bereich (Epic, Story, Aufgabe, Fehler mit Hierarchie), Status-Workflow je Bereich nach
-Kategorien, Zuweisung, Liste und „Meine Tickets“, Board, Epic-Übersicht, Ticket-Diskussion
-mit Systemmeldungen, Ticket-Karten in Nachrichten, Verknüpfung mit Wiki-Seiten, Tags,
-Suche. **Vorhanden (M4b):** Sprints je Bereich (höchstens einer läuft; Abschluss mit
-Bilanz), Vorrat, „Mein Board“ über alle Bereiche nach Kategorie, Daily-Ansicht des
-Boards nach Person. **Vorhanden (M5, Tasks 1 bis 7):** KI-Verbindungen zu Anbietern
-mit OpenAI-Protokoll (Schlüssel verschlüsselt oder als Verweis auf eine Variable,
-ausgehende Aufrufe hinter einer SSRF-Sperre), Zuordnung von Modellen zu Personen und
-Gruppen, Verbrauch je Aufruf, KI-Richtlinie je Bereich und KI-Sperre für Seiten,
-Agenten mit Direktnachricht und Laufschleife im Worker. **Vorhanden (M6):** Agenten als
-Mitarbeiter: Stufen 1 bis 3 mit Werkzeugfreigaben (damals 22 Werkzeuge; seit M10 hat
-der Katalog 30, seit M11 37), Erwähnung in Kanal
-und Thread, Ticket-Zuweisung und Übergabe, Freigaben und Rückfragen, Laufansicht und
-Abbruch, Wiederaufnahme nach Absturz aus dem Journal, Seiten- und Skill-Vorschläge,
-Skills (SKILL.md), Gedächtnis je Bereich, persönliche Agenten. **Vorhanden (M7):**
-Aufgaben der Agenten ohne Anstoß im Gespräch: einmal, wiederkehrend (Cron mit
-Zeitzone), als Heartbeat mit Checkliste und aktiven Stunden und als Ereignis-Regel eines
-Bereichs (mit Ruhezeit und Tiefengrenze); jede gehört einer Person und hat einen Ort;
-Tagesbudgets in Tokens und Euro je Organisation, Person und Agent; Prüffrist für
-Wiki-Seiten mit täglichem Durchlauf. **Vorhanden (M8):** der Endpunkt `/mcp` für
-externe KI-Clients (Claude Code, Codex) mit persönlichen Zugangstoken (Umfang, Ablauf,
-nur gehasht gespeichert), lesenden und schreibenden Werkzeugen im Rahmen der Rechte der
-Person und der KI-Richtlinie; externe Agenten mit Agenten-Token und Ticket-Abholung;
-externe MCP-Server als Werkzeugquelle der eigenen Agenten mit Freigabe je Werkzeug und
-Fingerabdruck (schreibende Werkzeuge auf Stufe 4, immer mit Freigabe der fragenden
-Person), Konnektoren (Token oder OAuth mit PKCE, geteilt oder persönlich) und ein
-Katalog mit GitHub und GitLab. **Vorhanden (M9a):** Sicherung des ganzen Datenstands
-(Datenbank und Anhänge aus einem Snapshot) über die Kommandozeile, nach Zeitplan mit
-Aufbewahrung, Offsite-Kopie mit restic und Alarmen; Wiederherstellung in eine leere
-Installation mit Probe ([`SICHERUNG.md`](de/SICHERUNG.md)); Anmeldung über OpenID Connect
-(Google als Vorlage, jeder andere Anbieter mit Discovery), Selbstregistrierung für
-erlaubte Domains nur mit Freigabe durch einen Admin ([`ANMELDUNG.md`](de/ANMELDUNG.md));
-der Collab-Prozess bekommt kurzlebige, seitengebundene Berechtigungen statt des
-Sitzungs-Cookies; Autoskalierung und PodDisruptionBudgets im Chart; Aufbewahrungsregel
-für jede Tabelle; Prüfung gegen OWASP ASVS 5.0 Stufe 2 ([`SICHERHEIT.md`](de/SICHERHEIT.md)).
-**Vorhanden (M9b):** Wartungsmodus und Ersetzen einer laufenden Installation aus einem
-Archiv, über die Kommandozeile und in der Verwaltung (Sicherungen dort auch anlegen,
-herunter- und hochladen, prüfen; [`SICHERUNG.md`](de/SICHERUNG.md)); Anhänge in
-S3-kompatiblem Speicher mit eigenem Client und Kopie zwischen den Speichern; mehrere
-Collab-Instanzen, jede Seite in PostgreSQL an eine gebunden (ohne Redis,
-[`WIKI.md`](de/WIKI.md)); optional TOTP für jedes Passwortkonto, eigene Sitzungen,
-Leerlaufgrenze, erneute Anmeldung vor dem Verknüpfen ([`ANMELDUNG.md`](de/ANMELDUNG.md));
-Schreibgrenzen je Person, optionaler Virenscan, TLS zur Datenbank, Wechsel des internen
-Tokens, getrennte Datenbankrollen ([`SICHERHEIT.md`](de/SICHERHEIT.md)); der Stack für den
-Hostinger-VPS ([`HOSTINGER.md`](de/HOSTINGER.md)). **Vorhanden (M10, nach Version 1.0.0;
+Selbst betriebenes Arbeitssystem für Teams: Wiki, Aufgaben und Kanäle in Bereichen mit
+einem Rechtemodell, KI-Agenten als Teammitglieder. **Vorhanden (M1):** Anmeldung mit
+Sitzungen, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen und
+Rechteprüfung, Audit, Verzeichnissuche, Oberfläche mit Navigation und Verwaltung.
+**Vorhanden (M2):** Wiki je Bereich mit Seitenbaum, Markdown-Editor, Live-Bearbeitung
+(Collab-Prozess, Generationen), Versionen mit Diff und Wiederherstellung, Papierkorb, Tags
+(systemweit und je Bereich), Anhänge, Volltextsuche, Markdown-Import und -Export.
+**Vorhanden (M3):** Kanäle je Bereich, Direktnachrichten, Threads, Erwähnungen,
+Reaktionen, Lesestand, Diskussion je Wiki-Seite mit Systemmeldungen, Aktivität „Für mich“,
+Suche in Nachrichten, Live-Zustellung über Server-Sent Events (auch über mehrere
+API-Knoten), Outbox mit Worker, Einsicht der Verwaltung in Direktnachrichten mit
+Begründung und Audit. **Vorhanden (M4):** Tickets je Bereich (Epic, Story, Aufgabe, Fehler
+mit Hierarchie), Status-Workflow je Bereich nach Kategorien, Zuweisung, Liste und „Meine
+Tickets“, Board, Epic-Übersicht, Ticket-Diskussion mit Systemmeldungen, Ticket-Karten in
+Nachrichten, Verknüpfung mit Wiki-Seiten, Tags, Suche. **Vorhanden (M4b):** Sprints je
+Bereich (höchstens einer läuft; Abschluss mit Bilanz), Vorrat, „Mein Board“ über alle
+Bereiche nach Kategorie, Daily-Ansicht des Boards nach Person. **Vorhanden (M5):**
+KI-Verbindungen zu Anbietern mit OpenAI-Protokoll (Schlüssel verschlüsselt oder als
+Verweis auf eine Variable, ausgehende Aufrufe hinter einer SSRF-Sperre), Zuordnung von
+Modellen zu Personen und Gruppen, Verbrauch je Aufruf, KI-Richtlinie je Bereich und
+KI-Sperre für Seiten, Agenten mit Direktnachricht und Laufschleife im Worker. **Vorhanden
+(M6):** Agenten als Mitarbeiter: Stufen 1 bis 3 mit Werkzeugfreigaben (damals 22
+Werkzeuge; seit M10 hat der Katalog 30, seit M11 37), Erwähnung in Kanal und Thread,
+Ticket-Zuweisung und Übergabe, Freigaben und Rückfragen, Laufansicht und Abbruch,
+Wiederaufnahme nach Absturz aus dem Journal, Seiten- und Skill-Vorschläge, Skills
+(SKILL.md), Gedächtnis je Bereich, persönliche Agenten. **Vorhanden (M7):** Aufgaben der
+Agenten ohne Anstoß im Gespräch: einmal, wiederkehrend (Cron mit Zeitzone), als Heartbeat
+mit Checkliste und aktiven Stunden und als Ereignis-Regel eines Bereichs (mit Ruhezeit und
+Tiefengrenze); jede gehört einer Person und hat einen Ort; Tagesbudgets in Tokens und Euro
+je Organisation, Person und Agent; Prüffrist für Wiki-Seiten mit täglichem Durchlauf.
+**Vorhanden (M8):** der Endpunkt `/mcp` für externe KI-Clients (Claude Code, Codex) mit
+persönlichen Zugangstoken (Umfang, Ablauf, nur gehasht gespeichert), lesenden und
+schreibenden Werkzeugen im Rahmen der Rechte der Person und der KI-Richtlinie; externe
+Agenten mit Agenten-Token und Ticket-Abholung; externe MCP-Server als Werkzeugquelle der
+eigenen Agenten mit Freigabe je Werkzeug und Fingerabdruck (schreibende Werkzeuge auf
+Stufe 4, immer mit Freigabe der fragenden Person), Konnektoren (Token oder OAuth mit PKCE,
+geteilt oder persönlich) und ein Katalog mit GitHub und GitLab. **Vorhanden (M9a):**
+Sicherung des ganzen Datenstands (Datenbank und Anhänge aus einem Snapshot) über die
+Kommandozeile, nach Zeitplan mit Aufbewahrung, Offsite-Kopie mit restic und Alarmen;
+Wiederherstellung in eine leere Installation mit Probe
+([`SICHERUNG.md`](de/SICHERUNG.md)); Anmeldung über OpenID Connect (Google als Vorlage,
+jeder andere Anbieter mit Discovery), Selbstregistrierung für erlaubte Domains nur mit
+Freigabe durch einen Admin ([`ANMELDUNG.md`](de/ANMELDUNG.md)); der Collab-Prozess bekommt
+kurzlebige, seitengebundene Berechtigungen statt des Sitzungs-Cookies; Autoskalierung und
+PodDisruptionBudgets im Chart; Aufbewahrungsregel für jede Tabelle; Prüfung gegen OWASP
+ASVS 5.0 Stufe 2 ([`SICHERHEIT.md`](de/SICHERHEIT.md)). **Vorhanden (M9b):** Wartungsmodus
+und Ersetzen einer laufenden Installation aus einem Archiv, über die Kommandozeile und in
+der Verwaltung (Sicherungen dort auch anlegen, herunter- und hochladen, prüfen;
+[`SICHERUNG.md`](de/SICHERUNG.md)); Anhänge in S3-kompatiblem Speicher mit eigenem Client
+und Kopie zwischen den Speichern; mehrere Collab-Instanzen, jede Seite in PostgreSQL an
+eine gebunden (ohne Redis, [`WIKI.md`](de/WIKI.md)); optional TOTP für jedes
+Passwortkonto, eigene Sitzungen, Leerlaufgrenze, erneute Anmeldung vor dem Verknüpfen
+([`ANMELDUNG.md`](de/ANMELDUNG.md)); Schreibgrenzen je Person, optionaler Virenscan, TLS
+zur Datenbank, Wechsel des internen Tokens, getrennte Datenbankrollen
+([`SICHERHEIT.md`](de/SICHERHEIT.md)); der Stack für den Hostinger-VPS
+([`HOSTINGER.md`](de/HOSTINGER.md)). **Vorhanden (M10, nach Version 1.0.0;
 [`KALENDER.md`](de/KALENDER.md)):** Kalender je Bereich mit eigenen Rechten und
 Standardkalendern; Termine und Serien nach RFC 5545 (beim Lesen entfaltet, keine
 Vorkommen-Tabelle), private Termine als „Belegt“; Einladungen an Personen, Agenten und
 Adressen mit Antworten; Erinnerungen aus der Fälligkeits-Schleife; Verfügbarkeit und
-Terminsuche ohne Inhalte; Import und Export von `.ics`, Feeds für andere
-Kalenderprogramme (HTTP Basic) und Abos von `.ics`-Adressen; Überlagerungen für
-Fälligkeiten, Sprints und Termine von Aufgaben; die Kalenderseite mit Monat, Woche, Tag
-und Agenda; verbundene Kalender je Person bei Google und über CalDAV (in beide
-Richtungen, nur lesend oder nur Verfügbarkeit; abgefragt, kein Push), Konflikte ohne
-stillen Verlust und Spiegelkopien der eigenen Einladungen; acht Kalender-Werkzeuge für
-Agenten (lesen, freie Zeiten finden, vorschlagen, schreiben, Adressen von außen nur mit
-Freigabe auf Stufe 4; der Katalog hat damit 30 Werkzeuge), davon drei lesende über
-`/mcp`; Metriken und vier Alarme. Der Abgleich mit Google ist nur gegen einen Stub
-geprüft ([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
-**Vorhanden (M11, nach Version 1.0.0; [`DRIVE.md`](de/DRIVE.md), [`MAIL.md`](de/MAIL.md)):**
-Google Drive und Postfächer als Dienste Dritter, nur als Client angebunden und nichts
-gespiegelt; je ein Schalter der Organisation (Standard aus) und eigene Google-Apps für
-Drive und Gmail; Zugänge eines Bereichs neben persönlichen, IMAP-Passwörter nur
-verschlüsselt. Drive (nur lesend): Verbindungen je Person und je Bereich, Verweise auf
-Dateien und Ordner an Seiten, Tickets und Bereichen (Einzelheiten nur, wenn eine
-Verbindung die Datei bei Google öffnet), Suche in verwiesenen Ordnern, Übernahme als
-Seite (Google Docs, Sheets, Slides, Markdown, Text, HTML), KI-Sperre je Verweis. Mail:
-Postfächer über IMAP und SMTP oder Gmail je Person und je Bereich, eine schlichte
-Ansicht zum Lesen, Suchen und Antworten (HTML nur als Text, gelesen in einem
-Kindprozess unter Grenzen), Entwürfe und Senden nur aus der Adresse des Postfachs,
-Übernahme einer Mail in ein Ticket oder einen Thread, der Eingang eines Team-Postfachs
-macht aus jeder neuen Mail ein Ticket und hängt Antworten an. Sieben Werkzeuge für
-Agenten (der Katalog hat damit 37): Drive-Verweise listen, suchen und lesen, das eigene
-Postfach der fragenden Person suchen und lesen (nie ein Team-Postfach), Entwürfe auf
-Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von außen“ hält direkte
-Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
-`/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft
-([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
-Die hybride Suche (M5-Rest Task 12) nutzt den semantischen Index, sobald das Modell da
-ist ([Messung](#gemessen-hybride-suche-m5-rest)).
+Terminsuche ohne Inhalte; Import und Export von `.ics`, Feeds für andere Kalenderprogramme
+(HTTP Basic) und Abos von `.ics`-Adressen; Überlagerungen für Fälligkeiten, Sprints und
+Termine von Aufgaben; die Kalenderseite mit Monat, Woche, Tag und Agenda; verbundene
+Kalender je Person bei Google und über CalDAV (in beide Richtungen, nur lesend oder nur
+Verfügbarkeit; abgefragt, kein Push), Konflikte ohne stillen Verlust und Spiegelkopien der
+eigenen Einladungen; acht Kalender-Werkzeuge für Agenten (lesen, freie Zeiten finden,
+vorschlagen, schreiben, Adressen von außen nur mit Freigabe auf Stufe 4; der Katalog hat
+damit 30 Werkzeuge), davon drei lesende über `/mcp`; Metriken und vier Alarme. Der
+Abgleich mit Google ist nur gegen einen Stub geprüft ([Nicht
+gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)). **Vorhanden (M11, nach
+Version 1.0.0; [`DRIVE.md`](de/DRIVE.md), [`MAIL.md`](de/MAIL.md)):** Google Drive und
+Postfächer als Dienste Dritter, nur als Client angebunden und nichts gespiegelt; je ein
+Schalter der Organisation (Standard aus) und eigene Google-Apps für Drive und Gmail;
+Zugänge eines Bereichs neben persönlichen, IMAP-Passwörter nur verschlüsselt. Drive (nur
+lesend): Verbindungen je Person und je Bereich, Verweise auf Dateien und Ordner an Seiten,
+Tickets und Bereichen (Einzelheiten nur, wenn eine Verbindung die Datei bei Google
+öffnet), Suche in verwiesenen Ordnern, Übernahme als Seite (Google Docs, Sheets, Slides,
+Markdown, Text, HTML), KI-Sperre je Verweis. Mail: Postfächer über IMAP und SMTP oder
+Gmail je Person und je Bereich, eine schlichte Ansicht zum Lesen, Suchen und Antworten
+(HTML nur als Text, gelesen in einem Kindprozess unter Grenzen), Entwürfe und Senden nur
+aus der Adresse des Postfachs, Übernahme einer Mail in ein Ticket oder einen Thread, der
+Eingang eines Team-Postfachs macht aus jeder neuen Mail ein Ticket und hängt Antworten an.
+Sieben Werkzeuge für Agenten (der Katalog hat damit 37): Drive-Verweise listen, suchen und
+lesen, das eigene Postfach der fragenden Person suchen und lesen (nie ein Team-Postfach),
+Entwürfe auf Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von außen“ hält
+direkte Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
+`/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft ([Nicht
+gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)). **Vorhanden (M5-Rest,
+nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML im Worker; PDF und Office,
+auch gescannte, in der wahlfreien Rolle `convert`) und die Suche nach Bedeutung mit einem
+lokalen Modell, aus, bis es geladen ist ([Messung](#gemessen-hybride-suche-m5-rest)).
 
 | | |
 |---|---|
@@ -1051,7 +1050,9 @@ Vorschau und „Als Seite anlegen“ in der Anhangsliste. Keine neue Laufzeit-Ab
 
 | Dienst | Pflicht | Hinweis |
 |---|---|---|
-| PostgreSQL ≥ 16 | ja | Zustandsablage (Daten, Sitzungen, Ratenlimits, Sperren, Volltextindex, Yjs-Stände der Live-Bearbeitung). Compose und Chart nutzen `pgvector/pgvector:pg17` per Digest; M2 braucht pgvector noch nicht |
+| PostgreSQL ≥ 16 | ja | Zustandsablage (Daten, Sitzungen, Ratenlimits, Sperren, Volltextindex, Yjs-Stände der Live-Bearbeitung). Compose und Chart nutzen `pgvector/pgvector:pg17` per Digest. Seit M5-Rest mit der Erweiterung `vector` im Schema `herd_vector` (auch ohne Modell, sonst bricht die Migration ab; 0.8 oder neuer empfohlen) |
+| Embedding-Modell (seit M5-Rest) | nein | `Snowflake/snowflake-arctic-embed-m-v2.0` in fester Fassung (Apache-2.0) in einem Volume (`HERD_MODEL_DIR`), einmal von huggingface.co geholt und an seinen Prüfsummen geprüft, nie im Image; API und Worker laden es und fragen nie nach außen. Ohne Modell sucht alles nach Wörtern |
+| Rolle `convert` (seit M5-Rest) | nein | Text aus PDF, DOCX, XLSX und PPTX, auch gescannt (Docling, Tesseract), in einem eigenen Image und Prozess; braucht zwei Modelle (rund 365 MiB) in einem Volume, etwa 5 GiB Speicher und keinen Weg ins Netz. Ohne sie bleiben diese Dateien Anhänge ohne Text |
 | Volume für `/data` | ja (mit Anhängen) | Anhänge und temporäre Dateien von Upload, Import und Export. Compose: Volume `app-data`; Chart: PVC `<release>-data`, voreingestellt **ReadWriteMany** (alle API-Replikas schreiben); ohne RWX-Speicherklasse `api.replicas=1` und `persistence.accessModes={ReadWriteOnce}` |
 | Worker | für Live-Zustellung, Benachrichtigungen, Systemmeldungen | im selben Image (`HERD_ROLE=worker`, in `all` enthalten); nur Datenbank, keine eingehenden Anfragen außer 9090. Ohne Worker gehen keine Nachrichten verloren, aber nichts kommt live an, bis einer läuft |
 | Collab-Prozess | für Live-Bearbeitung | im selben Image (Node 22, Hocuspocus); spricht nur mit der API (`/internal/collab/*` auf 9090, Token `HERD_INTERNAL_TOKEN` und seit M9 je Verbindung eine kurzlebige Berechtigung `herd_cg_…` für genau eine Seite und Generation statt des Sitzungs-Cookies), speichert nie selbst in die Datenbank. Ohne Token ist die Live-Bearbeitung aus, der Markdown-Editor geht weiter |
@@ -1795,27 +1796,45 @@ Index von sich aus nicht (es schätzt die sichtbaren Zeilen viel zu niedrig); di
 schaltet darum für diese eine Anweisung `enable_sort` und `jit` aus. Der erste Lauf davor
 verfehlte das Planziel (127,3 ms dazu statt 91,4 ms).
 
-Mit dem echten Modell (Workflow „Models“, 24.12.2026, Lauf 51486575247, 4 vCPU, sonst
-frei; `backend/scripts/embedding_eval/query_times.py`):
+Mit dem echten Modell (Workflow „Models“, 24.12.2026, Lauf 51495468484 auf `6a00632`,
+4 vCPU, sonst frei; `backend/scripts/embedding_eval/query_times.py`; der Lauf davor,
+51486575247, lag bei den Zeiten höchstens 9 ms, beim Laden 0,3 s und beim Speicher 6 MiB
+daneben):
 
 | Was | Gemessen |
 | --- | --- |
-| Frage zu Vektor, 166 Fragen einzeln | p50 28 ms, p95 34 ms, höchstens 38 ms (Ziel ≤ 200 ms) |
-| Modell laden | 2,4 s |
-| Speicher des Prozesses (nur das Modell, ohne API) | 81 MiB vorher, 1.656 geladen, 1.661 nach den Fragen; Spitze mit Textstücken bis 2.000 Zeichen 2.032 MiB |
-| Kosinus zu den Antworten | p5 0,264, p50 0,427 |
-| Kosinus zu Texten einer anderen Frage | p50 0,151, p95 0,306; 32,1 % ab 0,2 |
+| Frage zu Vektor, 166 Fragen einzeln | p50 28 ms, p95 37 ms, höchstens 47 ms (Ziel ≤ 200 ms) |
+| dasselbe neben einem laufenden Indexstapel (8 Stücke) | p50 53 ms, p95 74 ms, höchstens 88 ms |
+| zwei Anfragen mit je 1.000 Zeichen zugleich | p50 521 ms, p95 607 ms, höchstens 613 ms: länger als die 200 ms, solche Suchen gehen nach Wörtern |
+| Modell laden | 2,7 s (aus dem Netz holen: rund 6 s) |
+| Speicher des Prozesses (nur das Modell, ohne API) | 81 MiB vorher, 1.651 geladen, 1.656 nach den Fragen; Spitze mit Textstücken bis 2.000 Zeichen und mit zwei langen Anfragen zugleich 2.026 MiB |
+| Kosinus zu den Antworten | p5 0,264, p50 0,427, p95 0,603 |
+| Kosinus zu Texten einer anderen Frage | p5 0,018, p50 0,151, p95 0,306 |
+| Schwelle 0,20 (nicht benutzt) | 2,4 % der Antworten verloren, 32,1 % Rauschen |
+| Schwelle 0,25 (Personen) | 4,2 % verloren, 16,0 % Rauschen |
+| Schwelle 0,30 (Agenten) | 10,8 % verloren, 6,2 % Rauschen |
+| Indexieren: 321 Texte (166 Fragen, 155 Stücke), Stapel 8 | 107,1 s (davor 92,4 s), Spitze 2.828 MiB; mit PyTorch 119,5 s und 3.751 MiB |
+| ONNX gegen PyTorch | Kosinus im schlechtesten Fall 1,000000, Anfragen wie Stücke |
+
+Der Durchsatz des Workers ist daraus nur **gerechnet**: mindestens 155 Stücke in 107 s,
+also rund 1,4 Stücke je Sekunde (die kurzen Fragen sind mitgezählt, das
+Schreiben in die Datenbank nicht). 10.000 Stücke wären damit rund zwei Stunden.
 
 Eine API mit dem Modell braucht danach gerechnet 1.820 bis 1.960 MiB (240 bis 377 MiB
 eigener Bedarf), mit langen Anfragen mehr: Limit 3 GiB, das Chart lehnt unter 2,5 GiB
-ab. Seit der Prüfung RA12 druckt der Workflow auch zwei Anfragen mit je 1.000 Zeichen
-zugleich, die Zeiten neben einem laufenden Indexstapel und beide Fehlerseiten je Schwelle;
-diese Werte stehen noch aus.
+ab. Der Worker braucht mit dem Modell ein Limit von 4 GiB.
 
-Nicht gemessen: ein ganzer API-Prozess mit dem Modell, Bestände mit vielen Tickets und Dateien (jede
-Art mit rund 10.000 sichtbaren Stücken bringt ihre eigene exakte Rechnung mit, die drei
-zusammen könnten das Ziel verfehlen), pgvector ab 0.8 mit fortgesetztem Indexlauf und
-mehrere Suchen zugleich.
+**Die Rolle `convert` ist nicht gemessen.** Im selben Lauf brach der Bau ihres Images ab
+(beim Binden von libxslt fehlten zwei Bibliotheken; in `Dockerfile.convert` behoben, der
+Beweis steht aus). Darum stehen Seiten je Minute, der Speicher des Containers an echten
+PDF-Dateien, die Größe des Images, Trivy und die Smoke-Prüfung mit einem gescannten PDF
+erst nach dem nächsten Lauf fest; die 5 GiB sind das Limit, mit dem sie ausgeliefert
+wird, keine Messung.
+
+Nicht gemessen: ein ganzer API- oder Worker-Prozess mit dem Modell und der Aufbau eines
+ganzen Index mit ihm, Bestände mit vielen Tickets und Dateien (jede Art mit rund 10.000
+sichtbaren Stücken bringt ihre eigene exakte Rechnung mit, die drei zusammen könnten das
+Ziel verfehlen), pgvector ab 0.8 mit fortgesetztem Indexlauf und mehrere Suchen zugleich.
 
 ### Nicht gemessen (hier nicht möglich oder nicht gemacht)
 

@@ -456,12 +456,15 @@ auch für den eigenen Server) und [SICHERUNG.md](SICHERUNG.md).
 
 ### Die Compose-Referenz
 
-`deploy/compose/` baut das Abbild aus dem Checkout und ist die Referenz für den
-Betrieb: Kopien der Sicherungen außer Haus mit restic, Anhänge in S3
-(`compose.s3.yml`), mehrere API-Knoten (`compose.nodes.yml`), getrennte
-Datenbankrollen (`compose.roles.yml`) und Text aus PDF- und Office-Anhängen, auch
-gescannten (`compose.convert.yml`; etwa 5 GiB Speicher mehr,
-[WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
+`deploy/compose/` baut das Abbild aus dem Checkout und ist die Referenz für den Betrieb:
+Kopien der Sicherungen außer Haus mit restic, Anhänge in S3 (`compose.s3.yml`), mehrere
+API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`) und Text
+aus PDF- und Office-Anhängen, auch gescannten (`compose.convert.yml`; etwa 5 GiB Speicher
+mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Auch die Suche nach
+Bedeutung gibt es hier, sobald ihr Modell geholt ist: `docker compose --profile embedding
+run --rm fetch-embedding-model`, dann `HERD_MODEL_DIR=/models` in die `.env` und `docker
+compose up -d --wait` (etwa 4 GiB Speicher für die App, 1,2 GiB Platte;
+[KI.md](KI.md#der-semantische-index)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git

@@ -318,6 +318,11 @@ Namens, wird er genommen, wie er ist, nie überschrieben); sonst zeigt das Ergeb
 keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wird
 umgelegt.
 
+**Damit die Suche ausprobieren:** `Abwesenheitsnotiz` findet die Textdatei, in jeder
+Installation. „Was muss ich klären, bevor ich verreise?“ findet die Seite „Urlaub“ und
+diese Datei, obwohl beide es anders sagen: Dafür braucht es das
+[Embedding-Modell](KI.md#der-semantische-index). Ohne es findet dieselbe Frage nichts.
+
 **Wann geladen werden darf:**
 
 - Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: kein

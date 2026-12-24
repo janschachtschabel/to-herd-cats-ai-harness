@@ -66,20 +66,19 @@ A tour of everything the app can do, for everyone who uses it, is in
 
 ## What the app can do
 
-**State: M11 (Google Drive and e-mail) is built, on top of M10 (calendar), M9
-(production, M9a and M9b), milestone 8 (opening: MCP), M7, M6 and, from M5, the AI
-foundation (Tasks 1 to 7): Drive files on pages, tickets and spaces, mailboxes over
-IMAP/SMTP and Gmail, mail as a ticket, agents read Drive and the asker's own mailbox and
-send only after release ([`docs/DRIVE.md`](docs/DRIVE.md), [`docs/MAIL.md`](docs/MAIL.md),
-[Demo M11](docs/demo/m11.md) (German)). Before that M10: calendars per
-space, series, invitations, reminders, availability, import and export, feeds,
-subscriptions, connected calendars at Google and over CalDAV, agents read calendars,
-propose events and write them, `/mcp` reads calendars, plus metrics, alerts, measurement
-and a demonstration ([`docs/CALENDAR.md`](docs/CALENDAR.md),
-[Demo M10](docs/demo/m10.md) (German)). The sync with Google has so far been proven only against
-a stub, not against real Google; the same holds for Drive and Gmail. Search by
-meaning as well as by words is there with a local model, off until it is fetched
-([`docs/AI.md`](docs/AI.md#the-semantic-index)).** From M1:
+**State: M11 (Google Drive and e-mail) is built, on top of M10 (calendar), M9 (production,
+M9a and M9b), milestone 8 (opening: MCP), M7, M6 and M5 (AI foundation, search by
+meaning): Drive files on pages, tickets and spaces, mailboxes over IMAP/SMTP and Gmail,
+mail as a ticket, agents read Drive and the asker's own mailbox and send only after
+release ([`docs/DRIVE.md`](docs/DRIVE.md), [`docs/MAIL.md`](docs/MAIL.md), [Demo
+M11](docs/demo/m11.md) (German)). Before that M10: calendars per space, series,
+invitations, reminders, availability, import and export, feeds, subscriptions, connected
+calendars at Google and over CalDAV, agents read calendars, propose events and write them,
+`/mcp` reads calendars, plus metrics, alerts, measurement and a demonstration
+([`docs/CALENDAR.md`](docs/CALENDAR.md), [Demo M10](docs/demo/m10.md) (German)). The sync
+with Google has so far been proven only against a stub, not against real Google; the same
+holds for Drive and Gmail. Search by meaning as well as by words is there with a local
+model, off until it is fetched ([`docs/AI.md`](docs/AI.md#the-semantic-index)).** From M1:
 sign-in, people, groups, spaces (open, team, personal), roles, the one rights check,
 audit, the interface with navigation and administration, image, Compose, Helm chart and
 CI. From M2 a wiki in every space:
@@ -147,7 +146,7 @@ From M4b boards and sprints:
   highlighting what changed status since the last working day; a click on a person
   filters to her.
 
-From M5 (Tasks 1 to 7) the AI foundation:
+From M5 the AI foundation:
 
 - **AI connections** to providers with the OpenAI protocol (also compatible and local
   ones), keys encrypted or as a reference to an environment variable, connection test,
@@ -157,6 +156,12 @@ From M5 (Tasks 1 to 7) the AI foundation:
   or connection.
 - **AI policy per space** (all, only certain data locations, no AI) and an **AI lock**
   for single pages and files.
+- **Search by meaning** with a local model (off until it is fetched): a question in other
+  words finds pages, tickets and files, each only for whoever may read it; nothing leaves
+  the server for it ([`docs/AI.md`](docs/AI.md#the-semantic-index)).
+- **Text from attachments**: text, Markdown, CSV and HTML files become searchable by
+  themselves; PDF, Word, Excel and PowerPoint, scans included, with the optional role
+  `convert` ([`docs/WIKI.md`](docs/WIKI.md#pdf-and-office-files-the-role-convert)).
 
 From M6 agents as colleagues:
 

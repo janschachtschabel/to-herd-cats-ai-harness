@@ -45,7 +45,7 @@ FROM ${PYTHON_IMAGE} AS libxslt
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends autoconf automake dpkg-dev gcc libc6-dev \
-        libtool libxml2-dev make pkgconf xz-utils
+        liblzma-dev libtool libxml2-dev make pkgconf xz-utils zlib1g-dev
 WORKDIR /src
 RUN apt-get source --only-source libxslt \
     && cd libxslt-*/ \
@@ -64,7 +64,7 @@ COPY backend/convert/pyproject.toml backend/convert/uv.lock backend/convert/torc
 # lxml from its sdist (hash in uv.lock) against Debian's libxml2 and the libxslt above;
 # `check_licenses.py convert` stops the build where GNU libiconv is linked after all.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libc6-dev libxml2-dev
+    && apt-get install -y --no-install-recommends gcc libc6-dev liblzma-dev libxml2-dev zlib1g-dev
 COPY --from=libxslt /opt/libxslt /opt/libxslt
 # Debian's xslt-config names no directory of its own, so gcc is told where to look.
 RUN XSLT_CONFIG=/opt/libxslt/bin/xslt-config CPATH=/opt/libxslt/include \

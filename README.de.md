@@ -67,23 +67,23 @@ Einen Rundgang durch alles, was die App kann, für alle, die sie benutzen, biete
 
 ## Was die App kann
 
-**Stand: M11 (Google Drive und E-Mail) ist gebaut, auf M10 (Kalender), M9 (Produktion,
-M9a und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1
-bis 7): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
+**Stand: M11 (Google Drive und E-Mail) ist gebaut, auf M10 (Kalender), M9 (Produktion, M9a
+und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und M5 (KI-Grundlage, Suche nach
+Bedeutung): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
 Gmail, Mail als Ticket, Agenten lesen Drive und das eigene Postfach und senden nur nach
-Freigabe ([`docs/DRIVE.md`](docs/de/DRIVE.md), [`docs/MAIL.md`](docs/de/MAIL.md),
-[Demo M11](docs/demo/m11.md)). Davor M10: Kalender je
-Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit, Import und Export, Feeds,
-Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, schlagen
-Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
-und Vorführung ([`docs/KALENDER.md`](docs/de/KALENDER.md),
-[Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Die Suche
-nach Bedeutung neben den Wörtern gibt es mit einem lokalen Modell, aus, bis es geladen
-ist ([`docs/KI.md`](docs/de/KI.md#der-semantische-index)).** Aus M1:
-Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
-Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
-Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
+Freigabe ([`docs/DRIVE.md`](docs/de/DRIVE.md), [`docs/MAIL.md`](docs/de/MAIL.md), [Demo
+M11](docs/demo/m11.md)). Davor M10: Kalender je Bereich, Serien, Einladungen,
+Erinnerungen, Verfügbarkeit, Import und Export, Feeds, Abos, verbundene Kalender bei
+Google und über CalDAV, Agenten lesen Kalender, schlagen Termine vor und schreiben sie,
+`/mcp` liest Kalender, dazu Metriken, Alarme, Messung und Vorführung
+([`docs/KALENDER.md`](docs/de/KALENDER.md), [Demo M10](docs/demo/m10.md)). Der Abgleich
+mit Google ist bisher nur gegen einen Stub belegt, nicht gegen echtes Google; dasselbe
+gilt für Drive und Gmail. Die Suche nach Bedeutung neben den Wörtern gibt es mit einem
+lokalen Modell, aus, bis es geladen ist
+([`docs/KI.md`](docs/de/KI.md#der-semantische-index)).** Aus M1: Anmeldung, Personen,
+Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine Rechteprüfung, Audit, die
+Oberfläche mit Navigation und Verwaltung, Image, Compose, Helm-Chart und CI. Aus M2 ein
+Wiki in jedem Bereich:
 
 - **Seiten** in einem Baum (verschieben und sortieren per Dialog, per Tastatur
   bedienbar), Entwurf oder veröffentlicht, Wiki-Links `[[Titel]]`, Inhaltsverzeichnis.
@@ -149,7 +149,7 @@ Aus M4b Boards und Sprints:
   auf den laufenden Sprint, mit Hervorhebung dessen, was seit dem letzten Arbeitstag den
   Status gewechselt hat; ein Klick auf eine Person filtert auf sie.
 
-Aus M5 (Tasks 1 bis 7) die KI-Grundlage:
+Aus M5 die KI-Grundlage:
 
 - **KI-Verbindungen** zu Anbietern mit OpenAI-Protokoll (auch kompatible und lokale),
   Schlüssel verschlüsselt oder als Verweis auf eine Umgebungsvariable, Verbindungstest,
@@ -159,6 +159,13 @@ Aus M5 (Tasks 1 bis 7) die KI-Grundlage:
   Bereich oder Verbindung.
 - **KI-Richtlinie je Bereich** (alle, nur bestimmte Datenorte, keine KI) und
   **KI-Sperre** für einzelne Seiten und Dateien.
+- **Suche nach Bedeutung** mit einem lokalen Modell (aus, bis es geladen ist): Eine Frage
+  mit anderen Wörtern findet Seiten, Tickets und Dateien, jede nur für die, die sie lesen
+  dürfen; dafür verlässt nichts den Server
+  ([`docs/KI.md`](docs/de/KI.md#der-semantische-index)).
+- **Text aus Anhängen**: Text-, Markdown-, CSV- und HTML-Dateien werden von selbst
+  durchsuchbar; PDF, Word, Excel und PowerPoint, auch gescannt, mit der wahlfreien Rolle
+  `convert` ([`docs/WIKI.md`](docs/de/WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
 Aus M6 Agenten als Mitarbeiter:
 

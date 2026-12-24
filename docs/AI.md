@@ -2,9 +2,9 @@
 
 **English** · [Deutsch](de/KI.md)
 
-Operating and administering the AI connection. Status: M5 Tasks 1 to 7 (with the
-corrections from module review 1), M6 and M7 (budgets). Hybrid search and embeddings
-(M5 Tasks 8 to 11) follow.
+Operating and administering the AI connection. Status: M5 whole, with the [semantic
+index](#the-semantic-index) and the [search by
+meaning](#searching-by-words-and-by-meaning), M6 and M7 (budgets).
 
 Agents, runs, tools, releases, skills, memory and their operation (worker, metrics,
 alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the endpoint
@@ -252,7 +252,7 @@ works as before, with full text alone.
   `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 dimensions, CLS pooling,
   queries prefixed `query: `), chosen after the measurement of plan M5 rest Task 10. It
   runs on the processor through ONNX Runtime (`onnx/model.onnx` of that revision). The
-  measurement ran the same model under PyTorch; the workflow "Models" compares both (23
+  measurement ran the same model under PyTorch; the workflow "Models" compares both (24
   December 2026: 321 texts, cosine 1.000000 for the lowest).
 - **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
   optional extra `embedding`, which the published image carries. The model itself is
@@ -314,17 +314,19 @@ works as before, with full text alone.
   is about 3 KiB, and the archives grow with it), and every change of a text still
   queues a job, at most one per source. With the model back, the worker works them off.
 - **Memory and processor:** the worker loads the model once it is there. Measured at the
-  default batch of 8 chunks: 2,828 MiB at the peak (321 texts in 92.4 s on a runner with 4
-  vCPU; the same model under PyTorch: 3,773 MiB, 103.1 s). Give the worker a memory limit of **4 GiB**; the chart refuses
+  default batch of 8 chunks: 2,828 MiB at the peak; 321 texts (155 chunks and 166 short
+  questions) took 92 s and 107 s in two runs on a runner with 4 vCPU (the same model under
+  PyTorch: 3,751 to 3,773 MiB, 103 and 120 s). From that follows, reckoned and not
+  measured, at least about 1.4 chunks a second: a stock of 10,000 chunks takes roughly two
+  hours. Give the worker a memory limit of **4 GiB**; the chart refuses
   `embedding.existingClaim` with a worker limit below 3.5 GiB, and a larger
-  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Each API
-  process loads the model too, for the questions people search with: plan **3 GiB** for it.
-  Measured, the model alone takes 1,580 MiB with short questions; the API itself needs
-  240 MiB under load and 340 to 377 MiB at its peak, and longer texts took the peak
-  another 370 MiB up. The chart refuses an `api.resources.limits.memory` below 2.5 GiB
-  with the model. The sum is reckoned; a whole API process with the model has not been
-  measured. A model that does not load is
-  tried again every 5 minutes.
+  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Each API process
+  loads the model too, for the questions people search with: plan **3 GiB** for it.
+  Measured, the model alone takes 1,580 MiB with short questions; the API itself needs 240
+  MiB under load and 340 to 377 MiB at its peak, and longer texts took the peak another
+  370 MiB up. The chart refuses an `api.resources.limits.memory` below 2.5 GiB with the
+  model. The sum is reckoned; a whole API process with the model has not been measured. A
+  model that does not load is tried again every 5 minutes.
 - **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
   chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed`), the gauges
   `herd_index_backlog` and `herd_index_lag_seconds`. The lag counts the generation in
@@ -346,9 +348,10 @@ is meant; messages by their words alone. Nothing has to be switched on.
   quotes the chunk that was near. A chunk whose cosine with the query is below 0.25 (for
   agents 0.3) is no hit. That keeps most unrelated texts out, not all: a hit by meaning is
   near the query, not certainly an answer to it, and in a large stock a search that finds
-  nothing becomes rare. Both values are interim; the workflow "Models" prints how many
-  answers and how much noise each floor costs. A list ends after these candidates, at
-  800 hits at the latest.
+  nothing becomes rare. Measured on 166 questions with the real model: 0.25 loses 4.2 % of
+  the answers and lets 16.0 % of another question's texts through, 0.3 loses 10.8 % and
+  lets 6.2 % through; an agent reads what it is given, so it gets the stricter one. A list
+  ends after these candidates, at 800 hits at the latest.
 - **Rights are the full text's own**, in the statement that ranks the chunks: spaces,
   drafts, trash, tags, an agent's read scope, the AI policy and AI locks. What is
   locked for AI is not in the index, so people find it by its words alone. A chunk of a text
@@ -376,16 +379,19 @@ is meant; messages by their words alone. Nothing has to be switched on.
   part of everything always takes both ways, and the exact one computes up to 50,000
   distances (about five times the work measured below).
 - **While indexing** in the same process (role `all`, and agents' searches in the worker)
-  a query shares the model and its cores with the batches. The workflow "Models" measures
-  that; if the vector takes longer than 0.2 seconds, those searches go by words until the
+  a query shares the model and its cores with the batches. Measured beside one batch of 8
+  chunks: p50 53 ms, p95 74 ms, at most 88 ms, so searches by meaning go on. If the vector
+  takes longer than 0.2 seconds on a slower machine, those searches go by words until the
   index is built. A second copy of the model would cost another 1.6 GiB. A separate
   worker keeps the searches of the API apart from it.
 - **Measured** (`scripts/measure_search.py`, made-up vectors, no model): with 20,000
-  chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 127 ms for a person who sees
-  9,967 of them (full text alone 29 ms), 122 ms at 17,001, 89 ms at 1,679, and found all of
-  the 20 nearest. Pages only: with as many tickets and files each kind adds its share
-  (estimated at 40 to 50 ms at 10,000 chunks, not measured). The time to embed the query is not in it:
-  with the real model p50 28 ms, p95 34 ms on an idle runner (166 questions).
+  chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 127 ms for a person who
+  sees 9,967 of them (full text alone 29 ms), 122 ms at 17,001, 89 ms at 1,679, and found
+  all of the 20 nearest. Pages only: with as many tickets and files each kind adds its
+  share (estimated at 40 to 50 ms at 10,000 chunks, not measured). The time to embed the
+  query is not in it: with the real model p50 28 ms, p95 37 ms on an idle runner (166
+  questions). Two queries of 1,000 characters at once took p50 521 ms and p95 607 ms: such
+  long texts are searched by their words.
 - **Metrics:** `herd_search_total{outcome}` (`hybrid`; full text because of the input:
   `words`; or because there is `no_model`, `no_index`, or it was `loading`, too late:
   `timeout`, `busy`, `failed`), `herd_search_nearest_total{path}` (`exact`, `hnsw`,

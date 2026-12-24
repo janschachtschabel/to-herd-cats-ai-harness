@@ -2,7 +2,8 @@
 # in the runner's Docker: the build refuses a package whose licence is not allowed or whose
 # licence text is missing; the two pinned models are fetched as the deploy fetches them (each
 # card's licence, printed, and each file's hash); then real files with German text go through
-# Docling under the role's own limits, without a network; last, through the running app.
+# Docling under the role's own limits, without a network; last, through the running app,
+# with `embedding: "1"` (the workflow Models) also found by a question in other words.
 # The workflow Models runs it for a change, release.yml before it pushes that very image
 # (review M5 RA8-15). Once the image is built every step runs whatever the ones before it
 # said, so that one run shows all there is to see: the numbers (durations, pages per minute,
@@ -12,6 +13,9 @@ description: Builds Dockerfile.convert and converts real files with the image
 inputs:
   version:
     description: The version the image names (a release); empty, the Dockerfile's own
+    default: ""
+  embedding:
+    description: '"1": the running app also gets the embedding model and is asked in other words'
     default: ""
 
 runs:
@@ -84,6 +88,7 @@ runs:
         echo "- smoke with the role convert in $((SECONDS - began)) s" | tee -a "$GITHUB_STEP_SUMMARY"
       env:
         SMOKE_CONVERT: "1"
+        SMOKE_EMBEDDING: ${{ inputs.embedding }}
         SMOKE_SKIP_BUILD: "1"
     - name: Trivy (HIGH and CRITICAL with a fix available fail the job)
       if: ${{ !cancelled() && steps.build.outcome == 'success' }}

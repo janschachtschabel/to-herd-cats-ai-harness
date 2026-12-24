@@ -13,6 +13,7 @@ on:
       - .github/workflows/models.yml
       - .github/actions/convert-image/action.yml
       - backend/app/core/config_search.py
+      - backend/app/demo/pages.py
       - backend/app/modules/search/embedder.py
       - backend/app/modules/search/hybrid.py
       - backend/app/modules/search/model.py
@@ -115,3 +116,5 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/convert-image
+        with:
+          embedding: "1"

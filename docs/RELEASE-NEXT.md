@@ -193,6 +193,15 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   mitzugeben: Sie liegen im Abbild unter `/app/licenses/convert/`, zusammengefasst in
   `NOTICE`. Der Bau bricht ab, wenn ein Text fehlt oder eine andere Lizenz hinzukommt.
 
+- **Abschluss von M5** (M5 Rest Task 13): Die Demo-Daten nennen in ihrer Zusammenfassung
+  ein Wort, das die Textdatei findet, und eine Frage mit anderen Wörtern für die Suche
+  nach Bedeutung ([`SICHERUNG.md`](de/SICHERUNG.md)). Ein Browsertest
+  (`e2e/tests/search-hybrid.spec.mjs`) stellt dieselbe Frage ohne Modell und mit einem
+  Stellvertreter; der Smoke-Test sucht nach einem Wort einer Datei, im Workflow „Models“
+  mit dem echten Modell und einem PDF. Der Hostinger-Stack bleibt bei der Volltextsuche,
+  [`HOSTINGER.md`](de/HOSTINGER.md#grenzen) sagt es und nennt, was ein größerer Server
+  bräuchte. Vorführung mit beiden Abnahmesätzen: [`demo/m5.md`](demo/m5.md).
+
 ## Einstellungen
 
 Neu, nur für den Worker ([`KONFIGURATION.md`](de/KONFIGURATION.md#dateien-und-anhänge)):
@@ -232,6 +241,11 @@ API-Limit unter 2,5 GiB ab.
 
 Wie in [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#bekannte-grenzen), dazu:
 
+- Die Suche nach Bedeutung findet Verwandtes, nicht sicher eine Antwort: Gemessen gehen
+  4,2 % der Antworten verloren, und 16 % der Texte einer anderen Frage kommen durch
+  ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest)).
+- Die Rolle `convert` ist noch nicht gemessen (Seiten je Minute, Speicher an echten
+  Dateien); auf Hostinger gibt es weder sie noch das Suchmodell.
 - Ein Ticket aus dem E-Mail-Eingang beginnt seine Beschreibung immer deutsch („Von …
   am …“), auch in einer englischen Installation; ebenso heißen der offene Bereich
   „Allgemein“ und sein Kanal `#allgemein` immer so.

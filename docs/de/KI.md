@@ -2,9 +2,9 @@
 
 [English](../AI.md) · **Deutsch**
 
-Betrieb und Verwaltung der KI-Anbindung. Stand: M5 Tasks 1 bis 7 (mit den Korrekturen
-aus Modul-Review 1), M6 und M7 (Budgets). Hybride Suche und Embeddings (M5 Tasks
-8 bis 11) folgen.
+Betrieb und Verwaltung der KI-Anbindung. Stand: M5 ganz, mit dem [semantischen
+Index](#der-semantische-index) und der [Suche nach
+Bedeutung](#suchen-nach-wörtern-und-nach-bedeutung), M6 und M7 (Budgets).
 
 Agenten, Läufe, Werkzeuge, Freigaben, Skills, Gedächtnis und ihr Betrieb (Worker,
 Metriken, Alarme) stehen in [`AGENTEN.md`](AGENTEN.md). Seit M8: Zugangstoken und der
@@ -257,7 +257,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   CLS-Pooling, Anfragen mit dem Vorsatz `query: `), gewählt nach der Messung aus Task 10
   des Plans M5-Rest. Es läuft auf dem Prozessor mit ONNX Runtime (`onnx/model.onnx`
   dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; der Workflow „Models“
-  vergleicht beide (23.12.2026: 321 Texte, Kosinus im schlechtesten Fall 1,000000).
+  vergleicht beide (24.12.2026: 321 Texte, Kosinus im schlechtesten Fall 1,000000).
 - **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
   `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
   liegt nie im Abbild.
@@ -323,17 +323,20 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Änderung eines Textes stellt weiter einen Auftrag ein, höchstens einen je Quelle. Ist
   das Modell wieder da, arbeitet der Worker sie ab.
 - **Speicher und Prozessor:** Der Worker lädt das Modell, sobald es da ist. Gemessen mit
-  dem Standardstapel von 8 Stücken: in der Spitze 2.828 MiB (321 Texte in 92,4 s auf
-  einem Runner mit 4 vCPU; dasselbe Modell unter PyTorch: 3.773 MiB, 103,1 s). Geben Sie dem Worker ein Speicherlimit von **4 GiB**; das Chart
-  lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab, und ein
-  größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die Hälfte
-  der Kerne. Auch jeder API-Prozess lädt das Modell, für die Suchanfragen der Personen:
-  Planen Sie dafür **3 GiB** ein. Gemessen braucht das Modell allein 1.580 MiB mit kurzen
-  Fragen; die API selbst braucht 240 MiB unter Last und 340 bis 377 MiB in der Spitze, und
-  längere Texte hoben die Spitze um weitere 370 MiB. Das Chart lehnt mit dem Modell ein
-  `api.resources.limits.memory` unter 2,5 GiB ab. Die Summe ist gerechnet; ein ganzer
-  API-Prozess mit dem Modell wurde nicht gemessen. Ein
-  Modell, das sich nicht laden lässt, wird alle 5 Minuten erneut versucht.
+  dem Standardstapel von 8 Stücken: in der Spitze 2.828 MiB; 321 Texte (155 Stücke und 166
+  kurze Fragen) brauchten in zwei Läufen 92 s und 107 s auf einem Runner mit 4 vCPU
+  (dasselbe Modell unter PyTorch: 3.751 bis 3.773 MiB, 103 und 120 s). Daraus folgen,
+  gerechnet und nicht gemessen, mindestens etwa 1,4 Stücke je Sekunde: Ein Bestand von
+  10.000 Stücken braucht rund zwei Stunden. Geben Sie dem Worker ein Speicherlimit von **4
+  GiB**; das Chart lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB
+  ab, und ein größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die
+  Hälfte der Kerne. Auch jeder API-Prozess lädt das Modell, für die Suchanfragen der
+  Personen: Planen Sie dafür **3 GiB** ein. Gemessen braucht das Modell allein 1.580 MiB
+  mit kurzen Fragen; die API selbst braucht 240 MiB unter Last und 340 bis 377 MiB in der
+  Spitze, und längere Texte hoben die Spitze um weitere 370 MiB. Das Chart lehnt mit dem
+  Modell ein `api.resources.limits.memory` unter 2,5 GiB ab. Die Summe ist gerechnet; ein
+  ganzer API-Prozess mit dem Modell wurde nicht gemessen. Ein Modell, das sich nicht laden
+  lässt, wird alle 5 Minuten erneut versucht.
 - **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
   Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`), die
   Messwerte `herd_index_backlog` und `herd_index_lag_seconds`. Der Rückstand zählt nur
@@ -357,10 +360,11 @@ Einzuschalten ist nichts.
   Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,25 zur
   Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
   draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
-  sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Beide Werte
-  sind vorläufig; der Workflow „Models“ gibt aus, wie viele Antworten und wie viel
-  Rauschen jede Schwelle kostet. Nach diesen Kandidaten endet die Liste, spätestens nach
-  800 Treffern.
+  sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Gemessen an 166
+  Fragen mit dem echten Modell: 0,25 verliert 4,2 % der Antworten und lässt 16,0 % der
+  Texte einer anderen Frage durch, 0,3 verliert 10,8 % und lässt 6,2 % durch; ein Agent
+  liest, was er bekommt, darum für ihn die strengere. Nach diesen Kandidaten endet die
+  Liste, spätestens nach 800 Treffern.
 - **Die Rechte sind die des Volltextes**, in der Anweisung, die die Stücke ordnet:
   Bereiche, Entwürfe, Papierkorb, Tags, der Leseumfang eines Agenten, die KI-Richtlinie
   und KI-Sperren. Was für KI gesperrt ist, steht nicht im Index; Personen finden es nur
@@ -392,17 +396,20 @@ Einzuschalten ist nichts.
   beide Wege, und der exakte berechnet bis zu 50.000 Abstände (rund fünfmal die unten
   gemessene Arbeit).
 - **Während des Indexierens** im selben Prozess (Rolle `all`, und Suchen der Agenten im
-  Worker) teilt sich eine Anfrage das Modell und seine Kerne mit den Stapeln. Der Workflow
-  „Models“ misst das; braucht der Vektor länger als 0,2 Sekunden, suchen diese Anfragen
-  nach Wörtern, bis der Index steht. Eine zweite Kopie des Modells kostete weitere 1,6 GiB.
-  Ein eigener Worker hält die Suchen der API davon getrennt.
-- **Gemessen** (`scripts/measure_search.py`, erfundene Vektoren, ohne Modell): bei
-  20.000 Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 127 ms für eine Person, die
-  9.967 davon sieht (Volltext allein 29 ms), 122 ms bei 17.001, 89 ms bei 1.679, und fand
-  alle der 20 nächsten. Nur Seiten: Gibt es ebenso viele Tickets und Dateien, kommt je Art
-  ihr Teil dazu (geschätzt 40 bis 50 ms bei 10.000 Stücken, nicht gemessen). Die Zeit für das Einbetten der
-  Anfrage ist nicht enthalten: mit dem echten Modell p50 28 ms, p95 34 ms auf einem sonst
-  freien Runner (166 Fragen).
+  Worker) teilt sich eine Anfrage das Modell und seine Kerne mit den Stapeln. Gemessen
+  neben einem Stapel von 8 Stücken: p50 53 ms, p95 74 ms, höchstens 88 ms; die Suche nach
+  Bedeutung geht also weiter. Braucht der Vektor auf einer langsameren Maschine länger als
+  0,2 Sekunden, suchen diese Anfragen nach Wörtern, bis der Index steht. Eine zweite Kopie
+  des Modells kostete weitere 1,6 GiB. Ein eigener Worker hält die Suchen der API davon
+  getrennt.
+- **Gemessen** (`scripts/measure_search.py`, erfundene Vektoren, ohne Modell): bei 20.000
+  Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 127 ms für eine Person, die 9.967
+  davon sieht (Volltext allein 29 ms), 122 ms bei 17.001, 89 ms bei 1.679, und fand alle
+  der 20 nächsten. Nur Seiten: Gibt es ebenso viele Tickets und Dateien, kommt je Art ihr
+  Teil dazu (geschätzt 40 bis 50 ms bei 10.000 Stücken, nicht gemessen). Die Zeit für das
+  Einbetten der Anfrage ist nicht enthalten: mit dem echten Modell p50 28 ms, p95 37 ms
+  auf einem sonst freien Runner (166 Fragen). Zwei Anfragen mit je 1.000 Zeichen zugleich
+  brauchten p50 521 ms und p95 607 ms: So lange Texte werden nach ihren Wörtern gesucht.
 - **Metriken:** `herd_search_total{outcome}` (`hybrid`; Volltext wegen der Eingabe:
   `words`; oder weil Modell oder Index fehlen, `no_model`, `no_index`, das Modell noch
   lädt, `loading`, oder der Vektor nicht rechtzeitig da war: `timeout`, `busy`, `failed`),

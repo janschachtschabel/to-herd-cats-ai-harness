@@ -138,7 +138,7 @@ and kept in sync.
 
 ## Search and e-mail
 
-Ctrl+K opens the search from anywhere. It finds pages, tickets and messages you may
+Ctrl+K opens the search from anywhere. It finds pages, tickets, messages and files you may
 see, and offers to search Drive.
 
 ![The search palette with the results for "Crane": the epic, a ticket and the offer to search Drive](images/tour/en/25-search.webp)
