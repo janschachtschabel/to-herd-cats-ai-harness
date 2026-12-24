@@ -6,14 +6,18 @@ Parent and child are one user, so the user rules alone let the child read what t
 reads: its settings through `/proc`, mounted password files, every attachment.
 
 - `undumpable()`, in the role at its start: `/proc/<role>/environ`, `mem` and the like are
-  root's from then on, and no process of the same user may trace it. On every kernel.
+  root's from then on, and no process of the same user may trace it. On every kernel, but
+  for this process alone: the container's first process (tini) and the health check's
+  hold the same environment and stay readable without Landlock (re-check RC8-3).
 - `confine(...)`, in the child before it opens the file: Landlock (Linux 5.13 and later,
   where the container's seccomp profile lets it through, as Docker's and containerd's do).
   From then on the child and whatever it starts read `SYSTEM` and what they are given,
   write only their own directory, open no TCP connection and no TCP port (Linux 6.7),
   and signal no process outside (Linux 6.12). It cannot be taken back.
 - Without Landlock `available()` is False, which the role says once at its start
-  (`convert.landlock_missing`): the files the role may read stay readable for the child."""
+  (`convert.landlock_missing`): the files the role may read, and its settings through
+  those processes, stay readable for the child. Rules the kernel refuses end every child;
+  the role tries them once at its start too (`convert.landlock_refused`)."""
 
 import ctypes
 import os
@@ -21,6 +25,7 @@ import sys
 from collections.abc import Iterable
 from contextlib import suppress
 from pathlib import Path
+from typing import Any
 
 _PR_SET_DUMPABLE, _PR_SET_NO_NEW_PRIVS = 4, 38
 # One number on every architecture (they came after the tables were unified).
@@ -66,15 +71,16 @@ def _failed(what: str) -> OSError:
     return OSError(ctypes.get_errno(), what)
 
 
-def _prctl(option: int, value: int) -> None:
+def prctl(option: int, value: Any) -> None:
+    """`value`: a `c_ulong`, or where the kernel is to write its answer (`byref`)."""
     zero = ctypes.c_ulong(0)
-    if _libc().prctl(option, ctypes.c_ulong(value), zero, zero, zero) != 0:
+    if _libc().prctl(option, value, zero, zero, zero) != 0:
         raise _failed("prctl")
 
 
 def undumpable() -> None:
     """Nobody of the same user reads this process's `/proc` entries or traces it."""
-    _prctl(_PR_SET_DUMPABLE, 0)
+    prctl(_PR_SET_DUMPABLE, ctypes.c_ulong(0))
 
 
 def _abi() -> int:
@@ -127,7 +133,7 @@ def confine(*, programs: Iterable[Path], read: Iterable[Path], write: Path) -> b
             _allow(libc, ruleset, path, _READ)
         _allow(libc, ruleset, Path("/dev/null"), (_READ | _WRITE_FILE | _TRUNCATE) & handled)
         _allow(libc, ruleset, write, handled & ~(_MAKE_CHAR | _MAKE_BLOCK | _EXECUTE))
-        _prctl(_PR_SET_NO_NEW_PRIVS, 1)
+        prctl(_PR_SET_NO_NEW_PRIVS, ctypes.c_ulong(1))
         if libc.syscall(ctypes.c_long(_RESTRICT_SELF), ctypes.c_int(ruleset), ctypes.c_uint32(0)):
             raise _failed("landlock_restrict_self")
     finally:

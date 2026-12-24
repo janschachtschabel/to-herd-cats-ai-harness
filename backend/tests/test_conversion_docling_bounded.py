@@ -7,6 +7,8 @@ import asyncio
 import io
 import json
 import logging
+import os
+import subprocess
 import sys
 import zipfile
 from dataclasses import replace
@@ -14,9 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.conversion import docling_bounded
+from app.modules.conversion import docling_bounded, leftovers
 from app.modules.conversion.bounded import TooCostly
 from app.modules.conversion.docling_bounded import Limits, TooLarge, convert_docling
+from scripts import convert_check
 
 PDF = "application/pdf"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -101,6 +104,31 @@ async def test_what_a_child_started_ends_with_it_when_it_dies_by_itself(
     assert not _alive(int(said.read_text()))
 
 
+async def test_what_left_the_childs_group_ends_too(tmp_path: Path, limits: Limits) -> None:
+    """Re-check RC8-5: a process in a session of its own, which `killpg` does not reach."""
+    said = tmp_path / "pid"
+    beside = subprocess.Popen(["/bin/sleep", "60"])  # noqa: ASYNC220
+    leftovers.adopt()
+    try:
+        found = await convert_docling(_file(tmp_path, f"leaves {said}"), PDF, limits)
+        assert found.text == "Umgewandelt"
+        assert not _alive(int(said.read_text()))
+        assert beside.poll() is None  # what was there before is nobody's leftover
+    finally:
+        leftovers.adopt(False)
+        beside.kill()
+        beside.wait()
+
+
+async def test_a_process_that_adopts_nobody_ends_nobody(tmp_path: Path, limits: Limits) -> None:
+    """Outside the role (the tests, a script) orphans are not ours to judge."""
+    assert leftovers.children() == set()
+    said = tmp_path / "pid"
+    await convert_docling(_file(tmp_path, f"leaves {said}"), PDF, limits)
+    assert _alive(int(said.read_text()))
+    os.kill(int(said.read_text()), 9)
+
+
 async def test_a_file_of_too_many_pages_is_too_large(tmp_path: Path, limits: Limits) -> None:
     with pytest.raises(TooLarge):
         await convert_docling(_file(tmp_path, "too large"), PDF, limits)
@@ -165,3 +193,16 @@ async def test_a_caller_that_goes_away_leaves_no_child(tmp_path: Path, limits: L
     await asyncio.sleep(0.2)
     assert not _alive(int(said.read_text()))
     assert _left(tmp_path) == ["ohne-endung"]
+
+
+def test_the_check_in_the_image_shows_why_a_child_failed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, limits: Limits
+) -> None:
+    """The role throws a child's words away (they may hold the file's); of our own samples
+    they are the only way to see in the workflow what went wrong."""
+    monkeypatch.setattr(docling_bounded, "CHILD", "tests.support.docling_refused")
+    sample = tmp_path / "bericht.pdf"
+    sample.write_bytes(b"gut")
+    said = convert_check.said_by_a_child(sample, limits)
+    assert said[0] == "exit 1"
+    assert "landlock_add_rule" in said[-1]

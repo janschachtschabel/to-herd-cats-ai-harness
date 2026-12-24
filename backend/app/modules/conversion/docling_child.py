@@ -46,6 +46,7 @@ MIN_CHARS = 20
 LANGUAGES = ("deu", "eng")
 THREADS = 4  # at most, for the models
 PDF = "application/pdf"
+TRY = "try"  # in place of a type: held in like any child, then nothing (RC8-9)
 
 Run = tuple[bool, int, int]  # by OCR, the first and the last page, from 1
 
@@ -201,6 +202,8 @@ def _hold_in(memory_bytes: int, models: Path, path: Path) -> None:
 def main(argv: list[str]) -> int:
     memory_bytes, max_chars, ocr, models, mime, path = argv
     _hold_in(int(memory_bytes), Path(models), Path(path))
+    if mime == TRY:
+        return 0
     # Whatever a library prints goes nowhere near the answer.
     answer = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)

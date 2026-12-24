@@ -20,7 +20,7 @@ from app.core.config import Settings
 from app.core.db import Database
 from app.core.listen import Listener
 from app.core.outbox import OUTBOX_CHANNEL
-from app.modules.conversion import confinement, docling_bounded, docling_models
+from app.modules.conversion import confinement, docling_bounded, docling_models, leftovers
 from app.modules.conversion.lanes import Lane
 from app.modules.maintenance.cache import maintenance_cache
 from app.worker.conversion import ConversionLoop
@@ -28,6 +28,7 @@ from app.worker.conversion import ConversionLoop
 DOCLING_MISSING = "convert.docling_missing"
 MODELS_MISSING = "convert.models_missing"
 LANDLOCK_MISSING = "convert.landlock_missing"
+LANDLOCK_REFUSED = "convert.landlock_refused"
 
 logger = logging.getLogger(__name__)
 
@@ -43,14 +44,19 @@ def start_problem(settings: Settings) -> tuple[str, list[str]] | None:
     return (MODELS_MISSING, missing) if missing else None
 
 
-def hold_in() -> None:
-    """Before the first file: this process's settings closed to its children, the job's
-    leftovers of one that was killed gone, and a line where the kernel lacks what keeps a
-    child from the files the role may read (`conversion/confinement.py`)."""
+def hold_in(limits: docling_bounded.Limits) -> None:
+    """Before the first file: this process closed to its children and the parent of their
+    orphans (`conversion/leftovers.py`), the leftovers of a killed role gone, and a line
+    where the kernel lacks what keeps a child from the files the role may read
+    (`conversion/confinement.py`) or refuses it, tried once with a child that reads
+    nothing (re-check RC8-9): then no file is converted until that is put right."""
     confinement.undumpable()
+    leftovers.adopt()
+    docling_bounded.clear_spool()
     if not confinement.available():
         logger.warning(LANDLOCK_MISSING)
-    docling_bounded.clear_spool()
+    elif not docling_bounded.held_in(limits):
+        logger.error(LANDLOCK_REFUSED)
 
 
 class ConvertServer:
