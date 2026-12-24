@@ -8,8 +8,12 @@
   next round tries again.
 - `start(session, org_id, model, now)`: a new generation beside the ready one ("Neu
   indexieren"); 409 `embedding_index.building` while this model builds one. One that
-  another model was building is given up (no worker would ever finish it, RA11-8).
-- `settle(session, index, now)`: a building generation without open jobs turns ready
+  another model was building is given up (no worker would ever finish it, RA11-8). It
+  waits for open writers for `START_LOCK_MS` at most, else 409 `embedding_index.busy`:
+  below PostgreSQL's `deadlock_timeout` (1 s), so in a circle it gives way, never
+  somebody's save (RC11-5).
+- `settle(session, index, now)`: a building generation without open jobs (urgent
+  or leased; a changed text at rest is worked in it afterwards, RC11-1) turns ready
   and the one before is retired, in one short transaction: a search sees the old
   generation or the new one, never a half-built one, and no writer waits for the old
   one's chunks to be deleted (RA11-3). Call it holding nothing: it locks the
@@ -28,6 +32,7 @@ from app.modules.search.chunk_models import EmbeddingIndex, IndexState
 from app.modules.search.generation_repository import GenerationRepository
 
 BUILDING = "embedding_index.building"
+START_LOCK_MS = 500
 
 
 async def first(
@@ -43,7 +48,7 @@ async def start(
     session: AsyncSession, org_id: uuid.UUID, model: str, now: datetime
 ) -> EmbeddingIndex:
     repo = GenerationRepository(session)
-    generations = await repo.lock(org_id)
+    generations = await repo.lock_to_start(org_id, START_LOCK_MS)
     for g in generations:
         if g.state == IndexState.BUILDING:
             if g.model == model:
@@ -72,7 +77,7 @@ async def settle(session: AsyncSession, index_id: uuid.UUID, now: datetime) -> b
         return False
     generations = await repo.lock(found.org_id)
     index = next((g for g in generations if g.id == index_id), None)
-    if index is None or index.state != IndexState.BUILDING or await repo.has_jobs(index_id):
+    if index is None or index.state != IndexState.BUILDING or await repo.has_open_jobs(index_id):
         return False
     for other in generations:
         if other.state == IndexState.READY:

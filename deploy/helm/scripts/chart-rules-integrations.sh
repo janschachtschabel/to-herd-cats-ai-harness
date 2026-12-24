@@ -171,7 +171,7 @@ grep -q "fetch-embedding-model" <<<"$(doc Deployment t-to-herd-cats-ai-api "$out
 out=$(render --set embedding.fetch=true || true)
 grep -q "embedding.fetch needs embedding.existingClaim" <<<"$out" \
   || fail "embedding.fetch without a claim is not refused"
-# Indexing took 2,959 MiB at its peak (review M5 RA11-11): with the model, a worker limit
+# Indexing took 2,828 MiB at its peak (review M5 RA11-11): with the model, a worker limit
 # below 3.5Gi is refused, in every spelling; no limit at all is the operator's choice.
 for limit in 512Mi 2Gi 3500Mi 3.4Gi 3700M 3000000000; do
   out=$(render --set embedding.existingClaim=herd-models \

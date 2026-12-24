@@ -29348,7 +29348,7 @@
         ]
       },
       "post": {
-        "description": "A new generation beside the ready one; the worker builds it, then it replaces\nthe old one (409 `embedding_index.building`, `embedding_index.model_missing`).",
+        "description": "A new generation beside the ready one; the worker builds it, then it replaces\nthe old one (409 `embedding_index.building`, `embedding_index.busy`,\n`embedding_index.model_missing`).",
         "operationId": "reindex_api_ai_embedding_index_post",
         "responses": {
           "202": {

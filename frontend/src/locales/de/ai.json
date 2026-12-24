@@ -440,6 +440,7 @@
     },
     "embedding_index": {
       "building": "Es wird bereits eine Generation aufgebaut; warten Sie, bis sie fertig ist.",
+      "busy": "Gerade wird noch etwas gespeichert, das in den Index gehört. Versuchen Sie es gleich noch einmal.",
       "model_missing": "Das Modell liegt nicht auf diesem Server: Laden Sie es zuerst (HERD_MODEL_DIR)."
     },
     "search": {

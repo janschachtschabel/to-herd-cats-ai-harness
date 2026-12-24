@@ -9,8 +9,8 @@ import json
 import os
 import secrets
 import time
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
@@ -50,29 +50,31 @@ def fetch_file(
     """The file below `into`, its SHA-256 answered; `pinned`: checked besides."""
     target = into / want.path
     target.parent.mkdir(parents=True, exist_ok=True)
-    for left in target.parent.glob(f"{target.name}.*.part"):
-        with suppress(FileNotFoundError):  # its own fetch renamed it meanwhile
-            if time.time() - left.stat().st_mtime > STALE_SECONDS:
-                left.unlink()
-    part = _part(target)
-    try:
-        digest = _download(client, source, want, part, pinned)
-    except BaseException:
-        part.unlink(missing_ok=True)
-        raise
-    os.replace(part, target)
-    return digest
+    with _part(target) as part:
+        return _download(client, source, want, part, pinned)
 
 
 def write_manifest(target: Path, manifest: object) -> None:
     """Renamed into place too: half a manifest is never read as one."""
-    part = _part(target)
-    part.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    os.replace(part, target)
+    with _part(target) as part:
+        part.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
-def _part(target: Path) -> Path:
-    return target.with_name(f"{target.name}.{os.getpid()}-{secrets.token_hex(4)}.part")
+@contextmanager
+def _part(target: Path) -> Iterator[Path]:
+    """A file of this process beside `target`, renamed to it at the end; gone after any
+    failure, as is what a killed fetch left of `target` an hour ago."""
+    for left in target.parent.glob(f"{target.name}.*.part"):
+        with suppress(FileNotFoundError):  # its own fetch renamed it meanwhile
+            if time.time() - left.stat().st_mtime > STALE_SECONDS:
+                left.unlink()
+    part = target.with_name(f"{target.name}.{os.getpid()}-{secrets.token_hex(4)}.part")
+    try:
+        yield part
+        os.replace(part, target)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
 
 
 def _download(

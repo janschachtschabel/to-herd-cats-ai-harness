@@ -135,7 +135,7 @@ def test_ra3_4_two_conversions_fit_the_charts_worker_beside_the_worker(tmp_path:
     import yaml
 
     from app.core.config_convert import ConvertSettings
-    from app.modules.conversion.bounded import _ROOT
+    from app.modules.conversion.bounded import ROOT
     from tests.support.conversion_hostile import html_one_line
 
     limit = ConvertSettings.model_fields["convert_max_bytes"].default
@@ -145,13 +145,13 @@ def test_ra3_4_two_conversions_fit_the_charts_worker_beside_the_worker(tmp_path:
         [sys.executable, "-c", _PEAK, str(file)],
         capture_output=True,
         text=True,
-        cwd=_ROOT,
+        cwd=ROOT,
         check=True,
     ).stdout.split()
     assert out[0] == "0"  # it converts; nothing fails here
     child_mib = int(out[1])
     values = yaml.safe_load(
-        (_ROOT.parent / "deploy/helm/to-herd-cats-ai/values.yaml").read_text(encoding="utf-8")
+        (ROOT.parent / "deploy/helm/to-herd-cats-ai/values.yaml").read_text(encoding="utf-8")
     )
     worker_limit = _mib(values["worker"]["resources"]["limits"]["memory"])
     assert WORKER_IDLE_MIB + conversion.AT_ONCE * child_mib <= worker_limit, (

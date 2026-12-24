@@ -16,10 +16,12 @@ built (review M5 RA11-7, RA11-9), and settles again:
 2. with no transaction: the text cut (`chunks.split`) and embedded in batches of
    `HERD_INDEX_BATCH`, texts of a like length together (`embedder.by_length`), in
    `asyncio.to_thread`; before each batch the lease is looked at and, half run out,
-   renewed (gone: `lost`, nothing embedded any more);
+   renewed (gone: `lost`), and the job's version (the text is old: `changed`): nothing
+   is embedded any more;
 3. one transaction, while not in maintenance (`_settled`): the generation, the source's
    rows and the job held (`index_repository.py` says how), the source judged again, the
-   chunks replaced, the job deleted. Anything changed or busy: `changed`, due again.
+   chunks replaced, the job deleted. Anything changed or busy: `changed`, due again: a
+   changed text after its rest, urgent before or not, anything else in 5 s (RC11-2).
 
 A source gone or not eligible (`none`, `restricted` without `local`, locked, trashed, a
 file not converted) loses its chunks (`removed`). A failing model or a failing write
@@ -79,6 +81,10 @@ class Claimed:
 
 class Lost(Exception):
     """The job's lease ran out: another worker may have it."""
+
+
+class Changed(Exception):
+    """The job's version rose: what is being embedded is old."""
 
 
 class IndexLoop(RoundLoop):
@@ -190,6 +196,8 @@ class IndexLoop(RoundLoop):
                 pieces = list(zip(texts, await self._embed(model, claimed, texts), strict=True))
         except Lost:
             return "lost"
+        except Changed:
+            return await self._release(claimed, job)
         except Exception as exc:  # the model failed: counted against the job
             logger.warning("index.embedding_failed", extra={"error": type(exc).__name__})
             return await self._failed(claimed)
@@ -201,7 +209,7 @@ class IndexLoop(RoundLoop):
         except Exception as exc:  # writing failed: counted like a failing model
             logger.warning("index.write_failed", extra={"error": type(exc).__name__})
             return await self._failed(claimed)
-        return outcome or await self._release(claimed)
+        return outcome or await self._release(claimed, job if pieces is not None else None)
 
     async def _embed(self, model: Embedder, job: Claimed, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = [[] for _ in texts]
@@ -218,12 +226,15 @@ class IndexLoop(RoundLoop):
         now = self.clock.now()
         if now >= job.until:
             raise Lost
-        if job.until - now > LEASE / 2:
-            return
+        renewing = job.until - now <= LEASE / 2
         async with self.database.session_factory() as session, session.begin():
-            if not await IndexRepository(session).renew(job.id, job.until, now + LEASE):
+            repo = IndexRepository(session)
+            if await repo.job(job.id, job.until, job.version) is None:
+                raise Changed  # or gone: `_release` finds out
+            if renewing and not await repo.renew(job.id, job.until, now + LEASE):
                 raise Lost
-        job.until = now + LEASE
+        if renewing:
+            job.until = now + LEASE
 
     async def _write(
         self,
@@ -257,13 +268,18 @@ class IndexLoop(RoundLoop):
         await repo.done(held)
         return "indexed"
 
-    async def _release(self, claimed: Claimed) -> str:
+    async def _release(self, claimed: Claimed, embedded: ToIndex | None = None) -> str:
+        """`embedded`: the job as read before its text was embedded (None: nothing was).
+        What makes a job urgent sets its `queued_at` anew; a changed text does not."""
         async with self.database.session_factory() as session, session.begin():
             repo = IndexRepository(session)
             held = await repo.held_job(claimed.id, claimed.until, wait=True)
             if held is None:
                 return "lost"
-            await repo.release(held)
+            rests = held.due_at > held.queued_at or (
+                embedded is not None and held.queued_at == embedded.queued_at
+            )
+            await repo.release(held, text_changed=rests and held.version != claimed.version)
         return "changed"
 
     async def _failed(self, claimed: Claimed) -> str:

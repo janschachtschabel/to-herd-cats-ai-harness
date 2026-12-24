@@ -440,6 +440,7 @@
     },
     "embedding_index": {
       "building": "A generation is being built already; wait until it is done.",
+      "busy": "Something that belongs in the index is still being saved. Try again in a moment.",
       "model_missing": "The model is not on this server: fetch it first (HERD_MODEL_DIR)."
     },
     "search": {

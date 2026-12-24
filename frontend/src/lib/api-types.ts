@@ -1471,7 +1471,8 @@ export interface paths {
         /**
          * Reindex
          * @description A new generation beside the ready one; the worker builds it, then it replaces
-         *     the old one (409 `embedding_index.building`, `embedding_index.model_missing`).
+         *     the old one (409 `embedding_index.building`, `embedding_index.busy`,
+         *     `embedding_index.model_missing`).
          */
         post: operations["reindex_api_ai_embedding_index_post"];
         delete?: never;

@@ -5,6 +5,7 @@
 fixed model (`embedder.problem`: the manifest and files only, nothing loaded). `start`
 begins a new generation (`indexer.start`: 409 `embedding_index.building` while the fixed
 model builds one, one another model was building is given up; 409
+`embedding_index.busy` while a save stays open; 409
 `embedding_index.model_missing` without the model here: a generation no worker could
 build). Audited `embedding_index.started` (ids and the generation)."""
 
