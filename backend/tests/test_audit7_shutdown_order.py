@@ -57,7 +57,7 @@ async def test_the_internal_api_answers_until_the_collab_child_has_saved():
             ready.set()
         return {}
 
-    server = launch._Server(launch._config(internal, port, None, 150))
+    server = launch.HttpServer(launch._config(internal, port, None, 150), last=True)
     child = CollabProcess([sys.executable, "-c", CHILD, f"http://127.0.0.1:{port}"], {})
 
     async def stop_once_ready() -> None:
