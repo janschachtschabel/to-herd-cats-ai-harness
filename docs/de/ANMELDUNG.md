@@ -428,7 +428,8 @@ SameSite=Lax, Pfad `/`, ohne Domain; über http zum Ausprobieren `herd_oidc` mit
 anderen Browser findet keinen Ablauf (`oidc.flow_invalid`, gegen Login-CSRF). Das
 ID-Token wird mit PyJWT geprüft: nur RS256/ES256 (nie `none` oder HMAC), Schlüssel aus
 dem JWKS des Anbieters (gespeichert; eine unbekannte `kid` holt es höchstens einmal je
-Minute neu), `iss` exakt, `aud` enthält die Client-ID, `azp` bei mehreren Zielgruppen,
+Minute neu; läuft bei einem neuen Anbieter der erste Abruf, wartet eine zweite Anmeldung
+darauf), `iss` exakt, `aud` enthält die Client-ID, `azp` bei mehreren Zielgruppen,
 `exp`/`iat`/`nbf` mit 60 s Spielraum, `nonce`. Kein Userinfo-Aufruf. Nach einer
 Wiederherstellung sind alle offenen Abläufe gelöscht.
 

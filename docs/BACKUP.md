@@ -664,7 +664,11 @@ restore in between):
    software's schema runs (see [What an archive may run](#what-an-archive-may-run));
    right before the `COMMIT` the swap checks that its transaction is still the same
    one. After the swap the storage is looked at once more: a file of the archive that a
-   cleanup still under way removed meanwhile is put back;
+   cleanup still under way removed meanwhile is put back. If the storage refuses one, the
+   others are put back all the same; after five failures in a row it is not asked again.
+   What is then missing, or could not be looked at, is named by the output (`warning: …
+   files …`), the audit (`files_missing`) and the log (`backup.restore_files_missing`
+   with the keys): once the storage answers, restore the archive again;
 5. `alembic upgrade head` (an older archive is brought up to date) in one transaction
    with maintenance mode (no migration commits in between; even an archive of 1.0.0
    without the maintenance table does not leave maintenance mode; if it fails, the
@@ -674,7 +678,9 @@ restore in between):
    archive is listed afterwards in `backup list` of the restored installation too;
    files that only the old state needed get a tombstone and disappear after 48 hours if
    nothing needs them again (also those whose attachment was deleted shortly before, and
-   those uploaded after the safety archive);
+   those uploaded after the safety archive). One narrow gap remains: an upload that begins
+   to store its file in the moment after the replace has read the old state's files and
+   before the swap leaves a file nobody needs and nothing removes (it only takes space);
 6. **maintenance mode off** (audit `maintenance.ended`).
 
 The output names revisions, tables, files and the safety archive:

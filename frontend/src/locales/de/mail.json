@@ -51,6 +51,7 @@
         "too_costly": "Die Mail ist zu aufwendig zu lesen; zu sehen ist nur ihr Kopf.",
         "too_large": "Die Mail ist zu groß, um sie hier zu zeigen; zu sehen ist nur ihr Kopf.",
         "charset_unknown": "Ein Teil der Mail ist in einem unbekannten Zeichensatz geschrieben; einzelne Zeichen können falsch erscheinen.",
+        "header_invalid": "Absender, Empfänger oder Antwortadresse sind nicht nach den Regeln geschrieben; Adressen können hier fehlen.",
         "header_limit": "Die Mail nennt mehr Empfänger oder Verweise, als hier gezeigt werden.",
         "part_limit": "Die Mail hat mehr Teile oder Anhänge, als hier gelesen werden."
       },

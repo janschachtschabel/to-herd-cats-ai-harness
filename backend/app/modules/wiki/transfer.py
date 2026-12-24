@@ -10,7 +10,8 @@ default `published`) only below a published parent, else it stays a draft. Links
 attachments the archive brought (`_attachments/manifest.json`) are pointed at the new
 attachments afterwards, folded into the page's first version (`attachment_links.py`).
 A page or file the archive names as locked for AI arrives locked, in doubt too
-(`import_layout.locked`, `Manifest.locks`; audit AU2-1): an import only ever locks.
+(`import_layout.locked`, `Manifest.locks`; audit AU2-1), and so do the attachments of a
+page whose own file is skipped (`import_page.py`): an import only ever locks.
 
 What cannot be imported is skipped with a reason; the archive itself is read
 defensively (`archive.py`), its layout in `import_layout.py`. Its files are stored first,
@@ -37,19 +38,13 @@ from app.modules.tags.models import MAX_TAG_NAME_CHARS
 from app.modules.tags.repository import tag_repository
 from app.modules.tags.schemas import DEFAULT_COLOR
 from app.modules.tags.service import TagService
-from app.modules.wiki import archive, frontmatter
+from app.modules.wiki import archive
 from app.modules.wiki.attachment_links import Manifest, rewrite_links
 from app.modules.wiki.attachments import AttachmentService
 from app.modules.wiki.import_files import ImportFile, store_files
-from app.modules.wiki.import_layout import (
-    ArchiveFile,
-    layout,
-    locked,
-    page_title,
-    strings,
-    title_of,
-)
-from app.modules.wiki.models import MAX_CONTENT_CHARS, Page, PageStatus
+from app.modules.wiki.import_layout import ArchiveFile, layout, page_title, title_of
+from app.modules.wiki.import_page import read_page
+from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.models import VersionSource as Source
 from app.modules.wiki.service import PageService
 from app.modules.wiki.siblings import Siblings
@@ -89,6 +84,7 @@ class PageImport:
         self.actor, self.space_id = actor, space_id
         self.result = ImportResult()
         self.made: dict[str, Page] = {}
+        self.locks: set[str] = set()  # paths a skipped file locks for AI (`import_page.py`)
         self.tag_ids: dict[str, uuid.UUID] = {}
         self.session_key = f"import:{uuid.uuid4().hex}"
         self.siblings = Siblings()
@@ -126,40 +122,22 @@ class PageImport:
 
     async def _page(self, zipped: zipfile.ZipFile, file: ArchiveFile) -> None:
         path = "/".join(file.slugs)
-        if path in self.made:
-            self._skip(file.info, "duplicate")
-            return
-        if await self.pages.repo(self.actor).by_path(self.space_id, path) is not None:
+        duplicate = path in self.made
+        if not duplicate and await self.pages.repo(self.actor).by_path(self.space_id, path):
             self._skip(file.info, "exists")
             return
-        try:
-            raw = await asyncio.to_thread(
-                archive.read_entry, zipped, file.info, MAX_CONTENT_CHARS * 4 + 4096
-            )
-        except archive.UNREADABLE:
-            self._skip(file.info, "unreadable")
+        read = await read_page(zipped, file.info)
+        refused = "duplicate" if duplicate else read.refused
+        if refused is not None:
+            self._skip(file.info, refused)
+            if read.locked:
+                self.locks.add(path)
             return
-        if raw is None:
-            self._skip(file.info, "too_large")
-            return
-        try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            text = "\x00"
-        if "\x00" in text:
-            self._skip(file.info, "invalid_text")
-            return
-        meta, body = frontmatter.parse(text)
-        if any("\x00" in v for value in meta.values() for v in strings(value)):
-            self._skip(file.info, "invalid_text")  # a NUL written as a JSON escape
-            return
-        if len(body) > MAX_CONTENT_CHARS:
-            self._skip(file.info, "too_large")
-            return
+        meta, body = read.meta, read.body
         parent = await self._parents(file)
         title = page_title(meta, body, file.folders[-1])
         page = await self._create(
-            parent, file.slugs[-1], title, body, meta.get("status"), locked(meta)
+            parent, file.slugs[-1], title, body, meta.get("status"), read.locked
         )
         tags = meta.get("tags")
         if isinstance(tags, list) and tags:
@@ -190,6 +168,8 @@ class PageImport:
         status: object,
         no_ai: bool,
     ) -> Page:
+        path = f"{parent.path}/{slug}" if parent else slug
+        no_ai = no_ai or path in self.locks
         page = await self.pages.create(
             self.actor,
             self.space_id,
@@ -228,7 +208,7 @@ class PageImport:
         if page is None:  # not made: skipped, or there already
             self._skip(file.info, "no_page")
             return
-        no_ai = manifest.locks(file.entry)
+        no_ai = manifest.locks(file.entry) or file.page_path in self.locks
         attachment = await self.attachments.add_stored(
             self.actor, page.id, file.stored, no_ai=no_ai
         )

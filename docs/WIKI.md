@@ -146,13 +146,16 @@ not count them.
   import of the same format (space managers, up to 100 MiB, 2,000 entries). Every page
   can also be downloaded on its own as `.md`. While an export reads files or an import
   stores them, no database connection is held; the pages of an import then appear all
-  at once or not at all.
+  at once or not at all. A file the archive cannot give is skipped as `unreadable`; if
+  the storage cannot write (a full disk, say), the import fails.
 - **The AI lock travels with the export:** a page locked for AI has `no_ai: true` in its
   front matter, and `_attachments/manifest.json` lists the ids of locked files under
   `no_ai`. In a space with the AI policy "none" every page and file counts as locked. An
   import takes these locks over and never lifts one. In doubt it locks: a `no_ai` with any
   value but `false`, every file when the manifest cannot be read, and a file the
-  manifest does not list once it names locks. The result says how many pages and files
+  manifest does not list once it names locks. If a locked page's own file is skipped (too
+  large, say) or cannot be read, its attachments and the empty page made for its subpages
+  arrive locked. The result says how many pages and files
   arrived locked. An export made before this change does not name any locks: check the
   pages yourself after importing one.
 - **Versions by agents:** when an agent writes (or its proposal is accepted), the

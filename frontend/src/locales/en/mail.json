@@ -51,6 +51,7 @@
         "too_costly": "The mail is too costly to read; only its head is shown.",
         "too_large": "The mail is too large to show here; only its head is shown.",
         "charset_unknown": "Part of the mail is in an unknown character set; some characters may look wrong.",
+        "header_invalid": "The sender, a recipient or the reply address is not written by the rules; addresses may be missing here.",
         "header_limit": "The mail names more recipients or references than are shown here.",
         "part_limit": "The mail has more parts or attachments than are read here."
       },

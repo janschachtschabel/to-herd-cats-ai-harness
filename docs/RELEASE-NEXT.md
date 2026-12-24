@@ -260,6 +260,22 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   hält die folgenden Sicherungen nicht mehr auf.
 - **E-Mails mit mehreren Textteilen** werden ganz angezeigt und ganz ins Ticket
   übernommen, etwa mit Text vor und nach einem Anhang.
+- **Absender mit falsch geschriebenem Namen** (`a@b.de <a@b.de>`, `Meier, Eva <…>`)
+  erscheinen mit Adresse und Name statt als „ohne Absender“; Antworten gehen an sie
+  (AU8-3, [`MAIL.md`](de/MAIL.md)).
+- **HTML ohne `</head>`** erscheint nicht mehr leer, in E-Mails, Anhängen und Dateien aus
+  Drive (AU8-1); Eurozeichen und Anführungszeichen in E-Mails, die sich als ISO-8859-1
+  ausgeben, bleiben erhalten (AU8-4). Ein Absatz aus HTML, der mit „- “ oder „1. “
+  beginnt, wird keine Liste mehr.
+- **Ein Wiki-Import bei voller Platte** schlägt fehl, statt alle Dateien als nicht lesbar
+  zu überspringen (AU8-2); wird eine gesperrte Seite übersprungen, bleiben ihre Anhänge
+  gesperrt ([`WIKI.md`](de/WIKI.md)).
+- **Fehlt nach dem Wiederherstellen eine Datei**, weil die Ablage nicht antwortet, nennen
+  Ausgabe, Audit und Log die Zahl; die übrigen werden zurückgelegt
+  ([`SICHERUNG.md`](de/SICHERUNG.md)).
+- **Gleichzeitig anmelden:** Zwei erste Anmeldungen über einen Anbieter zugleich (zwei
+  Tabs, oder zwei Personen bei einem neuen Anbieter) gelingen beide, ebenso ein neuer
+  Kalender-Feed während einer Anmeldung mit zweitem Faktor (AU9-4, AU9-5).
 - **KI-Verbindung auf einen anderen Server umstellen:** Dafür ist der Schlüssel neu
   anzugeben; der gespeicherte geht nie an eine neue Adresse.
 - **Verbundene Kalender**, die tagelang nicht erreichbar waren, halten den Abgleich der

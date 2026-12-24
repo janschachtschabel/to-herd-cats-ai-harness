@@ -2,7 +2,7 @@
 plan M5 rest, decision 1), pure: a CSV file or Google's CSV export of a Sheets file
 (its first sheet) as one Markdown table, the first row its
 head, at most `MAX_ROWS` (500) rows below it and `MAX_COLUMNS` (50) columns; each cell
-cleaned and escaped (`html_writer.markdown_text`: `|` too), a line break in a cell a
+cleaned and escaped (`markdown_escape.markdown_text`: `|` too), a line break in a cell a
 space. More rows or columns, a field beyond the reader's size or text the CSV reader
 refuses end the table there, and a cell cut at `MAX_CELL_CHARS` loses its rest:
 `truncated` (review M5 RA1-7).
@@ -15,7 +15,7 @@ Google's export of a Sheets file is always comma-separated (`from_sheet`)."""
 import csv
 import io
 
-from app.core.html_writer import markdown_text
+from app.core.markdown_escape import markdown_text
 from app.modules.conversion.texts import Markdown, cut, decoded
 
 MAX_ROWS = 500

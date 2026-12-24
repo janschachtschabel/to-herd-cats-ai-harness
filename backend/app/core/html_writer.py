@@ -2,8 +2,8 @@
 as plain text or as Markdown, with whitespace folded, line and paragraph breaks,
 containers (quotes, list items), links and fences. Pure; it never writes raw HTML (in
 Markdown every character Markdown or HTML would act on is escaped, `<`, `>` and `&`
-as entities, and preformatted text stays inside its fence) and never a control
-character.
+as entities, `core/markdown_escape.py`, and preformatted text stays inside its fence)
+and never a control character.
 
 Every line starts with its containers' prefix: a quote's `> ` (in Markdown), a list
 item's marker on its first line and as many spaces on every other, so a fence inside
@@ -18,24 +18,8 @@ there and reports `truncated` (`finish` still closes an open fence).
 import re
 import sys
 
-# NUL, C0 (but tab and line feed), DEL and C1 never leave; a carriage return neither.
-_CONTROLS: dict[int, str | None] = {
-    code: None for code in (*range(0x00, 0x20), *range(0x7F, 0xA0)) if code not in (9, 10)
-}
-_CONTROLS.update({0x2028: "\n", 0x2029: "\n"})
-_CONTROLS.update(dict.fromkeys(range(0xD800, 0xE000), "\ufffd"))  # no lone surrogate
-# What Markdown or HTML would act on, escaped by a backslash (CommonMark: any ASCII
-# punctuation may be escaped); `<`, `>` and `&` as entities: GFM's autolink literal
-# takes a backslash into its address and ends at `<`, which then opened raw HTML
-# (review RC8-6).
-_MARKDOWN = str.maketrans(
-    {
-        **{ch: "\\" + ch for ch in "\\`*_[]|~#!"},
-        "<": "&lt;",
-        ">": "&gt;",
-        "&": "&amp;",
-    }
-)
+from app.core.markdown_escape import MARKDOWN, clean, line_start
+
 _BACKTICKS = re.compile(r"`+")
 ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
 # Characters a URL loses: whitespace and controls (browsers drop them inside a scheme
@@ -59,17 +43,6 @@ _URL_DROP: dict[int, str | None] = dict.fromkeys(
 
 class Full(Exception):
     """`limit` characters are written."""
-
-
-def clean(value: str) -> str:
-    return value.translate(_CONTROLS)
-
-
-def markdown_text(value: str) -> str:
-    """`value` as Markdown text that marks nothing up: cleaned, and every character
-    Markdown or HTML would act on escaped as `Writer` escapes text (a Drive file's
-    plain text or a table's cell, plan M11 task 6)."""
-    return clean(value).translate(_MARKDOWN)
 
 
 def link_target(href: str | None) -> str | None:
@@ -205,9 +178,20 @@ class Writer:
             return
         if data[0].isspace():
             self._space = True
-        escaped = [w.translate(_MARKDOWN) if self.markdown else w for w in words]
-        self.syntax(" ".join(escaped))
+        written = " ".join(words)
+        self.syntax(self._marking_nothing(written) if self.markdown else written)
         self._space = data[-1].isspace()
+
+    def _marking_nothing(self, value: str) -> str:
+        """Escaped, at a line's start also what would open a list, an underline or a
+        rule there (audit AU8), and a list's delimiter after a number written before."""
+        value = value.translate(MARKDOWN)
+        if self._at_line_start or self._breaks:
+            return line_start(value)
+        after_number = (
+            not self._space and value[0] in ".)" and "".join(self._parts[-1:]).isdecimal()
+        )
+        return "\\" + value if after_number else value
 
     def syntax(self, value: str) -> None:
         """Write `value` as it is (Markdown's own marks, or text already escaped);

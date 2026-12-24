@@ -14,7 +14,9 @@
   tombstones name (audit AU3-4).
 - `put_back`: after the swap the archive's files are looked at once more: a cleanup under
   way when maintenance began may have removed one that was there when they were compared
-  (audit AU3-1; the swap waited for its transaction, so none removes any now).
+  (audit AU3-1; the swap waited for its transaction, so none removes any now). A file the
+  store refuses keeps no other from being put back; those missing then are named in the
+  log and counted in the audit and the report (audit AU8).
 """
 
 import logging
@@ -37,10 +39,13 @@ from app.modules.wiki.attachments_repository import stored_keys
 from app.ops.archive import DUMP_MEMBER, PREFIX, read_chunks
 from app.ops.manifest import Manifest
 from app.ops.pgtools import ToolFailed
-from app.ops.restore import RestoreFailed, put_missing
+from app.ops.restore import RestoreFailed, file_keys, put_file
 from app.ops.swap import SwapCommitted, SwapUncertain, swap_database
 
 logger = logging.getLogger(__name__)
+
+GIVE_UP_AFTER = 5
+KEYS_LOGGED = 100  # a key names an organisation and a hash, never a file name
 
 
 @dataclass(frozen=True)
@@ -60,16 +65,43 @@ async def old_files(conn: AsyncConnection) -> set[str]:
     return keys
 
 
-async def put_back(plan: Plan, storage: Storage) -> None:
-    """Never fails the replace, whose database is already the archive's: a store that
-    does not answer now had every file before the swap."""
+async def put_back(plan: Plan, storage: Storage) -> int:
+    """How many of the archive's files are missing afterwards, or could not be looked at.
+    Never fails the replace, whose database is already the archive's. After `GIVE_UP_AFTER`
+    failures in a row the store is not asked for the rest: maintenance waits for this."""
+    keys = file_keys(plan.manifest)
     added: list[str] = []
+    missing: list[str] = []
+    errors: set[str] = set()
     try:
-        await put_missing(storage, plan.archive, plan.manifest, added)
-    except Exception as exc:
-        logger.warning("backup.restore_files_unchecked", extra={"error": type(exc).__name__})
-    if added:
-        logger.warning("backup.restore_files_put_back", extra={"count": len(added)})
+        with tarfile.open(plan.archive, "r:") as tar:
+            failures = 0
+            for at, key in enumerate(keys):
+                try:
+                    await put_file(storage, tar, plan.manifest, key, added)
+                    failures = 0
+                except Exception as exc:
+                    missing.append(key)
+                    errors.add(type(exc).__name__)
+                    failures += 1
+                if failures == GIVE_UP_AFTER:
+                    missing += keys[at + 1 :]
+                    break
+    except (OSError, tarfile.TarError) as exc:  # the archive itself went
+        missing, errors = keys, {type(exc).__name__}
+    back = len(set(added) - set(missing))
+    if back:
+        logger.warning("backup.restore_files_put_back", extra={"count": back})
+    if missing:
+        logger.warning(
+            "backup.restore_files_missing",
+            extra={
+                "count": len(missing),
+                "keys": missing[:KEYS_LOGGED],
+                "errors": sorted(errors),
+            },
+        )
+    return len(missing)
 
 
 async def swap(plan: Plan) -> None:

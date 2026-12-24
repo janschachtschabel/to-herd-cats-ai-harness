@@ -681,7 +681,12 @@ keine zweite Wiederherstellung dazwischen):
    dieser Software gehört (siehe [Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf));
    unmittelbar vor dem `COMMIT` prüft der Tausch, dass seine Transaktion noch dieselbe
    ist. Nach dem Tausch wird die Ablage noch einmal angesehen: Eine Datei des Archivs,
-   die ein noch laufendes Aufräumen inzwischen entfernt hat, wird zurückgelegt;
+   die ein noch laufendes Aufräumen inzwischen entfernt hat, wird zurückgelegt. Lehnt
+   die Ablage eine ab, werden die übrigen trotzdem zurückgelegt; nach fünf Fehlern
+   hintereinander wird sie nicht weiter gefragt. Was dann fehlt oder sich nicht prüfen
+   ließ, nennen die Ausgabe (`warning: … files …`), das Audit (`files_missing`) und das
+   Log (`backup.restore_files_missing` mit den Schlüsseln): Spielen Sie das Archiv noch
+   einmal ein, sobald die Ablage antwortet;
 5. `alembic upgrade head` (ein älteres Archiv wird angehoben) in einer Transaktion
    mit dem Wartungsmodus (keine Migration schreibt dazwischen fest, auch ein Archiv
    von 1.0.0 ohne die Wartungstabelle verlässt den Wartungsmodus nicht; scheitert
@@ -692,7 +697,10 @@ keine zweite Wiederherstellung dazwischen):
    eingespielten Installation in `backup list`; Dateien, die nur der alte Stand
    brauchte, bekommen einen Grabstein und verschwinden nach 48 Stunden, wenn nichts
    sie wieder braucht (auch die, deren Anhang kurz vorher gelöscht wurde, und die nach
-   dem Sicherheitsarchiv hochgeladenen);
+   dem Sicherheitsarchiv hochgeladenen). Eine schmale Lücke bleibt: Ein Hochladen, das
+   seine Datei genau zwischen dem Lesen der Dateien des alten Stands und dem Tausch
+   abzulegen beginnt, hinterlässt eine Datei, die niemand braucht und nichts entfernt
+   (sie belegt nur Platz);
 6. **Wartungsmodus aus** (Audit `maintenance.ended`).
 
 Die Ausgabe nennt Revisionen, Tabellen, Dateien und das Sicherheitsarchiv:

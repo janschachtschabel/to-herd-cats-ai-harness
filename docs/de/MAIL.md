@@ -74,7 +74,11 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   davon liegt im System: Jede Liste, jede Suche und jede Mail fragt den Mailserver
   neu, und das System ändert dort nichts (keine Mail wird dadurch „gelesen“).
 - **Eine Mail** erscheint immer als Text: Absender immer mit Adresse, Bilder und
-  Formatierungen nie, eine Mail nur aus HTML als daraus gewonnener Text. Kommt der Text
+  Formatierungen nie, eine Mail nur aus HTML als daraus gewonnener Text. Ein Absender,
+  dessen Name gegen die Regeln geschrieben ist (`a@b.example <a@b.example>`,
+  `Meier, Eva <…>` ohne Anführungszeichen), zeigt die Adresse in den letzten spitzen
+  Klammern und alles davor als Namen; bleibt es mehrdeutig (zwei Adressen in spitzen
+  Klammern), sagt die Mail, dass Adressen fehlen können. Kommt der Text
   in mehreren Teilen (etwa vor und nach einem Bild), erscheinen alle nacheinander; bringt
   eine Mail ihren Text einfach und als HTML mit, die einfache Fassung, oder die aus HTML,
   wenn die einfache leer ist. Von einer
