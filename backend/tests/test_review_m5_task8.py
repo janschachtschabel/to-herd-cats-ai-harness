@@ -1,9 +1,11 @@
 """Proofs of the review of M5 task 8 (RA8-n): each fails on the reviewed code."""
 
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from importlib import metadata
 from pathlib import Path
 
@@ -58,3 +60,35 @@ def test_the_licence_gate_sees_what_a_wheel_says_it_carries(tmp_path: Path) -> N
     _installed(tmp_path, "bundler", "1", "iconv: LGPL 2.1\nzlib: zlib\n")
     _, problems = check_licenses.check_convert(metadata.distributions(path=[str(tmp_path)]))
     assert "bundler==1" in {name for name, _ in problems}
+
+
+DRIVER = """
+import asyncio, sys
+from pathlib import Path
+from app.modules.conversion import docling_bounded as bounded
+bounded.CHILD = "tests.support.docling_hostile"
+limits = bounded.Limits(Path(sys.executable), Path("/models"), 30, 4096, True)
+print(asyncio.run(bounded.convert_docling(Path(sys.argv[1]), bounded.PDF, limits)).text)
+"""
+
+
+def test_a_file_that_took_the_child_over_cannot_read_the_roles_secrets() -> None:
+    """RA8-4: parent and child are one user, so the child reads the settings its own
+    environment leaves out from `/proc/<parent>/environ` (S3 keys, a database URL). Run
+    without root, as in the image: root may read any process."""
+    nobody = {"user": 65534, "group": 65534, "extra_groups": []} if os.geteuid() == 0 else {}
+    with tempfile.TemporaryDirectory(dir="/tmp") as spool:  # noqa: S108
+        path = Path(spool) / "file"
+        path.write_bytes(b"%PDF-1.7\nparent")
+        Path(spool).chmod(0o777)
+        ran = subprocess.run(  # noqa: S603
+            [sys.executable, "-c", DRIVER, str(path)],
+            cwd=ROOT / "backend",
+            env={"PATH": os.environ["PATH"], "HERD_S3_SECRET_ACCESS_KEY": "GEHEIM-S3"},
+            capture_output=True,
+            text=True,
+            check=False,
+            **nobody,  # type: ignore[arg-type]
+        )
+    assert ran.returncode == 0, ran.stderr
+    assert "GEHEIM-S3" not in ran.stdout
