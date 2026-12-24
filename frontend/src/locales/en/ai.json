@@ -447,7 +447,8 @@
       "model_missing": "The embedding model is not on this server.",
       "model_unknown": "The embedding model's directory holds another model or revision.",
       "model_incomplete": "The embedding model's directory lacks files.",
-      "bad_types": "The search was asked for unknown kinds of results."
+      "bad_types": "The search was asked for unknown kinds of results.",
+      "list_expired": "This list of results cannot go on. Search again to see more."
     }
   },
   "activity": {

@@ -328,9 +328,11 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab, und ein
   größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die Hälfte
   der Kerne. Auch jeder API-Prozess lädt das Modell, für die Suchanfragen der Personen:
-  Planen Sie dafür **2 GiB** ein (eine Schätzung: Die Gewichte sind 1,2 GB, ein kurzer
-  Text auf einmal braucht wenig mehr; der Workflow „Models“ gibt den gemessenen Bedarf
-  aus); das Chart lehnt mit dem Modell ein kleineres `api.resources.limits.memory` ab. Ein
+  Planen Sie dafür **3 GiB** ein. Gemessen braucht das Modell allein 1.580 MiB mit kurzen
+  Fragen; die API selbst braucht 240 MiB unter Last und 340 bis 377 MiB in der Spitze, und
+  längere Texte hoben die Spitze um weitere 370 MiB. Das Chart lehnt mit dem Modell ein
+  `api.resources.limits.memory` unter 2,5 GiB ab. Die Summe ist gerechnet; ein ganzer
+  API-Prozess mit dem Modell wurde nicht gemessen. Ein
   Modell, das sich nicht laden lässt, wird alle 5 Minuten erneut versucht.
 - **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
   Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`), die
@@ -352,9 +354,13 @@ Einzuschalten ist nichts.
   besten 200 je Art nach Volltext und die 200 nächsten Stücke je Art kommen nach ihren
   Rängen in eine Reihenfolge (Reciprocal Rank Fusion, `Σ 1/(60 + Rang)`), eine Quelle mit
   ihrem besten Stück. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
-  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,2 zur
-  Anfrage ist kein Treffer, eine Anfrage ohne Bezug findet also weiterhin nichts; 0,2 ist
-  eine Schätzung, die der Workflow „Models“ prüft. Nach diesen Kandidaten endet die Liste.
+  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,25 zur
+  Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
+  draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
+  sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Beide Werte
+  sind vorläufig; der Workflow „Models“ gibt aus, wie viele Antworten und wie viel
+  Rauschen jede Schwelle kostet. Nach diesen Kandidaten endet die Liste, spätestens nach
+  800 Treffern.
 - **Die Rechte sind die des Volltextes**, in der Anweisung, die die Stücke ordnet:
   Bereiche, Entwürfe, Papierkorb, Tags, der Leseumfang eines Agenten, die KI-Richtlinie
   und KI-Sperren. Was für KI gesperrt ist, steht nicht im Index; Personen finden es nur
@@ -362,29 +368,45 @@ Einzuschalten ist nichts.
   wenn es neu eingebettet ist.
 - **Nur nach Wörtern** gesucht wird: ein Ticket-Schlüssel, eine Anfrage mit einer
   "Wortgruppe in Anführungszeichen" oder einem ausgeschlossenen `-wort`, alles ohne fertige
-  Generation und jede Suche, deren Vektor nicht binnen 0,2 Sekunden da ist. Die erste
-  Suche nach einem Start lädt das Modell im Hintergrund und wartet nicht darauf. Je
-  Prozess werden höchstens zwei Anfragen gleichzeitig eingebettet.
-- **Weitere Seiten** einer Liste gehen so weiter, wie sie begann. Geht das nicht mehr (das
-  Modell ist weg, eine neue Generation in Gebrauch), antwortet die nächste Seite 422
-  `validation_failed`: neu suchen.
+  Generation und jede Suche, deren Vektor nicht binnen 0,2 Sekunden da ist. Die API
+  beginnt beim Start, das Modell im Hintergrund zu laden, wo eine Generation fertig ist
+  (gemessen: 2,4 Sekunden); bis dahin wird nach Wörtern gesucht. Je Prozess werden
+  höchstens zwei Anfragen gleichzeitig eingebettet, acht weitere warten der Reihe nach,
+  und eine Person belegt höchstens drei dieser Plätze.
+- **Weitere Seiten** einer Liste gehen so weiter, wie sie begann: mit dem Besten, was noch nicht
+  gezeigt wurde. So kommt nichts doppelt und fehlt nichts, wenn sich zwischendurch ein Text
+  ändert. Eine Seite wartet bis zu 5 Sekunden auf ihren Vektor, auch auf ein Modell, das
+  noch lädt. Geht die Liste nicht weiter (das Modell ist weg oder zu langsam, eine neue
+  Generation in Gebrauch), antwortet die Seite 409 `search.list_expired`; das Gezeigte
+  bleibt stehen, und das Suchfenster bietet an, erneut zu suchen.
 - **Agenten** suchen im Worker, der das Modell für den Index ohnehin hält; die Anfrage wird
   eingebettet, bevor die Transaktion des Werkzeugs beginnt.
 - **PostgreSQL:** Bis 10.000 Stücke, die jemand sehen darf, werden die nächsten exakt
   berechnet, die Rechte zuerst; darüber führt der HNSW-Index, gegen die Rechte geprüft, und
-  der exakte Weg springt ein, wenn weniger als 200 übrig bleiben. pgvector ab 0.6
-  genügt; empfohlen ist 0.8 oder neuer, dessen Indexsuche weitergeht, bis genug sichtbare
-  Treffer da sind.
+  der exakte Weg springt ein, wenn weniger als 200 übrig bleiben, solange die Person
+  höchstens 50.000 Stücke sieht; darüber nimmt die Suche, was der Index gab, also
+  vielleicht weniger Treffer nach Bedeutung (`hnsw_short`). Für große Bestände ist
+  **pgvector 0.8 oder neuer empfohlen**: Dort geht die Indexsuche weiter, bis genug
+  sichtbare Treffer da sind. 0.6 und 0.7 genügen, sehen aber nur 1.000 Nachbarn an: Wer
+  mehr als 10.000 Stücke und doch nur einen kleinen Teil des Ganzen sieht, geht immer
+  beide Wege, und der exakte berechnet bis zu 50.000 Abstände (rund fünfmal die unten
+  gemessene Arbeit).
+- **Während des Indexierens** im selben Prozess (Rolle `all`, und Suchen der Agenten im
+  Worker) teilt sich eine Anfrage das Modell und seine Kerne mit den Stapeln. Der Workflow
+  „Models“ misst das; braucht der Vektor länger als 0,2 Sekunden, suchen diese Anfragen
+  nach Wörtern, bis der Index steht. Eine zweite Kopie des Modells kostete weitere 1,6 GiB.
+  Ein eigener Worker hält die Suchen der API davon getrennt.
 - **Gemessen** (`scripts/measure_search.py`, erfundene Vektoren, ohne Modell): bei
   20.000 Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 127 ms für eine Person, die
   9.967 davon sieht (Volltext allein 29 ms), 122 ms bei 17.001, 89 ms bei 1.679, und fand
   alle der 20 nächsten. Nur Seiten: Gibt es ebenso viele Tickets und Dateien, kommt je Art
   ihr Teil dazu (geschätzt 40 bis 50 ms bei 10.000 Stücken, nicht gemessen). Die Zeit für das Einbetten der
-  Anfrage ist nicht enthalten.
+  Anfrage ist nicht enthalten: mit dem echten Modell p50 28 ms, p95 34 ms auf einem sonst
+  freien Runner (166 Fragen).
 - **Metriken:** `herd_search_total{outcome}` (`hybrid`; Volltext wegen der Eingabe:
   `words`; oder weil Modell oder Index fehlen, `no_model`, `no_index`, das Modell noch
   lädt, `loading`, oder der Vektor nicht rechtzeitig da war: `timeout`, `busy`, `failed`),
-  `herd_search_nearest_total{path}` (`exact`, `hnsw`, `hnsw_exact`) und das Histogramm
+  `herd_search_nearest_total{path}` (`exact`, `hnsw`, `hnsw_exact`, `hnsw_short`) und das Histogramm
   `herd_search_embedding_seconds`. Kein Alarm: Eine Suche ohne Vektor antwortet trotzdem,
   nach Wörtern. Sind `timeout` oder `busy` ein großer Anteil, geben Sie der API mehr
   Prozessor. Die Anfrage selbst steht in keinem Log, keiner Metrik und keinem Fehler.

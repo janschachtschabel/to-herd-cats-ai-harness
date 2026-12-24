@@ -16,7 +16,7 @@ OUTCOMES = (
     "busy",
     "failed",
 )
-PATHS = ("exact", "hnsw", "hnsw_exact")
+PATHS = ("exact", "hnsw", "hnsw_exact", "hnsw_short")
 
 SEARCHES = Counter(
     "herd_search",
@@ -24,14 +24,15 @@ SEARCHES = Counter(
     "full text only: words (a ticket's key, a quoted phrase or an excluded word), "
     "no_model (HERD_MODEL_DIR unset or without a usable model), no_index (no ready "
     "generation of this model), loading (the model is being loaded), timeout (no "
-    "vector in time), busy (too many at once), failed (the model raised).",
+    "vector in time), busy (too many at once), failed (the model or the lookup raised).",
     ["outcome"],
     registry=REGISTRY,
 )
 NEAREST = Counter(
     "herd_search_nearest",
     "Questions for the nearest chunks, one per kind of source, by the way taken: exact "
-    "(few chunks to see), hnsw (the index), hnsw_exact (the index gave too few).",
+    "(few chunks to see), hnsw (the index), hnsw_exact (the index gave too few), "
+    "hnsw_short (too few, and too many to see to compute them all).",
     ["path"],
     registry=REGISTRY,
 )

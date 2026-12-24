@@ -20,6 +20,10 @@ const NOT_ANSWERS = new Set([
   'search.model_loaded',
   'search.model_unreadable',
   'search.runtime_missing',
+  // Log events of the query's vector (`search/near.py`).
+  'search.query_embedding_failed',
+  'search.generation_lookup_failed',
+  'search.warming_skipped',
 ])
 
 function backendCodes(): string[] {

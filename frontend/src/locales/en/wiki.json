@@ -16,6 +16,7 @@
     "results": "Results",
     "onlyHere": "Only in this space",
     "shortcut": "Ctrl K",
+    "again": "Search again",
     "onlyFiles": "Files only",
     "fileOn": "on “{{page}}”"
   },

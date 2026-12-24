@@ -447,7 +447,8 @@
       "model_missing": "Das Embedding-Modell liegt nicht auf diesem Server.",
       "model_unknown": "Das Verzeichnis des Embedding-Modells enthält ein anderes Modell oder eine andere Fassung.",
       "model_incomplete": "Im Verzeichnis des Embedding-Modells fehlen Dateien.",
-      "bad_types": "Die Suche wurde nach unbekannten Arten von Treffern gefragt."
+      "bad_types": "Die Suche wurde nach unbekannten Arten von Treffern gefragt.",
+      "list_expired": "Diese Trefferliste lässt sich nicht fortsetzen. Suche neu, um weitere Treffer zu sehen."
     }
   },
   "activity": {

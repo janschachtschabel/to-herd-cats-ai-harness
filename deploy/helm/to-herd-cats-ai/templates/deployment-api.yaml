@@ -1,6 +1,6 @@
 {{- with (.Values.api.resources.limits).memory }}
-{{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 2147483648)) }}
-{{- fail (printf "embedding.existingClaim needs api.resources.limits.memory of at least 2Gi, not %v: each API pod loads the embedding model (1.2 GB of weights) for the search and would be killed again and again" .) }}
+{{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 2684354560)) }}
+{{- fail (printf "embedding.existingClaim needs api.resources.limits.memory of at least 2.5Gi (3Gi is recommended), not %v: each API pod loads the embedding model for the search (about 1.6 GiB, more for long queries) and would be killed again and again" .) }}
 {{- end }}
 {{- end }}
 apiVersion: apps/v1

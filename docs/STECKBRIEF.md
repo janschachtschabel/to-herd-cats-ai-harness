@@ -1795,8 +1795,24 @@ Index von sich aus nicht (es schätzt die sichtbaren Zeilen viel zu niedrig); di
 schaltet darum für diese eine Anweisung `enable_sort` und `jit` aus. Der erste Lauf davor
 verfehlte das Planziel (127,3 ms dazu statt 91,4 ms).
 
-Nicht gemessen: die Zeit, eine Anfrage einzubetten, und die Güte mit dem echten Modell
-(beides druckt der Workflow `models.yml`), Bestände mit vielen Tickets und Dateien (jede
+Mit dem echten Modell (Workflow „Models“, 24.12.2026, Lauf 51486575247, 4 vCPU, sonst
+frei; `backend/scripts/embedding_eval/query_times.py`):
+
+| Was | Gemessen |
+| --- | --- |
+| Frage zu Vektor, 166 Fragen einzeln | p50 28 ms, p95 34 ms, höchstens 38 ms (Ziel ≤ 200 ms) |
+| Modell laden | 2,4 s |
+| Speicher des Prozesses (nur das Modell, ohne API) | 81 MiB vorher, 1.656 geladen, 1.661 nach den Fragen; Spitze mit Textstücken bis 2.000 Zeichen 2.032 MiB |
+| Kosinus zu den Antworten | p5 0,264, p50 0,427 |
+| Kosinus zu Texten einer anderen Frage | p50 0,151, p95 0,306; 32,1 % ab 0,2 |
+
+Eine API mit dem Modell braucht danach gerechnet 1.820 bis 1.960 MiB (240 bis 377 MiB
+eigener Bedarf), mit langen Anfragen mehr: Limit 3 GiB, das Chart lehnt unter 2,5 GiB
+ab. Seit der Prüfung RA12 druckt der Workflow auch zwei Anfragen mit je 1.000 Zeichen
+zugleich, die Zeiten neben einem laufenden Indexstapel und beide Fehlerseiten je Schwelle;
+diese Werte stehen noch aus.
+
+Nicht gemessen: ein ganzer API-Prozess mit dem Modell, Bestände mit vielen Tickets und Dateien (jede
 Art mit rund 10.000 sichtbaren Stücken bringt ihre eigene exakte Rechnung mit, die drei
 zusammen könnten das Ziel verfehlen), pgvector ab 0.8 mit fortgesetztem Indexlauf und
 mehrere Suchen zugleich.

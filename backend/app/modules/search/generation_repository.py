@@ -1,6 +1,6 @@
 """SQL of the semantic index's generations (plan M5 rest decision 15, task 11): begun,
 seeded, held, switched and swept. Every statement but the worker's `unsettled` and
-`retired` names the organisation.
+`retired` and the API start's `any_ready` names the organisation.
 
 Locks (review M5 RA11-3, RA11-4, RA11-6): whoever begins or switches generations holds
 them all `FOR UPDATE`, in their order, and waits for nothing else while it does (`lock`;
@@ -70,6 +70,14 @@ class GenerationRepository:
             )
         )
         return found
+
+    async def any_ready(self, model: str) -> bool:
+        """Whether any organisation searches with a generation of `model` (a process's
+        start, `near.warm`: the one question here across organisations)."""
+        ready = exists().where(
+            EmbeddingIndex.state == IndexState.READY, EmbeddingIndex.model == model
+        )
+        return bool(await self.session.scalar(select(ready)))
 
     async def lock(self, org_id: uuid.UUID) -> list[EmbeddingIndex]:
         """All of them, retired ones too, as committed now and locked."""

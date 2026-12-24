@@ -14,10 +14,12 @@ Two ways, chosen by how many chunks there are to see (counted up to `EXACT_MAX`)
 - **HNSW**, beyond: the index in the order of distance, the rights as `EXISTS` on what
   it yields, `hnsw.ef_search` at its most (1,000) and from pgvector 0.8 on scanning on
   until enough passed (`hnsw.iterative_scan`). Fewer than `WANTED` even so: the exact
-  way, slower and complete. The planner would not take this way by itself: it guesses
-  a few hundred chunks behind the rights whatever there are, and sorts them all. So
-  sorting is off for this one statement, and `OFFSET 0` keeps the rights a lookup per
-  chunk (never a join over everything seen).
+  way, slower and complete, up to `EXACT_LIMIT` chunks to see; beyond, what the index
+  gave (review RA12-7: the distance to every one of them would have no bound; before 0.8
+  whoever sees a small part of a very large stock always gets here). The planner would
+  not take the index by itself: it guesses a few hundred chunks behind the rights
+  whatever there are, and sorts them all. So sorting is off for this one statement, and
+  `OFFSET 0` keeps the rights a lookup per chunk (never a join over everything seen).
 
 The query's vector is bound once, as an uncorrelated subquery the plan runs once: a
 parameter's text would be parsed anew for each row compared.
@@ -53,6 +55,7 @@ from app.modules.search.vector_type import Vector
 CANDIDATES = 200
 WANTED = CANDIDATES
 EXACT_MAX = 10_000
+EXACT_LIMIT = 50_000  # what the exact way may compute where the index gave too few
 EF_SEARCH = 1000  # the most pgvector allows
 MAX_SCAN_TUPLES = 40_000
 # Off while the index leads: sorting everything instead, and compiling the statement
@@ -111,11 +114,13 @@ class HybridRepository:
 
     async def nearest(self, kind: HitType, seen: Seen, vector: list[float]) -> Nearest:
         """The `CANDIDATES` chunks of the kind nearest to `vector` among what is seen."""
-        if await self.visible(kind, seen) <= EXACT_MAX:
+        if await self.visible(kind, seen, EXACT_MAX) <= EXACT_MAX:
             return Nearest(await self._rows(self.exact(kind, seen, vector)), "exact")
         found = await self._led_by_index(kind, seen, vector)
         if len(found) >= WANTED:
             return Nearest(found, "hnsw")
+        if await self.visible(kind, seen, EXACT_LIMIT) > EXACT_LIMIT:
+            return Nearest(found, "hnsw_short")
         return Nearest(await self._rows(self.exact(kind, seen, vector)), "hnsw_exact")
 
     async def _led_by_index(self, kind: HitType, seen: Seen, vector: list[float]) -> list[Chunk]:
@@ -133,9 +138,9 @@ class HybridRepository:
         # a relaxed scan is nearly in order
         return sorted(found, key=lambda chunk: (chunk.distance, chunk.source_id, chunk.ordinal))
 
-    async def visible(self, kind: HitType, seen: Seen) -> int:
-        """The chunks there are to see, counted to one beyond `EXACT_MAX`."""
-        some = self._joined(kind, seen.cte("seen")).limit(EXACT_MAX + 1).subquery()
+    async def visible(self, kind: HitType, seen: Seen, most: int) -> int:
+        """The chunks there are to see, counted to one beyond `most`."""
+        some = self._joined(kind, seen.cte("seen")).limit(most + 1).subquery()
         return await self.session.scalar(select(func.count()).select_from(some)) or 0
 
     def _of(self, kind: HitType) -> ColumnElement[bool]:
@@ -183,20 +188,25 @@ class HybridRepository:
             .limit(CANDIDATES)
         )
 
-    async def quotes(self, q: str, chunks: dict[uuid.UUID, int]) -> dict[uuid.UUID, str]:
+    async def quotes(
+        self, kind: HitType, seen: Seen, q: str, chunks: dict[uuid.UUID, int]
+    ) -> dict[uuid.UUID, str]:
         """From chunks this search ranked for the actor, by source: the passage with the
-        most of the query's words, those marked, or the chunk's beginning."""
-        if not chunks:
-            return {}
+        most of the query's words, those marked, or the chunk's beginning. Judged again
+        here: nothing of a source out of sight or changed since (review RA12-6)."""
         plain = func.translate(SearchChunk.text, f"{START}{STOP}", "")
+        source, version = seen.selected_columns
+        sources = seen.where(source.in_(list(chunks))).cte("seen")
+        on = and_(SearchChunk.source_id == sources.c.id, current(sources.c.version))
         rows = await self.session.execute(
             select(
                 SearchChunk.source_id,
                 SearchChunk.ordinal,
                 func.ts_headline(GERMAN, plain, _any_word(q), _QUOTE),
-            ).where(
-                SearchChunk.org_id == self.org_id,
-                of_index(self.index_id),
+            )
+            .join(sources, on)
+            .where(
+                self._of(kind),
                 tuple_(SearchChunk.source_id, SearchChunk.ordinal).in_(list(chunks.items())),
             )
         )
