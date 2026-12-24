@@ -30,10 +30,13 @@
 #     lands in the volume), the load ends `done` without agents (no model assigned), and
 #     a demo person signs in with that password and sees "Team Nord". The image also
 #     holds the skill library with its LICENSE and NOTICE.
+#  7. COMPOSE_PROFILES=port (docs/INSTALLATION.md, a reverse proxy of one's own): its
+#     Caddy starts (audit 5, AU5-1), publishes on 127.0.0.1 alone, and a request as such
+#     a proxy sends it reaches the app.
 #
 # Needs the image ghcr.io/janschachtschabel/to-herd-cats-ai:$HOSTINGER_SMOKE_TAG locally
 # (CI tags the image it built), Docker with Compose v2, curl, openssl and python3. Uses the
-# default network herd-web and host ports $HOSTINGER_SMOKE_PORT (18443) and 18081;
+# default network herd-web and host ports $HOSTINGER_SMOKE_PORT (18443), 18081 and 18082;
 # removes everything it made. Ends with "HOSTINGER SMOKE OK". The setup code is read from
 # the log of app and never printed (a failure's log dump hides it too).
 set -euo pipefail
@@ -413,5 +416,26 @@ spaces="$(curl -sk --resolve "$domain:$port:127.0.0.1" -b "$work/anna" "https://
 [[ "$(json 'any(s["name"] == "Team Nord" for s in d["items"])' "$spaces" 2>/dev/null)" == True ]] \
   || fail "the demo person does not see Team Nord: $spaces"
 echo "demo ok: loaded after a backup ($archive), a demo person signs in and sees Team Nord"
+
+# 7. The profile `port`, as someone with a reverse proxy of their own fills in .env.
+sed -i -e 's|^COMPOSE_PROFILES=.*$|COMPOSE_PROFILES=port|' -e 's|^APP_PORT=.*$|APP_PORT=18082|' "$work/.env"
+# Its image is not part of the first deploys (--pull never below), so it is fetched here.
+"${compose[@]}" pull -q port
+"${compose[@]}" up -d --pull never
+status=""
+for _ in $(seq 1 60); do
+  status="$(curl -s --max-time 5 -o "$work/port.json" -w '%{http_code}' -H "Host: $domain" \
+    -H 'X-Forwarded-For: 203.0.113.7' -H 'X-Forwarded-Proto: https' \
+    http://127.0.0.1:18082/api/setup/status || true)"
+  [[ $status == 200 ]] && break
+  sleep 2
+done
+[[ $status == 200 ]] \
+  || fail "the profile port does not serve the app on 127.0.0.1:18082 (${status:-nothing}): $("${compose[@]}" ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}')"
+[[ "$(json 'd["open"]' "$(cat "$work/port.json")")" == False ]] \
+  || fail "the profile port answered something else than the app: $(cat "$work/port.json")"
+published="$("${compose[@]}" port port 8080 | tr -d '\r')"
+[[ $published == 127.0.0.1:18082 ]] || fail "the profile port publishes $published, not 127.0.0.1 alone"
+echo "profile port ok: the app as plain HTTP on 127.0.0.1 only"
 
 echo "HOSTINGER SMOKE OK"
