@@ -4,7 +4,8 @@
 
 Betrieb und Verwaltung der KI-Anbindung. Stand: M5 ganz, mit dem [semantischen
 Index](#der-semantische-index) und der [Suche nach
-Bedeutung](#suchen-nach-wörtern-und-nach-bedeutung), M6 und M7 (Budgets).
+Bedeutung](#suchen-nach-wörtern-und-nach-bedeutung), M6 und M7 (Budgets). OpenAI, Ollama oder LM
+Studio Schritt für Schritt einrichten: [Ein Sprachmodell anbinden](#ein-sprachmodell-anbinden).
 
 Agenten, Läufe, Werkzeuge, Freigaben, Skills, Gedächtnis und ihr Betrieb (Worker,
 Metriken, Alarme) stehen in [`AGENTEN.md`](AGENTEN.md). Seit M8: Zugangstoken und der
@@ -12,6 +13,103 @@ Endpunkt `/mcp` für externe KI-Clients, externe MCP-Server als Werkzeugquelle,
 Konnektoren (auch OAuth) und der Katalog in [`MCP.md`](MCP.md).
 
 ![Verwaltung → KI: eine Verbindung zu einem Modellanbieter, mit den Reitern für Zuweisungen, Verbrauch, Budgets und MCP](../images/tour/de/36-ai-connections.webp)
+
+## Ein Sprachmodell anbinden
+
+All das geschieht unter **Verwaltung → KI → Verbindungen** („Verbindung einrichten“),
+mit dem Recht `ai.manage` (Eigentümer und Administratoren). Eine Verbindung ist ein
+Anbieter, der das OpenAI-Protokoll spricht (Chat Completions mit Werkzeugen); Agenten
+brauchen ein Modell, das Werkzeuge aufrufen kann. Ist eine Verbindung eingerichtet:
+
+1. **Modelle abrufen** liest die Liste des Anbieters; das erste Modell ist das
+   Standardmodell der Verbindung.
+2. **Testen** schickt eine kurze Frage (die Antwort ist ein Zustand wie `ok`,
+   `unauthorized` oder `unreachable`).
+3. Unter **Zuordnung** Verbindung und Modell als **„Standard der Organisation“** wählen
+   (oder nur für einzelne Personen oder Gruppen). Erst dann hat jemand KI.
+
+Agenten legen Sie danach unter **Verwaltung → Agenten** an ([`AGENTEN.md`](AGENTEN.md)).
+
+### OpenAI
+
+| Feld | Wert |
+|---|---|
+| Art | **OpenAI** |
+| Adresse (Basis-URL) | leer (`https://api.openai.com/v1`) |
+| Schlüssel | „Schlüssel eingeben“: Ihr API-Schlüssel von platform.openai.com; verschlüsselt gespeichert (braucht `HERD_SECRET_KEY`, [Schlüssel](#schlüssel)) |
+| Modelle | leer ergibt `gpt-6-luna`, das aktuelle kleine Modell von OpenAI; oder eines je Zeile |
+| Token-Parameter | Automatisch (`max_completion_tokens`) |
+| Denkaufwand | **none** für Agenten |
+| Datenort | Extern |
+
+Über Chat Completions ruft `gpt-6-luna` Werkzeuge nur mit dem Denkaufwand `none` auf;
+mit `low` bis `high` denkt es vor der Antwort nach, aber ein Agentenlauf kann seine
+Werkzeuge nicht nutzen. Lassen Sie „Standard des Anbieters“ stehen, wenn ein Modell diese
+Einstellung nicht kennt. Innerhalb der EU nimmt die Art **OpenAI-kompatibel** jeden
+Anbieter mit derselben Schnittstelle unter seiner https-Adresse, mit dem Datenort **EU**,
+wenn er Daten nur in der EU verarbeitet.
+
+### Ein Sprachmodell auf dem eigenen Rechner
+
+Mit **Ollama** oder **LM Studio** läuft das Modell auf dem eigenen Rechner oder Server,
+und kein Inhalt verlässt das Haus: Der Datenort ist **Lokal**, also dürfen es auch
+Bereiche nutzen, deren KI-Richtlinie nur lokale Modelle erlaubt. Die Art **Lokal** darf
+`http` und private Adressen verwenden; ein Schlüssel ist nicht nötig.
+
+Die Adresse hängt davon ab, wo die App läuft:
+
+- **Die App in Docker auf demselben Rechner** (jede Compose-Datei dieses Repositorys):
+  Der Modellserver ist `host.docker.internal`, das die Compose-Dateien auf den Rechner
+  selbst abbilden (`extra_hosts: host.docker.internal:host-gateway`). Der Modellserver
+  muss auf allen Adressen lauschen, nicht nur auf `127.0.0.1`, und eine Firewall auf dem
+  Rechner muss das Docker-Netz durchlassen (etwa
+  `ufw allow from 172.16.0.0/12 to any port 11434`).
+- **Die App ohne Docker** (aus einem Checkout): `127.0.0.1`.
+- **Das Modell auf einem anderen Rechner im Netz:** dessen private Adresse, z. B.
+  `http://192.168.1.20:11434/v1`.
+
+Der Modellserver hat keine eigene Anmeldung (Ollama) oder nur eine zuschaltbare (LM
+Studio): Wer seinen Port erreicht, kann ihn nutzen. Öffnen Sie ihn nur für das Netz, in
+dem die App ist.
+
+**Ollama** ([ollama.com](https://ollama.com)):
+
+```bash
+ollama pull qwen4:35b-a3b          # Qwen 4, 35 Milliarden Parameter (3 Milliarden aktiv), etwa 37 GB
+OLLAMA_HOST=0.0.0.0 OLLAMA_CONTEXT_LENGTH=65536 ollama serve
+```
+
+Unter Linux mit dem Systemdienst setzen Sie beide Variablen mit `systemctl edit ollama`
+(`Environment="OLLAMA_HOST=0.0.0.0"` und `Environment="OLLAMA_CONTEXT_LENGTH=65536"`),
+danach `systemctl restart ollama`; in der Desktop-App ist die Kontextlänge ein Regler in
+den Einstellungen. Ollama gibt einem Modell auf einem Rechner mit weniger als 24 GiB
+Grafikspeicher nur 4.000 Token Kontext, zu wenig für die Anweisungen und Werkzeuge eines
+Agenten; für Agenten empfiehlt es mindestens 64.000. `ollama ps` zeigt den Kontext eines
+geladenen Modells.
+
+| Feld | Wert |
+|---|---|
+| Art | **Lokal** |
+| Adresse (Basis-URL) | `http://host.docker.internal:11434/v1` (ohne Docker `http://127.0.0.1:11434/v1`) |
+| Schlüssel | Ohne Schlüssel |
+| Modelle | leer, dann **Modelle abrufen** (`qwen4:35b-a3b`) |
+| Token-Parameter | Automatisch (`max_tokens`) |
+| Denkaufwand | Standard des Anbieters |
+| Datenort | Lokal |
+
+**LM Studio** ([lmstudio.ai](https://lmstudio.ai)): Laden Sie das Modell in der App
+herunter (etwa Qwen 4 35B A3B), laden Sie es mit einer Kontextlänge von mindestens 64.000
+Token und starten Sie den Server unter **Developer** mit eingeschaltetem **„Serve on Local
+Network“** oder auf der Kommandozeile mit `lms server start --bind 0.0.0.0`. Dann wie bei
+Ollama, mit Port `1234`: `http://host.docker.internal:1234/v1`. Schalten Sie seine
+Anmeldung ein, tragen Sie seinen Schlüssel unter „Schlüssel eingeben“ ein.
+
+Qwen 4 35B ist eine Mischung von Experten: Von seinen 35 Milliarden Parametern arbeiten je
+Token nur 3 Milliarden, daher läuft es, langsamer, auch nur auf Prozessor und
+Arbeitsspeicher. Die 4-Bit-Variante `qwen4:35b-a3b-q4_K_M` braucht etwa halb so viel
+Speicher wie die übliche und passt in 24 GB Grafikspeicher. Ein kleineres Modell
+antwortet auf einem bescheidenen Rechner schneller, nutzt Werkzeuge aber weniger
+zuverlässig.
 
 ## Verbindungen (`/api/ai/connections`, Recht `ai.manage`)
 

@@ -56,7 +56,7 @@ are ignored on purpose) and the provider keys that connections reference as
 environment (`app`; in `compose.nodes.yml` `api-a`, `api-b` and `worker`, never
 `migrate` or `collab`). Without `ai.env` the app starts as before. The tunables of
 runs are ordinary variables in `.env` (table below). To try agents without a provider,
-see "KI ausprobieren" in the main README (the local stub provider).
+see "Trying AI" in [`docs/DEVELOPMENT.md`](../../docs/DEVELOPMENT.md#trying-ai) (the local stub provider).
 
 ## Start
 

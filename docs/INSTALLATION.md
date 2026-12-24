@@ -20,6 +20,7 @@ installation can grow.
 
 | Way | For whom | What it needs | Guide |
 |---|---|---|---|
+| **On your own computer** (to try it) | trying the app alone, without a domain | Docker with Compose v2, git | [Trying it on your own computer](#trying-it-on-your-own-computer) |
 | **Hostinger VPS** (the simplest) | a team without its own IT that wants to start quickly | a Hostinger VPS with the Docker Manager and a domain (or the VPS's host name); no command line | [Hostinger VPS, step by step](#hostinger-vps-step-by-step) |
 | **Your own server with Traefik** | a server where a Traefik already serves ports 80 and 443 | Docker with Compose v2, the root `docker-compose.yml` | [a) An existing Traefik](#a-an-existing-traefik) |
 | **Your own server without Traefik** (profile `caddy`) | a server with nothing on ports 80 and 443 | Docker with Compose v2; ports 80 and 443 reachable from the internet | [b) Caddy with its own certificate](#b-caddy-with-its-own-certificate-profile-caddy) |
@@ -36,10 +37,59 @@ You can change ways later: back up the old installation and restore the archive 
 an empty new one ([BACKUP.md](BACKUP.md)). The key `HERD_SECRET_KEY` must move with
 it, or stored credentials can no longer be read.
 
-**Only after the tag `v1.1.0` (as of 17 December 2026):** the image is published with
-the first release, 1.1.0. Until that tag is set, there is no image in the registry, and
-every way that pulls it (all but the Compose reference, which builds its own) fails
-while fetching it. What 1.1.0 contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md).
+The image was first published with the release 1.1.0 (tag `v1.1.0`, 24 December 2026):
+`ghcr.io/janschachtschabel/to-herd-cats-ai:1.1.0`, also as `1.1` and `latest`. What it
+contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md) (German). It does not yet hold the
+text from PDF and Office files and the search by meaning: until the next release they
+come only with an image built from `main`, the way the Compose reference and the trial
+below build it ([RELEASE-NEXT.md](RELEASE-NEXT.md), German).
+
+## Trying it on your own computer
+
+To try the app on a laptop or a desktop computer, without a domain or HTTPS, take the
+Compose reference: it builds the image from the checkout, so it holds everything that is
+on `main`. You need Docker with Compose v2 (Docker Desktop on Windows and macOS, Docker
+Engine on Linux), git, 4 GB of free memory (2 GB will do) and about 10 GB of disk for
+the image and its build.
+
+1. **Get the files and fill in the two files of settings.**
+
+   ```bash
+   git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
+   cd to-herd-cats-ai-harness/deploy/compose
+   cp .env.example .env
+   cp ai.env.example ai.env
+   ```
+
+   In `.env` replace every `replace-with-random-hex` with a random value
+   (`openssl rand -hex 24`; `HERD_INTERNAL_TOKEN` at least 32 characters, `openssl rand
+   -hex 32`), and put your own address into `HERD_BOOTSTRAP_ADMIN_EMAIL` and a password
+   of at least 10 characters into `HERD_BOOTSTRAP_ADMIN_PASSWORD`: that is the first
+   owner. In `ai.env` set `HERD_SECRET_KEY` (`openssl rand -hex 32`); without it the app
+   runs, but cannot store an AI provider's key or set up a Google app. Keep both files:
+   the key is needed to read what was stored with it.
+
+2. **Build and start.** `docker compose up -d --build --wait`. The first build takes
+   several minutes; `--wait` returns once the app answers.
+
+3. **Sign in.** Open <http://127.0.0.1:8080> and sign in with the address and password
+   from `.env`. The setup wizard does not open here, as the owner exists already. Then,
+   in the menu at the top right, **Profile and settings**: language, time zone and, if
+   you like, a second factor.
+
+4. **Load the demo data** under **Administration → Backup → Demo data**: three people,
+   the space "Team North" with pages, tickets, messages and a calendar
+   ([BACKUP.md](BACKUP.md#demo-data)).
+
+5. **Connect a language model** under **Administration → AI**: an OpenAI key, or a model
+   on the same computer with Ollama or LM Studio, reached from the container as
+   `http://host.docker.internal:11434/v1` ([AI.md](AI.md#connecting-a-language-model)).
+
+To stop it: `docker compose down` (the data stays in the volumes); to start again: `docker
+compose up -d --wait`; to throw everything away: `docker compose down -v`. Text from PDF
+and Office files needs `compose.convert.yml` and the search by meaning its model
+([The Compose reference variant](#the-compose-reference-variant)). This trial serves
+plain HTTP on `127.0.0.1` only; for others to use it, take one of the ways above.
 
 ## Requirements
 

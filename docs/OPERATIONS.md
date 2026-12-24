@@ -532,9 +532,8 @@ a second one pushes it once its id is the same. Tag, version in `backend/pyproje
 published release is therefore **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German), final package decision 18):
 versions, chart and `RELEASED` (`f9d5b3a7c1e4`) are already
-set to it; the tag `v1.1.0` is still missing, and until it is set there is no image and
-no chart in the registry (so not for the Hostinger stack either). The steps for Jan are
-at the end of the note. What comes after 1.1.0 is collected in
+set to it, and on Jan's word the tag `v1.1.0` was set on 24 December 2026 on the commit the note names
+(`f1d3b02`), not on `main`'s head, whose migrations lie beyond `RELEASED`. What comes after 1.1.0 is collected in
 [`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md) (German).
 
 **Before tagging, by hand:**

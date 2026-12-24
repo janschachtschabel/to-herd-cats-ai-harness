@@ -557,9 +557,8 @@ wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, w
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
 Chart und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
-der Tag `v1.1.0` fehlt noch, und bis er gesetzt ist, gibt es kein Image und kein Chart
-in der Registry (also auch nicht für den Hostinger-Stack). Die Schritte für Jan stehen
-am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
+Auf Jans Wort wurde der Tag `v1.1.0` am 24.12.2026 auf den Commit gesetzt, den die Notiz nennt
+(`f1d3b02`), nicht auf den Kopf von `main`, dessen Migrationen über `RELEASED` hinausgehen. Was nach 1.1.0 dazukommt, sammelt
 [`docs/RELEASE-NEXT.md`](../RELEASE-NEXT.md).
 
 **Vor dem Taggen, von Hand:**

@@ -34,12 +34,12 @@ its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 - An e-mail address and a password for the first person (the owner). You enter them in
   the browser, in the setup wizard; they do not belong in the `.env`.
 
-**Only after the tag `v1.1.0` (as of 17.12.2026):** the image
-`ghcr.io/janschachtschabel/to-herd-cats-ai` appears with the first published release,
-1.1.0 (a tag `vX.Y.Z`, see [OPERATIONS.md](OPERATIONS.md#releases-and-updates)).
-Until Jan has tagged it, the Docker Manager finds no image for `HERD_IMAGE_TAG`
-(default `latest`), and the deployment fails while pulling. What 1.1.0 contains is in
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German).
+The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the release
+1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
+`HERD_IMAGE_TAG` (default `latest`) takes the newest release. What 1.1.0 contains is in
+[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German). The text from PDF and Office files and
+the search by meaning came after it and need their own services, which this stack does not
+run.
 
 ## Step by step
 

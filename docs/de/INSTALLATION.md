@@ -21,6 +21,7 @@ einrichten und wie weit die Installation wachsen kann.
 
 | Weg | Für wen | Was Sie brauchen | Anleitung |
 |---|---|---|---|
+| **Auf dem eigenen Rechner** (zum Ausprobieren) | die App allein ausprobieren, ohne Domain | Docker mit Compose v2, git | [Auf dem eigenen Rechner ausprobieren](#auf-dem-eigenen-rechner-ausprobieren) |
 | **Hostinger-VPS** (der einfachste) | ein Team ohne eigene IT-Abteilung, das schnell anfangen will | einen Hostinger-VPS mit Docker Manager und eine Domain (oder den Hostnamen des VPS); keine Kommandozeile | [Hostinger-VPS, Schritt für Schritt](#hostinger-vps-schritt-für-schritt) |
 | **Eigener Server mit Traefik** | ein Server, auf dem schon ein Traefik die Ports 80 und 443 bedient | Docker mit Compose v2, die `docker-compose.yml` aus dem Hauptordner | [a) Ein vorhandener Traefik](#a-ein-vorhandener-traefik) |
 | **Eigener Server ohne Traefik** (Profil `caddy`) | ein Server, auf dem nichts die Ports 80 und 443 belegt | Docker mit Compose v2; die Ports 80 und 443 aus dem Internet erreichbar | [b) Caddy mit eigenem Zertifikat](#b-caddy-mit-eigenem-zertifikat-profil-caddy) |
@@ -38,10 +39,61 @@ eine leere neue ein ([SICHERUNG.md](SICHERUNG.md#wiederherstellen-in-eine-leere-
 Der Schlüssel `HERD_SECRET_KEY` muss dabei mit umziehen, sonst sind gespeicherte
 Zugangsdaten nicht mehr lesbar.
 
-**Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Abbild erscheint mit der ersten
-Freigabe, 1.1.0. Bis dieser Tag gesetzt ist, gibt es kein Abbild in der Registry, und
-jeder Weg, der es holt (alle außer der Compose-Referenz, die selbst baut), scheitert
-beim Holen. Was 1.1.0 enthält, steht in [RELEASE-1.1.0.md](../RELEASE-1.1.0.md).
+Das Abbild erschien zuerst mit der Freigabe 1.1.0 (Tag `v1.1.0`, 24.12.2026):
+`ghcr.io/janschachtschabel/to-herd-cats-ai:1.1.0`, auch als `1.1` und `latest`. Was es
+enthält, steht in [RELEASE-1.1.0.md](../RELEASE-1.1.0.md). Den Text aus PDF- und
+Office-Dateien und die Suche nach Bedeutung enthält es noch nicht: Bis zur nächsten
+Freigabe kommen sie nur mit einem aus `main` gebauten Abbild, so wie die Compose-Referenz
+und der Versuch unten es bauen ([RELEASE-NEXT.md](../RELEASE-NEXT.md)).
+
+## Auf dem eigenen Rechner ausprobieren
+
+Um die App auf einem Laptop oder Arbeitsplatzrechner auszuprobieren, ohne Domain und
+HTTPS, nehmen Sie die Compose-Referenz: Sie baut das Abbild aus dem Checkout und enthält
+darum alles, was auf `main` liegt. Sie brauchen Docker mit Compose v2 (Docker Desktop
+unter Windows und macOS, Docker Engine unter Linux), git, 4 GB freien Arbeitsspeicher
+(2 GB reichen) und etwa 10 GB Platz für das Abbild und seinen Bau.
+
+1. **Die Dateien holen und die beiden Einstellungsdateien ausfüllen.**
+
+   ```bash
+   git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
+   cd to-herd-cats-ai-harness/deploy/compose
+   cp .env.example .env
+   cp ai.env.example ai.env
+   ```
+
+   Ersetzen Sie in `.env` jedes `replace-with-random-hex` durch einen Zufallswert
+   (`openssl rand -hex 24`; `HERD_INTERNAL_TOKEN` mindestens 32 Zeichen, `openssl rand
+   -hex 32`), und tragen Sie in `HERD_BOOTSTRAP_ADMIN_EMAIL` Ihre Adresse und in
+   `HERD_BOOTSTRAP_ADMIN_PASSWORD` ein Kennwort mit mindestens 10 Zeichen ein: Das ist
+   die erste Eigentümerin. Setzen Sie in `ai.env` `HERD_SECRET_KEY` (`openssl rand -hex
+   32`); ohne ihn läuft die App, kann aber keinen Schlüssel eines KI-Anbieters speichern
+   und keine Google-App einrichten. Heben Sie beide Dateien auf: Ohne den Schlüssel ist
+   nicht mehr lesbar, was damit gespeichert wurde.
+
+2. **Bauen und starten.** `docker compose up -d --build --wait`. Der erste Bau dauert
+   einige Minuten; `--wait` kehrt zurück, sobald die App antwortet.
+
+3. **Anmelden.** Öffnen Sie <http://127.0.0.1:8080> und melden Sie sich mit Adresse und
+   Kennwort aus der `.env` an. Der Einrichtungsassistent öffnet sich hier nicht, denn die
+   Eigentümerin gibt es schon. Danach im Menü oben rechts **Profil und Einstellungen**:
+   Sprache, Zeitzone und, wenn Sie mögen, ein zweiter Faktor.
+
+4. **Die Demo-Daten laden** unter **Verwaltung → Sicherung → Demo-Daten**: drei Personen,
+   der Bereich „Team Nord“ mit Seiten, Tickets, Nachrichten und Kalender
+   ([SICHERUNG.md](SICHERUNG.md#demo-daten)).
+
+5. **Ein Sprachmodell verbinden** unter **Verwaltung → KI**: einen Schlüssel von OpenAI
+   oder ein Modell auf demselben Rechner mit Ollama oder LM Studio, aus dem Container
+   erreicht als `http://host.docker.internal:11434/v1`
+   ([KI.md](KI.md#ein-sprachmodell-anbinden)).
+
+Anhalten: `docker compose down` (die Daten bleiben in den Volumes); wieder starten:
+`docker compose up -d --wait`; alles wegwerfen: `docker compose down -v`. Text aus PDF-
+und Office-Dateien braucht `compose.convert.yml` und die Suche nach Bedeutung ihr Modell
+([Die Compose-Referenz](#die-compose-referenz)). Dieser Versuch bedient einfaches HTTP nur
+auf `127.0.0.1`; damit andere ihn nutzen, nehmen Sie einen der Wege oben.
 
 ## Voraussetzungen
 

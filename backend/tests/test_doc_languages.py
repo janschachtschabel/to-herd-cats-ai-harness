@@ -34,6 +34,7 @@ PAIRS = {
     "docs/DRIVE.md": "docs/de/DRIVE.md",
     "docs/MAIL.md": "docs/de/MAIL.md",
     "docs/architecture/README.md": "docs/de/architektur/README.md",
+    "docs/DEVELOPMENT.md": "docs/de/ENTWICKLUNG.md",
     "deploy/helm/to-herd-cats-ai/README.md": "deploy/helm/to-herd-cats-ai/README.de.md",
 }
 LINK = re.compile(r"\[(English|Deutsch)\]\(([^)\s#]+)\)")

@@ -34,12 +34,12 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 - Eine E-Mail-Adresse und ein Passwort für die erste Person (die Inhaberin). Du gibst
   sie im Browser ein, im Einrichtungsassistenten; in die `.env` gehören sie nicht.
 
-**Erst nach dem Tag `v1.1.0` (Stand 17.12.2026):** Das Image
-`ghcr.io/janschachtschabel/to-herd-cats-ai` erscheint mit der ersten veröffentlichten
-Freigabe, 1.1.0 (ein Tag `vX.Y.Z`, siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
-Bis Jan sie getaggt hat, findet der Docker Manager kein Image zu `HERD_IMAGE_TAG`
-(Standard `latest`), und die Bereitstellung scheitert beim Holen. Was 1.1.0 enthält, steht in
-[`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
+Das Image `ghcr.io/janschachtschabel/to-herd-cats-ai` ist seit der Freigabe 1.1.0
+veröffentlicht (Tag `v1.1.0`, 24.12.2026; siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates));
+`HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was 1.1.0 enthält, steht in
+[`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md). Der Text aus PDF- und Office-Dateien und die
+Suche nach Bedeutung kamen danach und brauchen eigene Dienste, die dieser Stack nicht
+betreibt.
 
 ## Schritt für Schritt
 
