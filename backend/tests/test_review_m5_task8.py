@@ -131,6 +131,12 @@ def _alive(pid: int) -> bool:
     return state != "Z"
 
 
+def _said(spool: Path) -> int:
+    """What the hostile child left in its job's directory."""
+    [said] = spool.glob("docling-*/pid")
+    return int(said.read_text())
+
+
 async def test_what_a_dead_child_started_ends_with_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -138,12 +144,22 @@ async def test_what_a_dead_child_started_ends_with_it(
     itself (out of memory, a crash) leaves its `tesseract` behind, which has no time limit
     and runs beside the next file."""
     monkeypatch.setattr(docling_bounded, "CHILD", "tests.support.docling_hostile")
-    said = tmp_path / "pid"
+    started: list[int] = []
+    end = docling_bounded._end
+
+    async def noted(child: asyncio.subprocess.Process, known: set[int]) -> None:
+        """The job's directory goes with the job: read before the child is ended."""
+        await child.wait()
+        started.append(_said(tmp_path))
+        assert _alive(started[0])
+        await end(child, known)
+
+    monkeypatch.setattr(docling_bounded, "_end", noted)
     path = tmp_path / "file"
-    path.write_bytes(b"%PDF-1.7\ndies " + str(said).encode())
+    path.write_bytes(b"%PDF-1.7\ndies")
     with pytest.raises(TooCostly):
         await convert_docling(path, PDF, Limits(Path(sys.executable), tmp_path, 30, 4096, True))
-    pid = int(said.read_text())
+    [pid] = started
     try:
         for _ in range(30):
             if not _alive(pid):

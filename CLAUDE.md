@@ -30,10 +30,10 @@ Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and 
 **1.1.0**, prepared up to
 the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
 `package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `latest`),
-`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (the head, the wizard's migration;
+`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (1.1.0's head, the wizard's migration;
 `tests/support/releases.V1_1_0` names it too), release note
-`docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
-&& git push origin v1.1.0`); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
+`docs/RELEASE-1.1.0.md` (its end: the tag names the commit `f1d3b02` of `main`, the last with 1.1.0's
+head; `main` went on with the rest of M5); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
 collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
