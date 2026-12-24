@@ -142,8 +142,8 @@ verknüpfen und abgleichen.
 
 ## Suche und E-Mail
 
-Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets und Nachrichten, die du
-sehen darfst, und bietet die Suche in Drive an.
+Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets, Nachrichten und Dateien,
+die du sehen darfst, und bietet die Suche in Drive an.
 
 ![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 

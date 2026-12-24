@@ -61,8 +61,10 @@ wird von beiden nichts, außer du übernimmst es. Mehr: [Mail](MAIL.md),
 
 ## Eine Suche
 
-Die Suche findet Seiten, Tickets und Nachrichten, die du sehen darfst, und bietet an, in
-den verknüpften Drive-Ordnern zu suchen. Sie öffnet sich überall mit Strg K.
+Die Suche findet Seiten, Tickets, Nachrichten und den Text angehängter Dateien, immer nur,
+was du sehen darfst, und bietet an, in den verknüpften Drive-Ordnern zu suchen. Mit dem
+lokalen Suchmodell findet sie auch, was dasselbe mit anderen Wörtern sagt; dafür verlässt
+nichts den Server. Sie öffnet sich überall mit Strg K.
 
 ![Die Suche nach „Kranich“: ein Ticket, eine übernommene Mail und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 

@@ -60,8 +60,10 @@ More: [Mail](MAIL.md), [Google Drive](DRIVE.md).
 
 ## One search
 
-The search finds pages, tickets and messages you may see, and offers to search the
-linked Drive folders. It opens with Ctrl K from anywhere.
+The search finds pages, tickets, messages and the text of attached files, always only what
+you may see, and offers to search the linked Drive folders. With the local search model it
+also finds what says the same in other words; nothing leaves the server for it. It opens
+with Ctrl K from anywhere.
 
 ![The search for "Crane": a ticket, a mail taken over and the offer to search Drive](images/tour/en/25-search.webp)
 
