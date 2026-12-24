@@ -234,7 +234,8 @@ async def _keep(r: Round, outcome: str, code: str | None, due: datetime | None) 
                 return outcome
             row.failures += 1
             row.last_code = code
-            row.next_sync_at = now + min(BACKOFF * 2 ** (row.failures - 1), MAX_BACKOFF)
+            doublings = min(row.failures - 1, 16)  # past the bound anyway (audit AU6-1)
+            row.next_sync_at = now + min(BACKOFF * 2**doublings, MAX_BACKOFF)
             row.not_before = row.next_sync_at
             if row.failures >= MAX_FAILURES and row.state != AccountState.FAILING:
                 row.state = AccountState.FAILING
