@@ -7,6 +7,7 @@ The stand-in model gives texts that share words a like vector; `NEAR` shares wor
 `QUESTION`, none of which the full text can match (every one of the question's words is
 needed there), so a source with `NEAR` is found by its vector alone."""
 
+import uuid
 from collections.abc import Callable
 from typing import Any
 
@@ -15,6 +16,7 @@ from httpx import AsyncClient
 from sqlalchemy import insert, select, text, true, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.pagination import encode_parts_cursor
 from app.modules.search import hybrid_repository, near
 from app.modules.search import repository as page_repository
 from app.modules.search.chunk_models import EmbeddingIndex, SearchChunk
@@ -349,6 +351,29 @@ async def test_a_page_after_a_new_generation_is_refused(wiki: Wiki, session: Asy
     assert r.status_code == 202, r.text
     r = await wiki.viewer.get("/api/search", params={"q": QUESTION, "cursor": cursor})
     assert r.status_code == 422 and r.json()["error"]["code"] == "validation_failed"
+
+
+async def test_a_combined_cursor_somebody_made_up_is_refused(
+    wiki: Wiki, session: AsyncSession
+) -> None:
+    here = await _page(wiki, "Seite")
+    index_id = str(await session.scalar(select(EmbeddingIndex.id)) or uuid.uuid4())
+    hostile = [
+        (index_id, "0.5", "x"),
+        ("x", "0.5", here["id"]),
+        (index_id, "nan", here["id"]),
+        (index_id, "-inf", here["id"]),
+        (index_id, "1e999", here["id"]),
+        (index_id, "", here["id"]),
+        (index_id, "0.5", here["id"], "0"),
+        (index_id, "0.5"),
+        (str(uuid.uuid4()), "0.5", here["id"]),
+    ]
+    for parts in hostile:
+        cursor = encode_parts_cursor(*parts)
+        r = await wiki.viewer.get("/api/search", params={"q": QUESTION, "cursor": cursor})
+        assert r.status_code == 422, parts
+        assert r.json()["error"]["code"] == "validation_failed"
 
 
 async def test_a_list_begun_by_words_goes_on_by_words(

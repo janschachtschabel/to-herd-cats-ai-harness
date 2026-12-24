@@ -14,7 +14,10 @@ Two ways, chosen by how many chunks there are to see (counted up to `EXACT_MAX`)
 - **HNSW**, beyond: the index in the order of distance, the rights as `EXISTS` on what
   it yields, `hnsw.ef_search` at its most (1,000) and from pgvector 0.8 on scanning on
   until enough passed (`hnsw.iterative_scan`). Fewer than `WANTED` even so: the exact
-  way, slower and complete.
+  way, slower and complete. The planner would not take this way by itself: it guesses
+  a few hundred chunks behind the rights whatever there are, and sorts them all. So
+  sorting is off for this one statement, and `OFFSET 0` keeps the rights a lookup per
+  chunk (never a join over everything seen).
 
 The query's vector is bound once, as an uncorrelated subquery the plan runs once: a
 parameter's text would be parsed anew for each row compared.
@@ -52,6 +55,9 @@ WANTED = CANDIDATES
 EXACT_MAX = 10_000
 EF_SEARCH = 1000  # the most pgvector allows
 MAX_SCAN_TUPLES = 40_000
+# Off while the index leads: sorting everything instead, and compiling the statement
+# for its high (mis)estimate, which would take longer than the search.
+PLANNER = ("enable_sort", "jit")
 
 GERMAN = cast(literal("german"), REGCONFIG)
 _QUOTE = (
@@ -107,11 +113,25 @@ class HybridRepository:
         """The `CANDIDATES` chunks of the kind nearest to `vector` among what is seen."""
         if await self.visible(kind, seen) <= EXACT_MAX:
             return Nearest(await self._rows(self.exact(kind, seen, vector)), "exact")
-        await self._tune()
-        found = await self._rows(self.by_index(kind, seen, vector))
+        found = await self._led_by_index(kind, seen, vector)
         if len(found) >= WANTED:
             return Nearest(found, "hnsw")
         return Nearest(await self._rows(self.exact(kind, seen, vector)), "hnsw_exact")
+
+    async def _led_by_index(self, kind: HitType, seen: Seen, vector: list[float]) -> list[Chunk]:
+        before = (await self.session.execute(select(*map(func.current_setting, PLANNER)))).one()
+        await self._tune()
+        found = await self._rows(self.by_index(kind, seen, vector))
+        await self.session.execute(
+            select(
+                *(
+                    func.set_config(name, old, True)
+                    for name, old in zip(PLANNER, before, strict=True)
+                )
+            )
+        )
+        # a relaxed scan is nearly in order
+        return sorted(found, key=lambda chunk: (chunk.distance, chunk.source_id, chunk.ordinal))
 
     async def visible(self, kind: HitType, seen: Seen) -> int:
         """The chunks there are to see, counted to one beyond `EXACT_MAX`."""
@@ -152,24 +172,15 @@ class HybridRepository:
         may = (
             seen.where(source == SearchChunk.source_id, current(version))
             .correlate(SearchChunk)
+            .offset(0)
             .exists()
         )
         distance = _distance(vector)
-        found = (
-            select(
-                SearchChunk.id,
-                SearchChunk.source_id,
-                SearchChunk.ordinal,
-                distance.label("distance"),
-            )
+        return (
+            select(SearchChunk.source_id, SearchChunk.ordinal, distance.label("distance"))
             .where(self._of(kind), may)
             .order_by(distance)
             .limit(CANDIDATES)
-            .cte("found")
-            .prefix_with("MATERIALIZED")
-        )  # a relaxed scan is nearly in order: put in order again
-        return select(found.c.source_id, found.c.ordinal, found.c.distance).order_by(
-            found.c.distance, found.c.id
         )
 
     async def quotes(self, q: str, chunks: dict[uuid.UUID, int]) -> dict[uuid.UUID, str]:
@@ -195,8 +206,8 @@ class HybridRepository:
         return [Chunk(*row) for row in await self.session.execute(stmt)]
 
     async def _tune(self) -> None:
-        """For this transaction. The iterative scan's settings exist from 0.8 on."""
-        settings = {"hnsw.ef_search": str(EF_SEARCH)}
+        """For the index's statement. The iterative scan's settings exist from 0.8 on."""
+        settings = {"hnsw.ef_search": str(EF_SEARCH), **dict.fromkeys(PLANNER, "off")}
         if await self._version() >= (0, 8):
             settings |= {
                 "hnsw.iterative_scan": "relaxed_order",
