@@ -244,6 +244,20 @@ Was erst nach 1.1.0 kommt (M5 Rest):
 - **Wiederherstellen in eine laufende Installation** löscht keine Datei des Archivs mehr
   und räumt auch die Dateien auf, die nur der alte Stand kannte
   ([`SICHERUNG.md`](de/SICHERUNG.md)).
+- **Neustart beim Schreiben:** Wird ein Container gestoppt, der API und Live-Bearbeitung
+  zusammen ausführt, speichert er jetzt die letzten Eingaben, bevor er endet.
+- **Lange Live-Bearbeitung mit vielen neuen Verbindungen:** Eine Seite, die lange nicht
+  gespeichert werden konnte, verliert ihre Eingaben nicht mehr nach 200 Verbindungen.
+- **Auslagerung mit restic:** Eine Sperre, die ein abgebrochener Lauf hinterlassen hat,
+  hält die folgenden Sicherungen nicht mehr auf.
+- **E-Mails mit mehreren Textteilen** werden ganz angezeigt und ganz ins Ticket
+  übernommen, etwa mit Text vor und nach einem Anhang.
+- **KI-Verbindung auf einen anderen Server umstellen:** Dafür ist der Schlüssel neu
+  anzugeben; der gespeicherte geht nie an eine neue Adresse.
+- **Verbundene Kalender**, die tagelang nicht erreichbar waren, halten den Abgleich der
+  übrigen nicht mehr auf.
+- **Fehlermeldungen:** Einige Fehler, die bisher nur allgemein gemeldet wurden, nennen
+  jetzt ihre Ursache.
 
 ## Einstellungen
 
