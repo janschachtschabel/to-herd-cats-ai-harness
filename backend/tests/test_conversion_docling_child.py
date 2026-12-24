@@ -3,9 +3,10 @@ what is pure in it, that it needs none of the app's packages, and that nothing e
 the app imports Docling. What it converts is `test_conversion_docling.py`."""
 
 import ast
+import os
 import subprocess
 import sys
-import zipfile
+import types
 from pathlib import Path
 
 import pytest
@@ -13,17 +14,11 @@ import pytest
 import app
 from app.modules.conversion import docling_child
 from app.modules.conversion.docling_child import MAX_PAGES, TOO_LARGE, TooManyPages, runs_of
+from app.modules.conversion.texts import Markdown
 
 APP = Path(app.__file__).parent
 PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-HEAVY = ("docling", "pypdfium2", "torch", "transformers")
-
-
-def _slides(path: Path, count: int) -> Path:
-    with zipfile.ZipFile(path, "w") as made:
-        for number in range(1, count + 1):
-            made.writestr(f"ppt/slides/slide{number}.xml", "<x/>")
-    return path
+HEAVY = ("docling", "openpyxl", "pptx", "pypdfium2", "torch", "transformers")
 
 
 @pytest.mark.parametrize(
@@ -41,25 +36,88 @@ def test_neighbouring_pages_of_one_kind_are_one_run(
     assert runs_of(scanned) == runs
 
 
-def test_a_presentation_of_too_many_slides_is_refused_before_docling_opens_it(
-    tmp_path: Path,
+class _Library(types.ModuleType):
+    """Stands in for python-pptx and openpyxl, which are Docling's environment's."""
+
+    def __init__(self, count: int) -> None:
+        super().__init__("library")
+        held = types.SimpleNamespace(slides=range(count), sheetnames=["x"] * count)
+        self.Presentation = lambda path: held
+        self.load_workbook = lambda path, *, read_only: held
+
+
+@pytest.mark.parametrize(("name", "module"), [("f.pptx", "pptx"), ("f.xlsx", "openpyxl")])
+def test_too_many_slides_or_sheets_are_refused_before_docling_opens_them(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, module: str
 ) -> None:
+    """Review RA8-11: as many as the library reads, not as many as parts of a usual name."""
+    monkeypatch.setitem(sys.modules, module, _Library(MAX_PAGES + 1))
     with pytest.raises(TooManyPages):
-        docling_child.convert_office(_slides(tmp_path / "f.pptx", MAX_PAGES + 1))
+        docling_child.convert_office(tmp_path / name)
+    monkeypatch.setitem(sys.modules, module, _Library(MAX_PAGES))
+    assert docling_child._count(tmp_path / name) == MAX_PAGES
 
 
-def test_the_child_needs_the_standard_library_alone_and_says_too_large(tmp_path: Path) -> None:
+def test_too_many_pages_are_said_by_the_exit_status(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def refused(*args: object, **kwargs: object) -> Markdown:
+        raise TooManyPages
+
+    monkeypatch.setattr(docling_child, "_hold_in", lambda *args: None)
+    monkeypatch.setattr(docling_child, "convert", refused)
+    monkeypatch.setattr(os, "dup2", lambda *args: None)  # the test keeps its own stdout
+    args = ["1", "1000", "1", str(tmp_path), PPTX, str(tmp_path / "f.pptx")]
+    assert docling_child.main(args) == TOO_LARGE
+
+
+def test_the_child_starts_with_the_standard_library_alone() -> None:
     """`-S`: an interpreter without any installed package, as Docling's environment holds
     none of the app's."""
-    path = _slides(tmp_path / "f.pptx", MAX_PAGES + 1)
-    args = [str(4 * 1024**3), "1000", "1", str(tmp_path), PPTX, str(path)]
     ended = subprocess.run(
-        [sys.executable, "-S", "-E", "-s", "-m", docling_child.__name__, *args],
+        [sys.executable, "-S", "-E", "-s", "-c", f"import {docling_child.__name__}"],
         cwd=APP.parent,
         capture_output=True,
         check=False,
     )
-    assert (ended.returncode, ended.stdout) == (TOO_LARGE, b""), ended.stderr
+    assert ended.returncode == 0, ended.stderr
+
+
+class _Converter:
+    """Docling, failing on the runs that begin with one of `broken`."""
+
+    def __init__(self, broken: set[int]) -> None:
+        self.broken = broken
+
+    def convert(self, path: Path, *, page_range: tuple[int, int]) -> Markdown:
+        if page_range[0] in self.broken:
+            raise RuntimeError("a page nobody can read")
+        return Markdown(f"Seite {page_range[0]}", False)
+
+
+@pytest.mark.parametrize(
+    ("broken", "text", "whole"),
+    [
+        (set(), "Seite 1\n\nSeite 3\n\nSeite 4", True),
+        ({3}, "Seite 1\n\nSeite 4", False),
+        ({1, 4}, "Seite 3", False),
+        ({1, 3, 4}, None, False),
+    ],
+)
+def test_a_run_of_pages_that_fails_costs_no_other(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, broken: set[int], text: str | None, whole: bool
+) -> None:
+    """Review RA8-14: one scan nobody can read must not lose the report around it."""
+    runs = [(False, 1, 2), (True, 3, 3), (False, 4, 9)]
+    monkeypatch.setattr(docling_child, "pdf_runs", lambda path, *, ocr: runs)
+    monkeypatch.setattr(docling_child, "_pdf_converter", lambda models, *, ocr: _Converter(broken))
+    monkeypatch.setattr(docling_child, "_markdown", lambda result: result)
+    if text is None:
+        with pytest.raises(RuntimeError):
+            docling_child.convert_pdf(tmp_path / "f.pdf", tmp_path, ocr=True)
+        return
+    found = docling_child.convert_pdf(tmp_path / "f.pdf", tmp_path, ocr=True)
+    assert (found.text, found.truncated) == (text, not whole)
 
 
 def _imported(tree: ast.AST) -> set[str]:

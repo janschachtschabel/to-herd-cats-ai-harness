@@ -6,7 +6,9 @@ of the app that imports `docling`, and only inside `convert`.
 PATH`, PYTHON being Docling's own environment (`backend/convert`), which holds none of
 the app's packages: this file and what it imports of the app need the standard library
 alone. It writes `transport` JSON on stdout; exit `TOO_LARGE` for a file of more than
-`MAX_PAGES` pages (a presentation's slides, a workbook's sheets).
+`MAX_PAGES` pages, slides or sheets, as the libraries Docling reads them with count them,
+whatever the parts of the archive are called (review RA8-11). A Word file has no pages
+until something lays it out: it is bounded by time, memory, size and `MAX_CHARS` alone.
 
 - Address space (`RLIMIT_AS`) and the size of a file it writes (`RLIMIT_FSIZE`,
   `MAX_FILE_BYTES`), both inherited by `tesseract`, before a byte is read; the wall time is
@@ -18,16 +20,15 @@ alone. It writes `transport` JSON on stdout; exit `TOO_LARGE` for a file of more
 - A PDF's layout by `docling-layout-heron`, its tables by TableFormer V2, its text from
   the file. OCR (`tesseract` in this container, German and English) reads only pages
   that hold something but no text (`MIN_CHARS`): the pages are converted in runs of one
-  kind, the runs with text first and their models let go before the others'.
+  kind, the runs with text first and their models let go before the others'. A run that
+  fails costs its own pages only: the rest is the text, marked as not whole (RA8-14).
 - No picture is in the result: Docling's Markdown goes through `texts.from_markdown`
   (cleaned and cut)."""
 
 import gc
 import os
-import re
 import resource
 import sys
-import zipfile
 from collections.abc import Iterable
 from itertools import groupby
 from pathlib import Path
@@ -45,7 +46,6 @@ MIN_CHARS = 20
 LANGUAGES = ("deu", "eng")
 THREADS = 4  # at most, for the models
 PDF = "application/pdf"
-_PARTS = re.compile(r"(?:ppt/slides/slide|xl/worksheets/sheet)[0-9]+\.xml")
 
 Run = tuple[bool, int, int]  # by OCR, the first and the last page, from 1
 
@@ -135,22 +135,42 @@ def _joined(parts: list[Markdown]) -> Markdown:
 def convert_pdf(path: Path, models: Path, *, ocr: bool) -> Markdown:
     runs = pdf_runs(path, ocr=ocr)
     found: dict[int, Markdown] = {}
+    failure: Exception | None = None
     for by_ocr in (False, True):
         chosen = [run for run in runs if run[0] is by_ocr]
         if not chosen:
             continue
         converter = _pdf_converter(models, ocr=by_ocr)
         for _, first, last in chosen:
-            found[first] = _markdown(converter.convert(path, page_range=(first, last)))
+            try:
+                found[first] = _markdown(converter.convert(path, page_range=(first, last)))
+            except Exception as exc:  # whatever Docling or a model stumbled over
+                found[first], failure = Markdown("", True), exc
         del converter
         gc.collect()
-    return _joined([found[first] for _, first, _ in runs])
+    whole = _joined([found[first] for _, first, _ in runs])
+    if failure is not None and not whole.text:
+        raise failure
+    return whole
+
+
+def _count(path: Path) -> int:
+    """A presentation's slides or a workbook's sheets, in the order Docling walks them."""
+    if path.suffix == ".pptx":
+        from pptx import Presentation
+
+        return len(Presentation(str(path)).slides)
+    if path.suffix == ".xlsx":
+        from openpyxl import load_workbook
+
+        return len(load_workbook(path, read_only=True).sheetnames)
+    return 0
 
 
 def convert_office(path: Path) -> Markdown:
-    with zipfile.ZipFile(path) as archive:
-        if sum(_PARTS.fullmatch(name) is not None for name in archive.namelist()) > MAX_PAGES:
-            raise TooManyPages
+    if _count(path) > MAX_PAGES:
+        raise TooManyPages
+    gc.collect()
     from docling.datamodel.base_models import InputFormat
     from docling.document_converter import DocumentConverter
 

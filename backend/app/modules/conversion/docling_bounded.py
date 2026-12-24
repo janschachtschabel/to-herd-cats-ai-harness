@@ -4,7 +4,7 @@ Docling's own environment (`HERD_CONVERT_DOCLING_PYTHON`), one child per file.
 
 - An Office file is judged by its archive's directory first (`office_limits`: 5,000
   entries, 200 MiB unpacked): beyond, `TooLarge`, and no child starts. The child itself
-  says `TooLarge` for more than 200 pages (`docling_child.TOO_LARGE`).
+  says `TooLarge` for more than 200 pages, slides or sheets (`docling_child.TOO_LARGE`).
 - The wall time (`HERD_CONVERT_DOCLING_SECONDS`) ends the child's whole process group,
   `tesseract` included, as does every other end of the child; the address space
   (`HERD_CONVERT_DOCLING_MEMORY_MB`) is limited in the child before it reads a byte.

@@ -6,11 +6,12 @@ Tesseract with its data. The workflow Models runs the same checks inside the ima
 
 import os
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
 
-from app.modules.conversion.docling_bounded import Limits
+from app.modules.conversion.docling_bounded import Limits, TooLarge, convert_docling
 from scripts import convert_check, convert_samples
 
 PYTHON = os.environ.get("HERD_TEST_DOCLING_PYTHON")
@@ -40,6 +41,41 @@ def test_the_samples_and_what_they_must_hold_belong_together(samples: Path) -> N
 @pytest.mark.parametrize("name", convert_check.OFFICE)
 async def test_an_office_file(samples: Path, limits: Limits, name: str) -> None:
     assert await convert_check.converted(samples, name, limits) == []
+
+
+LONG = """
+import io, re, sys, zipfile
+from openpyxl import Workbook
+from pptx import Presentation
+book, show = Workbook(), Presentation()
+for number in range(200):
+    book.create_sheet(f"Blatt {number}")
+    show.slides.add_slide(show.slide_layouts[6])
+show.slides.add_slide(show.slide_layouts[6])
+def named(text):
+    return re.sub(r"\\b(?:sheet|slide)([0-9]+[.]xml)", r"teil\\1", text)
+for made, name in ((book, "lang.xlsx"), (show, "lang.pptx")):
+    plain = io.BytesIO()
+    made.save(plain)
+    with zipfile.ZipFile(plain) as old, zipfile.ZipFile(f"{sys.argv[1]}/{name}", "w") as new:
+        for part in old.namelist():
+            data = old.read(part)
+            if part.endswith((".rels", "Types].xml")):
+                data = named(data.decode()).encode()
+            new.writestr(named(part), data)
+"""
+
+
+@pytest.mark.parametrize("name", ["lang.xlsx", "lang.pptx"])
+async def test_sheets_and_slides_count_whatever_their_parts_are_called(
+    tmp_path: Path, limits: Limits, name: str
+) -> None:
+    """Review RA8-11: 201 of them, as another program than Office writes them."""
+    subprocess.run([str(PYTHON), "-c", LONG, str(tmp_path)], check=True)  # noqa: ASYNC221, S603
+    with zipfile.ZipFile(tmp_path / name) as made:
+        assert sum("/teil" in part and part.endswith(".xml") for part in made.namelist()) == 201
+    with pytest.raises(TooLarge):
+        await convert_docling(tmp_path / name, convert_check.MIMES[Path(name).suffix], limits)
 
 
 async def test_ten_thousand_pages_are_refused_before_a_model_loads(
