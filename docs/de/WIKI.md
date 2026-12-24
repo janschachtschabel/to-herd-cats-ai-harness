@@ -302,14 +302,17 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   die ganze Rolle mitreißt, wird darum nach dem fünften aufgegeben (`conversion.error`)
   und kommt nicht endlos wieder. Das Anhalten der Rolle gibt den laufenden Versuch zurück.
 - **Was eine bösartige Datei erreicht:** Jede Datei liest ein eigener Kindprozess ohne
-  Einstellungen und Geheimnisse in seiner Umgebung, und die Einstellungen der Rolle selbst
-  sind ihm verschlossen. Kennt der Linux-Kernel Landlock (ab 5.13, nicht vom
+  Einstellungen und Geheimnisse in seiner Umgebung. Kennt der Linux-Kernel Landlock (ab 5.13, nicht vom
   Seccomp-Profil des Containers gesperrt), liest das Kind außerdem nur die Programme, die
   Modelle und seine eigene Kopie der Datei und schreibt nur in sein eigenes Verzeichnis;
   ab Linux 6.7 öffnet es auch keine TCP-Verbindung. **Ohne Landlock** sagt die Rolle das
   einmal beim Start (`convert.landlock_missing`) und wandelt trotzdem um; eine Datei, die
-  das Kind übernimmt, könnte dann lesen, was die Rolle lesen kann: jeden Anhang und ein
-  eingehängtes Datenbankpasswort.
+  das Kind übernimmt, könnte dann lesen, was die Rolle lesen kann: jeden Anhang, ein
+  eingehängtes Datenbankpasswort und über den ersten Prozess des Containers (`tini`) und
+  seine Gesundheitsprüfung die Einstellungen der Rolle, darunter den geheimen Schlüssel
+  der Ablage. Kennt der Kernel Landlock, lehnt aber die Regeln ab, schreibt die Rolle beim
+  Start den Fehler `convert.landlock_refused` ins Log, und jede Datei endet als
+  `conversion.too_costly`, bis das behoben ist.
 - **Ihr Netz:** Compose stellt die Rolle in ein Netz ohne Weg hinaus (`internal`), in dem
   die Datenbank und die Ablage aus `compose.s3.yml` liegen. Eine S3-Ablage außerhalb
   dieser Dateien liegt jenseits davon und braucht zusätzlich das gewöhnliche Netz und

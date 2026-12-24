@@ -212,6 +212,10 @@ services:
     networks: [convert, default]
 ```
 
+For the same reason a Prometheus in the default network does not reach the metrics of
+`convert` (port 9090); the lane's backlog and lag come from the worker and stay
+([`docs/OPERATIONS.md`](../../docs/OPERATIONS.md#operating-notes)).
+
 ## Smoke test
 
 `bash smoke.sh` builds the image, starts its own compose project on port 18080 with

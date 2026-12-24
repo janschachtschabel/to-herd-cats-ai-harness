@@ -311,13 +311,19 @@ file is read in a child process (`conversion/docling_bounded.py`) with a cleared
 environment, limits on time, address space and file size, ended with everything it
 started; macros, scripts and links in a file are never followed. The child runs as the
 role's own user, so two more things keep it apart (`conversion/confinement.py`): the
-role's process is not dumpable (its environment and memory are closed to the child, on
-every kernel), and Landlock (Linux 5.13 and later) lets the child read only the programs,
+role's process is not dumpable (its memory, and its environment under `/proc`, are closed
+to the child, on every kernel), and Landlock (Linux 5.13 and later) lets the child read only the programs,
 the models and its copy of the file, write only its own directory and, from Linux 6.7,
 open no TCP connection. Where the kernel or the seccomp profile has no Landlock, the role
 logs `convert.landlock_missing` at its start and converts all the same: a child taken over
-by a file could then read every attachment and a mounted password file, and connect to the
-database. The models are fetched by another one-time container, each file
+by a file could then read every attachment and a mounted password file, connect to the
+database, and read the role's settings after all: the container's first process (`tini`)
+and its health check carry the same environment, with the database's address, a password
+given in it and the store's secret key. Rules the kernel has but refuses are found by one
+child at the role's start and logged as `convert.landlock_refused` (an error: no file is
+converted then). What a child started and left behind, outside its process group too, is
+ended with it, within 5 seconds; what outruns even that (`conversion.child_left`) lives
+at most as long as the container and within its limits. The models are fetched by another one-time container, each file
 checked against a pinned hash. The text is untrusted like any attachment's.
 Calendar imports (`.ics`, M10 Task 7b) are scanned the same way, before a transaction
 waits, and never stored: the file is read leniently, but in a
@@ -538,7 +544,13 @@ all three packages 0 vulnerabilities. On 19.11.2026 a CI run passed all jobs, `p
 The convert image has a lock of its own (`backend/convert/uv.lock`, PyTorch's CPU wheels
 by hash in `torch-cpu.txt`) and a licence list of its own (`check_licenses.py convert`,
 run in its build); `pip-audit` reads both in the CI, Trivy the image in the workflow
-Models and again in the release, before that very image is pushed. Weighed on 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (a crash in `ImageMath`,
+Models and again in the release, before that very image is pushed (by a job of its own:
+the one that builds and tries it may not publish). Four libraries in it are built or
+fetched by hand, so neither `pip-audit` nor Trivy names their holes: libxslt (from the
+source package of the image's Debian release, with Debian's patches, linked into lxml),
+Tesseract, Leptonica and `tini` (each at a version and hash fixed in `Dockerfile.convert`;
+`tini` in the app's image, too). They are checked by hand before each release
+([OPERATIONS.md](OPERATIONS.md#releases-and-updates)). Weighed on 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (a crash in `ImageMath`,
 no fixed release yet). Nothing in that environment uses `ImageMath`, and a crash would
 end one file's child process; the CI's exception goes with Pillow's next release.
 

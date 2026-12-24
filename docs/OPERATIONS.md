@@ -192,6 +192,12 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   `HERD_INTERNAL_TOKEN` (at least 32 characters, for instance `openssl rand -hex 32`; the
   API and the collab process need the same value). Without a token set, `/internal/*`
   always answers 503 (`internal.disabled`), and live editing is off.
+- **Metrics of the role `convert` under Compose:** with `compose.convert.yml` its port 9090
+  can be reached only from the network `convert`, which has no way out; a Prometheus in
+  the default network does not get its metrics (join it to `convert` as well if you want
+  them). The lane's backlog and lag (`herd_conversion_docling_backlog`,
+  `herd_conversion_docling_lag_seconds`) come from the worker and stay, and with them the
+  alert `HerdDoclingLagging`.
 - **Live editing**: browsers connect by WebSocket to
   `/collab/<page-id>?generation=<collab_generation>` on the public port; the API checks
   the origin (equal to that of `HERD_PUBLIC_URL`, without it equal to the requested
@@ -516,7 +522,8 @@ A release is a tag `vX.Y.Z` (`.github/workflows/release.yml`); it publishes the 
 `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` and `:X.Y` and the chart as OCI under
 `ghcr.io/<owner>/charts`. The image of the role `convert`,
 `ghcr.io/<owner>/to-herd-cats-ai-convert` with the same two tags, follows once that
-very image has converted real files on the runner. Tag, version in `backend/pyproject.toml` and the chart's
+very image has converted real files on the runner, in a job without the right to publish;
+a second one pushes it once its id is the same. Tag, version in `backend/pyproject.toml` and the chart's
 `version` and `appVersion` must be equal, and the Hostinger stack (`docker-compose.yml`,
 `.env.example`) must name as its default the `X.Y` of this version, which the release
 publishes beside `X.Y.Z` (`deploy/helm/scripts/check-chart-version.sh`, whole-app review
@@ -538,7 +545,12 @@ at the end of the note. What comes after 1.1.0 is collected in
    `release.yml` does not set it, but checks it: if the file at the tag does not name the
    one head (`python -m scripts.check_migrations --require-released-head`), the release
    stops before anything is published.
-2. Raise the versions (pyproject, `Chart.yaml` `version` and `appVersion`), all check
+2. Look up the four libraries of the image `convert` that no scanner names
+   (`Dockerfile.convert`): Tesseract, Leptonica and `tini` for a newer release with
+   security fixes (version, hash and licence text go together), libxslt for an open
+   Debian advisory (its source comes from Debian at build time, the build only has to be
+   a fresh one; `/app/licenses/convert/besides/libxslt-SOURCE.txt` in the image names the version).
+3. Raise the versions (pyproject, `Chart.yaml` `version` and `appVersion`), all check
    commands green, then tag. The Hostinger stack follows by itself: its default is
    `${HERD_IMAGE_TAG:-latest}`, and `release.yml` pushes every release as `latest` too.
 
