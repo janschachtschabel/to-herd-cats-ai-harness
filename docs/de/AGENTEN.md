@@ -400,7 +400,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 
 | Werkzeug | Stufe | Wirkung | Was es tut |
 |---|---|---|---|
-| `search` | 1 | lesen | Volltext über Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) |
+| `search` | 1 | lesen | Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) nach Wörtern und, mit dem semantischen Index, nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)) |
 | `read_page`, `read_ticket` | 1 | lesen | eine Seite, ein Ticket |
 | `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt) |
@@ -1840,8 +1840,8 @@ Ein Lauf arbeitet im Worker (`backend/app/worker/runs.py`,
   einem schon gelesenen Bereich verliert, beendet den Lauf (`rights_revoked`), ebenso
   ein Agent, der währenddessen pausiert oder dessen verantwortliche Person deaktiviert
   wird.
-- Werkzeuge: `search` (Volltext über Seiten und Tickets, seit M5 Rest auch umgewandelte
-  Dateien, nur in Bereichen, deren
+- Werkzeuge: `search` (Seiten und Tickets, seit M5 Rest auch umgewandelte Dateien, nach
+  Wörtern und, mit dem semantischen Index, nach Bedeutung; nur in Bereichen, deren
   Richtlinie die Verbindung zulässt, ohne gesperrte Seiten), `read_page`,
   `read_ticket`. Ergebnisse gehen gerahmt (`<untrusted>`) und auf 8.000 Zeichen gekürzt
   an das Modell und vollständig in `run_event`. Seit M6 außerdem (alle Stufe 1, lesend):

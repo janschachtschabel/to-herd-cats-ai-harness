@@ -9,7 +9,10 @@ nicht in der Suche.
 
 Links steht die **Seitenleiste**: oben „Aktivität“, „Kanäle“ und „Direktnachrichten“,
 darunter unter „Arbeit“ Aufgaben, Kalender und (falls eingerichtet) E-Mail, dann deine
-Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Dein Profil
+Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Hat
+eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
+Aufgaben und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
+sie zu finden. Dein Profil
 (Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
 Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md); die kurze Fassung:
 [die App auf einen Blick](FUNKTIONEN.md).

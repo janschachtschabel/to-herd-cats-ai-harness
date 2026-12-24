@@ -32,7 +32,20 @@ class MessageSearch:
     ) -> list[MessageHit]:
         """Best first, below `after` (score, id); with `space_id`, only the space's
         channels and page threads."""
-        scope = ConversationReader(self.session).scope(actor)
-        return await MessageSearchRepository(self.session, scope).messages(
+        return await self._repository(actor).messages(
             q, space_id=space_id, after=after, limit=limit
         )
+
+    async def ranks(
+        self, actor: Actor, q: str, *, space_id: uuid.UUID | None, limit: int
+    ) -> list[tuple[uuid.UUID, float]]:
+        """As `find`, the ids and scores alone (the combined search, `search/hybrid.py`)."""
+        return await self._repository(actor).ranks(q, space_id=space_id, limit=limit)
+
+    async def named(self, actor: Actor, q: str, ids: list[uuid.UUID]) -> list[MessageHit]:
+        """The messages of `ids` the actor may see, in no order."""
+        return await self._repository(actor).named(q, ids)
+
+    def _repository(self, actor: Actor) -> MessageSearchRepository:
+        scope = ConversationReader(self.session).scope(actor)
+        return MessageSearchRepository(self.session, scope)

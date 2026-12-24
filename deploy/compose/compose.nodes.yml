@@ -101,7 +101,7 @@ x-api-env: &api-env
   # converts them; without that role they would only wait.
   HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
   # The semantic index (docs/AI.md): the embedding model's directory (the volume models),
-  # empty = off; the API says whether it is there.
+  # empty = off. Each API node loads it for the search (plan 2 GiB, an estimate).
   HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
   # E-mail (docs/MAIL.md): private or other-port mail servers (names or CIDR), the largest
   # mail and attachment, how much of a mail is fetched to show it, the reader's CPU

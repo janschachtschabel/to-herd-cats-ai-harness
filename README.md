@@ -77,9 +77,9 @@ subscriptions, connected calendars at Google and over CalDAV, agents read calend
 propose events and write them, `/mcp` reads calendars, plus metrics, alerts, measurement
 and a demonstration ([`docs/CALENDAR.md`](docs/CALENDAR.md),
 [Demo M10](docs/demo/m10.md) (German)). The sync with Google has so far been proven only against
-a stub, not against real Google; the same holds for Drive and Gmail. Of M5, only
-hybrid search (Task 12) is still missing: the search is full text, the semantic index it
-will use is there (optional).** From M1:
+a stub, not against real Google; the same holds for Drive and Gmail. Search by
+meaning as well as by words is there with a local model, off until it is fetched
+([`docs/AI.md`](docs/AI.md#the-semantic-index)).** From M1:
 sign-in, people, groups, spaces (open, team, personal), roles, the one rights check,
 audit, the interface with navigation and administration, image, Compose, Helm chart and
 CI. From M2 a wiki in every space:
@@ -97,7 +97,7 @@ CI. From M2 a wiki in every space:
 - **Tags** system-wide (Administration → Tags, right `tag.manage`) and per space
   (moderators, in the space's settings); the page tree filters by them.
 - **Attachments** (images inline, everything else as a download; HTML only as a
-  download, SVG refused, recognised by their content), **full-text search** (Ctrl+K, finds only what you may
+  download, SVG refused, recognised by their content), **search** (full text, with a local model also by meaning; Ctrl+K, finds only what you may
   read), **import and export** as a Markdown ZIP, every page singly as `.md`.
 
 From M3 messaging:

@@ -132,7 +132,8 @@ not count them.
   logs or metrics. Empty (the default) checks nothing. An example service is in
   `deploy/compose/compose.yml`, commented out.
 - **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
-  all pages you may read, optionally only in the current space. Drafts are found only
+  all pages you may read, optionally only in the current space; with the semantic index
+  also by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)). Drafts are found only
   by those who may see them. The whole content is indexed, except when PostgreSQL
   cannot fit it into a search index (over 1 MiB of word forms, such as very many
   different words in rare scripts): then the title and as much of the content's

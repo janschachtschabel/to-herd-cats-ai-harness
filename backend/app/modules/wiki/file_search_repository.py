@@ -10,13 +10,25 @@ the file nor its page locked). A file matches when the query matches the
 characters (review M5 RA3-1); only files that passed the sight are ranked, and a
 query without a positive term finds none (RA5-2); the snippet is taken from that
 same prefix, so nothing beyond what was searched is quoted. The file name is not
-searched. Ties go by id.
+searched. Ties go by id. `ranks`, `seen` and `named` serve the combined search
+(`search/hybrid.py`).
 """
 
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Float, Select, and_, cast, func, literal, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Float,
+    Select,
+    Subquery,
+    and_,
+    cast,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -70,6 +82,30 @@ class FileSearchRepository:
         self.session = session
         self.scope = scope
 
+    def _sight(self, space_id: uuid.UUID | None, ai: DataLocation | None) -> ColumnElement[bool]:
+        """What the scope sees of `Attachment` joined to its `Page`."""
+        sight = [
+            Attachment.org_id == self.scope.org_id,
+            page_seen(self.scope.org_id, self.scope.readable, self.scope.drafts),
+        ]
+        if ai is not None:
+            sight.append(ai_readable(Attachment, self.scope.org_id, ai))
+        if space_id is not None:
+            sight.append(Page.space_id == space_id)
+        return and_(*sight)
+
+    def seen(
+        self, *, space_id: uuid.UUID | None, ai: DataLocation | None
+    ) -> Select[uuid.UUID, int]:
+        """The converted files the scope sees, with the version of their text."""
+        conversion = AttachmentConversion
+        return (
+            select(conversion.attachment_id.label("id"), conversion.version.label("version"))
+            .join(Attachment, Attachment.id == conversion.attachment_id)
+            .join(Page, Page.id == Attachment.page_id)
+            .where(conversion.org_id == self.scope.org_id, self._sight(space_id, ai))
+        )
+
     def ranked(
         self, q: str, *, space_id: uuid.UUID | None, ai: DataLocation | None
     ) -> Select[tuple[uuid.UUID, float]]:
@@ -94,21 +130,32 @@ class FileSearchRepository:
             .prefix_with("MATERIALIZED")
         )
         score: ColumnElement[float] = cast(func.ts_rank_cd(_RANKED.search_tsv, query), Float)
-        stmt = (
+        return (
             select(matched.c.id, score.label("score"))
             .join(Attachment, Attachment.id == matched.c.id)
             .join(Page, Page.id == Attachment.page_id)
             .join(_RANKED, _RANKED.attachment_id == matched.c.id)
-            .where(
-                Attachment.org_id == self.scope.org_id,
-                page_seen(self.scope.org_id, self.scope.readable, self.scope.drafts),
-            )
+            .where(self._sight(space_id, ai))
         )
-        if ai is not None:
-            stmt = stmt.where(ai_readable(Attachment, self.scope.org_id, ai))
-        if space_id is not None:
-            stmt = stmt.where(Page.space_id == space_id)
-        return stmt
+
+    async def ranks(
+        self, q: str, *, space_id: uuid.UUID | None, limit: int, ai: DataLocation | None = None
+    ) -> list[tuple[uuid.UUID, float]]:
+        """The best ids and scores alone."""
+        inner = self.ranked(q, space_id=space_id, ai=ai).subquery()
+        best = select(inner.c.id, inner.c.score).order_by(inner.c.score.desc(), inner.c.id)
+        return [(row[0], row[1]) for row in await self.session.execute(best.limit(limit))]
+
+    async def named(
+        self, q: str, ids: list[uuid.UUID], *, ai: DataLocation | None = None
+    ) -> list[FileHit]:
+        """The files of `ids` the scope sees, in no order, without a score."""
+        top = (
+            select(Attachment.id.label("id"), literal(0.0).label("score"))
+            .join(Page, Page.id == Attachment.page_id)
+            .where(self._sight(None, ai), Attachment.id.in_(ids))
+        )
+        return await self._hits(q, top.subquery())
 
     async def hits(
         self,
@@ -129,7 +176,11 @@ class FileSearchRepository:
                     and_(inner.c.score == after[0], inner.c.id > after[1]),
                 )
             )
-        top = best.order_by(inner.c.score.desc(), inner.c.id).limit(limit).subquery()
+        return await self._hits(
+            q, best.order_by(inner.c.score.desc(), inner.c.id).limit(limit).subquery()
+        )
+
+    async def _hits(self, q: str, top: Subquery) -> list[FileHit]:
         conversion = AttachmentConversion
         searched = func.left(func.coalesce(conversion.markdown, ""), conversion.search_chars)
         snippet = func.ts_headline(_GERMAN, searched, _query(q), _HEADLINE)

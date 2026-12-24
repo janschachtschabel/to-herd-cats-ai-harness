@@ -14,7 +14,9 @@ first, in the same transaction; under the personal mark a write others could rea
 asks that release too (`_run`, `personal_mark.py`), whatever the grant. An external
 MCP server's tool (`ToolSpec.remote`) runs in two transactions around the remote call
 instead (`external_step.py`), and so does a tool that asks a provider
-(`ToolSpec.outside`: `outside_step.py`).
+(`ToolSpec.outside`: `outside_step.py`). What a tool computes for a call without
+reading or writing anything for it is made before the step's transaction opens
+(`ToolSpec.ahead`: the search's vector).
 
 Bounds (module review M6, findings 3 and 14; review 2, finding 8):
 - Every step (the checks before a model call, the record after it, a tool's step,
@@ -166,8 +168,10 @@ class RunHost:
                 elif spec.outside is not None:
                     result = await call_outside(self, step, call, args, spec)
                 else:
+                    org_id = self.run.claimed.org_id
+                    ahead = await spec.ahead(self.unit, org_id, args) if spec.ahead else None
                     result = await once_more(
-                        self.run, lambda: self._tool_step(step, call, args, spec)
+                        self.run, lambda: self._tool_step(step, call, args, spec, ahead)
                     )
         except (Lost, Halt):
             raise
@@ -184,7 +188,7 @@ class RunHost:
         return result
 
     async def _tool_step(
-        self, step: int, call: ToolCall, args: Any, spec: ToolSpec
+        self, step: int, call: ToolCall, args: Any, spec: ToolSpec, ahead: object | None
     ) -> ToolResult | Wait:
         async with self.unit() as session:
             statement = min(STEP_STATEMENT_TIMEOUT_SECONDS, self.seconds_left())
@@ -196,7 +200,8 @@ class RunHost:
             pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
             own_spaces = set(reads.own_spaces)
             marked, was_outside, drive = reads.personal, reads.outside, drive_seen(reads)
-            ctx = ToolContext(session, actor, location, reads, self.ref(), CallRef(step, call.id))
+            ref = CallRef(step, call.id)
+            ctx = ToolContext(session, actor, location, reads, self.ref(), ref, ahead=ahead)
             started = time.perf_counter()
             with caused_by(run.id):  # what the tool emits names the run (plan M7)
                 held = None

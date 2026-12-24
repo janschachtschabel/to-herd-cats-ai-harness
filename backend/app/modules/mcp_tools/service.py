@@ -12,6 +12,9 @@ refusal (not found, not allowed, changed meanwhile: `ToolResult.failed`) is a to
 error. Every call of a writing tool is audited (`mcp.write_call`: the token, the tool
 and the outcome).
 
+What a tool computes ahead (`ToolSpec.ahead`: the search's vector) it computes with no
+transaction open.
+
 Each call runs in a savepoint of the request's transaction: a call that fails undoes
 what it wrote, and the client gets a tool error without any internal detail. The
 arguments are checked against the tool's model first; an invalid call names the
@@ -24,7 +27,8 @@ the tool's name, the outcome and the time taken, never arguments or results.
 import logging
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -107,6 +111,7 @@ class McpToolService:
             args = tool.spec.args.model_validate(dict(arguments))
         except ValidationError as exc:
             return Answer(_invalid(exc), True, Outcome.INVALID)
+        ahead = tool.spec.ahead
         ctx = TokenContext(
             self.session,
             token.actor,
@@ -116,6 +121,7 @@ class McpToolService:
             token.name,
             call_id,
             token.agent.id if token.agent else None,
+            ahead=await ahead(self._unit, token.actor.org_id, args) if ahead else None,
         )
         try:
             async with self.session.begin_nested():
@@ -127,6 +133,13 @@ class McpToolService:
         if result.failed:
             return Answer(_cut(result.text), True, Outcome.REFUSED)
         return Answer(_cut(result.text), False, Outcome.OK)
+
+    @asynccontextmanager
+    async def _unit(self) -> AsyncIterator[AsyncSession]:
+        """A tool's `ahead` works between transactions: the request's so far ends here
+        (the token's use and rate, which hold whatever the call does)."""
+        yield self.session
+        await self.session.commit()
 
 
 def _invalid(exc: ValidationError) -> str:

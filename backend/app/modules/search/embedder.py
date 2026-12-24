@@ -23,7 +23,8 @@ half and at most four.
 
 `loaded(settings)` loads once per process, on first use, from `HERD_MODEL_DIR`, and
 tries a failed load again after `RETRY_SECONDS`: a model fetched later is found
-without a restart. `forget()` for tests.
+without a restart. `at_hand(settings)` only looks (a search's request, `near.py`).
+`forget()` for tests.
 """
 
 import importlib
@@ -187,6 +188,12 @@ def loaded(settings: Settings) -> Embedder | None:
             if found is not None:
                 log.info("search.model_loaded")
         return found
+
+
+def at_hand(settings: Settings) -> tuple[Embedder | None, bool]:
+    """The model if this process holds it, and whether a load was tried; never waits."""
+    found = _LOADED.get(settings.model_dir) if settings.model_dir is not None else None
+    return (None, False) if found is None else (found[0], True)
 
 
 def forget() -> None:

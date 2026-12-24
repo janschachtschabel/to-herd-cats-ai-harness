@@ -133,7 +133,8 @@ Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von außen“ häl
 Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
 `/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft
 ([Nicht gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)).
-Hybride Suche und Embeddings (M5 Tasks 8 bis 11) folgen.
+Die hybride Suche (M5-Rest Task 12) nutzt den semantischen Index, sobald das Modell da
+ist ([Messung](#gemessen-hybride-suche-m5-rest)).
 
 | | |
 |---|---|
@@ -1768,6 +1769,37 @@ aller vier Arten lagen bei 16,0–16,3 MiB (ein Python-Interpreter mit dem Regis
 teurere Formen bis 5 MiB (151 MiB) stehen unter „Empfehlung Request und Limit“. Nicht
 gemessen: S3 als Ablage (das Lesen einer Datei kostet dort eine Anfrage mehr) und
 mehrere Worker zugleich.
+
+### Gemessen: Hybride Suche (M5 Rest)
+
+`backend/scripts/measure_search.py` (eigene Datenbank, `HERD_MEASURE_DATABASE_URL`, der
+Name muss `measure` enthalten). Die Ziele standen vor dem ersten Lauf in
+`measure_search_report.py`: p95 höchstens 150 ms über der reinen Volltextsuche bei rund
+10.000 sichtbaren Stücken, recall@20 mindestens 0,9 für eine Person, die 5 bis 10 % der
+Stücke sieht, je mindestens 200 Suchen; dazu muss der Plan oberhalb der Grenze vom
+HNSW-Index angeführt sein. Der Bestand ist erfunden: rund 20.000 Stücke, **nur Seiten,
+mit künstlichen Vektoren**.
+
+Gemessen am 24.12.2026 (4 vCPU, geteilt mit einem Testlauf, PostgreSQL 16.15, pgvector
+0.6.0): **alle Ziele erreicht.**
+
+| Person sieht | Weg | Volltext p50 / p95 | Zusammen p50 / p95 | p95 dazu | recall@20 |
+| --- | --- | --- | --- | --- | --- |
+| 17.001 Stücke (84,5 %) | HNSW | 22,9 / 30,5 ms | 102,1 / 121,9 ms | 91,4 ms | 1,000 |
+| 9.967 Stücke (49,5 %) | exakt | 21,1 / 28,8 ms | 106,2 / 127,2 ms | 98,4 ms | 1,000 |
+| 1.679 Stücke (8,3 %) | exakt | 21,4 / 27,5 ms | 75,8 / 88,9 ms | 61,5 ms | 1,000 |
+
+Nur über den Index fände die dritte Person 0,969 und bekäme 40 bis 120 statt 200
+Zeilen; darum rechnet die Suche bis 10.000 sichtbare Stücke exakt. PostgreSQL wählte den
+Index von sich aus nicht (es schätzt die sichtbaren Zeilen viel zu niedrig); die Suche
+schaltet darum für diese eine Anweisung `enable_sort` und `jit` aus. Der erste Lauf davor
+verfehlte das Planziel (127,3 ms dazu statt 91,4 ms).
+
+Nicht gemessen: die Zeit, eine Anfrage einzubetten, und die Güte mit dem echten Modell
+(beides druckt der Workflow `models.yml`), Bestände mit vielen Tickets und Dateien (jede
+Art mit rund 10.000 sichtbaren Stücken bringt ihre eigene exakte Rechnung mit, die drei
+zusammen könnten das Ziel verfehlen), pgvector ab 0.8 mit fortgesetztem Indexlauf und
+mehrere Suchen zugleich.
 
 ### Nicht gemessen (hier nicht möglich oder nicht gemacht)
 

@@ -22,13 +22,15 @@ READ = Effect.READ
 READING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "search",
-        "Full-text search in the wiki pages, tickets and converted files you may read. "
-        "Returns the best hits with type, id or key, title or file name, space and a "
-        "short snippet.",
+        "Searches the wiki pages, tickets and converted files you may read, by words and, "
+        "where the installation has a search model, by meaning; a ticket key, a "
+        '"quoted phrase" or -word is searched exactly. Returns the best hits with type, id '
+        "or key, title or file name, space and a short snippet.",
         reading.SearchArgs,
         reading.search,
         1,
         READ,
+        ahead=reading.query_vector,
     ),
     ToolSpec(
         "read_page",

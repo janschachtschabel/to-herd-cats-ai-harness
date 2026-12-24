@@ -1,6 +1,6 @@
-"""Full-text search (spec 11, full text only) over what the actor may see: pages,
-since M3 messages (`messaging/search.py`), since M4 tickets (`tickets/search.py`) and
-since M5 rest converted files (`wiki/file_search.py`), in one ranking with one cursor.
+"""The search (spec 11) over what the actor may see: pages (`page_search.py`), since M3
+messages (`messaging/search.py`), since M4 tickets (`tickets/search.py`) and since M5
+rest converted files (`wiki/file_search.py`), in one ranking with one cursor.
 
 Visibility is decided in SQL by the same rules as everywhere else (`core/access.py`):
 spaces the actor may read, drafts only where it holds `page.edit`; messages where
@@ -12,58 +12,62 @@ and tickets (messages and files carry none). Empty input is an empty result, not
 error. An agent's `search` tool uses `for_ai` (pages, tickets and files AI may read,
 no messages).
 
-Every kind is fetched best first below the cursor, `limit + 1` each, and merged by
-(score descending, id): every hit of the merged page is ranked before every hit left
-out, so the (score, id) cursor of its last hit continues every list.
+Two ways to the same shape of answer:
+
+- **words**: full text. Every kind is fetched best first below the cursor, `limit + 1`
+  each, and merged by (score descending, id): every hit of the merged page is ranked
+  before every hit left out, so the (score, id) cursor of its last hit continues every
+  list.
+- **words and meaning** (`hybrid.py`), when the query has a vector (`near.py`): the
+  semantic index's nearest chunks fused with the full text's best.
+
+A list is continued the way it was begun (`cursor.py`). The vector is made with no
+transaction open, so only a caller that lets its own go gets one: the route gives
+`between` (its session's commit, after the rights to a named space were judged), an
+agent's step and `/mcp` hand `for_ai` what they prepared before; anyone else searches by
+words.
 """
 
 import uuid
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
-from typing import Literal
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
+from contextlib import asynccontextmanager
 
-from sqlalchemy import Select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
-from app.core.access import Action, Actor, draft_space_ids, require, visible_space_ids
-from app.core.pagination import PageParams, decode_score_cursor, encode_score_cursor
+from app.core.access import Action, Actor, require
+from app.core.pagination import PageParams
 from app.modules.ai.models import DataLocation
-from app.modules.ai.policy_filters import ai_space_ids
-from app.modules.messaging.search import MessageHit, MessageSearch
-from app.modules.search.repository import SearchRepository, SearchScope
-from app.modules.spaces.models import Space
-from app.modules.tags.models import SubjectType
-from app.modules.tags.repository import tag_repository
-from app.modules.tickets.search import TicketHit, TicketSearch
-from app.modules.wiki.file_search import FileHit, FileSearch
+from app.modules.search import cursor, near
+from app.modules.search.cursor import After
+from app.modules.search.fusion import HitType
+from app.modules.search.hybrid import Hybrid
+from app.modules.search.kinds import HIT_TYPES, AnyHit, Kind, id_of, kinds
+from app.modules.search.near import MAX_QUERY_CHARS, Near, query_of
+from app.modules.search.page_search import SearchHit
+from app.modules.tickets.search import TicketHit
+from app.modules.wiki.file_search import FileHit
 
-HitType = Literal["page", "message", "ticket", "file"]
-HIT_TYPES: tuple[HitType, ...] = ("page", "message", "ticket", "file")
-MAX_QUERY_CHARS = 1000
+__all__ = [
+    "HIT_TYPES",
+    "MAX_QUERY_CHARS",
+    "AiHit",
+    "AnyHit",
+    "HitType",
+    "SearchHit",
+    "SearchService",
+]
 
-
-@dataclass(frozen=True, slots=True)
-class SearchHit:
-    """`snippet`: plain text with the matches between `⟦` and `⟧`."""
-
-    type: HitType
-    id: uuid.UUID
-    space_id: uuid.UUID
-    space_name: str
-    title: str
-    path: str
-    snippet: str
-    score: float
-
-
-AnyHit = SearchHit | MessageHit | TicketHit | FileHit
 AiHit = SearchHit | TicketHit | FileHit
+AI_TYPES: tuple[HitType, ...] = ("page", "ticket", "file")
 
 
 class SearchService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self, session: AsyncSession, *, between: Callable[[], Awaitable[None]] | None = None
+    ) -> None:
         self.session = session
+        self.between = between
 
     async def search(
         self,
@@ -77,105 +81,76 @@ class SearchService:
     ) -> pagination.Page[AnyHit]:
         """Best first. With `space_id`, only that space; with `tag_ids`, only what
         carries every one of the tags (pages and tickets; no messages, no files)."""
-        after = decode_score_cursor(params.cursor) if params.cursor else None
+        after = cursor.decode(params.cursor) if params.cursor else None
         if space_id is not None:
             await require(self.session, actor, Action.SPACE_READ, space_id)
-        q = q.strip()[:MAX_QUERY_CHARS]
-        tag_ids = list(dict.fromkeys(tag_ids or ()))
-        hits: list[AnyHit] = []
-        if q and "page" in types:
-            hits.extend(await self._pages(actor, q, space_id, tag_ids, after, params.limit + 1))
-        if q and "message" in types and not tag_ids:
-            hits.extend(
-                await MessageSearch(self.session).find(
-                    actor, q, space_id=space_id, after=after, limit=params.limit + 1
-                )
+        q = query_of(q)
+        if not q:
+            return pagination.Page[AnyHit](items=[])
+        tags = list(dict.fromkeys(tag_ids or ()))
+        asked = kinds(self.session, actor, q, types, space_id=space_id, tag_ids=tags)
+        found = await self._near(actor, q, asked, after)
+        if found is not None:
+            items, last = await Hybrid(self.session, actor, q, found).page(
+                asked, after, params.limit
             )
-        if q and "ticket" in types:
-            hits.extend(
-                await TicketSearch(self.session).find(
-                    actor,
-                    q,
-                    space_id=space_id,
-                    tag_ids=tag_ids,
-                    after=after,
-                    limit=params.limit + 1,
-                )
-            )
-        if q and "file" in types and not tag_ids:
-            hits.extend(
-                await FileSearch(self.session).find(
-                    actor, q, space_id=space_id, after=after, limit=params.limit + 1
-                )
-            )
-        hits.sort(key=lambda hit: (-hit.score, _id(hit)))
-        items = hits[: params.limit]
-        more = len(hits) > params.limit
-        cursor = encode_score_cursor(items[-1].score, _id(items[-1])) if more else None
-        return pagination.Page[AnyHit](items=items, next_cursor=cursor)
+        else:
+            items, last = await self._by_words(asked, after, params.limit)
+        return pagination.Page[AnyHit](
+            items=items, next_cursor=cursor.encode(last) if last else None
+        )
 
     async def for_ai(
-        self, actor: Actor, q: str, *, location: DataLocation, limit: int
+        self,
+        actor: Actor,
+        q: str,
+        *,
+        location: DataLocation,
+        limit: int,
+        near: Near | None = None,
     ) -> list[AiHit]:
         """For an agent's `search` tool (spec 7.3, 11): pages, tickets and converted
         files, best first, only in spaces whose policy lets a connection at `location`
         receive them, and no page or file locked for AI (nor a file on a locked page);
         all in the statements that apply the rights, so nothing else shows up, not
         even as a title or a snippet."""
-        q = q.strip()[:MAX_QUERY_CHARS]
+        q = query_of(q)
         if not q:
             return []
-        spaces = ai_space_ids(actor.org_id, location)
-        hits: list[AiHit] = []
-        hits.extend(await self._pages(actor, q, None, [], None, limit, ai_spaces=spaces))
-        hits.extend(
-            await TicketSearch(self.session).find(
-                actor, q, space_id=None, tag_ids=[], after=None, limit=limit, within=spaces
-            )
-        )
-        hits.extend(
-            await FileSearch(self.session).find(
-                actor,
-                q,
-                space_id=None,
-                after=None,
-                limit=limit,
-                within=spaces,
-                ai_location=location,
-            )
-        )
-        hits.sort(key=lambda hit: (-hit.score, hit.id))
-        return hits[:limit]
+        asked = kinds(self.session, actor, q, AI_TYPES, ai=location)
+        if near is not None:
+            items, _ = await Hybrid(self.session, actor, q, near).page(asked, None, limit)
+        else:
+            items, _ = await self._by_words(asked, None, limit)
+        return [hit for hit in items if isinstance(hit, AiHit)]
 
-    async def _pages(
-        self,
-        actor: Actor,
-        q: str,
-        space_id: uuid.UUID | None,
-        tag_ids: list[uuid.UUID],
-        after: tuple[float, uuid.UUID] | None,
-        limit: int,
-        *,
-        ai_spaces: Select[uuid.UUID] | None = None,
-    ) -> list[SearchHit]:
-        tags = tag_repository(self.session, actor)
-        among = [tags.subject_ids(SubjectType.PAGE, [t]) for t in tag_ids]
-        readable = visible_space_ids(actor)
-        drafts = draft_space_ids(actor)
-        if ai_spaces is not None:
-            readable = readable.where(Space.id.in_(ai_spaces))
-            drafts = drafts.where(Space.id.in_(ai_spaces))
-        scope = SearchScope(actor.org_id, readable, drafts, ai=ai_spaces is not None)
-        rows = await SearchRepository(self.session, scope).pages(
-            q, space_id=space_id, among=among, after=after, limit=limit
-        )
-        return [
-            SearchHit(
-                "page", r.page_id, r.space_id, r.space_name, r.title, r.path, r.snippet, r.score
-            )
-            for r in rows
-        ]
+    async def _near(
+        self, actor: Actor, q: str, asked: Sequence[Kind], after: After | None
+    ) -> Near | None:
+        """The query's vector; None: by words. A combined list goes on with it or not
+        at all."""
+        if after is not None and after.index_id is None:
+            return None
+        found = None
+        if self.between is not None and any(kind.seen is not None for kind in asked):
+            wait = near.WAIT if after is None else near.PAGE_WAIT
+            found = await near.prepare(self._unit, actor.org_id, q, wait=wait)
+        if after is not None and (found is None or found.index_id != after.index_id):
+            raise pagination.invalid_cursor()
+        return found
 
+    @asynccontextmanager
+    async def _unit(self) -> AsyncIterator[AsyncSession]:
+        assert self.between is not None
+        yield self.session
+        await self.between()
 
-def _id(hit: AnyHit) -> uuid.UUID:
-    return hit.message_id if isinstance(hit, MessageHit) else hit.id
+    async def _by_words(
+        self, asked: Sequence[Kind], after: After | None, limit: int
+    ) -> tuple[list[AnyHit], After | None]:
+        key = after.key if after is not None else None
+        hits = [hit for kind in asked for hit in await kind.find(after=key, limit=limit + 1)]
+        hits.sort(key=lambda hit: (-hit.score, id_of(hit)))
+        items = hits[:limit]
+        more = len(hits) > limit
+        return items, After(items[-1].score, id_of(items[-1])) if more else None

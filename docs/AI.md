@@ -317,9 +317,11 @@ works as before, with full text alone.
   default batch of 8 chunks: 2,828 MiB at the peak (321 texts in 92.4 s on a runner with 4
   vCPU; the same model under PyTorch: 3,773 MiB, 103.1 s). Give the worker a memory limit of **4 GiB**; the chart refuses
   `embedding.existingClaim` with a worker limit below 3.5 GiB, and a larger
-  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Once search
-  uses the index, each API process will load the model for its queries too: plan memory
-  for it there as well (its own need is not measured yet). A model that does not load is
+  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Each API
+  process loads the model too, for the questions people search with: plan **2 GiB** for it
+  (an estimate: the weights are 1.2 GB, one short text at a time needs little more; the
+  workflow "Models" prints the measured need), and the chart refuses an
+  `api.resources.limits.memory` below that with the model. A model that does not load is
   tried again every 5 minutes.
 - **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
   chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed`), the gauges
@@ -327,8 +329,50 @@ works as before, with full text alone.
   use alone, never one being built, and is 0 without `HERD_MODEL_DIR`;
   `HerdIndexLagging` fires when it has been above 30 minutes for 15 minutes. No usage is
   booked: the local model has no connection and costs nothing per call.
-- **Not yet:** search does not use the index yet (hybrid search is the next task);
-  there is no reranker.
+- **There is no reranker.**
+
+### Searching by words and by meaning
+
+Once a generation is ready, search (Ctrl+K, `GET /api/search`, the agents' tool `search`,
+also over `/mcp`) finds pages, tickets and converted files by their words **and** by what
+is meant; messages by their words alone. Nothing has to be switched on.
+
+- **How:** the query becomes a vector in the same process, never at a provider. The best
+  200 of each kind by full text and the 200 nearest chunks of each kind are put into one
+  order by their ranks (reciprocal rank fusion, `Σ 1/(60 + rank)`), a source with its best
+  chunk. A hit found by its words quotes them as before; one found by its meaning alone
+  quotes the chunk that was near. A chunk whose cosine with the query is below 0.2 is no
+  hit, so an unrelated query still finds nothing; 0.2 is an estimate the workflow "Models"
+  checks. A list ends after these candidates.
+- **Rights are the full text's own**, in the statement that ranks the chunks: spaces,
+  drafts, trash, tags, an agent's read scope, the AI policy and AI locks. What is
+  locked for AI is not in the index, so people find it by its words alone. A chunk of a text
+  that has changed since does not count until it is embedded anew.
+- **By words alone** are searched: a ticket key, a query with a "quoted phrase" or an
+  excluded `-word`, everything without a ready generation, and any search whose vector is
+  not there within 0.2 seconds. The first search after a start loads the model in the
+  background and does not wait for it. At most two queries per process are embedded at a
+  time.
+- **Further pages** of a list go on the way it was begun. If that is no longer possible
+  (the model is gone, a new generation took over), the next page answers 422
+  `validation_failed`: search again.
+- **Agents** search in the worker, which holds the model for the index anyway; the query
+  is embedded before the tool's transaction opens.
+- **PostgreSQL:** up to 10,000 chunks a person can see, the nearest are computed exactly,
+  rights first; beyond that the HNSW index leads, checked against the rights, and the exact
+  way stands in for it when fewer than 200 are left. pgvector 0.6 and later work; 0.8 or
+  later is recommended, as its index scan goes on until enough hits may be seen.
+- **Measured** (`scripts/measure_search.py`, made-up vectors, no model): with 20,000
+  chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 127 ms for a person who sees
+  9,967 of them (full text alone 29 ms), 122 ms at 17,001, 89 ms at 1,679, and found all of
+  the 20 nearest. Pages only: with as many tickets and files each kind adds its share
+  (estimated at 40 to 50 ms at 10,000 chunks, not measured). The time to embed the query is not in it.
+- **Metrics:** `herd_search_total{outcome}` (`hybrid`; full text because of the input:
+  `words`; or because there is `no_model`, `no_index`, or it was `loading`, too late:
+  `timeout`, `busy`, `failed`), `herd_search_nearest_total{path}` (`exact`, `hnsw`,
+  `hnsw_exact`) and the histogram `herd_search_embedding_seconds`. No alert: a search
+  without its vector still answers, by words. If `timeout` or `busy` is a large share, give
+  the API more processor. The query itself is in no log, metric or error.
 
 ## Testing without a provider
 

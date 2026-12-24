@@ -60,6 +60,17 @@ class GenerationRepository:
         )
         return list(rows)
 
+    async def ready(self, org_id: uuid.UUID, model: str) -> uuid.UUID | None:
+        """The generation a search reads: in use and built by `model`."""
+        found: uuid.UUID | None = await self.session.scalar(
+            select(EmbeddingIndex.id).where(
+                EmbeddingIndex.org_id == org_id,
+                EmbeddingIndex.state == IndexState.READY,
+                EmbeddingIndex.model == model,
+            )
+        )
+        return found
+
     async def lock(self, org_id: uuid.UUID) -> list[EmbeddingIndex]:
         """All of them, retired ones too, as committed now and locked."""
         rows = await self.session.scalars(

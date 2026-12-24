@@ -78,9 +78,9 @@ Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, s
 Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
 und Vorführung ([`docs/KALENDER.md`](docs/de/KALENDER.md),
 [Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Von M5 fehlt
-nur noch die hybride Suche (Task 12): Gesucht wird im Volltext, der semantische Index
-dafür ist schon da (wahlfrei).** Aus M1:
+belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Die Suche
+nach Bedeutung neben den Wörtern gibt es mit einem lokalen Modell, aus, bis es geladen
+ist ([`docs/KI.md`](docs/de/KI.md#der-semantische-index)).** Aus M1:
 Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
 Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
 Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
@@ -98,7 +98,7 @@ Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
 - **Tags** systemweit (Verwaltung → Tags, Recht `tag.manage`) und je Bereich
   (Moderatoren, in den Einstellungen des Bereichs); der Seitenbaum filtert danach.
 - **Anhänge** (Bilder inline, alles andere als Download; HTML nur als Download, SVG
-  abgelehnt, am Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
+  abgelehnt, am Inhalt erkannt), **Suche** (Volltext, mit einem lokalen Modell auch nach Bedeutung; Strg+K, findet nur, was man lesen darf),
   **Import und Export** als Markdown-ZIP, jede Seite einzeln als `.md`.
 
 Aus M3 Nachrichten:

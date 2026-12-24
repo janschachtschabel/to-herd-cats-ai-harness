@@ -378,7 +378,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 
 | Tool | Level | Effect | What it does |
 |---|---|---|---|
-| `search` | 1 | read | full text over pages, tickets and converted files (files since M5 rest) |
+| `search` | 1 | read | pages, tickets and converted files (files since M5 rest) by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
 | `read_page`, `read_ticket` | 1 | read | a page, a ticket |
 | `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
 | `list_tree` | 1 | read | readable spaces; pages of a space by path (without content) |
@@ -1724,8 +1724,8 @@ A run works in the worker (`backend/app/worker/runs.py`,
   anew; whoever loses `ai.use` or access to a space already read ends the run
   (`rights_revoked`), as does an agent that is paused meanwhile or whose responsible
   person is deactivated.
-- Tools: `search` (full text over pages and tickets, since M5 rest also converted
-  files, only in spaces whose policy admits
+- Tools: `search` (pages and tickets, since M5 rest also converted files, by words and,
+  with the semantic index, by meaning; only in spaces whose policy admits
   the connection, without locked pages), `read_page`, `read_ticket`. Results go to the
   model framed (`<untrusted>`) and cut to 8,000 characters, and in full into
   `run_event`. Since M6 also (all level 1, reading):
