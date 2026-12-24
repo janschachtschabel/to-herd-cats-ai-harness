@@ -767,14 +767,15 @@ Aus M11:
 Getaggt und veröffentlicht wird nur von Jan; die Ausführenden haben weder gepusht noch
 getaggt. Die Schritte:
 
-1. Den Zweig prüfen und nach `main` mischen.
-2. Die CI auf `main` grün abwarten (alle Jobs, auch Image, die drei Smokes, Helm,
-   kubeconform, die Chart-Regeln, Trivy und die Probe mit Ersetzen, die in der
-   Entwicklungsumgebung nicht liefen).
+1. Erledigt: 1.1.0 ist in `main`, zuletzt mit dem Commit `f1d3b02` (19.12.2026), und die CI
+   ist dort in allen Jobs grün.
+2. `main` ist seitdem weiter: Der Rest von M5 (Suche nach Bedeutung, PDF- und
+   Office-Anhänge) kommt nach 1.1.0 und bringt eigene Migrationen mit. Ein Tag auf dem
+   neuesten Stand von `main` bräche deshalb an `RELEASED` ab. Der Tag nennt den Commit.
 3. Taggen und den Tag schieben:
 
    ```bash
-   git tag v1.1.0 && git push origin v1.1.0
+   git tag v1.1.0 f1d3b026d47660424459a76513b30b2a0187fa94 && git push origin v1.1.0
    ```
 
    `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0`, `:1.1` und

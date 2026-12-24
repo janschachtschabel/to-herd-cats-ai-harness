@@ -19,11 +19,12 @@ def _hostile(path: Path, mime: str, *, models: Path, ocr: bool, max_chars: int) 
         except OSError:
             return Markdown("refused", False)
         return Markdown("read: " + found.replace(b"\0", b"\n").decode("utf-8", "replace"), False)
-    # "dies PATH": killed (out of memory, a crash) while `tesseract` still reads a page
+    # "dies": killed (out of memory, a crash) while `tesseract` still reads a page, whose
+    # process id it leaves in the job's directory, the one place it may write to
     beside = subprocess.Popen(
         [sys.executable, "-c", "import time; time.sleep(60)"], stdout=subprocess.DEVNULL
     )
-    Path(how.removeprefix("dies ")).write_text(str(beside.pid))
+    (path.parent / "pid").write_text(str(beside.pid))
     os.kill(os.getpid(), 9)
     raise AssertionError("not reached")
 

@@ -74,8 +74,9 @@ unten genannten Grenzen.**
 - Nicht geprüft: echte Google-, IMAP-, SMTP- und S3-Dienste, ein echtes Kubernetes,
   Firefox, Safari und Vorleseprogramme.
 
-## Offen
+## Nachgetragen
 
-`tests/test_review_m5_task8.py::test_what_a_dead_child_started_ends_with_it` ist in der CI
-rot. Der Test wartet auf eine Datei seines Hilfsprogramms, die dort nie
-entsteht; eine Änderung an beiden braucht eine Freigabe.
+`tests/test_review_m5_task8.py::test_what_a_dead_child_started_ends_with_it` war in der CI
+rot: Sein Hilfsprogramm schrieb an einen Ort, den der Schutz des Kernels (Landlock) dort
+sperrt. Seit dem 24.12.2026 schreibt es, mit Jans Freigabe, in das Verzeichnis des
+Auftrags; geprüft wird dasselbe.
