@@ -70,8 +70,8 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Token) leere Datei sind Startfehler, die die Variable nennen, nie den Inhalt; ein
   leerer Wert neben der Datei (Compose: `${HERD_…:-}`) zählt als nicht gesetzt; eine
   leere Passwortdatei heißt „keine erste Person“. Die Regeln des Werts (Mindestlänge)
-  gelten auch für die Datei. Der Hostinger-Stack
-  ([`docs/HOSTINGER.md`](HOSTINGER.md)) übergibt so jedes Geheimnis.
+  gelten auch für die Datei. Der Docker-Server-Stack
+  ([`docs/DOCKER-SERVER.md`](DOCKER-SERVER.md)) übergibt so jedes Geheimnis.
 - **KI-Schlüssel** (M5): Verbindungen speichern den API-Schlüssel nie im Klartext,
   sondern als Verweis `env:HERD_AI_<NAME>` (Umgebungsvariable mit diesem Präfix; die
   eigenen Einstellungen mit dem Präfix wie `HERD_AI_EGRESS_PROXY` sind ausgenommen) oder
@@ -436,7 +436,7 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   die Adresse der Menschen nicht weiter, und alle zählen als die Adresse des Proxys: Wer
   dann 30 falsche Codes in der Minute schickt, hält auch die Betreiberin mit dem
   richtigen Code draußen. Abhilfe: den Proxy in `HERD_FORWARDED_ALLOW_IPS` eintragen (der
-  Hostinger-Stack vertraut den privaten Netzen schon) oder die erste Person über
+  Docker-Server-Stack vertraut den privaten Netzen schon) oder die erste Person über
   `HERD_BOOTSTRAP_ADMIN_*` anlegen.
 - **Schreibgrenze je Person (seit M9b):** je Person und Minute höchstens
   `HERD_WRITE_RATE_PER_MINUTE` (Standard 120) Schreibvorgänge an Inhalten (Seiten,
@@ -549,7 +549,7 @@ das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als O
 `ghcr.io/<owner>/to-herd-cats-ai-convert` mit denselben zwei Tags, folgt, sobald
 genau dieses Abbild auf dem Runner echte Dateien umgewandelt hat, in einem Job ohne das
 Recht zu veröffentlichen; ein zweiter lädt es hoch, wenn seine Kennung dieselbe ist. Tag, Version in `backend/pyproject.toml` und `version` und
-`appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
+`appVersion` des Charts müssen gleich sein, und der Docker-Server-Stack (`docker-compose.yml`,
 `.env.example`) muss als Standard `latest` nennen, das die Freigabe neben `X.Y.Z` und
 `X.Y` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`).
 Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](../RELEASE-1.0.0.md))
@@ -574,7 +574,7 @@ Auf Jans Wort wurde der Tag `v1.1.0` am 24.12.2026 auf den Commit gesetzt, den d
    eine offene Debian-Meldung (die Quelle kommt beim Bau von Debian, es braucht nur einen
    frischen Bau; `/app/licenses/convert/besides/libxslt-SOURCE.txt` im Abbild nennt die Fassung).
 3. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
-   Prüfbefehle grün, dann taggen. Der Hostinger-Stack folgt von selbst: Sein Standard
+   Prüfbefehle grün, dann taggen. Der Docker-Server-Stack folgt von selbst: Sein Standard
    ist `${HERD_IMAGE_TAG:-latest}`, und `release.yml` schiebt jede Freigabe auch als
    `latest`.
 
@@ -599,7 +599,7 @@ Deadlock, und einer der beiden bricht ab (Gesamt-Review G3-3).
    gebaut, keine Registry hält es. Also die Quellen der Freigabe holen (`git fetch --tags && git
    checkout vX.Y.Z`), dann in `deploy/compose` `docker compose up -d --build --wait`
    (der App-Container migriert beim Start); ein `docker compose pull` allein brächte
-   nichts Neues. Hostinger: `HERD_IMAGE_TAG` setzen oder leer lassen und neu
+   nichts Neues. Docker-Server-Stack: `HERD_IMAGE_TAG` setzen oder leer lassen und neu
    bereitstellen (die Dienste holen das Image bei jeder Bereitstellung). Helm: `helm upgrade` (der
    Migrations-Job läuft vor den Pods bzw. als Job der Revision, siehe
    [Betriebshinweise](#betriebshinweise)). Worker zuerst ersetzen, wenn sie getrennt

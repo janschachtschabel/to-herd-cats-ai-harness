@@ -57,7 +57,7 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
                 "At a glance|Auf einen Blick",
             ),
             Page("installation", "docs/INSTALLATION.md", "docs/de/INSTALLATION.md"),
-            Page("hostinger", "docs/HOSTINGER.md", "docs/de/HOSTINGER.md"),
+            Page("docker-server", "docs/DOCKER-SERVER.md", "docs/de/DOCKER-SERVER.md"),
             Page(
                 "helm",
                 "deploy/helm/to-herd-cats-ai/README.md",

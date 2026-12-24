@@ -5,7 +5,7 @@
 Diese Anleitung führt Sie von einem leeren Server zu einer laufenden Installation von
 to-herd-cats-ai, mit HTTPS, einem ersten Konto als Inhaberin und täglichen
 Sicherungen. Wenn Sie noch nie einen Server betrieben haben, nehmen Sie den Weg über
-Hostinger und folgen Sie den nummerierten Schritten. Wenn Sie schon Server betreiben,
+eine Docker-Verwaltung und folgen Sie den nummerierten Schritten. Wenn Sie schon Server betreiben,
 dienen die Abschnitte zum eigenen Server, zu Updates und zur Fehlersuche als
 Nachschlagewerk.
 
@@ -13,7 +13,7 @@ Alle Wege nutzen dasselbe Abbild (`ghcr.io/janschachtschabel/to-herd-cats-ai`) u
 dieselbe Datenbank (PostgreSQL). Sie unterscheiden sich darin, wie viel Sie selbst
 einrichten und wie weit die Installation wachsen kann.
 
-![Hostinger: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architecture/hostinger.svg)
+![Der Stack auf einem Server: Traefik vor dem Dienst app, dahinter die Datenbank db; init erzeugt die Geheimnisse, db-owner übergibt die Datenbank, backup sichert nach Zeitplan in das Volume backups](../architecture/docker-server.svg)
 
 ![Der zweite Schritt des Einrichtungsassistenten: die Organisation und das Konto der ersten Eigentümerin](../images/tour/de/02-setup-account.webp)
 
@@ -22,7 +22,7 @@ einrichten und wie weit die Installation wachsen kann.
 | Weg | Für wen | Was Sie brauchen | Anleitung |
 |---|---|---|---|
 | **Auf dem eigenen Rechner** (zum Ausprobieren) | die App allein ausprobieren, ohne Domain | Docker mit Compose v2, git | [Auf dem eigenen Rechner ausprobieren](#auf-dem-eigenen-rechner-ausprobieren) |
-| **Hostinger-VPS** (der einfachste) | ein Team ohne eigene IT-Abteilung, das schnell anfangen will | einen Hostinger-VPS mit Docker Manager und eine Domain (oder den Hostnamen des VPS); keine Kommandozeile | [Hostinger-VPS, Schritt für Schritt](#hostinger-vps-schritt-für-schritt) |
+| **Ein Server mit Docker-Verwaltung** (der einfachste) | ein Team ohne eigene IT-Abteilung, das schnell anfangen will | einen Server bei einem Hosting-Anbieter, dessen Kundenbereich Compose von einer Git-Adresse bereitstellt, mit einem Traefik davor, und eine Domain; keine Kommandozeile | [Mit einer Docker-Verwaltung, Schritt für Schritt](#mit-einer-docker-verwaltung-schritt-für-schritt) |
 | **Eigener Server mit Traefik** | ein Server, auf dem schon ein Traefik die Ports 80 und 443 bedient | Docker mit Compose v2, die `docker-compose.yml` aus dem Hauptordner | [a) Ein vorhandener Traefik](#a-ein-vorhandener-traefik) |
 | **Eigener Server ohne Traefik** (Profil `caddy`) | ein Server, auf dem nichts die Ports 80 und 443 belegt | Docker mit Compose v2; die Ports 80 und 443 aus dem Internet erreichbar | [b) Caddy mit eigenem Zertifikat](#b-caddy-mit-eigenem-zertifikat-profil-caddy) |
 | **Hinter Ihrem eigenen Proxy** (Profil `port`) | ein Server, auf dem nginx, Apache oder ein anderer Proxy schon HTTPS bedient | Docker mit Compose v2, Ihr Proxy mit einem Zertifikat für die Domain | [c) Ihr eigener Reverse-Proxy](#c-ihr-eigener-reverse-proxy-profil-port) |
@@ -109,15 +109,15 @@ auf `127.0.0.1`; damit andere ihn nutzen, nehmen Sie einen der Wege oben.
 - **Ein Name für die App:** eine Domain oder Subdomain wie `wiki.meine-firma.de`, deren
   DNS Sie ändern können. Legen Sie für diesen Namen einen DNS-**A-Eintrag** an, der auf
   die IPv4-Adresse des Servers zeigt, und einen AAAA-Eintrag, wenn der Server IPv6 hat.
-  Auf Hostinger geht stattdessen der Hostname des VPS (`srvNNNNNN.hstgr.cloud`); der
-  hat schon DNS. Eine IP-Adresse allein geht nicht: Dafür gibt es kein Zertifikat.
-- **Docker mit Compose v2** (`docker compose`, nicht `docker-compose`). Hostingers
-  Betriebssystem-Vorlage „Docker“ bringt beides mit.
+  Ein Hostname, den Ihr Anbieter dem Server gegeben hat, geht stattdessen, wenn er
+  schon DNS hat. Eine IP-Adresse allein geht nicht: Dafür gibt es kein Zertifikat.
+- **Docker mit Compose v2** (`docker compose`, nicht `docker-compose`). Viele
+  Hosting-Anbieter bieten eine Server-Vorlage mit Docker, die beides mitbringt.
 - **Ports:**
 
   | Weg | Ports auf dem Server |
   |---|---|
-  | Hostinger oder Ihr eigener Traefik | Traefik hält 80 und 443; der Stack veröffentlicht keinen Port |
+  | Ein Traefik auf dem Server | Traefik hält 80 und 443; der Stack veröffentlicht keinen Port |
   | Profil `caddy` | `HTTP_PORT` und `HTTPS_PORT` (Standard 80 und 443), von außen erreichbar |
   | Profil `port` | `APP_BIND:APP_PORT` (Standard `127.0.0.1:8080`), dazu 80 und 443 für Ihren Proxy |
 
@@ -132,17 +132,20 @@ auf `127.0.0.1`; damit andere ihn nutzen, nehmen Sie einen der Wege oben.
 - **Eine E-Mail-Adresse und ein Passwort** für die erste Person, die Inhaberin. Sie
   tippen beides bei der Einrichtung im Browser ein; in eine Datei gehört es nicht.
 
-## Hostinger-VPS, Schritt für Schritt
+## Mit einer Docker-Verwaltung, Schritt für Schritt
 
-Ohne Kommandozeile, ohne eigenen Proxy, ohne Zertifikate von Hand: HTTPS übernimmt
-Hostingers Traefik.
+Viele Hosting-Anbieter bieten im Kundenbereich eine Docker-Verwaltung, die eine
+Compose-Datei von einer Git-Adresse bereitstellt, mit einem Traefik davor. Dann brauchen
+Sie keine Kommandozeile, keinen eigenen Proxy und keine Zertifikate von Hand: HTTPS
+übernimmt dieser Traefik.
 
-1. Im hPanel: VPS → **Docker Manager** → **Compose** → **Compose from URL**. URL:
-   `https://github.com/janschachtschabel/to-herd-cats-ai-harness`. Den vorgeschlagenen
-   Anwendungsnamen übernehmen; er wird zum Projektnamen (unten `<projekt>`).
-   **Bereitstellen**. Der erste Start braucht keine Werte. `db`, `app` und `backup`
+1. In der Docker-Verwaltung ein Projekt von einer Git-Adresse anlegen (oft „Compose
+   from URL“ genannt). URL: `https://github.com/janschachtschabel/to-herd-cats-ai-harness`.
+   Den vorgeschlagenen Namen übernehmen; er wird zum Projektnamen (unten `<projekt>`).
+   Bereitstellen. Der erste Start braucht keine Werte. `db`, `app` und `backup`
    laufen; `init` und `db-owner` stehen auf „beendet“ mit Code 0, das ist richtig so.
-2. Beim Projekt **Bearbeiten** → `.env` und den Namen der App eintragen:
+2. Die `.env` des Projekts bearbeiten (hat die Verwaltung sie nicht aus `.env.example`
+   angelegt, mit diesem Inhalt anlegen) und den Namen der App eintragen:
 
    ```
    DOMAIN=wiki.meine-firma.de
@@ -154,15 +157,15 @@ Hostingers Traefik.
    die Bereitstellung fehl, und das Protokoll von `init` nennt ihn
    ([Fehlersuche](#fehlersuche)).
 4. Beim Domain-Anbieter den **A-Eintrag** für den Namen aus `DOMAIN` anlegen, der auf
-   die IPv4-Adresse des VPS zeigt (steht im hPanel). Mit `srvNNNNNN.hstgr.cloud`
-   entfällt dieser Schritt. Sobald der Eintrag wirkt (Minuten bis wenige Stunden), holt
+   die IPv4-Adresse des Servers zeigt (nennt Ihr Anbieter). Mit einem Hostnamen, der
+   schon DNS hat, entfällt dieser Schritt. Sobald der Eintrag wirkt (Minuten bis wenige Stunden), holt
    Traefik das Zertifikat von selbst.
 5. `https://wiki.meine-firma.de` öffnen und die Installation im Browser einrichten,
    mit dem Einrichtungscode aus dem Protokoll des Containers `app`
    ([Erste Anmeldung](#erste-anmeldung)).
 
 Alle Felder der `.env`, Sicherungen, Wiederherstellen, Demo-Daten, Grenzen und
-Diagnose im Einzelnen: [HOSTINGER.md](HOSTINGER.md).
+Diagnose im Einzelnen: [DOCKER-SERVER.md](DOCKER-SERVER.md).
 
 <a id="docker-compose-auf-einem-eigenen-server"></a>
 
@@ -233,7 +236,7 @@ Der Stack veröffentlicht keinen Port. Drei Felder passen die Labels an Ihren Tr
 | `TRAEFIK_CERTRESOLVER` | der Name des Zertifikat-Resolvers von Traefik | `letsencrypt` |
 
 Die Namen stehen in der Konfiguration Ihres Traefik. Ihr Traefik muss das Netz
-`TRAEFIK_NETWORK` erreichen (oder im Netz des Hosts laufen, wie bei Hostinger).
+`TRAEFIK_NETWORK` erreichen (oder im Netz des Hosts laufen, wie der Traefik der meisten Hosting-Anbieter).
 
 #### b) Caddy mit eigenem Zertifikat (Profil `caddy`)
 
@@ -365,8 +368,8 @@ der Inhaberin mit allen Rechten, führen zwei Wege.
 **Die Einrichtung im Browser (empfohlen).** `ADMIN_EMAIL` und `ADMIN_PASSWORD` bleiben
 leer.
 
-1. Den Einrichtungscode im Protokoll des Containers `app` lesen: auf Hostinger im
-   Docker Manager beim Projekt → Container `app` → **Logs**; auf dem eigenen Server mit
+1. Den Einrichtungscode im Protokoll des Containers `app` lesen: in einer
+   Docker-Verwaltung beim Projekt → Container `app` → Protokolle; auf der Kommandozeile mit
 
    ```bash
    docker compose logs app | grep "setup code"
@@ -435,7 +438,7 @@ App migriert die Datenbank beim Start selbst.
    ```
 
 2. Aktualisieren:
-   - **Hostinger:** das Projekt im Docker Manager neu bereitstellen.
+   - **Docker-Verwaltung:** das Projekt neu bereitstellen.
    - **Eigener Server:** im Verzeichnis des Projekts
 
      ```bash
@@ -501,7 +504,7 @@ Zweierlei einmal erledigen:
 
 Die Archive sind nicht verschlüsselt und enthalten alle Inhalte; behandeln Sie Kopien
 entsprechend. Wie Sie in die laufende Installation oder auf einen neuen Server
-einspielen, Schritt für Schritt: [HOSTINGER.md](HOSTINGER.md#wiederherstellen) (gilt
+einspielen, Schritt für Schritt: [DOCKER-SERVER.md](DOCKER-SERVER.md#wiederherstellen) (gilt
 auch für den eigenen Server) und [SICHERUNG.md](SICHERUNG.md).
 
 ## Compose-Referenz und Helm
@@ -560,8 +563,8 @@ der aus PDF- und Office-Anhängen Text macht. Alles Weitere: [Chart-README](../.
 
 ## Fehlersuche
 
-Auf Hostinger ist die Webkonsole im Docker Manager eine Root-Shell; auf dem eigenen
-Server arbeiten Sie im Verzeichnis des Projekts. Diese Befehle zeigen die meisten
+Sie arbeiten auf dem Server im Verzeichnis des Projekts (eine Docker-Verwaltung bietet
+dafür oft eine Webkonsole). Diese Befehle zeigen die meisten
 Probleme:
 
 ```bash
@@ -575,16 +578,16 @@ docker compose logs --tail 50 app # Start, Migrationen, Fehler der App
 | Die Bereitstellung scheitert sofort, `init` endet mit Code 2 | Ein Wert in der `.env` ist falsch; `docker compose logs init` nennt ihn. Docker hat `app`, `db` und `backup` dann schon angehalten; sie bleiben gestoppt, bis der Wert korrigiert und erneut bereitgestellt ist. Daten gehen nicht verloren. |
 | `DOMAIN must be a bare host name …` | In `DOMAIN` steht eine Adresse (`https://…`, ein `/` am Ende, ein Port, ein Leerzeichen). Nur den Hostnamen eintragen. |
 | `DOMAIN must be written in lower case …` | Den Namen klein schreiben, wie die Meldung es vorschlägt; sonst verbindet die Live-Bearbeitung nie. |
-| `DOMAIN must be a full name with a dot …` oder `… not an IP address …` | Den vollen Namen eintragen, etwa `wiki.meine-firma.de` oder `srvNNNNNN.hstgr.cloud`. |
+| `DOMAIN must be a full name with a dot …` oder `… not an IP address …` | Den vollen Namen eintragen, etwa `wiki.meine-firma.de`. |
 | „404 page not found“ mit dem Zertifikat „TRAEFIK DEFAULT CERT“ | DNS zeigt noch nicht auf den Server, `DOMAIN` passt nicht zur aufgerufenen Adresse, oder Entrypoint oder Resolver von Traefik heißen anders (`TRAEFIK_ENTRYPOINT` bzw. `TRAEFIK_CERTRESOLVER` setzen). Das Protokoll von Traefik nennt den Grund: `docker logs $(docker ps -q --filter name=traefik) --tail 40`. |
 | Kein Zertifikat mit dem Profil `caddy` | Der DNS-Eintrag von `DOMAIN` muss auf diesen Server zeigen, und die Ports 80 und 443 müssen von außen erreichbar sein (Firewall, Router). `docker compose logs caddy` nennt den Grund. |
 | `caddy` oder `port` startet nicht, weil ein Port schon belegt ist | Ein anderes Programm hält den Port. Mit `caddy`: Ein anderer Proxy hält 80 oder 443; dahinter das Profil `port` nehmen, oder Traefik. Mit `port`: einen anderen `APP_PORT` wählen. `ss -tlnp` zeigt, wer welchen Port hält. |
 | Die Einrichtung fragt nach einem Code, den Sie nicht finden | Der Code steht nur im Protokoll von `app`, solange es niemanden gibt: `docker compose logs app \| grep "setup code"`. Kein Code im Protokoll heißt: Die Einrichtung ist zu, und das ist richtig, sobald es eine Person gibt. `setup.unavailable` mit `secret_key_missing` heißt: `init` konnte den Schlüssel nicht erzeugen. |
 | Anmeldung scheitert gleich nach der Installation mit `ADMIN_PASSWORD` | Das Passwort wurde vermutlich abgeschnitten, weil es ohne einfache Anführungszeichen stand. Ein neues `ADMIN_PASSWORD` hilft nicht mehr, sobald die Person existiert. Solange die Installation keine Daten hat: mit `docker compose down -v` (löscht **alle** Daten des Projekts) und `docker compose up -d` neu anfangen. |
 | Die Live-Bearbeitung verbindet nicht | `DOMAIN` muss genau der Name sein, unter dem die App geöffnet wird, klein geschrieben. Hinter dem eigenen Proxy: Das WebSocket-Upgrade auf `/collab/` kommt nicht durch. |
-| Hostinger: Der Docker Manager meldet eine gescheiterte Bereitstellung ohne klaren Grund (etwa „Docker project not found“) | Die eigentliche Ursache steht in `/docker/<projekt>/.build.log`: `cat /docker/<projekt>/.build.log`. `cd /docker/<projekt> && docker compose config -q && echo CONFIG-OK` prüft die Datei. |
+| Eine Docker-Verwaltung meldet eine gescheiterte Bereitstellung ohne klaren Grund (etwa „Docker project not found“) | Das Build-Protokoll der Verwaltung, wenn sie eines führt, nennt die eigentliche Ursache. `docker compose config -q && echo CONFIG-OK` im Verzeichnis des Projekts prüft die Datei. |
 
-Weitere Meldungen von `init` und ihre Abhilfe: [HOSTINGER.md](HOSTINGER.md#diagnose).
+Weitere Meldungen von `init` und ihre Abhilfe: [DOCKER-SERVER.md](DOCKER-SERVER.md#diagnose).
 
 ## Wie es weitergeht
 

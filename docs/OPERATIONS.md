@@ -68,8 +68,8 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   unreadable or (for keys and tokens) empty file are start errors that name the
   variable, never the content; an empty value next to the file (Compose: `${HERD_…:-}`)
   counts as not set; an empty password file means "no first person". The rules for the
-  value (minimum length) also apply to the file. The Hostinger stack
-  ([`docs/HOSTINGER.md`](HOSTINGER.md)) passes every secret this way.
+  value (minimum length) also apply to the file. The Docker server stack
+  ([`docs/DOCKER-SERVER.md`](DOCKER-SERVER.md)) passes every secret this way.
 - **AI keys** (M5): connections never store the API key in plain text, but as a
   reference `env:HERD_AI_<NAME>` (an environment variable with this prefix; the app's
   own settings with the prefix, such as `HERD_AI_EGRESS_PROXY`, are excluded) or
@@ -419,7 +419,7 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   addresses. If the reverse proxy is not in `HERD_FORWARDED_ALLOW_IPS`, it does not pass
   on people's addresses, and everyone counts as the proxy's address: whoever then sends
   30 wrong codes a minute also keeps the operator with the right code out. Remedy: enter
-  the proxy in `HERD_FORWARDED_ALLOW_IPS` (the Hostinger stack already trusts the private
+  the proxy in `HERD_FORWARDED_ALLOW_IPS` (the Docker server stack already trusts the private
   networks) or create the first person through `HERD_BOOTSTRAP_ADMIN_*`.
 - **Write limit per person (since M9b):** per person and minute at most
   `HERD_WRITE_RATE_PER_MINUTE` (default 120) writes to content (pages, messages,
@@ -524,7 +524,7 @@ A release is a tag `vX.Y.Z` (`.github/workflows/release.yml`); it publishes the 
 `ghcr.io/<owner>/to-herd-cats-ai-convert` with the same two tags, follows once that
 very image has converted real files on the runner, in a job without the right to publish;
 a second one pushes it once its id is the same. Tag, version in `backend/pyproject.toml` and the chart's
-`version` and `appVersion` must be equal, and the Hostinger stack (`docker-compose.yml`,
+`version` and `appVersion` must be equal, and the Docker server stack (`docker-compose.yml`,
 `.env.example`) must name `latest` as its default, which the release publishes beside
 `X.Y.Z` and `X.Y` (`deploy/helm/scripts/check-chart-version.sh`). Tagging happens only on Jan's word. The 1.0.0 state
 ([`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md) (German)) was never tagged: on 18 November
@@ -549,7 +549,7 @@ set to it, and on Jan's word the tag `v1.1.0` was set on 24 December 2026 on the
    Debian advisory (its source comes from Debian at build time, the build only has to be
    a fresh one; `/app/licenses/convert/besides/libxslt-SOURCE.txt` in the image names the version).
 3. Raise the versions (pyproject, `Chart.yaml` `version` and `appVersion`), all check
-   commands green, then tag. The Hostinger stack follows by itself: its default is
+   commands green, then tag. The Docker server stack follows by itself: its default is
    `${HERD_IMAGE_TAG:-latest}`, and `release.yml` pushes every release as `latest` too.
 
 **Migration rule:** from a release on, migrations only expand, so that a pod of the
@@ -573,7 +573,7 @@ one of the two aborts (whole-app review G3-3).
    registry holds it. So fetch the release's sources (`git fetch --tags && git
    checkout vX.Y.Z`), then in `deploy/compose` run `docker compose up -d --build --wait`
    (the app container migrates at start); a `docker compose pull` alone would bring
-   nothing new. Hostinger: set `HERD_IMAGE_TAG` or leave it empty and redeploy (the
+   nothing new. Docker server stack: set `HERD_IMAGE_TAG` or leave it empty and redeploy (the
    services pull the image at every deployment). Helm: `helm upgrade` (the migration job
    runs before the pods or as the revision's job, see
    [Operating notes](#operating-notes)). Replace the workers first if they run

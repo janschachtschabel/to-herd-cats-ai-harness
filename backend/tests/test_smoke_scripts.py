@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = [
     ROOT / "deploy" / "compose" / "smoke.sh",
-    ROOT / "deploy" / "scripts" / "hostinger-smoke.sh",
+    ROOT / "deploy" / "scripts" / "docker-server-smoke.sh",
     ROOT / "deploy" / "scripts" / "restore-rehearsal.sh",
 ]
 # A single `|` (not `||`) followed by grep whose options include q (-q, -Eq, -qx, -E -q).

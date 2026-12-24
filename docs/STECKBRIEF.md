@@ -8,7 +8,7 @@ Architektur, Rundgang) auf M11 (Google Drive und E-Mail; gebaut nach Version 1.0
 (Kalender, 03.12.2026, [`KALENDER.md`](de/KALENDER.md)) und M9 (Produktion) ganz: M9a
 (Sicherung und Wiederherstellung, Anmeldung über OIDC mit Freigabe, Collab-Berechtigungen,
 volles Chart, ASVS-Prüfung, Lasttest) und M9b (Einspielen im Betrieb und in der
-Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die ASVS-Lücken J7–J14, Hostinger-Stack),
+Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die ASVS-Lücken J7–J14, Docker-Server-Stack),
 auf Meilenstein 8 (Öffnung: MCP), M7 (Automatisierung), M6 (Agenten als Mitarbeiter) und
 M5 (KI-Grundlage), 19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste
 veröffentlichte ist 1.1.0, was danach kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
@@ -97,8 +97,8 @@ eine gebunden (ohne Redis, [`WIKI.md`](de/WIKI.md)); optional TOTP für jedes
 Passwortkonto, eigene Sitzungen, Leerlaufgrenze, erneute Anmeldung vor dem Verknüpfen
 ([`ANMELDUNG.md`](de/ANMELDUNG.md)); Schreibgrenzen je Person, optionaler Virenscan, TLS
 zur Datenbank, Wechsel des internen Tokens, getrennte Datenbankrollen
-([`SICHERHEIT.md`](de/SICHERHEIT.md)); der Stack für den Hostinger-VPS
-([`HOSTINGER.md`](de/HOSTINGER.md)). **Vorhanden (M10, nach Version 1.0.0;
+([`SICHERHEIT.md`](de/SICHERHEIT.md)); der Stack für einen Server mit Docker
+([`DOCKER-SERVER.md`](de/DOCKER-SERVER.md)). **Vorhanden (M10, nach Version 1.0.0;
 [`KALENDER.md`](de/KALENDER.md)):** Kalender je Bereich mit eigenen Rechten und
 Standardkalendern; Termine und Serien nach RFC 5545 (beim Lesen entfaltet, keine
 Vorkommen-Tabelle), private Termine als „Belegt“; Einladungen an Personen, Agenten und
@@ -998,7 +998,7 @@ keine neue Schleife im Worker.
   und, mit Modell, zwei Agenten ohne Lauf an. Vorher eine Sicherung, wo der
   Sicherungsordner da ist (der Worker macht sie; ohne Worker endet das Laden nach
   60 s mit `demo.worker_missing`). Gemessen (Task 11, ohne Docker, eine frische
-  Installation): rund 8 s vom Klick bis „fertig“; die Hostinger-Probe der CI wartet bis
+  Installation): rund 8 s vom Klick bis „fertig“; die Docker-Server-Probe der CI wartet bis
   600 s. Kosten: keine Agentenläufe, keine Verbindung nach außen. Eine Zeile je
   Organisation, das gesparte Archiv vor dem Laden höchstens eines je Organisation neben
   der Aufbewahrungsregel.
@@ -1907,8 +1907,8 @@ Ziel verfehlen), pgvector ab 0.8 mit fortgesetztem Indexlauf und mehrere Suchen 
   `restore apply` oben) und unter Last; die Kosten der Schutzschichten aus Task 18 unter
   Last (der Lasttest mit 200 Personen lief davor): das Vermerken der letzten Nutzung je
   Anfrage, die Zählzeile der Schreibgrenze je Schreibvorgang, der Virenscan (eigener
-  clamd), TLS zur Datenbank; die Anmeldung mit TOTP unter Last; der Hostinger-Stack auf
-  einem echten VPS (in der CI startet `hostinger-smoke.sh` ihn mit Docker); zwei
+  clamd), TLS zur Datenbank; die Anmeldung mit TOTP unter Last; der Docker-Server-Stack auf
+  einem echten VPS (in der CI startet `docker-server-smoke.sh` ihn mit Docker); zwei
   Collab-Pods im Cluster.
 - **Agenten (M6):** ein echter Anbieter (Netz, Latenz, Token-Zahlen, Kosten); der
   Worker im Image und mit `docker stats`; CPU von Worker, API und Datenbank während der
@@ -2169,7 +2169,7 @@ Alle mit promtool-Tests (`tests/rules-test.yaml`). Nachrichteninhalte stehen nie
 |---|---|---|
 | Alles vor der Freigabe 1.1.0 (Schlusspaket Task 14) | Backend in zwölf Teilen auf zwei eigenen Datenbanken; Frontend 1.419 in 270 Dateien; Collab 287 und Integration 2; Browser 114 | 17.12.2026, lokal (Protokoll im Bericht zu Task 14): Backend 6.725 grün, 80 übersprungen, 1 Warnung; 2 rot (`test_backup_code_texts.py`, de und en: das neue Protokollwort `backup.retention_skipped`, behoben), 1 Fehler beim Abbau (`test_restore_checks.py`, geteilte Sandbox, die Datei allein grün). Frontend 1.419 grün; Collab 285 grün, 2 rot (die bekannten Heap-Tests im Container), Integration 2 grün; Browser 113 grün, 1 rot (`mail.spec.mjs`, ein Locator traf zwei Status, behoben, danach `mail` und `mail-agent` 7 grün), 14,0 min. ruff, ruff format, mypy (strict, 1.136 Dateien), `check_migrations` (auch `--require-released-head`), Lizenzen, `pip-audit`, `npm audit`, promtool und `check_values.py` sauber. Nicht hier: Helm, kubeconform, Image, Smokes, Trivy, Probe mit Ersetzen (die Rolle darf keine Rollen anlegen) |
 | Backend und Browser, M11 Task 22 | Backend in zwei Teilen auf eigenen Datenbanken; Browser 107 in der ganzen Suite | 17.12.2026, lokal (Protokoll in [`demo/m11.md`](demo/m11.md)): Backend 3.323 grün, 27 übersprungen und 3.174 grün, 53 übersprungen, je ein Fehler beim Abbau durch die geteilte Datenbank der Sandbox (beide Dateien allein grün); Browser 107 grün, 24,1 min. Nicht in der CI gelaufen; die Fixes des Reviews M11c kamen danach |
-| Alle Jobs der CI, M9b | Lauf 44428037881 auf `94e4c3a` (GitHub Actions) | 19.11.2026: alle grün. Backend 3.174 grün, 5 übersprungen, 1 Warnung, 37:42 min; Frontend 664 in 122 Dateien; Collab 288 (286 grün, 2 übersprungen: die Integration läuft eigens) und Integration 2 grün; Browser 76 grün, 11,0 min; dazu `restore` (Probe mit Ersetzen), Image mit `smoke.sh` (einfach, `SMOKE_NODES=1`, `SMOKE_S3=1`), Hostinger-Stack, Trivy, Chart und Lizenzen. Hier lokal nicht neu gezählt |
+| Alle Jobs der CI, M9b | Lauf 44428037881 auf `94e4c3a` (GitHub Actions) | 19.11.2026: alle grün. Backend 3.174 grün, 5 übersprungen, 1 Warnung, 37:42 min; Frontend 664 in 122 Dateien; Collab 288 (286 grün, 2 übersprungen: die Integration läuft eigens) und Integration 2 grün; Browser 76 grün, 11,0 min; dazu `restore` (Probe mit Ersetzen), Image mit `smoke.sh` (einfach, `SMOKE_NODES=1`, `SMOKE_S3=1`), Docker-Server-Stack, Trivy, Chart und Lizenzen. Hier lokal nicht neu gezählt |
 | Backend (`pytest`, echtes PostgreSQL), Fix-Welle M9a | 2.832 (mit dem Test gegen echtes restic 0.18.1) | 16.11.2026: 2.832 grün, 1 Warnung (SADeprecationWarning); 41:14 min. ruff, ruff format, mypy (strict, 561 Dateien) sauber, `check_migrations` grün |
 | Frontend (`vitest`), Fix-Welle M9a | 633 in 113 Dateien | 16.11.2026: 633 grün im ersten Lauf |
 | Backend (`pytest`, echtes PostgreSQL), M9a | 2.813 (Backend-Stand von Commit `2f5207f`, Abschluss M9a) | 16.11.2026: 2.813 grün, 1 Warnung (SADeprecationWarning); 41:27 min. ruff, ruff format, mypy (strict, 560 Dateien) sauber, `check_migrations` grün |

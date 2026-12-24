@@ -3,7 +3,7 @@ both Compose files and in the chart, with the code's default and bounds, and no 
 role: only the worker's conversion loop reads them. The switch of the lane `docling`
 (task 8) is read by whoever queues a file, so it reaches the API and the worker with one
 value; the settings of PDF and Office files reach the role `convert` alone. Not in the
-Hostinger stack."""
+Docker server stack."""
 
 import json
 import re
@@ -149,7 +149,7 @@ def test_only_the_convert_image_names_its_interpreter() -> None:
         assert OF_THE_IMAGE not in path.read_text(encoding="utf-8"), path.name
 
 
-def test_the_hostinger_stack_takes_none_of_them() -> None:
+def test_the_docker_server_stack_takes_none_of_them() -> None:
     text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert "HERD_CONVERT_" not in text
 

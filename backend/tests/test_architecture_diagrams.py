@@ -17,7 +17,7 @@ FOLDER = ROOT / "docs" / "architecture"
 DIAGRAMS = {
     "overview": "architecture",
     "layers": "architecture",
-    "hostinger": "architecture",
+    "docker-server": "architecture",
     "cluster": "architecture",
     "agent-run": "sequence",
     "integrations": "dataflow",

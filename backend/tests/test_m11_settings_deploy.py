@@ -2,7 +2,7 @@
 read it in both Compose files and in the chart, with the code's default, and never a role
 that does not: the API and the worker read the limits of reading and sending a mail,
 the private mail hosts and the most of a Drive file alike; the intake's interval and an
-agent run's caps are the worker's alone. Not in the Hostinger stack (decision 26)."""
+agent run's caps are the worker's alone. Not in the Docker server stack (decision 26)."""
 
 import re
 from pathlib import Path
@@ -113,7 +113,7 @@ def test_the_chart_gives_each_setting_to_the_roles_that_read_it(name: str) -> No
     assert shown == DEFAULTS[name]
 
 
-def test_the_hostinger_stack_takes_none_of_them() -> None:
+def test_the_docker_server_stack_takes_none_of_them() -> None:
     text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert not re.search(r"HERD_(MAIL|DRIVE)_", text)
 

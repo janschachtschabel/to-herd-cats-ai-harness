@@ -334,7 +334,7 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   by its hash; without internet access fetch them elsewhere with
   `deploy/scripts/fetch-docling-models.sh`. Without the models the role ends with
   `convert.models_missing` (exit 5) and converts nothing. Files attached earlier are
-  queued by the worker's cleanup round. Not in the Hostinger stack: the role needs about
+  queued by the worker's cleanup round. Not in the Docker server stack: the role needs about
   5 GiB of memory beside the app.
 - **Switching it off:** Files already converted keep their text; files still waiting keep
   waiting, and the list says that the conversion is switched off; new ones get no state,

@@ -374,7 +374,7 @@ Für Entwickler: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.p
   und 587; mit `to` auf die eigenen Server eingrenzbar, eine leere Liste nimmt die
   Regel weg) und Gmail und Drive über `networkPolicy.aiEgress` (HTTPS, wie die
   KI-Anbieter). IMAP und SMTP gehen nie über `HERD_AI_EGRESS_PROXY`. Im
-  Hostinger-Stack (`docker-compose.yml` im Wurzelverzeichnis) stehen keine
+  Docker-Server-Stack (`docker-compose.yml` im Wurzelverzeichnis) stehen keine
   Mail-Einstellungen; dort gelten die Standards.
 - **Alarme** (`files/prometheus-rules.yaml` des Charts, mit
   `metrics.prometheusRule.enabled`):

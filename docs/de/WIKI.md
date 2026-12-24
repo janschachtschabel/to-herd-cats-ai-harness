@@ -358,7 +358,7 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   ihrem Hash geprüft; ohne Internetzugang holt man sie anderswo mit
   `deploy/scripts/fetch-docling-models.sh`. Ohne die Modelle endet die Rolle mit
   `convert.models_missing` (Exit 5) und wandelt nichts um. Früher angehängte Dateien
-  reiht die Aufräumrunde des Workers ein. Nicht im Hostinger-Stack: Die Rolle braucht
+  reiht die Aufräumrunde des Workers ein. Nicht im Docker-Server-Stack: Die Rolle braucht
   etwa 5 GiB Speicher neben der App.
 - **Ausschalten:** Schon umgewandelte Dateien behalten ihren Text; wartende warten
   weiter, und die Liste sagt, dass die Umwandlung ausgeschaltet ist; neue bekommen keinen

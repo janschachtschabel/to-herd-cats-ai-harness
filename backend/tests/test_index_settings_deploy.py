@@ -2,7 +2,7 @@
 chart: `HERD_MODEL_DIR` to the API and the worker (empty: off), `HERD_INDEX_BATCH` to the
 worker alone, with the code's default and bounds; the model's volume read-only where the
 app runs; the image carries the runtime, never the model. Not in
-the Hostinger stack."""
+the Docker server stack."""
 
 import json
 import re
@@ -86,6 +86,6 @@ def test_the_image_carries_the_runtime() -> None:
     assert "mkdir /models && chown 10001:10001 /models" in text
 
 
-def test_not_in_the_hostinger_stack() -> None:
+def test_not_in_the_docker_server_stack() -> None:
     text = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
     assert "HERD_MODEL_DIR" not in text and "HERD_INDEX_BATCH" not in text

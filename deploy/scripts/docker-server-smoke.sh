@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of the Hostinger stack (root docker-compose.yml, docs/HOSTINGER.md) the way
+# Smoke test of the Docker server stack (root docker-compose.yml, docs/DOCKER-SERVER.md) the way
 # the Docker Manager runs it: a folder holding only docker-compose.yml, with
 # .env.example as .env, and a Traefik in the host's network in front.
 #
@@ -9,7 +9,7 @@
 #     exists, so the app's log says the setup wizard is open and holds its code.
 #  3. DOMAIN with https:// is refused by init with a clear message, and the stack stays
 #     stopped (depends_on init restart: true stops db, app and backup first;
-#     docs/HOSTINGER.md says so).
+#     docs/DOCKER-SERVER.md says so).
 #  4. DOMAIN fixed and nothing else, `up -d` again (plan Einrichtungsassistent, decision
 #     15): everything runs again with the same secrets, init names the wizard at
 #     https://DOMAIN/setup, a Traefik (docker provider, host network, the labels' entrypoint
@@ -24,7 +24,7 @@
 #     sign in), the owner still can; ADMIN_PASSWORD cleared, `up -d`: the password file is
 #     empty again, the secrets stay the same. That the admin values make the first owner
 #     on an empty installation the backend tests and deploy/compose/smoke.sh hold.
-#  6. The demo (docs/HOSTINGER.md, "Trying it out with demo data"): the installation counts
+#  6. The demo (docs/DOCKER-SERVER.md, "Trying it out with demo data"): the installation counts
 #     as fresh and has a backup directory, the owner loads the demo through
 #     /api/admin/demo with a password for its people, a backup is made first (its archive
 #     lands in the volume), the load ends `done` without agents (no model assigned), and
@@ -34,18 +34,18 @@
 #     Caddy starts (audit 5, AU5-1), publishes on 127.0.0.1 alone, and a request as such
 #     a proxy sends it reaches the app.
 #
-# Needs the image ghcr.io/janschachtschabel/to-herd-cats-ai:$HOSTINGER_SMOKE_TAG locally
+# Needs the image ghcr.io/janschachtschabel/to-herd-cats-ai:$DOCKER_SERVER_SMOKE_TAG locally
 # (CI tags the image it built), Docker with Compose v2, curl, openssl and python3. Uses the
-# default network herd-web and host ports $HOSTINGER_SMOKE_PORT (18443), 18081 and 18082;
-# removes everything it made. Ends with "HOSTINGER SMOKE OK". The setup code is read from
+# default network herd-web and host ports $DOCKER_SERVER_SMOKE_PORT (18443), 18081 and 18082;
+# removes everything it made. Ends with "DOCKER SERVER SMOKE OK". The setup code is read from
 # the log of app and never printed (a failure's log dump hides it too).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-export HERD_IMAGE_TAG="${HOSTINGER_SMOKE_TAG:-ci}"
-port="${HOSTINGER_SMOKE_PORT:-18443}"
+export HERD_IMAGE_TAG="${DOCKER_SERVER_SMOKE_TAG:-ci}"
+port="${DOCKER_SERVER_SMOKE_PORT:-18443}"
 domain=wiki.example.org
-project=herd-hostinger-smoke
+project=herd-docker-server-smoke
 traefik="$project-traefik"
 traefik_image="traefik:v3.7.19@sha256:aa942a00bce033c909bf1f7e861d93761be4b31a035f10d2410d33e38a8f41cf"
 work="$(mktemp -d)"
@@ -55,7 +55,7 @@ compose=(docker compose -p "$project" --project-directory "$work" -f "$work/dock
 cleanup() {
   status=$?
   if [[ $status -ne 0 ]]; then
-    echo "HOSTINGER SMOKE FAILED; logs:" >&2
+    echo "DOCKER SERVER SMOKE FAILED; logs:" >&2
     "${compose[@]}" ps -a >&2 || true
     "${compose[@]}" logs --no-color --tail 60 2>&1 | sed 's/setup code: .*/setup code: (hidden)/' >&2 || true
     docker logs --tail 40 "$traefik" >&2 2>&1 || true
@@ -240,7 +240,7 @@ grep -q 'DOMAIN must be a bare host name' <<<"$("${compose[@]}" logs init)" \
 states="$("${compose[@]}" ps -a --format '{{.Service}} {{.State}} {{.ExitCode}}')"
 grep -qx 'init exited 2' <<<"$states" || fail "init did not end with 2: $states"
 if grep -qE '^(db|app|backup) running' <<<"$states"; then
-  fail "a service still runs after the refusal; docs/HOSTINGER.md says the stack stops: $states"
+  fail "a service still runs after the refusal; docs/DOCKER-SERVER.md says the stack stops: $states"
 fi
 echo "DOMAIN with https:// refused with a clear message; the stack stays stopped"
 
@@ -377,7 +377,7 @@ done
 [[ $code == 200 ]] || fail "the owner cannot sign in after the admin values were cleared ($code)"
 echo "later deploys ok: password file empty again, the owner still signs in"
 
-# 6. The demo, as docs/HOSTINGER.md walks the owner through it: fresh, a backup first,
+# 6. The demo, as docs/DOCKER-SERVER.md walks the owner through it: fresh, a backup first,
 # loaded by the app itself (role all: API and worker in one container).
 "${compose[@]}" exec -T app python -c \
   "import app.demo.build; from app.modules.skills.library import library; assert len(library().entries()) > 0" \
@@ -438,4 +438,4 @@ published="$("${compose[@]}" port port 8080 | tr -d '\r')"
 [[ $published == 127.0.0.1:18082 ]] || fail "the profile port publishes $published, not 127.0.0.1 alone"
 echo "profile port ok: the app as plain HTTP on 127.0.0.1 only"
 
-echo "HOSTINGER SMOKE OK"
+echo "DOCKER SERVER SMOKE OK"

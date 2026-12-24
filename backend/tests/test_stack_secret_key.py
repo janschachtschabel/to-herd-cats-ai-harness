@@ -1,5 +1,5 @@
 """`python -m app.stack set-secret-key` (M9b Task 19, review R5): puts a saved
-HERD_SECRET_KEY back into the Hostinger stack's secrets volume, e.g. on a new VPS
+HERD_SECRET_KEY back into the Docker server stack's secrets volume, e.g. on a new VPS
 before a restore, since init never replaces a key it finds."""
 
 import io

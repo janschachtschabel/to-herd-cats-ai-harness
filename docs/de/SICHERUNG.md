@@ -288,7 +288,7 @@ Archiv (404 `backup.not_found`), und der Menüpunkt fehlt.
 
 Dafür brauchen API und Worker das Sicherungsverzeichnis (`HERD_BACKUP_DIR`, `/backups`)
 mit Schreibrecht: In Compose hängen `app` (bzw. `api-a`, `api-b` und `worker`) das
-Volume `backups` ein, im Hostinger-Stack `app`. Im Chart hängen API- und Worker-Pods die
+Volume `backups` ein, im Docker-Server-Stack `app`. Im Chart hängen API- und Worker-Pods die
 PVC `<release>-backups` nur ein, wenn sie sich teilen lässt: mit
 `backup.persistence.accessModes: [ReadWriteMany]` oder einem eigenen Claim
 (`backup.persistence.existingClaim`, dann ReadWriteMany oder auf andere Weise für jeden
@@ -405,7 +405,7 @@ Sicherung), `demo.loaded` bzw. `demo.load_failed` (Schritt und Code), beide als 
 **Der Schalter:** `HERD_DEMO_ENABLED` (Standard `true`, nur die API). `false` nimmt
 die Möglichkeit ganz weg: Der Abschnitt fehlt, die Routen antworten 404
 `backup.not_found`. In beiden Compose-Dateien und im Chart (`demo.enabled`); der
-Hostinger-Stack reicht ihn nicht durch, dort gilt der Standard. Alle Einstellungen der
+Docker-Server-Stack reicht ihn nicht durch, dort gilt der Standard. Alle Einstellungen der
 Sicherung und der Demo-Daten stehen mit Standard und Wirkung in
 [KONFIGURATION.md](KONFIGURATION.md#sicherung) bzw.
 [KONFIGURATION.md](KONFIGURATION.md#demo-daten).
@@ -430,7 +430,7 @@ in `backup_run` sagt, welcher Teil scheiterte (`state`, `offsite_state` `off|ok|
 
 **Was die Verwaltung davon zeigt:** **Verwaltung → Sicherung** zeigt den Zeitplan und die
 Aufbewahrung so, wie der API-Prozess sie liest; deshalb bekommen in Compose, im
-Hostinger-Stack und im Chart auch `app` bzw. die API-Pods `HERD_BACKUP_SCHEDULE` und die
+Docker-Server-Stack und im Chart auch `app` bzw. die API-Pods `HERD_BACKUP_SCHEDULE` und die
 drei `HERD_BACKUP_KEEP_*` (mit denselben Werten wie der Sicherungsdienst). Ob eine Kopie
 außer Haus geht, liest nur der Sicherungsdienst (`backup` in Compose, der CronJob im
 Chart): Die Seite sagt, dass der Betrieb das dort einstellt, und behauptet nie „keine
@@ -835,7 +835,7 @@ kann, bleibt in ihrer eigenen Datenbank.
   SCRAM-Verifier gesetzt, so dass der Klartext nie das Log des Servers erreicht), und
   übergibt ihr die Datenbank, das Schema `public` und jedes Objekt darin. Compose
   (`deploy/compose/compose.yml` und die Überlagerungen `nodes`, `s3`, `roles`): Dienst
-  `db-owner`, Passwort im Volume `secrets` (`db_owner_password`). Hostinger
+  `db-owner`, Passwort im Volume `secrets` (`db_owner_password`). Docker-Server
   (`docker-compose.yml`): Dienst `db-owner`, das Passwort erzeugt `init`. Chart mit
   `postgresql.enabled`: ein Init-Container `db-owner` im Migrations-Job, das Passwort
   im erzeugten Secret unter `owner-password` (mit `database.existingSecret` dort von
@@ -1087,8 +1087,8 @@ neu eintragen; `HERD_SECRET_KEY_PREVIOUS` braucht es nicht.
 
 ### Ablauf in Compose
 
-Die Befehle folgen `compose.yml`; dieselben Schritte für den Hostinger-Stack (mit dessen
-Volume- und Projektnamen) stehen in [`HOSTINGER.md`](HOSTINGER.md#wiederherstellen) und
+Die Befehle folgen `compose.yml`; dieselben Schritte für den Docker-Server-Stack (mit dessen
+Volume- und Projektnamen) stehen in [`DOCKER-SERVER.md`](DOCKER-SERVER.md#wiederherstellen) und
 wurden dort mit Docker durchgespielt. Im Verzeichnis `deploy/compose`, mit derselben
 `.env` und `ai.env` (gleicher `HERD_SECRET_KEY`) wie die gesicherte Installation.
 

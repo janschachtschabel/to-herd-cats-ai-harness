@@ -1,6 +1,6 @@
 # Release on a tag vX.Y.Z: the tag must equal the pyproject and chart versions,
 # backend/alembic/RELEASED must name the migrations' head, all CI checks must pass, then the image (ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z,
-# :X.Y and :latest, the Hostinger stack's default) and the chart (oci://ghcr.io/<owner>/charts/to-herd-cats-ai) are published
+# :X.Y and :latest, the Docker server stack's default) and the chart (oci://ghcr.io/<owner>/charts/to-herd-cats-ai) are published
 # with the default GITHUB_TOKEN. The convert image (ghcr.io/<owner>/to-herd-cats-ai-convert:X.Y.Z
 # and :X.Y) follows once that very image has converted real files on the runner, in a job that may
 # not publish; a second job pushes it as it was handed over. A failure
@@ -76,7 +76,7 @@ jobs:
           docker push "$IMAGE:$VERSION"
           docker push "$IMAGE:$MINOR"
           # latest only for the highest release: a later patch of an older line must not
-          # move the Hostinger stack's default back (it pulls latest on every deploy).
+          # move the Docker server stack's default back (it pulls latest on every deploy).
           highest="$(git ls-remote --tags --refs origin 'refs/tags/v*' | sed 's#.*refs/tags/v##' \
             | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
           if [ "$highest" = "$VERSION" ]; then

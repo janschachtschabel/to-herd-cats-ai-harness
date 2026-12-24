@@ -29,7 +29,7 @@ output, closed for good; the backend and UI reviews and their fix waves done; cl
 Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
 **1.1.0**, prepared up to
 the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
-`package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `latest`),
+`package.json`, the Dockerfile's `ARG VERSION`, the root `docker-compose.yml`'s default image tag `latest`),
 `backend/alembic/RELEASED` = `f9d5b3a7c1e4` (1.1.0's head, the wizard's migration;
 `tests/support/releases.V1_1_0` names it too), release note
 `docs/RELEASE-1.1.0.md` (its end: the tag names the commit `f1d3b02` of `main`, the last with 1.1.0's
@@ -162,11 +162,11 @@ computer, the installation paths, first steps, releases, the documents, the arch
 Jan, 24 Dec 2026), `docs/DEVELOPMENT.md`/`docs/de/ENTWICKLUNG.md` (running from a checkout,
 demo data, trying AI with the stub, the check commands; moved out of the README),
 `docs/INSTALLATION.md` (a trial on one's own computer with the Compose reference,
-Hostinger, Compose and Helm compared, the Hostinger and Compose guides; Helm in
+a Docker manager, Compose and Helm compared, the Docker manager and Compose guides; Helm in
 `deploy/helm/to-herd-cats-ai/README.md`), `docs/BETRIEB.md` (Betriebshinweise and
 Freigaben und Updates, moved out of the README), `docs/KONFIGURATION.md` (one row per
 setting, `| \`HERD_NAME\` | Standard | gelesen von | Wirkung | Compose | Chart |
-Hostinger |`, under one heading per area whose anchor Task 8's help links and
+Docker-Server |`, under one heading per area whose anchor Task 8's help links and
 `/admin/system` name; `tests/test_settings_doc.py` holds it to `Settings`,
 `FILE_SECRETS`, the names collab, the stack, launch, demo, Compose and the chart read,
 their defaults and bounds and the three columns: a new setting adds its row),
@@ -206,8 +206,9 @@ holds every SVG inert (no script, foreignObject, event attribute, outside addres
 `@import`; Archify's and the font's licence notices in `<metadata>` and comments
 excepted) and each diagram shown with alternative text; a change of what a diagram
 draws is drawn again and its PNG looked at),
-`docs/SICHERUNG.md` (backup, restore, retention), `docs/HOSTINGER.md` (install on a
-Hostinger VPS, the simplest path: `DOMAIN`, then the setup wizard with the code from
+`docs/SICHERUNG.md` (backup, restore, retention), `docs/DOCKER-SERVER.md` (install on a
+server with Docker, through a hosting provider's Docker manager or the command line;
+it names no provider (Jan, 24 Dec 2026), the simplest path: `DOMAIN`, then the setup wizard with the code from
 the container `app`'s log; `ADMIN_*` the second way), `docs/ANMELDUNG.md` („Die erste
 Person“: the wizard, the environment, a backup; when the wizard is open and closed for
 good; password and OIDC sign-in, approval), `docs/SICHERHEIT.md` (ASVS rows;
@@ -691,7 +692,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `HERD_CALENDAR_SUBSCRIPTION_MINUTES` (worker) in both Compose files and the chart
     (`calendar.allowedHosts`, `calendar.subscriptionMinutes`; with
     `networkPolicy.enabled` the worker reaches addresses through
-    `networkPolicy.aiEgress`); not in the Hostinger stack. The UI is Task 12b.
+    `networkPolicy.aiEgress`); not in the Docker server stack. The UI is Task 12b.
 - Calendar sync core (M10 Task 13b, decisions 12–14, I12/I13/I15, review R13b-1..11;
   `modules/calendars/sync/`, migration `e3a7c9d1f5b2`):
   - Tables `calendar_account` (a person's, `provider` google|caldav, `connector_id` +
@@ -2685,7 +2686,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `mail.textFetchBytes`, `mail.parseCpuSeconds`, `mail.sendPerDay`, `mail.pollMinutes`,
     `mail.maxReadsPerRun`, `mail.maxSendsPerRun`; helpers `herd.driveEnv`/`herd.mailEnv`
     for API and worker, the per-run limits and the poll interval worker only, none in
-    collab or the migrate job); never in the Hostinger stack
+    collab or the migrate job); never in the Docker server stack
     (`tests/test_m11_settings_deploy.py`, also that chart defaults equal the code's).
     `mail.egress` (default any address on TCP 993, 143, 465, 587; `[]` none) becomes a
     NetworkPolicy `<fullname>-mail-egress` for API and worker under
@@ -2898,7 +2899,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     or `unavailable` read only from the existing lists (`welcome/queries.useWelcomeData`:
     a second person, a provider, `enabled_at`, a connection, an archive, a demo load
     `done`; no backend state, nothing stored), said in words beside an icon; each links
-    its page and its document (`HelpLink`, `docs.ts` now also `hostinger`,
+    its page and its document (`HelpLink`, `docs.ts` now also `dockerServer`,
     `benutzung`); the demo card opens the backup page's `DemoLoadDialog` in place.
 - Stopping (audit AU7-1): `app/launch_servers.py` runs a process's servers
   (`HttpServer(config, last=)`, `run_servers`): the internal API server is `last`, it
@@ -3074,7 +3075,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (5 MiB, 64 KiB–25 MiB) and `HERD_CONVERT_CPU_SECONDS` (20, 1–300), worker only,
   `core/config_convert.py`, chart `convert.maxBytes`/`convert.cpuSeconds` through
   `herd.convertEnv` in `herd.workerOwnEnv`, both Compose files' worker, never the
-  Hostinger stack; `wiki/{conversion_models,conversion_repository,conversions,
+  Docker server stack; `wiki/{conversion_models,conversion_repository,conversions,
   conversion_outcome,conversion_metrics,conversion_gauges}.py`, `worker/conversion.py`):
   - `attachment_conversion` (one row per attachment, `attachment_id` PK, FK cascade,
     so it goes with its attachment and its page's purge; `org_id`; `state`
@@ -3193,7 +3194,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
       (RA8-8: nothing that changes with a release goes in there),
       `pvc-docling-models.yaml`, two NetworkPolicies;
       rules `chart-rules-convert.sh`; the memory limit ≥ `memoryMb` + 512Mi or the render
-      fails). Never the Hostinger stack. Settings of the role alone:
+      fails). Never the Docker server stack. Settings of the role alone:
       `HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `_SECONDS` (300), `_MEMORY_MB` (4096),
       `HERD_CONVERT_OCR` (`tests/test_conversion_settings_deploy.py`).
     - Gauges `herd_conversion_docling_backlog`, `herd_conversion_docling_lag_seconds`,
@@ -4007,7 +4008,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   chart only on a shareable claim: ReadWriteMany or `backup.persistence.existingClaim`,
   `chart-rules-admin.sh`); `HERD_BACKUP_UPLOAD_MAX_BYTES` (`backup.uploadMaxBytes`, API
   only). The backup plan the page shows (`HERD_BACKUP_SCHEDULE`, `HERD_BACKUP_KEEP_*`)
-  goes to the API too (both Compose files, the Hostinger `app`, the chart's
+  goes to the API too (both Compose files, the Docker server stack's `app`, the chart's
   `herd.backupPlanEnv` from `backup.schedule`/`backup.keep*` in `herd.apiOwnEnv`; review
   RM-1); offsite is the backup service's alone and the plan says so. Whether a backup
   can be made is `backups/place.backup_possible(settings)` (the directory there and
@@ -4044,9 +4045,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `tests/factories_s3.py`); `tests/test_s3_compatible_store.py` runs against a real
   store when `HERD_TEST_S3_ENDPOINT`, `HERD_TEST_S3_ACCESS_KEY_ID` and
   `HERD_TEST_S3_SECRET_ACCESS_KEY` are set (SeaweedFS, Apache-2.0, a test binary only).
-- Hostinger stack (M9b Task 19, Jan's rules `vorgaben/hostinger-docker.md`): the root
+- Docker server stack (M9b Task 19, Jan's rules `vorgaben/hostinger-docker.md`): the root
   `docker-compose.yml` with `.env.example` (every variable empty, English comments) for
-  the Docker Manager's "Compose from URL": GHCR image `${HERD_IMAGE_TAG:-latest}` (a
+  a hosting provider's Docker manager ("Compose from URL") or `docker compose` on any
+  server; user documents, help texts, comments in those two files and the diagram
+  `docker-server.svg` name no provider (Jan, 24 Dec 2026; guide `docs/DOCKER-SERVER.md`,
+  test `tests/test_docker_server_compose.py`, smoke `deploy/scripts/docker-server-smoke.sh`): GHCR image `${HERD_IMAGE_TAG:-latest}` (a
   release pushes `X.Y.Z`, `X.Y` and, only when it is the highest version tag,
   `latest`, so a redeploy pulls the newest; a tag pins), no build, no ports by default (the optional profiles `caddy`, its own https
   on `HTTP_PORT`/`HTTPS_PORT` for `DOMAIN`, and `port`, a Caddy keeping the
@@ -4065,7 +4069,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (`app/stack/secret_key.py`) puts a saved key back from stdin. The app reads every
   secret through `HERD_*_FILE` (`core/config_files.py`); the image's services pull on
   every deploy (`pull_policy: always`) and none but init disables its check. Rules are
-  enforced by `tests/test_hostinger_compose.py` (final package Task 11: every rule of
+  enforced by `tests/test_docker_server_compose.py` (final package Task 11: every rule of
   Jan's list has its test, also one compose file in the root (no `compose.yml` or
   override file), Hostinger's entrypoint and resolver with the image's public port, no
   shell in an entrypoint or command, and the app's `HERD_BACKUP_SCHEDULE`/`KEEP_*` the
@@ -4073,11 +4077,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   alone, as the image's caddy binary carries that capability and does not start without
   it, audit AU5-1, and the smoke asks the app through it; the setup wizard needs no variable,
   service or volume, `test_the_wizard_needs_no_variable`); CI runs
-  `deploy/scripts/hostinger-smoke.sh`, which sets `DOMAIN` alone and makes the owner
+  `deploy/scripts/docker-server-smoke.sh`, which sets `DOMAIN` alone and makes the owner
   through the setup wizard (status open, a wrong code 403, the code read from the log
   of `app` and never printed, 201, then closed: 404, no code after a restart, admin
   values set later make nobody), then loads the demo as
-  `docs/HOSTINGER.md` „Ausprobieren mit Demo-Daten“ walks the owner through it (fresh,
+  `docs/DOCKER-SERVER.md` „Ausprobieren mit Demo-Daten“ walks the owner through it (fresh,
   a backup first, `done` without agents, a demo person signs in). `deploy/compose/`
   stays the build/reference variant. `tests/test_image_contents.py` reads the build
   context as Docker reads `.dockerignore` (`app/demo`, `app/skill_library` with
@@ -4095,8 +4099,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   then the extension `vector` in schema `herd_vector` (`core/vector_extension.py`,
   created or moved there; a server without pgvector: "use a pgvector image").
   Compose: service `db-owner`, volume `secrets` (`compose.yml`, overlays nodes, s3,
-  roles; `POSTGRES_PASSWORD` only for db-owner); Hostinger: service `db-owner`
-  (`ONE_SHOT` in `tests/test_hostinger_compose.py`), password from `init`; chart with
+  roles; `POSTGRES_PASSWORD` only for db-owner); the Docker server stack: service `db-owner`
+  (`ONE_SHOT` in `tests/test_docker_server_compose.py`), password from `init`; chart with
   `postgresql.enabled`: the migrate Job's init container, Secret key `owner-password`
   (`herd.databasePasswordKey`). An empty `HERD_DATABASE_PASSWORD_FILE` counts as unset.
   Tests that need the roles: `tests/factories_roles.py` (`database_roles`).
@@ -4390,11 +4394,11 @@ bash deploy/compose/load.sh                             # docker stats idle/warm
 # Live editing under load (Steckbrief, M9b): collab/scripts/live-load.mjs BASE STATE [SECONDS] [TYPE_MS] [STOP_PID]
 bash deploy/scripts/restore-rehearsal.sh                # backup A → restore into empty B → compare → replace
                                                         # running B (--replace) (PGHOST/PGPORT, REHEARSAL_PORT)
-bash deploy/scripts/hostinger-smoke.sh                  # root docker-compose.yml: config, empty first deploy,
+bash deploy/scripts/docker-server-smoke.sh                  # root docker-compose.yml: config, empty first deploy,
                                                         # DOMAIN alone, host-network Traefik, the owner made in the
                                                         # setup wizard with the logged code (then closed for good),
                                                         # the demo loaded and a demo person signed in
-                                                        # (image ghcr.io/…:$HOSTINGER_SMOKE_TAG)
+                                                        # (image ghcr.io/…:$DOCKER_SERVER_SMOKE_TAG)
 ```
 
 ```bash
@@ -4566,7 +4570,7 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   demo_tickets` and the command's `main` from `scripts.demo_seed`.
 - Loading the demo from the administration (final package Task 3; migration
   `e7c3a1f5b9d2`; setting `HERD_DEMO_ENABLED`, `true`, API only, chart `demo.enabled`,
-  never in the Hostinger stack; `docs/SICHERUNG.md` „Demo-Daten“): routes `GET|POST
+  never in the Docker server stack; `docs/SICHERUNG.md` „Demo-Daten“): routes `GET|POST
   /api/admin/demo`, `POST …/lock-people` (`app/demo/router.py`, guard `backup`, exempt
   from the write limit: an owner's action, one at a time); `backup.manage` only, anyone
   else and the switch off 404 `backup.not_found`, judged by the router's dependency

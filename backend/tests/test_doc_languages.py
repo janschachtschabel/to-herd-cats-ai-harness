@@ -14,7 +14,7 @@ PAIRS = {
     "README.md": "README.de.md",
     "docs/FEATURES.md": "docs/de/FUNKTIONEN.md",
     "docs/INSTALLATION.md": "docs/de/INSTALLATION.md",
-    "docs/HOSTINGER.md": "docs/de/HOSTINGER.md",
+    "docs/DOCKER-SERVER.md": "docs/de/DOCKER-SERVER.md",
     "docs/USAGE.md": "docs/de/BENUTZUNG.md",
     "docs/TOUR.md": "docs/de/RUNDGANG.md",
     "docs/ADMINISTRATION.md": "docs/de/VERWALTUNG.md",

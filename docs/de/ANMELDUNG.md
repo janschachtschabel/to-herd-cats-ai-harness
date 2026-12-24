@@ -19,7 +19,7 @@ an; es wartet, bis ein Admin es freigibt.
 Das erste Konto ist die Inhaberin der Organisation (alle Rechte). Es entsteht nur,
 solange es in der Installation **noch niemanden** gibt, auf einem von drei Wegen:
 
-1. **Im Browser, über die Einrichtung** (der Weg des Hostinger-Stacks, seit 1.1.0): Wer
+1. **Im Browser, über die Einrichtung** (der Weg des Docker-Server-Stacks, seit 1.1.0): Wer
    eine frische Installation öffnet, sieht statt der Anmeldung die Einrichtung unter
    `/setup`, in Deutsch oder Englisch. Sie fragt nach dem **Einrichtungscode** und legt
    dann Organisation (Name), Inhaberin (Name, E-Mail-Adresse, Passwort nach den Regeln
@@ -27,7 +27,7 @@ solange es in der Installation **noch niemanden** gibt, auf einem von drei Wegen
    ihren persönlichen Bereich, „Allgemein“ und `#allgemein` an und meldet sie an; danach
    führt die Seite „Erste Schritte“ (`/welcome`) zu den nächsten Einstellungen. Den Code
    schreibt jeder API-Prozess bei jedem Start, solange die Einrichtung offen ist, auf
-   seine Standardausgabe, also ins Protokoll des Containers (Hostinger: Container `app`
+   seine Standardausgabe, also ins Protokoll des Containers (Docker-Server-Stack: Container `app`
    → Logs; Compose: `docker compose logs app`; Kubernetes: `kubectl logs` eines
    API-Pods):
 
@@ -45,7 +45,7 @@ solange es in der Installation **noch niemanden** gibt, auf einem von drei Wegen
    ([BETRIEB.md](BETRIEB.md#betriebshinweise)). Schließen zwei Browser zugleich ab,
    gewinnt einer, der andere hört „bereits abgeschlossen“ (409 `setup.completed`).
 2. **Beim Start aus der Umgebung:** `HERD_BOOTSTRAP_ADMIN_EMAIL` und
-   `HERD_BOOTSTRAP_ADMIN_PASSWORD` (Hostinger: `ADMIN_EMAIL`, `ADMIN_PASSWORD`; die
+   `HERD_BOOTSTRAP_ADMIN_PASSWORD` (Docker-Server-Stack: `ADMIN_EMAIL`, `ADMIN_PASSWORD`; die
    Organisation heißt nach `HERD_BOOTSTRAP_ORG_NAME`). Das Passwort muss die Regeln unten
    erfüllen, mit dem Namen der Organisation und der Adresse als Kontext; sonst bricht
    der Start mit `bootstrap refused` und Exit-Status 4 ab, ohne etwas anzulegen. Die
@@ -70,7 +70,7 @@ Migration setzt die Marke).
 **Beides gesetzt:** Stehen `HERD_BOOTSTRAP_ADMIN_*` beim Start und gibt es niemanden,
 entsteht die Inhaberin daraus; eine offene Einrichtung ist damit zu. Wer über die
 Umgebung einrichtet und die Zeit bis zum ersten Start ohne offene Einrichtung will,
-setzt `HERD_SETUP_ENABLED=false` (Compose, Chart `setup.enabled`; im Hostinger-Stack
+setzt `HERD_SETUP_ENABLED=false` (Compose, Chart `setup.enabled`; im Docker-Server-Stack
 gibt es den Schalter nicht).
 
 **Start vor der Migration:** Startet ein API-Prozess, bevor die Datenbank migriert ist
