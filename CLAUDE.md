@@ -250,10 +250,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
   from the row as opened (`together`: fields that go as one; a typed secret goes with
   its address, never to one set elsewhere meanwhile) and after the reload names what
   somebody else changed (`shared/ChangedMeanwhile`); one value saves at
-  `typedVersion`, a set applies its ticks to the stored one (`withTicks`). A new
+  `useTypedVersion(opened, live, error)` (a told conflict covers only the row it was told
+  about; a change after it is a conflict again, audit 9), a set applies its ticks to the
+  stored one (`withTicks`). The AI assignments are read as one (`useAssignments`: the
+  version before all groups) and follow what is stored until touched (AU9-1). A new
   dialog of a row adds a case to `test/openedForms.tsx`, one with a secret to
   `shared/openedSecrets.test.tsx`. A list whose further page fails keeps what it shows
-  and retries that page (`moreError`). Copying goes through
+  and retries that page: every infinite query spreads `lib/paging.pageFailure(query)`
+  (`usePaged` does; the calendars' `useLoaded` and the search keep `isError` for any
+  failure, their pages keep what they hold), and `states.LoadMore` (its
+  `error` is required) or the one-line `MoreFailed` says `moreError`; cases in
+  `shared/furtherPage.test.tsx`. Copying goes through
   `lib/clipboard.copyText` (false without https or when refused: say so and show the
   text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
   `ScrollableTable` (a tab stop only while wider than its box). An image of another
@@ -2991,13 +2998,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
   nodes (`MAX_NODES` 200,000) and depth (`MAX_DEPTH` 200), `DROPPED` elements (script,
   style, head, forms, media, frames, …) with their content, links only `https`,
   `http`, `mailto` (`html_writer.link_target`, cleaned like text: no C0/C1, bidi,
-  U+2028/2029 or lone surrogate, review R8-11), Markdown escaped and fenced (`<`,
-  `>` and `&` as entities, so no autolink or HTML node arises, RC8-6)
+  U+2028/2029 or lone surrogate, review R8-11), an open `<head>` ended as browsers end it,
+  by the first element it may not hold, by text or by `<body>` (`IN_HEAD`, `_end_head`,
+  audit AU8-1), Markdown escaped and fenced (`<`,
+  `>` and `&` as entities, so no autolink or HTML node arises, RC8-6; a line's leading
+  list, setext or rule mark too, `Writer._marking_nothing`)
   (`core/html_writer.py`, the output side: a stack of containers, list items and
   quotes, whose prefix every line of a fence carries, R8-8, joined once while the
   containers stay, RC8-5; a table row's cells judged by a count of inked pieces,
-  never by joining the row, R8-5); `html_writer.markdown_text(value)` escapes plain
-  text as `Writer` does (M11 Task 6: a Drive file's text, a table's cell).
+  never by joining the row, R8-5); the escaping itself is `core/markdown_escape.py`
+  (`clean`, `MARKDOWN`, `line_start`; `markdown_text(value)` escapes plain text as
+  `Writer` does, M11 Task 6: a Drive file's text, a table's cell).
 - Converters (plan M5 rest Task 1, decisions 1, 2, 7; no migration, no setting;
   `modules/conversion/{registry,texts,tables,bounded,child,transport}.py`, pure: no SQL,
   no network; `tests/test_conversion_imports.py` refuses SQLAlchemy, `app.core.db`,
@@ -3012,7 +3023,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - `texts.py` (moved from `drive`, unchanged but `MAX_CHARS` = 200,000 written out,
     a page's `MAX_CONTENT_CHARS`, checked by `test_conversion_registry.py`): Markdown
     kept (cleaned, `data:` reference definitions dropped), plain text escaped
-    (`core/html_writer.markdown_text`) with its paragraphs and hard breaks, a line's
+    (`core/markdown_escape.markdown_text`, `line_start`) with its paragraphs and hard breaks, a line's
     leading `-`, `+` or `=` and a leading number's `.`/`)` escaped too (no list,
     heading or rule, review M11 R6-2; written paragraph by paragraph, stopping past
     `MAX_CHARS` with the same result), HTML only through `html_text.to_markdown`; all
@@ -3586,7 +3597,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   characters) is `TooCostly` (RC2-8-2);
   address fields are cut at top-level commas by a linear scanner
   (`mime/address_chunks.py`, ≤ 500 chunks of ≤ 1,000 characters, each parsed
-  alone, RC8-2);
+  alone, RC8-2); one that does not parse strictly gives its address only from the last
+  single `<addr-spec>` at its end, itself strictly valid, the text before it the name
+  (`mime/loose_address.py`, audit AU8-3); two angle addresses, a bracket that is no
+  strict address and a group (`Chunks.grouped`) stay refused (`mail.header_invalid`);
   `headers.read_head(raw)` (subject, sender, date, Message-ID, content type,
   attachments; scans ≤ 256 KiB, its own RFC 2047 word finder, addresses parsed
   strictly before names are decoded) is cheap enough in-process for lists;
@@ -3595,7 +3609,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   broken mail is its head only, `mail.unreadable`/`mail.too_costly`), every text
   through `text.clean` (controls out, header bidi marks out, a lone surrogate
   U+FFFD; a refused or unknown charset, utf-7 too, read with replacement characters
-  and `mail.charset_unknown`), every text part joined in the mail's order, one branch
+  and `mail.charset_unknown`; `iso-8859-1` and `us-ascii` as declared are read as
+  windows-1252, as browsers do, its gaps U+FFFD, audit AU8-4), every text part joined in the mail's order, one branch
   of each `multipart/alternative` (`mime/bodies.shown`, audit AU7-3), HTML through
   `html_text.to_text` under one `Budget` for all parts, the first 500
   addresses of a field and the last 20 references (more: `mail.header_limit`), ids
@@ -3941,7 +3956,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `finish_restore`, maintenance off. What the old state held is read after the drain
   (`replace_steps.old_files`: attachment and tombstone keys, buried again after the swap
   unless the archive has them), and `put_back` stores a file of the archive that went
-  missing during the swap (audit AU3-1/AU3-4). Archives are read in threads, never on the
+  missing during the swap (audit AU3-1/AU3-4); one failed file never stops the others
+  (`GIVE_UP_AFTER` 5 failures in a row do), what is still missing is said: log
+  `backup.restore_files_missing` (count, ≤ `KEYS_LOGGED` keys), audit detail
+  `files_missing`, a warning of the command. Archives are read in threads, never on the
   event loop (`verify_archive`, AU3-5). A dump runs only the entries
   of its table of contents that `ops/dump_toc.py` judges ours (a check still `NOT
   VALID` is its own `CHECK CONSTRAINT` entry and ours, R15a-1; `archive.dump_foreign`
@@ -4109,7 +4127,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   delete_for_users`: reset, deactivate, everywhere, reject, role, a deleted provider)
   holds the person's row first (`UserRepository.hold`/`hold_all` by id, `FOR NO KEY
   UPDATE`, read fresh) and judges state, hash and factor on the held row; a rehash is
-  written only there (audit AU2-2). Order: OIDC provider (`ProviderRepository.held`) →
+  written only there (audit AU2-2). `factor.verify` (feeds, access tokens, turning the
+  factor off or renewing its codes) holds the person's row too, after `begin` and before a
+  code is spent (audit AU9-4). A first OIDC sign-in looks its identity up again once the
+  person is held (`oidc/accounts.py`, audit AU9-5); while another sign-in makes a
+  provider's first key fetch it waits for the keys, at most `keys.FIRST_FETCH`, no
+  transaction open. Order: OIDC provider (`ProviderRepository.held`) →
   person → sessions, challenges, identities, TOTP; the setup's owner is made in the
   session's own transaction (`tests/test_sign_in_races.py`). Codes are judged at
   the wall time (`timing.TOTP_CLOCK`, not the e2e clock; tests swap in a
@@ -4486,7 +4509,11 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   (`attachment_links.Manifest`); a space with the policy `none` exports everything locked
   (`PageRepository.closed_to_ai`). An import only locks, never unlocks, and locks in doubt
   (any value but `false`, an unreadable manifest, a file a manifest with locks does not
-  list); `ImportResult.locked` counts. An export commits after each batch's rows and reads
+  list); `ImportResult.locked` counts. A page file that is skipped still says its lock
+  (`import_page.read_page`): the empty parent page and the attachments standing at its path
+  arrive locked, in doubt too. Only a file the archive cannot give is skipped as
+  `unreadable` (`import_files._Unreadable`); a storage or spool that cannot write fails the
+  import (audit AU8-2). An export commits after each batch's rows and reads
   the files with no transaction open; an import stores all files ahead (`store_files`),
   then writes pages and rows in one transaction, reading only its local spool.
 - Claiming a ticket (`tickets/claiming.py`) takes the space's status lock
