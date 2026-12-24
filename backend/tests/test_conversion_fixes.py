@@ -135,7 +135,7 @@ def test_the_childs_interpreter_loads_no_database_settings_or_drive(tmp_path: Pa
     )
     done = subprocess.run(
         [sys.executable, "-E", "-s", "-c", script],
-        cwd=bounded._ROOT,
+        cwd=bounded.ROOT,
         env={"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C.UTF-8"},
         capture_output=True,
         check=True,

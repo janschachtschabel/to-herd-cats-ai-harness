@@ -17,7 +17,7 @@ import pytest
 import yaml
 
 COMPOSE = Path(__file__).resolve().parents[2] / "deploy" / "compose"
-APP_IMAGE = "to-herd-cats-ai:"
+APP_IMAGE = ("to-herd-cats-ai:", "to-herd-cats-ai-convert:")
 
 
 def _services(*names: str) -> dict[str, dict[str, Any]]:
@@ -48,7 +48,13 @@ def _health_disabled(config: dict[str, Any]) -> bool:
 
 
 @pytest.mark.parametrize(
-    "files", [("compose.yml",), ("compose.yml", "compose.nodes.yml")], ids=["single", "nodes"]
+    "files",
+    [
+        ("compose.yml",),
+        ("compose.yml", "compose.nodes.yml"),
+        ("compose.yml", "compose.convert.yml"),
+    ],
+    ids=["single", "nodes", "convert"],
 )
 def test_up_wait_can_finish_with_every_service_of_the_app_image(files: tuple[str, ...]) -> None:
     services = _services(*files)

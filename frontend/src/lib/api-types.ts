@@ -13700,7 +13700,7 @@ export interface components {
              * Reader
              * @enum {string}
              */
-            reader: "api" | "worker" | "backup" | "migrate";
+            reader: "api" | "worker" | "backup" | "migrate" | "convert";
             /**
              * Shown
              * @enum {string}

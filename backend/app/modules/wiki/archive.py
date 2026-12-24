@@ -2,9 +2,9 @@
 
 - Directory: nothing the archive declares about itself is trusted. The central
   directory is located from the end record and walked record by record with bounded
-  memory (`entry_names`); the walk stops at the entry limit, and a directory whose
-  records disagree with the declared count or size is no ZIP. Only then does `zipfile`
-  parse it, and only up to `MAX_DIRECTORY_BYTES`.
+  memory (`core/zip_directory.py`, `entry_names`); the walk stops at the entry limit,
+  and a directory whose records disagree with the declared count or size is no ZIP.
+  Only then does `zipfile` parse it, and only up to `MAX_DIRECTORY_BYTES`.
 - zip64: an import is at most 100 MiB, so no archive needs it. One that has a zip64
   locator (which `zipfile` would follow to a directory of its own) or an end record
   asking for zip64 is refused before `zipfile` sees it (review M2 S4).
@@ -14,27 +14,20 @@
   caller gets clean segments or a reason to skip the entry.
 """
 
-import io
 import stat
-import struct
 import zipfile
 import zlib
 from collections.abc import Iterator
-from dataclasses import dataclass
 from typing import IO
 
+from app.core import zip_directory
 from app.core.errors import AppError, ValidationFailed
+from app.core.zip_directory import Directory
 
 MAX_ENTRIES = 2000
 MAX_UNPACKED_BYTES = 200 * 1024 * 1024
 # What 2,000 ordinary records take with room to spare (about 150 bytes each in practice).
 MAX_DIRECTORY_BYTES = MAX_ENTRIES * 2048
-
-_EOCD = b"PK\x05\x06"
-_EOCD64_LOCATOR = b"PK\x06\x07"
-_RECORD = b"PK\x01\x02"
-_RECORD_BYTES = 46
-_TAIL = 22 + 0xFFFF  # the record plus the longest comment
 
 
 class ArchiveTooLarge(AppError):
@@ -46,58 +39,26 @@ def invalid_zip() -> ValidationFailed:
     return ValidationFailed(code="import.invalid_zip")
 
 
-@dataclass(frozen=True, slots=True)
-class Directory:
-    """Where the central directory is (`start`, `size` in bytes) and how many records
-    it claims to hold."""
-
-    start: int
-    size: int
-    entries: int
-
-
 def directory(file: IO[bytes]) -> Directory:
     """The central directory as the last end record states it; `invalid_zip` when there
     is none, it points outside the file, or the archive uses zip64."""
-    file.seek(0, io.SEEK_END)
-    length = file.tell()
-    base = max(0, length - _TAIL)
-    file.seek(base)
-    tail = file.read()
-    at = tail.rfind(_EOCD)
-    if at < 0 or len(tail) - at < 22:
-        raise invalid_zip()
-    entries, size, _ = struct.unpack("<HLL", tail[at + 10 : at + 20])
-    end = base + at
-    # `zipfile` looks for a zip64 locator right before the end record, whatever the end
-    # record says; read it there too, in case the tail does not reach back so far.
-    file.seek(max(0, end - 20))
-    if entries == 0xFFFF or size == 0xFFFFFFFF or file.read(4) == _EOCD64_LOCATOR:
-        raise invalid_zip()
-    if size > end:
-        raise invalid_zip()
-    return Directory(start=end - size, size=size, entries=int(entries))
+    try:
+        return zip_directory.directory(file)
+    except zip_directory.NotAZip:
+        raise invalid_zip() from None
 
 
 def entry_names(file: IO[bytes], found: Directory, limit: int | None) -> Iterator[bytes]:
-    """The raw name of each record of the central directory, read one record at a
-    time (memory stays flat whatever the directory holds). More than `limit` records
-    is `ArchiveTooLarge`; a record that is no record, or a directory whose records do
-    not fill it exactly or do not match its declared count, is `invalid_zip`."""
-    position, end, count = found.start, found.start + found.size, 0
-    while position < end:
-        file.seek(position)
-        header = file.read(_RECORD_BYTES)
-        if len(header) < _RECORD_BYTES or header[:4] != _RECORD:
-            raise invalid_zip()
-        count += 1
-        if limit is not None and count > limit:
-            raise ArchiveTooLarge()
-        name_len, extra_len, comment_len = struct.unpack("<HHH", header[28:34])
-        yield file.read(name_len)
-        position += _RECORD_BYTES + name_len + extra_len + comment_len
-    if position != end or count != found.entries:
-        raise invalid_zip()
+    """The raw name of each record of the central directory (`zip_directory.records`).
+    More than `limit` records is `ArchiveTooLarge`; a directory that contradicts itself
+    is `invalid_zip`."""
+    try:
+        for record in zip_directory.records(file, found, limit):
+            yield record.name
+    except zip_directory.TooManyEntries:
+        raise ArchiveTooLarge() from None
+    except zip_directory.NotAZip:
+        raise invalid_zip() from None
 
 
 def open_archive(file: IO[bytes]) -> zipfile.ZipFile:

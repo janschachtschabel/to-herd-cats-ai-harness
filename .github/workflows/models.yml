@@ -1,7 +1,8 @@
 # The checks that need the real models from huggingface.co: the embedding model fetched
 # as the deploy fetches it (every file against the commit's hashes and `PINNED`), its
 # test (tests/test_embedder_model.py) and its vectors against the PyTorch run the choice
-# rests on (scripts/embedding_eval). A workflow of its own, not one of CI's jobs: a pull
+# rests on (scripts/embedding_eval); and the convert image (Dockerfile.convert) with
+# Docling's two models, real PDF, scanned and Office files through it. A workflow of its own, not one of CI's jobs: a pull
 # request that touches none of this never waits on huggingface.co. Only the default
 # GITHUB_TOKEN (read) is used.
 name: Models
@@ -19,6 +20,23 @@ on:
       - backend/tests/test_embedder_model.py
       - backend/tests/test_embedder_runtime.py
       - backend/uv.lock
+      - Dockerfile.convert
+      - .dockerignore
+      - backend/convert/**
+      - backend/licenses/convert/**
+      - backend/app/convert/**
+      - backend/app/core/config_convert.py
+      - backend/app/modules/conversion/**
+      - backend/app/worker/conversion.py
+      - backend/app/stack/fetch_docling.py
+      - backend/app/stack/hub_files.py
+      - backend/scripts/check_licenses.py
+      - backend/scripts/convert_*.py
+      - deploy/compose/compose.yml
+      - deploy/compose/compose.convert.yml
+      - deploy/compose/smoke.sh
+      - deploy/scripts/fetch-docling-models.sh
+  workflow_call: # release.yml: the convert image is published only after this passed
   workflow_dispatch:
 
 permissions:
@@ -78,3 +96,53 @@ jobs:
           "$VIRTUAL_ENV/bin/python" -m scripts.embedding_eval.compare_onnx torch - "$RUNNER_TEMP/torch.json"
       - name: The same vectors
         run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx judge "$RUNNER_TEMP/onnx.json" "$RUNNER_TEMP/torch.json"
+
+  # The role convert (plan M5 rest, task 8): the image is built (its build refuses a
+  # package whose licence is not allowed, or whose licence text is missing), the two pinned
+  # models are fetched as the deploy fetches them (each card's licence, printed, and each
+  # file's hash), then real files with German text go through Docling under the role's own
+  # limits, without a network; last, through the running app.
+  convert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CONVERT_IMAGE: to-herd-cats-ai-convert:local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the convert image (licence gate and licence texts inside)
+        run: |
+          docker build -f Dockerfile.convert -t "$CONVERT_IMAGE" .
+          docker image inspect --format 'image size: {{.Size}} bytes' "$CONVERT_IMAGE"
+      - name: The licence texts in the image
+        run: |
+          docker run --rm --network none --entrypoint cat "$CONVERT_IMAGE" /app/licenses/convert/INDEX.txt
+      - name: Fetch Docling's pinned models (card licences and hashes checked)
+        run: |
+          mkdir -m 0777 "$RUNNER_TEMP/models" "$RUNNER_TEMP/samples"
+          bash deploy/scripts/fetch-docling-models.sh "$RUNNER_TEMP/models" "$CONVERT_IMAGE"
+      - name: Sample files with German text, 10 pages each
+        run: |
+          docker run --rm --network none --entrypoint /app/convert/bin/python \
+            -v "$PWD/backend/scripts/convert_samples.py:/convert_samples.py:ro" \
+            -v "$RUNNER_TEMP/samples:/samples" "$CONVERT_IMAGE" /convert_samples.py /samples 10
+      - name: PDF, scan, DOCX, XLSX and PPTX through real Docling (speed and memory printed)
+        run: |
+          docker run --rm --network none --memory 5g --read-only --tmpfs /tmp:size=512m \
+            --cap-drop ALL --security-opt no-new-privileges:true --entrypoint python \
+            -v "$PWD/backend/scripts:/app/scripts:ro" -v "$RUNNER_TEMP/samples:/samples:ro" \
+            -v "$RUNNER_TEMP/models:/models:ro" \
+            "$CONVERT_IMAGE" -m scripts.convert_check /samples /models/docling 10
+      - run: docker build -t to-herd-cats-ai:local .
+      - name: Uploaded files become text (compose.convert.yml)
+        run: bash deploy/compose/smoke.sh
+        env:
+          SMOKE_CONVERT: "1"
+          SMOKE_SKIP_BUILD: "1"
+      - name: Trivy (HIGH and CRITICAL with a fix available fail the job)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: to-herd-cats-ai-convert:local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

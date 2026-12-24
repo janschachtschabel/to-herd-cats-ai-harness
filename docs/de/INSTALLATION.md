@@ -458,8 +458,10 @@ auch für den eigenen Server) und [SICHERUNG.md](SICHERUNG.md).
 
 `deploy/compose/` baut das Abbild aus dem Checkout und ist die Referenz für den
 Betrieb: Kopien der Sicherungen außer Haus mit restic, Anhänge in S3
-(`compose.s3.yml`), mehrere API-Knoten (`compose.nodes.yml`) und getrennte
-Datenbankrollen (`compose.roles.yml`).
+(`compose.s3.yml`), mehrere API-Knoten (`compose.nodes.yml`), getrennte
+Datenbankrollen (`compose.roles.yml`) und Text aus PDF- und Office-Anhängen, auch
+gescannten (`compose.convert.yml`; etwa 5 GiB Speicher mehr,
+[WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
@@ -498,7 +500,8 @@ die Einrichtung im Browser; die braucht `HERD_SECRET_KEY` (`ai.existingSecret`).
 Einrichtungscode schreibt jeder API-Pod in sein Protokoll (`kubectl logs`, Zeile
 `setup code`). Das Volume für Anhänge braucht `ReadWriteMany`, sobald mehr als ein
 API-Pod läuft. Das Modell des semantischen Index kommt aus einem eigenen Claim
-(`embedding.existingClaim`, [KI.md](KI.md#der-semantische-index)). Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
+(`embedding.existingClaim`, [KI.md](KI.md#der-semantische-index)). `convert.docling.enabled=true` fügt den Pod hinzu,
+der aus PDF- und Office-Anhängen Text macht. Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
 
 ## Fehlersuche
 

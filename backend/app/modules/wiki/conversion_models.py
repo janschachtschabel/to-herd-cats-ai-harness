@@ -1,9 +1,11 @@
 """A file's conversion to Markdown (plan M5 rest, decision 4): one row per attachment
-whose type the register converts in a child (`conversion/registry.IN_A_CHILD`), made
+whose type converts (`conversion/lanes.types_of`), made
 with the attachment (`conversions.ConversionService.enqueue`) or by the due loop's
 backfill for older ones, and worked off by the worker's conversion loop
 (`worker/conversion.py`).
 
+`lane` is the kind of worker that converts it (`conversion/lanes.py`: `text`, the
+ordinary one; `docling`, plan M5 rest task 8), fixed when the row is made.
 `state` is `queued` (due at `next_attempt_at`), `done` (`markdown`, `truncated`,
 `converted_at`) or `failed` (`error_code`, one of `conversion_outcome.CODES`); the
 checks hold Markdown to `done` and a code to `failed`. `attempts` counts passing
@@ -41,6 +43,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, synonym
 
 from app.core.models_base import Base, OrgScoped
+from app.modules.conversion.lanes import Lane
 
 MAX_CODE_CHARS = 64
 SEARCH_TSV_SQL = (
@@ -59,12 +62,19 @@ class AttachmentConversion(OrgScoped, Base):
     __tablename__ = "attachment_conversion"
     __table_args__ = (
         CheckConstraint("state IN ('queued', 'done', 'failed')", name="state"),
+        CheckConstraint("lane IN ('text', 'docling')", name="lane"),
         CheckConstraint("(state = 'done') = (markdown IS NOT NULL)", name="markdown"),
         CheckConstraint("(state = 'failed') = (error_code IS NOT NULL)", name="error_code"),
         CheckConstraint("attempts >= 0", name="attempts"),
         CheckConstraint("search_chars >= 0", name="search_chars"),
         Index(
             "ix_attachment_conversion_due",
+            "next_attempt_at",
+            postgresql_where=text("state = 'queued'"),
+        ),
+        Index(
+            "ix_attachment_conversion_lane_due",
+            "lane",
             "next_attempt_at",
             postgresql_where=text("state = 'queued'"),
         ),
@@ -75,6 +85,9 @@ class AttachmentConversion(OrgScoped, Base):
         PG_UUID(as_uuid=True),
         ForeignKey("attachment.id", ondelete="CASCADE"),
         primary_key=True,
+    )
+    lane: Mapped[Lane] = mapped_column(
+        String(16), default=Lane.TEXT, server_default=Lane.TEXT.value, nullable=False
     )
     state: Mapped[ConversionState] = mapped_column(String(16), nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(MAX_CODE_CHARS))

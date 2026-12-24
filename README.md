@@ -77,8 +77,8 @@ subscriptions, connected calendars at Google and over CalDAV, agents read calend
 propose events and write them, `/mcp` reads calendars, plus metrics, alerts, measurement
 and a demonstration ([`docs/CALENDAR.md`](docs/CALENDAR.md),
 [Demo M10](docs/demo/m10.md) (German)). The sync with Google has so far been proven only against
-a stub, not against real Google; the same holds for Drive and Gmail. Hybrid search,
-embeddings and Docling (M5 Tasks 8 to 11) are still missing.** From M1:
+a stub, not against real Google; the same holds for Drive and Gmail. Hybrid search
+and embeddings (M5 Tasks 8 to 11) are still missing.** From M1:
 sign-in, people, groups, spaces (open, team, personal), roles, the one rights check,
 audit, the interface with navigation and administration, image, Compose, Helm chart and
 CI. From M2 a wiki in every space:
@@ -296,7 +296,7 @@ an app for Google; an IMAP connection needs none.
   on pages, tickets and spaces; whoever reads the target sees title and link, the
   details only when her own connection or the space's opens the file at Google.
   **Search** in the linked folders, **take over as a page** (Google Docs, Sheets,
-  Slides, Markdown, text, HTML; PDF and Office only with Docling), an **AI lock** per
+  Slides, Markdown, text, HTML; PDF and Office as attachments), an **AI lock** per
   link.
 - **Mailboxes** over **IMAP and SMTP** (with an app password; Microsoft mailboxes do
   not work) or **Gmail**: up to 3 per person and up to 3 per team or open space. A

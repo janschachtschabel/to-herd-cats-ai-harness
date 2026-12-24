@@ -160,13 +160,35 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   Datei irgendwo für KI gesperrt, wird es auch der Anhang. Neues Audit `drive.copied`
   (nur IDs und die Sperre); keine Migration, keine neue Einstellung
   ([`DRIVE.md`](de/DRIVE.md#für-personen)).
+- **PDF- und Office-Anhänge werden durchsuchbar, auch gescannte** (M5 Rest Task 8,
+  Entscheidungen 12 und 13, Jans Freigabe vom 23.12.2026; Migration `e9a1c3b5d7f2`): Die
+  neue Rolle `convert` macht aus PDF-, DOCX-, XLSX- und PPTX-Anhängen Markdown mit
+  Überschriften, Listen und Tabellen (Docling von IBM), Seiten ohne Text liest Tesseract,
+  deutsch und englisch; alles auf der eigenen Maschine. Standardmäßig aus. Sie läuft in
+  einem eigenen Abbild (`Dockerfile.convert`, `ghcr.io/<owner>/to-herd-cats-ai-convert`),
+  damit das der App klein bleibt: Compose mit `compose.convert.yml`, Chart mit
+  `convert.docling.enabled`. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
+  365 MiB, Apache-2.0), die beim ersten Start mit festem Hash geholt werden. Ohne sie
+  ändert sich nichts. Metriken `herd_conversion_docling_backlog`,
+  `herd_conversion_docling_lag_seconds`, Alarm `HerdDoclingLagging`
+  ([`WIKI.md`](de/WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
+- **Lizenzen des Abbilds `convert`:** nur für dieses Abbild sind zusätzlich MIT-CMU
+  (Pillow), BSL-1.0 (Teile von PyTorch) und die mitgelieferten Hinweise von pypdfium2
+  erlaubt; auf x86-64 enthält PyTorch Intels oneMKL (Intel Simplified Software License:
+  Weitergabe erlaubt, mit Hinweis und unverändert). Alle verlangen nur, ihre Texte
+  mitzugeben: Sie liegen im Abbild unter `/app/licenses/convert/`, zusammengefasst in
+  `NOTICE`. Der Bau bricht ab, wenn ein Text fehlt oder eine andere Lizenz hinzukommt.
 
 ## Einstellungen
 
 Neu, nur für den Worker ([`KONFIGURATION.md`](de/KONFIGURATION.md#dateien-und-anhänge)):
 `HERD_CONVERT_MAX_BYTES` (5 MiB, Chart `convert.maxBytes`) und
 `HERD_CONVERT_CPU_SECONDS` (20, Chart `convert.cpuSeconds`); in beiden Compose-Dateien,
-nicht im Hostinger-Stack.
+nicht im Hostinger-Stack. Dazu für API und Worker `HERD_CONVERT_DOCLING` (`false`, Chart
+`convert.docling.enabled`) und nur für die Rolle `convert`
+`HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `HERD_CONVERT_DOCLING_SECONDS` (300),
+`HERD_CONVERT_DOCLING_MEMORY_MB` (4096) und `HERD_CONVERT_OCR` (`true`), im Chart unter
+`convert.docling`.
 
 Neu für den semantischen Index ([`KONFIGURATION.md`](de/KONFIGURATION.md#ki-und-agenten)):
 `HERD_MODEL_DIR` (API und Worker, leer = aus; Chart `embedding.existingClaim`, dann

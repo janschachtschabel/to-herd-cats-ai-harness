@@ -394,6 +394,13 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.setup.enabled | quote }}
 {{- end -}}
 
+{{/* Whoever queues an attachment for conversion (docs/WIKI.md): the API at the upload,
+     the worker's cleanup for older files. */}}
+{{- define "herd.convertQueueEnv" -}}
+- name: HERD_CONVERT_DOCLING
+  value: {{ .Values.convert.docling.enabled | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -406,6 +413,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.setupApiEnv" . }}
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
+{{ include "herd.convertQueueEnv" . }}
 {{ include "herd.mailEnv" . }}
 {{- with include "herd.embeddingEnv" . }}
 {{ . }}
@@ -457,6 +465,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
 # Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
 {{ include "herd.convertEnv" . }}
+{{ include "herd.convertQueueEnv" . }}
 # The semantic index (docs/AI.md): the index loop embeds this many chunks at a time.
 - name: HERD_INDEX_BATCH
   value: {{ .Values.embedding.indexBatch | int64 | quote }}
@@ -573,4 +582,42 @@ true
 - name: backups
   mountPath: /backups
 {{- end -}}
+{{- end -}}
+
+{{/* The convert image (Dockerfile.convert): the app image's repository with -convert and
+its tag, or convert.docling.image. */}}
+{{- define "herd.convertImage" -}}
+{{- $image := .Values.convert.docling.image -}}
+{{- $repository := $image.repository | default (printf "%s-convert" .Values.image.repository) -}}
+{{- $tag := $image.tag | default .Values.image.tag | default .Chart.AppVersion -}}
+{{- if $image.digest -}}
+{{- printf "%s:%s@%s" $repository $tag $image.digest -}}
+{{- else -}}
+{{- printf "%s:%s" $repository $tag -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The role convert's own settings (docs/WIKI.md): no other pod reads them. */}}
+{{- define "herd.convertOwnEnv" -}}
+{{ include "herd.databaseEnv" (dict "root" . "role" "convert") }}
+{{- with .Values.tracing.otlpEndpoint }}
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: {{ . | quote }}
+{{- end }}
+{{- with include "herd.s3Env" . }}
+{{ . }}
+{{- end }}
+- name: HERD_CONVERT_DOCLING_MAX_BYTES
+  value: {{ .Values.convert.docling.maxBytes | int64 | quote }}
+- name: HERD_CONVERT_DOCLING_SECONDS
+  value: {{ .Values.convert.docling.seconds | int64 | quote }}
+- name: HERD_CONVERT_DOCLING_MEMORY_MB
+  value: {{ .Values.convert.docling.memoryMb | int64 | quote }}
+- name: HERD_CONVERT_OCR
+  value: {{ .Values.convert.docling.ocr | quote }}
+{{- end -}}
+
+{{/* The claim Docling's models lie in. */}}
+{{- define "herd.doclingModelsClaim" -}}
+{{- .Values.convert.docling.models.existingClaim | default (printf "%s-docling-models" (include "herd.fullname" .)) -}}
 {{- end -}}

@@ -1,7 +1,9 @@
 """Queueing attachments for conversion (plan M5 rest, decisions 2, 5 and 8): a file of a
-type the bounded child converts (`conversion/registry.IN_A_CHILD`: plain text,
-Markdown, CSV, HTML) gets a row `queued` in the transaction that adds it (the upload
-and the wiki import alike); any other type gets none, so it shows no state at all.
+type that converts (`converted_types`: plain text, Markdown, CSV and HTML in the lane
+`text`; PDF, DOCX, XLSX and PPTX in the lane `docling` while HERD_CONVERT_DOCLING is on,
+task 8) gets a row `queued` in the transaction that adds it (the upload and the wiki
+import alike); any other type gets none, so it shows no state at all. Switching off
+leaves the rows that wait as they are.
 
 `markdown` gives the row with its text (the preview, task 4) to whoever reads the
 attachment's page. `retry` puts a failed one back into the queue ("Neu umwandeln"):
@@ -15,17 +17,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor
 from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound
 from app.modules.audit.recorder import record
-from app.modules.conversion.registry import IN_A_CHILD
+from app.modules.conversion.lanes import lane_of, types_of
 from app.modules.wiki.attachments_repository import AttachmentRepository
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.conversion_repository import ConversionRepository
 from app.modules.wiki.models import Attachment, Page
 from app.modules.wiki.visibility import PageReader
 
-CONVERTED = IN_A_CHILD  # the types that get a row
 RETRIED = "attachment.conversion_retried"
+
+
+def converted_types() -> frozenset[str]:
+    """The types that get a row now (HERD_CONVERT_DOCLING adds PDF and Office)."""
+    return types_of(docling=get_settings().convert_docling)
 
 
 class ConversionService:
@@ -36,12 +43,14 @@ class ConversionService:
 
     async def enqueue(self, attachment: Attachment) -> None:
         """A row `queued` and due now for a convertible attachment; nothing else."""
-        if attachment.mime not in CONVERTED:
+        lane = lane_of(attachment.mime)
+        if lane is None or attachment.mime not in converted_types():
             return
         await self.rows.add(
             AttachmentConversion(
                 attachment_id=attachment.id,
                 org_id=attachment.org_id,
+                lane=lane,
                 state=ConversionState.QUEUED,
                 next_attempt_at=self.clock.now(),
             )

@@ -183,6 +183,9 @@ services:
       # converted (bytes, 5 MiB, 64 KiB to 25 MiB); CPU seconds of one conversion's child.
       HERD_CONVERT_MAX_BYTES: ${HERD_CONVERT_MAX_BYTES:-5242880}
       HERD_CONVERT_CPU_SECONDS: ${HERD_CONVERT_CPU_SECONDS:-20}
+      # Queue PDF, DOCX, XLSX and PPTX files too. compose.convert.yml sets it and starts
+      # the role convert that converts them; without that role they would only wait.
+      HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
       # The semantic index (docs/AI.md): the pinned embedding model's directory, empty
       # = off (full-text search only). Fetch it once with
       # `docker compose --profile embedding run --rm fetch-embedding-model`, then set

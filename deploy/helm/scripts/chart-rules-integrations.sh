@@ -1,5 +1,6 @@
 # Chart rules for Google Drive and e-mail (plan M11 Task 21, decision 26), for the
-# conversion of attachments (plan M5 rest, decision 11: the worker alone) and for the
+# conversion of attachments (plan M5 rest, decision 11: the worker alone, but for the switch
+# of PDF and Office files, which the API reads too) and for the
 # semantic index's model (task 11, at the end): the settings
 # the API and the worker both read reach both with one value, the worker's own (the
 # intake's interval, an agent run's caps) the worker alone, collab and the migration job
@@ -13,6 +14,7 @@ worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
 both=(
   "HERD_DRIVE_READ_MAX_BYTES:5242880" "HERD_MAIL_ALLOWED_HOSTS:" "HERD_MAIL_MAX_BYTES:26214400"
   "HERD_MAIL_TEXT_FETCH_BYTES:2097152" "HERD_MAIL_PARSE_CPU_SECONDS:10" "HERD_MAIL_SEND_PER_DAY:200"
+  "HERD_CONVERT_DOCLING:false"
 )
 worker_only=(
   "HERD_DRIVE_MAX_READS_PER_RUN:30" "HERD_MAIL_POLL_MINUTES:5" "HERD_MAIL_MAX_READS_PER_RUN:50"
@@ -42,7 +44,8 @@ out=$(render --set drive.readMaxBytes=10485760 --set drive.maxReadsPerRun=7 \
   --set 'mail.allowedHosts={mail.intern.example,10.30.0.0/16}' --set mail.maxBytes=20971520 \
   --set mail.textFetchBytes=1048576 --set mail.parseCpuSeconds=15 --set mail.sendPerDay=100 \
   --set mail.pollMinutes=10 --set mail.maxReadsPerRun=40 --set mail.maxSendsPerRun=3 \
-  --set convert.maxBytes=10485760 --set convert.cpuSeconds=30)
+  --set convert.maxBytes=10485760 --set convert.cpuSeconds=30 \
+  --set convert.docling.enabled=true)
 api=$(doc Deployment t-to-herd-cats-ai-api "$out")
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$out")
 for pod_env in "$api" "$worker"; do
@@ -58,6 +61,8 @@ for pod_env in "$api" "$worker"; do
     || fail "mail.parseCpuSeconds is not passed on"
   grep -A1 -- "- name: HERD_MAIL_SEND_PER_DAY" <<<"$pod_env" | grep -q 'value: "100"' \
     || fail "mail.sendPerDay is not passed on"
+  grep -A1 -- "- name: HERD_CONVERT_DOCLING" <<<"$pod_env" | grep -q 'value: "true"' \
+    || fail "convert.docling.enabled is not passed on"
 done
 grep -A1 -- "- name: HERD_DRIVE_MAX_READS_PER_RUN" <<<"$worker" | grep -q 'value: "7"' \
   || fail "drive.maxReadsPerRun is not passed on"

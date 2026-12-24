@@ -26,6 +26,9 @@
 #   SMOKE_S3=1 bash deploy/compose/smoke.sh           (compose.s3.yml: attachments in
 #       SeaweedFS; the file must not reach /data, `storage check` passes, the restore puts
 #       the files under another prefix and `storage copy --to local` reads them back)
+#   SMOKE_CONVERT=1 bash deploy/compose/smoke.sh      (compose.convert.yml: a PDF, a
+#       scanned PDF and a DOCX become text through the role convert; then it ends,
+#       without the steps below. The first start fetches the models from huggingface.co)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -57,6 +60,16 @@ if [[ $s3 == 1 ]]; then
   [[ ${SMOKE_NODES:-0} == 1 ]] && { echo "SMOKE_S3 runs with role all only" >&2; exit 2; }
   project=to-herd-cats-ai-smoke-s3
   files+=(-f compose.s3.yml)
+fi
+
+convert=${SMOKE_CONVERT:-0}
+wait_seconds=180
+if [[ $convert == 1 ]]; then
+  [[ ${SMOKE_NODES:-0} == 1 || $s3 == 1 ]] && { echo "SMOKE_CONVERT runs alone" >&2; exit 2; }
+  project=to-herd-cats-ai-smoke-convert
+  files+=(-f compose.convert.yml)
+  servers+=(convert)
+  wait_seconds=900
 fi
 
 # The secrets: .env if there is one, else a throwaway one (removed again below).
@@ -92,7 +105,7 @@ value() { grep -E "^$1=" "$env_file" | tail -1 | cut -d= -f2-; }
 
 build=(--build)
 [[ ${SMOKE_SKIP_BUILD:-0} == 1 ]] && build=()
-"${compose[@]}" up -d "${build[@]}" --wait --wait-timeout 180
+"${compose[@]}" up -d "${build[@]}" --wait --wait-timeout "$wait_seconds"
 
 email="$(value HERD_BOOTSTRAP_ADMIN_EMAIL)"
 password="$(value HERD_BOOTSTRAP_ADMIN_PASSWORD)"
@@ -168,12 +181,43 @@ if [[ $s3 == 1 ]]; then
   [[ $checked == "ok s3" ]] || fail "storage check printed: $checked"
 fi
 
+sql() { "${compose[@]}" exec -T db psql -tA -U herd -d herd -c "$1" | tr -d '\r'; }
+
+# PDF and Office files (plan M5 rest, task 8): the samples of scripts/convert_samples.py,
+# made in the image, uploaded like any file, each with its German words found again.
+if [[ $convert == 1 ]]; then
+  samples="$work/samples"
+  mkdir -m 0777 "$samples"
+  docker run --rm --network none --entrypoint /app/convert/bin/python \
+    -v "$PWD/../../backend/scripts/convert_samples.py:/convert_samples.py:ro" -v "$samples:/samples" \
+    "to-herd-cats-ai-convert:${HERD_IMAGE_TAG:-local}" /convert_samples.py /samples \
+    || fail "the image cannot make the samples"
+  for name in bericht.pdf scan.pdf brief.docx; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" -X POST -H 'X-Requested-With: herd' \
+      -H 'Content-Type: application/octet-stream' --data-binary "@$samples/$name" \
+      "$base/api/pages/$page_id/attachments?filename=$name")
+    [[ $code == 201 ]] || fail "uploading $name answered $code"
+  done
+  row="FROM attachment_conversion c JOIN attachment a ON a.id = c.attachment_id"
+  for _ in $(seq 1 120); do
+    [[ $(sql "SELECT count(*) $row WHERE c.state = 'queued'") == 0 ]] && break
+    sleep 5
+  done
+  for name in bericht.pdf scan.pdf brief.docx; do
+    found="$(sql "SELECT c.state, c.error_code, c.markdown LIKE '%Prüfbericht%' $row WHERE a.filename = '$name'")"
+    [[ $found == "done||t" ]] || fail "$name was not converted: $found"
+  done
+  holds="$("${compose[@]}" exec -T convert sh -c 'test -s /app/licenses/convert/INDEX.txt && ls -A /tmp | grep -c docling- || true' | tr -d '\r')"
+  [[ $holds == 0 ]] || fail "the role left a job directory behind, or the image lacks its licences: $holds"
+  echo "SMOKE OK (convert)"
+  exit 0
+fi
+
 # Collab instances (plan M9 task 15): role all announces its one child, the nodes
 # setup collab-a and collab-b. `up --wait` means healthy, not announced: an instance
 # announces itself every 5 s from its start, and one that started before the API
 # listened is unknown to the relay (4502) until its next heartbeat after that. So the
 # WebSocket below waits until every instance is live (at most 30 s: several heartbeats).
-sql() { "${compose[@]}" exec -T db psql -tA -U herd -d herd -c "$1" | tr -d '\r'; }
 # The app's role (db-owner, review M9b F2-1): owner of the database, no superuser.
 [[ $(sql "SELECT rolsuper FROM pg_roles WHERE rolname = 'herd_owner'") == f ]] \
   || fail "herd_owner is missing or a superuser"

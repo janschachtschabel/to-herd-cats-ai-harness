@@ -221,6 +221,12 @@ Wo Anhänge liegen: im Ordner `/data` oder in einem S3-kompatiblen Speicher; meh
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | leer | API, Worker, Befehle | Datei mit dem geheimen S3-Schlüssel statt des Werts. | – | `s3.existingSecret` (Schlüssel secret-access-key) | – |
 | `HERD_CONVERT_MAX_BYTES` | 5 MiB; erlaubt 64 KiB bis 25 MiB | Worker | Größter Textanhang (Text, Markdown, CSV, HTML), den der Worker in Markdown umwandelt; ein größerer bleibt ohne Text (`conversion.too_large`). | ja | `convert.maxBytes` | – |
 | `HERD_CONVERT_CPU_SECONDS` | 20; erlaubt 1 bis 300 | Worker | Rechenzeit in Sekunden, die die Umwandlung eines Anhangs in ihrem eigenen Prozess brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). | ja | `convert.cpuSeconds` | – |
+| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Reiht auch PDF-, DOCX-, XLSX- und PPTX-Anhänge zum Umwandeln ein. Braucht die Rolle `convert` ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)); ohne sie würden sie nur warten. | ja | `convert.docling.enabled` | – |
+| `HERD_CONVERT_DOCLING_MAX_BYTES` | 25 MiB; erlaubt 64 KiB bis 100 MiB | `convert` | Größte PDF- oder Office-Datei, die umgewandelt wird; eine größere bleibt ohne Text (`conversion.too_large`). | ja | `convert.docling.maxBytes` | – |
+| `HERD_CONVERT_DOCLING_SECONDS` | 300; erlaubt 30 bis 3.600 | `convert` | Zeit in Sekunden, die eine PDF- oder Office-Datei brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). Für lange oder gescannte PDFs erhöhen. | ja | `convert.docling.seconds` | – |
+| `HERD_CONVERT_DOCLING_MEMORY_MB` | 4.096; erlaubt 2.048 bis 32.768 | `convert` | Adressraum in MiB des Kindprozesses, der eine Datei umwandelt. Das Speicherlimit des Containers muss mindestens 512 MiB darüber liegen. | ja | `convert.docling.memoryMb` | – |
+| `HERD_CONVERT_OCR` | `true` | `convert` | Liest PDF-Seiten ohne Text (Scans) mit Tesseract, deutsch und englisch, auf derselben Maschine. Aus: Ein gescanntes PDF endet ohne Text (`conversion.empty`). | ja | `convert.docling.ocr` | – |
+| `HERD_CONVERT_DOCLING_PYTHON` | leer | `convert` | Wo das Abbild `convert` Docling hält. Setzt dieses Abbild, nie Sie. | – | – | – |
 
 **Speicher des Workers für die Umwandlung.** Ein Worker wandelt immer nur einen Anhang
 zugleich um, in einem eigenen Kindprozess neben sich. Die Speichergrenze des Workers muss
@@ -273,7 +279,7 @@ Verbindungen zu KI-Anbietern und die Grenzen für Agenten; mehr in [KI.md](KI.md
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5; erlaubt 0 bis 100 | API | Wie viele persönliche Agenten eine Person höchstens anlegen kann. | ja | `ai.personalAgentsMax` | – |
 | `HERD_AI_AUTOMATIONS_MAX` | 20; erlaubt 0 bis 1000 | API | Wie viele Automationen ein Besitzer höchstens hat. | ja | `ai.automationsMax` | – |
 | `HERD_AI_APPROVAL_HOURS` | 72; erlaubt über 0 und höchstens 720 | Worker | Nach so vielen Stunden verfällt eine offene Freigabe-Anfrage eines Agenten. | ja | `ai.approvalHours` | – |
-| `HERD_MODEL_DIR` | leer | API, Worker | Verzeichnis des festgelegten Embedding-Modells für den semantischen Index (`python -m app.stack fetch-embedding-model` legt es dort ab). Leer oder ohne Modell: kein semantischer Index, die Suche arbeitet nur mit Volltext. | ja | `embedding.existingClaim` (dann /models) | – |
+| `HERD_MODEL_DIR` | leer | API, Worker | Verzeichnis des festgelegten Embedding-Modells für den semantischen Index (`python -m app.stack fetch-embedding-model` legt es dort ab). Leer oder ohne Modell: kein semantischer Index, die Suche arbeitet nur mit Volltext. Das Abbild `convert` setzt es auf /models, wo Doclings Modelle unter `docling/` liegen. | ja | `embedding.existingClaim` (dann /models) | – |
 | `HERD_INDEX_BATCH` | 8; erlaubt 1 bis 256 | Worker | Wie viele Textstücke der Worker auf einmal einbettet, wenn er den semantischen Index aufbaut; mehr braucht mehr Speicher. | ja | `embedding.indexBatch` | – |
 
 Der semantische Index (Seiten, Tickets und umgewandelte Dateien in Stücke geschnitten

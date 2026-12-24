@@ -389,9 +389,9 @@
       "invalid_zip": "This is not a valid ZIP file."
     },
     "conversion": {
-      "too_large": "The file is too large to convert.",
-      "too_costly": "Converting it took too much effort and was stopped.",
-      "empty": "The file holds no text.",
+      "too_large": "The file is too large or has too many pages to convert.",
+      "too_costly": "Converting it took too much effort and was stopped, or the file is damaged or protected.",
+      "empty": "The file holds no readable text.",
       "unavailable": "The file storage could not be reached.",
       "error": "An unexpected error stopped the conversion.",
       "other": "The conversion failed."

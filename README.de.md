@@ -78,8 +78,8 @@ Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, s
 Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
 und Vorführung ([`docs/KALENDER.md`](docs/de/KALENDER.md),
 [Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche,
-Embeddings und Docling (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
+belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche
+und Embeddings (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
 Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
 Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
 Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
@@ -300,7 +300,7 @@ Google eine App ein; eine IMAP-Verbindung braucht keine.
   Titel und Link, die Einzelheiten nur, wenn eine eigene Verbindung oder die des
   Bereichs die Datei bei Google öffnet. **Suche** in den verwiesenen Ordnern, **als
   Seite übernehmen** (Google Docs, Sheets, Slides, Markdown, Text, HTML; PDF und Office
-  erst mit Docling), eine **KI-Sperre** je Verweis.
+  als Anhänge), eine **KI-Sperre** je Verweis.
 - **Postfächer** über **IMAP und SMTP** (mit App-Passwort; Microsoft-Postfächer gehen
   nicht) oder **Gmail**: je Person bis 3 und je Team- oder offenem Bereich bis 3. Eine
   schlichte **Ansicht** des Posteingangs zum Lesen, Suchen und Antworten (HTML nur als

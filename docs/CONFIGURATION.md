@@ -220,6 +220,12 @@ Where attachments are kept: in the folder `/data` or in S3-compatible storage; m
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | empty | API, Worker, Commands | File with the secret S3 key instead of the value. | – | `s3.existingSecret` (key secret-access-key) | – |
 | `HERD_CONVERT_MAX_BYTES` | 5 MiB; allowed 64 KiB to 25 MiB | Worker | Largest text attachment (text, Markdown, CSV, HTML) the worker converts to Markdown; a larger one stays without text (`conversion.too_large`). | yes | `convert.maxBytes` | – |
 | `HERD_CONVERT_CPU_SECONDS` | 20; allowed 1 to 300 | Worker | CPU time in seconds the conversion of an attachment may take in its own process; beyond it, it counts as too costly (`conversion.too_costly`). | yes | `convert.cpuSeconds` | – |
+| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Also queues PDF, DOCX, XLSX and PPTX attachments for conversion. Needs the role `convert` ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)); without it they would only wait. | yes | `convert.docling.enabled` | – |
+| `HERD_CONVERT_DOCLING_MAX_BYTES` | 25 MiB; allowed 64 KiB to 100 MiB | `convert` | Largest PDF or Office file converted; a larger one stays without text (`conversion.too_large`). | yes | `convert.docling.maxBytes` | – |
+| `HERD_CONVERT_DOCLING_SECONDS` | 300; allowed 30 to 3,600 | `convert` | Time in seconds one PDF or Office file may take; beyond it, it counts as too costly (`conversion.too_costly`). Raise it for long or scanned PDFs. | yes | `convert.docling.seconds` | – |
+| `HERD_CONVERT_DOCLING_MEMORY_MB` | 4,096; allowed 2,048 to 32,768 | `convert` | Address space in MiB of the child process that converts one file. The container's memory limit must be at least 512 MiB more. | yes | `convert.docling.memoryMb` | – |
+| `HERD_CONVERT_OCR` | `true` | `convert` | Reads PDF pages without text (scans) with Tesseract, German and English, on the same machine. Off: a scanned PDF ends without text (`conversion.empty`). | yes | `convert.docling.ocr` | – |
+| `HERD_CONVERT_DOCLING_PYTHON` | empty | `convert` | Where the convert image keeps Docling. Set by that image, never by you. | – | – | – |
 
 **The worker's memory for the conversion.** A worker converts only one attachment at a
 time, in a child process of its own beside it. The worker's memory limit must therefore
@@ -270,7 +276,7 @@ Connections to AI providers and the limits for agents; more in [AI.md](AI.md) an
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5; allowed 0 to 100 | API | How many personal agents a person can create at most. | yes | `ai.personalAgentsMax` | – |
 | `HERD_AI_AUTOMATIONS_MAX` | 20; allowed 0 to 1000 | API | How many automations an owner has at most. | yes | `ai.automationsMax` | – |
 | `HERD_AI_APPROVAL_HOURS` | 72; allowed above 0 and at most 720 | Worker | After this many hours an agent's open request for release expires. | yes | `ai.approvalHours` | – |
-| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). Empty or without the model: no semantic index, search is full text alone. | yes | `embedding.existingClaim` (then /models) | – |
+| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). Empty or without the model: no semantic index, search is full text alone. The convert image sets it to /models, where Docling's models lie under `docling/`. | yes | `embedding.existingClaim` (then /models) | – |
 | `HERD_INDEX_BATCH` | 8; allowed 1 to 256 | Worker | How many chunks of text the worker embeds at a time when it builds the semantic index; more needs more memory. | yes | `embedding.indexBatch` | – |
 
 The semantic index (pages, tickets and converted files cut into chunks and embedded

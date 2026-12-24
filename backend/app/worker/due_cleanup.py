@@ -34,7 +34,7 @@ from app.modules.calendars.reminder_upkeep import delete_reminders_before
 from app.modules.mcp_tools.repository import delete_calls_before
 from app.modules.wiki.attachment_files import blob_in_use
 from app.modules.wiki.conversion_repository import ConversionRepository
-from app.modules.wiki.conversions import CONVERTED
+from app.modules.wiki.conversions import converted_types
 from app.worker.upkeep import run_upkeep
 
 FIRING_RETENTION = upkeep_after("automation_firing")  # terms (with the events they took)
@@ -129,7 +129,7 @@ class DueCleanup:
         return await self._batches(lambda s: delete_reminders_before(s, cutoff, self.cleanup_batch))
 
     async def backfill_conversions(self) -> int:
-        """Queue one batch of text attachments that have no conversion row yet (made
+        """Queue one batch of convertible attachments that have no conversion row yet (made
         before conversions were kept, by a 1.1.0 API during the rollout, or restored
         from an older archive), oldest first, due now; how many. Each pass reads on
         after the last one it queued (review M5 RA3-6); once a pass found fewer than a
@@ -139,7 +139,10 @@ class DueCleanup:
             self.forget_backfill()
         async with self.database.session_factory() as session, session.begin():
             made = await ConversionRepository(session).backfill(
-                sorted(CONVERTED), self.clock.now(), BACKFILL_BATCH, after=self._backfilled_to
+                sorted(converted_types()),
+                self.clock.now(),
+                BACKFILL_BATCH,
+                after=self._backfilled_to,
             )
         if made:
             self._backfilled_to = made[-1]

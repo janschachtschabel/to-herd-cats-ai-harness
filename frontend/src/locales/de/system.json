@@ -12,7 +12,8 @@
       "api": "wird in der API eingestellt",
       "worker": "wird im Worker eingestellt",
       "backup": "wird im Sicherungsdienst eingestellt",
-      "migrate": "wird bei der Migration eingestellt"
+      "migrate": "wird bei der Migration eingestellt",
+      "convert": "wird beim Dienst zum Umwandeln eingestellt"
     },
     "on": "an",
     "off": "aus",
@@ -152,6 +153,26 @@
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "Rechenzeit je Umwandlung",
         "help": "So viele Sekunden Rechenzeit darf die Umwandlung eines Anhangs brauchen; danach gilt sie als zu aufwendig."
+      },
+      "HERD_CONVERT_DOCLING": {
+        "label": "PDF und Office umwandeln",
+        "help": "Reiht auch PDF-, DOCX-, XLSX- und PPTX-Anhänge zum Umwandeln ein. Dafür muss der Dienst „convert“ laufen, der ein eigenes Image hat; ohne ihn warten die Dateien nur."
+      },
+      "HERD_CONVERT_DOCLING_SECONDS": {
+        "label": "Zeit je PDF- oder Office-Datei",
+        "help": "So viele Sekunden darf das Umwandeln einer Datei dauern; danach gilt sie als zu aufwendig. Lange oder gescannte PDFs brauchen mehr."
+      },
+      "HERD_CONVERT_DOCLING_MEMORY_MB": {
+        "label": "Speicher je PDF- oder Office-Datei",
+        "help": "So viele MiB Adressraum darf das Umwandeln einer Datei belegen. Der Dienst braucht mindestens so viel Arbeitsspeicher."
+      },
+      "HERD_CONVERT_DOCLING_MAX_BYTES": {
+        "label": "Größte PDF- oder Office-Datei",
+        "help": "Größere Dateien werden nicht umgewandelt und bleiben ohne Text."
+      },
+      "HERD_CONVERT_OCR": {
+        "label": "Texterkennung für Scans",
+        "help": "Liest PDF-Seiten ohne Text per Texterkennung, auf Deutsch und Englisch und nur auf diesem Server. Ausgeschaltet bleiben gescannte Dateien ohne Text."
       },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3-Zugangsschlüssel",

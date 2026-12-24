@@ -134,7 +134,9 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker; search does not use it
-yet. Planned, not present: hybrid search, Docling conversion (M5 rest Tasks 8, 12).
+yet. PDF, DOCX, XLSX and PPTX attachments become Markdown in the optional role `convert`
+(M5 rest Task 8: Docling and Tesseract, an image of its own, off by default). Planned,
+not present: hybrid search (M5 rest Task 12).
 Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
 default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
 a German copy (`README.de.md`, `docs/de/*.md`, the chart's `README.de.md`) linked by a
@@ -1940,7 +1942,45 @@ both languages. The interface review against unslop (CC BY 4.0) is
     every page. Tests `test_drive_takeover.py` (helpers `attached`, `take`),
     `test_drive_takeover_scope.py`, `test_private_path_drive_takeover.py`, the
     review's `test_review_m11_task6.py` and `test_drive_fixes_r6.py` (the stub's
-    `export_too_large`).
+    `export_too_large`). What it shares with the copy below is `drive/fetching.py`
+    (`named_below`, `Fetching.fetch(..., take)`: the file, its live chain and what
+    `take` makes of it, Google's refusals mapped, no transaction open).
+- A Drive file as an attachment (M5 rest Task 9, decision 12, I1, I3–I5, I8; no
+  migration, no setting; `modules/drive/{copying,fetching,copy_router}.py`): the way
+  PDF and Office files from Drive reach the wiki; the role `convert` works on
+  attachments, never on Drive.
+  - `copying.Copy(session, between).as_attachment(actor, link_id, *, page_id,
+    file_id)` (`POST /api/drive/links/{id}/attachment`, `COUNTED` and `UPLOAD`, guard
+    `session`, 201 `AttachmentOut`). Before Google: `limit.count`, the link as every
+    route reads it, `page.edit` on the page (`targets.editable`, its own 404 or 403), a
+    `file_id` only below a folder link, a type with bytes (`fetching.copyable_type`:
+    all but `application/vnd.google-apps.*`, else 422 `drive.copy_unavailable`; judged
+    again on Google's answer). Opened as the take-over opens (`own_only` for a page of
+    another space), the chain read live, never `folder_ids`.
+  - The bytes go through `DriveClient.download_to` (metric `op` `download`) into a
+    spool slice by slice (`google_transport.send(..., into=)`), at most
+    `HERD_ATTACHMENT_MAX_BYTES` (413 `attachment.too_large`, before asking when Google
+    states the size) within `DOWNLOAD_SECONDS` (60); then
+    `AttachmentService.upload(..., admit=)`: type by content, virus scan, conversion
+    row, `attachment.uploaded`, as for every upload. `admission=` (`attachments.
+    Admission`, only the copy passes one; review M5 RA9-1/RA9-3): `look(page)` judges
+    link and connection (`attaching.may_attach(..., linked=True)`) before the file is
+    stored, holding no row; `_store_ahead` commits the file's tombstone, then stores it
+    with no transaction open (a refused copy's file goes with the due loop after 48 h);
+    then the page is read again and `judge(page)` decides in the transaction that adds
+    the row, its answer `attachment.no_ai` (`locks.locked_chain`). Lock order there:
+    `locks.hold_pages` (pages of links that reach the chain) → the connection → `locks.
+    hold_links` (those links, then an advisory lock per file, `LinkRepository.
+    hold_file`, which `LinkStore.store(no_ai=True)` takes too), rows `FOR SHARE` in id
+    order: a lock being set is waited for and seen, a later one waits for the copy.
+    `filename_of` normalises first (`attachments.normal_filename`), adds the type's
+    ending where it has none we know, cut to 255, never before a combining mark
+    (RA9-2).
+  - No link back to Drive. Audit `drive.copied` on the link (`attachment_id`,
+    `page_id`, `space_id`, `no_ai`; never a name). `copyable` on `DriveLinkOut` and
+    `DriveItemOut` beside `convertible`. Tests `test_drive_copy.py` (helpers `a_page`,
+    `copy`, `refused`), `test_drive_copy_scope.py`, `test_drive_copy_races.py` (`Bench` on
+    `real_db`), `test_private_path_drive_copy.py`, the review's `test_review_m5_task9.py`.
 - Drive UI (M11 Task 7; no route, no migration; `frontend/src/features/drive/{keys,
   target,abilities,queries,mutations}.ts`, `accounts/`, `links/`, `pick/`, `search/`,
   `takeover/`, `features/admin/integrations/`):
@@ -1988,7 +2028,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
     (`DriveLinkOut.convertible`, `DriveItemOut.convertible` from
     `takeover.convertible_type`, review M11 R7-4), any space where she makes pages,
     says another space than the link's and whether the page will be locked, and opens
-    the page made. The deepest level a picker opens (5) lists its folders as links
+    the page made; for a file that does not convert it points to the copy. The copy as
+    an attachment (M5 rest Task 9, `copy/CopyDialog`, `useCopyFile`) is offered for a
+    `copyable` file, starts at the page the link hangs on, else asks for one, and reads
+    that page's attachments again; while it runs a `role="status"` says so and the
+    dialog may be closed, the copy goes on (RA9-5); its page list is
+    `wiki/PageParentSelect.PageOptions` (no-break spaces, RA9-4). Both
+    buttons are `links/FileActions` (link rows, a folder's content, search hits; only with a space where she makes pages). The
+    deepest level a picker opens (5) lists its folders as links
     without opening them (`pick/ItemList`, `drive.pick.deepest`, R7-3); a browsed
     account's root is named by its owner („Meine Ablage“ or the space's, R7-5).
   - Every `drive.*`, `google.*` and `integrations.*` literal of `backend/app` is
@@ -1997,7 +2044,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `src/test/drive.ts` (`makeDriveLink`, `makeDriveAccount`, `makeDriveItem`),
     `src/test/withRouter.tsx` (`renderWithRouter`: one component under a router of
     its own), `DriveLinks.test.tsx`, `AttachDialog.test.tsx`, `Accounts.test.tsx`,
-    `TakeOver.test.tsx`, `DriveSearch.test.tsx`, `IntegrationSettings.test.tsx`.
+    `TakeOver.test.tsx`, `DriveCopy.test.tsx`, `DriveSearch.test.tsx`,
+    `IntegrationSettings.test.tsx`.
 - Agents read Drive (M11 Task 17, decisions 21–23, I1–I5, I8; no migration, no route;
   setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, chart
   `drive.maxReadsPerRun`; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
@@ -2847,8 +2895,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     client and `core/google_api.py`): `send` through `core/egress.py` (`RULES`:
     https, no private host; the proxy `HERD_AI_EGRESS_PROXY`), no redirect followed,
     `Accept-Encoding: gzip, deflate` and the body inflated in bounded slices, counted
-    after unpacking against `max_bytes` (`TooLarge` `google.too_large`), `User-Agent:
-    to-herd-cats-ai/<version>`; failures `google.blocked|timeout|tls|unreachable|
+    after unpacking against `max_bytes` (`TooLarge` `google.too_large`; with `into=` a
+    success's slices are handed on instead of held, its `Answer.body` empty),
+    `User-Agent: to-herd-cats-ai/<version>`; failures `google.blocked|timeout|tls|unreachable|
     encoding`; `reason_of`, `waiting` (429 and 403 `THROTTLED` wait `Retry-After`,
     default 1 min, 1 s–1 h; `QUOTA` 1 h). Errors `GoogleError` (`code`),
     `NotAuthorized`, `Unavailable`, `TooLarge`, `Throttled(retry_after)`; codes only,
@@ -2973,7 +3022,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `id` a synonym of `attachment_id` for `lease_repository.claim`, `due_order` by
     `next_attempt_at` then `attachment_id` (`claim` takes a tuple); retention `Keep`).
     `AttachmentService.add` calls `ConversionService.enqueue` in its transaction for a
-    type of `conversion/registry.IN_A_CHILD` (`conversions.CONVERTED`), the wiki
+    type of `conversions.converted_types()` (`IN_A_CHILD`; with `HERD_CONVERT_DOCLING`
+    also PDF and Office, bullet „Lanes“), the wiki
     import too; `AttachmentOut.conversion` (`ConversionOut`: state, code, truncated,
     converted_at, version; null without a row), read for a page's list in one
     statement (`AttachmentService.conversions`). `ConversionService.retry(actor, id,
@@ -2981,6 +3031,63 @@ both languages. The interface review against unslop (CC BY 4.0) is
     unseen attachment, 404 `attachment.not_convertible`, 409
     `attachment.conversion_version_conflict`/`attachment.conversion_state`) is
     Task 4's route.
+  - PDF and Office files (Task 8, decisions 12, 13; migration `e9a1c3b5d7f2` on
+    `d7f9b1c3e5a8`, expand only; `docs/WIKI.md` „PDF and Office files: the role
+    `convert`“). Lanes: `attachment_conversion.lane` `text`|`docling`
+    (`conversion/lanes.py`, pure: `Lane`, `DOCLING_TYPES`, `types_of(docling=)`,
+    `lane_of`; index `ix_attachment_conversion_lane_due`). `HERD_CONVERT_DOCLING`
+    (`false`; API at the upload, the worker's cleanup) queues PDF, DOCX, XLSX and PPTX in
+    the lane `docling`; off, they get no row, and rows already there wait.
+    - Role `convert` (`HERD_ROLE=convert`, `app/convert/main.py`; only in the convert
+      image): one `ConversionLoop(lane=Lane.DOCLING, docling=…)` beside the internal
+      port, no migration, no session or key. Without its interpreter or models it ends
+      with exit 5 (`launch.CONVERT_EXIT_CODE`; `convert.docling_missing`,
+      `convert.models_missing`). It spools to `/tmp` (its `/data` is read-only).
+    - `conversion/docling_bounded.convert_docling`: `office_limits.check` (≤ 5,000
+      entries, ≤ 200 MiB unpacked) before a child starts; one child per file
+      (`docling_child.py`, `python -E -s -m`, the interpreter of Docling's own environment
+      `HERD_CONVERT_DOCLING_PYTHON`, set by the image), its own process group, wall time,
+      `RLIMIT_AS`, a cleared environment with Hugging Face's offline switches. `TooLarge`
+      (> 200 pages, slides, sheets) or `TooCostly`. `docling_child.py` and what it
+      imports of the app need the standard library alone (nothing of the app's packages is
+      in that environment); the only file that imports `docling`
+      (`tests/test_conversion_docling_child.py`).
+    - PDF: layout heron and TableFormer V2 on the CPU (torch); pages without text by
+      Tesseract (`deu`+`eng`, `HERD_CONVERT_OCR`, `true`), never pages with text; no
+      cloud, no plugin, nothing fetched.
+    - Environment `backend/convert/` (`pyproject.toml`, `uv.lock` of its own, as its
+      `tokenizers` conflicts with the extra `embedding`; `torch-cpu.txt`: PyTorch's CPU
+      wheels by hash, `--no-deps`; `setuptools` left out, it bundles an LGPL package).
+      Never PyPI's torch (NVIDIA).
+    - Licences: `check_licenses.ALLOWED_CONVERT` (`ALLOWED` plus `MIT-CMU`, `BSL-1.0`;
+      Jan, 23.12.2026) and `READ_IN_SOURCE_CONVERT` (per release) hold for that image
+      alone, judged in its build (`<convert python> scripts/check_licenses.py convert`);
+      `scripts/convert_licenses.py` puts every licence text into
+      `/app/licenses/convert/` (`INDEX.txt`), those missing in a wheel from
+      `backend/licenses/convert/`, and stops for a package without one. A new package or
+      release is read there first; `NOTICE` names them.
+    - Models: `conversion/docling_models.MODELS` (commit, size, hash and card licence
+      pinned; Apache-2.0), fetched by `python -m app.stack fetch-docling-models`
+      (`stack/fetch_docling.py` on `stack/hub_files.py`; exit 3 for another licence) into
+      `HERD_MODEL_DIR/docling`; never in the image.
+    - Image `Dockerfile.convert` (Tesseract and Leptonica from source by hash, tessdata_fast);
+      Compose `compose.convert.yml` (services `fetch-docling-models`, `convert`; sets the
+      switch for `app`, with `compose.nodes.yml` `.env` must); chart
+      `convert.docling.*` (`deployment-convert.yaml`, `job-docling-models.yaml`, the only
+      pod with a way to huggingface.co, `pvc-docling-models.yaml`, two NetworkPolicies;
+      rules `chart-rules-convert.sh`; the memory limit ≥ `memoryMb` + 512Mi or the render
+      fails). Never the Hostinger stack. Settings of the role alone:
+      `HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `_SECONDS` (300), `_MEMORY_MB` (4096),
+      `HERD_CONVERT_OCR` (`tests/test_conversion_settings_deploy.py`).
+    - Gauges `herd_conversion_docling_backlog`, `herd_conversion_docling_lag_seconds`,
+      read by the ordinary worker (so a missing role shows); alert `HerdDoclingLagging`.
+    - Proof: `scripts/convert_samples.py` (made files, German text) and
+      `scripts/convert_check.py` in the workflow Models (job `convert`: image, card
+      licences, real conversions without a network, pages per minute, memory,
+      `SMOKE_CONVERT=1`, Trivy); `release.yml` publishes
+      `ghcr.io/<owner>/to-herd-cats-ai-convert` only after it. Here
+      `tests/test_conversion_docling.py` runs with `HERD_TEST_DOCLING_PYTHON` and, for
+      PDF, `HERD_TEST_DOCLING_MODELS`.
   - Preview, retry, page (Task 4, decision 8; no migration, no setting;
     `wiki/{conversion_router,conversion_schemas,conversion_pages}.py`, router
     `conversions` included with `COUNTED`, guard `session`): every route reaches the
@@ -3894,7 +4001,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `npm test` and a CI step) holds the agent spec to it in winter and summer. Drive and
   mail (M11 Task 22, against stubs until J1): `drive.spec.mjs` (her own and the space's
   connection through the OAuth stub's consent, a reader without access sees only the
-  title, a Google document as a page, `list_drive_links` through the OpenAI stub and
+  title, a Google document as a page, a file copied to it as an attachment,
+  `list_drive_links` through the OpenAI stub and
   nothing once the space's policy is `none`) against
   `tests.support.google_drive_stub_process` at public port + 11 (fixed files; the
   launcher points Drive's client, identity and egress at it only with
@@ -3935,6 +4043,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
   ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0, Zlib,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
+  The convert image alone has a list of its own (`ALLOWED_CONVERT`, M5 rest Task 8).
 
 ## Hard rules
 
@@ -4010,6 +4119,8 @@ SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api
                                                         # nodes last: the demo loaded on A (not fresh: the typed word,
                                                         # a backup first), its backup.changed and its end read on B
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
+SMOKE_CONVERT=1 bash deploy/compose/smoke.sh            # compose.convert.yml: a PDF, a scan and a DOCX become text (fetches
+                                                        # the models from huggingface.co); docker build -f Dockerfile.convert
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)
 # 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
 # deploy/scripts/measure-processes.sh (RSS/CPU per role from /proc); README of compose

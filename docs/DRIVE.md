@@ -143,7 +143,9 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   From then on the copy is an attachment like an uploaded one: whoever reads the page
   downloads it, even without access at Google; the same file types, the same size (25
   MiB) and the same virus scan apply, and text, Markdown, CSV and HTML are converted
-  ([`WIKI.md`](WIKI.md#attachments-as-markdown-since-m5-rest)). If the name has no
+  ([`WIKI.md`](WIKI.md#attachments-as-markdown-since-m5-rest)), PDF and Office files too
+  where the role `convert` runs
+  ([`WIKI.md`](WIKI.md#pdf-and-office-files-the-role-convert)). If the name has no
   ending, the copy gets that of its type. If the file is locked for AI anywhere, so is
   the attachment; the same holds here as for taking over as a page, and a space's
   connection likewise copies only to pages of that space. A lock set while the copy is

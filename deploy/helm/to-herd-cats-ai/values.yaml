@@ -138,9 +138,54 @@ drive:
 
 ## @param convert.maxBytes Largest attachment the worker converts to Markdown, in bytes, 65536 to 26214400 (HERD_CONVERT_MAX_BYTES; worker; default 5 MiB). Beyond: the conversion fails as conversion.too_large. The file is spooled to /data/tmp while it is converted (the files claim, else an emptyDir of twice this and 32 MiB). The worker's memory limit must hold one child converting a file of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB (worker.resources)
 ## @param convert.cpuSeconds CPU seconds of the child process that converts one attachment, 1 to 300 (HERD_CONVERT_CPU_SECONDS; worker; its wall time is twice that). Beyond: conversion.too_costly
+## @param convert.docling.enabled PDF, DOCX, XLSX and PPTX attachments become text too: queues them (HERD_CONVERT_DOCLING; API and worker) and starts the role convert, one pod of the convert image with Docling (about 2 GB), one file at a time. Needs files another pod can read (persistence with ReadWriteOnce or ReadWriteMany, or s3.enabled) and the models (convert.docling.models). Off: such files stay attachments without text
+## @param convert.docling.image.repository Image of the role convert; empty: image.repository with `-convert`
+## @param convert.docling.image.tag Its tag; empty: image.tag, else the chart's appVersion
+## @param convert.docling.image.digest Optional sha256 digest that pins it
+## @param convert.docling.maxBytes Largest such file converted, in bytes, 65536 to 104857600 (HERD_CONVERT_DOCLING_MAX_BYTES; default 25 MiB). Beyond, or beyond 200 pages, slides or sheets: conversion.too_large
+## @param convert.docling.seconds Wall seconds one file may take, 30 to 3600 (HERD_CONVERT_DOCLING_SECONDS). Beyond: conversion.too_costly; raise it for long or scanned PDFs
+## @param convert.docling.memoryMb Address space of the child that converts one file, in MiB, 2048 to 32768 (HERD_CONVERT_DOCLING_MEMORY_MB); the memory limit below must be at least 512Mi more
+## @param convert.docling.ocr Read PDF pages without text (scans) with Tesseract, German and English, inside the pod (HERD_CONVERT_OCR)
+## @param convert.docling.env Extra environment of the role convert as name: value; no secrets, no names the chart sets
+## @param convert.docling.resources Requests and limits of the role convert. More CPUs (up to 4 are used) convert faster
+## @param convert.docling.models.fetch A Job of its own fetches Docling's two pinned models (Apache-2.0, about 365 MiB) from huggingface.co into the claim, each file checked by its hash; the role convert waits for it and never reaches the internet itself. false: fill models.existingClaim yourself (deploy/scripts/fetch-docling-models.sh)
+## @param convert.docling.models.existingClaim A claim for the models (below docling/); empty: the chart creates one
+## @param convert.docling.models.size Size of the created claim
+## @param convert.docling.models.storageClass Its storage class; empty: the cluster's default
+## @param convert.docling.models.accessModes Its access modes
+## @param convert.docling.models.env Environment of the fetching Job, e.g. HTTPS_PROXY, as name: value; no secrets
+## @param convert.docling.models.egress Egress rules (NetworkPolicyEgressRule list) of the fetching Job, with networkPolicy.enabled. Default: TCP 443 to any address; name your proxy here if it uses one
 convert:
   maxBytes: 5242880
   cpuSeconds: 20
+  docling:
+    enabled: false
+    image:
+      repository: ""
+      tag: ""
+      digest: ""
+    maxBytes: 26214400
+    seconds: 300
+    memoryMb: 4096
+    ocr: true
+    env: {}
+    resources:
+      requests:
+        cpu: "1"
+        memory: 2Gi
+      limits:
+        memory: 5Gi
+    models:
+      fetch: true
+      existingClaim: ""
+      size: 1Gi
+      storageClass: ""
+      accessModes: [ReadWriteOnce]
+      env: {}
+      egress:
+        - ports:
+            - port: 443
+              protocol: TCP
 
 ## @section Semantic index (M5; docs/AI.md)
 

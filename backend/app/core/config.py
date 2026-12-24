@@ -169,7 +169,7 @@ class Settings(
 
     log_format: Literal["json", "text"] = "json"
     log_level: str = "INFO"
-    role: Literal["api", "migrate", "all", "collab", "worker"] = "all"
+    role: Literal["api", "migrate", "all", "collab", "worker", "convert"] = "all"
     static_dir: Path | None = None
 
     _database_password: SecretStr | None = PrivateAttr(default=None)

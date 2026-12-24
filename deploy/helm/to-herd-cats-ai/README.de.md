@@ -90,6 +90,18 @@ für den Worker). Mit `networkPolicy.enabled` erreichen API und Worker keinen An
 bis `networkPolicy.aiEgress` Regeln nennt (zum Anbieter oder zum Proxy). Drei Alarme
 kommen dazu: `HerdRunsStuck`, `HerdRunsQueued` und `HerdRunsFailing`, mit M7 zwei
 weitere: `HerdAutomationsLagging` und `HerdAutomationsFailing` (alle Warnung).
+Mit `convert.docling.enabled` (standardmäßig aus; seit M5-Rest) werden PDF-, DOCX-, XLSX-
+und PPTX-Anhänge zu Text: ein Deployment `<release>-convert` mit einem eigenen Abbild
+(`<image.repository>-convert` oder `convert.docling.image`), ein Pod mit 5Gi Speicherlimit,
+ohne Geheimnis außer denen der Datenbank und der Ablage, Dateien und Modelle nur lesbar.
+Seine Modelle (etwa 365 MiB) holt ein eigener Job von huggingface.co in den Claim
+`<release>-docling-models`, jede Datei an ihrem Hash geprüft; der Pod wartet darauf. Ohne
+Internetzugang füllt man einen Claim selbst (`deploy/scripts/fetch-docling-models.sh`,
+`convert.docling.models.existingClaim`, `convert.docling.models.fetch=false`). Mit
+`networkPolicy.enabled` erreicht der Pod nur Datenbank und Ablage, der Job nur
+`convert.docling.models.egress`. Einzelheiten:
+[`docs/de/WIKI.md`](../../../docs/de/WIKI.md#pdf--und-office-dateien-die-rolle-convert).
+
 Seit M8 begrenzt `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, Standard 120) die
 Aufrufe je Zugangstoken und Minute, gezählt in PostgreSQL über alle API-Pods;
 `mcp.maxCallsPerRun` (Worker, Standard 20) die Aufrufe externer Werkzeuge je Lauf,

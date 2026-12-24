@@ -163,7 +163,7 @@ def test_the_manifest_is_renamed_into_place(
         renamed.append(Path(target).name)
         real(source, target)
 
-    monkeypatch.setattr(fetch_model.os, "replace", replace)
+    monkeypatch.setattr(os, "replace", replace)
     assert _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))[0] == 0
     assert renamed[-1] == model.MANIFEST and len(renamed) == len(model.FILES) + 1
 

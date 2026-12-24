@@ -1,0 +1,114 @@
+"""One pinned file of a huggingface.co repository into a directory, checked before it is
+kept: shared by `fetch_model.py` (the embedding model) and `fetch_docling.py` (Docling's
+models). A file is written beside its place under a name of this process
+(`<name>.<pid>-<random>.part`; one an hour old was left by a killed fetch and goes) and
+renamed only once its size and its hash are the expected ones."""
+
+import hashlib
+import json
+import os
+import secrets
+import time
+from collections.abc import Callable
+from contextlib import suppress
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TextIO
+
+import httpx
+
+from app.version import app_version
+
+BASE = "https://huggingface.co"
+CHUNK = 1024 * 1024
+STALE_SECONDS = 3600
+
+
+class FetchFailed(Exception):
+    def __init__(self, message: str, status: int = 1) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+@dataclass(frozen=True)
+class Source:
+    repository: str
+    revision: str  # a commit
+
+
+@dataclass(frozen=True)
+class Expected:
+    path: str
+    size: int
+    sha256: str | None  # an LFS file
+    blob: str | None  # a git blob id (sha1 of "blob <size>\0" + content)
+
+
+def fetch_file(
+    client: httpx.Client, source: Source, want: Expected, into: Path, *, pinned: str | None = None
+) -> str:
+    """The file below `into`, its SHA-256 answered; `pinned`: checked besides."""
+    target = into / want.path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    for left in target.parent.glob(f"{target.name}.*.part"):
+        with suppress(FileNotFoundError):  # its own fetch renamed it meanwhile
+            if time.time() - left.stat().st_mtime > STALE_SECONDS:
+                left.unlink()
+    part = _part(target)
+    try:
+        digest = _download(client, source, want, part, pinned)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+    os.replace(part, target)
+    return digest
+
+
+def write_manifest(target: Path, manifest: object) -> None:
+    """Renamed into place too: half a manifest is never read as one."""
+    part = _part(target)
+    part.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    os.replace(part, target)
+
+
+def _part(target: Path) -> Path:
+    return target.with_name(f"{target.name}.{os.getpid()}-{secrets.token_hex(4)}.part")
+
+
+def _download(
+    client: httpx.Client, source: Source, want: Expected, part: Path, pinned: str | None
+) -> str:
+    sha256 = hashlib.sha256()
+    blob = hashlib.sha1(f"blob {want.size}\0".encode(), usedforsecurity=False)
+    size = 0
+    url = f"{BASE}/{source.repository}/resolve/{source.revision}/{want.path}"
+    with client.stream("GET", url) as answer, part.open("wb") as out:
+        if answer.status_code != 200:
+            raise FetchFailed(f"{want.path} answered {answer.status_code}")
+        for piece in answer.iter_bytes(CHUNK):
+            size += len(piece)
+            if size > want.size:
+                raise FetchFailed(f"{want.path} is larger than the commit says")
+            sha256.update(piece)
+            blob.update(piece)
+            out.write(piece)
+    digest = sha256.hexdigest()
+    same = want.sha256 == digest if want.sha256 is not None else want.blob == blob.hexdigest()
+    if size != want.size or not same or (pinned is not None and pinned != digest):
+        raise FetchFailed(f"{want.path} does not match revision {source.revision}")
+    return digest
+
+
+def client() -> httpx.Client:
+    return httpx.Client(
+        follow_redirects=True,  # resolve/ answers with a redirect to the CDN
+        timeout=httpx.Timeout(60.0),
+        headers={"User-Agent": f"to-herd-cats-ai/{app_version()}"},
+    )
+
+
+def sayer(command: str, out: TextIO) -> Callable[[str], None]:
+    def say(line: str) -> None:
+        print(f"{command}: {line}", file=out, flush=True)
+
+    return say
