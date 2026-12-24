@@ -101,7 +101,9 @@ jobs:
   # package whose licence is not allowed, or whose licence text is missing), the two pinned
   # models are fetched as the deploy fetches them (each card's licence, printed, and each
   # file's hash), then real files with German text go through Docling under the role's own
-  # limits, without a network; last, through the running app.
+  # limits, without a network; last, through the running app. Once the image is built every
+  # step runs whatever the ones before it said, so that one run shows all there is to see:
+  # the numbers (durations, pages per minute, memory) also stand in the job's summary.
   convert:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -110,35 +112,61 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the convert image (licence gate and licence texts inside)
+        id: build
         run: |
-          docker build -f Dockerfile.convert -t "$CONVERT_IMAGE" .
-          docker image inspect --format 'image size: {{.Size}} bytes' "$CONVERT_IMAGE"
+          mkdir -m 0777 "$RUNNER_TEMP/models" "$RUNNER_TEMP/samples"
+          began=$SECONDS
+          docker build --progress plain -f Dockerfile.convert -t "$CONVERT_IMAGE" .
+          { echo "- image built in $((SECONDS - began)) s"
+            docker image inspect --format '- image size: {{.Size}} bytes' "$CONVERT_IMAGE"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The licence texts in the image
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           docker run --rm --network none --entrypoint cat "$CONVERT_IMAGE" /app/licenses/convert/INDEX.txt
       - name: Fetch Docling's pinned models (card licences and hashes checked)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          mkdir -m 0777 "$RUNNER_TEMP/models" "$RUNNER_TEMP/samples"
+          began=$SECONDS
           bash deploy/scripts/fetch-docling-models.sh "$RUNNER_TEMP/models" "$CONVERT_IMAGE"
+          echo "- models fetched in $((SECONDS - began)) s" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Sample files with German text, 10 pages each
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           docker run --rm --network none --entrypoint /app/convert/bin/python \
             -v "$PWD/backend/scripts/convert_samples.py:/convert_samples.py:ro" \
             -v "$RUNNER_TEMP/samples:/samples" "$CONVERT_IMAGE" /convert_samples.py /samples 10
       - name: PDF, scan, DOCX, XLSX and PPTX through real Docling (speed and memory printed)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
+          set -o pipefail
           docker run --rm --network none --memory 5g --read-only --tmpfs /tmp:size=512m \
-            --cap-drop ALL --security-opt no-new-privileges:true --entrypoint python \
+            --cap-drop ALL --security-opt no-new-privileges:true --entrypoint sh \
             -v "$PWD/backend/scripts:/app/scripts:ro" -v "$RUNNER_TEMP/samples:/samples:ro" \
             -v "$RUNNER_TEMP/models:/models:ro" \
-            "$CONVERT_IMAGE" -m scripts.convert_check /samples /models/docling 10
-      - run: docker build -t to-herd-cats-ai:local .
+            "$CONVERT_IMAGE" -c '
+              python -m scripts.convert_check /samples /models/docling 10; code=$?
+              echo "container at most: $(cat /sys/fs/cgroup/memory.peak) bytes of 5 GiB"
+              exit $code' 2>&1 | tee "$RUNNER_TEMP/check.txt"
+      - name: Its numbers in the summary
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          { echo '```'; cat "$RUNNER_TEMP/check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The app's own image
+        id: app
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: docker build -t to-herd-cats-ai:local .
       - name: Uploaded files become text (compose.convert.yml)
-        run: bash deploy/compose/smoke.sh
+        if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+        run: |
+          began=$SECONDS
+          bash deploy/compose/smoke.sh
+          echo "- smoke with the role convert in $((SECONDS - began)) s" | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           SMOKE_CONVERT: "1"
           SMOKE_SKIP_BUILD: "1"
       - name: Trivy (HIGH and CRITICAL with a fix available fail the job)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: to-herd-cats-ai-convert:local
