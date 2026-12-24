@@ -3298,13 +3298,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
     indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; batches
     hold texts of a like length (`by_length`). Memory (workflow `models.yml`,
     `scripts/embedding_eval/compare_onnx.py`, run at the shipped batch; ONNX and PyTorch
-    vectors the same): 2,959 MiB peak at batch 8, so the worker's limit is 4 GiB and the
+    vectors the same, 321 texts): 2,828 MiB peak at batch 8, so the worker's limit is 4 GiB and the
     chart refuses `embedding.existingClaim` with a worker memory limit below 3.5Gi
     (`herd.bytes`).
   - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
     [--print-hashes]` fetches the revision's files from huggingface.co, each checked
     against the commit tree's LFS SHA-256 or git blob id and `fetch_model.PINNED`, into a
-    `.part` of this process, then renamed, the manifest last and by rename; failures are
+    `.part` of this process (`hub_files._part`, gone after any failure, the manifest's
+    too, RC11-7), then renamed, the manifest last and by rename; failures are
     one line, exit 1, with `--optional` exit 0 (the chart's init container: the worker
     starts, the index waits). Compose service `fetch-embedding-model` (profile
     `embedding`, volume `models`, read-only elsewhere), chart `embedding.existingClaim`
@@ -3316,7 +3317,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     building|ready|retired, at most one building and one ready per org (partial unique
     index), `jobs_total`/`jobs_done`), `search_chunk` (`index_id` cascade, `source_type`
     page|ticket|file, `source_id`, `source_version`, `ordinal`, `text` ≤ 2,000,
-    `embedding`; HNSW cosine index over every org and generation), `index_job` (unique
+    `embedding`, `STORAGE PLAIN`: in the row, or the exact search takes 2 to 3 times as
+    long, RC11-6; HNSW cosine index over every org and generation), `index_job` (unique
     per index and source, `queued_at`, `due_at`, `leased_until`, `attempts`, `version`;
     retention `Cleans`). `source_version` is the version of the **text**
     (`page.text_version`, `work_item.text_version`, raised by the database alone when
@@ -3327,7 +3329,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     title\n\nbody`; a file its body alone, never its name).
   - Jobs come from database triggers (`herd_index_*` functions; content changes emit no
     outbox event), in the changing transaction, only for an org with a generation. Text
-    is quiet: due when it rested a minute, at most 10 after `queued_at`; a lock, trash, a
+    is quiet: due when it rested a minute, at most 10 after `queued_at` (past those a
+    change leaves `due_at`); `due_at <= queued_at` is urgent (`IndexJob.urgent()`; every
+    seeded job); a lock, trash, a
     move, a conversion, a space's `ai_policy`/`allowed_locations` (all its sources, ~1.4 s
     for 50,000 pages) are due at once. A page's lock or trash deletes its chunks and its
     files' at once (`herd_index_forget`). Eligible as AI may read with data location
@@ -3341,15 +3345,24 @@ both languages. The interface review against unslop (CC BY 4.0) is
     NO KEY UPDATE` → the source (page → attachment → conversion) `FOR SHARE SKIP LOCKED`
     and `eligible` read again → the job `SKIP LOCKED`; anything busy is `changed`, due
     again. Beginning and switching generations: all of the org's `FOR UPDATE` and nothing
-    else; `settle` gives way after 500 ms (`index.settle_waits`). `SpaceRepository.
+    else, `start` after the same advisory lock, exclusive (`lock_to_start`, RC11-4); both
+    give way after 500 ms, below `deadlock_timeout`, so a save is never a circle's victim
+    (`index.settle_waits`; 409 `embedding_index.busy`, RC11-5). `SpaceRepository.
     get_for_update` is `FOR NO KEY UPDATE`.
   - `IndexLoop` (`RoundLoop`, a round ≤ `AT_ONCE` 16 jobs, claimed one at a time, `LEASE`
     10 min, only jobs of generations whose `model` is the loaded embedder's, the ready
     one's first): `indexer.sweep` (retired generations' chunks in batches of 500, model
     or not), the first generation (`indexer.first`), `settle` of every building one
-    without a job, then per job: read, chunks that stand at the text's version left
-    (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in `asyncio.to_thread` with
-    the lease looked at before each batch and renewed at half, write in one transaction.
+    without an urgent or leased job (`generation_repository.OPEN`; texts at rest are
+    worked in it once ready, RC11-1), then per job: read, chunks that stand at the text's
+    version left (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in
+    `asyncio.to_thread` with the lease and the job's version looked at before each batch
+    (an old text is embedded no further) and the lease renewed at half, write in one
+    transaction. `IndexRepository.release(text_changed=)`: a changed text rests a minute,
+    an urgent job too, `queued_at` kept; busy or made urgent meanwhile: 5 s (RC11-2).
+    Every lease loop claims through `calendars/lease_repository.claim`, whose rows are
+    picked once in a materialised CTE (`locked_batch`): never an `IN (subquery)` with
+    LIMIT, which leases every due row where the table seems empty (RC11-3).
     A failing model or write counts (1, 2 minutes, `MAX_ATTEMPTS` 3;
     `index.embedding_failed`, `index.write_failed`, codes only) and never ends the round.
     `indexer.start` begins a generation beside the ready one (409
@@ -3371,7 +3384,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `test_index_policy.py`, `test_index_races.py` (`real_db`), `test_index_routes.py`,
     `test_index_metrics.py`, `test_index_settings_deploy.py`, `test_vector_extension.py`,
     `test_embedder*.py`, `test_fetch_model.py`, `test_private_path_embeddings.py`,
-    `test_dump_toc.py`, the review's `test_review_m5_task11*.py`; fixtures
+    `test_dump_toc.py`, `test_index_resting.py`, `test_lease_claim.py`, the reviews'
+    `test_review_m5_task11*.py` and `test_recheck_m5_task11*.py`; fixtures
     `tests/factories_index.py` (`indexing`, `model_dir`).
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
