@@ -7,13 +7,14 @@ const at = '2026-12-18T10:00:00Z'
 
 function conversion(
   state: 'queued' | 'done' | 'failed',
-  extra: { error_code?: string | null; truncated?: boolean } = {},
+  extra: { error_code?: string | null; truncated?: boolean; switched_off?: boolean } = {},
 ) {
   return {
     state,
     error_code: extra.error_code ?? null,
     truncated: extra.truncated ?? false,
     converted_at: state === 'queued' ? null : at,
+    switched_off: extra.switched_off ?? false,
     version: 2,
   }
 }
@@ -22,6 +23,9 @@ describe('a conversion in words', () => {
   test('each state has its own key; no conversion has none', () => {
     expect(stateLabel(null)).toBeNull()
     expect(stateLabel(conversion('queued'))).toBe('wiki.attachments.conversion.queued')
+    expect(stateLabel(conversion('queued', { switched_off: true }))).toBe(
+      'wiki.attachments.conversion.switchedOff',
+    )
     expect(stateLabel(conversion('done'))).toBe('wiki.attachments.conversion.done')
     expect(stateLabel(conversion('done', { truncated: true }))).toBe(
       'wiki.attachments.conversion.truncated',
@@ -47,6 +51,12 @@ describe('a conversion in words', () => {
 })
 
 describe('asking again while a file converts', () => {
+  test('a file nobody converts while the conversion is off is not waited for', () => {
+    const off = makeAttachment({ conversion: conversion('queued', { switched_off: true }) })
+    expect(pollDelay([off], 0)).toBe(false)
+    expect(pollDelay([off, makeAttachment({ conversion: conversion('queued') })], 0)).toBe(3_000)
+  })
+
   test('3 s while one is queued, doubling each answer up to 60 s, else not', () => {
     expect(pollDelay([], 0)).toBe(false)
     expect(

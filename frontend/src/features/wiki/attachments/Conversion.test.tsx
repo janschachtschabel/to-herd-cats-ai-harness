@@ -15,6 +15,7 @@ const queued: Conversion = {
   error_code: null,
   truncated: false,
   converted_at: null,
+  switched_off: false,
   version: 1,
 }
 const done: Conversion = { ...queued, state: 'done', converted_at: at, version: 2 }
@@ -80,6 +81,25 @@ describe('the conversion of an attached file', () => {
     expect(
       within(await row('c.txt')).getByText('Als Markdown verfügbar, gekürzt'),
     ).toBeInTheDocument()
+  })
+
+  test('a file that waits while the conversion is off says so, without a spinner', async () => {
+    setup([
+      makeAttachment({ filename: 'a.csv', mime: 'text/csv', conversion: queued }),
+      makeAttachment({
+        filename: 'b.pdf',
+        mime: 'application/pdf',
+        conversion: { ...queued, switched_off: true },
+      }),
+    ])
+    const waiting = await row('b.pdf')
+    expect(
+      within(waiting).getByText(
+        'Wartet: Die Umwandlung von PDF- und Office-Dateien ist ausgeschaltet.',
+      ),
+    ).toBeInTheDocument()
+    expect(waiting.querySelector('[class*="animate-spin"]')).toBeNull()
+    expect((await row('a.csv')).querySelector('[class*="animate-spin"]')).not.toBeNull()
   })
 
   test.each([

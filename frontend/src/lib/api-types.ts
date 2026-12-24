@@ -8690,7 +8690,8 @@ export interface components {
          * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
          *     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
          *     `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
-         *     was done or failed. `version` guards "Neu umwandeln".
+         *     was done or failed; `switched_off`: queued, but PDF and Office files are not converted
+         *     now (HERD_CONVERT_DOCLING). `version` guards "Neu umwandeln".
          */
         ConversionOut: {
             /** Converted At */
@@ -8698,6 +8699,8 @@ export interface components {
             /** Error Code */
             error_code: string | null;
             state: components["schemas"]["ConversionState"];
+            /** Switched Off */
+            switched_off: boolean;
             /** Truncated */
             truncated: boolean;
             /** Version */

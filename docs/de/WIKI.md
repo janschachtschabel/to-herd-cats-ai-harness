@@ -337,7 +337,9 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   reiht die Aufräumrunde des Workers ein. Nicht im Hostinger-Stack: Die Rolle braucht
   etwa 5 GiB Speicher neben der App.
 - **Ausschalten:** Schon umgewandelte Dateien behalten ihren Text; wartende warten
-  weiter, neue bekommen keinen Zustand, und „Neu umwandeln“ wird mit dem Grund abgelehnt.
+  weiter, und die Liste sagt, dass die Umwandlung ausgeschaltet ist; neue bekommen keinen
+  Zustand, und „Neu umwandeln“ wird mit dem Grund abgelehnt. Der Verzug unten steht dann
+  auf 0, damit kein Alarm meldet; der Rückstand zählt die Wartenden weiter.
 - **Beobachten:** `herd_conversion_docling_backlog` und
   `herd_conversion_docling_lag_seconds`, gelesen vom gewöhnlichen Worker, damit sie auch
   eine fehlende Rolle zeigen; der Alarm `HerdDoclingLagging` meldet über eine Stunde

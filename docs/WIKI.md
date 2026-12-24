@@ -316,7 +316,9 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   queued by the worker's cleanup round. Not in the Hostinger stack: the role needs about
   5 GiB of memory beside the app.
 - **Switching it off:** Files already converted keep their text; files still waiting keep
-  waiting, new ones get no state, and "Convert again" is refused with the reason.
+  waiting, and the list says that the conversion is switched off; new ones get no state,
+  and "Convert again" is refused with the reason. The lag below reads 0 meanwhile, so no
+  alert fires; the backlog still counts what waits.
 - **Watching it:** `herd_conversion_docling_backlog` and
   `herd_conversion_docling_lag_seconds`, read by the ordinary worker, so that they show
   a missing role too; the alert `HerdDoclingLagging` fires above an hour of waiting, for

@@ -46,6 +46,7 @@ async def test_an_upload_of_a_text_type_is_queued(
         "error_code": None,
         "truncated": False,
         "converted_at": None,
+        "switched_off": False,
         "version": 1,
     }
     row = await conversion_of(session, body["id"])
@@ -118,6 +119,7 @@ async def test_the_list_names_each_state_in_one_query(wiki: Wiki, session: Async
         "error_code": "conversion.empty",
         "truncated": False,
         "converted_at": None,
+        "switched_off": False,
         "version": 2,
     }
     assert shown["c.csv"]["state"] == "queued"

@@ -14,6 +14,7 @@ export const LONGEST_POLL_MS = 60_000
  *  (plan M5 rest decision 2: an image or a PDF carries no state). */
 export function stateLabel(conversion: Conversion | null): string | null {
   if (!conversion) return null
+  if (conversion.switched_off) return 'wiki.attachments.conversion.switchedOff'
   if (conversion.state === 'queued') return 'wiki.attachments.conversion.queued'
   if (conversion.state === 'failed') return 'wiki.attachments.conversion.failed'
   return conversion.truncated
@@ -33,10 +34,14 @@ export function failureKey(conversion: Conversion | null): string | null {
   return word && KNOWN.has(word) ? `errors.conversion.${word}` : 'errors.conversion.other'
 }
 
-/** The wait before asking again: none unless a loaded file is queued; else `POLL_MS`
- *  doubled for each answer (`polls`) since a file was first seen waiting. */
+function isAwaited({ conversion }: Attachment): boolean {
+  return conversion?.state === 'queued' && !conversion.switched_off
+}
+
+/** The wait before asking again: none unless a loaded file is queued and somebody
+ *  converts it (`switched_off`, review M5 MB5-2); else `POLL_MS` doubled for each answer (`polls`) since a file was first seen waiting. */
 export function pollDelay(attachments: readonly Attachment[], polls: number): number | false {
-  if (!attachments.some((a) => a.conversion?.state === 'queued')) return false
+  if (!attachments.some(isAwaited)) return false
   return Math.min(POLL_MS * 2 ** Math.min(polls, 16), LONGEST_POLL_MS)
 }
 

@@ -21,7 +21,7 @@ from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound
 from app.modules.audit.recorder import record
-from app.modules.conversion.lanes import lane_of, types_of
+from app.modules.conversion.lanes import Lane, lane_of, types_of
 from app.modules.wiki.attachments_repository import AttachmentRepository
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.conversion_repository import ConversionRepository
@@ -34,6 +34,13 @@ RETRIED = "attachment.conversion_retried"
 def converted_types() -> frozenset[str]:
     """The types that get a row now (HERD_CONVERT_DOCLING adds PDF and Office)."""
     return types_of(docling=get_settings().convert_docling)
+
+
+def is_switched_off(row: AttachmentConversion) -> bool:
+    """Whether the row waits for a role that is switched off (review M5 MB5-2): queued
+    before HERD_CONVERT_DOCLING went off, or brought by a restore."""
+    queued = row.state == ConversionState.QUEUED
+    return queued and row.lane == Lane.DOCLING and not get_settings().convert_docling
 
 
 class ConversionService:
