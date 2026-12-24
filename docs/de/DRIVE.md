@@ -134,7 +134,11 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   dessen Seite, dieselbe Datei anderswo oder ein gesperrter Ordner über ihr, gleich über
   welchen Verweis man übernimmt), wird auch die Seite gesperrt angelegt; ebenso, wenn der
   Bereich des Verweises, über den man übernimmt, die KI-Richtlinie „Keine KI“ hat, gleich
-  in welchen Bereich die Seite kommt. Der Dialog sagt es vorher. Eine spätere Sperre oder
+  in welchen Bereich die Seite kommt. Der Verweis der neuen Seite auf die Datei ist
+  mitgesperrt, und ein gesperrter Verweis zählt für die ganze Organisation: Agenten lesen
+  diese Datei dann auch über keinen anderen Verweis mehr, auch nicht in Bereichen, die KI
+  zulassen, bis die Seite und ihr Verweis entsperrt oder weg sind. Personen merken davon
+  nichts. Der Dialog sagt es vorher. Eine spätere Sperre oder
   eine später geänderte Richtlinie erreicht die Kopie nicht mehr. Welche Ordner über der Datei liegen, sieht dabei
   die Verbindung, über die man übernimmt: Eine Datei, die einer Person direkt
   freigegeben wurde und bei Google in einem gesperrten Ordner liegt, den diese
@@ -464,7 +468,8 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   (`folder_ids`) hält einen Ordner der Kette; oder der Bereich des benutzten Verweises
   hat die Richtlinie `none` (`locks.locked_as_copy`, Prüfung M5 MB5-4, Stand dieses
   Augenblicks; nur dieser Bereich und nur für das, was hier entsteht: Agenten lesen einen
-  Verweis nach ihrer eigenen Regel). Eine Sperre weiter oben, als beide
+  Verweis nach ihrer eigenen Regel, und die zählt den neuen, gesperrten Verweis für die
+  Datei überall, Audit AU1-3: so belassen, die Sperre folgt dem Inhalt). Eine Sperre weiter oben, als beide
   reichen, sieht die Übernahme nicht; ebenso nichts, was die öffnende Verbindung nicht
   sieht (Kette über eine eigene Verbindung, Prüfung M11 Task 7). Reiner Text: auch Zeichen, die nur am
   Zeilenanfang wirken (`-`, `+`, `=`, `1.`), sind maskiert (R6-2). Audit

@@ -390,8 +390,16 @@ Ressourcen), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
 ## Entwicklung
 
 Voraussetzungen: Python 3.13 mit [`uv`](https://docs.astral.sh/uv/), Node 22 mit npm,
-PostgreSQL 16 oder neuer. Die Standard-URLs erwarten die Rolle `herd` (Passwort
-`herd`) auf `localhost:5433` mit den Datenbanken `herd` und `herd_test`.
+PostgreSQL 16 oder neuer mit [pgvector](https://github.com/pgvector/pgvector). Die
+Standard-URLs erwarten die Rolle `herd` (Passwort `herd`) auf `localhost:5433` mit den
+Datenbanken `herd` und `herd_test`. In beiden legt ein Superuser die Erweiterung einmal
+an, sonst bricht der erste Start mit `migrate.vector_missing` ab:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS herd_vector;
+CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector;
+GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;
+```
 
 ```bash
 cd backend && uv sync

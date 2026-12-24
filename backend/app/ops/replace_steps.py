@@ -9,6 +9,12 @@
   `restore.swap_unknown`): maintenance is turned on again and the attempt audited, both
   as far as the database still allows (the processes keep maintenance on while they
   cannot read it); nothing claims the old state.
+- `old_files`: the files the old state knows, read once maintenance holds: its
+  attachments', and those buried and waiting for their grace, which only the old state's
+  tombstones name (audit AU3-4).
+- `put_back`: after the swap the archive's files are looked at once more: a cleanup under
+  way when maintenance began may have removed one that was there when they were compared
+  (audit AU3-1; the swap waited for its transaction, so none removes any now).
 """
 
 import logging
@@ -22,13 +28,16 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.db import make_engine
+from app.core.storage import Storage
+from app.core.storage_tombstone_repository import TombstoneRepository
 from app.modules.audit.recorder import record_system
 from app.modules.maintenance.repository import stay_on, stay_on_sql
 from app.modules.maintenance.service import MaintenanceService
+from app.modules.wiki.attachments_repository import stored_keys
 from app.ops.archive import DUMP_MEMBER, PREFIX, read_chunks
 from app.ops.manifest import Manifest
 from app.ops.pgtools import ToolFailed
-from app.ops.restore import RestoreFailed
+from app.ops.restore import RestoreFailed, put_missing
 from app.ops.swap import SwapCommitted, SwapUncertain, swap_database
 
 logger = logging.getLogger(__name__)
@@ -42,6 +51,25 @@ class Plan:
     org_id: uuid.UUID
     clock: Clock
     via: str
+
+
+async def old_files(conn: AsyncConnection) -> set[str]:
+    async with AsyncSession(bind=conn) as session:
+        keys = await TombstoneRepository(session).keys() | await stored_keys(session)
+        await session.commit()
+    return keys
+
+
+async def put_back(plan: Plan, storage: Storage) -> None:
+    """Never fails the replace, whose database is already the archive's: a store that
+    does not answer now had every file before the swap."""
+    added: list[str] = []
+    try:
+        await put_missing(storage, plan.archive, plan.manifest, added)
+    except Exception as exc:
+        logger.warning("backup.restore_files_unchecked", extra={"error": type(exc).__name__})
+    if added:
+        logger.warning("backup.restore_files_put_back", extra={"count": len(added)})
 
 
 async def swap(plan: Plan) -> None:

@@ -7,6 +7,7 @@ import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { ErrorState, LoadMore } from '@/features/shared/states'
 import type { Attachment, WikiPage } from '@/lib/api'
+import { copyText } from '@/lib/clipboard'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
@@ -24,11 +25,10 @@ export function Attachments({ page }: { page: WikiPage }) {
   const remove = useDeleteAttachment(page.id)
   const input = useRef<HTMLInputElement>(null)
   const [deleting, setDeleting] = useState<Attachment | null>(null)
-  const [copied, setCopied] = useState<string | null>(null)
+  const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(null)
 
   async function copy(attachment: Attachment) {
-    await navigator.clipboard?.writeText(attachmentMarkdown(attachment))
-    setCopied(attachment.id)
+    setCopied({ id: attachment.id, ok: await copyText(attachmentMarkdown(attachment)) })
   }
 
   return (
@@ -95,9 +95,16 @@ export function Attachments({ page }: { page: WikiPage }) {
               >
                 <Copy aria-hidden />
               </Button>
-              {copied === attachment.id && (
-                <span role="status" className="text-xs text-muted-foreground">
-                  {t('wiki.attachments.copied')}
+              {copied?.id === attachment.id && (
+                <span role="status" className="min-w-0 text-xs text-muted-foreground">
+                  {copied.ok ? (
+                    t('wiki.attachments.copied')
+                  ) : (
+                    <>
+                      {t('states.copyFailed')}{' '}
+                      <code className="break-all select-all">{attachmentMarkdown(attachment)}</code>
+                    </>
+                  )}
                 </span>
               )}
               {canLockAi && (

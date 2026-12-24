@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { MAX_TABLE_CELLS } from '@collab/cells.mjs'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import type { WikiPage } from '@/lib/api'
+import { copyText } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { leaveReason, unsavedWork, type LeaveState } from './leaveRisk'
 import { useLeaveGuard } from '../editor/useLeaveGuard'
@@ -34,6 +36,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   const fetchLatest = useFetchLatestPage()
   const live = useLiveSession(page, () => fetchLatest(page), connect)
   const [copied, setCopied] = useState(false)
+  const [byHand, setByHand] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [notSaved, setNotSaved] = useState(false)
   const navigate = useNavigate()
@@ -100,8 +103,9 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
 
   async function copy() {
     if (!lost) return
-    await navigator.clipboard?.writeText(lost)
-    setCopied(true)
+    const ok = await copyText(lost)
+    setCopied(ok)
+    setByHand(!ok)
   }
 
   return (
@@ -171,6 +175,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
                 </Button>
               )}
             </div>
+            {lost && byHand && <CopyByHand text={lost} />}
           </AlertDescription>
         </Alert>
       )}
@@ -186,5 +191,16 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
       />
       <p className="text-xs text-muted-foreground">{t('wiki.live.hint')}</p>
     </section>
+  )
+}
+
+/** The text to select and copy when the browser gives no clipboard (AU5-10). */
+function CopyByHand({ text }: { text: string }) {
+  const { t } = useTranslation()
+  return (
+    <label className="flex flex-col gap-1">
+      {t('states.copyFailed')}
+      <Textarea readOnly rows={8} value={text} onFocus={(event) => event.target.select()} />
+    </label>
   )
 }

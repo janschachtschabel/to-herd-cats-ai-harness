@@ -525,14 +525,13 @@ A release is a tag `vX.Y.Z` (`.github/workflows/release.yml`); it publishes the 
 very image has converted real files on the runner, in a job without the right to publish;
 a second one pushes it once its id is the same. Tag, version in `backend/pyproject.toml` and the chart's
 `version` and `appVersion` must be equal, and the Hostinger stack (`docker-compose.yml`,
-`.env.example`) must name as its default the `X.Y` of this version, which the release
-publishes beside `X.Y.Z` (`deploy/helm/scripts/check-chart-version.sh`, whole-app review
-G5-1). Tagging happens only on Jan's word. The 1.0.0 state
+`.env.example`) must name `latest` as its default, which the release publishes beside
+`X.Y.Z` and `X.Y` (`deploy/helm/scripts/check-chart-version.sh`). Tagging happens only on Jan's word. The 1.0.0 state
 ([`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md) (German)) was never tagged: on 18 November
 2026 Jan decided that the tag comes only when the whole app is finished. The first
 published release is therefore **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German), final package decision 18):
-versions, chart, the Hostinger default `1.1` and `RELEASED` (`f9d5b3a7c1e4`) are already
+versions, chart and `RELEASED` (`f9d5b3a7c1e4`) are already
 set to it; the tag `v1.1.0` is still missing, and until it is set there is no image and
 no chart in the registry (so not for the Hostinger stack either). The steps for Jan are
 at the end of the note. What comes after 1.1.0 is collected in

@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from itertools import batched
 
 from sqlalchemy import DateTime, String, delete, select
 from sqlalchemy.dialects.postgresql import insert
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.models_base import Base, OrgScoped, UuidPk, utcnow
 
 MAX_KEY_CHARS = 300
+BURY_BATCH = 1000  # rows a statement: PostgreSQL takes at most 32,767 parameters
 
 
 class StorageTombstone(UuidPk, OrgScoped, Base):
@@ -29,16 +31,19 @@ class TombstoneRepository:
         self.session = session
 
     async def bury(self, org_id: uuid.UUID, keys: list[str], at: datetime) -> None:
-        if not keys:
-            return
-        stmt = insert(StorageTombstone).values(
-            [{"org_id": org_id, "storage_key": key, "buried_at": at} for key in keys]
-        )
-        stmt = stmt.on_conflict_do_update(
-            index_elements=[StorageTombstone.storage_key],
-            set_={"buried_at": stmt.excluded.buried_at},
-        )
-        await self.session.execute(stmt)
+        for batch in batched(keys, BURY_BATCH, strict=False):
+            stmt = insert(StorageTombstone).values(
+                [{"org_id": org_id, "storage_key": key, "buried_at": at} for key in batch]
+            )
+            stmt = stmt.on_conflict_do_update(
+                index_elements=[StorageTombstone.storage_key],
+                set_={"buried_at": stmt.excluded.buried_at},
+            )
+            await self.session.execute(stmt)
+
+    async def keys(self) -> set[str]:
+        """Every file waiting for its grace, of any organisation (a replace)."""
+        return set((await self.session.scalars(select(StorageTombstone.storage_key))).all())
 
     async def due(self, before: datetime, limit: int) -> list[StorageTombstone]:
         """Oldest first, locked; tombstones another worker holds are passed over."""

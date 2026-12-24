@@ -20,6 +20,7 @@ target lacks the extension `vector` in schema `herd_vector`, which only a superu
 makes (`core/vector_extension.py`, plan M5 rest decision 16).
 """
 
+import asyncio
 import os
 import tarfile
 from dataclasses import dataclass, field
@@ -78,11 +79,12 @@ async def check_on(
 ) -> RestoreCheck:
     """With `into_empty` false (replacing a running installation, `replace.py`) a
     database with tables is no problem. With `verified` the caller has read the
-    archive back already and found nothing (the administration does it in a thread)."""
-    problems = [] if verified else verify_archive(archive)
+    archive back already and found nothing. Reading it back runs in a thread: a replace
+    from the administration does it in the API's process (audit AU3-5)."""
+    problems = [] if verified else await asyncio.to_thread(verify_archive, archive)
     if problems:
         return RestoreCheck(problems=problems)
-    manifest = inner_manifest(archive)
+    manifest = await asyncio.to_thread(inner_manifest, archive)
     check = RestoreCheck(manifest=manifest)
     heads = set(manifest.alembic_revision.split(","))
     if not heads <= known_revisions()[1]:

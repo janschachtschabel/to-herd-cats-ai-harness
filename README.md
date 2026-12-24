@@ -386,8 +386,16 @@ resources), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
 ## Development
 
 Requirements: Python 3.13 with [`uv`](https://docs.astral.sh/uv/), Node 22 with npm,
-PostgreSQL 16 or newer. The default URLs expect the role `herd` (password `herd`) on
-`localhost:5433` with the databases `herd` and `herd_test`.
+PostgreSQL 16 or newer with [pgvector](https://github.com/pgvector/pgvector). The default
+URLs expect the role `herd` (password `herd`) on `localhost:5433` with the databases
+`herd` and `herd_test`. In both, a superuser creates the extension once, or the first
+start stops with `migrate.vector_missing`:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS herd_vector;
+CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector;
+GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;
+```
 
 ```bash
 cd backend && uv sync

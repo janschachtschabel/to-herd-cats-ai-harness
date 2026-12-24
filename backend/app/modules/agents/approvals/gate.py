@@ -16,6 +16,8 @@ calls it, the host asks the gate first, in the call's transaction (`step_host.py
   - `expired`: the run ends `approval_expired`;
   - `rejected`: the tool does not run; its result is `approval_rejected` with the
     person's reason (framed as untrusted like every result);
+  - `approved` and settled already: one release runs one call, so nothing runs
+    (`approval_used`, audit AU4-2; but a reading call asked again, `repeats`);
   - `approved`: the fingerprint is computed anew from the objects as they are now.
     If it differs (an object changed or is gone), the tool does not run and its
     result is `approval_stale`: the model may call it again and so ask anew. Then the
@@ -59,6 +61,7 @@ from app.modules.agents.approvals.models import Approval, ApprovalOutcome, Appro
 from app.modules.agents.approvals.repository import WaitedRepository
 from app.modules.agents.approvals.shown import NOT_SHOWN, shown_in_full
 from app.modules.agents.approvals.summary import summary
+from app.modules.agents.run_models import Run
 from app.modules.agents.toolbox import external
 from app.modules.agents.toolbox.base import CallRef, RunRef, Subject, ToolContext, ToolSpec, Wait
 from app.modules.agents.toolbox.writing import into_own_conversation
@@ -68,6 +71,10 @@ from app.runtime.loop import Halt, ToolResult
 STALE = (
     "approval_stale: what this call would change has changed since the person released "
     "it, so it did not run. Read it again; call the tool again to ask for a new release."
+)
+USED = (
+    "approval_used: the person's release of this call was used already, so it did not run "
+    "again. Call the tool again to ask for a new release."
 )
 REJECTED = "approval_rejected: the person did not release this call; it did not run."
 
@@ -100,12 +107,14 @@ async def gate(
     *,
     personal: bool = False,
     settles: bool = True,
+    repeats: bool = False,
 ) -> ToolResult | Wait | Passed:
     """`Passed`: the tool may run now (and why); else what the call gets instead of
     running. `personal`: asked because the run carries the personal mark (its card
     says so). `settles` False: a released call is not yet settled `ran` here; the
     caller settles it once it knows (a sending tool after its `begin`, review M11
-    R19M-5: `settle_left`)."""
+    R19M-5: `settle_left`). `repeats`: a call that only asks a provider and is asked
+    again after a lost worker (`outside_step.py`), so its own `ran` lets it pass."""
     assert ctx.call is not None
     repo = WaitedRepository(ctx.session, ctx.run.org_id)
     found = await repo.for_call(Approval, ctx.run.id, ctx.call.step, ctx.call.id)
@@ -128,6 +137,8 @@ async def gate(
     if found.state == ApprovalState.REJECTED:
         said = f" The person's reason: {found.reason}" if found.reason else ""
         return ToolResult("approval", REJECTED + said, {"tool": spec.name})
+    if found.outcome is not None and not (repeats and found.outcome == ApprovalOutcome.RAN):
+        return ToolResult("approval", USED, {"tool": spec.name}, failed=True)
     if (
         subjects is None
         or fingerprint(spec.name, canonical, subjects) != found.fingerprint
@@ -174,10 +185,18 @@ async def settle_left(
     await settle(session, by, run, found, outcome)
 
 
+async def settle_ended(session: AsyncSession, run: Run) -> None:
+    """The run ends (`closing.close`): a release it never came back to is `stale`, as
+    nothing of it ran (audit AU4-3)."""
+    by = EventActor(run.org_id, Principal.agent(run.agent_id))
+    for approval in await WaitedRepository(session, run.org_id).unsettled(run.id):
+        await settle(session, by, run, approval, ApprovalOutcome.STALE)
+
+
 async def settle(
     session: AsyncSession,
     by: Acting,
-    run: RunRef,
+    run: RunRef | Run,
     approval: Approval,
     outcome: ApprovalOutcome,
 ) -> None:

@@ -106,7 +106,9 @@ marked run the card in her direct message alone with the agent is itself marked
 personal (also held back during an inspection by admins). **Release** continues the
 run; **Reject** (with an optional reason) tells the agent so, and it carries on without
 this change. If the object changed between request and execution (e.g. someone edited
-the page), nothing is carried out; the card shows "Stale", and the agent can ask again.
+the page), nothing is carried out; the card shows "Stale", and the agent can ask again. The card
+says the same when the released call is refused (its server was switched off, say) or the
+run ends before it. One release carries out one call.
 Writing **external tools** (level 4) always ask: the card names the tool, the deciding
 person also sees server and tool ("Tracker · create_issue") and the arguments that go to
 the server after the release. If the server or the tool changed since the request, the
@@ -1527,8 +1529,10 @@ due loop never calls the network. Details:
   fails (such as a store that does not let a file be deleted), the others still get
   their turn; in the log `due.cleanup_part_failed` with the part (`log`,
   `buried_files`, `reminder_notices`, `expiry`) and the error type (whole-app review
-  G3-2).
-- Up to two database connections (firing, gauges); errors in the log as
+  G3-2). Of the expired rows each table is a part of its own too, then named after the
+  table. Buried files are deleted by a task of their own beside the round (at most 30
+  seconds a pass, the rest next time), so a slow storage holds up no term.
+- Up to three database connections (firing, gauges, buried files); errors in the log as
   `automations.pass_failed` or `automations.metrics_failed` (only the error type).
 
 **The run of an automation** is a run like any other (journal, releases, questions,

@@ -25,8 +25,10 @@ export function Attendees({
   attendees: {
     data: Attendee[] | undefined
     isPending: boolean
+    isFetching: boolean
+    isSuccess: boolean
     error: unknown
-    refetch: () => unknown
+    refetch: () => Promise<{ data: Attendee[] | undefined; isSuccess: boolean }>
   }
   canEdit: boolean
   series: boolean
@@ -34,20 +36,29 @@ export function Attendees({
   const { t } = useTranslation()
   const me = useMe()
   const set = useSetAttendees()
-  const [drafts, setDrafts] = useState<Draft[] | null>(null)
+  // The list being edited and the version it was opened at: it is saved as a whole, so a
+  // colleague's change meanwhile must be a conflict (AU5-4).
+  const [opened, setOpened] = useState<{ drafts: Draft[]; version: number } | null>(null)
   const [typing, setTyping] = useState(false)
   const [unsent, setUnsent] = useState(false)
   if (attendees.isPending) return <LoadingState rows={2} />
   if (attendees.error)
     return <ErrorState error={attendees.error} onRetry={() => void attendees.refetch()} />
   const stored = (attendees.data ?? []).map(draftOf)
+  // A list still being read may be older than the event: it is read again, so it is
+  // never older than the version it is saved at.
+  const open = async () => {
+    const { version } = event
+    const list = attendees.isFetching ? await attendees.refetch() : attendees
+    if (list.isSuccess && list.data) setOpened({ drafts: list.data.map(draftOf), version })
+  }
   const close = () => {
     set.reset()
-    setDrafts(null)
+    setOpened(null)
     setTyping(false)
     setUnsent(false)
   }
-  if (drafts === null)
+  if (opened === null)
     return (
       <div className="flex flex-col gap-2">
         <AttendeeList attendees={stored} />
@@ -63,7 +74,7 @@ export function Attendees({
         )}
         {canEdit && (
           <div>
-            <Button type="button" size="sm" variant="outline" onClick={() => setDrafts(stored)}>
+            <Button type="button" size="sm" variant="outline" onClick={() => void open()}>
               {t('calendar.attendees.edit')}
             </Button>
           </div>
@@ -73,7 +84,11 @@ export function Attendees({
   const save = () => {
     if (typing) return setUnsent(true)
     set.mutate(
-      { eventId: event.id, version: event.version, attendees: drafts.map(attendeeIn) },
+      {
+        eventId: event.id,
+        version: opened.version,
+        attendees: opened.drafts.map(attendeeIn),
+      },
       { onSuccess: close },
     )
   }
@@ -84,8 +99,8 @@ export function Attendees({
         <p className="text-xs text-muted-foreground">{t('calendar.attendees.seriesHint')}</p>
       )}
       <AttendeeEditor
-        value={drafts}
-        onChange={setDrafts}
+        value={opened.drafts}
+        onChange={(drafts) => setOpened({ ...opened, drafts })}
         canSearch={hasPermission(me, 'directory.read')}
         onTyping={(now) => {
           setTyping(now)
@@ -101,7 +116,7 @@ export function Attendees({
         error={set.error}
         onReload={() => {
           set.reset()
-          setDrafts(stored)
+          void open()
         }}
       />
       <FormActions>

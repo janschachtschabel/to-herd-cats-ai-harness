@@ -120,19 +120,21 @@ class AuthService:
         # Today's hashing parameters, computed before the person's row is read again
         # (no connection held while hashing).
         rehashed = await hash_password_async(password) if needs_rehash(checked or "") else None
-        # Read again: the person may have been deactivated or got a new password
-        # while the password was being checked.
-        await self.session.refresh(user)
-        if not user.is_active or user.password_hash != checked:
+        # Read again, and held until the session is committed: the person may have been
+        # deactivated or got a new password while the password was being checked, or is
+        # just now (AU2-2); the new hash below never replaces another password's.
+        held = await self.users.hold(user.org_id, user.id)
+        if held is None or not held.is_active or held.password_hash != checked:
             await self.session.commit()
             raise Unauthorized(code="auth.invalid_credentials")
         if rehashed is not None:
-            user.password_hash = rehashed
-        return user
+            held.password_hash = rehashed
+        return held
 
     async def open_session(self, user: User, *, reauthenticated: bool = False) -> str:
         """A new login session for an active person whose sign-in was checked (password
         or OIDC); the token goes into the cookie and nowhere else (`handover.py`).
+        The caller holds the person's row since it judged her (`UserRepository.hold`).
         `reauthenticated`: a provider sign-in made freshly at the provider as the proof
         before linking (`oidc/flow.py`, `prompt=login`), which counts as a fresh
         authentication for linking (`reauth.py`)."""

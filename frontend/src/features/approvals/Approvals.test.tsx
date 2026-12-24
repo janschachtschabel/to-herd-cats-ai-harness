@@ -161,9 +161,7 @@ describe('a release card', () => {
     await renderApp(`/c/${channel.id}`)
     const shown = await screen.findByRole('region', { name: 'Freigabe' })
     expect(await within(shown).findByText('Veraltet')).toBeInTheDocument()
-    expect(
-      within(shown).getByText(/Der Inhalt hat sich seit der Anfrage geändert/),
-    ).toBeInTheDocument()
+    expect(within(shown).getByText(/Seit der Anfrage hat sich etwas geändert/)).toBeInTheDocument()
     // The card asks nobody's journal: the API's outcome is enough.
     expect(api.calls.some((c) => c.path.endsWith('/events'))).toBe(false)
   })

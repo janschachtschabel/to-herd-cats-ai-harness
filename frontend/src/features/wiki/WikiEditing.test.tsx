@@ -180,6 +180,20 @@ describe('wiki editing', () => {
     await waitFor(() => expect(screen.queryByText(/Dateiendung/)).toBeNull())
   })
 
+  test('AU5-10: without a clipboard an attachment shows its Markdown to copy by hand', async () => {
+    const attachment = makeAttachment()
+    wikiApi('editor', () => makePage({ space_id: space.id }), {
+      'GET /api/pages/:id/attachments': page([attachment]),
+    })
+    const { user } = await renderApp(`/spaces/${space.id}/p/handbuch`)
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    await user.click(
+      await screen.findByRole('button', { name: `Markdown für ${attachment.filename} kopieren` }),
+    )
+    const told = (await screen.findByText(/Kopieren ging nicht/)).closest('[role=status]')
+    expect(told).toHaveTextContent(`/api/attachments/${attachment.id}`)
+  })
+
   test('the trash restores a page and explains a draft parent', async () => {
     const server = makePage({ space_id: space.id })
     const trashed = {

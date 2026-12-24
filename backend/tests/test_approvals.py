@@ -178,7 +178,21 @@ async def test_rights_lost_while_waiting_end_the_run(work: Work) -> None:
     assert await work.bench.run_next() == StopReason.RIGHTS_REVOKED
     assert await proposals(work) == []
     shown = (await work.bench.people.alice.get(f"/api/approvals/{approval['id']}")).json()
-    assert shown["outcome"] is None  # the call neither ran nor was found stale
+    assert shown["outcome"] == "stale"  # settled by the run's end: it did not run (AU4-3)
+
+
+async def test_without_ai_use_the_list_is_empty(work: Work) -> None:
+    """Audit AU2-3: each release answers 404 by its id then, so the list names none."""
+    _, approval = await asked(work, await work.page())
+    people = work.bench.people
+    alice = people.id("alice")
+    r = await people.admin.put(
+        f"/api/ai/assignments/users/{alice}", json={"no_ai": True, "version": None}
+    )
+    assert r.status_code == 200, r.text
+    assert (await people.alice.get(f"/api/approvals/{approval['id']}")).status_code == 404
+    listed = await people.alice.get("/api/approvals")
+    assert listed.status_code == 200 and listed.json() == {"items": [], "next_cursor": None}
 
 
 async def test_a_grant_blocked_while_waiting_runs_nothing(work: Work) -> None:
