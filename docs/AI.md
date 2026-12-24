@@ -291,8 +291,11 @@ works as before, with full text alone.
   other, those of the generation in use first, embeds `HERD_INDEX_BATCH` chunks at a time
   and writes them only if the text is still the one it read. A text that changes
   meanwhile is embedded no further and rests another minute; a source somebody is just
-  saving comes again after 5 seconds. A job whose embedding or writing fails is tried again after 1 and 2 minutes and
-  dropped at the third failure.
+  saving comes again after 5 seconds. A job whose embedding or writing fails is tried
+  again after 1 and 2 minutes, then every hour; after 24 tries it is dropped (outcome
+  `failed`, log `index.source_dropped` with the source's kind and id) until its text
+  changes. A generation being built gives a source up at the third failure instead, see
+  below. A change of a source given up is tried at once.
 - **Changing a policy** queues every page, ticket and file of the space within the
   request: about 1.4 s for 50,000 pages. Chunks that stand and stay allowed are not
   embedded again.
@@ -304,8 +307,13 @@ works as before, with full text alone.
   search keeps the old one until the new one is complete, then both switch in one
   transaction, and the worker deletes the old one's chunks afterwards in batches. Complete
   means that every source queued at the start is worked; a text changed meanwhile and
-  still at rest does not hold up the switch and follows in the new generation. While
-  one builds, another start answers 409 `embedding_index.building` (one begun with
+  still at rest does not hold up the switch and follows in the new generation. One source
+  that cannot be indexed, or one in a hundred, does not hold it up either: the new
+  generation takes it up again once in use, and the page counts it. If more failed, or
+  nothing got in at all (no memory for the model, a full disk), the generation is shown as
+  **failed** with their number, search keeps what it had (the old generation, or full text
+  alone), and „Neu indexieren“ starts over once the cause, named in the worker's log, is
+  gone. While one builds, another start answers 409 `embedding_index.building` (one begun with
   another model is replaced instead); while somebody's save stays open for more than half
   a second, 409 `embedding_index.busy` (try again); without the model 409
   `embedding_index.model_missing`.
@@ -328,8 +336,9 @@ works as before, with full text alone.
   model. The sum is reckoned; a whole API process with the model has not been measured. A
   model that does not load is tried again every 5 minutes.
 - **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
-  chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed`), the gauges
-  `herd_index_backlog` and `herd_index_lag_seconds`. The lag counts the generation in
+  chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed` (given up)), the
+  gauges `herd_index_backlog` (sources a failed generation gave up included) and
+  `herd_index_lag_seconds`. The lag counts the generation in
   use alone, never one being built, and is 0 without `HERD_MODEL_DIR`;
   `HerdIndexLagging` fires when it has been above 30 minutes for 15 minutes. No usage is
   booked: the local model has no connection and costs nothing per call.
@@ -344,7 +353,8 @@ is meant; messages by their words alone. Nothing has to be switched on.
 - **How:** the query becomes a vector in the same process, never at a provider. The best
   200 of each kind by full text and the 200 nearest chunks of each kind are put into one
   order by their ranks (reciprocal rank fusion, `Σ 1/(60 + rank)`), a source with its best
-  chunk. A hit found by its words quotes them as before; one found by its meaning alone
+  chunk. At most three chunks of one page, ticket or file take a place among the 200, so a
+  few long documents do not crowd the others out. A hit found by its words quotes them as before; one found by its meaning alone
   quotes the chunk that was near. A chunk whose cosine with the query is below 0.26 (for
   agents 0.3) is no hit. That keeps most unrelated texts out, not all: a hit by meaning is
   near the query, not certainly an answer to it, and in a large stock a search that finds
@@ -361,7 +371,9 @@ is meant; messages by their words alone. Nothing has to be switched on.
   not there within 0.2 seconds. The API begins to load the model when it starts, in the
   background, where a generation is ready (measured: 2.4 seconds); until then searches go
   by words. At most two queries per process are embedded at a time, eight more wait in
-  their order, and one person holds at most three of these places.
+  their order, and one person holds at most three of these places, over `/mcp` too (an
+  agent's token counts for the agent) and, in the worker, with all runs that person asked
+  for.
 - **Further pages** of a list go on the way it was begun: the best of what was not shown yet, so
   nothing comes twice and nothing is skipped when a text changes meanwhile. A page waits up
   to 5 seconds for its vector, also for a model still loading. If the list cannot go on (the
@@ -385,8 +397,8 @@ is meant; messages by their words alone. Nothing has to be switched on.
   index is built. A second copy of the model would cost another 1.6 GiB. A separate
   worker keeps the searches of the API apart from it.
 - **Measured** (`scripts/measure_search.py`, made-up vectors, no model): with 20,000
-  chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 127 ms for a person who
-  sees 9,967 of them (full text alone 29 ms), 122 ms at 17,001, 89 ms at 1,679, and found
+  chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 89 ms for a person who
+  sees 9,967 of them (full text alone 22 ms), 98 ms at 17,001, 58 ms at 1,679, and found
   all of the 20 nearest. Pages only: with as many tickets and files each kind adds its
   share (estimated at 40 to 50 ms at 10,000 chunks, not measured). The time to embed the
   query is not in it: with the real model p50 28 ms, p95 37 ms on an idle runner (166
