@@ -1,10 +1,12 @@
 """`python -m app.stack fetch-embedding-model` against a stand-in huggingface.co."""
 
+import errno
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -150,6 +152,25 @@ def test_the_part_a_killed_fetch_left_goes_after_an_hour(tmp_path: Path) -> None
     status, said = _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))
     assert status == 0, said
     assert not old.exists() and young.exists()
+
+
+def test_the_manifests_part_goes_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """RC11-7: a full disk at the last step leaves nothing, and what a killed fetch left
+    of the manifest goes after an hour like any other part."""
+    old = tmp_path / f"{model.MANIFEST}.1-a.part"
+    old.write_bytes(b"{")
+    os.utime(old, (0, 0))
+    real = Path.write_text
+
+    def full(self: Path, *args: Any, **kw: Any) -> int:
+        real(self, "{", encoding="utf-8")
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "write_text", full)
+        status, said = _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))
+    assert status == 1 and "could not be written" in said
+    assert not list(tmp_path.rglob("*.part"))
 
 
 def test_the_manifest_is_renamed_into_place(
