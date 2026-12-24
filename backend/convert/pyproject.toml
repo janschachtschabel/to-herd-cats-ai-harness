@@ -10,6 +10,9 @@
 # - Docling's extra `convert-core` is not used, as it brings scipy, whose wheels carry
 #   libquadmath (LGPL); nothing converted here needs it. opencv and RapidOCR are not
 #   used either (their wheels carry FFmpeg, LGPL); Tesseract reads scanned pages.
+# - lxml is built from its sdist (its hash is in `uv.lock`) against Debian's libxml2 and
+#   a libxslt without cryptography: PyPI's wheel links GNU libiconv, and Debian's libxslt
+#   brings libgcrypt (both LGPL). Only the image does this; elsewhere the wheel serves.
 # - Licences: `scripts/check_licenses.py convert` (a list of its own), the texts by
 #   `scripts/convert_licenses.py`. docs/CONFIGURATION.md, docs/INSTALLATION.md.
 [project]
@@ -40,3 +43,6 @@ override-dependencies = [
     "torch ; sys_platform == 'never'",
     "torchvision ; sys_platform == 'never'",
 ]
+# What builds lxml from its sdist in Dockerfile.convert (`uv sync --no-binary-package
+# lxml`): these versions alone.
+build-constraint-dependencies = ["cython==3.3.2", "setuptools==84.2.1"]

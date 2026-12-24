@@ -61,6 +61,13 @@ BESIDES = (
         ("tessdata_fast-Apache-2.0.txt",),
     ),
     Besides(
+        "libxslt",
+        "1.1.45 with libexslt, MIT, built from source without cryptography and linked into"
+        " lxml. What lxml's LICENSES.txt says of PyPI's wheels (GNU libiconv, LGPL) is not"
+        " so here: lxml is built from its sdist against Debian's libxml2 (MIT) and glibc",
+        ("libxslt-MIT.txt",),
+    ),
+    Besides(
         "oneMKL",
         "Intel oneAPI Math Kernel Library, Intel Simplified Software License, linked into"
         " torch's x86-64 wheel, unmodified; no reverse engineering",

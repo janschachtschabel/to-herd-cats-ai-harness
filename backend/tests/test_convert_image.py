@@ -8,6 +8,7 @@ from typing import Any
 import yaml
 
 from app.modules.conversion.docling_child import LANGUAGES
+from scripts.check_licenses import CPU_PINS
 from tests.test_convert_environment import PIN
 from tests.test_image_contents import ROOT, in_context
 
@@ -47,6 +48,25 @@ def test_the_licences_are_judged_and_their_texts_shipped() -> None:
     assert "scripts/convert_licenses.py licenses /licenses" in docling
     assert "COPY --from=docling /licenses /app/licenses/convert" in RUNTIME
     assert "COPY LICENSE NOTICE /app/" in RUNTIME
+
+
+def test_lxml_is_built_without_lgpl_libraries() -> None:
+    """Review M5 task 8, RA8-3: PyPI's wheel links GNU libiconv, Debian's libxslt loads
+    libgcrypt."""
+    assert "--without-crypto" in STAGES["libxslt"] and "--disable-shared" in STAGES["libxslt"]
+    assert "libxslt1-dev" not in TEXT and "libxslt1.1" not in TEXT
+    sync = re.search(r"XSLT_CONFIG=/opt/libxslt/\S+(.*?)\n[^ ]", STAGES["docling"], re.S)
+    assert sync is not None
+    assert "uv sync --locked --no-dev --no-binary-package lxml" in sync[1]
+    assert re.search(r"apt-get install .*\blibxml2\b", RUNTIME)
+    assert "lxml.etree" in RUNTIME  # the final check loads it with the runtime's libraries
+
+
+def test_the_pins_lie_where_the_gate_looks() -> None:
+    docling = STAGES["docling"]
+    assert re.search(r"WORKDIR /src/convert\nCOPY .*torch-cpu\.txt \./", docling)
+    assert re.search(r"WORKDIR /src\nCOPY backend/scripts/check_licenses\.py", docling)
+    assert CPU_PINS == ROOT / "backend/convert/torch-cpu.txt"
 
 
 def test_the_fonts_nobody_may_pass_on_are_taken_out() -> None:

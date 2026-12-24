@@ -16,6 +16,10 @@ overrides = [
     { name = "torch", marker = "sys_platform == 'never'" },
     { name = "torchvision", marker = "sys_platform == 'never'" },
 ]
+build-constraints = [
+    { name = "cython", specifier = "==3.3.2" },
+    { name = "setuptools", specifier = "==84.2.1" },
+]
 
 [[package]]
 name = "accelerate"

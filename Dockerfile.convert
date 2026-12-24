@@ -34,12 +34,35 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY backend/app ./app
 RUN python -m compileall -q app
 
+# --- libxslt: from source, without its cryptography ----------------------------------------
+# lxml (Docling's DOCX reader) is built below instead of taken from PyPI, whose wheel links
+# GNU libiconv (LGPL). Debian's libxml2 uses glibc's iconv, but Debian's libxslt brings
+# libgcrypt (LGPL) for functions nobody here calls: this one, static, has none. The hash is
+# also the one lxml's own buildlibxml.py names.
+FROM ${PYTHON_IMAGE} AS libxslt
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev libxml2-dev make xz-utils
+ADD --checksum=sha256:9acfe68419c4d06a45c550321b3212762d92f41465062ca4ea19e632ee5d216e \
+    https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.45.tar.xz /libxslt.tar.xz
+RUN mkdir -p /src/libxslt \
+    && tar -xJf /libxslt.tar.xz -C /src/libxslt --strip-components=1 \
+    && cd /src/libxslt \
+    && ./configure --prefix=/opt/libxslt --disable-shared --enable-static --with-pic \
+        --without-python --without-crypto --without-debugger --without-plugins \
+    && make -j"$(nproc)" && make install
+
 # --- docling: its environment in /app/convert, judged, its licence texts in /licenses -----
 FROM python AS docling
 ENV UV_PROJECT_ENVIRONMENT=/app/convert
-WORKDIR /src
+WORKDIR /src/convert
 COPY backend/convert/pyproject.toml backend/convert/uv.lock backend/convert/torch-cpu.txt ./
-RUN uv sync --locked --no-dev
+# lxml from its sdist (hash in uv.lock) against Debian's libxml2 and the libxslt above;
+# `check_licenses.py convert` stops the build where GNU libiconv is linked after all.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev libxml2-dev
+COPY --from=libxslt /opt/libxslt /opt/libxslt
+RUN XSLT_CONFIG=/opt/libxslt/bin/xslt-config \
+        uv sync --locked --no-dev --no-binary-package lxml
 # Without --no-config uv would read pyproject.toml here, whose overrides take torch out,
 # and install nothing at all without a word.
 RUN uv pip install --no-config --python /app/convert/bin/python --require-hashes --no-deps \
@@ -49,6 +72,7 @@ RUN uv pip install --no-config --python /app/convert/bin/python --require-hashes
 RUN fonts="$(/app/convert/bin/python -c 'import importlib.util as u; print(u.find_spec("docling_parse").submodule_search_locations[0])')/pdf_resources/fonts/custom" \
     && rm -r "$fonts/Microsoft" "$fonts/_unloaded" \
     && test -d "$fonts"
+WORKDIR /src
 COPY backend/scripts/check_licenses.py backend/scripts/convert_licenses.py ./scripts/
 COPY backend/licenses/convert ./licenses
 RUN /app/convert/bin/python scripts/check_licenses.py convert \
@@ -113,7 +137,7 @@ ENV PATH=/app/.venv/bin:$PATH \
 RUN rm -rf /usr/local/lib/python3.13/site-packages/* /usr/local/bin/pip*
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
-    && apt-get install -y --no-install-recommends libpng16-16t64 libstdc++6 zlib1g \
+    && apt-get install -y --no-install-recommends libpng16-16t64 libstdc++6 libxml2 zlib1g \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/apt /var/log/dpkg.log
 WORKDIR /app
 COPY --from=tini --chmod=0755 /tini-${TARGETARCH} /usr/bin/tini
@@ -130,7 +154,7 @@ USER 10001:10001
 # What Docling asks of Tesseract: both languages and the output format `tsv`.
 RUN tesseract --list-langs | grep -qx deu && tesseract --list-langs | grep -qx eng \
     && test -f "$TESSDATA_PREFIX/configs/tsv" \
-    && /app/convert/bin/python -c "import docling.document_converter, torch; assert not torch.cuda.is_available()" \
+    && /app/convert/bin/python -c "import docling.document_converter, lxml.etree, lxml.objectify, torch, torchvision; assert not torch.cuda.is_available()" \
     && rm -rf /tmp/*
 EXPOSE 9090
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
