@@ -40,7 +40,9 @@ ENV UV_PROJECT_ENVIRONMENT=/app/convert
 WORKDIR /src
 COPY backend/convert/pyproject.toml backend/convert/uv.lock backend/convert/torch-cpu.txt ./
 RUN uv sync --locked --no-dev
-RUN uv pip install --python /app/convert/bin/python --require-hashes --no-deps \
+# Without --no-config uv would read pyproject.toml here, whose overrides take torch out,
+# and install nothing at all without a word.
+RUN uv pip install --no-config --python /app/convert/bin/python --require-hashes --no-deps \
         --index-url https://download.pytorch.org/whl/cpu -r torch-cpu.txt
 # docling-parse brings metrics of Microsoft's fonts ("All Rights Reserved", no licence to
 # pass them on) and a folder it never loads; PDFs that name these fonts are read without.
