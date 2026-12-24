@@ -53,6 +53,7 @@ class RestoreReport:
     revision_to: str
     tables: dict[str, int]
     files: int
+    missing: int = 0  # of `files`, after a replace (`replace_steps.put_back`)
 
 
 async def restore_into_empty(
@@ -104,8 +105,7 @@ async def _apply(
         await session.commit()
     tables = await row_counts(conn)
     await conn.commit()
-    files = sum(1 for name in manifest.members if name.startswith(FILES_PREFIX))
-    return RestoreReport(manifest.alembic_revision, revision_to, tables, files)
+    return RestoreReport(manifest.alembic_revision, revision_to, tables, len(file_keys(manifest)))
 
 
 async def heads(conn: AsyncConnection) -> list[str]:
@@ -120,20 +120,7 @@ async def restore_files(storage: Storage, archive: Path, manifest: Manifest) -> 
     when one fails)."""
     added: list[str] = []
     try:
-        with tarfile.open(archive, "r:") as tar:
-            for name, member in manifest.members.items():
-                if not name.startswith(FILES_PREFIX):
-                    continue
-                key = name.removeprefix(FILES_PREFIX)
-                if await storage.exists(key):
-                    continue  # the same content (checked)
-                handle = tar.extractfile(PREFIX + name)
-                if handle is None:
-                    raise RestoreFailed("archive.member_missing")
-                added.append(key)
-                await storage.put(
-                    key, read_chunks(handle), size=member["size"], sha256=member["sha256"]
-                )
+        await put_missing(storage, archive, manifest, added)
     except StoredContentMismatch:
         await remove_files(storage, added)
         raise RestoreFailed("archive.member_checksum") from None
@@ -144,6 +131,35 @@ async def restore_files(storage: Storage, archive: Path, manifest: Manifest) -> 
         await remove_files(storage, added)
         raise
     return added
+
+
+async def put_missing(
+    storage: Storage, archive: Path, manifest: Manifest, added: list[str]
+) -> None:
+    """Write the archive's files the storage lacks; each key goes into `added` before
+    its file is written."""
+    with tarfile.open(archive, "r:") as tar:
+        for key in file_keys(manifest):
+            await put_file(storage, tar, manifest, key, added)
+
+
+def file_keys(manifest: Manifest) -> list[str]:
+    names = manifest.members
+    return [name.removeprefix(FILES_PREFIX) for name in names if name.startswith(FILES_PREFIX)]
+
+
+async def put_file(
+    storage: Storage, tar: tarfile.TarFile, manifest: Manifest, key: str, added: list[str]
+) -> None:
+    if await storage.exists(key):
+        return  # the same content (checked)
+    name = FILES_PREFIX + key
+    handle = tar.extractfile(PREFIX + name)
+    if handle is None:
+        raise RestoreFailed("archive.member_missing")
+    added.append(key)
+    member = manifest.members[name]
+    await storage.put(key, read_chunks(handle), size=member["size"], sha256=member["sha256"])
 
 
 async def remove_files(storage: Storage, keys: list[str]) -> None:

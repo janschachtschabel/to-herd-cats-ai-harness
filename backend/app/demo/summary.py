@@ -8,6 +8,7 @@ from app.demo import drive as demo_drive
 from app.demo import mail as demo_mail
 from app.demo import mcp as demo_mcp
 from app.demo import oidc as demo_oidc
+from app.demo import pages as demo_pages
 from app.demo.parts import SPACE
 
 if TYPE_CHECKING:
@@ -22,6 +23,7 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
     return (
         f"demo ready: space {space} ({seeded.space_id}), {tickets} tickets, "
         f"{sprints} sprints, people {people}"
+        + (_files(seeded) if seeded.files else "")
         + (f", agents Hilda and Otto (ticket HC-{seeded.ai.ticket_number})" if seeded.ai else "")
         + (f", {len(seeded.automations.ids)} automations" if seeded.automations else "")
         + ", MCP on with Anna's read token"
@@ -40,4 +42,12 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
         + demo_drive.summary(seeded.drive, space)
         + demo_mail.summary(seeded.mail)
         + (f", TOTP for Ben (key in {totp_file})" if seeded.totp.enabled_for else "")
+    )
+
+
+def _files(seeded: "Seeded") -> str:
+    texts = demo_pages.TEXTS[seeded.locale]
+    return (
+        f", {len(seeded.files)} files at the page {texts.leave_title}"
+        f' (search "{texts.word}", or by meaning "{texts.question}")'
     )

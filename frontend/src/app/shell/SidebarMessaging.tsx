@@ -15,6 +15,7 @@ import { useSidebarSpaces } from '@/features/spaces/queries'
 import { CountBadge } from '@/features/shared/CountBadge'
 import { badgeCount } from '@/lib/format'
 import { navLinkActive, navLinkClass } from './navStyles'
+import { MoreFailed } from '@/features/shared/states'
 import { SectionHeading } from './SectionHeading'
 
 const CreateChannelDialog = lazy(() =>
@@ -124,6 +125,7 @@ export function ChannelsSection() {
           ))}
         </ul>
       )}
+      <MoreFailed error={channels.loadingMore ? null : channels.moreError} />
       {channels.hasMore && (
         <button type="button" className={navLinkClass} onClick={channels.loadMore}>
           {t('messaging.sidebar.moreChannels')}
@@ -182,6 +184,7 @@ export function DirectSection() {
           ))}
         </ul>
       )}
+      <MoreFailed error={dms.loadingMore ? null : dms.moreError} />
       {dms.hasMore && (
         <button type="button" className={navLinkClass} onClick={dms.loadMore}>
           {t('messaging.sidebar.moreDms')}

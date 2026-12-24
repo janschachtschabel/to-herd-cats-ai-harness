@@ -2,9 +2,9 @@
 
 [English](../AI.md) · **Deutsch**
 
-Betrieb und Verwaltung der KI-Anbindung. Stand: M5 Tasks 1 bis 7 (mit den Korrekturen
-aus Modul-Review 1), M6 und M7 (Budgets). Hybride Suche und Embeddings (M5 Tasks
-8 bis 11) folgen.
+Betrieb und Verwaltung der KI-Anbindung. Stand: M5 ganz, mit dem [semantischen
+Index](#der-semantische-index) und der [Suche nach
+Bedeutung](#suchen-nach-wörtern-und-nach-bedeutung), M6 und M7 (Budgets).
 
 Agenten, Läufe, Werkzeuge, Freigaben, Skills, Gedächtnis und ihr Betrieb (Worker,
 Metriken, Alarme) stehen in [`AGENTEN.md`](AGENTEN.md). Seit M8: Zugangstoken und der
@@ -21,7 +21,7 @@ Eine Verbindung beschreibt einen Anbieter, der das OpenAI-Protokoll spricht:
 |---|---|
 | `kind` | `openai`, `openai_compatible`, `b_api` (Modellname ist ein Routenname, nie Streaming), `local` (darf http und private Adressen); nicht änderbar |
 | `base_url` | z. B. `https://api.openai.com/v1`; ohne Benutzerdaten, Query oder Fragment |
-| `secret` | `{"value": "sk-…"}` (verschlüsselt gespeichert) oder `{"env": "HERD_AI_…"}`; `null` entfernt ihn. Antworten zeigen nur `{"set": true, "kind": "enc"}` |
+| `secret` | `{"value": "sk-…"}` (verschlüsselt gespeichert) oder `{"env": "HERD_AI_…"}`; `null` entfernt ihn. Antworten zeigen nur `{"set": true, "kind": "enc"}`. Er geht nur an den Server, für den er angegeben wurde: Eine neue `base_url` mit anderem Schema, Host oder Port braucht `secret` in derselben Änderung (422 `ai.connection_secret_required`), auch ein `env:`-Name; ein anderer Pfad auf demselben Server behält ihn |
 | `models` | angebotene Modelle; das erste ist das Standardmodell der Verbindung |
 | `param_family` | `max_completion_tokens` (GPT-5/6) oder `max_tokens` (ältere und offene Modelle) |
 | `extra_body` | zusätzliche Felder je Aufruf (z. B. `reasoning_effort`); keine reservierten oder geheimnisähnlichen Schlüssel |
@@ -114,9 +114,9 @@ Recht mit 404 `ai.not_found`.
 
 ## Verbrauch (`/api/ai/usage`)
 
-Jeder Modellaufruf und jeder Embedding-Stapel wird als `usage_record` gespeichert
-(Person, Agent, Lauf, Bereich, Verbindung, Modell, Token ein/aus/gecacht, Dauer,
-Kosten, wenn ein Preis hinterlegt ist; gecachte Token zählen als Eingabe).
+Jeder Modellaufruf wird als `usage_record` gespeichert (Person, Agent, Lauf, Bereich,
+Verbindung, Modell, Token ein/aus/gecacht, Dauer, Kosten, wenn ein Preis hinterlegt ist;
+gecachte Token zählen als Eingabe).
 
 - `GET /api/ai/usage?from=&to=&by=user|agent|space|connection&run_id=` (`ai.manage`):
   Summen je UTC-Tag, ohne `by` nur je Tag, mit `by` zusätzlich je Person, Agent,
@@ -130,6 +130,9 @@ Kosten, wenn ein Preis hinterlegt ist; gecachte Token zählen als Eingabe).
 Ein Lauf bucht seinen Verbrauch auf die auslösende Person, den Agenten und den Bereich
 seines Ortes (Kanal, Seiten- oder Ticket-Thread; eine Direktnachricht hat keinen
 Bereich), sodass `by=space` seit M7 auch die Läufe zeigt.
+
+Ein Aufruf, der läuft, während sein Lauf abgebrochen wird oder seine Rechte verliert,
+wird ebenfalls gebucht, auch wenn seine Antwort nicht mehr verwendet wird.
 
 Bekannte Untererfassung (beides selten, beides nur zu wenig gezählt, nie doppelt):
 
@@ -244,6 +247,194 @@ hat (`policy_blocked`); Seiten mit `no_ai` liest und schreibt er nie. Alles Weit
 (Agenten anlegen, Stufen und Werkzeuge, die Publikumsregel, Läufe, Freigaben, Skills,
 Gedächtnis, persönliche Agenten, Worker-Betrieb, Metriken und Alarme) steht in
 [`AGENTEN.md`](AGENTEN.md).
+
+## Der semantische Index
+
+Neben dem Volltext kann die Suche finden, was gemeint ist: Seiten, Tickets und
+umgewandelte Anhänge werden in Stücke geschnitten und mit einem lokalen Modell
+eingebettet. Dafür verlässt nichts den Server, keine Verbindung und kein Anbieter ist
+beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
+
+- **Modell:** ein festes Modell, `Snowflake/snowflake-arctic-embed-m-v2.0` in der
+  Fassung `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 Dimensionen,
+  CLS-Pooling, Anfragen mit dem Vorsatz `query: `), gewählt nach der Messung aus Task 10
+  des Plans M5-Rest. Es läuft auf dem Prozessor mit ONNX Runtime (`onnx/model.onnx`
+  dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; der Workflow „Models“
+  vergleicht beide (24.12.2026: 321 Texte, Kosinus im schlechtesten Fall 1,000000).
+- **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
+  `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
+  liegt nie im Abbild.
+- **Modell laden:** `python -m app.stack fetch-embedding-model --into /models` lädt die
+  Dateien dieser Fassung von huggingface.co, prüft jede gegen die Prüfsummen des
+  Commits, schreibt sie unter einem vorläufigen Namen und benennt sie erst nach der
+  Prüfung um, und schreibt das Manifest `herd-model.json` zuletzt; ein Verzeichnis, das
+  diese Fassung schon enthält, bleibt, wie es ist. Ein Fehler ist eine Zeile und der
+  Rückgabewert 1; mit `--optional`, wie der Init-Container des Charts es aufruft, ist er
+  diese Zeile und der Rückgabewert 0: Der Worker startet, und der Index wartet auf das
+  Modell. Compose: `docker compose --profile embedding run --rm fetch-embedding-model`
+  (Volume `models`), dann `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` und
+  zum Laden `embedding.fetch` ([KONFIGURATION.md](KONFIGURATION.md#ki-und-agenten)). Die
+  App lädt selbst nie etwas herunter; API und Worker lesen das Verzeichnis nur.
+- **Datenbank:** Der Index liegt in PostgreSQL mit der Erweiterung `vector` (pgvector),
+  in einem eigenen Schema `herd_vector`. `python -m app.stack db-owner`, das jeder
+  mitgelieferte Stack als Superuser ausführt, legt sie an; bei einer eigenen Datenbank
+  führen Sie einmal als Superuser in der Datenbank der App aus:
+  `CREATE SCHEMA IF NOT EXISTS herd_vector; CREATE EXTENSION IF NOT EXISTS vector SCHEMA
+  herd_vector; GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;`. Ohne sie bricht die
+  Migration mit `migrate.vector_missing` ab und nennt diese Anweisungen.
+- **Was indexiert wird:** Seiten (auch Entwürfe; wer einen Treffer sehen darf,
+  entscheidet die Suche), Tickets und umgewandelte Anhänge, Seite und Ticket mit dem
+  Titel als Überschrift, eine Datei ohne ihren Namen, in Stücke von 2.000 Zeichen
+  geschnitten, die sich um 200 überlappen. Nie, was KI nicht lesen darf: eine Seite im
+  Papierkorb, eine für KI gesperrte Seite oder Datei (auch eine Datei an einer
+  gesperrten Seite), ein Bereich mit der Richtlinie `none` oder `restricted` ohne den
+  Datenort `local`. Eine Sperre und der Papierkorb nehmen die Stücke in derselben
+  Transaktion heraus; eine geänderte Richtlinie wirkt über die Aufträge des Index.
+- **Wie er Schritt hält:** Ändert sich Titel oder Text einer Quelle, stellt das einen
+  Auftrag ein (Datenbank-Trigger, in derselben Transaktion wie die Änderung). Er wartet,
+  bis der Text eine Minute geruht hat, höchstens 10 Minuten nach der ersten Änderung;
+  so bettet das Schreiben einer Seite sie nicht immer wieder ein. Eine Sperre, ein
+  Verschieben oder eine geänderte Richtlinie ist sofort fällig. Ein Status, eine
+  Zuweisung oder das Veröffentlichen bettet nichts ein: Jede Seite und jedes Ticket
+  zählt die Fassungen ihres Textes für sich (`text_version`). Der Worker nimmt fällige
+  Aufträge nacheinander, zuerst die der Generation in Gebrauch, bettet
+  `HERD_INDEX_BATCH` Stücke auf einmal ein und schreibt sie nur, wenn der Text noch der
+  gelesene ist. Ändert er sich währenddessen, wird er nicht weiter eingebettet und ruht
+  noch eine Minute; eine Quelle, die gerade gespeichert wird, kommt nach 5 Sekunden
+  wieder. Scheitert das Einbetten oder Schreiben, wird der Auftrag nach 1 und nach 2
+  Minuten erneut versucht, dann jede Stunde; nach 24 Versuchen fällt er weg (Ergebnis
+  `failed`, Protokoll `index.source_dropped` mit Art und ID der Quelle), bis sich der Text
+  ändert. Eine Generation im Aufbau gibt eine Quelle stattdessen beim dritten Fehler auf,
+  siehe unten. Ändert sich eine aufgegebene Quelle, wird sie sofort wieder versucht. Ein
+  Versuch zählt, sobald der Worker den Auftrag nimmt; so wird auch eine Quelle aufgegeben,
+  die den ganzen Worker mitreißt (aus Speichermangel beendet); er nimmt sie jeweils nach
+  10 Minuten wieder. Ein ordentlich beendeter Worker zählt nichts.
+- **Eine Richtlinie ändern** stellt in derselben Anfrage alle Seiten, Tickets und Dateien
+  des Bereichs ein: etwa 1,4 s bei 50.000 Seiten. Stücke, die stehen und erlaubt
+  bleiben, werden nicht neu eingebettet.
+- **Generationen und „Neu indexieren“:** Verwaltung → KI → Semantischer Index
+  (`GET /api/ai/embedding-index`, `ai.manage`) zeigt, ob dieser Server das Modell hat,
+  die Generation in Gebrauch und eine im Aufbau mit ihrem Fortschritt. Die erste
+  Generation beginnt von selbst, sobald ein Worker das Modell hat. „Neu indexieren“
+  (`POST`, protokolliert als `embedding_index.started`) baut eine neue Generation neben
+  der in Gebrauch; die Suche behält die alte, bis die neue vollständig ist, dann
+  wechseln beide in einer Transaktion, und der Worker löscht die Stücke der alten danach
+  in Stapeln. Vollständig heißt: Jede beim Start eingestellte Quelle ist bearbeitet; ein
+  inzwischen geänderter Text, der noch ruht, hält den Wechsel nicht auf und folgt in der
+  neuen Generation. Auch eine Quelle, die sich nicht indexieren lässt, oder eine von
+  hundert, die KI lesen darf, hält ihn nicht auf: Die neue Generation versucht sie wieder, sobald sie in
+  Gebrauch ist, und die Seite zählt sie. Scheitern mehr oder kommt gar nichts hinein (kein
+  Speicher für das Modell, eine volle Platte), steht die Generation mit ihrer Zahl als
+  **fehlgeschlagen** da, die Suche behält, was sie hatte (die alte Generation oder nur den
+  Volltext), und „Neu indexieren“ beginnt von vorn, sobald die Ursache behoben ist; sie
+  steht im Protokoll des Workers. Während eine aufgebaut wird, antwortet ein weiterer Start 409
+  `embedding_index.building` (eine mit einem anderen Modell begonnene wird stattdessen
+  ersetzt), solange jemandes Speichern länger als eine halbe Sekunde offen bleibt, 409
+  `embedding_index.busy` (noch einmal versuchen), ohne Modell 409 `embedding_index.model_missing`.
+- **Ein Index, den niemand mehr nutzt:** Ohne das Modell bleibt der Index, wie er ist;
+  einen Schalter, der ihn löscht, gibt es nicht. Seine Stücke behalten ihren Platz in der
+  Datenbank (allein ein Vektor etwa 3 KiB, und die Archive wachsen mit), und jede
+  Änderung eines Textes stellt weiter einen Auftrag ein, höchstens einen je Quelle. Ist
+  das Modell wieder da, arbeitet der Worker sie ab.
+- **Speicher und Prozessor:** Der Worker lädt das Modell, sobald es da ist. Gemessen mit
+  dem Standardstapel von 8 Stücken: in der Spitze 2.828 MiB; 321 Texte (155 Stücke und 166
+  kurze Fragen) brauchten in zwei Läufen 92 s und 107 s auf einem Runner mit 4 vCPU
+  (dasselbe Modell unter PyTorch: 3.751 bis 3.773 MiB, 103 und 120 s). Daraus folgen,
+  gerechnet und nicht gemessen, mindestens etwa 1,4 Stücke je Sekunde: Ein Bestand von
+  10.000 Stücken braucht rund zwei Stunden. Geben Sie dem Worker ein Speicherlimit von **4
+  GiB**; das Chart lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB
+  ab, und ein größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die
+  Hälfte der Kerne. Auch jeder API-Prozess lädt das Modell, für die Suchanfragen der
+  Personen: Planen Sie dafür **3 GiB** ein. Gemessen braucht das Modell allein 1.580 MiB
+  mit kurzen Fragen; die API selbst braucht 240 MiB unter Last und 340 bis 377 MiB in der
+  Spitze, und längere Texte hoben die Spitze um weitere 370 MiB. Das Chart lehnt mit dem
+  Modell ein `api.resources.limits.memory` unter 2,5 GiB ab. Die Summe ist gerechnet; ein
+  ganzer API-Prozess mit dem Modell wurde nicht gemessen. Ein Modell, das sich nicht laden
+  lässt, wird alle 5 Minuten erneut versucht.
+- **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
+  Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`
+  (aufgegeben)), die Messwerte `herd_index_backlog` (auch, was eine fehlgeschlagene
+  Generation aufgab) und `herd_index_lag_seconds`. Der Rückstand zählt nur
+  die Generation in Gebrauch, nie eine im Aufbau, und ist ohne `HERD_MODEL_DIR` 0;
+  `HerdIndexLagging` meldet sich, wenn er 15 Minuten lang über 30 Minuten liegt. Es wird
+  kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und kostet je Aufruf
+  nichts.
+- **Einen Reranker gibt es nicht.**
+
+### Suchen nach Wörtern und nach Bedeutung
+
+Sobald eine Generation fertig ist, findet die Suche (Strg+K, `GET /api/search`, das
+Werkzeug `search` der Agenten, auch über `/mcp`) Seiten, Tickets und umgewandelte Dateien
+nach ihren Wörtern **und** nach dem, was gemeint ist; Nachrichten nur nach ihren Wörtern.
+Einzuschalten ist nichts.
+
+- **Wie:** Die Anfrage wird im selben Prozess zu einem Vektor, nie bei einem Anbieter. Die
+  besten 200 je Art nach Volltext und die 200 nächsten Stücke je Art kommen nach ihren
+  Rängen in eine Reihenfolge (Reciprocal Rank Fusion, `Σ 1/(60 + Rang)`), eine Quelle mit
+  ihrem besten Stück. Höchstens drei Stücke einer Seite, eines Tickets oder einer Datei
+  belegen einen Platz unter den 200, damit wenige lange Dokumente die anderen nicht
+  verdrängen. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
+  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,26 zur
+  Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
+  draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
+  sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Gemessen an 166
+  Fragen mit dem echten Modell: 0,26 verliert 4,2 % der Antworten und lässt 12,3 % der
+  Texte einer anderen Frage durch, 0,3 verliert 10,8 % und lässt 6,2 % durch; ein Agent
+  liest, was er bekommt, darum für ihn die strengere. Nach diesen Kandidaten endet die
+  Liste, spätestens nach 800 Treffern.
+- **Die Rechte sind die des Volltextes**, in der Anweisung, die die Stücke ordnet:
+  Bereiche, Entwürfe, Papierkorb, Tags, der Leseumfang eines Agenten, die KI-Richtlinie
+  und KI-Sperren. Was für KI gesperrt ist, steht nicht im Index; Personen finden es nur
+  nach seinen Wörtern. Ein Stück eines inzwischen geänderten Textes zählt erst wieder,
+  wenn es neu eingebettet ist.
+- **Nur nach Wörtern** gesucht wird: ein Ticket-Schlüssel, eine Anfrage mit einer
+  "Wortgruppe in Anführungszeichen" oder einem ausgeschlossenen `-wort`, alles ohne fertige
+  Generation und jede Suche, deren Vektor nicht binnen 0,2 Sekunden da ist. Die API
+  beginnt beim Start, das Modell im Hintergrund zu laden, wo eine Generation fertig ist
+  (gemessen: 2,4 Sekunden); bis dahin wird nach Wörtern gesucht. Je Prozess werden
+  höchstens zwei Anfragen gleichzeitig eingebettet, acht weitere warten der Reihe nach,
+  und eine Person belegt höchstens drei dieser Plätze, auch über `/mcp` (das Token eines
+  Agenten zählt für den Agenten) und im Worker mit allen Läufen, die sie angestoßen hat.
+- **Weitere Seiten** einer Liste gehen so weiter, wie sie begann: mit dem Besten, was noch nicht
+  gezeigt wurde. So kommt nichts doppelt und fehlt nichts, wenn sich zwischendurch ein Text
+  ändert. Eine Seite wartet bis zu 5 Sekunden auf ihren Vektor, auch auf ein Modell, das
+  noch lädt. Geht die Liste nicht weiter (das Modell ist weg oder zu langsam, eine neue
+  Generation in Gebrauch), antwortet die Seite 409 `search.list_expired`; das Gezeigte
+  bleibt stehen, und das Suchfenster bietet an, erneut zu suchen.
+- **Agenten** suchen im Worker, der das Modell für den Index ohnehin hält; die Anfrage wird
+  eingebettet, bevor die Transaktion des Werkzeugs beginnt.
+- **PostgreSQL:** Bis 10.000 Stücke, die jemand sehen darf, werden die nächsten exakt
+  berechnet, die Rechte zuerst; darüber führt der HNSW-Index, gegen die Rechte geprüft, und
+  der exakte Weg springt ein, wenn weniger als 200 übrig bleiben (höchstens drei je Quelle), solange die Person
+  höchstens 50.000 Stücke sieht; darüber nimmt die Suche, was der Index gab, also
+  vielleicht weniger Treffer nach Bedeutung (`hnsw_short`). Für große Bestände ist
+  **pgvector 0.8 oder neuer empfohlen**: Dort geht die Indexsuche weiter, bis genug
+  sichtbare Treffer da sind. 0.6 und 0.7 genügen, sehen aber nur 1.000 Nachbarn an: Wer
+  mehr als 10.000 Stücke und doch nur einen kleinen Teil des Ganzen sieht, geht immer
+  beide Wege, und der exakte berechnet bis zu 50.000 Abstände (rund fünfmal die unten
+  gemessene Arbeit).
+- **Während des Indexierens** im selben Prozess (Rolle `all`, und Suchen der Agenten im
+  Worker) teilt sich eine Anfrage das Modell und seine Kerne mit den Stapeln. Gemessen
+  neben einem Stapel von 8 Stücken: p50 53 ms, p95 74 ms, höchstens 88 ms; die Suche nach
+  Bedeutung geht also weiter. Braucht der Vektor auf einer langsameren Maschine länger als
+  0,2 Sekunden, suchen diese Anfragen nach Wörtern, bis der Index steht. Eine zweite Kopie
+  des Modells kostete weitere 1,6 GiB. Ein eigener Worker hält die Suchen der API davon
+  getrennt.
+- **Gemessen** (`scripts/measure_search.py`, erfundene Vektoren, ohne Modell): bei 20.000
+  Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 89 ms für eine Person, die 9.967
+  davon sieht (Volltext allein 22 ms), 98 ms bei 17.001, 58 ms bei 1.679, und fand alle
+  der 20 nächsten. Nur Seiten: Gibt es ebenso viele Tickets und Dateien, kommt je Art ihr
+  Teil dazu (geschätzt 40 bis 50 ms bei 10.000 Stücken, nicht gemessen). Die Zeit für das
+  Einbetten der Anfrage ist nicht enthalten: mit dem echten Modell p50 28 ms, p95 37 ms
+  auf einem sonst freien Runner (166 Fragen). Zwei Anfragen mit je 1.000 Zeichen zugleich
+  brauchten p50 521 ms und p95 607 ms: So lange Texte werden nach ihren Wörtern gesucht.
+- **Metriken:** `herd_search_total{outcome}` (`hybrid`; Volltext wegen der Eingabe:
+  `words`; oder weil Modell oder Index fehlen, `no_model`, `no_index`, das Modell noch
+  lädt, `loading`, oder der Vektor nicht rechtzeitig da war: `timeout`, `busy`, `failed`),
+  `herd_search_nearest_total{path}` (`exact`, `hnsw`, `hnsw_exact`, `hnsw_short`) und das Histogramm
+  `herd_search_embedding_seconds`. Kein Alarm: Eine Suche ohne Vektor antwortet trotzdem,
+  nach Wörtern. Sind `timeout` oder `busy` ein großer Anteil, geben Sie der API mehr
+  Prozessor. Die Anfrage selbst steht in keinem Log, keiner Metrik und keinem Fehler.
 
 ## Testen ohne Anbieter
 

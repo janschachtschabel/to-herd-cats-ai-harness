@@ -210,7 +210,12 @@ export function UsersPage({ filter = 'all' }: { filter?: UsersFilter }) {
           </TableBody>
         </Table>
       )}
-      <LoadMore hasMore={users.hasMore} loading={users.loadingMore} onLoad={users.loadMore} />
+      <LoadMore
+        hasMore={users.hasMore}
+        loading={users.loadingMore}
+        error={users.moreError}
+        onLoad={users.loadMore}
+      />
       <CreateUserDialog open={creating} onOpenChange={setCreating} />
       <EditUserDialog user={editing} onClose={() => setEditing(null)} />
       <SignupDecisionDialog decision={deciding} onClose={() => setDeciding(null)} />

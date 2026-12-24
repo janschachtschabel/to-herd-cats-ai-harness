@@ -1,0 +1,12 @@
+# PyTorch for Docling's layout and table models: the CPU wheels of PyTorch's own index,
+# each by its hash (x86-64 and arm64), installed after `uv sync` with
+#   uv pip install --require-hashes --no-deps --index-url https://download.pytorch.org/whl/cpu -r torch-cpu.txt
+# Never PyPI's wheels (NVIDIA's libraries). A new version: both hashes from
+# https://download.pytorch.org/whl/cpu/torch/ and .../torchvision/, the versions in
+# `scripts/check_licenses.py` read again.
+torch==2.15.0+cpu \
+    --hash=sha256:0f6f69701b2d38ddc412364dfb92e2e13e74960d33fa3573b4930ced626e81c7 \
+    --hash=sha256:ab35875b15ac536a645e165b296300fed71df7b4f2ddbae40c725ab08f0a5e78
+torchvision==0.29.2+cpu \
+    --hash=sha256:87631236a47be98ab21301e8cb4fc1cbb9325fe0aa7a022e18d2f894087b68c3 \
+    --hash=sha256:0be2f85933012cb487f844c7483665191653ee8684da89d6d0e34fd63c3a0a88

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { SaveError } from '@/features/shared/forms'
+import { isConflict, SaveError } from '@/features/shared/forms'
 import type { Schemas } from '@/lib/api'
 import { useSetAgentTools } from '../adminQueries'
 import { splitTools, toolEntries, type AnyChoice } from '../levels'
@@ -23,17 +23,28 @@ export function AgentToolsForm({
   const { t } = useTranslation()
   const save = useSetAgentTools(shown.agent_id)
   const [draft, setDraft] = useState<Record<string, AnyChoice>>({})
+  // The version the first choice was made at; a change elsewhere is then a conflict.
+  const [base, setBase] = useState<number | null>(null)
+  const choose = (name: string, choice: AnyChoice) => {
+    setBase((was) => was ?? shown.version)
+    setDraft((d) => ({ ...d, [name]: choice }))
+  }
+  const saved = () => {
+    setBase(null)
+    setDraft({})
+  }
   const { builtIn, servers } = splitTools(shown.tools)
   const row = (tool: Schemas['AgentToolOut']) => ({
     tool,
     level: shown.level,
     choice: draft[tool.name],
-    onChoose: (choice: AnyChoice) => setDraft((d) => ({ ...d, [tool.name]: choice })),
+    onChoose: (choice: AnyChoice) => choose(tool.name, choice),
   })
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate({ tools: toolEntries(shown.tools, draft), version: shown.version })
+    const version = isConflict(save.error) ? shown.version : (base ?? shown.version)
+    save.mutate({ tools: toolEntries(shown.tools, draft), version }, { onSuccess: saved })
   }
 
   return (

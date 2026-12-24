@@ -10,7 +10,7 @@ Menschen. Die Spezifikation steht in
 ![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
 
 Was die App kann, auf einer Seite: [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md); die
-ganze App in 39 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md).
+ganze App in 40 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md).
 
 **Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
 setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
@@ -67,22 +67,23 @@ Einen Rundgang durch alles, was die App kann, für alle, die sie benutzen, biete
 
 ## Was die App kann
 
-**Stand: M11 (Google Drive und E-Mail) ist gebaut, auf M10 (Kalender), M9 (Produktion,
-M9a und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und aus M5 der KI-Grundlage (Tasks 1
-bis 7): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
+**Stand: M11 (Google Drive und E-Mail) ist gebaut, auf M10 (Kalender), M9 (Produktion, M9a
+und M9b), Meilenstein 8 (Öffnung: MCP), M7, M6 und M5 (KI-Grundlage, Suche nach
+Bedeutung): Drive-Dateien an Seiten, Tickets und Bereichen, Postfächer über IMAP/SMTP und
 Gmail, Mail als Ticket, Agenten lesen Drive und das eigene Postfach und senden nur nach
-Freigabe ([`docs/DRIVE.md`](docs/de/DRIVE.md), [`docs/MAIL.md`](docs/de/MAIL.md),
-[Demo M11](docs/demo/m11.md)). Davor M10: Kalender je
-Bereich, Serien, Einladungen, Erinnerungen, Verfügbarkeit, Import und Export, Feeds,
-Abos, verbundene Kalender bei Google und über CalDAV, Agenten lesen Kalender, schlagen
-Termine vor und schreiben sie, `/mcp` liest Kalender, dazu Metriken, Alarme, Messung
-und Vorführung ([`docs/KALENDER.md`](docs/de/KALENDER.md),
-[Demo M10](docs/demo/m10.md)). Der Abgleich mit Google ist bisher nur gegen einen Stub
-belegt, nicht gegen echtes Google; dasselbe gilt für Drive und Gmail. Hybride Suche,
-Embeddings und Docling (M5 Tasks 8 bis 11) fehlen noch.** Aus M1:
-Anmeldung, Personen, Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine
-Rechteprüfung, Audit, die Oberfläche mit Navigation und Verwaltung, Image, Compose,
-Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
+Freigabe ([`docs/DRIVE.md`](docs/de/DRIVE.md), [`docs/MAIL.md`](docs/de/MAIL.md), [Demo
+M11](docs/demo/m11.md)). Davor M10: Kalender je Bereich, Serien, Einladungen,
+Erinnerungen, Verfügbarkeit, Import und Export, Feeds, Abos, verbundene Kalender bei
+Google und über CalDAV, Agenten lesen Kalender, schlagen Termine vor und schreiben sie,
+`/mcp` liest Kalender, dazu Metriken, Alarme, Messung und Vorführung
+([`docs/KALENDER.md`](docs/de/KALENDER.md), [Demo M10](docs/demo/m10.md)). Der Abgleich
+mit Google ist bisher nur gegen einen Stub belegt, nicht gegen echtes Google; dasselbe
+gilt für Drive und Gmail. Die Suche nach Bedeutung neben den Wörtern gibt es mit einem
+lokalen Modell, aus, bis es geladen ist
+([`docs/KI.md`](docs/de/KI.md#der-semantische-index)).** Aus M1: Anmeldung, Personen,
+Gruppen, Bereiche (offen, Team, persönlich), Rollen, die eine Rechteprüfung, Audit, die
+Oberfläche mit Navigation und Verwaltung, Image, Compose, Helm-Chart und CI. Aus M2 ein
+Wiki in jedem Bereich:
 
 - **Seiten** in einem Baum (verschieben und sortieren per Dialog, per Tastatur
   bedienbar), Entwurf oder veröffentlicht, Wiki-Links `[[Titel]]`, Inhaltsverzeichnis.
@@ -96,8 +97,8 @@ Helm-Chart und CI. Aus M2 ein Wiki in jedem Bereich:
   nur Admins.
 - **Tags** systemweit (Verwaltung → Tags, Recht `tag.manage`) und je Bereich
   (Moderatoren, in den Einstellungen des Bereichs); der Seitenbaum filtert danach.
-- **Anhänge** (Bilder inline, alles andere als Download; SVG und HTML abgelehnt, am
-  Inhalt erkannt), **Volltextsuche** (Strg+K, findet nur, was man lesen darf),
+- **Anhänge** (Bilder inline, alles andere als Download; HTML nur als Download, SVG
+  abgelehnt, am Inhalt erkannt), **Suche** (Volltext, mit einem lokalen Modell auch nach Bedeutung; Strg+K, findet nur, was man lesen darf),
   **Import und Export** als Markdown-ZIP, jede Seite einzeln als `.md`.
 
 Aus M3 Nachrichten:
@@ -148,7 +149,7 @@ Aus M4b Boards und Sprints:
   auf den laufenden Sprint, mit Hervorhebung dessen, was seit dem letzten Arbeitstag den
   Status gewechselt hat; ein Klick auf eine Person filtert auf sie.
 
-Aus M5 (Tasks 1 bis 7) die KI-Grundlage:
+Aus M5 die KI-Grundlage:
 
 - **KI-Verbindungen** zu Anbietern mit OpenAI-Protokoll (auch kompatible und lokale),
   Schlüssel verschlüsselt oder als Verweis auf eine Umgebungsvariable, Verbindungstest,
@@ -158,6 +159,13 @@ Aus M5 (Tasks 1 bis 7) die KI-Grundlage:
   Bereich oder Verbindung.
 - **KI-Richtlinie je Bereich** (alle, nur bestimmte Datenorte, keine KI) und
   **KI-Sperre** für einzelne Seiten und Dateien.
+- **Suche nach Bedeutung** mit einem lokalen Modell (aus, bis es geladen ist): Eine Frage
+  mit anderen Wörtern findet Seiten, Tickets und Dateien, jede nur für die, die sie lesen
+  dürfen; dafür verlässt nichts den Server
+  ([`docs/KI.md`](docs/de/KI.md#der-semantische-index)).
+- **Text aus Anhängen**: Text-, Markdown-, CSV- und HTML-Dateien werden von selbst
+  durchsuchbar; PDF, Word, Excel und PowerPoint, auch gescannt, mit der wahlfreien Rolle
+  `convert` ([`docs/WIKI.md`](docs/de/WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
 Aus M6 Agenten als Mitarbeiter:
 
@@ -300,7 +308,7 @@ Google eine App ein; eine IMAP-Verbindung braucht keine.
   Titel und Link, die Einzelheiten nur, wenn eine eigene Verbindung oder die des
   Bereichs die Datei bei Google öffnet. **Suche** in den verwiesenen Ordnern, **als
   Seite übernehmen** (Google Docs, Sheets, Slides, Markdown, Text, HTML; PDF und Office
-  erst mit Docling), eine **KI-Sperre** je Verweis.
+  als Anhänge), eine **KI-Sperre** je Verweis.
 - **Postfächer** über **IMAP und SMTP** (mit App-Passwort; Microsoft-Postfächer gehen
   nicht) oder **Gmail**: je Person bis 3 und je Team- oder offenem Bereich bis 3. Eine
   schlichte **Ansicht** des Posteingangs zum Lesen, Suchen und Antworten (HTML nur als
@@ -349,7 +357,7 @@ Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisc
 [`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md) (was die App kann, auf einer Seite), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 39 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md) (was die App kann, auf einer Seite), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 40 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 
@@ -382,8 +390,16 @@ Ressourcen), [Demo M1](docs/demo/m1.md), [Demo M2](docs/demo/m2.md),
 ## Entwicklung
 
 Voraussetzungen: Python 3.13 mit [`uv`](https://docs.astral.sh/uv/), Node 22 mit npm,
-PostgreSQL 16 oder neuer. Die Standard-URLs erwarten die Rolle `herd` (Passwort
-`herd`) auf `localhost:5433` mit den Datenbanken `herd` und `herd_test`.
+PostgreSQL 16 oder neuer mit [pgvector](https://github.com/pgvector/pgvector). Die
+Standard-URLs erwarten die Rolle `herd` (Passwort `herd`) auf `localhost:5433` mit den
+Datenbanken `herd` und `herd_test`. In beiden legt ein Superuser die Erweiterung einmal
+an, sonst bricht der erste Start mit `migrate.vector_missing` ab:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS herd_vector;
+CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector;
+GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;
+```
 
 ```bash
 cd backend && uv sync

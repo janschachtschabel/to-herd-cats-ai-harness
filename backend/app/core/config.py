@@ -11,12 +11,14 @@ from sqlalchemy.engine import URL, make_url
 
 from app.core.config_auth import AuthSettings
 from app.core.config_calendar import CalendarSettings
+from app.core.config_convert import ConvertSettings
 from app.core.config_database import DatabaseSettings
 from app.core.config_demo import DemoSettings
 from app.core.config_drive import DriveSettings
 from app.core.config_files import SecretFileSettings, read_secret_file
 from app.core.config_mail import MailSettings
 from app.core.config_ops import OpsSettings
+from app.core.config_search import SearchSettings
 from app.core.config_security import SecuritySettings
 from app.core.config_setup import SetupSettings
 from app.core.config_storage import StorageSettings
@@ -37,6 +39,8 @@ class Settings(
     CalendarSettings,
     MailSettings,
     DriveSettings,
+    ConvertSettings,
+    SearchSettings,
     DemoSettings,
     SetupSettings,
     BaseSettings,
@@ -165,7 +169,7 @@ class Settings(
 
     log_format: Literal["json", "text"] = "json"
     log_level: str = "INFO"
-    role: Literal["api", "migrate", "all", "collab", "worker"] = "all"
+    role: Literal["api", "migrate", "all", "collab", "worker", "convert"] = "all"
     static_dir: Path | None = None
 
     _database_password: SecretStr | None = PrivateAttr(default=None)

@@ -134,7 +134,9 @@ eigenes Passwort im Profil (mit dem alten).
   das die Sitzung absichtlich am Leben hält. Compose setzt den Wert in
   beiden Dateien, Helm als `api.sessionIdleHours`. Abmelden beendet sie; ein
   Passwortwechsel, eine Deaktivierung und **Verwaltung → Personen → „Abmelden“** („überall abmelden“, Audit)
-  beenden alle Sitzungen einer Person.
+  beenden alle Sitzungen einer Person. Eine Anmeldung, die in diesem Moment läuft
+  (Passwort, zweiter Faktor oder Anbieter), hinterlässt keine Sitzung, die das
+  überdauert: Sie wartet die Änderung ab und wird nach ihr beurteilt.
 - **Eigene Sitzungen:** Im Profil unter „Angemeldete Geräte“ sieht jede Person ihre
   laufenden Sitzungen (Browser und System ohne Version, etwa „Firefox · Linux“,
   Anmeldezeit, letzte Nutzung; „Dieses Gerät“ markiert die eigene) und meldet eine
@@ -426,7 +428,8 @@ SameSite=Lax, Pfad `/`, ohne Domain; über http zum Ausprobieren `herd_oidc` mit
 anderen Browser findet keinen Ablauf (`oidc.flow_invalid`, gegen Login-CSRF). Das
 ID-Token wird mit PyJWT geprüft: nur RS256/ES256 (nie `none` oder HMAC), Schlüssel aus
 dem JWKS des Anbieters (gespeichert; eine unbekannte `kid` holt es höchstens einmal je
-Minute neu), `iss` exakt, `aud` enthält die Client-ID, `azp` bei mehreren Zielgruppen,
+Minute neu; läuft bei einem neuen Anbieter der erste Abruf, wartet eine zweite Anmeldung
+darauf), `iss` exakt, `aud` enthält die Client-ID, `azp` bei mehreren Zielgruppen,
 `exp`/`iat`/`nbf` mit 60 s Spielraum, `nonce`. Kein Userinfo-Aufruf. Nach einer
 Wiederherstellung sind alle offenen Abläufe gelöscht.
 

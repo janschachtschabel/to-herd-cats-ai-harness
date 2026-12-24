@@ -10,9 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import Principal
 from app.modules.spaces.repository import SpaceRepository
+from tests.factories_near import both_modes, hybrid, indexing, model_dir, model_loaded, search_mode
 from tests.factories_spaces import MakeSpace
 from tests.factories_tickets import Desk, new_ticket
 from tests.factories_wiki import new_page, publish
+
+__all__ = ["hybrid", "indexing", "model_dir", "model_loaded", "search_mode"]
+pytestmark = both_modes  # as full text alone, and combined with the index (M5 task 12)
 
 
 async def _hits(client: AsyncClient, q: str, **params: Any) -> list[dict[str, Any]]:

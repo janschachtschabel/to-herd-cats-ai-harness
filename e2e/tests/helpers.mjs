@@ -102,3 +102,31 @@ export function watchLeaveGuard() {
     window.__herdArmed.push({ at: Math.round(performance.now()), status });
   }, 20);
 }
+
+/** Uploads a file of `fixtures/files/` through the page's „Datei hochladen“ and returns
+ * the upload's answer (the attachment as `AttachmentOut`). The answer is taken while it
+ * passes through a route: Chromium keeps no body of an upload's answer to read later. */
+export async function uploadFixture(page, name) {
+  const upload = /\/api\/pages\/[^/]+\/attachments\?filename=/;
+  let made;
+  await page.route(upload, async (route) => {
+    const response = await route.fetch();
+    made = { status: response.status(), body: await response.text() };
+    await route.fulfill({ response, body: made.body });
+  });
+  const files = page.getByRole("region", { name: "Anhänge" });
+  await expect(files.locator("button", { hasText: "Datei hochladen" })).toBeEnabled();
+  const path = new URL(`../fixtures/files/${name}`, import.meta.url).pathname;
+  await files.locator("input[type=file]").setInputFiles(path);
+  await expect.poll(() => made?.status).toBeDefined();
+  await page.unroute(upload);
+  expect(made.status, made.body).toBe(201);
+  return JSON.parse(made.body);
+}
+
+/** The row of the attachment list that names `filename`. */
+export const attachmentRow = (page, filename) =>
+  page
+    .getByRole("region", { name: "Anhänge" })
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: filename, exact: true }) });

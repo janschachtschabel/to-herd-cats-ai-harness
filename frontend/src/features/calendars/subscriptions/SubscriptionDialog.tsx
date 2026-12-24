@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
-import { Field, FormActions } from '@/features/shared/forms'
+import { Field, FormActions, isConflict } from '@/features/shared/forms'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { useSubscriptionMutations, useSubscriptions, type Subscription } from './queries'
 import { SubscriptionError } from './SubscriptionError'
@@ -68,7 +68,9 @@ function Panel({
   const list = useSubscriptions(spaceId)
   const subscription = list.items.find((each) => each.calendar_id === calendarId)
   if (list.isPending) return <LoadingState rows={3} />
-  if (list.isError) return <ErrorState error={list.error} onRetry={list.refetch} />
+  if (list.isError && !(list.moreError && subscription)) {
+    return <ErrorState error={list.error} onRetry={list.moreError ? list.loadMore : list.refetch} />
+  }
   if (!subscription) {
     return <p className="text-sm text-muted-foreground">{t('calendar.subscriptions.gone')}</p>
   }
@@ -98,20 +100,26 @@ function Actions({
 }) {
   const { t } = useTranslation()
   const { update, fetchNow, remove } = useSubscriptionMutations(spaceId)
-  const [address, setAddress] = useState<string | null>(null)
+  // The new address and the version it is typed against; one's own pause or fetch
+  // meanwhile takes it along (`moved`), null (after a conflict) is the live one.
+  const [address, setAddress] = useState<{ url: string; version: number | null } | null>(null)
+  const moved = (saved: Subscription) =>
+    setAddress((was) => was && { ...was, version: saved.version })
   const [ending, setEnding] = useState(false)
   const { id, version } = subscription
   const paused = subscription.paused_at !== null
   const reload = () => {
+    setAddress((was) => was && { ...was, version: null })
     update.reset()
     fetchNow.reset()
     onReload()
   }
   const saveAddress = (event: FormEvent) => {
     event.preventDefault()
-    if (!address?.trim()) return
+    if (!address?.url.trim()) return
+    const at = isConflict(update.error) ? version : (address.version ?? version)
     update.mutate(
-      { id, body: { url: address.trim(), version } },
+      { id, body: { url: address.url.trim(), version: at } },
       { onSuccess: () => setAddress(null) },
     )
   }
@@ -123,7 +131,7 @@ function Actions({
           type="button"
           variant="outline"
           disabled={fetchNow.isPending}
-          onClick={() => fetchNow.mutate(id)}
+          onClick={() => fetchNow.mutate(id, { onSuccess: moved })}
         >
           {t('calendar.subscriptions.fetchNow')}
         </Button>
@@ -131,12 +139,14 @@ function Actions({
           type="button"
           variant="outline"
           disabled={update.isPending}
-          onClick={() => update.mutate({ id, body: { paused: !paused, version } })}
+          onClick={() =>
+            update.mutate({ id, body: { paused: !paused, version } }, { onSuccess: moved })
+          }
         >
           {paused ? t('calendar.subscriptions.resume') : t('calendar.subscriptions.pause')}
         </Button>
         {address === null && (
-          <Button type="button" variant="outline" onClick={() => setAddress('')}>
+          <Button type="button" variant="outline" onClick={() => setAddress({ url: '', version })}>
             {t('calendar.subscriptions.changeAddress')}
           </Button>
         )}
@@ -159,8 +169,8 @@ function Actions({
                 inputMode="url"
                 autoComplete="off"
                 spellCheck={false}
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
+                value={address.url}
+                onChange={(event) => setAddress({ ...address, url: event.target.value })}
               />
             )}
           </Field>
@@ -168,7 +178,7 @@ function Actions({
             <Button type="button" variant="outline" onClick={() => setAddress(null)}>
               {t('actions.cancel')}
             </Button>
-            <Button type="submit" disabled={update.isPending || !address.trim()}>
+            <Button type="submit" disabled={update.isPending || !address.url.trim()}>
               {t('calendar.subscriptions.saveAddress')}
             </Button>
           </FormActions>

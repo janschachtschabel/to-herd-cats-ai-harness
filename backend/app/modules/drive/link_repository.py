@@ -8,7 +8,8 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
-from app.modules.ai.models import DataLocation
+from app.core.repository import advisory_xact_lock
+from app.modules.ai.models import AiPolicy, DataLocation
 from app.modules.drive.link_models import DriveLink, TargetKind
 from app.modules.drive.sight import (
     for_agents_sql,
@@ -17,7 +18,9 @@ from app.modules.drive.sight import (
     readable_links_sql,
     way_in_sql,
 )
+from app.modules.spaces.models import Space
 from app.modules.tickets.models import WorkItem
+from app.modules.wiki.models import Page
 
 
 def target_sql(kind: TargetKind, target_id: uuid.UUID) -> ColumnElement[bool]:
@@ -96,18 +99,58 @@ class LinkRepository:
         """Whether a link of any of the files or folders is locked for AI anywhere in
         the organisation (its own lock or its page's), or a locked folder link's last
         walk holds one of them (`drive/locks.py`, review M11 R6-1)."""
+        found = select(DriveLink.id).where(self._reaching(file_ids), locked_sql(DriveLink))
+        stmt = select(exists(found))
+        return bool(await self.session.scalar(stmt))
+
+    async def closed_to_ai(self, space_id: uuid.UUID) -> bool:
+        """Whether the space's policy lets no AI read it (`none`), as committed now."""
+        stmt = select(Space.ai_policy == AiPolicy.NONE.value).where(
+            Space.org_id == self.org_id, Space.id == space_id
+        )
+        return bool(await self.session.scalar(stmt))
+
+    def _reaching(self, file_ids: Sequence[str]) -> ColumnElement[bool]:
+        """The links whose lock counts for the files: to one of them, or to a folder
+        whose last walk holds one."""
         named = list(file_ids)
         walked = and_(
             DriveLink.is_folder,
             DriveLink.folder_ids.has_any(postgresql.array(named, type_=Text)),
         )
-        found = select(DriveLink.id).where(
-            DriveLink.org_id == self.org_id,
-            or_(DriveLink.file_id.in_(named), walked),
-            locked_sql(DriveLink),
+        return and_(DriveLink.org_id == self.org_id, or_(DriveLink.file_id.in_(named), walked))
+
+    async def hold_pages_reaching(self, file_ids: Sequence[str]) -> None:
+        """The pages those links hang on, `FOR SHARE` in id order: a page's lock for AI
+        being set is waited for, one set later waits."""
+        pages = select(DriveLink.page_id).where(
+            self._reaching(file_ids), DriveLink.page_id.is_not(None)
         )
-        stmt = select(exists(found))
-        return bool(await self.session.scalar(stmt))
+        stmt = (
+            select(Page.id)
+            .where(Page.org_id == self.org_id, Page.id.in_(pages))
+            .order_by(Page.id)
+            .with_for_update(read=True)
+        )
+        await self.session.execute(stmt)
+
+    async def hold_reaching(self, file_ids: Sequence[str]) -> None:
+        """Those links `FOR SHARE` in id order, as their pages above; then the files
+        themselves (`hold_file`), so no link locked from the start is being made."""
+        stmt = (
+            select(DriveLink.id)
+            .where(self._reaching(file_ids))
+            .order_by(DriveLink.id)
+            .with_for_update(read=True)
+        )
+        await self.session.execute(stmt)
+        for file_id in sorted(file_ids):
+            await self.hold_file(file_id)
+
+    async def hold_file(self, file_id: str) -> None:
+        """Until the transaction ends, one writer that locks the file for AI by a new
+        link or copies it (`locks.py`); taken after any row of a link."""
+        await advisory_xact_lock(self.session, f"drive-file:{self.org_id}:{file_id}")
 
     async def readable_folders(self, actor: Actor, limit: int) -> list[DriveLink]:
         """The folder links she reads (task 5's search), oldest first."""

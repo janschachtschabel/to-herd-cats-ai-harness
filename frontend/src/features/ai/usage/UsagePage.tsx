@@ -117,7 +117,12 @@ export function UsagePage() {
           </Table>
         </div>
       )}
-      <LoadMore hasMore={usage.hasMore} loading={usage.loadingMore} onLoad={usage.loadMore} />
+      <LoadMore
+        hasMore={usage.hasMore}
+        loading={usage.loadingMore}
+        error={usage.moreError}
+        onLoad={usage.loadMore}
+      />
     </div>
   )
 }

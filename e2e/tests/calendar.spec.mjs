@@ -228,7 +228,7 @@ test("an occurrence moved in the dialog moves alone", async () => {
   await page.goto(`/calendar?view=week&date=${SECOND}`);
   await chip(page, SERIES).click();
   const view = page.getByRole("dialog", { name: SERIES });
-  await view.getByRole("button", { name: "Bearbeiten" }).click();
+  await view.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   const edit = page.getByRole("dialog", { name: "Termin bearbeiten" });
   await edit.getByLabel("Beginnt um").fill("14:00");
   await expect(edit.getByLabel("Endet um")).toHaveValue("15:00"); // the length is kept

@@ -12,7 +12,8 @@
       "api": "set in the API",
       "worker": "set in the worker",
       "backup": "set in the backup service",
-      "migrate": "set for the migration"
+      "migrate": "set for the migration",
+      "convert": "is set for the converting service"
     },
     "on": "on",
     "off": "off",
@@ -145,6 +146,34 @@
         "label": "S3 prefix",
         "help": "A folder in the bucket, if it is shared."
       },
+      "HERD_CONVERT_MAX_BYTES": {
+        "label": "Largest attachment converted",
+        "help": "Larger text attachments are not converted to Markdown by the worker; they stay without text, also for the coming search in attachments."
+      },
+      "HERD_CONVERT_CPU_SECONDS": {
+        "label": "CPU time per conversion",
+        "help": "How many seconds of CPU time converting one attachment may take; beyond that it counts as too costly."
+      },
+      "HERD_CONVERT_DOCLING": {
+        "label": "Convert PDF and Office",
+        "help": "Also queues PDF, DOCX, XLSX and PPTX attachments for conversion. This needs the service “convert”, which has an image of its own; without it the files only wait."
+      },
+      "HERD_CONVERT_DOCLING_SECONDS": {
+        "label": "Time per PDF or Office file",
+        "help": "How many seconds converting one file may take; beyond that it counts as too costly. Long or scanned PDFs need more."
+      },
+      "HERD_CONVERT_DOCLING_MEMORY_MB": {
+        "label": "Memory per PDF or Office file",
+        "help": "How many MiB of address space converting one file may use. The service needs at least that much memory."
+      },
+      "HERD_CONVERT_DOCLING_MAX_BYTES": {
+        "label": "Largest PDF or Office file",
+        "help": "Larger files are not converted and stay without text."
+      },
+      "HERD_CONVERT_OCR": {
+        "label": "Text recognition for scans",
+        "help": "Reads PDF pages with no or hardly any text (scans) by text recognition, in German and English and on this server only. Switched off, scanned files stay without text."
+      },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3 access key",
         "help": "The identifier for the storage service."
@@ -228,6 +257,14 @@
       "HERD_AI_APPROVAL_HOURS": {
         "label": "Waiting for releases (hours)",
         "help": "This long an agent waits for a release; then it lapses."
+      },
+      "HERD_MODEL_DIR": {
+        "label": "Embedding model directory",
+        "help": "Where the semantic index's model lies. Empty or without the model: search works with full text alone."
+      },
+      "HERD_INDEX_BATCH": {
+        "label": "Chunks embedded at a time",
+        "help": "How many chunks of text the worker embeds at once while it builds the semantic index."
       },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP calls per token and minute",

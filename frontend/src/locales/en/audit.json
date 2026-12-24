@@ -32,7 +32,9 @@
       },
       "attachment": {
         "ai_lock_set": "Attachment AI lock set",
+        "conversion_retried": "Attachment conversion retried",
         "deleted": "Attachment deleted",
+        "taken_over": "Attachment made a page",
         "uploaded": "Attachment uploaded"
       },
       "automation": {
@@ -105,12 +107,16 @@
       "drive": {
         "account_identity_relearned": "Drive connection identity relearned",
         "connected": "Google Drive connected",
+        "copied": "Drive file copied as an attachment",
         "disconnected": "Google Drive disconnected",
         "link_locked": "Drive link AI lock set",
         "paused": "Drive connections paused",
         "renamed": "Drive connection renamed",
         "resumed": "Drive connections resumed",
         "taken_over": "Drive file taken over as a page"
+      },
+      "embedding_index": {
+        "started": "New generation of the semantic index started"
       },
       "integrations": {
         "settings_set": "Integrations switched"
@@ -274,7 +280,9 @@
       "provider": "Provider",
       "user_id": "Person (ID)",
       "agent_id": "Agent (ID)",
-      "mailbox_id": "Mailbox (ID)"
+      "mailbox_id": "Mailbox (ID)",
+      "generation": "Generation",
+      "jobs": "Jobs"
     }
   }
 }

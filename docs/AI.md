@@ -2,9 +2,9 @@
 
 **English** · [Deutsch](de/KI.md)
 
-Operating and administering the AI connection. Status: M5 Tasks 1 to 7 (with the
-corrections from module review 1), M6 and M7 (budgets). Hybrid search and embeddings
-(M5 Tasks 8 to 11) follow.
+Operating and administering the AI connection. Status: M5 whole, with the [semantic
+index](#the-semantic-index) and the [search by
+meaning](#searching-by-words-and-by-meaning), M6 and M7 (budgets).
 
 Agents, runs, tools, releases, skills, memory and their operation (worker, metrics,
 alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the endpoint
@@ -21,7 +21,7 @@ A connection describes a provider that speaks the OpenAI protocol:
 |---|---|
 | `kind` | `openai`, `openai_compatible`, `b_api` (the model name is a route name, never streaming), `local` (may use http and private addresses); cannot be changed |
 | `base_url` | e.g. `https://api.openai.com/v1`; without user data, query or fragment |
-| `secret` | `{"value": "sk-…"}` (stored encrypted) or `{"env": "HERD_AI_…"}`; `null` removes it. Answers show only `{"set": true, "kind": "enc"}` |
+| `secret` | `{"value": "sk-…"}` (stored encrypted) or `{"env": "HERD_AI_…"}`; `null` removes it. Answers show only `{"set": true, "kind": "enc"}`. It goes only to the server it was given for: a new `base_url` with another scheme, host or port needs `secret` in the same change (422 `ai.connection_secret_required`), an `env:` name too; another path on the same server keeps it |
 | `models` | models offered; the first is the connection's default model |
 | `param_family` | `max_completion_tokens` (GPT-5/6) or `max_tokens` (older and open models) |
 | `extra_body` | additional fields per call (e.g. `reasoning_effort`); no reserved or secret-like keys |
@@ -114,9 +114,9 @@ answer people without the required right with 404 `ai.not_found`.
 
 ## Usage (`/api/ai/usage`)
 
-Every model call and every embedding batch is stored as a `usage_record` (person,
-agent, run, space, connection, model, tokens in/out/cached, duration, cost when a price
-is set; cached tokens count as input).
+Every model call is stored as a `usage_record` (person, agent, run, space, connection,
+model, tokens in/out/cached, duration, cost when a price is set; cached tokens count as
+input).
 
 - `GET /api/ai/usage?from=&to=&by=user|agent|space|connection&run_id=` (`ai.manage`):
   sums per UTC day, without `by` only per day, with `by` also per person, agent, space
@@ -129,6 +129,9 @@ is set; cached tokens count as input).
 A run books its usage to the person who triggered it, the agent and the space of its
 place (channel, page or ticket thread; a direct message has no space), so that since M7
 `by=space` also shows the runs.
+
+A call under way when its run is cancelled, or when the run loses its rights, is booked
+too, although its answer is no longer used.
 
 Known under-counting (both rare, both only counting too little, never twice):
 
@@ -240,6 +243,179 @@ call the strictest AI policy of the spaces the run has read applies (`policy_blo
 pages with `no_ai` it never reads or writes. Everything else (creating agents, levels
 and tools, the audience rule, runs, releases, skills, memory, personal agents, worker
 operation, metrics and alerts) is in [`AI-AGENTS.md`](AI-AGENTS.md).
+
+## The semantic index
+
+Besides full text, search can find what is meant: pages, tickets and converted
+attachments are cut into chunks and embedded with a local model. Nothing leaves the
+server for it, and no connection or provider is involved. Without the model everything
+works as before, with full text alone.
+
+- **Model:** one fixed model, `Snowflake/snowflake-arctic-embed-m-v2.0` at revision
+  `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 dimensions, CLS pooling,
+  queries prefixed `query: `), chosen after the measurement of plan M5 rest Task 10. It
+  runs on the processor through ONNX Runtime (`onnx/model.onnx` of that revision). The
+  measurement ran the same model under PyTorch; the workflow "Models" compares both (24
+  December 2026: 321 texts, cosine 1.000000 for the lowest).
+- **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
+  optional extra `embedding`, which the published image carries. The model itself is
+  never in the image.
+- **Fetching the model:** `python -m app.stack fetch-embedding-model --into /models`
+  downloads the files of that revision from huggingface.co, checks each against the
+  commit's hashes, writes it under a temporary name and renames it only after the check,
+  and writes the manifest `herd-model.json` last; a directory already holding this
+  revision is left as it is. A failure is one line and exit code 1; with `--optional`,
+  as the chart's init container runs it, it is that line and exit code 0: the worker
+  starts, and the index waits for the model. Compose: `docker compose --profile
+  embedding run --rm fetch-embedding-model` (volume `models`), then
+  `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` and, to fetch,
+  `embedding.fetch` ([CONFIGURATION.md](CONFIGURATION.md#ai-and-agents)). The app never
+  downloads anything itself; API and worker read the directory read-only.
+- **Database:** the index lives in PostgreSQL with the extension `vector` (pgvector),
+  in a schema of its own, `herd_vector`. `python -m app.stack db-owner`, which every
+  shipped stack runs as the superuser, creates it; with a database of your own, run
+  once as a superuser in the app's database:
+  `CREATE SCHEMA IF NOT EXISTS herd_vector; CREATE EXTENSION IF NOT EXISTS vector SCHEMA
+  herd_vector; GRANT USAGE ON SCHEMA herd_vector TO PUBLIC;`. Without it the migration
+  stops with `migrate.vector_missing` and names these statements.
+- **What is indexed:** pages (drafts too; who may see a hit is decided when searching),
+  tickets and converted attachments, a page and a ticket with the title as a heading, a
+  file without its name, cut into chunks of 2,000 characters overlapping by 200. Never
+  what AI may not read: a trashed page, a page or file locked for AI (a file on a locked
+  page too), a space whose policy is `none`, or `restricted` without the data location
+  `local`. Locking a page or a file, or trashing a page, removes its chunks in the same
+  transaction; a changed policy takes effect through the index's jobs.
+- **How it keeps up:** a change of a source's title or text queues a job (database
+  triggers, in the same transaction as the change). It waits until the text has rested
+  for a minute, at most 10 minutes after the first change, so writing a page does not
+  embed it over and over; a lock, a move or a changed policy is due at once. A status,
+  an assignment or publishing a page embeds nothing: each page and ticket counts the
+  versions of its text alone (`text_version`). The worker takes due jobs one after the
+  other, those of the generation in use first, embeds `HERD_INDEX_BATCH` chunks at a time
+  and writes them only if the text is still the one it read. A text that changes
+  meanwhile is embedded no further and rests another minute; a source somebody is just
+  saving comes again after 5 seconds. A job whose embedding or writing fails is tried
+  again after 1 and 2 minutes, then every hour; after 24 tries it is dropped (outcome
+  `failed`, log `index.source_dropped` with the source's kind and id) until its text
+  changes. A generation being built gives a source up at the third failure instead, see
+  below. A change of a source given up is tried at once. A try counts when the worker takes
+  the job, so a source that takes the whole worker down (killed for memory) is given up
+  too; it is taken again 10 minutes after each time. A worker stopped in good order counts
+  nothing.
+- **Changing a policy** queues every page, ticket and file of the space within the
+  request: about 1.4 s for 50,000 pages. Chunks that stand and stay allowed are not
+  embedded again.
+- **Generations and „Neu indexieren“:** Administration → AI → Semantic index
+  (`GET /api/ai/embedding-index`, `ai.manage`) shows whether this server holds the
+  model, the generation in use and one being built with its progress. The first
+  generation starts by itself once a worker holds the model. „Neu indexieren“ (`POST`,
+  audited `embedding_index.started`) builds a new generation beside the one in use;
+  search keeps the old one until the new one is complete, then both switch in one
+  transaction, and the worker deletes the old one's chunks afterwards in batches. Complete
+  means that every source queued at the start is worked; a text changed meanwhile and
+  still at rest does not hold up the switch and follows in the new generation. One source
+  that cannot be indexed, or one in a hundred of those AI may read, does not hold it up either: the new
+  generation takes it up again once in use, and the page counts it. If more failed, or
+  nothing got in at all (no memory for the model, a full disk), the generation is shown as
+  **failed** with their number, search keeps what it had (the old generation, or full text
+  alone), and „Neu indexieren“ starts over once the cause, named in the worker's log, is
+  gone. While one builds, another start answers 409 `embedding_index.building` (one begun with
+  another model is replaced instead); while somebody's save stays open for more than half
+  a second, 409 `embedding_index.busy` (try again); without the model 409
+  `embedding_index.model_missing`.
+- **An index no longer used:** without the model the index stays as it is, and there is
+  no switch that deletes it. Its chunks keep their space in the database (a vector alone
+  is about 3 KiB, and the archives grow with it), and every change of a text still
+  queues a job, at most one per source. With the model back, the worker works them off.
+- **Memory and processor:** the worker loads the model once it is there. Measured at the
+  default batch of 8 chunks: 2,828 MiB at the peak; 321 texts (155 chunks and 166 short
+  questions) took 92 s and 107 s in two runs on a runner with 4 vCPU (the same model under
+  PyTorch: 3,751 to 3,773 MiB, 103 and 120 s). From that follows, reckoned and not
+  measured, at least about 1.4 chunks a second: a stock of 10,000 chunks takes roughly two
+  hours. Give the worker a memory limit of **4 GiB**; the chart refuses
+  `embedding.existingClaim` with a worker limit below 3.5 GiB, and a larger
+  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Each API process
+  loads the model too, for the questions people search with: plan **3 GiB** for it.
+  Measured, the model alone takes 1,580 MiB with short questions; the API itself needs 240
+  MiB under load and 340 to 377 MiB at its peak, and longer texts took the peak another
+  370 MiB up. The chart refuses an `api.resources.limits.memory` below 2.5 GiB with the
+  model. The sum is reckoned; a whole API process with the model has not been measured. A
+  model that does not load is tried again every 5 minutes.
+- **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
+  chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed` (given up)), the
+  gauges `herd_index_backlog` (sources a failed generation gave up included) and
+  `herd_index_lag_seconds`. The lag counts the generation in
+  use alone, never one being built, and is 0 without `HERD_MODEL_DIR`;
+  `HerdIndexLagging` fires when it has been above 30 minutes for 15 minutes. No usage is
+  booked: the local model has no connection and costs nothing per call.
+- **There is no reranker.**
+
+### Searching by words and by meaning
+
+Once a generation is ready, search (Ctrl+K, `GET /api/search`, the agents' tool `search`,
+also over `/mcp`) finds pages, tickets and converted files by their words **and** by what
+is meant; messages by their words alone. Nothing has to be switched on.
+
+- **How:** the query becomes a vector in the same process, never at a provider. The best
+  200 of each kind by full text and the 200 nearest chunks of each kind are put into one
+  order by their ranks (reciprocal rank fusion, `Σ 1/(60 + rank)`), a source with its best
+  chunk. At most three chunks of one page, ticket or file take a place among the 200, so a
+  few long documents do not crowd the others out. A hit found by its words quotes them as before; one found by its meaning alone
+  quotes the chunk that was near. A chunk whose cosine with the query is below 0.26 (for
+  agents 0.3) is no hit. That keeps most unrelated texts out, not all: a hit by meaning is
+  near the query, not certainly an answer to it, and in a large stock a search that finds
+  nothing becomes rare. Measured on 166 questions with the real model: 0.26 loses 4.2 % of
+  the answers and lets 12.3 % of another question's texts through, 0.3 loses 10.8 % and
+  lets 6.2 % through; an agent reads what it is given, so it gets the stricter one. A list
+  ends after these candidates, at 800 hits at the latest.
+- **Rights are the full text's own**, in the statement that ranks the chunks: spaces,
+  drafts, trash, tags, an agent's read scope, the AI policy and AI locks. What is
+  locked for AI is not in the index, so people find it by its words alone. A chunk of a text
+  that has changed since does not count until it is embedded anew.
+- **By words alone** are searched: a ticket key, a query with a "quoted phrase" or an
+  excluded `-word`, everything without a ready generation, and any search whose vector is
+  not there within 0.2 seconds. The API begins to load the model when it starts, in the
+  background, where a generation is ready (measured: 2.4 seconds); until then searches go
+  by words. At most two queries per process are embedded at a time, eight more wait in
+  their order, and one person holds at most three of these places, over `/mcp` too (an
+  agent's token counts for the agent) and, in the worker, with all runs that person asked
+  for.
+- **Further pages** of a list go on the way it was begun: the best of what was not shown yet, so
+  nothing comes twice and nothing is skipped when a text changes meanwhile. A page waits up
+  to 5 seconds for its vector, also for a model still loading. If the list cannot go on (the
+  model is gone or too slow, a new generation took over), the page answers 409
+  `search.list_expired`; what is shown stays, and the search window offers to search again.
+- **Agents** search in the worker, which holds the model for the index anyway; the query
+  is embedded before the tool's transaction opens.
+- **PostgreSQL:** up to 10,000 chunks a person can see, the nearest are computed exactly,
+  rights first; beyond that the HNSW index leads, checked against the rights, and the exact
+  way stands in for it when fewer than 200 are left (at most three of one source), as long as the person sees at most
+  50,000 chunks; beyond that the search takes what the index gave, which may be fewer
+  hits by meaning (`hnsw_short`). **pgvector 0.8 or later is recommended** for large
+  stocks: its index scan goes on until enough hits may be seen. 0.6 and 0.7 work, but look
+  at 1,000 neighbours only, so someone who sees more than 10,000 chunks and yet a small
+  part of everything always takes both ways, and the exact one computes up to 50,000
+  distances (about five times the work measured below).
+- **While indexing** in the same process (role `all`, and agents' searches in the worker)
+  a query shares the model and its cores with the batches. Measured beside one batch of 8
+  chunks: p50 53 ms, p95 74 ms, at most 88 ms, so searches by meaning go on. If the vector
+  takes longer than 0.2 seconds on a slower machine, those searches go by words until the
+  index is built. A second copy of the model would cost another 1.6 GiB. A separate
+  worker keeps the searches of the API apart from it.
+- **Measured** (`scripts/measure_search.py`, made-up vectors, no model): with 20,000
+  chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 89 ms for a person who
+  sees 9,967 of them (full text alone 22 ms), 98 ms at 17,001, 58 ms at 1,679, and found
+  all of the 20 nearest. Pages only: with as many tickets and files each kind adds its
+  share (estimated at 40 to 50 ms at 10,000 chunks, not measured). The time to embed the
+  query is not in it: with the real model p50 28 ms, p95 37 ms on an idle runner (166
+  questions). Two queries of 1,000 characters at once took p50 521 ms and p95 607 ms: such
+  long texts are searched by their words.
+- **Metrics:** `herd_search_total{outcome}` (`hybrid`; full text because of the input:
+  `words`; or because there is `no_model`, `no_index`, or it was `loading`, too late:
+  `timeout`, `busy`, `failed`), `herd_search_nearest_total{path}` (`exact`, `hnsw`,
+  `hnsw_exact`, `hnsw_short`) and the histogram `herd_search_embedding_seconds`. No alert: a search
+  without its vector still answers, by words. If `timeout` or `busy` is a large share, give
+  the API more processor. The query itself is in no log, metric or error.
 
 ## Testing without a provider
 

@@ -69,6 +69,7 @@ export function OidcProvidersPage() {
       <LoadMore
         hasMore={providers.hasMore}
         loading={providers.loadingMore}
+        error={providers.moreError}
         onLoad={providers.loadMore}
       />
       <ProviderDialog key={kind} open={creating} kind={kind} onOpenChange={setCreating} />

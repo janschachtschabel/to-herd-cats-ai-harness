@@ -10,7 +10,8 @@
       "connections": "Connections",
       "assignments": "Assignments",
       "usage": "Usage",
-      "budgets": "Budgets"
+      "budgets": "Budgets",
+      "index": "Semantic index"
     },
     "kinds": {
       "openai": "OpenAI",
@@ -39,6 +40,7 @@
       "baseUrlHint": "For example https://api.openai.com/v1. Empty: the kind's address.",
       "secretStored": "A key is stored. It is not shown.",
       "secretMissing": "No key stored.",
+      "secretForNewServer": "The address leads to another server. The stored key does not go there: give it again, or choose “No key”.",
       "secretEnvHint": "Name of an environment variable on the server, starting with HERD_AI_. Only when the operator stored the key there.",
       "secretEnvPlaceholder": "HERD_AI_…",
       "modelsHint": "One model per line; the first is the standard model. Empty: the kind's models.",
@@ -237,6 +239,44 @@
         "cost": "An amount in euros, for example 5 or 2.50.",
         "limitMissing": "Please give a token or a currency limit."
       }
+    },
+    "index": {
+      "description": "Pages, tickets and converted files cut into chunks and embedded with a local model, so that search also finds what is meant, not only the words. Nothing leaves the server.",
+      "model": "Embedding model",
+      "present": "The model is on this server.",
+      "problems": {
+        "search": {
+          "model_missing": "The model is not on this server (HERD_MODEL_DIR is empty or holds no model): search works with full text alone.",
+          "model_unknown": "The directory holds another model or revision than this version uses: fetch it again. Until then search works with full text alone.",
+          "model_incomplete": "The model's directory lacks files: fetch it again. Until then search works with full text alone."
+        }
+      },
+      "semantic": "Search uses the semantic index besides full text.",
+      "fullTextOnly": "No index of this model is ready yet: search works with full text alone.",
+      "none": "No index yet. The worker begins the first one by itself once it holds the model.",
+      "generationsLabel": "Generations of the index",
+      "generation": "Generation {{number}}",
+      "states": {
+        "ready": "in use",
+        "building": "being built",
+        "failed": "failed"
+      },
+      "startedAt": "begun {{when}}",
+      "readyAt": "ready since {{when}}",
+      "otherModel": "built with another model; replaced once a new generation is ready",
+      "progressLabel": "Progress of generation {{number}}",
+      "progress": "{{done}} of {{total}} sources ({{percent}} %)",
+      "sources_one": "{{count}} source indexed when it was built",
+      "sources_other": "{{count}} sources indexed when it was built",
+      "failed": "{{failed}} of {{total}} sources could not be indexed, too many to use it. What was in use before stays in use. The worker's log says why; “Rebuild index” starts over.",
+      "retried_one": "{{count}} source could not be indexed and is tried again hourly, for a day at most; until then search finds it by its words alone.",
+      "retried_other": "{{count}} sources could not be indexed and are tried again hourly, for a day at most; until then search finds them by their words alone.",
+      "reindex": "Rebuild index",
+      "reindexHelp": "Builds a new generation beside the one in use; search keeps the old one until the new one is done.",
+      "reindexBusy": "A generation is being built; a new one can start once it is done.",
+      "reindexNoModel": "Possible once the model is on this server.",
+      "confirmTitle": "Rebuild the semantic index?",
+      "confirmText": "The worker embeds every page, ticket and converted file again. That takes a while and uses the server's processor; search keeps working with the index in use meanwhile."
     }
   },
   "agents": {
@@ -387,7 +427,8 @@
       "provider_failed": "The provider did not return the model list.",
       "budget_version_conflict": "Someone changed this budget meanwhile.",
       "budget_limit_missing": "Please give a token or a currency limit.",
-      "budget_not_found": "This budget no longer exists."
+      "budget_not_found": "This budget no longer exists.",
+      "connection_secret_required": "This address belongs to another server. Give the key for it again, or remove it."
     },
     "agent": {
       "not_found": "This agent does not exist (any more).",
@@ -402,6 +443,18 @@
     },
     "dm": {
       "agent_pair_only": "One talks to an agent only as a pair."
+    },
+    "embedding_index": {
+      "building": "A generation is being built already; wait until it is done.",
+      "busy": "Something that belongs in the index is still being saved. Try again in a moment.",
+      "model_missing": "The model is not on this server: fetch it first (HERD_MODEL_DIR)."
+    },
+    "search": {
+      "model_missing": "The embedding model is not on this server.",
+      "model_unknown": "The embedding model's directory holds another model or revision.",
+      "model_incomplete": "The embedding model's directory lacks files.",
+      "bad_types": "The search was asked for unknown kinds of results.",
+      "list_expired": "This list of results cannot go on. Search again to see more."
     }
   },
   "activity": {

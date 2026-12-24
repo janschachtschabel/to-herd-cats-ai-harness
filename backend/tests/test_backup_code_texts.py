@@ -55,7 +55,10 @@ NOT_SHOWN = {
     "backup.refused",
     "backup.database_unavailable",
     "backup.no_organization",
+    "backup.restore_files_put_back",
+    "backup.restore_files_missing",
     "backup.retention_skipped",
+    "backup.offsite_unlock_failed",  # a log event (AU7-2): the push goes on
 }
 
 

@@ -42,7 +42,17 @@ __all__ = [
 ]
 
 SEARCH = "/api/drive/search"
-ITEM_KEYS = {"id", "name", "mime", "kind", "size", "modified", "web_link", "convertible"}
+ITEM_KEYS = {
+    "id",
+    "name",
+    "mime",
+    "kind",
+    "size",
+    "modified",
+    "web_link",
+    "convertible",
+    "copyable",
+}
 
 
 def hits(answer: Any) -> list[tuple[str, str]]:

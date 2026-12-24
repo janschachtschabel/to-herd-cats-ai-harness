@@ -67,7 +67,12 @@ export function BackupPage() {
         ) : (
           <RunsTable runs={runs.items} />
         )}
-        <LoadMore hasMore={runs.hasMore} loading={runs.loadingMore} onLoad={runs.loadMore} />
+        <LoadMore
+          hasMore={runs.hasMore}
+          loading={runs.loadingMore}
+          error={runs.moreError}
+          onLoad={runs.loadMore}
+        />
       </section>
 
       <ArchivesSection checking={checking} onCheck={onCheck} />

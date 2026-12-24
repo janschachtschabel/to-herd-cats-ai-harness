@@ -66,7 +66,8 @@ ingress see the [operating notes](../../../docs/OPERATIONS.md#operating-notes).
 Since M3 the outbox worker belongs to it: a Deployment `<release>-worker`
 (`HERD_ROLE=worker`, port 9090 only; `worker.replicas`, default 1, several are safe;
 `worker.env` for variables of your own, `api.env` does not apply there;
-`worker.resources`, default request 250m/256Mi, limit 384Mi, measured in the load test)
+`worker.resources`, default request 250m/320Mi, limit 512Mi: the load test plus a child
+process converting attachments, see `convert.maxBytes`)
 with a headless Service `<release>-worker` through which the ServiceMonitor fetches its
 metrics. With `worker.replicas: 0` nothing arrives live any more; the alert
 `HerdWorkerAbsent` reports this. The PrometheusRule has four new alerts:
@@ -89,6 +90,30 @@ worker, never to the migration job. The limits are under `ai.*`
 `networkPolicy.aiEgress` names rules (to the provider or to the proxy). Three alerts are
 added: `HerdRunsStuck`, `HerdRunsQueued` and `HerdRunsFailing`, with M7 two more:
 `HerdAutomationsLagging` and `HerdAutomationsFailing` (all warnings).
+With `convert.docling.enabled` (off by default; since M5 rest) PDF, DOCX, XLSX and PPTX
+attachments become text: a Deployment `<release>-convert` of an image of its own
+(`<image.repository>-convert`, or `convert.docling.image`), one pod with a memory limit of
+5Gi, no secret but the database's and the store's, files and models read-only. Its models
+(about 365 MiB) are fetched from huggingface.co by a Job of its own into the claim
+`<release>-docling-models`, each file checked by its hash; the pod waits for it. Without
+internet access fill a claim yourself (`deploy/scripts/fetch-docling-models.sh`,
+`convert.docling.models.existingClaim`, `convert.docling.models.fetch=false`). With
+`networkPolicy.enabled` the pod reaches only the database and the store, the Job only
+`convert.docling.models.egress`; without it (the default) nothing in the chart holds
+either back. A changed value of the Job makes a Job of a new name, so an upgrade never
+meets an unchangeable one. Details:
+[`docs/WIKI.md`](../../../docs/WIKI.md#pdf-and-office-files-the-role-convert).
+
+The search by meaning (since M5 rest, off by default) needs the embedding model in a claim
+of your own, `embedding.existingClaim` (about 1.2 GiB; read-only at `/models` in API and
+worker, `ReadWriteMany` or `ReadOnlyMany` when their pods run on several nodes).
+`embedding.fetch=true` lets an init container of the worker fetch it from huggingface.co,
+checked against its hashes; the claim must then be writable, and with
+`networkPolicy.enabled` the worker's egress (`networkPolicy.aiEgress`) must allow it.
+Raise `worker.resources.limits.memory` to 4Gi and `api.resources.limits.memory` to 3Gi:
+the chart refuses less than 3.5Gi and 2.5Gi with a claim. Details:
+[`docs/AI.md`](../../../docs/AI.md#the-semantic-index).
+
 Since M8, `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, default 120) limits the calls
 per access token and minute, counted in PostgreSQL across all API pods;
 `mcp.maxCallsPerRun` (worker, default 20) the calls of external tools per run,

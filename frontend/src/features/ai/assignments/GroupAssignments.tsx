@@ -16,11 +16,16 @@ export function GroupAssignments({
   initial,
   version,
   connections,
+  onTouched,
+  onSaved,
   onReload,
 }: {
   initial: readonly Schemas['GroupAssignmentOut'][]
   version: number
   connections: readonly Connection[]
+  /** The list was changed, or a save is on its way: what is shown here stays. */
+  onTouched: () => void
+  onSaved: (now: Schemas['AssignmentsOut']) => void
   onReload: () => void
 }) {
   const { t } = useTranslation()
@@ -38,6 +43,7 @@ export function GroupAssignments({
   const first = chatConnections(connections)[0]
   const change = (next: GroupRow[]) => {
     setRows(next)
+    onTouched()
     setSaved(false)
   }
 
@@ -129,9 +135,15 @@ export function GroupAssignments({
         <Button
           size="sm"
           disabled={save.isPending}
-          onClick={() =>
-            save.mutate(groupsBody(rows, version), { onSuccess: () => setSaved(true) })
-          }
+          onClick={() => {
+            onTouched()
+            save.mutate(groupsBody(rows, version), {
+              onSuccess: (now) => {
+                setSaved(true)
+                onSaved(now)
+              },
+            })
+          }}
         >
           {t('ai.assignments.saveGroups')}
         </Button>

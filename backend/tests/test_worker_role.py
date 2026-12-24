@@ -52,7 +52,7 @@ async def test_worker_role_runs_the_internal_port_and_the_worker_only(monkeypatc
     monkeypatch.setattr(launch, "bootstrap", fake_bootstrap)
     monkeypatch.setattr(launch, "run_servers", fake_run_servers)
     assert await launch.serve(Settings(role="worker", internal_port=9191)) == 0
-    assert seen == [["_Server", "Worker"], [9191, None]]
+    assert seen == [["HttpServer", "Worker"], [9191, None]]
 
 
 async def test_all_runs_the_worker_too(monkeypatch) -> None:
@@ -69,7 +69,7 @@ async def test_all_runs_the_worker_too(monkeypatch) -> None:
     monkeypatch.setattr(launch, "run_servers", fake_run_servers)
     assert await launch.serve(Settings(role="all", internal_token=None)) == 0
     assert await launch.serve(Settings(role="api")) == 0
-    assert seen == [["_Server", "_Server", "Worker"], ["_Server", "_Server"]]
+    assert seen == [["HttpServer", "HttpServer", "Worker"], ["HttpServer", "HttpServer"]]
 
 
 async def test_ready_waits_for_the_worker(engine) -> None:

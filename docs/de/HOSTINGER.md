@@ -411,7 +411,9 @@ Datenbank eingespielt; die Schritte unten leeren sie. Die Einzelheiten und alle 
 
    ```bash
    docker compose exec db psql -U herd -d postgres \
-     -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+     -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+     -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+     -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
    docker compose run --rm --no-deps -v <projekt>_backups:/backups \
      --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
    docker compose run --rm --no-deps -v <projekt>_backups:/backups \
@@ -528,6 +530,19 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
   Schlüssel wäre ein Wert in der `.env`, und der Dienst `backup` hat keinen Weg nach
   draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
   Chart nehmen.
+- **Gesucht wird hier nach Wörtern** (Volltext über Seiten, Tickets, Nachrichten und
+  Dateien). Die Suche nach Bedeutung ([KI.md](KI.md#der-semantische-index)) braucht ein
+  Modell, das einmal geholt wird, und eine Einstellung, die seinen Ort nennt; beides hat
+  dieser Stack nicht, und in der Verwaltung lässt sie sich hier auch nicht einschalten.
+  Text-, Markdown-, CSV- und HTML-Anhänge werden auch hier in Text umgewandelt, und die
+  Suche findet ihre Wörter. PDF- und Office-Anhänge bleiben Dateien zum Herunterladen,
+  ohne Text.
+- **Was ein größerer Server dafür bräuchte**, unter `deploy/compose/` oder mit dem Chart:
+  für die Suche nach Bedeutung etwa 4 GiB Speicher allein für den Dienst `app` (gemessen
+  sind 2.828 MiB in der Spitze für das Modell beim Indexieren, der Rest ist gerechnet) und
+  1,2 GiB Platte; für PDF und Office etwa 5 GiB Speicher mehr, ein Abbild von etwa 2 GB
+  und 365 MiB Modelle. Mit beidem, PostgreSQL und dem System: ein VPS mit 16 GB Speicher
+  (gerechnet, auf keinem ausprobiert).
 - Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
   Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im
   Image, braucht `HERD_SECRET_KEY_PREVIOUS` und einen Weg zur Datenbank, und beides hat

@@ -10,7 +10,8 @@
       "connections": "Verbindungen",
       "assignments": "Zuordnung",
       "usage": "Verbrauch",
-      "budgets": "Budgets"
+      "budgets": "Budgets",
+      "index": "Semantischer Index"
     },
     "kinds": {
       "openai": "OpenAI",
@@ -39,6 +40,7 @@
       "baseUrlHint": "Zum Beispiel https://api.openai.com/v1. Leer: die Adresse der Art.",
       "secretStored": "Ein Schlüssel ist gespeichert. Er wird nicht angezeigt.",
       "secretMissing": "Kein Schlüssel gespeichert.",
+      "secretForNewServer": "Die Adresse führt zu einem anderen Server. Der gespeicherte Schlüssel geht nicht dorthin: Gib ihn noch einmal an oder wähle „Ohne Schlüssel“.",
       "secretEnvHint": "Name einer Umgebungsvariablen des Servers, beginnend mit HERD_AI_. Nur, wenn der Betrieb den Schlüssel dort hinterlegt hat.",
       "secretEnvPlaceholder": "HERD_AI_…",
       "modelsHint": "Ein Modell je Zeile; das erste ist das Standardmodell. Leer: die Modelle der Art.",
@@ -237,6 +239,44 @@
         "cost": "Ein Betrag in Euro, zum Beispiel 5 oder 2,50.",
         "limitMissing": "Bitte ein Token- oder ein Währungslimit angeben."
       }
+    },
+    "index": {
+      "description": "Seiten, Tickets und umgewandelte Dateien, in Stücke geschnitten und mit einem lokalen Modell eingebettet, damit die Suche auch findet, was gemeint ist, nicht nur die Wörter. Nichts verlässt den Server.",
+      "model": "Embedding-Modell",
+      "present": "Das Modell liegt auf diesem Server.",
+      "problems": {
+        "search": {
+          "model_missing": "Das Modell liegt nicht auf diesem Server (HERD_MODEL_DIR ist leer oder enthält kein Modell): Die Suche arbeitet nur mit Volltext.",
+          "model_unknown": "Das Verzeichnis enthält ein anderes Modell oder eine andere Fassung, als diese Version nutzt: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext.",
+          "model_incomplete": "Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext."
+        }
+      },
+      "semantic": "Die Suche nutzt den semantischen Index neben dem Volltext.",
+      "fullTextOnly": "Noch kein Index dieses Modells ist fertig: Die Suche arbeitet nur mit Volltext.",
+      "none": "Noch kein Index. Der Worker beginnt den ersten von selbst, sobald er das Modell hat.",
+      "generationsLabel": "Generationen des Index",
+      "generation": "Generation {{number}}",
+      "states": {
+        "ready": "in Gebrauch",
+        "building": "wird aufgebaut",
+        "failed": "fehlgeschlagen"
+      },
+      "startedAt": "begonnen {{when}}",
+      "readyAt": "fertig seit {{when}}",
+      "otherModel": "mit einem anderen Modell gebaut; wird ersetzt, sobald eine neue Generation fertig ist",
+      "progressLabel": "Fortschritt von Generation {{number}}",
+      "progress": "{{done}} von {{total}} Quellen ({{percent}} %)",
+      "sources_one": "{{count}} Quelle beim Aufbau indexiert",
+      "sources_other": "{{count}} Quellen beim Aufbau indexiert",
+      "failed": "{{failed}} von {{total}} Quellen ließen sich nicht indexieren, zu viele für den Gebrauch. Was vorher in Gebrauch war, bleibt es. Der Grund steht im Protokoll des Workers; „Neu indexieren“ beginnt von vorn.",
+      "retried_one": "{{count}} Quelle ließ sich nicht indexieren und wird stündlich erneut versucht, höchstens einen Tag lang; bis dahin findet die Suche sie nur nach ihren Wörtern.",
+      "retried_other": "{{count}} Quellen ließen sich nicht indexieren und werden stündlich erneut versucht, höchstens einen Tag lang; bis dahin findet die Suche sie nur nach ihren Wörtern.",
+      "reindex": "Neu indexieren",
+      "reindexHelp": "Baut eine neue Generation neben der, die in Gebrauch ist; die Suche behält die alte, bis die neue fertig ist.",
+      "reindexBusy": "Eine Generation wird gerade aufgebaut; eine neue kann beginnen, sobald sie fertig ist.",
+      "reindexNoModel": "Möglich, sobald das Modell auf diesem Server liegt.",
+      "confirmTitle": "Semantischen Index neu aufbauen?",
+      "confirmText": "Der Worker bettet jede Seite, jedes Ticket und jede umgewandelte Datei neu ein. Das dauert eine Weile und beansprucht den Prozessor des Servers; die Suche arbeitet solange mit dem Index in Gebrauch weiter."
     }
   },
   "agents": {
@@ -387,7 +427,8 @@
       "provider_failed": "Der Anbieter hat die Modellliste nicht geliefert.",
       "budget_version_conflict": "Jemand hat dieses Budget inzwischen geändert.",
       "budget_limit_missing": "Bitte ein Token- oder ein Währungslimit angeben.",
-      "budget_not_found": "Dieses Budget gibt es nicht mehr."
+      "budget_not_found": "Dieses Budget gibt es nicht mehr.",
+      "connection_secret_required": "Diese Adresse gehört zu einem anderen Server. Gib den Schlüssel dafür noch einmal an oder entferne ihn."
     },
     "agent": {
       "not_found": "Diesen Agenten gibt es nicht (mehr).",
@@ -402,6 +443,18 @@
     },
     "dm": {
       "agent_pair_only": "Mit einem Agenten spricht man nur zu zweit."
+    },
+    "embedding_index": {
+      "building": "Es wird bereits eine Generation aufgebaut; warten Sie, bis sie fertig ist.",
+      "busy": "Gerade wird noch etwas gespeichert, das in den Index gehört. Versuchen Sie es gleich noch einmal.",
+      "model_missing": "Das Modell liegt nicht auf diesem Server: Laden Sie es zuerst (HERD_MODEL_DIR)."
+    },
+    "search": {
+      "model_missing": "Das Embedding-Modell liegt nicht auf diesem Server.",
+      "model_unknown": "Das Verzeichnis des Embedding-Modells enthält ein anderes Modell oder eine andere Fassung.",
+      "model_incomplete": "Im Verzeichnis des Embedding-Modells fehlen Dateien.",
+      "bad_types": "Die Suche wurde nach unbekannten Arten von Treffern gefragt.",
+      "list_expired": "Diese Trefferliste lässt sich nicht fortsetzen. Suche neu, um weitere Treffer zu sehen."
     }
   },
   "activity": {

@@ -73,7 +73,14 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   and every mail asks the mail server anew, and the system changes nothing there (no
   mail becomes "read" by it).
 - **A mail** always appears as text: the sender always with the address, images and
-  formatting never, a mail made only of HTML as text gained from it. Of a large mail
+  formatting never, a mail made only of HTML as text gained from it. A sender whose name
+  is written against the rules (`a@b.example <a@b.example>`, `Meier, Eva <…>` without
+  quotes) shows the address in the last angle brackets and everything before it as the
+  name; if it stays ambiguous (two addresses in angle brackets), the mail says that
+  addresses may be missing. If the text comes
+  in several parts (before and after a picture, say), all of them appear, one after the
+  other; of a mail that brings its text both plain and as HTML, the plain version, or the
+  HTML one if the plain one is empty. Of a large mail
   only the beginning is fetched (2 MiB, adjustable); the page then says that it is cut
   and may not name every attachment. With Gmail such a mail shows only its header lines
   and names no attachment. A mail over the maximum size (25 MiB) shows only its header

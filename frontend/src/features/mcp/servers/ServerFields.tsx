@@ -23,6 +23,7 @@ export function ServerFields({
   const errors = form.formState.errors
   const scope = form.watch('connector_scope')
   const connectors = useConnectors('shared', scope === 'shared')
+  // Controlled: the stored choice shows once its option was read (AU9-3).
   const clients = useOAuthClients(scope === 'personal')
   return (
     <>
@@ -82,7 +83,11 @@ export function ServerFields({
           error={errors.connector_id?.message}
         >
           {(props) => (
-            <NativeSelect {...props} {...form.register('connector_id')}>
+            <NativeSelect
+              {...props}
+              {...form.register('connector_id')}
+              value={form.watch('connector_id')}
+            >
               <option value="">{t('mcp.servers.chooseConnector')}</option>
               {connectors.items.map((connector) => (
                 <option key={connector.id} value={connector.id}>
@@ -96,7 +101,11 @@ export function ServerFields({
       {scope === 'personal' && (
         <Field label={t('mcp.servers.fields.oauthClient')} hint={t('mcp.servers.oauthClientHint')}>
           {(props) => (
-            <NativeSelect {...props} {...form.register('oauth_client_id')}>
+            <NativeSelect
+              {...props}
+              {...form.register('oauth_client_id')}
+              value={form.watch('oauth_client_id')}
+            >
               <option value="">{t('mcp.servers.personalToken')}</option>
               {clients.items.map((client) => (
                 <option key={client.id} value={client.id}>

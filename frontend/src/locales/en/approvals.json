@@ -44,7 +44,7 @@
     "outcome": {
       "approved": "Released on {{when}}. The agent carries it out shortly.",
       "done": "Released on {{when}} and carried out.",
-      "stale": "Released on {{when}}, but not carried out: the content changed since the request. The agent may ask again.",
+      "stale": "Released on {{when}}, but not carried out: something changed since the request, or the run ended first. The agent may ask again.",
       "failed": "Released on {{when}}, but not carried out: the step took too long (other work held the data) and was undone. The agent may try again.",
       "rejected": "Rejected on {{when}}. Nothing was carried out.",
       "expired": "Expired: nobody decided in time. Nothing was carried out."

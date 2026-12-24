@@ -78,9 +78,11 @@ from app.modules.wiki.collab_models import (
     CollabPageOwner,
     PageCollabState,
 )
+from app.modules.wiki.conversion_models import AttachmentConversion
 from app.modules.wiki.models import Attachment, Page, PageVersion
 
 __all__ = [
+    "AttachmentConversion",
     "BackupRun",
     "DemoLoad",
     "Maintenance",

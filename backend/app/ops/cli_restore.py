@@ -104,6 +104,12 @@ async def _replace(args: argparse.Namespace, settings: Settings, clock: Clock) -
         f"{done.revision_to}, {len(done.tables)} tables, {done.files} files; "
         f"safety archive {report.safety_archive.name}"
     )
+    if done.missing:
+        print(
+            f"warning: {done.missing} files of the archive are missing in the storage or could "
+            "not be looked at (their keys: log event backup.restore_files_missing); once the "
+            "storage answers, restore the archive again"
+        )
     return 0
 
 

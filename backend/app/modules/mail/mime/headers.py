@@ -11,7 +11,8 @@ mail's sake.
 - Addresses are parsed before any word is decoded (a name's words never become an
   address) by `email.utils.getaddresses(strict=True)`, one address at a time
   (`address_chunks`: never a whole field, never a group); a sender always has her
-  address, never only a name (`Address.shown`).
+  address, never only a name (`Address.shown`). A name the RFC wants quoted and that is
+  not (`a@b.example <a@b.example>`, `Meier, Eva <…>`) is read by `loose_address.py`.
 """
 
 import email.header
@@ -20,7 +21,7 @@ import re
 from datetime import UTC, datetime
 from typing import NamedTuple
 
-from app.modules.mail.mime import address_chunks, text
+from app.modules.mail.mime import address_chunks, loose_address, text
 
 MAX_FIELD = 10_000  # characters of one field that are read
 MAX_LIST_FIELD = 100_000  # `read`: To, Cc, Reply-To, From, References, In-Reply-To
@@ -156,20 +157,39 @@ def listed(value: str | None, *, limit: int = MAX_FIELD) -> Listed:
         return Listed((), False, False)
     cut = address_chunks.chunks(value)
     found: list[Address] = []
+    before: list[str] = []  # the first parts of a name whose commas are not quoted
     for piece in cut.pieces:
-        try:
-            pairs = email.utils.getaddresses([piece], strict=True)
-        except Exception:  # noqa: BLE001 (RecursionError and the like: unread)
+        read = _strict(piece)
+        if read is None and not cut.grouped:
+            read = loose_address.split(piece)
+            if read is None and loose_address.is_name(piece):
+                before.append(piece)
+                continue
+        if read is None or (before and not piece.endswith(">")):
             return Listed(tuple(found), False, False)
-        if len(pairs) != 1:
-            return Listed(tuple(found), False, False)
-        ((name, address),) = pairs
-        cleaned = text.clean(address, header=True)
-        if not cleaned or " " in cleaned or len(cleaned) > MAX_ADDRESS or "@" not in cleaned:
-            return Listed(tuple(found), False, False)
-        shown, _ = header_text(name, MAX_NAME)
-        found.append(Address(shown, cleaned))
+        name, address = read
+        shown, _ = header_text(", ".join([*before, name]) if before else name, MAX_NAME)
+        found.append(Address(shown, address))
+        before = []
+    if before:  # a name that no address follows
+        return Listed(tuple(found), False, False)
     return Listed(tuple(found), not cut.oversized, cut.more)
+
+
+def _strict(piece: str) -> tuple[str, str] | None:
+    """The name (its words not decoded yet) and the address of a piece that holds exactly
+    one by the RFC."""
+    try:
+        pairs = email.utils.getaddresses([piece], strict=True)
+    except Exception:  # noqa: BLE001 (RecursionError and the like: unread)
+        return None
+    if len(pairs) != 1:
+        return None
+    ((name, address),) = pairs
+    cleaned = text.clean(address, header=True)
+    if not cleaned or " " in cleaned or len(cleaned) > MAX_ADDRESS or "@" not in cleaned:
+        return None
+    return name, cleaned
 
 
 def addresses(value: str | None) -> tuple[tuple[Address, ...], bool]:

@@ -7,9 +7,11 @@ import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { ErrorState, LoadMore } from '@/features/shared/states'
 import type { Attachment, WikiPage } from '@/lib/api'
+import { copyText } from '@/lib/clipboard'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
+import { ConversionActions, ConversionState } from './ConversionState'
 import { attachmentMarkdown } from './markdown'
 import { useAttachments, useDeleteAttachment, useUploadAttachment } from './queries'
 
@@ -23,11 +25,10 @@ export function Attachments({ page }: { page: WikiPage }) {
   const remove = useDeleteAttachment(page.id)
   const input = useRef<HTMLInputElement>(null)
   const [deleting, setDeleting] = useState<Attachment | null>(null)
-  const [copied, setCopied] = useState<string | null>(null)
+  const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(null)
 
   async function copy(attachment: Attachment) {
-    await navigator.clipboard?.writeText(attachmentMarkdown(attachment))
-    setCopied(attachment.id)
+    setCopied({ id: attachment.id, ok: await copyText(attachmentMarkdown(attachment)) })
   }
 
   return (
@@ -76,7 +77,7 @@ export function Attachments({ page }: { page: WikiPage }) {
               <a
                 href={attachment.url}
                 download
-                className="min-w-0 flex-1 truncate font-medium hover:underline"
+                className="min-w-0 basis-full truncate font-medium hover:underline sm:flex-1 sm:basis-0"
               >
                 {attachment.filename}
               </a>
@@ -85,6 +86,7 @@ export function Attachments({ page }: { page: WikiPage }) {
                 {formatBytes(attachment.size, i18n.language)} ·{' '}
                 {formatDateTime(attachment.created_at, i18n.language)}
               </span>
+              <ConversionActions attachment={attachment} page={page} canEdit={abilities.edit} />
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -93,9 +95,16 @@ export function Attachments({ page }: { page: WikiPage }) {
               >
                 <Copy aria-hidden />
               </Button>
-              {copied === attachment.id && (
-                <span role="status" className="text-xs text-muted-foreground">
-                  {t('wiki.attachments.copied')}
+              {copied?.id === attachment.id && (
+                <span role="status" className="min-w-0 text-xs text-muted-foreground">
+                  {copied.ok ? (
+                    t('wiki.attachments.copied')
+                  ) : (
+                    <>
+                      {t('states.copyFailed')}{' '}
+                      <code className="break-all select-all">{attachmentMarkdown(attachment)}</code>
+                    </>
+                  )}
                 </span>
               )}
               {canLockAi && (
@@ -121,11 +130,17 @@ export function Attachments({ page }: { page: WikiPage }) {
                   <Trash2 aria-hidden />
                 </Button>
               )}
+              <ConversionState attachment={attachment} />
             </li>
           ))}
         </ul>
       )}
-      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      <LoadMore
+        hasMore={list.hasMore}
+        loading={list.loadingMore}
+        error={list.moreError}
+        onLoad={list.loadMore}
+      />
       {abilities.edit && (
         <ConfirmDialog
           open={deleting !== null}

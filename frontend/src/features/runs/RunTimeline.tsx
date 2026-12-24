@@ -195,7 +195,12 @@ export function RunTimeline({
           ),
         )}
       </ol>
-      <LoadMore hasMore={events.hasMore} loading={events.loadingMore} onLoad={events.loadMore} />
+      <LoadMore
+        hasMore={events.hasMore}
+        loading={events.loadingMore}
+        error={events.moreError}
+        onLoad={events.loadMore}
+      />
     </>
   )
 }

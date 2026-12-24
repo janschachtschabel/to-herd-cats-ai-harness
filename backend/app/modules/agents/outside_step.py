@@ -63,7 +63,7 @@ from app.modules.agents.step_checks import (
     policy_allows,
     run_actor_now,
 )
-from app.modules.agents.step_records import drive_new, drive_seen, tool_content
+from app.modules.agents.step_records import Files, drive_new, drive_seen, tool_content
 from app.modules.agents.step_two_phase import OUTSIDE, Host, write_entry, write_timed_out
 from app.modules.agents.toolbox.base import (
     CallRef,
@@ -194,7 +194,12 @@ async def _before(
                 )
                 sends = outside.begin is not None
                 if grant == Grant.CONFIRM or held_back or sends:
-                    held = await gate(ctx, spec, args, personal=reads.personal, settles=not sends)
+                    held = await gate(
+                        *(ctx, spec, args),
+                        personal=reads.personal,
+                        settles=not sends,
+                        repeats=not sends,
+                    )
                     if not isinstance(held, Passed):
                         prepared = held
                     elif sends:
@@ -272,7 +277,7 @@ async def _write(
     *,
     family: str | None = None,
     stranger: bool = False,
-    drive: tuple[set[Any], set[str]] = (set(), set()),
+    drive: Files | None = None,
 ) -> None:
     content = tool_content(
         step,

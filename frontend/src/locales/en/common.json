@@ -16,11 +16,13 @@
     "save": "Save"
   },
   "states": {
+    "copyFailed": "Copying did not work: select the text and copy it yourself.",
     "loading": "Loading …",
     "loadingMore": "Loading …",
     "traceId": "Trace ID {{traceId}}"
   },
   "forms": {
+    "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself.",
     "conflict": "Someone changed this entry in the meantime. Load the current version, then save again – your input is kept.",
     "reload": "Load current version"
   },

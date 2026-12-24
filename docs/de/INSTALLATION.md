@@ -71,6 +71,12 @@ beim Holen. Was 1.1.0 enthält, steht in [RELEASE-1.1.0.md](../RELEASE-1.1.0.md)
 
 - **Verbindungen nach außen:** Der Server muss die Registry `ghcr.io` erreichen, um das
   Abbild zu holen, und Let's Encrypt, um ein Zertifikat zu holen.
+- **PostgreSQL mit pgvector:** Jeder mitgelieferte Stack bringt ein pgvector-Abbild
+  (`pgvector/pgvector:pg17`) mit und legt die Erweiterung `vector` selbst an. Bei einer
+  eigenen Datenbank (Helm mit `postgresql.enabled=false`) braucht der Server pgvector,
+  und ein Superuser muss die Erweiterung einmal in der Datenbank der App anlegen
+  (Anweisungen in [KI.md](KI.md#der-semantische-index)); ohne sie bricht die Migration
+  mit `migrate.vector_missing` ab.
 - **Eine E-Mail-Adresse und ein Passwort** für die erste Person, die Inhaberin. Sie
   tippen beides bei der Einrichtung im Browser ein; in eine Datei gehört es nicht.
 
@@ -450,10 +456,15 @@ auch für den eigenen Server) und [SICHERUNG.md](SICHERUNG.md).
 
 ### Die Compose-Referenz
 
-`deploy/compose/` baut das Abbild aus dem Checkout und ist die Referenz für den
-Betrieb: Kopien der Sicherungen außer Haus mit restic, Anhänge in S3
-(`compose.s3.yml`), mehrere API-Knoten (`compose.nodes.yml`) und getrennte
-Datenbankrollen (`compose.roles.yml`).
+`deploy/compose/` baut das Abbild aus dem Checkout und ist die Referenz für den Betrieb:
+Kopien der Sicherungen außer Haus mit restic, Anhänge in S3 (`compose.s3.yml`), mehrere
+API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`) und Text
+aus PDF- und Office-Anhängen, auch gescannten (`compose.convert.yml`; etwa 5 GiB Speicher
+mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Auch die Suche nach
+Bedeutung gibt es hier, sobald ihr Modell geholt ist: `docker compose --profile embedding
+run --rm fetch-embedding-model`, dann `HERD_MODEL_DIR=/models` in die `.env` und `docker
+compose up -d --wait` (etwa 4 GiB Speicher für die App, 1,2 GiB Platte;
+[KI.md](KI.md#der-semantische-index)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
@@ -491,7 +502,9 @@ Die erste Person entsteht aus `HERD_BOOTSTRAP_ADMIN_*` im Secret oder, ohne sie,
 die Einrichtung im Browser; die braucht `HERD_SECRET_KEY` (`ai.existingSecret`). Den
 Einrichtungscode schreibt jeder API-Pod in sein Protokoll (`kubectl logs`, Zeile
 `setup code`). Das Volume für Anhänge braucht `ReadWriteMany`, sobald mehr als ein
-API-Pod läuft. Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
+API-Pod läuft. Das Modell des semantischen Index kommt aus einem eigenen Claim
+(`embedding.existingClaim`, [KI.md](KI.md#der-semantische-index)). `convert.docling.enabled=true` fügt den Pod hinzu,
+der aus PDF- und Office-Anhängen Text macht. Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
 
 ## Fehlersuche
 

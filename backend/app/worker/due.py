@@ -7,13 +7,16 @@ part describes itself in its module:
 - due automations: `automations/firing.py` (at most BATCH per round);
 - due reminders: `calendar_due.py`;
 - the daily page review: `wiki/review_pass.py` (at most REVIEW_STEPS per round);
-- at most every CLEANUP_EVERY_SECONDS the cleanup: `due_cleanup.py`.
+- at most every CLEANUP_EVERY_SECONDS the cleanup: `due_cleanup.py`, whose buried files
+  go in a task of their own beside the rounds (`files_loop`).
 
-In maintenance (`paused`, plan M9 decision 9) a round does nothing. The time comes from
+In maintenance (`paused`, plan M9 decision 9) a round does nothing; the first round
+after it begins the conversion backfill anew (module review M5 MA5-1). The time comes from
 a `Clock` (`app.core.clock`). The gauges are read every METRICS_SECONDS, the
-automations' (`automations/metrics.py`) and then the calendar's (`calendars/gauges.py`)
-in steps of their own. Up to two database connections at a time; outside the worker's
-readiness, like the run loop.
+automations' (`automations/metrics.py`), then the calendar's (`calendars/gauges.py`),
+mail's, Drive's, the conversion's (`wiki/conversion_gauges.py`) and the index's
+(`search/gauges.py`) in steps of their
+own. Up to three database connections at a time; outside the worker's readiness.
 """
 
 import asyncio
@@ -24,6 +27,7 @@ from contextlib import suppress
 from datetime import datetime
 
 from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.config import get_settings
 from app.core.db import Database
 from app.modules.automations.firing import Fired, fire_next, set_aside
 from app.modules.automations.metrics import automation_metrics, update_automation_gauges
@@ -35,6 +39,12 @@ from app.modules.calendars.gauges import (
 from app.modules.drive.gauges import drive_gauges, update_drive_gauges
 from app.modules.mail.gauges import mail_gauges, mail_lag_held, update_mail_gauges
 from app.modules.maintenance.cache import in_maintenance
+from app.modules.search.gauges import index_gauges, index_lag_held, update_index_gauges
+from app.modules.wiki.conversion_gauges import (
+    conversion_gauges,
+    conversion_lag_held,
+    update_conversion_gauges,
+)
 from app.modules.wiki.review_pass import Step, review_next
 from app.worker.calendar_due import CalendarDue
 from app.worker.due_cleanup import (
@@ -65,6 +75,7 @@ BATCH = 50
 REVIEW_STEPS = 20
 MAX_ERROR_WAIT_SECONDS = 30.0
 METRICS_SECONDS = 10.0
+STOP_SECONDS = 5.0  # a file being removed when the worker stops may end this long
 
 
 class DueLoop(DueCleanup):
@@ -82,20 +93,28 @@ class DueLoop(DueCleanup):
         self.cleanup_batch = cleanup_batch
         self._last_cleanup: float | None = None
         self._last_reminder_cleanup: float | None = None
+        self._last_backfill: float | None = None
+        self._backfilled_to: uuid.UUID | None = None
+        self._backfill_done = False
+        self._was_paused = False
         self.metrics = automation_metrics()  # only processes with a worker export these
         calendar_gauges()
         mail_gauges()
         drive_gauges()
+        conversion_gauges()
+        index_gauges()
         self.calendar = CalendarDue(database, clock=clock, paused=paused)
 
     async def serve(self, stop: asyncio.Event) -> None:
         metering = asyncio.create_task(self._metrics_loop(stop))
+        filing = asyncio.create_task(self.files_loop(stop))
         try:
             await self._serve(stop)
+            await asyncio.wait({filing}, timeout=STOP_SECONDS)
         finally:
-            metering.cancel()
-            with suppress(asyncio.CancelledError):
-                await metering
+            for task in (metering, filing):
+                task.cancel()
+            await asyncio.gather(metering, filing, return_exceptions=True)
 
     async def _serve(self, stop: asyncio.Event) -> None:
         failures = 0
@@ -118,7 +137,11 @@ class DueLoop(DueCleanup):
         due, each whatever the others did; whether more may be due. The first error is
         raised once all had their turn. Nothing in maintenance."""
         if self.paused():
+            self._was_paused = True
             return False
+        if self._was_paused:  # maintenance ended: walk the backfill anew (MA5-1)
+            self._was_paused = False
+            self.after_maintenance()
         errors: list[Exception] = []
         fired = await _guarded(self.pass_once(), errors, 0)
         reminded = await _guarded(self.calendar.round(), errors, False)
@@ -206,15 +229,17 @@ class DueLoop(DueCleanup):
 
     async def update_metrics(self) -> None:
         """The gauges, read from the database at the loop's clock: the automations'
-        first, then the calendar's, then mail's and Drive's, each in its own step with
-        its own timeout, so a calendar query that fails or hangs never leaves
-        `herd_automations_*` stale
-        (review R21-2). A failed step is logged; the next round tries again."""
+        first, then the calendar's, then mail's, Drive's and the conversion's, each in
+        its own step with its own timeout, so a calendar query that fails or hangs
+        never leaves `herd_automations_*` stale (review R21-2). A failed step is
+        logged; the next round tries again."""
         now = self.clock.now()
         await _metered("automations.metrics_failed", self._automation_gauges(now))
         await _metered("calendar.metrics_failed", self._calendar_gauges(now))
         await _metered("mail.metrics_failed", self._mail_gauges(now))
         await _metered("drive.metrics_failed", self._drive_gauges())
+        await _metered("conversion.metrics_failed", self._conversion_gauges(now))
+        await _metered("index.metrics_failed", self._index_gauges(now))
 
     async def _automation_gauges(self, now: datetime) -> None:
         async with self.database.session_factory() as session:
@@ -239,6 +264,21 @@ class DueLoop(DueCleanup):
             return
         async with self.database.session_factory() as session:
             await update_drive_gauges(session)
+
+    async def _conversion_gauges(self, now: datetime) -> None:
+        if self.paused():  # maintenance: the conversion loop waits on purpose
+            conversion_lag_held()
+            return
+        async with self.database.session_factory() as session:
+            await update_conversion_gauges(session, now)
+
+    async def _index_gauges(self, now: datetime) -> None:
+        if self.paused():  # maintenance: the index loop waits on purpose
+            index_lag_held()
+            return
+        async with self.database.session_factory() as session:
+            semantic = get_settings().model_dir is not None
+            await update_index_gauges(session, now, semantic=semantic)
 
 
 async def _metered(event: str, work: Awaitable[None]) -> None:

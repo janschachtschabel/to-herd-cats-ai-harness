@@ -1458,6 +1458,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/embedding-index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Index State */
+        get: operations["index_state_api_ai_embedding_index_get"];
+        put?: never;
+        /**
+         * Reindex
+         * @description A new generation beside the ready one; the worker builds it, then it replaces
+         *     the old one (409 `embedding_index.building`, `embedding_index.busy`,
+         *     `embedding_index.model_missing`).
+         */
+        post: operations["reindex_api_ai_embedding_index_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/mcp": {
         parameters: {
             query?: never;
@@ -2102,6 +2125,73 @@ export interface paths {
          */
         put: operations["set_attachment_ai_lock_api_attachments__attachment_id__ai_lock_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{attachment_id}/conversion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Attachment Conversion
+         * @description „Neu umwandeln“: a failed conversion queued again (`page.edit` on its page; 409
+         *     `attachment.conversion_state` with `details.state` unless failed, 409
+         *     `attachment.conversion_version_conflict` at another version, 409
+         *     `attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is
+         *     off).
+         */
+        post: operations["retry_attachment_conversion_api_attachments__attachment_id__conversion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{attachment_id}/markdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Attachment Markdown
+         * @description The file's conversion and, once done, its Markdown (404
+         *     `attachment.not_convertible` for a file of a type that is not converted).
+         */
+        get: operations["attachment_markdown_api_attachments__attachment_id__markdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attachments/{attachment_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attachment As Page
+         * @description „Als Seite anlegen“: a draft of the converted text in `space_id` (`page.create`
+         *     there; 409 `attachment.not_converted` unless done); locked for AI when the file or
+         *     its page is.
+         */
+        post: operations["attachment_as_page_api_attachments__attachment_id__page_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3788,6 +3878,29 @@ export interface paths {
         patch: operations["lock_drive_link_api_drive_links__link_id__patch"];
         trace?: never;
     };
+    "/api/drive/links/{link_id}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Drive File
+         * @description The file as Google holds it now becomes an attachment of the page: a copy (later
+         *     changes do not follow), at most `HERD_ATTACHMENT_MAX_BYTES`, its type decided by the
+         *     content (415), locked for AI when the file is locked anywhere. Google's own
+         *     documents have no bytes: 422 `drive.copy_unavailable`.
+         */
+        post: operations["copy_drive_file_api_drive_links__link_id__attachment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drive/links/{link_id}/children": {
         parameters: {
             query?: never;
@@ -4476,8 +4589,10 @@ export interface paths {
         /**
          * Upload Attachment
          * @description Upload a file (`page.edit`): PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON,
-         *     DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the name's
-         *     extension does not fit it; 413 over the size limit.
+         *     HTML, DOCX, XLSX, PPTX or ZIP, decided by the content; 415 otherwise or when the
+         *     name's extension does not fit it; 413 over the size limit. HTML (a text that opens
+         *     an HTML document, named `.html`/`.htm`) is only ever downloaded: served as
+         *     `application/octet-stream`, never inline, with `nosniff` and a sandboxing CSP.
          */
         post: operations["upload_attachment_api_pages__page_id__attachments_post"];
         delete?: never;
@@ -4912,8 +5027,10 @@ export interface paths {
         };
         /**
          * Search
-         * @description Pages, messages and tickets the caller may see, best first; empty `q` gives an
-         *     empty list. Tags narrow to pages and tickets.
+         * @description Pages, messages, tickets and converted files the caller may see, best first: by
+         *     their words and, with a semantic index and the model at hand, by their meaning
+         *     (messages by their words only); empty `q` gives an empty list. Tags narrow
+         *     to pages and tickets.
          */
         get: operations["search_api_search_get"];
         put?: never;
@@ -7423,12 +7540,32 @@ export interface components {
             version: number;
         };
         /**
+         * AttachmentMarkdownOut
+         * @description A file's conversion with its text: `markdown` only when `state` is `done`
+         *     (`truncated`: cut at a page's length); `error_code` only when `failed`;
+         *     `converted_at`: when it was done or failed; `version` guards "Neu umwandeln".
+         */
+        AttachmentMarkdownOut: {
+            /** Converted At */
+            converted_at: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Markdown */
+            markdown: string | null;
+            state: components["schemas"]["ConversionState"];
+            /** Truncated */
+            truncated: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
          * AttachmentOut
          * @description `url` downloads it (`?inline=1` shows raster images in the page). `mime` is what
          *     the content is, whatever the upload declared. `no_ai`: locked for AI (spec 11);
          *     `version` guards that lock.
          */
         AttachmentOut: {
+            conversion: components["schemas"]["ConversionOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -7459,6 +7596,31 @@ export interface components {
             url: string;
             /** Version */
             version: number;
+        };
+        /**
+         * AttachmentPageIn
+         * @description `space_id`: where the page is made (`page.create` there), below `parent_id`;
+         *     `title`: else the file's name without its extension.
+         */
+        AttachmentPageIn: {
+            /** Parent Id */
+            parent_id?: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * AttachmentPageOut
+         * @description `page`: the new draft; `truncated`: it holds less than the file.
+         */
+        AttachmentPageOut: {
+            page: components["schemas"]["PageOut"];
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * AttendeeIn
@@ -8524,6 +8686,40 @@ export interface components {
             version: number;
         };
         /**
+         * ConversionOut
+         * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
+         *     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
+         *     `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
+         *     was done or failed; `switched_off`: queued, but PDF and Office files are not converted
+         *     now (HERD_CONVERT_DOCLING). `version` guards "Neu umwandeln".
+         */
+        ConversionOut: {
+            /** Converted At */
+            converted_at: string | null;
+            /** Error Code */
+            error_code: string | null;
+            state: components["schemas"]["ConversionState"];
+            /** Switched Off */
+            switched_off: boolean;
+            /** Truncated */
+            truncated: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ConversionRetryIn
+         * @description The conversion's `version` as read (stale → 409).
+         */
+        ConversionRetryIn: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * ConversionState
+         * @enum {string}
+         */
+        ConversionState: "queued" | "done" | "failed";
+        /**
          * CopyTargetIn
          * @description Where the copies of her events go (decision 15): a `two_way` link of this
          *     account (`calendar.sync`), or null for none (works while the switch is off), at the
@@ -9081,6 +9277,20 @@ export interface components {
             oauth_client_id: string;
         };
         /**
+         * DriveCopyIn
+         * @description `page_id`: the page that gets the file (`page.edit` on it); `file_id`: a file
+         *     below the linked folder (else the linked file itself).
+         */
+        DriveCopyIn: {
+            /** File Id */
+            file_id?: string | null;
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+        };
+        /**
          * DriveFileOut
          * @description What Google says of the file now (`name` may differ from the link's title).
          */
@@ -9115,11 +9325,13 @@ export interface components {
         /**
          * DriveItemOut
          * @description A file or folder as Google gives it now (task 5: browsing and the search);
-         *     `web_link` built from its checked id; `convertible` as for a link.
+         *     `web_link` built from its checked id; `convertible` and `copyable` as for a link.
          */
         DriveItemOut: {
             /** Convertible */
             convertible: boolean;
+            /** Copyable */
+            copyable: boolean;
             /** Id */
             id: string;
             /**
@@ -9184,7 +9396,8 @@ export interface components {
          *     details to the space's readers; `walked_at`, `walk_truncated`: a folder's last walk
          *     (task 5: when, and whether it stopped with more to find), null for a file;
          *     `convertible`: a file of a type that can be taken over as a page now
-         *     (`takeover.CONVERTERS`, review M11 R7-4).
+         *     (`takeover.CONVERTERS`, review M11 R7-4); `copyable`: one with bytes of its own,
+         *     which can be copied as an attachment (`fetching.copyable_type`, M5 rest task 9).
          */
         DriveLinkOut: {
             /**
@@ -9199,6 +9412,8 @@ export interface components {
             added_by_type: "user" | "agent";
             /** Convertible */
             convertible: boolean;
+            /** Copyable */
+            copyable: boolean;
             /**
              * Created At
              * Format: date-time
@@ -9339,6 +9554,34 @@ export interface components {
          * @enum {string}
          */
         Effect: "read" | "propose" | "write";
+        /** EmbeddingIndexOut */
+        EmbeddingIndexOut: {
+            /**
+             * Generations
+             * @description at most two: ready, and building or failed
+             */
+            generations: components["schemas"]["GenerationOut"][];
+            /**
+             * Model
+             * @description the fixed model and its revision
+             */
+            model: string;
+            /**
+             * Model Present
+             * @description HERD_MODEL_DIR holds that model (this process)
+             */
+            model_present: boolean;
+            /**
+             * Model Problem
+             * @description why not: search.model_missing, search.model_unknown, search.model_incomplete
+             */
+            model_problem: string | null;
+            /**
+             * Semantic
+             * @description search uses the index: the model and a ready generation of it are here
+             */
+            semantic: boolean;
+        };
         /**
          * EpicOut
          * @description An epic with how many children it has per status category (its progress).
@@ -9834,6 +10077,44 @@ export interface components {
             tools_major: number | null;
         };
         /**
+         * FileHitOut
+         * @description A converted file on a page (`id`: the attachment's; it opens on `page_id`).
+         *     Seen exactly as its page; `snippet` (from the file's text, never its name) and
+         *     `score` as for pages.
+         */
+        FileHitOut: {
+            /** Filename */
+            filename: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Page Id
+             * Format: uuid
+             */
+            page_id: string;
+            /** Page Title */
+            page_title: string;
+            /** Score */
+            score: number;
+            /** Snippet */
+            snippet: string;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "file";
+        };
+        /**
          * FiringOut
          * @description One term of the log: how it went, the run it started, whether a heartbeat's
          *     run answered `HEARTBEAT_OK` (nothing delivered).
@@ -9962,6 +10243,43 @@ export interface components {
             next_cursor?: string | null;
             /** Not Considered */
             not_considered: string[];
+        };
+        /** GenerationOut */
+        GenerationOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Generation */
+            generation: number;
+            /** Jobs Done */
+            jobs_done: number;
+            /**
+             * Jobs Failed
+             * @description sources that failed three times: given up by a generation being built, tried again hourly by one in use
+             */
+            jobs_failed: number;
+            /** Jobs Total */
+            jobs_total: number;
+            /**
+             * Matches
+             * @description built by the model this installation fetches
+             */
+            matches: boolean;
+            /**
+             * Model
+             * @description the model and revision that builds it
+             */
+            model: string;
+            /** Ready At */
+            ready_at: string | null;
+            /**
+             * State
+             * @description failed: worked to its end, but too many sources could not be indexed; the one in use stays in use
+             * @enum {string}
+             */
+            state: "building" | "failed" | "ready";
         };
         /** GooglePresetIn */
         GooglePresetIn: {
@@ -10174,13 +10492,16 @@ export interface components {
         };
         /**
          * ImportResultOut
-         * @description `created`: pages, folders without a file of their own included.
+         * @description `created`: pages, folders without a file of their own included. `locked`: how many
+         *     of the pages and files made are locked for AI, as the archive said.
          */
         ImportResultOut: {
             /** Attachments */
             attachments: number;
             /** Created */
             created: number;
+            /** Locked */
+            locked: number;
             /** Skipped */
             skipped: components["schemas"]["SkippedOut"][];
         };
@@ -13225,7 +13546,7 @@ export interface components {
          */
         SearchResults: {
             /** Items */
-            items: (components["schemas"]["PageHitOut"] | components["schemas"]["MessageHitOut"] | components["schemas"]["TicketHitOut"])[];
+            items: (components["schemas"]["PageHitOut"] | components["schemas"]["MessageHitOut"] | components["schemas"]["TicketHitOut"] | components["schemas"]["FileHitOut"])[];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -13396,7 +13717,7 @@ export interface components {
              * Reader
              * @enum {string}
              */
-            reader: "api" | "worker" | "backup" | "migrate";
+            reader: "api" | "worker" | "backup" | "migrate" | "convert";
             /**
              * Shown
              * @enum {string}
@@ -18616,6 +18937,46 @@ export interface operations {
             };
         };
     };
+    index_state_api_ai_embedding_index_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    reindex_api_ai_embedding_index_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
     get_mcp_settings_api_ai_mcp_get: {
         parameters: {
             query?: never;
@@ -20071,6 +20432,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_attachment_conversion_api_attachments__attachment_id__conversion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversionRetryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_markdown_api_attachments__attachment_id__markdown_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentMarkdownOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachment_as_page_api_attachments__attachment_id__page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentPageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentPageOut"];
                 };
             };
             /** @description Validation Error */
@@ -23490,6 +23952,41 @@ export interface operations {
             };
         };
     };
+    copy_drive_file_api_drive_links__link_id__attachment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     drive_link_children_api_drive_links__link_id__children_get: {
         parameters: {
             query?: {
@@ -25940,7 +26437,7 @@ export interface operations {
                 space_id?: string | null;
                 /** @description only with every tag */
                 tag?: string[] | null;
-                /** @description what to find: page, message, ticket (comma-separated) */
+                /** @description what to find: page, message, ticket, file (comma-separated) */
                 types?: string;
             };
             header?: never;

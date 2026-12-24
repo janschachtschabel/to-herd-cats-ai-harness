@@ -14,10 +14,14 @@ function takesOver(mime: string, kind: string): boolean {
   return kind !== 'folder' && TAKES_OVER.has(mime)
 }
 
+/** Google's own types have no bytes to copy (`copyable`, `drive/fetching.py`). */
+const copies = (mime: string): boolean => !mime.startsWith('application/vnd.google-apps.')
+
 export function makeDriveLink(overrides: Partial<DriveLink> = {}): DriveLink {
   const mime = overrides.mime ?? 'application/vnd.google-apps.document'
   return {
     convertible: takesOver(mime, overrides.kind ?? 'file'),
+    copyable: copies(mime),
     id: 'link-1',
     added_by_id: 'u-1',
     added_by_type: 'user',
@@ -59,6 +63,7 @@ export function makeDriveItem(overrides: Partial<DriveItem> = {}): DriveItem {
   const mime = overrides.mime ?? 'application/pdf'
   return {
     convertible: takesOver(mime, overrides.kind ?? 'file'),
+    copyable: copies(mime),
     id: 'file-2',
     kind: 'file',
     mime: 'application/pdf',

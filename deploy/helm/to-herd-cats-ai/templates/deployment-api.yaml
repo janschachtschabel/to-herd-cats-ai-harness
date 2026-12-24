@@ -1,3 +1,8 @@
+{{- with (.Values.api.resources.limits).memory }}
+{{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 2684354560)) }}
+{{- fail (printf "embedding.existingClaim needs api.resources.limits.memory of at least 2.5Gi (3Gi is recommended), not %v: each API pod loads the embedding model for the search (about 1.6 GiB, more for long queries) and would be killed again and again" .) }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -97,6 +102,7 @@ spec:
               mountPath: /data
             {{- with include "herd.s3VolumeMount" . }}{{ . | nindent 12 }}{{- end }}
             {{- with include "herd.backupsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
+            {{- with include "herd.modelsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
             {{- if .Values.mcp.catalogConfigMap }}
             # The operator's catalogue entries (HERD_MCP_CATALOG_DIR).
             - name: mcp-catalog
@@ -107,6 +113,7 @@ spec:
         {{- include "herd.volumes" . | nindent 8 }}
         {{- with include "herd.s3Volume" . }}{{ . | nindent 8 }}{{- end }}
         {{- with include "herd.backupsVolume" . }}{{ . | nindent 8 }}{{- end }}
+        {{- with include "herd.modelsVolume" . }}{{ . | nindent 8 }}{{- end }}
         # The files (attachments; with s3.enabled only temporary files of uploads and
         # imports); fsGroup 10001 makes the volume writable.
         - name: data

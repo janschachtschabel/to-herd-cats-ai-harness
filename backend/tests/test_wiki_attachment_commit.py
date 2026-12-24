@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage_tombstones import StorageTombstone
@@ -45,6 +45,13 @@ async def _page_with(owner: AsyncClient, *files: tuple[str, bytes]) -> tuple[Any
     return page, attachments
 
 
+async def _forget_uploads(real_db: RealDb) -> None:
+    """Every upload leaves a tombstone until its grace passed (audit AU3-6): gone here,
+    so a test sees those of the deletions."""
+    async with real_db.database.session_factory() as s, s.begin():
+        await s.execute(delete(StorageTombstone))
+
+
 def _fail_commits(monkeypatch: pytest.MonkeyPatch) -> None:
     async def failing_commit(self: AsyncSession) -> Any:
         raise RuntimeError("commit failed")
@@ -61,6 +68,7 @@ async def test_failed_commit_of_a_delete_keeps_the_file(
     owner = await make_real_client()
     await login(owner, real_db.owner_email)
     _, (attachment,) = await _page_with(owner, ("a.png", PNG))
+    await _forget_uploads(real_db)
     with monkeypatch.context() as patch:  # undo() would also undo `data_dir`
         _fail_commits(patch)
         r = await owner.delete(attachment["url"])
@@ -85,6 +93,7 @@ async def test_failed_commit_of_a_purge_keeps_the_files(
     owner = await make_real_client()
     await login(owner, real_db.owner_email)
     page, _ = await _page_with(owner, ("a.png", PNG), ("b.pdf", PDF))
+    await _forget_uploads(real_db)
     r = await owner.post(f"/api/pages/{page['id']}/trash", json={"version": page["version"]})
     assert r.status_code == 204, r.text
     with monkeypatch.context() as patch:

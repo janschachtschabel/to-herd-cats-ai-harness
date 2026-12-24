@@ -1454,3 +1454,106 @@ tests:
       - eval_time: 60m
         alertname: HerdDriveAccountsFailing
         exp_alerts: []
+
+  # HerdConversionLagging: an attachment waits more than 15 minutes, for 15 minutes.
+  - name: HerdConversionLagging fires after 15 minutes beyond 15 minutes of waiting
+    interval: 1m
+    input_series:
+      # the lag grows by a minute a minute from minute 0: 900 s at minute 15
+      - series: 'herd_conversion_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x60"
+      # a second worker reads the same value: one alert
+      - series: 'herd_conversion_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x60"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: HerdConversionLagging
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: HerdConversionLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "An attachment of herd/herd-worker has waited more than 15 minutes for its conversion"
+              description: "The workers' conversion loop does not keep up (1 file at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
+
+  - name: HerdConversionLagging stays quiet while the loop keeps up or in maintenance
+    interval: 1m
+    input_series:
+      # taken every 5 minutes, then maintenance (0)
+      - series: 'herd_conversion_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 60 120 180 240 0 60 120 180 240 0x50"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdConversionLagging
+        exp_alerts: []
+
+  # HerdDoclingLagging: a PDF or Office file waits more than an hour, for 30 minutes.
+  - name: HerdDoclingLagging fires after 30 minutes beyond an hour of waiting
+    interval: 1m
+    input_series:
+      - series: 'herd_conversion_docling_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x120"
+      - series: 'herd_conversion_docling_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x120"
+    alert_rule_test:
+      - eval_time: 85m
+        alertname: HerdDoclingLagging
+        exp_alerts: []
+      - eval_time: 95m
+        alertname: HerdDoclingLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "A PDF or Office file of herd/herd-worker has waited more than an hour for its conversion"
+              description: "PDF and Office files wait although HERD_CONVERT_DOCLING is on: the role convert is not running or not ready (its models are missing: convert.models_missing in its log), or one pod does not keep up with the files (herd_conversion_docling_backlog waiting, one at a time). They stay attachments without text meanwhile. More CPUs convert faster."
+
+  - name: HerdDoclingLagging stays quiet while long files are taken one after another
+    interval: 1m
+    input_series:
+      - series: 'herd_conversion_docling_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x55 0+60x55 0x20"
+    alert_rule_test:
+      - eval_time: 130m
+        alertname: HerdDoclingLagging
+        exp_alerts: []
+
+  # HerdIndexLagging: an index job waits more than 30 minutes, for 15 minutes.
+  - name: HerdIndexLagging fires after 15 minutes beyond 30 minutes of waiting
+    interval: 1m
+    input_series:
+      # the lag grows by a minute a minute from minute 0: 1,800 s at minute 30
+      - series: 'herd_index_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0+60x80"
+      - series: 'herd_index_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0+60x80"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: HerdIndexLagging
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: HerdIndexLagging
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "A source of herd/herd-worker has waited more than 30 minutes for the semantic index"
+              description: "The workers' index loop does not keep up (herd_index_backlog waiting), its claim fails (index.round_failed in the workers' logs) or no worker has the embedding model (GET /api/ai/embedding-index, search.model_* in the logs). The search finds changed pages, tickets and files by their words only until then."
+
+  - name: HerdIndexLagging stays quiet while the loop keeps up or in maintenance
+    interval: 1m
+    input_series:
+      - series: 'herd_index_lag_seconds{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0 300 600 900 1200 0 300 600 900 1200 0x50"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdIndexLagging
+        exp_alerts: []

@@ -1,0 +1,91 @@
+{
+  "_comment": "Candidates of plan M5 rest, decision 14. Before a model is measured, read its model card at the revision measured, set its prefixes from the card, pin `revision` to the commit and set `card_checked` true. `measure.py` refuses an unchecked entry: a missing prefix silently worsens a model.",
+  "embedders": {
+    "m2v-qwen3-4b-256-edu": {
+      "repo": "JanSchachtschabel/m2v-qwen3-4b-256-edu",
+      "revision": "42d45501bd8a659c575f78838ebd57a5c7b7bf8f",
+      "library": "model2vec",
+      "query_prefix": "",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "static": true
+    },
+    "granite-embedding-97m-multilingual-r2": {
+      "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+      "revision": "d0638e6c9b1f30388df3fd3187951b547c422883",
+      "library": "sentence-transformers",
+      "query_prefix": "",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "static": false
+    },
+    "granite-embedding-97m-multilingual-r2-onnx-int8": {
+      "repo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+      "revision": "d0638e6c9b1f30388df3fd3187951b547c422883",
+      "library": "sentence-transformers",
+      "backend": "onnx",
+      "onnx_file": "onnx/model_quint8_avx2.onnx",
+      "query_prefix": "",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "static": false
+    },
+    "snowflake-arctic-embed-m-v2.0": {
+      "repo": "Snowflake/snowflake-arctic-embed-m-v2.0",
+      "revision": "95c2741480856aa9666782eb4afe11959938017f",
+      "library": "sentence-transformers",
+      "query_prefix": "query: ",
+      "document_template": "{text}",
+      "trust_remote_code": true,
+      "card_checked": true,
+      "static": false,
+      "config_kwargs": {
+        "use_memory_efficient_attention": false,
+        "unpad_inputs": false
+      }
+    },
+    "snowflake-arctic-embed-l-v2.0": {
+      "repo": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "revision": "ac6544c8a46e00af67e330e85a9028c66b8cfd9a",
+      "library": "sentence-transformers",
+      "query_prefix": "query: ",
+      "document_template": "{text}",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "static": false,
+      "reference_only": true
+    }
+  },
+  "rerankers": {
+    "multilingual-reranker-small": {
+      "repo": "Horizon-Labs/multilingual-reranker-small",
+      "revision": "71cee4be46041e0d204350b57189e5903fe735e1",
+      "backend": "onnx",
+      "onnx_file": "onnx/model_quantized.onnx",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "max_length": 512
+    },
+    "lupe-multilingual-reranker-base": {
+      "repo": "syntriq/lupe-multilingual-reranker-base",
+      "revision": "680f237e6a7b568fe67def90425bcc1ddbf1f0b8",
+      "backend": "onnx",
+      "onnx_file": "onnx/model_qint8_avx512_vnni.onnx",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "max_length": 512
+    },
+    "msmarco-minilm-l12-en-de-v1": {
+      "repo": "cross-encoder/msmarco-MiniLM-L12-en-de-v1",
+      "revision": "6956d9226bd4adaf96a383bcbc5ab61acf4a4b7e",
+      "backend": "onnx",
+      "onnx_file": "onnx/model_quint8_avx2.onnx",
+      "trust_remote_code": false,
+      "card_checked": true,
+      "max_length": 512
+    }
+  }
+}

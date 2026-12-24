@@ -24,14 +24,14 @@ const DISCONNECT = {
   personal: '/api/ai/my-connectors/{connector_id}/disconnect',
 } as const
 
-const listKey = (scope: ConnectorScope) =>
+export const connectorsKey = (scope: ConnectorScope) =>
   scope === 'shared' ? mcpKeys.connectors : mcpKeys.myConnectors
 
 const FORGET_VARIABLES = { gcTime: 0 } as const
 
 export function useConnectors(scope: ConnectorScope, enabled = true) {
   return usePaged({
-    ...pagedQuery(listKey(scope), async (cursor) =>
+    ...pagedQuery(connectorsKey(scope), async (cursor) =>
       unwrap(await api.GET(BASE[scope], { params: { query: { cursor, limit: 100 } } })),
     ),
     enabled,
@@ -53,7 +53,7 @@ export function useConnector(connectorId: string | null) {
 function useRefreshConnectors(scope: ConnectorScope) {
   const queryClient = useQueryClient()
   return () => {
-    void queryClient.invalidateQueries({ queryKey: listKey(scope) })
+    void queryClient.invalidateQueries({ queryKey: connectorsKey(scope) })
     if (scope === 'shared') {
       void queryClient.invalidateQueries({ queryKey: mcpKeys.connectors })
     } else {

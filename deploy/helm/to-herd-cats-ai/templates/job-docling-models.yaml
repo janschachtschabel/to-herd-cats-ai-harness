@@ -1,0 +1,85 @@
+{{/* The pod template of the Job below. */}}
+{{- define "herd.doclingModelsPod" -}}
+{{- $docling := .Values.convert.docling -}}
+metadata:
+  labels:
+    {{- include "herd.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: docling-models
+spec:
+  restartPolicy: OnFailure
+  automountServiceAccountToken: false
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  securityContext:
+    {{- include "herd.podSecurityContext" . | nindent 4 }}
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              {{- include "herd.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: convert
+          topologyKey: kubernetes.io/hostname
+  containers:
+    - name: fetch
+      image: {{ include "herd.convertImage" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command: ["/usr/bin/tini", "--", "python", "-m", "app.stack", "fetch-docling-models", "--into", "/models"]
+      {{- with $docling.models.env }}
+      env:
+        {{- range $name, $value := . }}
+        - name: {{ $name }}
+          value: {{ $value | quote }}
+        {{- end }}
+      {{- end }}
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      securityContext:
+        {{- include "herd.containerSecurityContext" . | nindent 8 }}
+      volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: docling-models
+          mountPath: /models
+  volumes:
+    - name: tmp
+      emptyDir: {}
+    - name: docling-models
+      persistentVolumeClaim:
+        claimName: {{ include "herd.doclingModelsClaim" . }}
+{{- end -}}
+
+{{- $docling := .Values.convert.docling }}
+{{- if and $docling.enabled $docling.models.fetch }}
+{{- /*
+Docling's two pinned models (Apache-2.0, about 365 MiB) from huggingface.co into the claim,
+every file checked by its hash (`python -m app.stack fetch-docling-models`); a claim that
+holds them is left as it is. An ordinary Job, not a hook and not an init container of the
+role convert: that pod gets no way out (networkpolicy.yaml), this one holds no secret and
+no file. It runs beside the convert pod, which waits for it, as the claim may be
+ReadWriteOnce.
+
+A Job's pod template cannot be changed, so the Job is named after its rendered template:
+whatever changes it (an image, a pull secret, a security context) makes a new Job instead
+of failing the whole `helm upgrade` (review M5 RA8-8). The template carries no label with the
+chart's version, so a new chart with the same image keeps the Job.
+*/}}
+{{- $pod := include "herd.doclingModelsPod" . }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "herd.fullname" . }}-docling-models-{{ sha256sum $pod | trunc 8 }}
+  labels:
+    {{- include "herd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: docling-models
+spec:
+  backoffLimit: 10
+  template:
+    {{- $pod | nindent 4 }}
+{{- end }}

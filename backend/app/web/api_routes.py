@@ -38,6 +38,7 @@ from app.modules.drive import account_router as drive_accounts
 from app.modules.drive import admin_router as drive_admin
 from app.modules.drive import app_router as drive_apps
 from app.modules.drive import browse_router as drive_browse
+from app.modules.drive import copy_router as drive_copy
 from app.modules.drive import link_router as drive_links
 from app.modules.drive import takeover_router as drive_takeover
 from app.modules.groups.router import router as groups_router
@@ -60,6 +61,7 @@ from app.modules.oauth import router as oauth
 from app.modules.oidc import admin_router as oidc_admin
 from app.modules.oidc.router import router as oidc_router
 from app.modules.proposals import router as proposals
+from app.modules.search.index_router import embedding_index
 from app.modules.search.router import router as search_router
 from app.modules.setup import router as setup
 from app.modules.skills import assignment_router as skill_assignments
@@ -81,6 +83,7 @@ from app.modules.totp.router import router as totp_router
 from app.modules.users.router import router as users_router
 from app.modules.wiki import router as wiki
 from app.modules.wiki.attachments_router import attachments, page_attachments
+from app.modules.wiki.conversion_router import conversions as attachment_conversions
 from app.modules.wiki.transfer_router import page_export, space_transfer
 from app.modules.wiki.versions_router import page_versions
 
@@ -109,6 +112,7 @@ def api_router() -> APIRouter:
     api.include_router(proposals.proposals, dependencies=COUNTED)
     api.include_router(page_attachments, dependencies=COUNTED)
     api.include_router(attachments, dependencies=COUNTED)
+    api.include_router(attachment_conversions, dependencies=COUNTED)
     api.include_router(space_transfer, dependencies=COUNTED)
     api.include_router(page_export)
     api.include_router(tags_router, dependencies=COUNTED)
@@ -152,6 +156,7 @@ def api_router() -> APIRouter:
     api.include_router(drive_links.links, dependencies=COUNTED)
     api.include_router(drive_browse.browse, dependencies=COUNTED)
     api.include_router(drive_takeover.takeover, dependencies=COUNTED)
+    api.include_router(drive_copy.copies, dependencies=COUNTED)
     api.include_router(mailboxes.mailboxes, dependencies=COUNTED)
     api.include_router(mailboxes.space_mailboxes, dependencies=COUNTED)
     api.include_router(mail_admin.admin, dependencies=COUNTED)
@@ -196,6 +201,7 @@ def api_router() -> APIRouter:
     api.include_router(ai_assignments.assignments)
     api.include_router(ai_usage.usage)
     api.include_router(ai_budgets.budgets)
+    api.include_router(embedding_index)
     api.include_router(tokens_router.mcp_admin)
     api.include_router(tokens_router.tokens)
     api.include_router(tokens_router.agent_tokens)

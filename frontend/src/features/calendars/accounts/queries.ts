@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { api, unwrap, type Page, type Schemas } from '@/lib/api'
-import { pagedQuery } from '@/lib/paging'
+import { pageFailure, pagedQuery } from '@/lib/paging'
 import { calendarKeys, remoteKey } from '../keys'
 import { retryCalendar } from '../queries'
 import { pollDelay } from './state'
@@ -139,8 +139,7 @@ export function useRemoteCalendars(accountId: string, { enabled = true } = {}) {
   return {
     items: query.data?.pages.flatMap((page) => page.items) ?? [],
     isPending: query.isPending,
-    isError: query.isError,
-    error: query.error,
+    ...pageFailure(query),
     refetch: () => void query.refetch(),
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,

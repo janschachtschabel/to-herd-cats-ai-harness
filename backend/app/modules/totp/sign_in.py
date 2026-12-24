@@ -23,7 +23,6 @@ from app.modules.auth.service import AuthService
 from app.modules.auth.sign_in_log import log_sign_in
 from app.modules.totp.challenges import MAX_CHALLENGE_FAILURES
 from app.modules.totp.factor import Proof, SecondFactor
-from app.modules.totp.models import SignInChallenge
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
 from app.modules.totp.timing import totp_clock
 from app.modules.users.models import User
@@ -69,8 +68,12 @@ class SecondStep:
             clock=self.clock,
         )
         attempt = await factor.begin(found.user_id)  # commits
+        # The person's row first, as whatever ends her sign-ins holds it (AU2-2).
+        user = await UserRepository(self.session).hold(found.org_id, found.user_id)
         challenge = await self.challenges.find(found.token_hash, self.clock.now(), lock=True)
-        user = await self._user(challenge)
+        if challenge is not None and (user is None or not user.is_active):
+            await self.challenges.drop(challenge)  # deactivated meanwhile: no entry
+            user = None
         totp = await TotpRepository(self.session, found.org_id).active(found.user_id)
         if challenge is None or user is None or totp is None:
             if challenge is not None and user is not None:  # TOTP was reset meanwhile
@@ -89,13 +92,3 @@ class SecondStep:
             user, reauthenticated=challenge.reauth
         )
         return SignedIn(user, session_token), f"{challenge.method}+{method}"
-
-    async def _user(self, challenge: SignInChallenge | None) -> User | None:
-        """The challenge's person, if still active (deactivated meanwhile: no entry)."""
-        if challenge is None:
-            return None
-        user = await UserRepository(self.session).get_current(challenge.org_id, challenge.user_id)
-        if user is None or not user.is_active:
-            await self.challenges.drop(challenge)
-            return None
-        return user

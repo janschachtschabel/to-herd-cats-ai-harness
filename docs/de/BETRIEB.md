@@ -198,6 +198,12 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   `HERD_INTERNAL_TOKEN` (mindestens 32 Zeichen, etwa `openssl rand -hex 32`; API und
   Collab-Prozess brauchen denselben Wert). Ohne gesetztes Token antwortet `/internal/*`
   immer mit 503 (`internal.disabled`), und die Live-Bearbeitung ist aus.
+- **Metriken der Rolle `convert` unter Compose:** Mit `compose.convert.yml` ist ihr Port
+  9090 nur aus dem Netz `convert` erreichbar, das keinen Weg hinaus hat; ein Prometheus im
+  Standardnetz bekommt ihre Metriken nicht (wer sie will, nimmt es zusätzlich in `convert`
+  auf). Rückstand und Verzug der Spur (`herd_conversion_docling_backlog`,
+  `herd_conversion_docling_lag_seconds`) kommen vom Worker und bleiben, mit ihnen der
+  Alarm `HerdDoclingLagging`.
 - **Live-Bearbeitung**: Browser verbinden sich per WebSocket mit
   `/collab/<seiten-id>?generation=<collab_generation>` am öffentlichen Port; die API
   prüft Origin (gleich dem von `HERD_PUBLIC_URL`, ohne diese gleich dem angefragten
@@ -364,7 +370,15 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   (nicht `TMPDIR`, das in Compose ein `tmpfs` im Arbeitsspeicher ist). Die Dateien sind
   namenlos oder sofort gelöscht; was trotzdem liegen bleibt, entfernt der Start, sobald
   es älter als 24 Stunden ist. Erlaubt sind PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV,
-  JSON, DOCX, XLSX, PPTX und ZIP, erkannt am Inhalt; SVG und HTML werden abgelehnt.
+  JSON, HTML, DOCX, XLSX, PPTX und ZIP, erkannt am Inhalt; SVG wird abgelehnt, HTML nur
+  als Download ausgeliefert (`application/octet-stream`, nie angezeigt; die Regel in
+  [WIKI.md](WIKI.md#versionen-papierkorb-tags-anhänge-suche)). Der Worker wandelt
+  Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um und schreibt sie dafür kurz
+  nach `HERD_DATA_DIR/tmp`; im Chart hat er dort ohne gemeinsamen Dateien-Speicher ein
+  eigenes `emptyDir` ([WIKI.md](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+  PDF- und Office-Anhänge wandelt die wahlfreie Rolle `convert` um, ein eigener Container
+  mit etwa 5 GiB Speicher (Einstellungen, Modelle, Alarm:
+  [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
   Eine Datei wird erst gelöscht, nachdem die Transaktion, die ihren letzten Anhang
   gelöscht hat, abgeschlossen ist; scheitert das Löschen danach, bleibt die Datei
   ungenutzt liegen (nie ein Anhang ohne Datei).
@@ -427,14 +441,15 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 - **Schreibgrenze je Person (seit M9b):** je Person und Minute höchstens
   `HERD_WRITE_RATE_PER_MINUTE` (Standard 120) Schreibvorgänge an Inhalten (Seiten,
   Nachrichten, Reaktionen, Tickets, Vorschläge, Schlagwörter, Kalender) und getrennt davon
-  `HERD_UPLOAD_RATE_PER_MINUTE` (Standard 30) Uploads (Anhänge, Importe); gezählt in
-  PostgreSQL über alle Knoten, darüber 429 `rate.limited` mit `Retry-After`. Ein Agent
-  hat seinen eigenen Zähler, ebenso groß; ein Werkzeug darüber schreibt nichts und
-  meldet `rate.limited`. Lesen, Lesemarken, Verwaltung und Einstellungen zählen nicht.
-  Die Lasttest-Mischung (200 Personen) bleibt weit darunter; Skripte, die in Massen
-  anlegen (Demo-Daten, `loadsetup.py`), warten bei 429 die genannte Zeit ab. Metrik
-  `herd_rate_limited_total{area}` (`write`, `upload`); Chart `writeLimit.perMinute`,
-  `writeLimit.uploadsPerMinute`. Einzelheiten: [`SICHERHEIT.md`](SICHERHEIT.md).
+  `HERD_UPLOAD_RATE_PER_MINUTE` (Standard 30) Uploads (Anhänge, Kopien einer Drive-Datei
+  als Anhang, Importe); gezählt in PostgreSQL über alle Knoten, darüber 429 `rate.limited`
+  mit `Retry-After`. Ein Agent hat seinen eigenen Zähler, ebenso groß; ein Werkzeug
+  darüber schreibt nichts und meldet `rate.limited`. Lesen, Lesemarken, Verwaltung und
+  Einstellungen zählen nicht. Die Lasttest-Mischung (200 Personen) bleibt weit darunter;
+  Skripte, die in Massen anlegen (Demo-Daten, `loadsetup.py`), warten bei 429 die genannte
+  Zeit ab. Metrik `herd_rate_limited_total{area}` (`write`, `upload`); Chart
+  `writeLimit.perMinute`, `writeLimit.uploadsPerMinute`. Einzelheiten:
+  [`SICHERHEIT.md`](SICHERHEIT.md).
 - **Virenscan (optional, seit M9b):** `HERD_CLAMAV_ADDRESS` (`host:port` eines eigenen
   `clamd`, nicht mitgeliefert; Chart `virusScan.clamavAddress`, Freigabe im Netz
   `virusScan.egress`) prüft Anhänge, Wiki- und Skill-Importe vor dem Speichern (nicht
@@ -530,16 +545,18 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 
 Eine Freigabe ist ein Tag `vX.Y.Z` (`.github/workflows/release.yml`); er veröffentlicht
 das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als OCI unter
-`ghcr.io/<owner>/charts`. Tag, Version in `backend/pyproject.toml` und `version` und
+`ghcr.io/<owner>/charts`. Das Abbild der Rolle `convert`,
+`ghcr.io/<owner>/to-herd-cats-ai-convert` mit denselben zwei Tags, folgt, sobald
+genau dieses Abbild auf dem Runner echte Dateien umgewandelt hat, in einem Job ohne das
+Recht zu veröffentlichen; ein zweiter lädt es hoch, wenn seine Kennung dieselbe ist. Tag, Version in `backend/pyproject.toml` und `version` und
 `appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
-`.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
-neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
-G5-1).
+`.env.example`) muss als Standard `latest` nennen, das die Freigabe neben `X.Y.Z` und
+`X.Y` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`).
 Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](../RELEASE-1.0.0.md))
 wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
-Chart, der Hostinger-Standard `1.1` und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
+Chart und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
 der Tag `v1.1.0` fehlt noch, und bis er gesetzt ist, gibt es kein Image und kein Chart
 in der Registry (also auch nicht für den Hostinger-Stack). Die Schritte für Jan stehen
 am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
@@ -552,7 +569,12 @@ am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
    trägt. `release.yml` setzt es nicht, prüft es aber: Nennt die Datei am Tag nicht den
    einen Head (`python -m scripts.check_migrations --require-released-head`), bricht die
    Freigabe ab, bevor etwas veröffentlicht wird.
-2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
+2. Die vier Bibliotheken des Abbilds `convert` nachsehen, die kein Scanner nennt
+   (`Dockerfile.convert`): Tesseract, Leptonica und `tini` auf eine neuere Fassung mit
+   Sicherheitskorrekturen (Fassung, Hash und Lizenztext gehören zusammen), libxslt auf
+   eine offene Debian-Meldung (die Quelle kommt beim Bau von Debian, es braucht nur einen
+   frischen Bau; `/app/licenses/convert/besides/libxslt-SOURCE.txt` im Abbild nennt die Fassung).
+3. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
    Prüfbefehle grün, dann taggen. Der Hostinger-Stack folgt von selbst: Sein Standard
    ist `${HERD_IMAGE_TAG:-latest}`, und `release.yml` schiebt jede Freigabe auch als
    `latest`.

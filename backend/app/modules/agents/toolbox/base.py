@@ -32,6 +32,7 @@ imports them.
 
 import uuid
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
@@ -107,6 +108,11 @@ Runner = Callable[[ToolContext, Any], Awaitable[ToolResult | Wait]]
 Subjects = Callable[[ToolContext, Any], Awaitable[list[Subject] | None]]
 # The action a call needs, from its canonical arguments, for this actor (`action_of`).
 ActionOf = Callable[[AsyncSession, Actor, dict[str, Any]], Awaitable[Action]]
+# What a tool wants made before its transaction opens (`ToolSpec.ahead`): it gets short
+# transactions of its own, the organisation, whom it serves (a run's asking person, a
+# token's person or agent; `near.PER_PERSON` counts them) and the arguments.
+Units = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+Ahead = Callable[[Units, uuid.UUID, uuid.UUID, Any], Awaitable[object | None]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,7 +181,9 @@ class ToolSpec:
     `floor`: the loosest grant it can ever have (an external write tool: `confirm`).
     `explicit`: offered only to an agent with an entry for it (external tools).
     `remote`: an external tool, `outside`: one that asks a provider (`run` is never
-    called for either)."""
+    called for either). `ahead`: what the call computes before its transaction opens,
+    never anything that reads for the caller or changes something (`search`: the
+    query's vector); `run` finds it in `ctx.ahead`."""
 
     name: str
     description: str
@@ -190,6 +198,7 @@ class ToolSpec:
     explicit: bool = False
     remote: RemoteTool | None = None
     outside: OutsideTool | None = None
+    ahead: Ahead | None = None
 
     async def needs(
         self, session: AsyncSession, actor: Actor, args: dict[str, Any]

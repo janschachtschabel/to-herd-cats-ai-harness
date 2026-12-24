@@ -4,7 +4,10 @@ import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { ScrollablePre, ScrollableTable } from '@/features/shared/scrollable'
+import { InLink } from './inLink'
 import { headingId, resolveWikiLinks, safeUrl } from './markdown'
+import { PageImage } from './PageImage'
 
 const WIKI = 'wiki:'
 const MISSING = 'wiki-missing:'
@@ -32,7 +35,7 @@ function plainText(children: ReactNode): string {
   return ''
 }
 
-function heading(level: 1 | 2 | 3) {
+function heading(level: 1 | 2 | 3, withId: boolean) {
   const Tag = `h${level}` as const
   return function Heading({
     children,
@@ -40,7 +43,7 @@ function heading(level: 1 | 2 | 3) {
     ...rest
   }: ComponentPropsWithoutRef<typeof Tag> & { node?: unknown }) {
     return (
-      <Tag id={headingId(plainText(children))} {...rest}>
+      <Tag id={withId ? headingId(plainText(children)) : undefined} {...rest}>
         {children}
       </Tag>
     )
@@ -82,16 +85,28 @@ interface Props {
   lookup?: Map<string, string>
   /** Offered on a link to a page that does not exist (only to people who may create). */
   onCreateMissing?: (title: string) => void
+  /** Show an image from another host as its words alone, without the link to it (a
+   *  converted file's preview, plan M5 rest Review Focus 5); none is ever fetched. */
+  localImagesOnly?: boolean
+  /** Headings carry ids for anchors (default). Off in a dialog over a page (a file's
+   *  preview), so its ids never repeat the page's and no anchor moves the page behind
+   *  it (RA6-9). */
+  headingIds?: boolean
 }
 
-/** Page Markdown as HTML: GFM, never raw HTML (no rehype-raw), links only to http,
- *  https, mailto and relative targets, wiki links as router links. */
-export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: Props) {
+export function MarkdownContent({
+  spaceId,
+  markdown,
+  lookup,
+  onCreateMissing,
+  localImagesOnly = false,
+  headingIds = true,
+}: Props) {
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
   const components: Components = {
-    h1: heading(1),
-    h2: heading(2),
-    h3: heading(3),
+    h1: heading(1, headingIds),
+    h2: heading(2, headingIds),
+    h3: heading(3, headingIds),
     a: ({ href, children }) => {
       if (!href) return <span>{children}</span>
       if (href.startsWith(WIKI)) {
@@ -100,7 +115,7 @@ export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: 
         if (path === null) return <MissingLink title={href}>{children}</MissingLink>
         return (
           <Link to="/spaces/$spaceId/p/$" params={{ spaceId, _splat: path }}>
-            {children}
+            <InLink.Provider value>{children}</InLink.Provider>
           </Link>
         )
       }
@@ -116,12 +131,16 @@ export function MarkdownContent({ spaceId, markdown, lookup, onCreateMissing }: 
       const external = /^(https?:|mailto:)/i.test(href)
       return (
         <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-          {children}
+          <InLink.Provider value>{children}</InLink.Provider>
         </a>
       )
     },
-    img: ({ src, alt }) =>
-      typeof src === 'string' && src ? <img src={src} alt={alt ?? ''} /> : null,
+    img: ({ src, alt }) => {
+      if (typeof src !== 'string' || !src) return null
+      return <PageImage src={src} alt={alt ?? ''} linked={!localImagesOnly} />
+    },
+    pre: ScrollablePre,
+    table: ScrollableTable,
   }
   return (
     <div className="wiki-prose">

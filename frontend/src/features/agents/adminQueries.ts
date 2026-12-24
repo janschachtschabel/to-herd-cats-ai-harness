@@ -64,6 +64,7 @@ function useRefreshAgent(agentId: string) {
 }
 
 export function useSetAgentLevel(agentId: string) {
+  const queryClient = useQueryClient()
   const refresh = useRefreshAgent(agentId)
   return useMutation({
     mutationFn: async (body: { level: number; version: number }) =>
@@ -73,6 +74,14 @@ export function useSetAgentLevel(agentId: string) {
           body,
         }),
       ),
+    // The form lets go of the choice now: what it falls back to is the saved level.
+    onSuccess: (agent) => {
+      queryClient.setQueryData(agentQuery(agentId).queryKey, agent)
+      queryClient.setQueryData(
+        agentToolsQuery(agentId).queryKey,
+        (shown) => shown && { ...shown, level: agent.level, version: agent.version },
+      )
+    },
     onSettled: refresh,
   })
 }

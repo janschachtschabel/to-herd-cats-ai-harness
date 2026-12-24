@@ -117,7 +117,7 @@ function FeedsPanel({
       )}
       {feeds.isPending ? (
         <LoadingState rows={2} />
-      ) : feeds.isError ? (
+      ) : feeds.isError && !feeds.moreError ? (
         <ErrorState error={feeds.error} onRetry={feeds.refetch} />
       ) : feeds.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('calendar.feeds.empty')}</p>
@@ -131,7 +131,12 @@ function FeedsPanel({
               onRevoke={() => setRevoking(feed)}
             />
           ))}
-          <LoadMore hasMore={feeds.hasMore} loading={feeds.loadingMore} onLoad={feeds.loadMore} />
+          <LoadMore
+            hasMore={feeds.hasMore}
+            loading={feeds.loadingMore}
+            error={feeds.moreError}
+            onLoad={feeds.loadMore}
+          />
         </div>
       )}
       <ConfirmDialog

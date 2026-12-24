@@ -56,3 +56,21 @@ def test_the_websocket_waits_for_announced_collab_instances() -> None:
     websocket = commands.find("ws://127.0.0.1:8080/collab/")
     assert wait is not None, "no bounded wait for the live collab instances"
     assert 0 <= wait.start() < websocket
+
+
+def test_the_search_is_asked_in_every_mode() -> None:
+    """Plan M5 rest Task 13: without a model a word finds the uploaded file in every run
+    of CI; with the real one (`SMOKE_EMBEDDING`, workflow Models) a question in other
+    words finds the converted PDF, once the model was fetched as an operator fetches it."""
+    script = (ROOT / "deploy" / "compose" / "smoke.sh").read_text(encoding="utf-8")
+    commands = "\n".join(_commands(ROOT / "deploy" / "compose" / "smoke.sh"))
+    fetch = commands.find("--profile embedding run --rm fetch-embedding-model")
+    assert 0 <= fetch < commands.find(" up -d ")
+    by_word = commands.find('found_files "$base_b" smoke')
+    assert commands.find('echo "SMOKE OK (convert)"') < by_word < commands.find("live_instances()")
+    assert "import onnxruntime, tokenizers" in commands
+    question = re.search(r'^\s*question="(.+)"$', script, re.M)
+    assert question is not None
+    samples = (ROOT / "backend" / "scripts" / "convert_samples.py").read_text(encoding="utf-8")
+    telling = [w for w in re.findall(r"\w+", question[1]) if len(w) > 5]
+    assert telling and not [w for w in telling if w.lower() in samples.lower()]

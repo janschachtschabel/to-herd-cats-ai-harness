@@ -69,6 +69,13 @@
 // into the inbox, read what was sent); HERD_MAIL_ALLOWED_HOSTS=localhost lets the app
 // reach them on these ports (tests/mail-helpers.mjs).
 //
+// Search by meaning (plan M5 rest Task 13): HERD_MODEL_DIR is an empty directory, so the
+// app searches by words, as without a model. `POST /model` on the control port with
+// `{"present": true}` lets the launcher's stand-in for the embedding model be found there
+// (HERD_E2E_EMBEDDER, `tests/support/e2e_embedder.py`), as one fetched later would be;
+// with `false` it is gone for the next start (`modelPresent()` in
+// tests/search-helpers.mjs).
+//
 // A fresh installation (plan Einrichtungsassistent, Task 6): with HERD_E2E_NO_OWNER=1
 // the app starts without HERD_BOOTSTRAP_ADMIN_*, so nobody exists and the setup wizard
 // is open (`setup/setup.config.mjs` sets it). The app's stdout then goes to the file
@@ -101,6 +108,24 @@ const SECRET_KEY = "e2e-secret-key-".padEnd(48, "k");
 
 function psql(adminUrl, sql) {
   execFileSync("psql", [adminUrl, "-qc", sql], { stdio: "ignore" });
+}
+
+/** The vector extension in its own schema, as `python -m app.stack db-owner` makes it
+ * (plan M5 rest decision 16): the migration needs it. A role that may not create it
+ * (locally `herd`) leaves it to the migration's message (`migrate.vector_missing`). */
+const VECTOR =
+  "CREATE SCHEMA IF NOT EXISTS herd_vector; " +
+  "CREATE EXTENSION IF NOT EXISTS vector SCHEMA herd_vector; " +
+  "GRANT USAGE ON SCHEMA herd_vector TO PUBLIC";
+
+function withVector(adminUrl, database) {
+  const url = new URL(adminUrl);
+  url.pathname = `/${database}`;
+  try {
+    psql(url.toString(), VECTOR);
+  } catch {
+    // the migration says what is missing
+  }
 }
 
 async function ready(url, deadline) {
@@ -212,9 +237,16 @@ export default async function globalSetup() {
   const database = `herd_e2e_${process.pid}`;
   const url = new URL(adminUrl);
   psql(adminUrl, `DROP DATABASE IF EXISTS ${database}`);
-  psql(adminUrl, `CREATE DATABASE ${database}`);
+  // HERD_E2E_DATABASE_TEMPLATE: a database that holds the extension already, where the
+  // role may not create it (as HERD_TEST_DATABASE_TEMPLATE of the backend's tests).
+  const template = process.env.HERD_E2E_DATABASE_TEMPLATE;
+  psql(adminUrl, `CREATE DATABASE ${database}${template ? ` TEMPLATE ${template}` : ""}`);
+  withVector(adminUrl, database);
   const dataDir = mkdtempSync(join(tmpdir(), "herd-e2e-"));
   const clockFile = join(dataDir, "clock-offset");
+  const modelDir = join(dataDir, "models");
+  mkdirSync(modelDir);
+  const modelFile = join(modelDir, "present");
   const tls = stubCertificate(dataDir);
   // Listening before anything else starts: a taken port fails here with a message,
   // leaving no app or stub behind (only the database, dropped again).
@@ -257,6 +289,8 @@ export default async function globalSetup() {
     HERD_SECRET_KEY: SECRET_KEY,
     HERD_RUN_LEASE_SECONDS: "5",
     HERD_E2E_CLOCK_FILE: clockFile,
+    HERD_MODEL_DIR: modelDir,
+    HERD_E2E_EMBEDDER: modelFile,
     HERD_PUBLIC_URL: `http://127.0.0.1:${port}`,
     HERD_MCP_ALLOWED_HOSTS: "localhost",
     HERD_MCP_CATALOG_DIR: catalogDir,
@@ -327,7 +361,20 @@ export default async function globalSetup() {
       answer();
     });
   };
+  const model = (request, response) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      if (JSON.parse(body || "{}").present) writeFileSync(modelFile, "");
+      else rmSync(modelFile, { force: true });
+      response.writeHead(204).end();
+    });
+  };
   const control = createServer((request, response) => {
+    if (request.url === "/model" && request.method === "POST") {
+      model(request, response);
+      return;
+    }
     if (request.url === "/clock" && ["GET", "POST"].includes(request.method)) {
       clock(request, response);
       return;

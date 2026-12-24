@@ -245,3 +245,44 @@ async def test_connections_of_another_organisation_do_not_exist(
     with pytest.raises(NotFound):
         await service.get(actor, made["id"])
     assert (await service.list(actor, PageParams())).items == []
+
+
+async def test_a_key_goes_only_to_the_origin_it_was_given_for(
+    owner: AsyncClient, session: AsyncSession, secret_key: None
+) -> None:
+    """Audit AU7-7: a new scheme, host or port needs the key stated again."""
+    old, new = "https://one.example/v1", "https://two.example/v1"
+    for secret in ({"value": KEY}, {"env": "HERD_AI_ONE"}):
+        name = next(iter(secret))
+        made = await create(owner, name=name, kind="openai_compatible", base_url=old, secret=secret)
+        path = f"{BASE}/{made['id']}"
+        for moved in (new, "https://one.example:8443/v1"):
+            refused = await owner.patch(path, json={"base_url": moved, "version": 1})
+            assert refused.status_code == 422, refused.text
+            assert refused.json()["error"]["code"] == "ai.connection_secret_required"
+        stored = (await owner.get(path)).json()
+        assert (stored["base_url"], stored["version"]) == (old, 1)
+        same = "https://ONE.example:443/v2"
+        kept = await owner.patch(path, json={"base_url": same, "version": 1})
+        assert kept.status_code == 200 and kept.json()["secret"]["set"] is True
+        again = await owner.patch(path, json={"base_url": new, "secret": secret, "version": 2})
+        assert again.status_code == 200 and again.json()["secret"]["set"] is True
+        without = await owner.patch(path, json={"base_url": old, "secret": None, "version": 3})
+        assert without.status_code == 200 and without.json()["secret"]["set"] is False
+        free = await owner.patch(path, json={"base_url": new, "version": 4})
+        assert free.status_code == 200  # no key, nothing to ask for
+
+
+async def test_a_local_connection_follows_the_same_rule(owner: AsyncClient) -> None:
+    made = await create(
+        owner,
+        name="Ollama",
+        kind="local",
+        base_url="http://127.0.0.1:11434/v1",
+        secret={"env": "HERD_AI_ONE"},
+    )
+    path = f"{BASE}/{made['id']}"
+    kept = await owner.patch(path, json={"base_url": "http://127.0.0.1:11434/api", "version": 1})
+    assert kept.status_code == 200, kept.text
+    moved = await owner.patch(path, json={"base_url": "http://127.0.0.1:9/v1", "version": 2})
+    assert moved.json()["error"]["code"] == "ai.connection_secret_required"

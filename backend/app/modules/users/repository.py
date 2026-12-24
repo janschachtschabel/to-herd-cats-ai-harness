@@ -25,6 +25,30 @@ class UserRepository(BaseRepository[User]):
         )
         return await self.session.scalar(stmt)
 
+    async def hold(self, org_id: uuid.UUID, user_id: uuid.UUID) -> User | None:
+        """The person's row as committed now, held until the transaction ends (audit
+        AU2-2). Whatever opens a session judges the person on this row, and whatever
+        ends her sessions holds it before it deletes them (`SessionRepository`), so a
+        sign-in either sees the change or its session is among those that end. Take it
+        before her sessions, waiting sign-ins, identities and TOTP. `FOR NO KEY UPDATE`:
+        rows that only refer to her are never held up."""
+        stmt = (
+            select(User)
+            .where(User.org_id == org_id, User.id == user_id)
+            .with_for_update(key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(stmt)
+
+    async def hold_all(self, org_id: uuid.UUID, user_ids: Collection[uuid.UUID]) -> None:
+        """These people's rows, held like `hold`, in the order of their ids."""
+        await self.session.execute(
+            select(User.id)
+            .where(User.org_id == org_id, User.id.in_(user_ids))
+            .order_by(User.id)
+            .with_for_update(key_share=True)
+        )
+
     async def get_by_email(self, org_id: uuid.UUID, email: str) -> User | None:
         stmt = select(User).where(User.org_id == org_id, User.email == email.lower())
         return await self.session.scalar(stmt)

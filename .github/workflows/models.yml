@@ -1,0 +1,120 @@
+# The checks that need the real models from huggingface.co: the embedding model fetched
+# as the deploy fetches it (every file against the commit's hashes and `PINNED`), its
+# test (tests/test_embedder_model.py) and its vectors against the PyTorch run the choice
+# rests on (scripts/embedding_eval); and the convert image (Dockerfile.convert) with
+# Docling's two models, real PDF, scanned and Office files through it. A workflow of its
+# own, not one of CI's jobs: a pull request that touches none of this never waits on
+# huggingface.co. Only the default GITHUB_TOKEN (read) is used.
+name: Models
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/models.yml
+      - .github/actions/convert-image/action.yml
+      - backend/app/core/config_search.py
+      - backend/app/demo/pages.py
+      - backend/app/modules/search/embedder.py
+      - backend/app/modules/search/hybrid.py
+      - backend/app/modules/search/model.py
+      - backend/app/modules/search/near.py
+      - backend/app/stack/fetch_model.py
+      - backend/scripts/embedding_eval/compare_onnx.py
+      - backend/scripts/embedding_eval/query_times.py
+      - backend/tests/test_embedder.py
+      - backend/tests/test_embedder_model.py
+      - backend/tests/test_embedder_runtime.py
+      - backend/uv.lock
+      - Dockerfile
+      - Dockerfile.convert
+      - .dockerignore
+      - NOTICE
+      - backend/pyproject.toml
+      - backend/app/launch.py
+      - backend/app/modules/wiki/conversion*.py
+      - backend/convert/**
+      - backend/licenses/convert/**
+      - backend/app/convert/**
+      - backend/app/core/config_convert.py
+      - backend/app/modules/conversion/**
+      - backend/app/worker/conversion*.py
+      - backend/app/stack/fetch_docling.py
+      - backend/app/stack/hub_files.py
+      - backend/scripts/check_licenses.py
+      - backend/scripts/convert_*.py
+      - deploy/compose/compose.yml
+      - deploy/compose/compose.convert*.yml
+      - deploy/compose/smoke.sh
+      - deploy/scripts/fetch-docling-models.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: models-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  PYTHON_VERSION: "3.13"
+
+jobs:
+  embedding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
+        env:
+          POSTGRES_USER: herd
+          POSTGRES_PASSWORD: herd
+          POSTGRES_DB: herd_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U herd" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the comparison's corpus is read at a fixed revision
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --locked --extra embedding
+      - name: Fetch the pinned model
+        run: uv run --no-sync python -m app.stack fetch-embedding-model --into "$RUNNER_TEMP/models" --print-hashes
+      - name: The runtime's own libraries, the model card's example and a German one
+        run: uv run --no-sync pytest -q tests/test_embedder.py tests/test_embedder_runtime.py tests/test_embedder_model.py
+        env:
+          HERD_TEST_EMBEDDING_MODEL_DIR: ${{ runner.temp }}/models
+      - name: The app's vectors (ONNX Runtime)
+        run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx onnx "$RUNNER_TEMP/models" "$RUNNER_TEMP/onnx.json"
+      - name: A search's own part (query times, memory, questions and answers against the floor)
+        run: uv run --no-sync python -m scripts.embedding_eval.query_times "$RUNNER_TEMP/models"
+      - name: The measured vectors (PyTorch, the comparison's versions, an environment of its own)
+        run: |
+          uv venv "$RUNNER_TEMP/torch"
+          export VIRTUAL_ENV="$RUNNER_TEMP/torch"
+          uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+          uv pip install --exclude-newer 2026-12-20 \
+            sentence-transformers==5.7.0 transformers==4.57.6 einops
+          "$VIRTUAL_ENV/bin/python" -m scripts.embedding_eval.compare_onnx torch - "$RUNNER_TEMP/torch.json"
+      - name: The same vectors
+        run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx judge "$RUNNER_TEMP/onnx.json" "$RUNNER_TEMP/torch.json"
+
+  # The role convert (plan M5 rest, task 8): its image built and real files converted with
+  # it, step by step in .github/actions/convert-image, which a release runs too.
+  convert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/convert-image
+        with:
+          embedding: "1"

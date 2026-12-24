@@ -52,6 +52,7 @@
       "names": {
         "search": "Search",
         "read_page": "Read a page",
+        "read_attachment": "Read an attached file",
         "read_ticket": "Read a ticket",
         "list_tree": "Look at the page tree",
         "list_versions": "Look at versions",
@@ -152,7 +153,9 @@
       "personal_disabled": "Personal agents are switched off in this organisation.",
       "personal_limit": "You already have as many agents of your own as allowed. Delete one to make a new one.",
       "personal_space_only": "A personal agent works only in its person's personal space.",
-      "connection_unavailable": "The agent's AI connection is off or no longer offers the model. Save the agent again so it takes the current assignment."
+      "connection_unavailable": "The agent's AI connection is off or no longer offers the model. Save the agent again so it takes the current assignment.",
+      "external_invalid": "An external agent has no AI connection and no model, is nobody's personal agent and gets level 2 at most.",
+      "personal_space_missing": "Your personal space is missing; without it no agent of your own can be made. Please contact the administration."
     }
   }
 }

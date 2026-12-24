@@ -72,6 +72,15 @@ recognises a mail already taken over by its reference and does not take it over 
 A draft that was being sent at the time of the backup shows afterwards as "Outcome
 unknown" and is only sent again by hand.
 
+The semantic index (M5, [AI.md](AI.md#the-semantic-index)) is included as data: its
+generations (`embedding_index`), the chunks with their vectors (`search_chunk`) and the
+waiting jobs (`index_job`). The model itself lies in its own directory
+(`HERD_MODEL_DIR`) and is not in the archive; it is fetched again where it is missing.
+The extension `vector` (in schema `herd_vector`) is not in the archive either: the
+target database must have it before a restore (`restore.vector_missing`, below), and
+`python -m app.stack db-owner` makes it; a replace keeps it, as the swap only replaces
+the schema `public`.
+
 ## Archive format 1
 
 An uncompressed tar file `herd-<UTC YYYYMMDDThhmmssZ>-<version>.tar` (mode 0600; a
@@ -291,13 +300,20 @@ nothing of it: every route under `/api/admin/demo` answers like an unknown archi
 **What is made:** three people with addresses under `demo.example` (Anna, Ben and
 Clara; the owner types their password in the dialog, the app's password rules apply),
 the team space "Team Nord" with pages, channels, a direct message, a page discussion,
-tickets, sprints and a calendar with a series, answers and a reminder. If an AI model
+two attachments on the page "Leave" (a table and a text file, which the worker converts to
+Markdown), tickets, sprints and a calendar with a series, answers and a reminder. If an AI model
 is assigned to everyone (the default assignment), two agents (Hilda and Otto) are added
 as members of "Team Nord", **without a run**, and both carry two skills from the shipped
 library ("documentation" and "meeting-briefing", adopted organisation-wide; if a skill
 of that name exists already, it is taken as it is, never overwritten); otherwise the
 result shows "Agents skipped". **What is not made:** no agent runs, no MCP token, no
 connection to the outside (OIDC, TOTP, Drive, mail, CalDAV), no switch is turned.
+
+**Try the search with it** (demo data in English; in German the words are in
+[SICHERUNG.md](de/SICHERUNG.md#demo-daten)): `out-of-office` finds the text file, in any
+installation. "I want time off: what do I sort out with my colleagues first?" finds the page "Leave" and that
+file, although neither says it in these words: this needs the
+[embedding model](AI.md#the-semantic-index). Without it the same question finds nothing.
 
 **When loading is allowed:**
 
@@ -426,7 +442,13 @@ restic counts the periods overlapping (the 4 weeks include the 7 days, the 6 mon
 weeks): offsite therefore reaches **less far back** than the volume, with the default
 values 15 snapshots back to about 5 months instead of 17 back to about 6½ months. If you
 need offsite to reach further, set the numbers higher (they apply to both). A repository
-not yet created is created by the first run (`restic init`). restic encrypts on the
+not yet created is created by the first run (`restic init`). Every later run begins with
+`restic unlock`: a restic that was killed (a redeploy, no memory left) leaves a lock that
+would refuse the thinning out from then on. Only stale locks go, never those of a restic
+still running; a lock from another container counts as stale after 30 minutes, so a run
+within that time can still fail once (`HerdOffsiteBackupFailing`; the next one heals it).
+If `unlock` itself fails, the log says `backup.offsite_unlock_failed` and the copy goes
+ahead. restic encrypts on the
 client with the repository password: **without this password the offsite copy is
 worthless**; like `HERD_SECRET_KEY` it must be kept separately.
 
@@ -641,7 +663,12 @@ restore in between):
    reads a `COMMIT`, and the transaction rolls back. Of the dump only what belongs to this
    software's schema runs (see [What an archive may run](#what-an-archive-may-run));
    right before the `COMMIT` the swap checks that its transaction is still the same
-   one;
+   one. After the swap the storage is looked at once more: a file of the archive that a
+   cleanup still under way removed meanwhile is put back. If the storage refuses one, the
+   others are put back all the same; after five failures in a row it is not asked again.
+   What is then missing, or could not be looked at, is named by the output (`warning: …
+   files …`), the audit (`files_missing`) and the log (`backup.restore_files_missing`
+   with the keys): once the storage answers, restore the archive again;
 5. `alembic upgrade head` (an older archive is brought up to date) in one transaction
    with maintenance mode (no migration commits in between; even an archive of 1.0.0
    without the maintenance table does not leave maintenance mode; if it fails, the
@@ -650,7 +677,10 @@ restore in between):
    `backup.restored` (with `replaced`, `safety_archive` and `via: cli`); the safety
    archive is listed afterwards in `backup list` of the restored installation too;
    files that only the old state needed get a tombstone and disappear after 48 hours if
-   nothing needs them again;
+   nothing needs them again (also those whose attachment was deleted shortly before, and
+   those uploaded after the safety archive). One narrow gap remains: an upload that begins
+   to store its file in the moment after the replace has read the old state's files and
+   before the swap leaves a file nobody needs and nothing removes (it only takes space);
 6. **maintenance mode off** (audit `maintenance.ended`).
 
 The output names revisions, tables, files and the safety archive:
@@ -668,7 +698,8 @@ seconds belongs to the state being replaced). Afterwards every person is signed 
 signs in again. Access through `/mcp` answers 503 as well; access tokens stay valid if
 the archive holds them.
 
-**What the worker does:** the loops pause (no events, no due terms, no cleanup); agent
+**What the worker does:** the loops pause (no events, no due terms, no cleanup; a
+cleanup under way stops before its next file or batch of rows); agent
 runs in progress are cancelled as on a stop and continued from their journal after
 maintenance, provided the archive holds them. A paused worker stays `ready` (no
 `HerdWorkerStalled`).
@@ -738,8 +769,10 @@ altered archive can do:
    data, sequences, defaults, indexes and constraints in the schema `public`, functions
    and triggers only with the names from our migrations. Rights (`ACL`), the schema
    `public` itself and its comment (whoever owns it) as well as the extension `plpgsql`
-   with its comment are left out: the swap creates `public` itself, owned by the
-   restoring role, every installation has `plpgsql`, and the migration grants the
+   with its comment, the schema `herd_vector` and the extension `vector` with its comment
+are left out: the swap creates `public` itself, owned by the
+   restoring role, every installation has `plpgsql`, `vector` lives outside `public` and must be there
+before (`restore.vector_missing`), and the migration grants the
    runtime role's rights anew after the restore. That is also why every backup of an
    installation that was replaced once can be restored again (its dump names `public`
    with its owner). Anything else (another schema, another extension, a comment, a view,
@@ -918,6 +951,7 @@ It is refused with a code; nothing changes at the target then:
 | `restore.backup_running` | a backup is running at the target right now (it holds the lock `herd.backup`): stop it or suspend the CronJob, then again |
 | `restore.file_conflict` | a key of the archive lies in the storage with other content |
 | `restore.server_too_old` | the target server has a lower major version than the source server |
+| `restore.vector_missing` | the target database lacks the extension `vector` in schema `herd_vector` (a superuser makes it: `python -m app.stack db-owner`, or by hand, [Installation](INSTALLATION.md)) |
 | `restore.tools_too_old` | `pg_restore` is older than the archive's `pg_dump` (or missing); when restoring into a running installation also: `pg_restore` or `psql` older than 16.10 or 17.6 |
 | `archive.dump_foreign` | the dump holds more than this software's schema ([above](#what-an-archive-may-run)) |
 | `restore.secret_key_mismatch` | the archive has `enc:` values, and neither `HERD_SECRET_KEY` nor `HERD_SECRET_KEY_PREVIOUS` has the id from the manifest |
@@ -1050,7 +1084,9 @@ docker compose stop app backup             # with compose.nodes.yml: api-a api-b
 # Empty the database (the volume stays; only the database herd is created anew, owned
 # by the app's role, herd_owner, which db-owner created; never OWNER herd)
 docker compose exec db psql -U herd -d postgres \
-  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+  -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+  -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
 # check once more (now: ok), then restore
 docker compose run --rm --no-deps -v to-herd-cats-ai_backups:/backups \
   --entrypoint "python -m app.ops" app restore check /backups/<archive>.tar
@@ -1101,7 +1137,7 @@ is newer:
    kubectl patch cronjob/<f>-backup -p '{"spec":{"suspend":true}}'
    ```
 3. Empty the database. Shipped PostgreSQL:
-   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'`
+   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' -c '\connect herd' -c 'CREATE SCHEMA herd_vector' -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'`
    (the app's role, which the init container `db-owner` created);
    an external database is emptied by its operators (created anew, owned by the role from
    `database.url`).

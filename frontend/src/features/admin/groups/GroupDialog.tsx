@@ -1,19 +1,28 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import type { Group, Schemas } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
 import { groupQuery, useCreateGroup, useUpdateGroup } from './queries'
 
 const createSchema = bodySchema('GroupCreate')
 const updateSchema = bodySchema('GroupUpdateIn')
+
+const FIELD_LABELS = { name: 'groups.fields.name', description: 'groups.fields.description' }
+
+const bodyOf = ({ name, description, version }: Group): Schemas['GroupUpdateIn'] => ({
+  name,
+  description,
+  version,
+})
 
 /** Create a group (no `group`) or change one. */
 export function GroupDialog({
@@ -87,23 +96,23 @@ function EditGroupForm({ group, onDone }: { group: Group; onDone: () => void }) 
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateGroup(group.id)
-  const [version, setVersion] = useState(group.version)
+  const row = useOpenedRow(group, bodyOf)
   const form = useForm<Schemas['GroupUpdateIn']>({
     resolver: zodResolver(updateSchema),
-    defaultValues: { name: group.name, description: group.description, version: group.version },
+    defaultValues: bodyOf(group),
   })
   const errors = form.formState.errors
 
-  const reload = async () => {
-    const fresh = await queryClient.fetchQuery({ ...groupQuery(group.id), staleTime: 0 })
-    setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () =>
+    row.reload(
+      () => queryClient.fetchQuery({ ...groupQuery(group.id), staleTime: 0 }),
+      update.reset,
+    )
 
   return (
     <form
       onSubmit={form.handleSubmit((values) =>
-        update.mutate({ ...values, version }, { onSuccess: onDone }),
+        update.mutate(row.changes(values), { onSuccess: onDone }),
       )}
       noValidate
       className="flex flex-col gap-4"
@@ -120,6 +129,7 @@ function EditGroupForm({ group, onDone }: { group: Group; onDone: () => void }) 
           />
         )}
       </Field>
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

@@ -90,7 +90,12 @@ export function SpacesPage() {
           ))}
         </div>
       )}
-      <LoadMore hasMore={spaces.hasMore} loading={spaces.loadingMore} onLoad={spaces.loadMore} />
+      <LoadMore
+        hasMore={spaces.hasMore}
+        loading={spaces.loadingMore}
+        error={spaces.moreError}
+        onLoad={spaces.loadMore}
+      />
       <CreateSpaceDialog open={creating} onOpenChange={setCreating} />
     </div>
   )

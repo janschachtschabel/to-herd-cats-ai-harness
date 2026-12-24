@@ -15,9 +15,12 @@ id; `--without-secrets` restores anyway). Warnings: `restore.env_missing:<NAME>`
 `env:` reference whose variable is not set) and, with a key problem,
 `restore.secrets_unreadable:<table.column>=<n>`. And `restore.not_schema_owner`: the
 connection's role could not restore (the runtime role of separate roles, J14; a
-restore connects with HERD_MIGRATE_DATABASE_URL).
+restore connects with HERD_MIGRATE_DATABASE_URL). And `restore.vector_missing`: the
+target lacks the extension `vector` in schema `herd_vector`, which only a superuser
+makes (`core/vector_extension.py`, plan M5 rest decision 16).
 """
 
+import asyncio
 import os
 import tarfile
 from dataclasses import dataclass, field
@@ -26,6 +29,7 @@ from pathlib import Path
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from app.core import vector_extension
 from app.core.config import Settings
 from app.core.db import make_engine
 from app.core.db_roles import schema_owner_problem
@@ -75,11 +79,12 @@ async def check_on(
 ) -> RestoreCheck:
     """With `into_empty` false (replacing a running installation, `replace.py`) a
     database with tables is no problem. With `verified` the caller has read the
-    archive back already and found nothing (the administration does it in a thread)."""
-    problems = [] if verified else verify_archive(archive)
+    archive back already and found nothing. Reading it back runs in a thread: a replace
+    from the administration does it in the API's process (audit AU3-5)."""
+    problems = [] if verified else await asyncio.to_thread(verify_archive, archive)
     if problems:
         return RestoreCheck(problems=problems)
-    manifest = inner_manifest(archive)
+    manifest = await asyncio.to_thread(inner_manifest, archive)
     check = RestoreCheck(manifest=manifest)
     heads = set(manifest.alembic_revision.split(","))
     if not heads <= known_revisions()[1]:
@@ -89,6 +94,8 @@ async def check_on(
         check.problems.append("restore.target_not_empty")
     if owner := await schema_owner_problem(conn):
         check.problems.append(owner)
+    if not await vector_extension.present_on(conn):
+        check.problems.append(vector_extension.RESTORE_MISSING)
     try:
         if await _file_conflict(settings, manifest):
             check.problems.append("restore.file_conflict")

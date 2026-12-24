@@ -79,7 +79,12 @@ export function UserAssignments({ connections }: { connections: readonly Connect
           ))}
         </ul>
       )}
-      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoad={list.loadMore} />
+      <LoadMore
+        hasMore={list.hasMore}
+        loading={list.loadingMore}
+        error={list.moreError}
+        onLoad={list.loadMore}
+      />
       <SaveError error={remove.error} />
       <div className="flex flex-col gap-3 rounded-lg border p-3">
         <Field label={t('ai.assignments.person')}>

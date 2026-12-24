@@ -1,5 +1,6 @@
 """The parts of a parsed mail (plan M11 decision 13 (3)): one iterative walk (no
-recursion) that finds the text part, the HTML part and the attachments, within
+recursion) that finds the inline text parts (`Texts`: plain and HTML, grouped as their
+containers group them; `bodies.py` makes one text of them) and the attachments, within
 `MAX_NESTING`, `MAX_PARTS` and `MAX_ATTACHMENTS`. Pure.
 
 A part is an attachment when it says so, names a file, is not text, or is text other
@@ -12,7 +13,7 @@ header lines as stored, never folded again; review R8-4).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.message import Message
 from typing import NamedTuple
 
@@ -34,24 +35,31 @@ class AttachmentInfo:
     size: int
 
 
+@dataclass(slots=True)
+class Texts:
+    """The inline text parts of one container, in order; `alternative`: versions of one
+    text (`multipart/alternative`), else parts that belong together."""
+
+    alternative: bool = False
+    items: "list[Message | Texts]" = field(default_factory=list)
+
+
 class Walked(NamedTuple):
-    text_part: Message | None
-    html_part: Message | None
+    texts: Texts
     attachments: tuple[tuple[AttachmentInfo, Message], ...]
     complete: bool
     problems: frozenset[str]
 
 
 def walk(root: Message) -> Walked:
-    text_part: Message | None = None
-    html_part: Message | None = None
+    texts = Texts()
     attachments: list[tuple[AttachmentInfo, Message]] = []
     found: set[str] = set()
     complete = True
     seen = 0
-    pending: list[tuple[Message, int]] = [(root, 0)]
+    pending: list[tuple[Message, int, Texts]] = [(root, 0, texts)]
     while pending:
-        part, depth = pending.pop()
+        part, depth, group = pending.pop()
         seen += 1
         if seen > MAX_PARTS:
             found.add(problems.PART_LIMIT)
@@ -65,8 +73,12 @@ def walk(root: Message) -> Walked:
                 continue
             children = part.get_payload()
             assert isinstance(children, list)
+            inner = Texts(alternative=part.get_content_subtype() == "alternative")
+            group.items.append(inner)
             pending.extend(
-                (child, depth + 1) for child in reversed(children) if isinstance(child, Message)
+                (child, depth + 1, inner)
+                for child in reversed(children)
+                if isinstance(child, Message)
             )
             continue
         if main == "multipart":
@@ -75,10 +87,7 @@ def walk(root: Message) -> Walked:
             continue
         kind = part.get_content_type()
         if not is_attachment(part, kind):
-            if kind == "text/plain" and text_part is None:
-                text_part = part
-            elif kind == "text/html" and html_part is None:
-                html_part = part
+            group.items.append(part)
             continue
         if len(attachments) >= MAX_ATTACHMENTS:
             found.add(problems.PART_LIMIT)
@@ -86,7 +95,7 @@ def walk(root: Message) -> Walked:
             continue
         info = AttachmentInfo(len(attachments), filename(part), mime_of(kind), size_of(part))
         attachments.append((info, part))
-    return Walked(text_part, html_part, tuple(attachments), complete, frozenset(found))
+    return Walked(texts, tuple(attachments), complete, frozenset(found))
 
 
 def is_attachment(part: Message, kind: str) -> bool:

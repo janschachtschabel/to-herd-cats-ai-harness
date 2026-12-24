@@ -164,7 +164,7 @@ test("a release runs the call; a release for a page edited meanwhile is stale an
   });
   await second.getByRole("button", { name: "Freigeben" }).click();
   await expect(second.getByText("Veraltet")).toBeVisible({ timeout: 30_000 });
-  await expect(second.getByText(/Der Inhalt hat sich seit der Anfrage geändert/)).toBeVisible();
+  await expect(second.getByText(/Seit der Anfrage hat sich etwas geändert/)).toBeVisible();
   await expect(agentSays(page, "Greta", "Die Seite hatte sich geändert")).toBeVisible();
   expect(await proposals(two.id)).toBe(0);
   // The API says so for the card (not the browser from the journal).

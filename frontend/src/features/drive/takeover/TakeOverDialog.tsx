@@ -12,6 +12,7 @@ import {
 import { NativeSelect } from '@/components/ui/native-select'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
 import type { Schemas, Space } from '@/lib/api'
+import { useLockNote } from '../links/useLockNote'
 import type { DriveLink } from '../queries'
 import { useTakeOver } from './queries'
 
@@ -20,13 +21,15 @@ type TakenOver = Schemas['DriveTakeOverOut']
 /** „Als Seite übernehmen“: the linked file (or `fileId`, one below a linked folder)
  *  copied now as a draft page in a space where she makes pages (`spaces`), carrying a
  *  link to its source. A type that does not convert (`convertible`, the server's word
- *  of the link or the listed item, review M11 R7-4) says so before anything is asked;
- *  a locked file makes a locked page (said before and after); another space than the
+ *  of the link or the listed item, review M11 R7-4) says so before anything is asked, and
+ *  points to the copy as an attachment where the file has bytes (`copyable`);
+ *  a locked file, or a space without AI, makes a locked page (`useLockNote`, said before and after); another space than the
  *  link's is reached only through her own connection (said too). */
 export function TakeOverDialog({
   link,
   fileId,
   convertible,
+  copyable,
   spaces,
   open,
   onOpenChange,
@@ -34,12 +37,14 @@ export function TakeOverDialog({
   link: DriveLink
   fileId: string | null
   convertible: boolean
+  copyable: boolean
   spaces: Space[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
   const takeOver = useTakeOver(link.id)
+  const lockNote = useLockNote(link)
   const ownSpace = spaces.find((space) => space.id === link.space_id)
   const [spaceId, setSpaceId] = useState(ownSpace?.id ?? spaces[0]?.id ?? '')
   const [made, setMade] = useState<TakenOver | null>(null)
@@ -58,9 +63,10 @@ export function TakeOverDialog({
         {made ? (
           <Made made={made} onClose={() => onOpenChange(false)} />
         ) : !convertible ? (
-          <p role="status" className="text-sm">
-            {t('drive.takeover.notConvertible')}
-          </p>
+          <div role="status" className="flex flex-col gap-1 text-sm">
+            <p>{t('drive.takeover.notConvertible')}</p>
+            {copyable && <p>{t('drive.takeover.copyInstead')}</p>}
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             <Field label={t('drive.takeover.space')}>
@@ -81,11 +87,7 @@ export function TakeOverDialog({
             {spaceId !== link.space_id && (
               <p className="text-xs text-muted-foreground">{t('drive.takeover.otherSpace')}</p>
             )}
-            <p className="text-sm text-muted-foreground">
-              {link.no_ai || link.locked_elsewhere
-                ? t('drive.takeover.willLock')
-                : t('drive.takeover.mayLock')}
-            </p>
+            <p className="text-sm text-muted-foreground">{t(`drive.takeover.${lockNote}`)}</p>
             <SaveError error={takeOver.error} />
             <FormActions>
               <Button variant="outline" onClick={() => onOpenChange(false)}>

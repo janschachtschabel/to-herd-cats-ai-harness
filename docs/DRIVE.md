@@ -9,7 +9,8 @@ referenced and read from pages, tickets and spaces. Built with M11 (completed on
 **connections** (Task 3), the **links** on pages, tickets and spaces (Task 4),
 **browsing folders and the search** (Task 5), **taking a file over as a page**
 (Task 6), the **interface** for it (Task 7), **agents that read Drive** (Task 17), and
-operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German).
+operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 rest
+(Task 9) added the **copy as an attachment**.
 
 ![A ticket with a Drive folder attached, besides status, assignment, due date, sprint and tags](images/tour/en/19-ticket.webp)
 
@@ -26,13 +27,13 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German).
   connect Drive or has already seen a linked folder); it asks Google only when you
   press "Search". After the consent at Google you come to a page that says how it
   went and leads back to the page you set out from.
-- **What the interface lets Google be asked**: The list of links never asks Google.
-  Only "Details", a folder's "Content", browsing while attaching, the search and
-  "Take over as a page" ask Google, each on an explicit press; each of these requests
-  counts against the 60 per person in 10 minutes, and none is repeated on its own:
-  not after a refusal or an error (not even after an error at Google), nor when rights
-  change or the network comes back. Only a request that never reached the network is
-  repeated once.
+- **What the interface lets Google be asked**: The list of links never asks Google. Only
+  "Details", a folder's "Content", browsing while attaching, the search, "Take over as a
+  page" and "Copy as an attachment" ask Google, each on an explicit press; each of these
+  requests counts against the 60 per person in 10 minutes, and none is repeated on its
+  own: not after a refusal or an error (not even after an error at Google), nor when
+  rights change or the network comes back. Only a request that never reached the network
+  is repeated once.
 - **Your own connection**: Whoever in the company may use Drive (all active people
   except guests, as long as the administration has switched Drive on) connects up to
   **three** Google accounts of their own. When connecting, Google asks for consent;
@@ -110,27 +111,52 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German).
   answer says so. If something about the folders changed between two pages of the
   answer, you must search again. The Drive search does not search files linked one by
   one (Google cannot limit a search to single files), only folders.
-- **Take over as a page**: Whoever may create pages in a space and can open a file
-  makes a page draft from it, a copy at that moment; the new page carries a link to its
+- **Take over as a page**: Whoever may create pages in a space and can open a file makes
+  a page draft from it, a copy at that moment; the new page carries a link to its
   source. This works with the linked file itself or with a file in a linked folder
   (whether it still lies there is checked at Google). Google Docs come as formatted
   text, Google Sheets as a table (the first sheet, at most 500 rows), Google Slides as
   text, as well as text, Markdown and HTML files (HTML only as text: scripts, forms and
-  images are dropped). Whether a file can be taken over, the server says for each link
-  and each entry of a list; only then does the interface offer "Take over as a page".
-  PDF and Office files cannot be taken over yet; that comes with the conversion of
-  files (M5). At most 5 MiB per file (Google's own limit for the export also counts as
-  "too large"). If the file is locked for AI (its link, that link's page, the same file
-  elsewhere or a locked folder above it, whichever link you take it over through), the
-  page is created locked as well; a later lock no longer reaches the copy. Which
-  folders lie above the file is seen by the connection you take it over through: a
-  file that was shared directly with a person and lies at Google in a locked folder
-  that this connection does not see is taken over through the person's own connection
-  as an unlocked page. Plain text is not read as formatting: `- item` or `---` makes no
-  list and no heading; bare addresses (`https://…`, `mailto:`) do become links, as
-  everywhere in the wiki (only these three kinds). Through a space's connection a page
-  is created only in that space; you take a file over into another space only through
-  your own connection.
+  images are dropped) and CSV files as a table (like a Sheet; separated by comma,
+  semicolon or tab, whichever the first line holds most often outside quotes; a cell
+  over 1,000 characters is cut and the page reported as truncated). Whether a file can
+  be taken over, the server says for each link and each entry of a list; where it
+  cannot, the dialog says so before Google is asked. PDF and Office files cannot be
+  taken over; copy them to a page as an attachment (next point). At most 5 MiB per file
+  (Google's own limit for the export also counts as "too large"). If the file is locked
+  for AI (its link, that link's page, the same file elsewhere or a locked folder above
+  it, whichever link you take it over through), the page is created locked as well; so it
+  is when the space of the link you take it over through has the AI policy "No AI",
+  whatever space the page goes to. The new page's link to the file is locked with it, and
+  one locked link counts for the whole organisation: agents then read this file through no
+  other link either, also in spaces that allow AI, until the page and its link are
+  unlocked or gone. People notice nothing of it. The dialog says so beforehand. A later lock, or a
+  policy changed later, no longer reaches the copy. Which folders lie above the file is seen by the
+  connection you take it over through: a file that was shared directly with a person and
+  lies at Google in a locked folder that this connection does not see is taken over
+  through the person's own connection as an unlocked page. Plain text is not read as
+  formatting: `- item` or `---` makes no list and no heading; bare addresses
+  (`https://…`, `mailto:`) do become links, as everywhere in the wiki (only these three
+  kinds). Through a space's connection a page is created only in that space; you take a
+  file over into another space only through your own connection.
+- **Copy as an attachment** (M5 rest, Task 9): Whoever may edit a page and can open a
+  file attaches a copy of it to that page, as it is now; later changes at Google do not
+  follow, and nothing leads from the copy back to Drive. Offered for every file with
+  content of its own (PDF, Office, images, text, ZIP …), on the link, in a linked
+  folder's content and on a hit of the Drive search; Google Docs, Sheets and Slides have
+  no file to copy, take them over as a page. The page the link hangs on is preselected.
+  From then on the copy is an attachment like an uploaded one: whoever reads the page
+  downloads it, even without access at Google; the same file types, the same size (25
+  MiB) and the same virus scan apply, and text, Markdown, CSV and HTML are converted
+  ([`WIKI.md`](WIKI.md#attachments-as-markdown-since-m5-rest)), PDF and Office files too
+  where the role `convert` runs
+  ([`WIKI.md`](WIKI.md#pdf-and-office-files-the-role-convert)). If the name has no
+  ending, the copy gets that of its type. If the file is locked for AI anywhere, or
+  the link's space has the AI policy "No AI", so is the attachment; the same holds here as for taking over as a page, and a space's
+  connection likewise copies only to pages of that space. A lock set while the copy is
+  still running reaches it. A large file can take a minute or more; the dialog says that
+  the copy is running and may be closed, the copy then goes on, and the page shows
+  whether the file is attached.
 - **Disconnecting** a connection leaves its links standing with their title. When the
   moderators connect the space again, the new connection takes over the links that
   were made through the old space connection; whoever attaches such a file again
@@ -183,24 +209,27 @@ For developers: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
 `notifications.py`, `consent.py`; links: `links.py`, `details.py`, `link_store.py`,
 `attaching.py`, `sight.py`; folders and search: `walk.py`, `browse.py`, `search.py`,
 `search_plan.py`, `search_check.py`, `search_cursor.py`; take-over: `takeover.py`,
-`taking_over.py`, `texts.py`, `tables.py`, `locks.py`), `oauth/purpose_hooks.py`;
-interface `frontend/src/features/drive/` and `features/admin/integrations/`; section
-"Reference".
+`taking_over.py`, `locks.py`; copy as an attachment: `copying.py`, shared with the
+take-over `fetching.py`; the converters in `backend/app/modules/conversion/`),
+`oauth/purpose_hooks.py`; interface `frontend/src/features/drive/` and
+`features/admin/integrations/`; section "Reference".
 
 ## Operation
 
-- One setting: `HERD_DRIVE_READ_MAX_BYTES` (API, default 5 MiB, 64 KiB to 25 MiB),
-  the most of a file that a take-over as a page reads (Google's export or the file,
-  counted unpacked; a size Google states is compared beforehand); since Task 17 the
-  worker reads it too, for `read_drive_file`. In addition
-  `HERD_DRIVE_MAX_READS_PER_RUN` (worker, default 30, 1 to 1,000): at most this many
-  calls of `search_drive` and `read_drive_file` that asked Google does one run of an
-  agent make; tool calls are counted, not requests to Google (a search makes several,
-  review M11 R17-4). Both are in the Compose files (API and worker, or worker only) and
-  in the chart (`drive.readMaxBytes`, `drive.maxReadsPerRun`); in the Hostinger stack
-  the defaults apply. The worker reaches Google like the API through the egress guard
-  (`HERD_AI_EGRESS_PROXY`, with `networkPolicy.enabled` through
-  `networkPolicy.aiEgress`).
+- One setting: `HERD_DRIVE_READ_MAX_BYTES` (API, default 5 MiB, 64 KiB to 25 MiB), the
+  most of a file that a take-over as a page reads (Google's export or the file, counted
+  unpacked; a size Google states is compared beforehand); since Task 17 the worker reads
+  it too, for `read_drive_file`. A copy as an attachment has the limit of every
+  attachment instead (`HERD_ATTACHMENT_MAX_BYTES`, 25 MiB) and 60 seconds for the
+  download, which goes piece by piece into a file under `HERD_DATA_DIR/tmp`, never whole
+  into memory. In addition `HERD_DRIVE_MAX_READS_PER_RUN` (worker, default 30, 1 to
+  1,000): at most this many calls of `search_drive` and `read_drive_file` that asked
+  Google does one run of an agent make; tool calls are counted, not requests to Google
+  (a search makes several, review M11 R17-4). Both are in the Compose files (API and
+  worker, or worker only) and in the chart (`drive.readMaxBytes`,
+  `drive.maxReadsPerRun`); in the Hostinger stack the defaults apply. The worker reaches
+  Google like the API through the egress guard (`HERD_AI_EGRESS_PROXY`, with
+  `networkPolicy.enabled` through `networkPolicy.aiEgress`).
 - Callback addresses: Each Google app has its own
   (`https://<domain>/api/ai/oauth/<app id>/callback`). Whoever connects calendar,
   Drive and Gmail registers all three at Google (those of the calendar app, the Drive
@@ -362,10 +391,12 @@ interface `frontend/src/features/drive/` and `features/admin/integrations/`; sec
   with `details.state`.
 - `GET /api/drive/search?q=&limit=&cursor=`: answer `items` (each `link`, a
   `DriveLinkOut`, and `file`: `id`, `name`, `mime`, `kind`, `size`, `modified`,
-  `web_link`, `convertible`), `next_cursor`, `truncated`. `convertible` (on
+  `web_link`, `convertible`, `copyable`), `next_cursor`, `truncated`. `convertible` (on
   `DriveLinkOut` and every entry of the lists, review M11 R7-4) says, by
-  `takeover.convertible_type`, whether "Take over as a page" can convert the type; the
-  interface keeps no list of types of its own. The folder links you read
+  `takeover.convertible_type`, whether "Take over as a page" can convert the type;
+  `copyable` there says, by `fetching.copyable_type`, whether the file has bytes of its
+  own (everything but Google's own types `application/vnd.google-apps.*`); the interface
+  keeps no list of types of its own. The folder links you read
   (`readable_links_sql`, at most 500, oldest first), each through one connection: the
   space's if the link was made through it and you hold `drive.read` there; else your
   own through which it was attached, else your own oldest active one; never another
@@ -404,19 +435,50 @@ interface `frontend/src/features/drive/` and `features/admin/integrations/`; sec
   `text/csv`, Slides `text/plain`) or the file (`alt=media`), at most
   `HERD_DRIVE_READ_MAX_BYTES` (413 `drive.file_too_large`; Google's 403
   `exportSizeLimitExceeded` likewise, R6-3, to be confirmed at J1).
-  Converted in a thread (`takeover.CONVERTERS`, `takeover.register` for M5 Task
-  11; `takeover.text_of` is also used by Task 17); text and cells escaped, HTML only
+  Converted in a thread (`takeover.CONVERTERS`, the same registry as for attachments:
+  `conversion/registry.py`, M5 rest decision 1; `takeover.py` registers Google's three
+  types with `register`, in the process only, never in the bounded child process;
+  Sheets as a table with commas (`tables.from_sheet`), a `text/csv` file with the
+  separator of its first line (`tables.from_csv`); `takeover.text_of` is also used by
+  Task 17); text and cells escaped, HTML only
   through `core/html_text.to_markdown`, never raw HTML. Locked (`page.no_ai`, the new
   link `no_ai`) by `drive/locks.py` (R6-1; Task 17 uses the same rule): a link of the
   file or of a folder of the chain above it (the up to 5 steps, the linked folder
   included) is locked anywhere in the organisation (itself or through its page), or
-  the last walk of a locked folder link (`folder_ids`) holds a folder of the chain. A
-  lock further up than both reach is not seen by the take-over; nor is anything the
+  the last walk of a locked folder link (`folder_ids`) holds a folder of the chain; or
+  the space of the link gone through has the policy `none` (`locks.locked_as_copy`,
+  review M5 MB5-4, as committed at that moment; only that link's space, and only for what
+  is made here: agents read a link by their own rule, and that counts the new, locked link
+  for the file everywhere, audit AU1-3: kept, the lock follows the content). A lock further up than both reach is not seen by the take-over; nor is anything the
   opening connection does not see (a chain through your own connection, review M11
   Task 7). Plain text: characters that act only at the start of a line (`-`, `+`, `=`,
   `1.`) are escaped too (R6-2). Audit `drive.taken_over` (on the link: `page_id`,
   `space_id`, `link_id`, `no_ai`; never a name or text). The file's name becomes the
   page's title; the page's own `page.created` names its path, as for every page.
+- Copy as an attachment (M5 rest, Task 9): `POST /api/drive/links/{id}/attachment` with
+  `page_id` and optionally `file_id` (a file below the linked folder), answer 201
+  `AttachmentOut`. Counts against the write limit, the uploads' too, and under
+  `long:drive:<principal>` (429 `drive.limited`). Order, all before Google is asked: the
+  link as every route reads it (404 `drive.link_not_found`), `page.edit` on the page
+  (its own 404 or 403), a `file_id` on a link to a file 422 `drive.not_a_folder`, a type
+  without bytes of its own 422 `drive.copy_unavailable` (judged again on Google's
+  answer). Then opened like the take-over, to a page of another space only through your
+  own connections; the file's chain read at Google now (404 `drive.file_not_found`),
+  never through `folder_ids`; a size Google states beyond `HERD_ATTACHMENT_MAX_BYTES` is
+  413 `attachment.too_large` before the download, otherwise it is counted while reading.
+  Stored through `AttachmentService.upload`: type by the content (415
+  `attachment.type_not_allowed`, `attachment.type_mismatch`), virus scan (422
+  `attachment.rejected_by_scan`), conversion, event and audit as for every upload. The
+  link, page and connection are looked at once more before the file is stored (a refusal
+  stores nothing) and judged after it, in the transaction that adds the attachment;
+  `attachment.no_ai` where `locks.locked_as_copy` says so there. That
+  transaction holds the connection, the links that count for the file and their pages
+  `FOR SHARE`: a lock being set is waited for, one set later waits for the copy. No
+  transaction is open while Google, the scanner or the store answers. The file's
+  tombstone is committed before it is stored, so the file of a copy refused afterwards
+  goes after 48 hours like a deleted attachment's. Audit `drive.copied` (on the link:
+  `attachment_id`, `page_id`, `space_id`, `no_ai`; never a name or content; the file name
+  is in `attachment.uploaded`, as for every upload).
 - Agents (Task 17, `drive/agent_access.py`, `drive/agent_reading.py`; the tools in
   `agents/toolbox/drive_*.py`): A run knows a link by `sight.readable_links_sql` (its
   actor) and `sight.for_agents_sql` (policy for its data location, no lock) together,

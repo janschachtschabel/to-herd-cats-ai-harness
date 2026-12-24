@@ -46,6 +46,7 @@ export function BudgetsPage() {
             <LoadMore
               hasMore={budgets.hasMore}
               loading={budgets.loadingMore}
+              error={budgets.moreError}
               onLoad={budgets.loadMore}
             />
             <NewBudget present={budgets.items} />

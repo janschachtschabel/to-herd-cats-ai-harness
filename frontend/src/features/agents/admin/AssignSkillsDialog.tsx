@@ -64,7 +64,14 @@ function AssignForm({
   onDone: () => void
 }) {
   const { t } = useTranslation()
-  const [chosen, setChosen] = useState<string[]>(assigned.map((s) => s.id))
+  // Only what she ticked or unticked is kept; the rest follows the list as it is now, so
+  // a skill another admin assigned meanwhile stays (AU5-6).
+  const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  const stored = assigned.map((s) => s.id)
+  const chosen = [
+    ...stored.filter((id) => ticks[id] !== false),
+    ...Object.keys(ticks).filter((id) => ticks[id] && !stored.includes(id)),
+  ]
   const [search, setSearch] = useState('')
   const q = useDebouncedValue(search.trim(), 300)
   const offered = useSkills({ state: 'active', q })
@@ -74,8 +81,7 @@ function AssignForm({
     ...offered.items,
   ]
 
-  const toggle = (id: string, on: boolean) =>
-    setChosen((ids) => (on ? [...ids, id] : ids.filter((other) => other !== id)))
+  const toggle = (id: string, on: boolean) => setTicks((was) => ({ ...was, [id]: on }))
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -117,8 +123,13 @@ function AssignForm({
           ))}
         </ul>
       )}
-      <LoadMore hasMore={offered.hasMore} loading={offered.loadingMore} onLoad={offered.loadMore} />
-      <SaveError error={save.error} />
+      <LoadMore
+        hasMore={offered.hasMore}
+        loading={offered.loadingMore}
+        error={offered.moreError}
+        onLoad={offered.loadMore}
+      />
+      <SaveError error={save.error} onReload={() => save.reset()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('actions.cancel')}

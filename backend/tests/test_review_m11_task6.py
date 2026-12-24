@@ -16,7 +16,8 @@ from typing import Any
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.drive import browse, texts
+from app.modules.conversion import texts
+from app.modules.drive import browse
 from tests.factories_dms import People
 from tests.factories_drive import LINKS, LinkedFile, linked_file, target_links
 from tests.factories_drive_accounts import (

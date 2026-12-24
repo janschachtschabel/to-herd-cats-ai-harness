@@ -9,10 +9,15 @@ their services, so every rule holds: a page is published (front matter `status`,
 default `published`) only below a published parent, else it stays a draft. Links to
 attachments the archive brought (`_attachments/manifest.json`) are pointed at the new
 attachments afterwards, folded into the page's first version (`attachment_links.py`).
+A page or file the archive names as locked for AI arrives locked, in doubt too
+(`import_layout.locked`, `Manifest.locks`; audit AU2-1), and so do the attachments of a
+page whose own file is skipped (`import_page.py`): an import only ever locks.
 
 What cannot be imported is skipped with a reason; the archive itself is read
-defensively (`archive.py`), its layout in `import_layout.py`. The whole import is one
-transaction.
+defensively (`archive.py`), its layout in `import_layout.py`. Its files are stored first,
+outside any transaction (`import_files.py`); then pages and rows are made in one
+transaction, which asks no store. It reads the archive's pages from the local spool
+while it is open: an import is whole or not at all.
 """
 
 import asyncio
@@ -27,27 +32,19 @@ from app.core import virus_scan
 from app.core.access import Action, Actor, require
 from app.core.access_repository import remembered_facts
 from app.core.config import get_settings
-from app.core.errors import AppError
-from app.core.slug import slugify
 from app.core.uploads import spool
 from app.modules.audit.recorder import record
 from app.modules.tags.models import MAX_TAG_NAME_CHARS
 from app.modules.tags.repository import tag_repository
 from app.modules.tags.schemas import DEFAULT_COLOR
 from app.modules.tags.service import TagService
-from app.modules.wiki import archive, frontmatter
-from app.modules.wiki.attachment_links import rewrite_links
+from app.modules.wiki import archive
+from app.modules.wiki.attachment_links import Manifest, rewrite_links
 from app.modules.wiki.attachments import AttachmentService
-from app.modules.wiki.import_layout import (
-    ATTACHMENTS,
-    SLUG_CHARS,
-    ArchiveFile,
-    layout,
-    page_title,
-    strings,
-    title_of,
-)
-from app.modules.wiki.models import MAX_CONTENT_CHARS, Page, PageStatus
+from app.modules.wiki.import_files import ImportFile, store_files
+from app.modules.wiki.import_layout import ArchiveFile, layout, page_title, title_of
+from app.modules.wiki.import_page import read_page
+from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.models import VersionSource as Source
 from app.modules.wiki.service import PageService
 from app.modules.wiki.siblings import Siblings
@@ -65,6 +62,7 @@ class Skipped:
 class ImportResult:
     created: int = 0
     attachments: int = 0
+    locked: int = 0  # of both, those locked for AI from the start
     skipped: list[Skipped] = field(default_factory=list)
 
 
@@ -86,6 +84,7 @@ class PageImport:
         self.actor, self.space_id = actor, space_id
         self.result = ImportResult()
         self.made: dict[str, Page] = {}
+        self.locks: set[str] = set()  # paths a skipped file locks for AI (`import_page.py`)
         self.tag_ids: dict[str, uuid.UUID] = {}
         self.session_key = f"import:{uuid.uuid4().hex}"
         self.siblings = Siblings()
@@ -96,20 +95,23 @@ class PageImport:
             # and so no pooled connection waits while clamd works (R18-6).
             await virus_scan.scan(get_settings(), body.chunks())
             await require(self.session, actor, Action.SPACE_MANAGE, space_id)
-            zipped = await asyncio.to_thread(archive.open_archive, body.file)
-            # One operation in one transaction: rights as checked just now, slugs and
-            # order per parent read once (thousands of pages, review M2 R19).
-            with zipped, remembered_facts(self.session):
+            await self.session.commit()
+            with await asyncio.to_thread(archive.open_archive, body.file) as zipped:
                 found = layout(zipped, self._skip)
-                self.listed = found.listed  # archive entry → the attachment it was
-                for file in found.files:
-                    await self._page(zipped, file)
-                for info, parts in found.attached:
-                    await self._attachment(zipped, info, parts)
-                await self._relink()
+                files = await store_files(self.attachments, actor, zipped, found, self._skip)
+                # One operation in one transaction: rights as checked now, slugs and
+                # order per parent read once (thousands of pages, review M2 R19).
+                await require(self.session, actor, Action.SPACE_MANAGE, space_id)
+                with remembered_facts(self.session):
+                    for page in found.files:
+                        await self._page(zipped, page)
+                    for file in files:
+                        await self._attachment(file, found.manifest)
+                    await self._relink()
         details = {
             "created": self.result.created,
             "attachments": self.result.attachments,
+            "locked": self.result.locked,
             "skipped": len(self.result.skipped),
         }
         await record(self.session, actor, "space.imported", "space", space_id, details)
@@ -120,39 +122,23 @@ class PageImport:
 
     async def _page(self, zipped: zipfile.ZipFile, file: ArchiveFile) -> None:
         path = "/".join(file.slugs)
-        if path in self.made:
-            self._skip(file.info, "duplicate")
-            return
-        if await self.pages.repo(self.actor).by_path(self.space_id, path) is not None:
+        duplicate = path in self.made
+        if not duplicate and await self.pages.repo(self.actor).by_path(self.space_id, path):
             self._skip(file.info, "exists")
             return
-        try:
-            raw = await asyncio.to_thread(
-                archive.read_entry, zipped, file.info, MAX_CONTENT_CHARS * 4 + 4096
-            )
-        except archive.UNREADABLE:
-            self._skip(file.info, "unreadable")
+        read = await read_page(zipped, file.info)
+        refused = "duplicate" if duplicate else read.refused
+        if refused is not None:
+            self._skip(file.info, refused)
+            if read.locked:
+                self.locks.add(path)
             return
-        if raw is None:
-            self._skip(file.info, "too_large")
-            return
-        try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            text = "\x00"
-        if "\x00" in text:
-            self._skip(file.info, "invalid_text")
-            return
-        meta, body = frontmatter.parse(text)
-        if any("\x00" in v for value in meta.values() for v in strings(value)):
-            self._skip(file.info, "invalid_text")  # a NUL written as a JSON escape
-            return
-        if len(body) > MAX_CONTENT_CHARS:
-            self._skip(file.info, "too_large")
-            return
+        meta, body = read.meta, read.body
         parent = await self._parents(file)
         title = page_title(meta, body, file.folders[-1])
-        page = await self._create(parent, file.slugs[-1], title, body, meta.get("status"))
+        page = await self._create(
+            parent, file.slugs[-1], title, body, meta.get("status"), read.locked
+        )
         tags = meta.get("tags")
         if isinstance(tags, list) and tags:
             await self._tag(page, tags)
@@ -167,13 +153,23 @@ class PageImport:
             )
             if page is None:
                 name = file.folders[depth - 1]
-                page = await self._create(parent, file.slugs[depth - 1], title_of(name), "", None)
+                page = await self._create(
+                    parent, file.slugs[depth - 1], title_of(name), "", None, False
+                )
             parent = page
         return parent
 
     async def _create(
-        self, parent: Page | None, slug: str, title: str, body: str, status: object
+        self,
+        parent: Page | None,
+        slug: str,
+        title: str,
+        body: str,
+        status: object,
+        no_ai: bool,
     ) -> Page:
+        path = f"{parent.path}/{slug}" if parent else slug
+        no_ai = no_ai or path in self.locks
         page = await self.pages.create(
             self.actor,
             self.space_id,
@@ -185,9 +181,11 @@ class PageImport:
             session_key=self.session_key,
             siblings=self.siblings,
             publish=status != PageStatus.DRAFT,  # if its parent is published
+            no_ai=no_ai,
         )
         self.made[page.path] = page
         self.result.created += 1
+        self.result.locked += no_ai
         return page
 
     async def _tag(self, page: Page, names: list[str]) -> None:
@@ -205,25 +203,18 @@ class PageImport:
         ids = [self.tag_ids[n.lower()] for n in clean]
         await self.tags.set_on_new_page(self.actor, page, ids)
 
-    async def _attachment(
-        self, zipped: zipfile.ZipFile, info: zipfile.ZipInfo, parts: list[str]
-    ) -> None:
-        page = self.made.get("/".join(slugify(p, max_length=SLUG_CHARS) for p in parts[:-1]))
-        if page is None:
-            self._skip(info, "no_page")
+    async def _attachment(self, file: ImportFile, manifest: Manifest) -> None:
+        page = self.made.get(file.page_path)
+        if page is None:  # not made: skipped, or there already
+            self._skip(file.info, "no_page")
             return
-        try:
-            attachment = await self.attachments.add(
-                self.actor, page.id, parts[-1], _entry(zipped, info), scanned=True
-            )
-        except archive.UNREADABLE:
-            self._skip(info, "unreadable")
-            return
-        except AppError as error:
-            self._skip(info, error.code.rpartition(".")[2])
-            return
+        no_ai = manifest.locks(file.entry) or file.page_path in self.locks
+        attachment = await self.attachments.add_stored(
+            self.actor, page.id, file.stored, no_ai=no_ai
+        )
         self.result.attachments += 1
-        old = self.listed.get("/".join([ATTACHMENTS, *parts]))
+        self.result.locked += no_ai
+        old = manifest.listed.get(file.entry)
         if old is not None:
             self.new_ids[old] = attachment.id
 
@@ -241,12 +232,3 @@ class PageImport:
                     session_key=self.session_key,
                     coalesce_seconds=_SESSION_SECONDS,
                 )
-
-
-async def _entry(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> AsyncIterator[bytes]:
-    handle = await asyncio.to_thread(zipped.open, info)
-    try:
-        while chunk := await asyncio.to_thread(handle.read, 64 * 1024):
-            yield chunk
-    finally:
-        handle.close()

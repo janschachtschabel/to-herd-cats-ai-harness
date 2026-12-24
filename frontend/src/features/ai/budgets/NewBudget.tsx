@@ -136,6 +136,7 @@ export function NewBudget({ present }: { present: readonly Budget[] }) {
             <LoadMore
               hasMore={agents.hasMore}
               loading={agents.loadingMore}
+              error={agents.moreError}
               onLoad={agents.loadMore}
             />
           </>

@@ -52,6 +52,7 @@ export function DriveAccountsOverview() {
       <LoadMore
         hasMore={accounts.hasMore}
         loading={accounts.loadingMore}
+        error={accounts.moreError}
         onLoad={accounts.loadMore}
       />
     </section>

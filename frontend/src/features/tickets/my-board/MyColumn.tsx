@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import type { Schemas } from '@/lib/api'
+import { MoreFailed } from '@/features/shared/states'
 import { cn } from '@/lib/utils'
 import { CATEGORY_DOT } from '../display'
 import type { MoveMyCard, MyCardFocus } from './dnd'
@@ -70,6 +71,7 @@ export function MyColumn({
           </li>
         )}
       </ul>
+      <MoreFailed error={more.error} />
       {cards.length < column.count && more.hasMore && (
         <Button
           variant="ghost"

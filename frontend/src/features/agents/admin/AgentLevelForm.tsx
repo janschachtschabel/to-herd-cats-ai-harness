@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SaveError } from '@/features/shared/forms'
 import { HelpRadio } from '@/features/shared/help/HelpRadio'
+import { useTypedVersion } from '@/features/shared/opened'
 import { useSetAgentLevel } from '../adminQueries'
 import { LEVELS, offeredLevels } from '../levels'
 
@@ -30,13 +31,20 @@ export function AgentLevelForm({
 }) {
   const { t } = useTranslation()
   const save = useSetAgentLevel(agentId)
-  const [chosen, setChosen] = useState(level)
+  const live = { value: level, version }
+  // A choice is saved at the version it was made at, so another admin's change meanwhile
+  // is a conflict, never overwritten unseen (AU5-6); once told, it stands against that one.
+  const [choice, setChoice] = useState<{ level: number; opened: typeof live } | null>(null)
+  const chosen = choice?.level ?? level
+  const choose = (value: number) =>
+    setChoice({ level: value, opened: choice && chosen !== level ? choice.opened : live })
+  const base = useTypedVersion(choice?.opened ?? live, live, save.error)
   const offered = offeredLevels(maxLevel, level)
   const withheld = LEVELS.some((l) => !offered.includes(l))
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate({ level: chosen, version })
+    save.mutate({ level: chosen, version: base }, { onSuccess: () => setChoice(null) })
   }
 
   return (
@@ -50,7 +58,7 @@ export function AgentLevelForm({
               key={value}
               name="agent-level"
               checked={chosen === value}
-              onChange={() => setChosen(value)}
+              onChange={() => choose(value)}
               label={t(`agents.level.names.${value}`)}
               help={t(`${explainKey}.${value}`)}
             />

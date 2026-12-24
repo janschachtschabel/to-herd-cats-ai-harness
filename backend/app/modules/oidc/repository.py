@@ -3,6 +3,7 @@ organisation."""
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,6 +38,31 @@ class ProviderRepository:
         if lock:
             stmt = stmt.with_for_update()
         return await self.session.scalar(stmt)
+
+    async def held(self, provider_id: uuid.UUID) -> OidcProvider | None:
+        """The provider if it is enabled now, not deleted until the transaction ends;
+        taken before the person who signs in through it."""
+        stmt = (
+            select(OidcProvider)
+            .where(
+                OidcProvider.org_id == self.org_id,
+                OidcProvider.id == provider_id,
+                OidcProvider.enabled.is_(True),
+            )
+            .with_for_update(read=True, key_share=True)
+            .execution_options(populate_existing=True)
+        )
+        return await self.session.scalar(stmt)
+
+    async def jwks_now(
+        self, provider_id: uuid.UUID
+    ) -> tuple[dict[str, Any] | None, datetime | None]:
+        """The provider's keys and when they were last asked for, as committed now."""
+        stmt = select(OidcProvider.jwks, OidcProvider.jwks_fetched_at).where(
+            OidcProvider.org_id == self.org_id, OidcProvider.id == provider_id
+        )
+        row = (await self.session.execute(stmt)).one_or_none()
+        return (row[0], row[1]) if row is not None else (None, None)
 
     async def by_key(self, key: str) -> OidcProvider | None:
         return await self.session.scalar(

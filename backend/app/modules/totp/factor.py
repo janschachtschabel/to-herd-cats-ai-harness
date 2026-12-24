@@ -32,6 +32,7 @@ from app.modules.totp.lock_repository import TotpLockRepository
 from app.modules.totp.models import UserTotp
 from app.modules.totp.repository import TotpRepository
 from app.modules.totp.timing import totp_clock
+from app.modules.users.repository import UserRepository
 
 LOCK_AFTER = 10
 LOCK_WINDOW = timedelta(hours=24)
@@ -124,8 +125,11 @@ class SecondFactor:
         )
 
     async def verify(self, totp: UserTotp, proof: Proof) -> Method | None:
-        """`begin`, `check`, then `passed` or `failed`: for a signed-in person."""
+        """`begin`, `check`, then `passed` or `failed`: for a signed-in person. Her row is
+        held before the code is spent, as a sign-in's second step holds it (AU2-2): what
+        follows may take it too (a new feed does) without waiting in a circle (AU9-4)."""
         attempt = await self.begin(totp.user_id)
+        await UserRepository(self.session).hold(self.org_id, totp.user_id)
         method = await self.check(totp, proof)
         if method is None:
             await self.failed(totp.user_id, attempt)

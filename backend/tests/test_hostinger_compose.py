@@ -131,7 +131,10 @@ def test_port_publishes_the_app_as_http_on_localhost_by_default(
     port = services["port"]
     assert port["command"][port["command"].index("--from") + 1] == ":8080"
     assert port["ports"] == ["${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"]
-    assert "cap_add" not in port
+    # 8080 needs no capability, but the image's /usr/bin/caddy carries
+    # cap_net_bind_service=+ep: without it in the bounding set the kernel refuses to run
+    # the binary at all (audit 5, AU5-1). Nothing beyond it.
+    assert port["cap_add"] == ["NET_BIND_SERVICE"]
 
 
 def test_port_keeps_the_visitors_address_and_scheme(services: dict[str, dict[str, Any]]) -> None:

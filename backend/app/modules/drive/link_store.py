@@ -93,6 +93,8 @@ class LinkStore:
         via_space = account.space_id is not None
         links = LinkRepository(session, actor.org_id)
         found = await room(links, resolved, file.id)
+        if no_ai:
+            await links.hold_file(file.id)  # a copy being judged sees the lock (RA9-1)
         if found is not None:
             found.account_id, found.via_space = account.id, via_space
             found.title, found.mime, found.is_folder = title_of(file), file.mime, file.is_folder

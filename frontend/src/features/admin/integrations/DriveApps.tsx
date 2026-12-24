@@ -46,7 +46,12 @@ export function DriveApps() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={apps.hasMore} loading={apps.loadingMore} onLoad={apps.loadMore} />
+      <LoadMore
+        hasMore={apps.hasMore}
+        loading={apps.loadingMore}
+        error={apps.moreError}
+        onLoad={apps.loadMore}
+      />
       <DriveAppDialog open={creating} onOpenChange={setCreating} />
     </section>
   )

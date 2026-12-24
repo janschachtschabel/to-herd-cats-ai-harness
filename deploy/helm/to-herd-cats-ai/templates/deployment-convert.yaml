@@ -1,0 +1,172 @@
+{{- if .Values.convert.docling.enabled }}
+# The role convert (HERD_ROLE=convert; docs/WIKI.md): PDF, DOCX, XLSX and PPTX attachments
+# become text with Docling, in an image of its own, one file at a time, each in a child
+# process under limits (wall time, address space, pages). It serves only the internal port
+# and needs no network but the database and, with s3.enabled, the store. It holds no key
+# and no token; the files claim and the models are mounted read-only, each file is spooled
+# to /tmp. On SIGTERM the file in progress is given back at once, its attempt not counted,
+# and the next pod takes it up; only one that is killed leaves it to its lease.
+{{- $docling := .Values.convert.docling }}
+{{- $files := and .Values.persistence.enabled (not .Values.s3.enabled) }}
+{{- $modes := .Values.persistence.accessModes }}
+{{- $created := not .Values.persistence.existingClaim }}
+{{- if and (not .Values.s3.enabled) (or (not .Values.persistence.enabled) (and $created (has "ReadWriteOncePod" $modes) (not (has "ReadWriteMany" $modes)))) }}
+{{- fail "convert.docling.enabled needs files another pod can read: persistence with ReadWriteOnce or ReadWriteMany, or s3.enabled" }}
+{{- end }}
+{{- $besideApi := and $files $created (not (has "ReadWriteMany" $modes)) }}
+{{- with ($docling.resources.limits).memory }}
+{{- if lt (include "herd.bytes" . | int64) (mul (add (int64 $docling.memoryMb) 512) 1048576) }}
+{{- fail (printf "convert.docling.resources.limits.memory (%v) must be at least 512Mi above convert.docling.memoryMb (%d): the child may use that much beside the role itself" . (int64 $docling.memoryMb)) }}
+{{- end }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "herd.fullname" . }}-convert
+  labels:
+    {{- include "herd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: convert
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "herd.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: convert
+  template:
+    metadata:
+      labels:
+        {{- include "herd.labels" . | nindent 8 }}
+        app.kubernetes.io/component: convert
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "herd.podSecurityContext" . | nindent 8 }}
+      {{- if $besideApi }}
+      # The files claim is ReadWriteOnce: mountable only on the node of the API pod.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  {{- include "herd.selectorLabels" . | nindent 18 }}
+                  app.kubernetes.io/component: api
+              topologyKey: kubernetes.io/hostname
+      {{- end }}
+      terminationGracePeriodSeconds: 30
+      {{- if $docling.models.fetch }}
+      initContainers:
+        # Until the Job docling-models has written every pinned file (job-docling-models.yaml).
+        - name: wait-for-models
+          image: {{ include "herd.convertImage" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /usr/bin/tini
+            - --
+            - python
+            - -c
+            - |
+              import time
+              from pathlib import Path
+              from app.modules.conversion.docling_models import missing
+              while lacking := missing(Path("/models/docling")):
+                  print(f"waiting for {len(lacking)} file(s) of Docling's models", flush=True)
+                  time.sleep(10)
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            {{- include "herd.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: docling-models
+              mountPath: /models
+              readOnly: true
+      {{- end }}
+      containers:
+        # The API's container name: the HerdNotReady alert covers this pod too.
+        - name: to-herd-cats-ai
+          image: {{ include "herd.convertImage" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- $own := include "herd.convertOwnEnv" . }}
+            {{- include "herd.withExtraEnv" (dict "own" $own "extra" $docling.env "where" "convert.docling.env") | nindent 12 }}
+          ports:
+            - name: internal
+              containerPort: 9090
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /health
+              port: internal
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: internal
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: internal
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml $docling.resources | nindent 12 }}
+          securityContext:
+            {{- include "herd.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            {{- include "herd.volumeMounts" . | nindent 12 }}
+            - name: docling-models
+              mountPath: /models
+              readOnly: true
+            {{- if $files }}
+            - name: data
+              mountPath: /data
+              readOnly: true
+            {{- end }}
+            {{- with include "herd.s3VolumeMount" . }}{{ . | nindent 12 }}{{- end }}
+      volumes:
+        # The spooled file, its job's directory and the pictures of its pages for OCR.
+        {{- include "herd.volumesSized" (dict "root" . "tmpSizeLimit" "1Gi") | nindent 8 }}
+        {{- with include "herd.s3Volume" . }}{{ . | nindent 8 }}{{- end }}
+        - name: docling-models
+          persistentVolumeClaim:
+            claimName: {{ include "herd.doclingModelsClaim" . }}
+        {{- if $files }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "herd.fullname" .)) }}
+        {{- end }}
+---
+# The role's internal port, for the metrics scrape only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "herd.fullname" . }}-convert
+  labels:
+    {{- include "herd.labels" . | nindent 4 }}
+    app.kubernetes.io/component: convert
+    app.kubernetes.io/endpoint: internal
+spec:
+  clusterIP: None
+  selector:
+    {{- include "herd.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: convert
+  ports:
+    - name: internal
+      port: 9090
+      targetPort: internal
+      protocol: TCP
+{{- end }}

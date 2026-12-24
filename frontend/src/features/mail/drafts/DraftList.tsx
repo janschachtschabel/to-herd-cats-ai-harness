@@ -48,7 +48,12 @@ export function DraftList({
           </li>
         ))}
       </ul>
-      <LoadMore hasMore={drafts.hasMore} loading={drafts.loadingMore} onLoad={drafts.loadMore} />
+      <LoadMore
+        hasMore={drafts.hasMore}
+        loading={drafts.loadingMore}
+        error={drafts.moreError}
+        onLoad={drafts.loadMore}
+      />
     </div>
   )
 }

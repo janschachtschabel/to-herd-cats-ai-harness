@@ -18,7 +18,8 @@ from app.modules.backups.metrics import update_backup_metrics
 from app.modules.backups.models import BackupRun, BackupState, BackupTrigger, OffsiteState
 from app.ops.archive import sidecar_of
 from app.ops.cli_run import run_backup
-from app.ops.offsite import restic_env
+from app.ops.offsite import push_offsite, restic_env
+from app.ops.retention import KeepRule
 from app.ops.schedule import next_due, run_schedule
 from app.version import app_version
 from tests.real_db import RealDb
@@ -98,6 +99,21 @@ async def test_offsite_failure_marks_offsite_failed_but_keeps_the_backup_ok(
     assert [c["argv"][0] for c in calls(directory)] == ["cat", "init", "backup"]
     (run,) = await _runs(real_db)
     assert (run.state, run.offsite_state) == ("ok", "failed")
+
+
+async def test_stale_locks_go_first_and_a_failing_unlock_stops_nothing(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Audit AU7-2: a killed restic leaves its lock; only stale ones are removed."""
+    directory = install_fake_restic(tmp_path / "locked", fail=("unlock",))
+    (directory / "repository").touch()
+    monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
+    rule = KeepRule(daily=7, weekly=4, monthly=6)
+    clock = SettableClock(FIRST + timedelta(days=1))
+    assert await push_offsite(settings, tmp_path / "herd.tar", rule, clock) == OffsiteState.OK
+    made = [c["argv"] for c in calls(directory)]
+    assert [argv[0] for argv in made] == ["cat", "unlock", "backup", "forget"]
+    assert made[1] == ["unlock"]
 
 
 async def test_without_a_repository_offsite_is_off_and_restic_never_runs(

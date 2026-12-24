@@ -1,0 +1,138 @@
+{
+ "name": "multilingual-reranker-small",
+ "kind": "rerankers",
+ "repo": "Horizon-Labs/multilingual-reranker-small",
+ "revision": "71cee4be46041e0d204350b57189e5903fe735e1",
+ "licence": "apache-2.0",
+ "licence_name": null,
+ "datasets": [
+  "HuggingFaceFW/fineweb-2",
+  "HuggingFaceFW/fineweb",
+  "Horizon-Labs/multilingual-rerank-distill",
+  "miracl/miracl",
+  "PaDaS-Lab/webfaq"
+ ],
+ "base_model": "jhu-clsp/mmBERT-small",
+ "language": [
+  "multilingual",
+  "en",
+  "de",
+  "fr",
+  "es",
+  "pt",
+  "it",
+  "nl",
+  "pl",
+  "ru",
+  "uk",
+  "cs",
+  "sk",
+  "ro",
+  "bg",
+  "hr",
+  "sr",
+  "sl",
+  "sv",
+  "da",
+  "no",
+  "fi",
+  "et",
+  "lv",
+  "lt",
+  "hu",
+  "el",
+  "tr",
+  "ar",
+  "he",
+  "fa",
+  "ur",
+  "hi",
+  "mr",
+  "bn",
+  "ta",
+  "te",
+  "zh",
+  "ja",
+  "ko",
+  "vi",
+  "th",
+  "id",
+  "ms",
+  "tl",
+  "sw",
+  "yo",
+  "ca"
+ ],
+ "gated": false,
+ "entry": {
+  "repo": "Horizon-Labs/multilingual-reranker-small",
+  "revision": "71cee4be46041e0d204350b57189e5903fe735e1",
+  "backend": "onnx",
+  "onnx_file": "onnx/model_quantized.onnx",
+  "trust_remote_code": false,
+  "card_checked": true,
+  "max_length": 512
+ },
+ "path": "C:\\Users\\jan\\github\\herd-embed-cache\\multilingual-reranker-small\\models--Horizon-Labs--multilingual-reranker-small\\snapshots\\71cee4be46041e0d204350b57189e5903fe735e1",
+ "files": [
+  {
+   "path": "code\\lid\\fw_files.json",
+   "bytes": 109043
+  },
+  {
+   "path": "config.json",
+   "bytes": 1995
+  },
+  {
+   "path": "eval\\baselines.json",
+   "bytes": 24907
+  },
+  {
+   "path": "eval\\claim_set_nov2026.json",
+   "bytes": 1186
+  },
+  {
+   "path": "eval\\this_model.json",
+   "bytes": 4151
+  },
+  {
+   "path": "onnx\\model_quantized.onnx",
+   "bytes": 268407694
+  },
+  {
+   "path": "onnx\\quantization_check.json",
+   "bytes": 223
+  },
+  {
+   "path": "README.md",
+   "bytes": 16032
+  },
+  {
+   "path": "special_tokens_map.json",
+   "bytes": 636
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 34363439
+  },
+  {
+   "path": "tokenizer_config.json",
+   "bytes": 46440
+  },
+  {
+   "path": "training\\data_stats.json",
+   "bytes": 817
+  },
+  {
+   "path": "training\\train_log.json",
+   "bytes": 1695
+  },
+  {
+   "path": "training\\val_metrics.json",
+   "bytes": 80
+  }
+ ],
+ "disk_bytes": 302962306,
+ "card": "C:\\Users\\jan\\github\\herd-embed-cache\\multilingual-reranker-small\\models--Horizon-Labs--multilingual-reranker-small\\snapshots\\71cee4be46041e0d204350b57189e5903fe735e1\\README.md",
+ "fetched_at": "2026-12-18T20:08:39+00:00"
+}

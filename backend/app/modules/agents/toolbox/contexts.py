@@ -56,6 +56,8 @@ class CallContext:
     actor: Actor
     location: DataLocation
     reads: Reads
+    # What `ToolSpec.ahead` made before the transaction opened (None: nothing).
+    ahead: object | None = field(default=None, kw_only=True, repr=False)
 
     @property
     def agent_self(self) -> uuid.UUID | None:

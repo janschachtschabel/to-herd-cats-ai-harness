@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '@/lib/api'
+import { pageFailure } from '@/lib/paging'
 import { googleKeys } from '../keys'
 import { retryDrive } from '../queries'
 
@@ -28,8 +29,7 @@ function useListing(
     items: pages.flatMap((p) => p.items),
     truncated: pages.some((p) => p.truncated),
     isPending: query.isPending && enabled,
-    isError: query.isError,
-    error: query.error,
+    ...pageFailure(query),
     refetch: query.refetch,
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,

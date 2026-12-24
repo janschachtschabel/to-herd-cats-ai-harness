@@ -58,7 +58,12 @@ export function ToolList({ serverId }: { serverId: string }) {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={tools.hasMore} loading={tools.loadingMore} onLoad={tools.loadMore} />
+      <LoadMore
+        hasMore={tools.hasMore}
+        loading={tools.loadingMore}
+        error={tools.moreError}
+        onLoad={tools.loadMore}
+      />
     </div>
   )
 }

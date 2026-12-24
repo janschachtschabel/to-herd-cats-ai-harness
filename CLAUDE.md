@@ -4,9 +4,10 @@ Arbeite nach den Superpowers-Skills (https://github.com/obra/superpowers): brain
 
 Knowledge & agent cockpit for companies. The authority is the design spec
 `docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md` (German). M1 to M4, M4b,
-M5 Tasks 1–7, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-fundament.md`,
+M5, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-fundament.md`,
 `…-m2-wiki.md`, `2026-11-13-m3-nachrichten.md`, `2026-11-13-m4-tickets.md`,
-`2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md`,
+`2026-11-13-m4b-boards-sprints.md`, `2026-11-13-m5-ki-grundlage.md` (its Tasks 1–7; the
+rest came after 1.1.0, below),
 `2026-11-14-m6-agenten-als-mitarbeiter.md`, `2026-11-14-m7-automatisierung.md`,
 `2026-11-15-m8-oeffnung.md`) and M9a (`2026-11-15-m9-produktion.md`, Tasks 1–11 and 5b)
 are built and made the never-tagged 1.0.0 (head `9e4b6d2f8a17`, release note
@@ -29,17 +30,35 @@ Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and 
 **1.1.0**, prepared up to
 the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
 `package.json`, the Dockerfile's `ARG VERSION`, the Hostinger default image tag `latest`),
-`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (the head, the wizard's migration;
+`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (1.1.0's head, the wizard's migration;
 `tests/support/releases.V1_1_0` names it too), release note
-`docs/RELEASE-1.1.0.md` (its end: Jan's steps, merge to `main`, green CI, `git tag v1.1.0
-&& git push origin v1.1.0`); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
+`docs/RELEASE-1.1.0.md` (its end: the tag names the commit `f1d3b02` of `main`, the last with 1.1.0's
+head; `main` went on with the rest of M5); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
 collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
-note as „gegen Stubs belegt, gegen Google offen“, decision 19). Next, after 1.1.0: M5
-Tasks 8–12 (embeddings, hybrid search, Docling, which registers in
-`drive/takeover.CONVERTERS`) are still open.
+note as „gegen Stubs belegt, gegen Google offen“, decision 19). After 1.1.0 the rest of
+M5 is built (file conversion, embeddings, hybrid search, Docling; plan
+`2026-12-18-m5-rest.md`, Tasks 1–13, closed by Task 13: delivery, demo
+`docs/demo/m5.md` with both acceptance sentences, spec, Steckbrief, documents; the module
+reviews and the audit of the whole app in two rounds with their fixes and re-check:
+`docs/superpowers/reviews/2026-12-24-audit-der-app.md`; the `convert` image proven and
+measured in the workflow Models). Rules of its first two tasks (Task 1, one converter register under bounds in
+`modules/conversion`, built; Docling runs in a role of its own and never registers in
+the register, decision 12; Task 2, HTML files as download-only wiki attachments, built:
+`wiki/filetypes.HTML` only for UTF-8 text without NUL whose first 1,024 bytes after one
+BOM and ASCII white space begin with `<!doctype html`, `<html`, `<head` or `<body`
+(any case, the name ended by white space, `>` or `/`) and named `.html`/`.htm`, else
+415 `attachment.type_mismatch`; text that does not begin so but holds one of the eight
+`_MARKUP` markers (`<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head`,
+`<iframe`) anywhere in those bytes, and any file that is not UTF-8 without NUL, is 415
+`attachment.type_not_allowed` (so XHTML with `<?xml`, a document behind a comment and
+UTF-16 or windows-1252 HTML are refused, review RA2-3); the detection is no content
+filter: every download's type comes from `filetypes.served_mime` (text with
+`charset=utf-8`, the known binary types as they are, HTML and anything else
+`application/octet-stream`), never inline but raster images, always `nosniff` and CSP
+`sandbox`; `tests/test_attachment_html.py`; F-A confirmed by Jan, 18.12.2026).
 Present: identity, groups, spaces, roles, `can()`, audit (M1); the wiki: pages and tree, Markdown and live editor (`collab/`
 process, generations), versions, trash, tags, attachments (`HERD_DATA_DIR`), full-text
 search, import/export (M2); messaging: event outbox and worker role, channels, direct
@@ -116,8 +135,14 @@ propose and write events (Task 19): `propose_event` (level 2), `create_event`,
 Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (level 1);
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
-(level 2), `send_mail` (level 4, always released); the catalog has 37 tools.
-Planned, not present: embeddings, hybrid search, Docling conversion (M5 Tasks 8–11).
+(level 2), `send_mail` (level 4, always released); agents read converted files (M5
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
+The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
+a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
+12) combines full text and that index, for people, agents and `/mcp`; without a model or
+a ready index it is full text as before. PDF, DOCX, XLSX and PPTX attachments become
+Markdown in the optional role `convert` (M5 rest Task 8: Docling and Tesseract, an image
+of its own, off by default).
 Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
 default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
 a German copy (`README.de.md`, `docs/de/*.md`, the chart's `README.de.md`) linked by a
@@ -196,7 +221,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 39 stations as
+the wizard, loads the demo in that language and takes 40 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -218,6 +243,28 @@ both languages. The interface review against unslop (CC BY 4.0) is
   react-hook-form + zod (schemas derived from `openapi.json`), next-themes. Tooling:
   `npm`, `oxlint`, `prettier`, `vitest` + Testing Library. Wiki view: react-markdown +
   remark-gfm (never rehype-raw); live editor: Tiptap 3, Yjs, `@hocuspocus/provider`.
+  Shared rules (audit 5): a form saves at the version its input was made at, never at
+  the live query's current one (else another person's change is overwritten unseen);
+  only after a 409 (`shared/forms.isConflict`) at the current one. A dialog of a row
+  uses `shared/opened.useOpenedRow(row, bodyOf, together)`: it sends only what differs
+  from the row as opened (`together`: fields that go as one; a typed secret goes with
+  its address, never to one set elsewhere meanwhile) and after the reload names what
+  somebody else changed (`shared/ChangedMeanwhile`); one value saves at
+  `useTypedVersion(opened, live, error)` (a told conflict covers only the row it was told
+  about; a change after it is a conflict again, audit 9), a set applies its ticks to the
+  stored one (`withTicks`). The AI assignments are read as one (`useAssignments`: the
+  version before all groups) and follow what is stored until touched (AU9-1). A new
+  dialog of a row adds a case to `test/openedForms.tsx`, one with a secret to
+  `shared/openedSecrets.test.tsx`. A list whose further page fails keeps what it shows
+  and retries that page: every infinite query spreads `lib/paging.pageFailure(query)`
+  (`usePaged` does; the calendars' `useLoaded` and the search keep `isError` for any
+  failure, their pages keep what they hold), and `states.LoadMore` (its
+  `error` is required) or the one-line `MoreFailed` says `moreError`; cases in
+  `shared/furtherPage.test.tsx`. Copying goes through
+  `lib/clipboard.copyText` (false without https or when refused: say so and show the
+  text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
+  `ScrollableTable` (a tab stop only while wider than its box). An image of another
+  origin is `wiki/PageImage`'s words with a link, never loaded (the CSP).
 - Messaging: outbox in `core/outbox.py` (`emit()` in the changing transaction, ids
   only), dispatcher and role `worker` in `app/worker/`, handlers per module
   (`modules/messaging/handlers.py`), live hub `modules/messaging/live.py` (asyncpg
@@ -257,7 +304,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   derived `ai.use`, usage per call (`usage_record`), policy (`policy.py`,
   `policy_filters.py`: what AI may read, filtered in SQL with the rights), budgets
   (`budgets.py` checks before every model call, `budget_repository.py` sums the UTC
-  day's usage).
+  day's usage). A change of a connection's `base_url` to another origin
+  (`origins.same_origin`) names its key again in the same change, `env:` or none too
+  (422 `ai.connection_secret_required`, audit AU7-7); a path on the same origin keeps it.
 - Agents (`modules/agents`): agents and personal agents, the read and write scope per
   place (`scope.py`), triggers and places (`triggers.py`, `place.py`), runs (`runs.py`,
   `executor.py`, `step_host.py`, journal `journal.py`, cancel and waiting
@@ -269,7 +318,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   what it shares with `external_step.py` in `step_two_phase.py`) and an external tool's
   call in two transactions around the send (`external_step.py`, metric and cap:
   `external_metrics.py`, `external_repository.py`); external agents (`agent.kind`,
-  no runs). The worker's run loop is `app/worker/runs.py` (claims with
+  no runs). A model's repeated call ids are made distinct within an answer
+  (`runtime/call_ids.distinct`); one release runs one call: a settled one answers
+  `gate.USED`, but a reading call may be asked again after a lost worker (`repeats`);
+  a call refused before the gate or a run ended first settles its release `stale`
+  (`gate.settle_ended`); a model call whose run was cancelled meanwhile is still booked
+  (`step_host._book`); `GET /api/approvals` is empty without `ai.use` or `agent.manage`
+  (audit AU4-1..3, AU2-3). The worker's run loop is `app/worker/runs.py` (claims with
   `SKIP LOCKED` and a lease, renewed every third).
 - Automations (`modules/automations`): terms and schedules (`term.py`, `terms.py`,
   `schedule.py`, `heartbeat_terms.py`), firing one term (`firing.py`, `runs.py`),
@@ -283,7 +338,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   occurrence (`calendars/reminder_upkeep.py`); the cleanup steps and their periods are
   `worker/due_cleanup.py`, `DueCleanup`, a base of `DueLoop`, review M11c RM11C-5;
   each part runs whatever the others did, a failure logged `due.cleanup_part_failed`
-  with the part and raised after the rest, review G3-2;
+  with the part and raised after the rest, review G3-2; buried files go in a task of
+  their own beside the round, `files_loop` → `remove_buried_files`: `FILES_BATCH` 100,
+  `FILES_SECONDS` 30 a pass, maintenance, stop and the time asked before each file, so
+  a slow store holds up no term and a replace no longer meets a cleanup, audit AU3-1/2;
   each part describes itself in its own module, `due.py`'s
   docstring only names them). Time comes from
   `core/clock.py`. Frontend `features/automations`.
@@ -1477,7 +1535,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `EventValues.loaded`, the opened instants, used by `instantOf` while the fields
   still show them, so the end-before-start check and `boundsAt` work on instants on
   the day the clocks go back; `zonedToIso` reads a doubled wall time as the first, as
-  the server does (the automations form keeps a one-off term's loaded instant the same
+  the server does (the automations' `zoned.ts` too, and a skipped one moves on by the gap,
+  as `localise` does, audit AU6-3; the automations form keeps a one-off term's loaded instant the same
   way, `AutomationValues.loadedAt`); `clock.ts` names the zone time where the clock shows a time twice,
   and `layout.segmentOn` gives a box at least its real length (M10a-C-5); `moveStart` keeps the length and,
   only when creating, lets a one-day weekly rule follow), `event/change.ts` (`kindOf`
@@ -1885,22 +1944,19 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `test_private_path_drive.py`; helpers `test_drive_browse.team_folder`,
     `test_drive_walk.tree`/`walk_requests`; the review's fixes `test_drive_fixes_r5.py`.
 - A Drive file as a page (M11 Task 6, decision 10, I1, I3, I5, I8; no migration;
-  `modules/drive/{takeover,taking_over,texts,tables,locks,takeover_router}.py`):
-  - `takeover.py`: `CONVERTERS` (MIME → `Converter`, bytes → `texts.Markdown(text,
-    truncated)`, pure, run in `asyncio.to_thread`), `EXPORTS` (Google's own types:
-    Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`; every other file
-    `alt=media`), `register(mime, converter)` (M5 Task 11's Docling, nothing else in
-    `drive` changes), `convertible`, `text_of(client, file, max_bytes)` (Task 17
-    shares it): a folder or an unregistered type 422 `drive.conversion_unavailable`
-    before anything is read; beyond `max_bytes`, or beyond Google's own export limit
-    (403 `exportSizeLimitExceeded`: `DriveClient.export` raises `TooLarge`, review M11
-    R6-3), 413 `drive.file_too_large` (`FileTooLarge`). `texts.py`: Markdown kept
-    (cleaned, `data:` reference definitions dropped), plain text escaped
-    (`core/html_writer.markdown_text`) with its paragraphs and hard breaks, a line's
-    leading `-`, `+` or `=` and a leading number's `.`/`)` escaped too (no list,
-    heading or rule, R6-2), HTML only through `html_text.to_markdown`; all
-    cut at a page's 200,000 characters (`truncated`). `tables.py`: CSV as one table,
-    ≤ 500 rows below its head, ≤ 50 columns, cells escaped (`|` too).
+  `modules/drive/{takeover,taking_over,locks,takeover_router}.py`, the converters in
+  `modules/conversion`, bullet „Converters“):
+  - `takeover.py`: `CONVERTERS` is `conversion/registry.CONVERTERS` (the same dict;
+    `Converter`, `Markdown`, `register`, `convertible_type` passed through; run here in
+    `asyncio.to_thread`), and registers Google's own three types on import; `EXPORTS`
+    (Docs `text/markdown`, Sheets `text/csv`, Slides `text/plain`; every other file
+    `alt=media`), `convertible`, `text_of(client, file, max_bytes)` (Task 17 shares
+    it): a folder or an unregistered type (PDF, Office) 422
+    `drive.conversion_unavailable` before anything is read; beyond `max_bytes`, or
+    beyond Google's own export limit (403 `exportSizeLimitExceeded`:
+    `DriveClient.export` raises `TooLarge`, review M11 R6-3), 413
+    `drive.file_too_large` (`FileTooLarge`). A CSV file from Drive converts as a table
+    too (M5 rest, decision 1), its delimiter found; a Sheets export always by `,`.
   - `taking_over.TakeOver.as_page(actor, link_id, *, space_id, parent_id, file_id)`
     (`POST /api/drive/links/{id}/page`, `COUNTED`, guard `session`, 201
     `DriveTakeOverOut`: `page`, `link`, `truncated`): `limit.count`, the link as every
@@ -1918,7 +1974,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
     by its own `no_ai` or its page's, or a locked folder link whose stored walk
     `folder_ids` holds one; review M11 R6-1, whichever link the take-over goes
     through; a lock above both the live walk and the stored one is not seen, documented
-    in `docs/DRIVE.md`; Task 17 reuses `drive/locks.py`); the source link at the new
+    in `docs/DRIVE.md`; Task 17 reuses `drive/locks.py`) or the space of the link gone
+    through has the policy `none` (`locks.locked_as_copy`, also the copy's below, review
+    M5 MB5-4; that link's space alone, read as committed, its row not held; never used
+    by agents' tools, whose rule stays `locked_chain`; the new link locked so locks the
+    file for agents in every space, kept on purpose and said in the dialog, audit
+    AU1-3); the source link at the new
     page through the opening connection
     (`LinkStore.store(..., linked=True, no_ai=)`: `attaching.may_attach(linked=)`
     skips the folder rule, the connection is judged as ever); audit `drive.taken_over`
@@ -1926,7 +1987,46 @@ both languages. The interface review against unslop (CC BY 4.0) is
     every page. Tests `test_drive_takeover.py` (helpers `attached`, `take`),
     `test_drive_takeover_scope.py`, `test_private_path_drive_takeover.py`, the
     review's `test_review_m11_task6.py` and `test_drive_fixes_r6.py` (the stub's
-    `export_too_large`).
+    `export_too_large`). What it shares with the copy below is `drive/fetching.py`
+    (`named_below`, `Fetching.fetch(..., take)`: the file, its live chain and what
+    `take` makes of it, Google's refusals mapped, no transaction open).
+- A Drive file as an attachment (M5 rest Task 9, decision 12, I1, I3–I5, I8; no
+  migration, no setting; `modules/drive/{copying,fetching,copy_router}.py`): the way
+  PDF and Office files from Drive reach the wiki; the role `convert` works on
+  attachments, never on Drive.
+  - `copying.Copy(session, between).as_attachment(actor, link_id, *, page_id,
+    file_id)` (`POST /api/drive/links/{id}/attachment`, `COUNTED` and `UPLOAD`, guard
+    `session`, 201 `AttachmentOut`). Before Google: `limit.count`, the link as every
+    route reads it, `page.edit` on the page (`targets.editable`, its own 404 or 403), a
+    `file_id` only below a folder link, a type with bytes (`fetching.copyable_type`:
+    all but `application/vnd.google-apps.*`, else 422 `drive.copy_unavailable`; judged
+    again on Google's answer). Opened as the take-over opens (`own_only` for a page of
+    another space), the chain read live, never `folder_ids`.
+  - The bytes go through `DriveClient.download_to` (metric `op` `download`) into a
+    spool slice by slice (`google_transport.send(..., into=)`), at most
+    `HERD_ATTACHMENT_MAX_BYTES` (413 `attachment.too_large`, before asking when Google
+    states the size) within `DOWNLOAD_SECONDS` (60); then
+    `AttachmentService.upload(..., admit=)`: type by content, virus scan, conversion
+    row, `attachment.uploaded`, as for every upload. `admission=` (`attachments.
+    Admission`, only the copy passes one; review M5 RA9-1/RA9-3): `look(page)` judges
+    link and connection (`attaching.may_attach(..., linked=True)`) before the file is
+    stored, holding no row; the file is stored ahead of its row as every upload's
+    (`AttachmentService._store`; a refused copy's goes with the cleanup after 48 h);
+    then the page is read again and `judge(page)` decides in the transaction that adds
+    the row, its answer `attachment.no_ai` (`locks.locked_as_copy`: `locked_chain` or
+    the link's space with the policy `none`, MB5-4). Lock order there:
+    `locks.hold_pages` (pages of links that reach the chain) → the connection → `locks.
+    hold_links` (those links, then an advisory lock per file, `LinkRepository.
+    hold_file`, which `LinkStore.store(no_ai=True)` takes too), rows `FOR SHARE` in id
+    order: a lock being set is waited for and seen, a later one waits for the copy.
+    `filename_of` normalises first (`attachments.normal_filename`), adds the type's
+    ending where it has none we know, cut to 255, never before a combining mark
+    (RA9-2).
+  - No link back to Drive. Audit `drive.copied` on the link (`attachment_id`,
+    `page_id`, `space_id`, `no_ai`; never a name). `copyable` on `DriveLinkOut` and
+    `DriveItemOut` beside `convertible`. Tests `test_drive_copy.py` (helpers `a_page`,
+    `copy`, `refused`), `test_drive_copy_scope.py`, `test_drive_copy_races.py` (`Bench` on
+    `real_db`), `test_private_path_drive_copy.py`, the review's `test_review_m5_task9.py`.
 - Drive UI (M11 Task 7; no route, no migration; `frontend/src/features/drive/{keys,
   target,abilities,queries,mutations}.ts`, `accounts/`, `links/`, `pick/`, `search/`,
   `takeover/`, `features/admin/integrations/`):
@@ -1974,7 +2074,16 @@ both languages. The interface review against unslop (CC BY 4.0) is
     (`DriveLinkOut.convertible`, `DriveItemOut.convertible` from
     `takeover.convertible_type`, review M11 R7-4), any space where she makes pages,
     says another space than the link's and whether the page will be locked, and opens
-    the page made. The deepest level a picker opens (5) lists its folders as links
+    the page made; for a file that does not convert it points to the copy. The copy as
+    an attachment (M5 rest Task 9, `copy/CopyDialog`, `useCopyFile`) is offered for a
+    `copyable` file, starts at the page the link hangs on, else asks for one, and reads
+    that page's attachments again; while it runs a `role="status"` says so and the
+    dialog may be closed, the copy goes on (RA9-5); its page list is
+    `wiki/PageParentSelect.PageOptions` (no-break spaces, RA9-4). Both
+    buttons are `links/FileActions` (link rows, a folder's content, search hits; only with a space where she makes pages).
+    Both dialogs say the lock for AI beforehand (`links/useLockNote`: `willLock`,
+    `willLockSpace` for a link's space without AI, else `mayLock`). The
+    deepest level a picker opens (5) lists its folders as links
     without opening them (`pick/ItemList`, `drive.pick.deepest`, R7-3); a browsed
     account's root is named by its owner („Meine Ablage“ or the space's, R7-5).
   - Every `drive.*`, `google.*` and `integrations.*` literal of `backend/app` is
@@ -1983,7 +2092,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `src/test/drive.ts` (`makeDriveLink`, `makeDriveAccount`, `makeDriveItem`),
     `src/test/withRouter.tsx` (`renderWithRouter`: one component under a router of
     its own), `DriveLinks.test.tsx`, `AttachDialog.test.tsx`, `Accounts.test.tsx`,
-    `TakeOver.test.tsx`, `DriveSearch.test.tsx`, `IntegrationSettings.test.tsx`.
+    `TakeOver.test.tsx`, `DriveCopy.test.tsx`, `DriveSearch.test.tsx`,
+    `IntegrationSettings.test.tsx`.
 - Agents read Drive (M11 Task 17, decisions 21–23, I1–I5, I8; no migration, no route;
   setting `HERD_DRIVE_MAX_READS_PER_RUN`, 30, 1–1,000, worker only, chart
   `drive.maxReadsPerRun`; `HERD_DRIVE_READ_MAX_BYTES` is read by the worker too):
@@ -1991,10 +2101,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `space_id`; pages of 50 by `after`; Google never asked; `agents/toolbox/
     drive_tools.py`), `search_drive` (`query` 1–200; one Google page per request of
     `search_plan.lay_out`, ≤ 20 hits; `drive_search_tool.py`) and `read_drive_file`
-    (`link_id`, optional `file_id` below a linked folder, `part` 1–30; text by
+    (`link_id`, optional `file_id` below a linked folder, `part` 1–34; text by
     `takeover.text_of`, ≤ 200,000 characters in `skill_tools.split` parts that fit the
     loop's 8,000 cut with their header, each part read anew; `drive_read_tool.py`).
-    Names and titles shown quoted and cut to `drive_tools.NAME_CHARS` (200, `shown`),
+    Names and titles shown quoted and cut to `toolbox/shown.NAME_CHARS` (200, `shown`),
     types to `MIME_CHARS` (100); a link list or a search stops before `TEXT_CHARS`
     (7,000, `within`): the list names `after=` the last line shown, the search says it
     is truncated (review M11 R17-2). Results framed
@@ -2777,6 +2887,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `done`; no backend state, nothing stored), said in words beside an icon; each links
     its page and its document (`HelpLink`, `docs.ts` now also `hostinger`,
     `benutzung`); the demo card opens the backup page's `DemoLoadDialog` in place.
+- Stopping (audit AU7-1): `app/launch_servers.py` runs a process's servers
+  (`HttpServer(config, last=)`, `run_servers`): the internal API server is `last`, it
+  stops only once the public one and the collab child ended (the child saves its open
+  pages through it) or `LAST_AFTER_SECONDS` (20) after the stop began. Proofs
+  `tests/test_audit7_shutdown_order.py`, `collab/test/integration-restart.test.mjs` (the
+  real `server.mjs`).
 - Heap: `app/core/heap.freeze_startup_heap` (gc.collect + gc.freeze) runs in
   `app.launch.serve` once the servers are built (api, all, worker): full collections no
   longer walk the start-up heap (200–300 ms each before); `scripts/measure_calendar.py`
@@ -2799,6 +2915,16 @@ both languages. The interface review against unslop (CC BY 4.0) is
   people}.py`). The load test's calendar scenario: `deploy/compose/loadmix.py
   --scenario calendar` (`loadcalendar.py`, free/busy on every fifth turn to stay below
   its limit; `loadsetup.py --events N`).
+- Conversion measurement (M5 rest Task 7, Steckbrief „Gemessen: Umwandlung von Anhängen
+  (M5-Rest)“): `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_conversion
+  --out run.json` (the same database rule as below): `FILES` 200 attachments of 200 KiB
+  (text, Markdown, CSV, HTML by turns, `file_of`) stored through
+  `AttachmentService.add` into a data directory the worker process reads, made due at
+  once and the outbox's channel notified; targets fixed in the file (`TARGETS`: ≤ 120 s,
+  the worker's RSS growth ≤ 50 MiB, a child ≤ 300 MiB, none failed; `misses`, exit 1),
+  the child's peak measured apart by `RUSAGE_CHILDREN` in a process whose only child it
+  is (`child_peak_mib`). Measured 18.12.2026: 25.5–26.2 s, growth 2–3 MiB, child
+  16.3 MiB, all met. Tests `test_measure_conversion.py`.
 - Mail measurements (M11 Task 23, Steckbrief „E-Mail (M11)“, `docs/MAIL.md` „Grenzen“):
   `HERD_MEASURE_DATABASE_URL=… uv run python -m scripts.measure_mail <command> --out
   run.json` (the URL never on the command line; a database whose name holds no
@@ -2823,8 +2949,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     client and `core/google_api.py`): `send` through `core/egress.py` (`RULES`:
     https, no private host; the proxy `HERD_AI_EGRESS_PROXY`), no redirect followed,
     `Accept-Encoding: gzip, deflate` and the body inflated in bounded slices, counted
-    after unpacking against `max_bytes` (`TooLarge` `google.too_large`), `User-Agent:
-    to-herd-cats-ai/<version>`; failures `google.blocked|timeout|tls|unreachable|
+    after unpacking against `max_bytes` (`TooLarge` `google.too_large`; with `into=` a
+    success's slices are handed on instead of held, its `Answer.body` empty),
+    `User-Agent: to-herd-cats-ai/<version>`; failures `google.blocked|timeout|tls|unreachable|
     encoding`; `reason_of`, `waiting` (429 and 403 `THROTTLED` wait `Retry-After`,
     default 1 min, 1 s–1 h; `QUOTA` 1 h). Errors `GoogleError` (`code`),
     `NotAuthorized`, `Unavailable`, `TooLarge`, `Throttled(retry_after)`; codes only,
@@ -2871,13 +2998,575 @@ both languages. The interface review against unslop (CC BY 4.0) is
   nodes (`MAX_NODES` 200,000) and depth (`MAX_DEPTH` 200), `DROPPED` elements (script,
   style, head, forms, media, frames, …) with their content, links only `https`,
   `http`, `mailto` (`html_writer.link_target`, cleaned like text: no C0/C1, bidi,
-  U+2028/2029 or lone surrogate, review R8-11), Markdown escaped and fenced (`<`,
-  `>` and `&` as entities, so no autolink or HTML node arises, RC8-6)
+  U+2028/2029 or lone surrogate, review R8-11), an open `<head>` ended as browsers end it,
+  by the first element it may not hold, by text or by `<body>` (`IN_HEAD`, `_end_head`,
+  audit AU8-1), Markdown escaped and fenced (`<`,
+  `>` and `&` as entities, so no autolink or HTML node arises, RC8-6; a line's leading
+  list, setext or rule mark too, `Writer._marking_nothing`)
   (`core/html_writer.py`, the output side: a stack of containers, list items and
   quotes, whose prefix every line of a fence carries, R8-8, joined once while the
   containers stay, RC8-5; a table row's cells judged by a count of inked pieces,
-  never by joining the row, R8-5); `html_writer.markdown_text(value)` escapes plain
-  text as `Writer` does (M11 Task 6: a Drive file's text, a table's cell).
+  never by joining the row, R8-5); the escaping itself is `core/markdown_escape.py`
+  (`clean`, `MARKDOWN`, `line_start`; `markdown_text(value)` escapes plain text as
+  `Writer` does, M11 Task 6: a Drive file's text, a table's cell).
+- Converters (plan M5 rest Task 1, decisions 1, 2, 7; no migration, no setting;
+  `modules/conversion/{registry,texts,tables,bounded,child,transport}.py`, pure: no SQL,
+  no network; `tests/test_conversion_imports.py` refuses SQLAlchemy, `app.core.db`,
+  `app.core.config`, `drive`, `wiki` and FastAPI there):
+  - `registry.py`: the one register `CONVERTERS` (MIME → `Converter`, bytes →
+    `Markdown(text, truncated)`), `register`, `convertible_type(mime, *,
+    is_folder=False)`; it holds `text/plain`, `text/markdown` (and `text/x-markdown`),
+    `text/csv` and `text/html`, frozen as `IN_A_CHILD` (what the bounded child
+    converts); `drive/takeover` adds Google's three types to the same dict, which run
+    in process only; `register` refuses a built-in type (`ValueError`; review M5
+    RA1-2). A type without a converter is never converted (no state, no error).
+  - `texts.py` (moved from `drive`, unchanged but `MAX_CHARS` = 200,000 written out,
+    a page's `MAX_CONTENT_CHARS`, checked by `test_conversion_registry.py`): Markdown
+    kept (cleaned, `data:` reference definitions dropped), plain text escaped
+    (`core/markdown_escape.markdown_text`, `line_start`) with its paragraphs and hard breaks, a line's
+    leading `-`, `+` or `=` and a leading number's `.`/`)` escaped too (no list,
+    heading or rule, review M11 R6-2; written paragraph by paragraph, stopping past
+    `MAX_CHARS` with the same result), HTML only through `html_text.to_markdown`; all
+    cut at 200,000 characters (`truncated`). `tables.py`: CSV as one table, ≤ 500 rows
+    below its head, ≤ 50 columns, cells escaped (`|` too), a cell beyond 1,000
+    characters cut and the table `truncated`; `from_csv` takes the delimiter (`,`,
+    `;`, tab) its first line holds most often outside quotes (`delimiter_of`, ≤
+    `SCAN_CHARS`; a tie the earlier), `from_sheet` (Google's export) always `,`
+    (review M5 RA1-7).
+  - `bounded.convert_bounded(path, mime, *, cpu_seconds, max_chars=texts.MAX_CHARS)`:
+    the converter in a child (`child.py`, `python -E -s -m`, args `CPU MEMORY MAX_CHARS
+    MIME PATH`, only `PATH` and `LC_ALL`, RLIMIT_CPU `cpu_seconds`, RLIMIT_AS 1 GiB,
+    wall time `WALL_FACTOR` (2) times the CPU time; it reads the spooled file itself),
+    the answer JSON `{text, truncated}` read up to `answer_bytes(max_chars)` (4 bytes a
+    character + 1 MiB); `transport.load` takes exactly what `dump` writes: an answer
+    not starting `{"text":` is refused before it is parsed, nesting beyond the JSON
+    reader's stack (`RecursionError`), NUL and a lone surrogate are refused too
+    (`TransportError`; review M5 RA1-1, RA1-3). Anything else, a kill, a non-zero
+    exit, the wall time or a failing spawn (`OSError`) `TooCostly` (log
+    `conversion.child_failed` with the exit status only): a missing spool file, a kill
+    from outside and a failing interpreter read so too, though the file may be
+    blameless (RA1-8); a type not in `IN_A_CHILD` (Drive's Google types too)
+    `ValueError` before a child starts. `gate()` is a `SlotGate` per event loop
+    (`SLOTS` 2, `QUEUE` 8, `WAIT_SECONDS` 10, else `Busy`); `TooCostly` and `Busy` are
+    plain exceptions for the worker's loop (Task 3). Tests
+    `test_conversion_{registry,bounded,hostile,imports,fixes}.py` (the import scan
+    resolves relative imports, and a real child's `sys.modules` holds no SQLAlchemy,
+    settings, database, Drive or wiki; wall time and address space end a stand-in
+    child); `tests/support/conversion_hostile.SHAPES` (19 shapes of 5 MiB, each < 15
+    million counted calls in process, `HERD_TEST_CONVERT_WALL=1` times them),
+    `tests/support/conversion_children.py` (stand-ins that misbehave, chosen by the
+    file's text).
+- Attachments converted (plan M5 rest Task 3, decisions 4–7, 11; migration
+  `b3d5f7a9c2e4` on `f9d5b3a7c1e4`, expand only; settings `HERD_CONVERT_MAX_BYTES`
+  (5 MiB, 64 KiB–25 MiB) and `HERD_CONVERT_CPU_SECONDS` (20, 1–300), worker only,
+  `core/config_convert.py`, chart `convert.maxBytes`/`convert.cpuSeconds` through
+  `herd.convertEnv` in `herd.workerOwnEnv`, both Compose files' worker, never the
+  Hostinger stack; `wiki/{conversion_models,conversion_repository,conversions,
+  conversion_outcome,conversion_metrics,conversion_gauges}.py`, `worker/conversion.py`):
+  - `attachment_conversion` (one row per attachment, `attachment_id` PK, FK cascade,
+    so it goes with its attachment and its page's purge; `org_id`; `state`
+    queued|done|failed; `error_code` only when failed, `markdown` (deferred, never in
+    a list) only when done, both by checks; `truncated`, `attempts`,
+    `next_attempt_at`, `leased_until`, `converted_at` (when done or failed),
+    `version`; a generated `search_tsv` over the text's first `search_chars`
+    characters with its GIN index for Task 5 (review M5 RA3-1: PostgreSQL refuses a
+    vector over 1 MiB of lexemes, which 200,000 characters of distinct short words
+    pass; `conversion_outcome.done` writes in a savepoint and, refused with SQLSTATE
+    54000, again with 3/4 of the characters, down to none, and so while the stored
+    vector exceeds `conversion_outcome.SEARCH_BYTES`, 786,432 as PostgreSQL counts it,
+    `ConversionRepository.search_bytes`: the column is generated, so a restore reckons
+    it again, maybe under another stemmer, module review MA5-5;
+    `test_conversion_search_fit.py`);
+    `id` a synonym of `attachment_id` for `lease_repository.claim`, `due_order` by
+    `next_attempt_at` then `attachment_id` (`claim` takes a tuple); retention `Keep`).
+    `AttachmentService.add` calls `ConversionService.enqueue` in its transaction for a
+    type of `conversions.converted_types()` (`IN_A_CHILD`; with `HERD_CONVERT_DOCLING`
+    also PDF and Office, bullet „Lanes“), the wiki
+    import too; `AttachmentOut.conversion` (`ConversionOut`: state, code, truncated,
+    converted_at, version; null without a row), read for a page's list in one
+    statement (`AttachmentService.conversions`). `ConversionService.retry(actor, id,
+    version)` (only from `failed`, `page.edit`, 404 `attachment.not_found` like an
+    unseen attachment, 404 `attachment.not_convertible`, 409
+    `attachment.conversion_version_conflict`/`attachment.conversion_state`; a type
+    nobody takes up while `HERD_CONVERT_DOCLING` is off `attachment.conversion_off`,
+    review RA8-13) is Task 4's route.
+  - PDF and Office files (Task 8, decisions 12, 13; migration `e9a1c3b5d7f2` on
+    `d7f9b1c3e5a8`, expand only; `docs/WIKI.md` „PDF and Office files: the role
+    `convert`“). Lanes: `attachment_conversion.lane` `text`|`docling`
+    (`conversion/lanes.py`, pure: `Lane`, `DOCLING_TYPES`, `types_of(docling=)`,
+    `lane_of`; index `ix_attachment_conversion_lane_due`). `HERD_CONVERT_DOCLING`
+    (`false`; API at the upload, the worker's cleanup) queues PDF, DOCX, XLSX and PPTX in
+    the lane `docling`; off, they get no row, and rows already there wait:
+    `ConversionOut.switched_off` (`conversions.is_switched_off`, review M5 MB5-2), which
+    the interface words without a spinner and does not poll.
+    - Role `convert` (`HERD_ROLE=convert`, `app/convert/main.py`; only in the convert
+      image): one `ConversionLoop(lane=Lane.DOCLING, docling=…)` beside the internal
+      port, no migration, no session or key. Without its interpreter or models it ends
+      with exit 5 (`launch.CONVERT_EXIT_CODE`; `convert.docling_missing`,
+      `convert.models_missing`). It spools to `/tmp/herd-convert` (its `/data` is
+      read-only; `docling_bounded.spool`, emptied at the start by `clear_spool`, RA8-12).
+      `main.hold_in(limits)` first makes the process undumpable (its `/proc` closed to the
+      child; without Landlock tini and the health check still show the same environment,
+      re-check RC8-3), lets it adopt what a child leaves (`conversion/leftovers.py`,
+      subreaper; ended after each child, else `conversion.child_left`, RC8-5) and logs
+      `convert.landlock_missing` where the kernel has no Landlock,
+      `convert.landlock_refused` where a first child (`docling_bounded.held_in`) does not
+      come up under the rules (RC8-9).
+    - Attempts (both lanes, RA8-7): counted when they begin (`conversion_outcome.begun`,
+      `MAX_ATTEMPTS` 5, then `GivenUp`: `conversion.error`), given back when the process
+      stops in the middle or its slots are taken (`released`).
+    - `conversion/docling_bounded.convert_docling`: `office_limits.check` (≤ 5,000
+      entries, ≤ 200 MiB unpacked) before a child starts; one child per file
+      (`docling_child.py`, `python -E -s -m`, the interpreter of Docling's own environment
+      `HERD_CONVERT_DOCLING_PYTHON`, set by the image), its own process group, wall time,
+      `RLIMIT_AS`, a cleared environment with Hugging Face's offline switches; whatever it
+      started ends with it, however it ends (RA8-6). `conversion/confinement.confine`
+      (Landlock by ctypes, standard library alone, RA8-4): the child reads `SYSTEM`, the
+      programs, the models and its job, writes only its job directory, no TCP from Linux
+      6.7; what Docling newly needs to read goes into `SYSTEM`. `TooLarge` (> 200 PDF
+      pages, slides, sheets, counted by the libraries Docling reads them with; Word has
+      no page limit, RA8-11) or `TooCostly`; pages that fail leave the rest, truncated
+      (RA8-14). `docling_child.py` and what it
+      imports of the app need the standard library alone (nothing of the app's packages is
+      in that environment); the only file that imports `docling`
+      (`tests/test_conversion_docling_child.py`).
+    - PDF: layout heron and TableFormer V2 on the CPU (torch); pages without text by
+      Tesseract (`deu`+`eng`, `HERD_CONVERT_OCR`, `true`), also a page of fewer than
+      `docling_child.LITTLE_CHARS` (200) characters under one picture over `COVERED`
+      (60 %) of it (a stamped scan, review M5 MB5-3): then written page by page, the text
+      layer's text before OCR's unless every word of it, as spelled and as often, is in
+      OCR's (`docling_child._words`, never a count of letters, audit AU1-1; `pdf_pages` →
+      `Pages(runs, layers)`). Any other page with text never; no cloud, no plugin,
+      nothing fetched.
+    - Tables: Docling drops words its table model finds no cell for, whole rows too.
+      `conversion/table_words.keep_all(result)` (review M5 MB5-1; standard library alone,
+      before the export) puts each back into the empty cell its column and row name, a
+      lost line between two placed rows whose words each fit one column into a row of its
+      own (never inside a row span; a line within the height of a placed row's words,
+      beside a text that wraps, belongs to that row, audit AU1-4), anything else as a
+      paragraph behind the table (with
+      the table's `prov`, else an export by page loses it); never writes over Docling's
+      text; beyond `MAX_PAIRS`, or where Docling's classes are not as known, the text is
+      marked truncated. Proof with Docling's own classes:
+      `tests/support/docling_tables.py`; the rules `tests/test_table_words.py`.
+    - Environment `backend/convert/` (`pyproject.toml`, `uv.lock` of its own, as its
+      `tokenizers` conflicts with the extra `embedding`; `torch-cpu.txt`: PyTorch's CPU
+      wheels by hash, `--no-deps`; `setuptools` left out, it bundles an LGPL package).
+      Never PyPI's torch (NVIDIA), never PyPI's `lxml` wheel (GNU libiconv, LGPL): built
+      from its source on a static libxslt built without crypto from the source package of
+      the base image's Debian release (`apt-get source`; GNOME's newer ones refuse its
+      libxml2; Debian's binary links libgcrypt, LGPL; RA8-2/3, RC8-1). libxslt, Tesseract,
+      Leptonica and tini are named by no scanner: looked up by hand before each release
+      (`docs/OPERATIONS.md`, RC8-4).
+    - Licences: `check_licenses.ALLOWED_CONVERT` (`ALLOWED` plus `MIT-CMU`, `BSL-1.0`;
+      Jan, 23.12.2026) and `READ_IN_SOURCE_CONVERT` (per release) hold for that image
+      alone, judged in its build (`<convert python> scripts/check_licenses.py convert`);
+      `scripts/convert_licenses.py` puts every licence text into
+      `/app/licenses/convert/` (`INDEX.txt`), those missing in a wheel from
+      `backend/licenses/convert/`, and stops for a package without one. A new package or
+      release is read there first; `NOTICE` names them.
+    - Models: `conversion/docling_models.MODELS` (commit, size, hash and card licence
+      pinned; Apache-2.0), fetched by `python -m app.stack fetch-docling-models`
+      (`stack/fetch_docling.py` on `stack/hub_files.py`; exit 3 for another licence) into
+      `HERD_MODEL_DIR/docling`; never in the image.
+    - Image `Dockerfile.convert` (Tesseract and Leptonica from source by hash, tessdata_fast);
+      Compose `compose.convert.yml` (services `fetch-docling-models`, `convert`; sets the
+      switch for `app`, with `compose.nodes.yml` `.env` must; network `convert`,
+      `internal`, with `db`, RA8-5; beside `compose.s3.yml` or `compose.roles.yml` add
+      `compose.convert.s3.yml` or `compose.convert.roles.yml`, RA8-9/10,
+      `tests/test_compose_convert.py`); chart
+      `convert.docling.*` (`deployment-convert.yaml`, `job-docling-models.yaml`, the only
+      pod with a way to huggingface.co, its name a hash of its rendered pod template
+      (RA8-8: nothing that changes with a release goes in there),
+      `pvc-docling-models.yaml`, two NetworkPolicies;
+      rules `chart-rules-convert.sh`; the memory limit ≥ `memoryMb` + 512Mi or the render
+      fails). Never the Hostinger stack. Settings of the role alone:
+      `HERD_CONVERT_DOCLING_MAX_BYTES` (25 MiB), `_SECONDS` (300), `_MEMORY_MB` (4096),
+      `HERD_CONVERT_OCR` (`tests/test_conversion_settings_deploy.py`).
+    - Gauges `herd_conversion_docling_backlog`, `herd_conversion_docling_lag_seconds`,
+      read by the ordinary worker (so a missing role shows; the lag 0 while
+      `HERD_CONVERT_DOCLING` is off, the backlog still counts, MB5-2); alert
+      `HerdDoclingLagging`.
+    - Proof: `scripts/convert_samples.py` (made files, German text) and
+      `scripts/convert_check.py` (`missing`: every row of a sample's table by its own
+      pattern, `scan.pdf` by its words alone, MB5-5) in the composite action
+      `.github/actions/convert-image`
+      (image, card licences, real conversions without a network, pages per minute, memory,
+      `SMOKE_CONVERT=1`, Trivy), run by the workflow Models (job `convert`) and by
+      `release.yml` (`prove-convert`, may not publish; hands the image and its id to
+      `publish-convert`, which compares the id and pushes that very image as
+      `ghcr.io/<owner>/to-herd-cats-ai-convert`, RA8-15, RC8-8). A failed file prints its
+      child's last words (`said_by_a_child`; the role throws them away). Here
+      `tests/test_conversion_docling.py` runs with `HERD_TEST_DOCLING_PYTHON` and, for
+      PDF, `HERD_TEST_DOCLING_MODELS`.
+  - Preview, retry, page (Task 4, decision 8; no migration, no setting;
+    `wiki/{conversion_router,conversion_schemas,conversion_pages}.py`, router
+    `conversions` included with `COUNTED`, guard `session`): every route reaches the
+    file through `conversions.reach` (as the download: the attachment in
+    `visible_space_ids`, its page `PageReader.readable`; an admin outside the space by
+    its id, `space.admin_access` audited; else 404 `attachment.not_found` like an
+    unknown id, U2; `test_attachment_markdown_rights.py`, an agent actor too).
+    `GET /api/attachments/{id}/markdown` → `AttachmentMarkdownOut` (state, code,
+    truncated, `markdown` only when done, converted_at, version; `Cache-Control:
+    private, no-cache`; `ConversionService.markdown`, the text loaded through
+    `ConversionRepository.get(..., text=True)`); no row 404
+    `attachment.not_convertible`. `POST …/conversion` `{version}` →
+    `AttachmentOut` (`retry` returns the attachment with its row, review RA4-6;
+    audited `attachment.conversion_retried` with the page's id). `POST …/page` `{space_id, parent_id?, title?}` → 201 `AttachmentPageOut
+    {page, truncated}` (`AsPage.create`: `page.create` in the target, unseen 404
+    `space.not_found`, judged before the row; only `done`, else 409
+    `attachment.not_converted` with `details.state`; `PageService.create(...,
+    source=VersionSource.IMPORT, no_ai=attachment.no_ai or page.no_ai)`, a draft, no
+    page event, so no mention tells anyone; `no_ai` read after the target's tree lock
+    (`Siblings` passed on, review RA4-5) by `ConversionRepository.source_locked`: the
+    file or its page locked, or its space's AI policy `none` (fail closed, RA4-4);
+    title `title` or `title_from(filename)` (the last extension dropped),
+    `cleaned_title`: NFC, `BIDI_CONTROLS` dropped, C0/C1 controls and U+2028/2029 as
+    spaces, folded, ≤ 200 (ZWJ, ZWNJ, variation selectors and unassigned code points
+    stay, RA4-2), empty 422 `attachment.title_invalid`; each call a new page; audited
+    `attachment.taken_over` with `page_id`, `space_id`, `no_ai`; the new page's own
+    `page.created` names its path, as Drive's take-over's). Codes worded in
+    `locales/*/wiki.json` `errors.attachment.*`; tests `test_attachment_markdown.py`,
+    `test_attachment_as_page.py`, the private path's second case; factories
+    `converted`, `failed`; the review's proof `test_review_m5_task4.py`.
+  - A page's search vector always fits (review RA4-1, migration `c4e6a8b0d2f5` on
+    `b3d5f7a9c2e4`, `contract_of` the release: only `DROP EXPRESSION`): `page.search_tsv`
+    is no longer generated but written by the trigger `page_search_tsv` (function
+    `herd_page_search_tsv`, both in `ops/dump_toc.FUNCTIONS`/`TRIGGERS`) before every
+    insert and change of `title` or `content_md`: the same expression over as much of
+    the content as PostgreSQL's 1 MiB vector takes (the whole, else 3/4 of the
+    characters again on SQLSTATE 54000; the title always fits), so no page write
+    (create, save, import, a file's or Drive file's take-over) answers 500 for its
+    text's density. The model maps it as a plain deferred column with `FetchedValue`
+    (never written by the ORM); `tests/test_page_search_bound.py`. Going below
+    re-creates the generated column over `left(content_md, DOWN_CHARS)` (100,000; at
+    most 8 lexeme bytes a character), so such a page never stops the downgrade (MA5-4).
+  - Search and agents (Task 5, decision 10, U2, U3; no migration, no setting):
+    `wiki/file_search.FileSearch(session).find(actor, q, *, space_id, after, limit,
+    within=None, ai_location=None) -> list[FileHit]` (SQL `file_search_repository.py`:
+    the text match in a `MATERIALIZED` CTE on `search_tsv` selecting ids only, so the
+    GIN index serves it whatever the rights estimate,
+    `test_file_search.test_the_search_uses_the_gin_index`; then `page_seen` as for
+    pages, `ai_readable(Attachment, …)` for AI, and only then `ts_rank_cd` on the
+    conversion joined again by its key (`_RANKED`): nothing she may not see is ranked,
+    review M5 RA5-2; a query without a positive term, `querytree(q) = 'T'`, matches no
+    file and reads no conversion, `test_file_search_fixes5.py`); the snippet
+    `ts_headline` over the searched prefix only, `left(markdown, search_chars)`, never
+    the name). `SearchService.search` adds kind `file` (`HitType`, `FileHitOut`: id,
+    page, filename, space, snippet, score) in the one ranking and cursor, none with
+    `tag`; `for_ai` returns `FileHit`s too, which `reading.search` names `- file
+    id=<attachment id> …` and notes as its page plus `Reads.attachments` (names and
+    titles of every hit through `agents/toolbox/shown.shown`, the lines stopped by
+    `shown.within` with a count of the hits left out, only the hits shown noted;
+    review M5 RA5-5). The tool
+    `read_attachment(attachment_id, part)` (`agents/toolbox/file_tools.py`, level 1
+    READ, `CallContext`, source `file`): `wiki/file_reading.for_ai` (the attachment
+    under `ai_readable` and its conversion in one statement,
+    `file_reading_repository.py`; then `PageReader.for_ai`; else 404 like an unknown
+    id, the tool `NOT_FOUND`; not `done`: `NOT_FOUND` + `The file is not converted
+    (<state>).`), ≤ 200,000 characters in `skill_tools.split` parts, `part` up to
+    `MAX_PARTS = skill_tools.most_parts(MAX_CHARS)` (34: every part `split` can make,
+    also `read_drive_file`'s, review M5 RA5-3), the header's names through `shown` so
+    head and part fit `MAX_TOOL_CHARS` (RA5-4); notes the space, the page and the
+    attachment as soon as `for_ai` found it, before its state or number of parts is
+    told (a `restricted` space ends the run `policy_blocked`, RA5-1;
+    `test_agent_file_tools_fixes5.py`, `test_review_m5_task5.py`). `Reads.attachments` is journaled `read.attachments`
+    (`step_records.tool_content(..., drive=Files)`, `drive_seen`/`drive_new` carry the
+    three sets), replayed (`journal.replay`), carried by `search_past_runs`
+    (`RunReads.attachments`), and `ReadRepository.now` blocks a run once one is gone or
+    locked for AI (`FileReadingRepository.open_count`; its page through `pages`).
+    `mcp_tools/exposed.READ_TOOLS` holds it (the rules of `read_page`). Tests
+    `test_file_search.py`, `test_agent_file_tools.py`,
+    `test_private_path_attachment_agents.py`, `test_private_path_mcp_files.py`. The
+    search UI asks `types=page,message,ticket` and drops file hits until Task 6.
+  - The loop `ConversionLoop(RoundLoop)` (roles `worker` and `all`, `AT_ONCE` 1 and
+    `conversion/bounded.SLOTS` 1: one child beside the worker, review M5 RA3-4; the
+    lease `lease_for(settings)` = max(`LEASE` 5 min, `WALL_FACTOR` × CPU seconds +
+    `LEASE_MARGIN` 60 s), so an outcome is written before another worker may take
+    the row, RA3-3; `POLL_SECONDS` 15, woken by the outbox's NOTIFY through
+    `Worker._woken` → `wake`, which `RoundLoop` waits on beside `stop`; paused in
+    maintenance and asked again before each write): `to_convert` in a short
+    transaction (only at the claimed lease and version), a file beyond
+    `HERD_CONVERT_MAX_BYTES` failed by its size before it is read, else spooled from
+    `Storage.open` into `core/spool` (`HERD_DATA_DIR/tmp`: the chart gives a worker
+    without the files claim an emptyDir at `/data` of 2 × `convert.maxBytes` + 32 MiB,
+    RA3-2; counted, beyond the limit `too_large`) and
+    `convert_bounded` with no transaction or pooled connection; the outcome in one
+    transaction through `conversion_outcome.held` (the row locked, its lease and
+    version still the claim's and the lease not run out by the loop's clock, else
+    nothing is written): `done` (blank text `conversion.empty`), `failed(row, code,
+    *, now)` (`conversion.too_large|too_costly|empty|unavailable|error`), `again`
+    (the storage failed: due after 1 min doubling to 1 h, the fifth `unavailable`;
+    any other exception of a conversion or its write, logged `conversion.unexpected`
+    with its class, the same way, the fifth `conversion.error`, RA3-1: no row is
+    taken for ever, a failing one moves behind the others), `released`
+    (`Busy`: due in a minute, nothing counted, version kept); each but `released`
+    raises `version` and lets the lease go. Counted after the commit:
+    `herd_conversions_total{outcome}` (`done`, `too_large`, `too_costly`, `empty`,
+    `unavailable`, `error`, `retried`, all made at import). Woken tests
+    `test_conversion_wake.py` (RA3-8). Races proved on `real_db`
+    (`test_conversion_races.py`): a deletion meanwhile, „Neu umwandeln“ after a lease
+    taken over, two loops, an expired lease.
+  - Backfill: `DueCleanup.backfill_conversions` (part `conversion_backfill`, at most
+    every `BACKFILL_EVERY_SECONDS` 600 one batch of `BACKFILL_BATCH` 200 by
+    attachment id after the last one it queued, `INSERT … SELECT … FOR KEY SHARE OF
+    attachment … ON CONFLICT DO NOTHING`: a deletion meanwhile is waited for and
+    passed over, RA3-5), whatever the other parts did; once a pass finds fewer than a
+    batch the walk ended (RA3-6) and the next pass begins a new one from the start,
+    asked only every `BACKFILL_REWALK_SECONDS` (3,600); the first round after
+    maintenance forgets cursor, flag and last pass (`DueCleanup.after_maintenance`), so
+    a 1.1.0 API's uploads during the rollout and a restored archive's files get rows
+    (module review MA5-1). Alert text and `AT_ONCE` agree
+    (`test_conversion_metrics`, MA5-2).
+  - Gauges (`conversion_gauges()`, lazily registered, livemax, in
+    `scripts/check_alert_metrics.py`): `herd_conversion_backlog`,
+    `herd_conversion_lag_seconds` (the oldest due row a claim could take; 0 in
+    maintenance, `conversion_lag_held`), read by `DueLoop.update_metrics` in a step
+    of their own (`conversion.metrics_failed`). Alert `HerdConversionLagging` (lag >
+    15 min for 15 min, promtool cases in `tests/rules-test.yaml`). The system page
+    lists both settings under `storage`, read by the worker. The chart's worker:
+    request 320Mi, limit 512Mi; its memory limit must hold the worker and one child
+    at `HERD_CONVERT_MAX_BYTES` (measured 151 MiB at 5 MiB, 701 MiB at 25 MiB;
+    `docs/CONFIGURATION.md`, `chart-rules-scaling.sh`; `tests/test_doc_pointers.py`
+    refuses the old name in code, values and the deploy READMEs, MA5-3).
+    `docs/WIKI.md` „Anhänge als
+    Markdown“.
+  - Tests `tests/factories_conversion.py` (`uploaded`, `conversion_of`, `team_page`),
+    `test_attachment_conversion{,_schema}.py`, `test_conversion_{loop,races,backfill,
+    metrics,settings_deploy}.py`, `test_private_path_attachment_conversion.py` (a
+    file's name and text in no log, outbox payload, metric label or audit but the
+    upload's own). Loop tests on savepoints patch `conversion.AT_ONCE` to 1 (one
+    connection takes one conversion at a time).
+  - The UI (plan M5 rest Task 6, decisions 8–10; no route, no migration;
+    `frontend/src/features/wiki/attachments/{conversion.ts,ConversionState,
+    MarkdownPreviewDialog,AsPageDialog,errors.test.ts}`): each attachment row says its
+    state in words beside an icon (`conversion.stateLabel`, a failure by
+    `failureKey`: `errors.conversion.<word>`, an unknown word `other`); the list asks
+    again while a row is `queued` (`conversion.pollingInterval`: `pollDelay`, `POLL_MS`
+    3 s doubling per answer to `LONGEST_POLL_MS` 60 s, nothing after a failed request
+    until an answer; no live event on a conversion's end; review RA6-5). „Vorschau“
+    (done only) mounts its body, and so `useAttachmentMarkdown` (`gcTime` 0), only
+    while open (nothing kept once closed, RA6-4) and shows it through
+    `MarkdownContent` with `localImagesOnly` (an image whose address is not of this
+    site is its alt text, `[Bild von außen]` without one, never loaded; never
+    rehype-raw; no wiki-link lookup, so `[[…]]`, mentions and ticket keys stay text)
+    and `headingIds={false}` (no ids that repeat the page's, RA6-9). „Neu umwandeln“
+    (failed, the page's edit right) posts the conversion's `version`; any answer
+    re-reads the list, a refusal worded by its own code (`RetryError`, never
+    `WikiError`'s page conflict, RA6-3). „Als Seite anlegen“ (done, offered for the
+    wiki's own space, `useWiki().space`, first, then the listed spaces, where she
+    makes pages: `features/shared/pageRights.makesPages`, which `drive/abilities`
+    re-exports; RA6-7): space, parent (`PageParentSelect`, the page in its own space;
+    the parent sent is the one shown, submit waits for the tree, a failed tree is said
+    and the top level sent, RA6-2), title (`titleFrom`, the last extension dropped),
+    whether the page will be locked, then a link to the page made; the mutation is
+    the dialog's (`useAttachmentAsPage(attachment, onMade)`), which cannot close
+    while it runs (RA6-6). Dialogs return the focus through
+    `features/shared/dialogFocus.useDialogFocus`. Every `attachment.*`/`conversion.*`
+    literal of `backend/app` is worded or on `NOT_ANSWERS` (`errors.test.ts`). Search:
+    the palette shows `file` hits (`SearchHitRow`: filename, „an „<page>““, space,
+    snippet), offers „Nur Dateien“ (`types=file`), and opens a hit's page through
+    `/go/page/$pageId?file=true` (`router/search.pageTargetSearch`: no discussion
+    opened). Tests `conversion.test.ts`, `Conversion.test.tsx`,
+    `MarkdownPreview.test.tsx`, `MarkdownPreview.review.test.tsx`, `AsPage.test.tsx`,
+    `AsPage.choice.test.tsx`, `CommandPalette.test.tsx`, `CommandPalette.files.test.tsx`,
+    the review's `review-ra6.test.tsx`.
+- The semantic index (plan M5 rest Task 11, decisions 14–17, review RA11-1..16; Jan's
+  model choice of 19.12.2026, no reranker; migration `d7f9b1c3e5a8` on `c4e6a8b0d2f5`;
+  settings `HERD_MODEL_DIR` (API and worker, empty = off) and `HERD_INDEX_BATCH` (8,
+  1–256, worker), `core/config_search.py`; `modules/search/{chunks,model,embedder,
+  vector_type,chunk_models,generation_repository,source_repository,index_repository,
+  indexer,index_metrics,gauges,index_schemas,index_service,index_router}.py`,
+  `worker/indexing.py`, `stack/fetch_model.py`, `core/vector_extension.py`; docs
+  `AI.md#the-semantic-index`):
+  - pgvector lives in its own schema `herd_vector` (`vector_extension.STATEMENTS`:
+    the schema, `CREATE EXTENSION vector SCHEMA herd_vector`, USAGE to PUBLIC), never in
+    `public` (the swap drops `public`); every use is schema-qualified
+    (`herd_vector.vector(768)`, `herd_vector.vector_cosine_ops`). `python -m app.stack
+    db-owner` creates or moves it as the superuser; the migration only requires it
+    (`vector_extension.require`: `migrate.vector_missing` with the statements,
+    `migrate.vector_schema` when elsewhere; skipped offline); `restore_checks` refuses a
+    target without it (`restore.vector_missing`); `dump_toc` takes and leaves out SCHEMA
+    `herd_vector`, EXTENSION `vector` and its COMMENT, and admits the index's functions
+    and triggers by name and, for functions with arguments, `dump_toc.ARGUMENTS`
+    (compared with `oidvectortypes(proargtypes)`): a new trigger function goes there. No
+    `pgvector` Python package: the column type is `vector_type.Vector` (text I/O).
+    Scratch databases get the extension from `tests/support/vector_ext.py`
+    (`create_database` from `HERD_TEST_DATABASE_TEMPLATE` when set; `ensure` as a
+    superuser), e2e's `global-setup.mjs`, collab's `integration-backend.mjs` and
+    `restore-rehearsal.sh` (`with_vector`).
+  - The model is fixed (`model.py`): `Snowflake/snowflake-arctic-embed-m-v2.0` at
+    `REVISION` `95c27414…`, `DIMENSION` 768, CLS pooling, normalised, queries prefixed
+    `query: `, ≤ 1,024 tokens; `NAME` is repository@revision. It runs through ONNX Runtime
+    (`embedder.OnnxEmbedder`, `onnx/model.onnx`, tokenizers), the backend's optional
+    extra `embedding` (onnxruntime, tokenizers, numpy), imported lazily; the image
+    carries it, with tokenizers' licence text at `/app/licenses/tokenizers-Apache-2.0.txt`
+    (`backend/licenses/`). `embedder.problem(dir)` judges the directory by manifest
+    (`herd-model.json`) and files only (`search.model_missing|model_unknown|
+    model_incomplete`); `loaded(settings)` loads once per process under a lock, logs
+    `search.runtime_missing`/`model_unreadable`, answers None and tries again after
+    `RETRY_SECONDS` (300). Cores: `threads(role, cores)`, half of the process's cores for
+    indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; batches
+    hold texts of a like length (`by_length`). Memory (workflow `models.yml`,
+    `scripts/embedding_eval/compare_onnx.py`, run at the shipped batch; ONNX and PyTorch
+    vectors the same, 321 texts): 2,828 MiB peak at batch 8, so the worker's limit is 4 GiB and the
+    chart refuses `embedding.existingClaim` with a worker memory limit below 3.5Gi
+    (`herd.bytes`).
+  - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
+    [--print-hashes]` fetches the revision's files from huggingface.co, each checked
+    against the commit tree's LFS SHA-256 or git blob id and `fetch_model.PINNED`, into a
+    `.part` of this process (`hub_files._part`, gone after any failure, the manifest's
+    too, RC11-7), then renamed, the manifest last and by rename; failures are
+    one line, exit 1, with `--optional` exit 0 (the chart's init container: the worker
+    starts, the index waits). Compose service `fetch-embedding-model` (profile
+    `embedding`, volume `models`, read-only elsewhere), chart `embedding.existingClaim`
+    (mounted at `/models`) and `embedding.fetch` (the worker's init container, only the
+    worker's proxy variables). Tests use `tests/support/fake_embedder.FakeEmbedder` (no
+    network); `test_embedder_runtime.py` runs the installed ONNX Runtime on a tiny file,
+    `test_embedder_model.py` the real model only with `HERD_TEST_EMBEDDING_MODEL_DIR`.
+  - Tables: `embedding_index` (per org a generation, `model`, `state`
+    building|ready|retired, at most one building and one ready per org (partial unique
+    index), `jobs_total`/`jobs_done`), `search_chunk` (`index_id` cascade, `source_type`
+    page|ticket|file, `source_id`, `source_version`, `ordinal`, `text` ≤ 2,000,
+    `embedding`, `STORAGE PLAIN`: in the row, or the exact search takes 2 to 3 times as
+    long, RC11-6; HNSW cosine index over every org and generation), `index_job` (unique
+    per index and source, `queued_at`, `due_at`, `leased_until`, `attempts`, `version`;
+    retention `Cleans`). `source_version` is the version of the **text**
+    (`page.text_version`, `work_item.text_version`, raised by the database alone when
+    title or text changes; a file's `attachment_conversion.version`), never the row's
+    `version`: a status, lock or publishing makes no chunk stale. A new indexed column
+    goes into those triggers. `chunks.split` (2,000 characters, 200 overlap, the measured
+    cut of `scripts/embedding_eval/dataset.split`) over `chunks.source_text` (`#
+    title\n\nbody`; a file its body alone, never its name).
+  - Jobs come from database triggers (`herd_index_*` functions; content changes emit no
+    outbox event), in the changing transaction, only for an org with a generation. Text
+    is quiet: due when it rested a minute, at most 10 after `queued_at` (past those a
+    change leaves `due_at`); `due_at <= queued_at` is urgent (`IndexJob.urgent()`; every
+    seeded job); a lock, trash, a
+    move, a conversion, a space's `ai_policy`/`allowed_locations` (all its sources, ~1.4 s
+    for 50,000 pages) are due at once. A page's lock or trash deletes its chunks and its
+    files' at once (`herd_index_forget`). Eligible as AI may read with data location
+    `local` (`SourceRepository`: page not trashed and `ai_readable`, drafts included,
+    sight is the query's; ticket in `ai_space_ids`; file converted, `ai_readable`, its
+    page live).
+  - One lock order; keep it on every new path (`tests/test_index_races.py`). A writer:
+    its source row → the org's generations `FOR KEY SHARE` in order (`herd_index_open`, a
+    statement of its own; without one the advisory lock `herd.index.first:<org>` shared,
+    looked at again) → chunks → jobs by source id. The loop's write: its generation `FOR
+    NO KEY UPDATE` → the source (page → attachment → conversion) `FOR SHARE SKIP LOCKED`
+    and `eligible` read again → the job `SKIP LOCKED`; anything busy is `changed`, due
+    again. Beginning and switching generations: all of the org's `FOR UPDATE` and nothing
+    else, `start` after the same advisory lock, exclusive (`lock_to_start`, RC11-4); both
+    give way after 500 ms, below `deadlock_timeout`, so a save is never a circle's victim
+    (`index.settle_waits`; 409 `embedding_index.busy`, RC11-5). `SpaceRepository.
+    get_for_update` is `FOR NO KEY UPDATE`.
+  - `IndexLoop` (`RoundLoop`, a round ≤ `AT_ONCE` 16 jobs, claimed one at a time, `LEASE`
+    10 min, only jobs of generations whose `model` is the loaded embedder's, the ready
+    one's first): `indexer.sweep` (retired generations' chunks in batches of 500, model
+    or not), the first generation (`indexer.first`), `settle` of every building one
+    without an urgent or leased job (`generation_repository.OPEN`, given-up jobs not
+    counted; texts at rest are worked in it once ready, RC11-1), then per job: read, chunks that stand at the text's
+    version left (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in
+    `asyncio.to_thread` with the lease and the job's version looked at before each batch
+    (an old text is embedded no further) and the lease renewed at half, write in one
+    transaction. `IndexRepository.release(text_changed=)`: a changed text rests a minute,
+    an urgent job too, `queued_at` kept; busy or made urgent meanwhile: 5 s (RC11-2).
+    Every lease loop claims through `calendars/lease_repository.claim`, whose rows are
+    picked once in a materialised CTE (`locked_batch`): never an `IN (subquery)` with
+    LIMIT, which leases every due row where the table seems empty (RC11-3).
+    An attempt counts with its claim (`worker/index_claims.claimed`, `IndexRepository.
+    begun`, audit AU1-5: a source that takes the process down is given up too), given back
+    by `release` and by an orderly stop (`give_back`); a leased job is never `given_up`,
+    one whose worker died in its last attempt is claimed once more only to be given up.
+    A failing model or write uses it up (`index.embedding_failed`, `index.write_failed`, codes
+    only) and never ends the round (`IndexRepository.failed`, review MC5-1): in the ready
+    generation tried after 1, 2 minutes, then hourly, dropped at `TRIES_IN_USE` 24 (log
+    `index.source_dropped`, kind and id); in a building one kept as given up at
+    `MAX_ATTEMPTS` 3 (`IndexJob.given_up`; never claimed again there). `settle` switches
+    only a `BUILT` generation: none given up, or at most `max(1, 1 %)` of those given up
+    and those with chunks (`GOT_IN`: never what AI may not read) and not all; those are
+    due anew in it once ready. Else it stays `building` in the table
+    and reads `failed` in the API (derived, `GenerationRepository.failures`,
+    `jobs_failed`), the old one in use; never retried by itself: `start` replaces it, and
+    a change of a given-up source tries it anew (`herd_index_enqueue` resets attempts at
+    3, migration `f2b4d6a8c1e3`: a change of `MAX_ATTEMPTS` changes that function too).
+    `indexer.start` begins a generation beside the ready one (409
+    `embedding_index.building` while one is truly building; one building with another
+    model, or failed, is retired first).
+  - Routes `GET|POST /api/ai/embedding-index` (`ai.manage`, else 404 `ai.not_found`;
+    guard `ai`; POST exempt from the write limit, an admin's switch; 409
+    `embedding_index.model_missing` without the model here; audited
+    `embedding_index.started` {generation, jobs}); `EmbeddingIndexOut` names model,
+    presence, problem, `semantic` (a ready generation of the present model, MC5-3),
+    generations with progress, never a chunk. No route
+    drops an index. No `usage_record` (the local model has no connection). Metrics
+    `herd_index_jobs_total{outcome}` (indexed, unchanged, removed, changed, lost, retried,
+    failed), gauges `herd_index_backlog`, `herd_index_lag_seconds` (`index_gauges()`, the
+    due loop, 0 in maintenance; the lag only of the ready generation of the served model,
+    0 without `HERD_MODEL_DIR`), alert `HerdIndexLagging` (> 30 min for 15 min).
+    Frontend `features/ai/index/` (`/admin/ai/index`, tab „Semantischer Index“: model and
+    presence, generations with a progress bar polled while building, „Neu indexieren“
+    after a question; `errors.test.ts` words every `embedding_index.*` and `search.*`
+    code). Tests `test_search_chunks.py`, `test_indexing.py`, `test_index_rounds.py`,
+    `test_index_policy.py`, `test_index_races.py` (`real_db`), `test_index_routes.py`,
+    `test_index_metrics.py`, `test_index_settings_deploy.py`, `test_vector_extension.py`,
+    `test_embedder*.py`, `test_fetch_model.py`, `test_private_path_embeddings.py`,
+    `test_dump_toc.py`, `test_index_resting.py`, `test_lease_claim.py`, the reviews'
+    `test_review_m5_task11*.py` and `test_recheck_m5_task11*.py`; fixtures
+    `tests/factories_index.py` (`indexing`, `model_dir`).
+- Search by words and by meaning (M5 rest Task 12, decisions 14–18; no migration, no
+  setting, no alert; `modules/search/{near,near_metrics,kinds,hybrid,hybrid_repository,
+  fusion,cursor,page_search}.py`; docs `AI.md` „Searching by words and by meaning“):
+  - `near.prepare(units, org_id, q)` → `Near(index_id, vector)` or None (then exactly the
+    full text search). Called **before** the transaction one searches in, with nothing
+    open while the model works: the route (`SearchService`, `between`), an agent's step
+    (`ToolSpec.ahead`, run by `step_host` before the tool's transaction; its result is
+    `CallContext.ahead`, never journaled) and `/mcp` (`mcp_tools/service`). In a thread,
+    `SLOTS` 2 a process (`core/slot_gate.py`; 8 more wait in order, one person holds at
+    most `PER_PERSON` 3 places, `asker`: the route's person, a token's principal, a run's
+    asking person, never None there, MC5-2; a request that goes away gives up a place not
+    begun, RA12-9), `WAIT` 0.2 s, `PAGE_WAIT` 5 s for a combined list's further page, a
+    load still going on included (RA12-1). The model loads in the background, begun by
+    the API's start (`near.warm` in `web/public._lifespan`, where any org has a ready
+    generation) or the first search. A failed lookup is outcome `failed`, in a savepoint,
+    so the caller's transaction stays usable (RA12-8). A ticket key, a
+    quoted phrase or `-word` stays full text (`exact_input`). Agents' queries are embedded
+    in the worker, by the model it holds for the index (no further copy); the API holds
+    one of its own, about 1.6 GiB (the chart refuses `embedding.existingClaim` with an
+    API memory limit below 2.5Gi; 3Gi recommended, RA12-3).
+  - Rights are never restated: `kinds.Kind.seen` is the statement each kind's full text
+    search uses (ids and `text_version`), inside the one statement that ranks. Messages
+    have words only; AI-locked content has no chunk and is found by words alone.
+  - `HybridRepository.nearest`: visible chunks counted to `EXACT_MAX` + 1 (10,001); up to
+    10,000 exact, rights first; at most `PER_SOURCE` 3 chunks of a source among the 200
+    (MC5-4: exact by `row_number()` over distances in a materialised CTE, never sorting
+    the vectors; by index 600 rows read, then `spread`); beyond, the HNSW index leads with the rights as `EXISTS
+    … OFFSET 0`, `hnsw.ef_search` 1,000, the iterative scan from pgvector 0.8; fewer than
+    200 left after `spread` (audit AU1-2): exact up to `EXACT_LIMIT` 50,000 visible chunks, beyond what the index gave
+    (`hnsw_short`, RA12-7). `quotes` asks `seen` and the text's version again (RA12-6).
+    The planner never takes the index by itself (it underestimates what
+    is seen): `enable_sort` and `jit` are off for that one statement and restored after.
+    The vector is bound once in an uncorrelated subquery. Never compare a chunk with the
+    row's `version`.
+  - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
+    a kind and list; below `hybrid.MIN_SIMILARITY` 0.26 (agents: `AGENT_SIMILARITY` 0.3;
+    measured on 24.12.2026: 4.2 % of the answers lost and 16.0 % noise let through, 10.8 %
+    and 6.2 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
+    cursor (`cursor.Shown`) names its generation and
+    a 4-byte mark of every hit shown, ≤ 800: the next page is the best of what was not
+    shown, never a place in the ranking (RA12-2). It never goes on as full text nor in
+    another generation (409 `search.list_expired`; malformed 422); the palette keeps its
+    hits and offers to search again. A list begun as full text goes on so.
+  - Metrics `herd_search_total{outcome}`, `herd_search_nearest_total{path}`,
+    `herd_search_embedding_seconds`; the query is in no log, metric or error.
+  - Measuring: `scripts/measure_search.py` (+ `_report`, made-up vectors
+    `search_stock.py`; own database whose name holds `measure`; targets fixed in the
+    report), the real model's part `scripts/embedding_eval/query_times.py` in
+    `models.yml`. Tests: `tests/factories_near.py` (`hybrid`, `model_loaded`;
+    `both_modes` runs a search test module as full text and combined: a new search test
+    joins one of those), `test_near.py`, `test_fusion.py`, `test_hybrid_search.py`,
+    `test_hybrid_plans.py`, `test_agent_hybrid_search.py`, `test_measure_search_report.py`,
+    `test_query_times.py`.
 - Mail as pure functions (M11 Task 8, decisions 12, 13, 15; `modules/mail/mime/`, no
   network, no database): only `mime/` imports `email` (`scripts/check_licenses.py`
   excepted, with its reason), only `mail/wire/` will import `imaplib`/`smtplib`
@@ -2908,7 +3597,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   characters) is `TooCostly` (RC2-8-2);
   address fields are cut at top-level commas by a linear scanner
   (`mime/address_chunks.py`, ≤ 500 chunks of ≤ 1,000 characters, each parsed
-  alone, RC8-2);
+  alone, RC8-2); one that does not parse strictly gives its address only from the last
+  single `<addr-spec>` at its end, itself strictly valid, the text before it the name
+  (`mime/loose_address.py`, audit AU8-3); two angle addresses, a bracket that is no
+  strict address and a group (`Chunks.grouped`) stay refused (`mail.header_invalid`);
   `headers.read_head(raw)` (subject, sender, date, Message-ID, content type,
   attachments; scans ≤ 256 KiB, its own RFC 2047 word finder, addresses parsed
   strictly before names are decoded) is cheap enough in-process for lists;
@@ -2917,7 +3609,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   broken mail is its head only, `mail.unreadable`/`mail.too_costly`), every text
   through `text.clean` (controls out, header bidi marks out, a lone surrogate
   U+FFFD; a refused or unknown charset, utf-7 too, read with replacement characters
-  and `mail.charset_unknown`), HTML through `html_text.to_text`, the first 500
+  and `mail.charset_unknown`; `iso-8859-1` and `us-ascii` as declared are read as
+  windows-1252, as browsers do, its gaps U+FFFD, `us-ascii` first as UTF-8 where its
+  bytes read so, audit AU8-4), every text part joined in the mail's order, one branch
+  of each `multipart/alternative` (`mime/bodies.shown`, audit AU7-3), HTML through
+  `html_text.to_text` under one `Budget` for all parts, the first 500
   addresses of a field and the last 20 references (more: `mail.header_limit`), ids
   of at most `headers.MAX_ID` (250) characters, an attached message measured and
   written as it was sent (`parts.pieces`, never serialised to measure), codes from
@@ -3228,20 +3924,28 @@ both languages. The interface review against unslop (CC BY 4.0) is
   epoch (409 `collab.not_owner` → 4409; the save locks the binding after the page).
   SIGTERM drains: draining, save, close 1012, release (`DELETE
   /internal/collab/instances/{id}`). There is no `HERD_COLLAB_URL` any more.
+  Unsaved grants (`collab/unsaved.mjs`): `state.dirty` maps a grant to its login
+  session; of connections that left one grant per session stays, and the API is asked
+  in batches of 200 (`MAX_EDITORS`), before a save beyond that too.
 - Operations (M9, `app/ops/`): `python -m app.ops backup create|verify|list|run|schedule`
   and `restore check|apply [--replace --confirm NAME [--allow-superuser]]`, `maintenance status|off`
   (dispatcher `ops/cli.py`, `run(argv, settings, clock)`);
   archive format 1 (`archive.py`, `manifest.py`), `pg_dump`/`pg_restore` only through
   `pgtools.py` (password in `PGPASSWORD` of a built environment; `pg_restore` reads
   the archive's dump as a stream, no scratch file), retention and restic (`retention.py`,
-  `offsite.py`, `forget --group-by host,tags`), advisory locks `herd.backup` and
+  `offsite.py`, `restic unlock` first, stale locks only, never `--remove-all`, its
+  failure only logged; `forget --group-by host,tags`), advisory locks `herd.backup` and
   `herd.schema` (session locks: commit right after taking one, never hold a
   transaction open; a restore holds both and marks only runs started by the archive's
   `created_at`). A backup writes only into the backup directory (`.part` files, removed
   under the lock by the next run; a killed run counts as failed). State
   in `modules/backups` (`backup_run`, gauges read by the worker). Settings in
   `core/config_ops.py` (`HERD_BACKUP_*`). Deleted files keep a tombstone for 48 h
-  (`core/storage_tombstones.py`). Rehearsal `deploy/scripts/restore-rehearsal.sh` with
+  (`core/storage_tombstones.py`). Every attachment's file is stored ahead of its row
+  (audit AU3-3/AU3-6, `wiki/attachments.py`): its tombstone committed, `storage.put` with
+  no transaction open, then the row in `add_stored`; the tombstone goes with a cleanup, so
+  an upload that fails leaves its file to the cleanup; downloads commit before they open
+  the file. Rehearsal `deploy/scripts/restore-rehearsal.sh` with
   `scripts/compare_databases.py` (on S3 with `HERD_STORAGE=s3` in its environment; it
   runs as a LOGIN-only owner role it makes, and also backs up a replaced installation
   and restores and replaces with that).
@@ -3250,13 +3954,21 @@ both languages. The interface review against unslop (CC BY 4.0) is
   transaction (`swap.py`: explicit `BEGIN`/`COMMIT`, COMMIT only after `pg_restore`
   ended well), migrate (in one transaction, `conn.begin()` before `upgrade_head`, so
   maintenance stays on if it fails; `restore apply` too, review R16-1),
-  `finish_restore`, maintenance off. A dump runs only the entries
+  `finish_restore`, maintenance off. What the old state held is read after the drain
+  (`replace_steps.old_files`: attachment and tombstone keys, buried again after the swap
+  unless the archive has them), and `put_back` stores a file of the archive that went
+  missing during the swap (audit AU3-1/AU3-4); one failed file never stops the others
+  (`GIVE_UP_AFTER` 5 failures in a row do), what is still missing is said: log
+  `backup.restore_files_missing` (count, ≤ `KEYS_LOGGED` keys), audit detail
+  `files_missing`, a warning of the command. Archives are read in threads, never on the
+  event loop (`verify_archive`, AU3-5). A dump runs only the entries
   of its table of contents that `ops/dump_toc.py` judges ours (a check still `NOT
   VALID` is its own `CHECK CONSTRAINT` entry and ours, R15a-1; `archive.dump_foreign`
   otherwise; checked in every check and before every restore, restored with
-  `--use-list` from a memfd; SCHEMA public and its COMMENT, whatever their owner, and
-  EXTENSION plpgsql are taken and left out: the swap makes `public` owned by
-  `CURRENT_ROLE`), a replace needs pg_restore/psql 16.10+/17.6+ and runs
+  `--use-list` from a memfd; SCHEMA public and its COMMENT, whatever their owner,
+  EXTENSION plpgsql, and SCHEMA herd_vector with EXTENSION vector and its COMMENT are
+  taken and left out: the swap makes `public` owned by `CURRENT_ROLE`, `vector` must be
+  there before, `restore.vector_missing`), a replace needs pg_restore/psql 16.10+/17.6+ and runs
   under a random `--restrict-key` (`restore.tools_too_old`). After any failure or
   cancel the database says what it holds (`swap_outcome.py`): rolled back keeps the old
   state and audits `backup.restore_failed`; `restore.swap_broken`/`restore.swap_unknown`
@@ -3311,7 +4023,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Settings `core/config_storage.py` (`HERD_STORAGE`, `HERD_S3_*`; the secret key as a
   value or `HERD_S3_SECRET_ACCESS_KEY_FILE`, read like every secret file by
   `core/config_files.py`, never in a repr, log, error or URL). A failing store answers
-  503 `storage.unavailable`. The worker's due loop removes tombstoned files, so the
+  503 `storage.unavailable`. The worker's `files_loop` removes tombstoned files, so the
   worker mounts the files where they are local (`compose.nodes.yml`; the chart beside an
   API pod on ReadWriteOnce). `python -m app.ops storage copy --to s3|local`
   (idempotent, `ops/storage_copy.py`) and `storage check`. Tests run against
@@ -3344,7 +4056,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Jan's list has its test, also one compose file in the root (no `compose.yml` or
   override file), Hostinger's entrypoint and resolver with the image's public port, no
   shell in an entrypoint or command, and the app's `HERD_BACKUP_SCHEDULE`/`KEEP_*` the
-  backup service's own variable and default; the setup wizard needs no variable,
+  backup service's own variable and default; the service `port` adds NET_BIND_SERVICE
+  alone, as the image's caddy binary carries that capability and does not start without
+  it, audit AU5-1, and the smoke asks the app through it; the setup wizard needs no variable,
   service or volume, `test_the_wizard_needs_no_variable`); CI runs
   `deploy/scripts/hostinger-smoke.sh`, which sets `DOMAIN` alone and makes the owner
   through the setup wizard (status open, a wrong code 403, the code read from the log
@@ -3364,7 +4078,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   with its own PostgreSQL runs `python -m app.stack db-owner` (`app/stack/db_owner.py`)
   as the superuser before the app, on every start: role `herd_owner` (LOGIN only, an
   existing one taken back to that), its password from a file written once and set as a
-  SCRAM verifier, and the database, schema `public` and every object in it handed to it.
+  SCRAM verifier, and the database, schema `public` and every object in it handed to it;
+  then the extension `vector` in schema `herd_vector` (`core/vector_extension.py`,
+  created or moved there; a server without pgvector: "use a pgvector image").
   Compose: service `db-owner`, volume `secrets` (`compose.yml`, overlays nodes, s3,
   roles; `POSTGRES_PASSWORD` only for db-owner); Hostinger: service `db-owner`
   (`ONE_SHOT` in `tests/test_hostinger_compose.py`), password from `init`; chart with
@@ -3373,7 +4089,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Tests that need the roles: `tests/factories_roles.py` (`database_roles`).
 - Retention (M9): `core/retention.py` holds a rule for every table (`Keep`, `Upkeep`,
   `Cleans`; `tests/test_retention.py` fails for a table without one); the due loop's
-  `worker/upkeep.py` deletes expired rows.
+  `worker/upkeep.py` deletes expired rows, each table on its own (a failure logged
+  `due.cleanup_part_failed` with the table, raised after the rest; an `OSError` or a pool
+  timeout ends the pass, audit AU3-8), maintenance asked before each batch.
   Rate-limit hits stay 10 minutes (`ratelimit.LONGEST_WINDOW`): a limiter counts over
   `WINDOW` (a minute) or, for keys starting with `ratelimit.LONG`, up to 10 minutes;
   `prune_stale(session, now)` drops each by its own window in two statements sharing
@@ -3405,7 +4123,19 @@ both languages. The interface review against unslop (CC BY 4.0) is
   it before any lock. A password or OIDC sign-in of a person with TOTP opens no session: login
   answers 202 and leaves a `sign_in_challenge` (hash only, 5 min, 5 wrong codes) bound
   to the cookie `herd_sign_in` (`cookies.py`); `sign_in.py` is the second step.
-  Whatever ends a person's sessions ends her waiting sign-ins too. Codes are judged at
+  Whatever ends a person's sessions ends her waiting sign-ins too. Every path that opens
+  a session (password, second step, OIDC) or ends them (`SessionRepository.
+  delete_for_users`: reset, deactivate, everywhere, reject, role, a deleted provider)
+  holds the person's row first (`UserRepository.hold`/`hold_all` by id, `FOR NO KEY
+  UPDATE`, read fresh) and judges state, hash and factor on the held row; a rehash is
+  written only there (audit AU2-2). `factor.verify` (feeds, access tokens, turning the
+  factor off or renewing its codes) holds the person's row too, after `begin` and before a
+  code is spent (audit AU9-4). A first OIDC sign-in looks its identity up again once the
+  person is held (`oidc/accounts.py`, audit AU9-5); while another sign-in makes a
+  provider's first key fetch it waits for the keys, at most `keys.FIRST_FETCH`, no
+  transaction open. Order: OIDC provider (`ProviderRepository.held`) →
+  person → sessions, challenges, identities, TOTP; the setup's owner is made in the
+  session's own transaction (`tests/test_sign_in_races.py`). Codes are judged at
   the wall time (`timing.TOTP_CLOCK`, not the e2e clock; tests swap in a
   `SettableClock` through the fixture `totp_time`). New access tokens of a person with
   TOTP need a code (`gate.py`). Frontend `features/profile/totp`, the QR code with
@@ -3481,7 +4211,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (`tests/helpers.mjs`, `messaging-helpers.mjs`, `live-typing-helpers.mjs`,
   `tickets-helpers.mjs`, `ai-helpers.mjs`, `agents-helpers.mjs`,
   `automations-helpers.mjs`, `mcp-helpers.mjs`, `calendar-helpers.mjs`,
-  `drive-helpers.mjs`, `mail-helpers.mjs`); wait on concrete
+  `drive-helpers.mjs`, `mail-helpers.mjs`); `narrow.spec.mjs` holds pages to 390 px
+  (nothing cut off, no sideways scrolling; add a page there); wait on concrete
   elements or responses (`openLive()` waits for the page's `/api/stream`), never fixed
   sleeps. The calendar (M10 Task 22): `calendar.spec.mjs` (a series with an invitation,
   the invitee's week and activity, an outsider and an admin outside the space, the
@@ -3503,7 +4234,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `npm test` and a CI step) holds the agent spec to it in winter and summer. Drive and
   mail (M11 Task 22, against stubs until J1): `drive.spec.mjs` (her own and the space's
   connection through the OAuth stub's consent, a reader without access sees only the
-  title, a Google document as a page, `list_drive_links` through the OpenAI stub and
+  title, a Google document as a page, a file copied to it as an attachment,
+  `list_drive_links` through the OpenAI stub and
   nothing once the space's policy is `none`) against
   `tests.support.google_drive_stub_process` at public port + 11 (fixed files; the
   launcher points Drive's client, identity and egress at it only with
@@ -3516,7 +4248,25 @@ both languages. The interface review against unslop (CC BY 4.0) is
   second, so a mail never seems older than `intake_since`), the app with
   `HERD_MAIL_ALLOWED_HOSTS=localhost` and `HERD_MAIL_POLL_MINUTES=1`. No Gmail in the
   browser (the backend's Gmail stub proves it). `tests/test_e2e_mail_drive_stubs.py`
-  holds the two processes. The walk (final package Task 12, `e2e/walk/`, `npm run walk`
+  holds the two processes. The search (M5 rest Task 13): `search-hybrid.spec.mjs` (helpers
+  `search-helpers.mjs`: `modelPresent`, `indexReady`, `searchPalette`) asks one question in
+  other words than its page and file: without a model nothing, with one both, never for an
+  outsider. The model is a stand-in (`tests/support/e2e_embedder.py`: `FakeEmbedder` with
+  the word groups of `MEANINGS`), installed by the launcher only with `HERD_E2E_EMBEDDER`,
+  a file whose presence means the model is there; the control port's `POST /model
+  {"present": bool}` makes and removes it. A process that loaded it keeps it: the spec
+  removes the model and restarts the app at its end, so the other specs search by words.
+  `HERD_E2E_DATABASE_TEMPLATE` names a database with the extension `vector` where the role
+  may not make it. How well the real model finds is `test_embedder_model.py`'s and the
+  workflow Models'. Attachment conversion (M5 rest Task 7):
+  `attachments-convert.spec.mjs` (fixtures `e2e/fixtures/files/`: CSV, HTML with a
+  script, style and `javascript:` link, a whitespace-only text, a text for the search;
+  `helpers.uploadFixture` reads the upload's answer through `page.route` and
+  `route.fetch`, as Chromium may evict an upload's body, and `attachmentRow`): states,
+  previews (no script ran, no style), „Als Seite anlegen“, a viewer's sight and the
+  file search, an outsider finding nothing. The walk and the tour show the preview of
+  the demo's table (`team-nord-anhang-vorschau`, tour `40-attachment-preview`, taken
+  last so earlier numbers stay). The walk (final package Task 12, `e2e/walk/`, `npm run walk`
   with its own `walk.config.mjs` on the same `global-setup.mjs`): the owner loads the
   demo through the UI, then Anna, Ben and Clara walk every view (also English, dark,
   390 px) and each station is a full-page picture `NN-<area>-<view>.png` in
@@ -3534,8 +4284,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   steps“, the demo dialog (not loaded), the closed wizard and the old code's 404, with
   no failed request but the expected ones (`setup-helpers.watch`).
 - Dependencies (runtime): only MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0,
-  ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0,
+  ISC, PostgreSQL, PSF-2.0, Python-2.0, MPL-2.0 (unmodified use), Unlicense, CC0-1.0, Zlib,
   BlueOak-1.0.0 or OFL-1.1 (fonts). CI checks it (`backend/scripts/check_licenses.py`).
+  The convert image alone has a list of its own (`ALLOWED_CONVERT`, M5 rest Task 8).
 
 ## Hard rules
 
@@ -3569,7 +4320,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
 cd backend && uv sync
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy app scripts \
   && uv run python -m scripts.check_migrations
-cd backend && uv export --frozen --no-dev --no-hashes --no-emit-project > /tmp/runtime.txt \
+cd backend && uv sync --extra embedding && uv export --frozen --no-dev --extra embedding --no-hashes --no-emit-project > /tmp/runtime.txt \
   && uv run python scripts/check_licenses.py python /tmp/runtime.txt \
   && uv run python scripts/check_licenses.py npm ../frontend/package-lock.json \
   && uv run python scripts/check_licenses.py npm ../collab/package-lock.json \
@@ -3587,7 +4338,8 @@ cd frontend && npm run dev            # proxies /api and /collab to http://local
 ```bash
 cd collab && npm ci && npm run lint && npm test   # live-editing process (Hocuspocus, node 22)
 cd collab && npm run test:integration             # real API on a throwaway database (psql, uv),
-                                                  # one instance and two (integration-instances)
+                                                  # one instance, two (integration-instances),
+                                                  # a stop under edits (integration-restart)
 ```
 
 ```bash
@@ -3611,6 +4363,11 @@ SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api
                                                         # nodes last: the demo loaded on A (not fresh: the typed word,
                                                         # a backup first), its backup.changed and its end read on B
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
+SMOKE_CONVERT=1 bash deploy/compose/smoke.sh            # compose.convert.yml: a PDF, a scan and a DOCX become text (fetches
+                                                        # the models from huggingface.co); docker build -f Dockerfile.convert
+SMOKE_CONVERT=1 SMOKE_EMBEDDING=1 bash deploy/compose/smoke.sh  # also the embedding model (1.2 GiB): a question in other
+                                                        # words finds the PDF; workflow Models only. Every mode finds a
+                                                        # text file by its word and holds the index off without a model
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)
 # 200-person load test without Docker: deploy/compose/{loadsetup,loadmix,loadreport}.py,
 # deploy/scripts/measure-processes.sh (RSS/CPU per role from /proc); README of compose
@@ -3747,6 +4504,21 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   ids only, in `live.TYPES`, review M10c-C-4). Live delivery is
   `messaging/live_events.py` (shape), `live_publish.py` (outbox → NOTIFY) and
   `live_decode.py` (payload → `LiveEvent`).
+- Markdown export and import (audit AU2-1, AU3-3; `modules/wiki/{export,transfer,
+  import_files,import_layout,attachment_links}.py`): the AI lock travels as `no_ai: true`
+  in the front matter and as ids under `no_ai` in `_attachments/manifest.json`
+  (`attachment_links.Manifest`); a space with the policy `none` exports everything locked
+  (`PageRepository.closed_to_ai`). An import only locks, never unlocks, and locks in doubt
+  (any value but `false`, an unreadable manifest, a file a manifest with locks does not
+  list); `ImportResult.locked` counts. A page file that is skipped still says its lock
+  (`import_page.read_page`): the empty parent page and the attachments standing at its path
+  arrive locked, in doubt too. Only a file the archive cannot give is skipped as
+  `unreadable` (`import_files._Unreadable`); a storage or spool that cannot write fails the
+  import (audit AU8-2). An export commits after each batch's rows and reads
+  the files with no transaction open; an import stores all files ahead (`store_files`),
+  then writes pages and rows in one transaction, reading only its local spool.
+- Claiming a ticket (`tickets/claiming.py`) takes the space's status lock
+  (`statuses.lock_space`) before the ticket row, as deleting a status does (audit AU3-7).
 - Demo data: `backend/scripts/demo_seed.py` is the command only; the builders live in
   the image, `backend/app/demo/` (final package Task 2; `app` never imports `scripts`,
   and nothing in `app/demo` imports `app.modules`, `app.core.db` or SQLAlchemy but the
@@ -3769,7 +4541,13 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   in `HERD_MCP_ALLOWED_HOSTS`), `mail.py` (only with `--mail-stub URL`, the mail
   stub's control: mail on, the team mailbox „Team Nord Post“ with its intake, a
   customer's mail delivered, an offer left as a draft; `HERD_MAIL_ALLOWED_HOSTS`),
-  `summary.py` (the seed's last line), `pages.py`, shared API helpers in
+  `summary.py` (the seed's last line), `pages.py` (also `attach_files`: Anna hangs a
+  CSV table and a text file at „Urlaub“/„Leave“, by the raw upload route, queued for
+  conversion; `Seeded.files`, the summary counts them and names `PageTexts.word`, which
+  finds the text file, and `PageTexts.question`, which only the search by meaning answers
+  (M5 rest Task 13; neither stands on a page; the real model must find both,
+  `test_embedder_model.py`, in the workflow Models); `tests/test_demo_files.py`),
+  shared API helpers in
   `api.py`) goes through the public API only; extend it and its test with each
   milestone. Tests import the builders as `from app.demo import tickets as
   demo_tickets` and the command's `main` from `scripts.demo_seed`.
@@ -4055,7 +4833,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     failure answers the same 401 `token.invalid`; rights are resolved on every call.
   - `/mcp` answers like the REST API would for an unknown id: never drafts, `no_ai`
     content, spaces the policy for its data location excludes, or anything outside the
-    token's scope; no tool that needs a run or a release, no `assign_ticket`. Calendars
+    token's scope; no tool that needs a run or a release, no `assign_ticket`. A
+    converted file (`read_attachment`, M5 rest Task 5) only as its page is read there.
+    Calendars
     read only (decision 21: private busy, nothing she only attends, no `external`
     calendar, no `find_free_time`). Nothing of Drive or mail (M11 decision 24): no
     tool whose spec asks a provider (`ToolSpec.outside`) or lives in `drive_tools`/

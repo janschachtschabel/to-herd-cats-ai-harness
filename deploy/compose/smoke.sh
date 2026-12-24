@@ -7,7 +7,8 @@
 # status and find the worker's two system entries in its thread, let a one-off automation
 # come due (15 s) and find exactly one term, let an event's reminder come due (15 s) and
 # find it fired once in the activity, read the page through /mcp with an access
-# token (tools listed on node A, read_page called on node B), back up in the service backup
+# token (tools listed on node A, read_page called on node B), find the attachment by a word
+# in it (no embedding model: full text, and the index says so), back up in the service backup
 # and restore the archive into a second database, copy one with restic, tear down. Runs as its own
 # compose project on its own ports, with throwaway volumes, so a running installation
 # next to it is not touched. Ends with "SMOKE OK".
@@ -26,6 +27,11 @@
 #   SMOKE_S3=1 bash deploy/compose/smoke.sh           (compose.s3.yml: attachments in
 #       SeaweedFS; the file must not reach /data, `storage check` passes, the restore puts
 #       the files under another prefix and `storage copy --to local` reads them back)
+#   SMOKE_CONVERT=1 bash deploy/compose/smoke.sh      (compose.convert.yml: a PDF, a
+#       scanned PDF and a DOCX become text through the role convert; then it ends,
+#       without the steps below. The first start fetches the models from huggingface.co)
+#   SMOKE_EMBEDDING=1 SMOKE_CONVERT=1 bash deploy/compose/smoke.sh   (besides, the embedding
+#       model, 1.2 GiB from huggingface.co: a question in other words finds the PDF)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -58,6 +64,19 @@ if [[ $s3 == 1 ]]; then
   project=to-herd-cats-ai-smoke-s3
   files+=(-f compose.s3.yml)
 fi
+
+convert=${SMOKE_CONVERT:-0}
+wait_seconds=180
+if [[ $convert == 1 ]]; then
+  [[ ${SMOKE_NODES:-0} == 1 || $s3 == 1 ]] && { echo "SMOKE_CONVERT runs alone" >&2; exit 2; }
+  project=to-herd-cats-ai-smoke-convert
+  files+=(-f compose.convert.yml)
+  servers+=(convert)
+  wait_seconds=900
+fi
+embedding=${SMOKE_EMBEDDING:-0}
+[[ $embedding == 1 && $convert != 1 ]] \
+  && { echo "SMOKE_EMBEDDING runs with SMOKE_CONVERT=1 only" >&2; exit 2; }
 
 # The secrets: .env if there is one, else a throwaway one (removed again below).
 env_file=.env
@@ -92,7 +111,13 @@ value() { grep -E "^$1=" "$env_file" | tail -1 | cut -d= -f2-; }
 
 build=(--build)
 [[ ${SMOKE_SKIP_BUILD:-0} == 1 ]] && build=()
-"${compose[@]}" up -d "${build[@]}" --wait --wait-timeout 180
+if [[ $embedding == 1 ]]; then  # as docs/AI.md says: fetched once, then the directory named
+  [[ ${SMOKE_SKIP_BUILD:-0} == 1 ]] || "${compose[@]}" build app
+  "${compose[@]}" --profile embedding run --rm fetch-embedding-model \
+    || fail "the embedding model was not fetched"
+  export HERD_MODEL_DIR=/models
+fi
+"${compose[@]}" up -d "${build[@]}" --wait --wait-timeout "$wait_seconds"
 
 email="$(value HERD_BOOTSTRAP_ADMIN_EMAIL)"
 password="$(value HERD_BOOTSTRAP_ADMIN_PASSWORD)"
@@ -168,12 +193,91 @@ if [[ $s3 == 1 ]]; then
   [[ $checked == "ok s3" ]] || fail "storage check printed: $checked"
 fi
 
+sql() { "${compose[@]}" exec -T db psql -tA -U herd -d herd -c "$1" | tr -d '\r'; }
+
+# The names of the files a search on node $1 for $2 finds; the index's state on it.
+found_files() {
+  curl -s -b "$jar" --get --data-urlencode "q=$2" --data types=file "$1/api/search" \
+    | python3 -c 'import json, sys; print(*sorted(h["filename"] for h in json.load(sys.stdin)["items"]))'
+}
+index_state() {
+  api "$1/api/ai/embedding-index" | python3 -c \
+    'import json, sys; d = json.load(sys.stdin); print(d["model_present"], d["semantic"])'
+}
+
+# PDF and Office files (plan M5 rest, task 8): the samples of scripts/convert_samples.py,
+# made in the image, uploaded like any file, each with its German words found again.
+if [[ $convert == 1 ]]; then
+  samples="$work/samples"
+  mkdir -m 0777 "$samples"
+  docker run --rm --network none --entrypoint /app/convert/bin/python \
+    -v "$PWD/../../backend/scripts/convert_samples.py:/convert_samples.py:ro" -v "$samples:/samples" \
+    "to-herd-cats-ai-convert:${HERD_IMAGE_TAG:-local}" /convert_samples.py /samples \
+    || fail "the image cannot make the samples"
+  for name in bericht.pdf scan.pdf brief.docx; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -b "$jar" -X POST -H 'X-Requested-With: herd' \
+      -H 'Content-Type: application/octet-stream' --data-binary "@$samples/$name" \
+      "$base/api/pages/$page_id/attachments?filename=$name")
+    [[ $code == 201 ]] || fail "uploading $name answered $code"
+  done
+  row="FROM attachment_conversion c JOIN attachment a ON a.id = c.attachment_id"
+  for _ in $(seq 1 120); do
+    [[ $(sql "SELECT count(*) $row WHERE c.state = 'queued'") == 0 ]] && break
+    sleep 5
+  done
+  for name in bericht.pdf scan.pdf brief.docx; do
+    found="$(sql "SELECT c.state, c.error_code, c.markdown LIKE '%Prüfbericht%' $row WHERE a.filename = '$name'")"
+    [[ $found == "done||t" ]] || fail "$name was not converted: $found"
+  done
+  found="$(found_files "$base" Prüfbericht)"
+  for name in bericht.pdf scan.pdf brief.docx; do
+    [[ " $found " == *" $name "* ]] || fail "the search for a word of $name found: $found"
+  done
+  if [[ $embedding == 1 ]]; then
+    # In other words than the samples' (convert_samples.py): by meaning alone. A changed
+    # text rests a minute before it is embedded.
+    question="Welche Mängel wurden im Gebäude festgestellt?"
+    for _ in $(seq 1 60); do
+      [[ $(index_state "$base") == "True True" && $(found_files "$base" "$question") == *bericht.pdf* ]] && break
+      sleep 5
+    done
+    [[ $(index_state "$base") == "True True" ]] || fail "no semantic index: $(index_state "$base")"
+    found="$(found_files "$base" "$question")"
+    [[ $found == *bericht.pdf* ]] || fail "the question in other words found: $found"
+    echo "in other words found: $found"
+  fi
+  holds="$("${compose[@]}" exec -T convert sh -c 'test -s /app/licenses/convert/INDEX.txt && ls -A /tmp/herd-convert | wc -l' || true | tr -d '\r')"
+  [[ $holds == 0 ]] || fail "the role left a job directory behind, or the image lacks its licences: $holds"
+  # Its network has no way out (review M5 RA8-5); the database it reached all along.
+  "${compose[@]}" exec -T convert python -c '
+import socket, sys
+try:
+    socket.create_connection(("1.1.1.1", 443), 5).close()
+except OSError:
+    sys.exit(0)
+sys.exit(1)' || fail "the role convert reaches the internet"
+  # Whether this host has Landlock (docs/WIKI.md) is said, not demanded.
+  "${compose[@]}" logs convert 2>/dev/null >"$work/convert.log" || true
+  if grep -q convert.landlock_missing "$work/convert.log"; then echo "Landlock: no"; else echo "Landlock: yes"; fi
+  echo "SMOKE OK (convert)"
+  exit 0
+fi
+
+# The search (plan M5 rest, task 13): the worker turned the uploaded text file into
+# Markdown, and a word of it finds the file on node B. No model was fetched: the index
+# says so, the search is full text; its runtime is in the image all the same.
+for _ in $(seq 60); do [[ $(found_files "$base_b" smoke) == smoke.txt ]] && break; sleep 0.5; done
+found="$(found_files "$base_b" smoke)"
+[[ $found == smoke.txt ]] || fail "the search for a word of smoke.txt on $base_b found: $found"
+[[ $(index_state "$base_b") == "False False" ]] || fail "an index without a model: $(index_state "$base_b")"
+"${compose[@]}" exec -T "$worker" python -c 'import onnxruntime, tokenizers' \
+  || fail "the image lacks the embedding model's runtime"
+
 # Collab instances (plan M9 task 15): role all announces its one child, the nodes
 # setup collab-a and collab-b. `up --wait` means healthy, not announced: an instance
 # announces itself every 5 s from its start, and one that started before the API
 # listened is unknown to the relay (4502) until its next heartbeat after that. So the
 # WebSocket below waits until every instance is live (at most 30 s: several heartbeats).
-sql() { "${compose[@]}" exec -T db psql -tA -U herd -d herd -c "$1" | tr -d '\r'; }
 # The app's role (db-owner, review M9b F2-1): owner of the database, no superuser.
 [[ $(sql "SELECT rolsuper FROM pg_roles WHERE rolname = 'herd_owner'") == f ]] \
   || fail "herd_owner is missing or a superuser"
@@ -315,7 +419,7 @@ mcp() {
 }
 listed="$(mcp "$base" '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}')"
 [[ "$(json '" ".join(sorted(t["name"] for t in d["result"]["tools"]))' "$listed" 2>/dev/null)" \
-  == "list_calendars list_events list_tree list_versions read_event read_page read_ticket search search_tickets" ]] \
+  == "list_calendars list_events list_tree list_versions read_attachment read_event read_page read_ticket search search_tickets" ]] \
   || fail "/mcp on $base listed $listed"
 read_call="{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\", \"params\": {\"name\": \"read_page\", \"arguments\": {\"page_id\": \"$page_id\"}}}"
 called="$(mcp "$base_b" "$read_call")"
@@ -409,6 +513,10 @@ for _ in $(seq 1 30); do backed_up && break; sleep 1; done
 backed_up || fail "$worker does not export the backup's gauge"
 "${compose[@]}" exec -T db psql -q -U herd -d herd -c 'CREATE DATABASE herd_restore OWNER herd_owner' \
   >/dev/null
+# The vector extension in its schema, as docs/BACKUP.md makes it by hand (superuser).
+"${compose[@]}" exec -T db psql -q -v ON_ERROR_STOP=1 -U herd -d herd_restore \
+  -c 'CREATE SCHEMA herd_vector' -c 'CREATE EXTENSION vector SCHEMA herd_vector' \
+  -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC' >/dev/null
 target=(-e HERD_DATABASE_URL=postgresql+asyncpg://herd_owner@db:5432/herd_restore
   -e HERD_DATA_DIR=/tmp/restore-data)
 [[ $s3 == 1 ]] && target+=(-e HERD_S3_PREFIX=restored)

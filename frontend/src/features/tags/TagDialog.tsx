@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { useForm, type UseFormReturn } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { useOpenedRow } from '@/features/shared/opened'
 import type { Schemas, Tag } from '@/lib/api'
 import { bodySchema } from '@/lib/schemas'
 import { freshTag, type TagScope, useCreateTag, useUpdateTag } from './queries'
@@ -53,6 +54,10 @@ export function TagDialog({
 
 const lower = (color: string | undefined) => (color ?? DEFAULT_TAG_COLOR).toLowerCase()
 
+const FIELD_LABELS = { name: 'tags.fields.name', color: 'tags.fields.color' }
+
+const bodyOf = ({ name, color }: TagValues) => ({ name, color: lower(color) })
+
 function useTagForm(defaults: TagValues) {
   return useForm<TagValues>({ resolver: zodResolver(createSchema), defaultValues: defaults })
 }
@@ -87,28 +92,21 @@ function EditTagForm({ scope, tag, onDone }: { scope: TagScope; tag: Tag; onDone
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateTag(tag.id)
-  const [version, setVersion] = useState(tag.version)
+  const row = useOpenedRow(tag, bodyOf)
   const form = useTagForm({ name: tag.name, color: tag.color })
 
-  // After a conflict: the current version, keeping what was typed.
-  const reload = async () => {
-    const fresh = await freshTag(queryClient, scope, tag.id)
-    if (fresh) setVersion(fresh.version)
-    update.reset()
-  }
+  const reload = () => row.reload(() => freshTag(queryClient, scope, tag.id), update.reset)
 
   return (
     <form
       onSubmit={form.handleSubmit((values) =>
-        update.mutate(
-          { name: values.name, color: lower(values.color), version },
-          { onSuccess: onDone },
-        ),
+        update.mutate(row.changes(bodyOf(values)), { onSuccess: onDone }),
       )}
       noValidate
       className="flex flex-col gap-4"
     >
       <TagFields form={form} />
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

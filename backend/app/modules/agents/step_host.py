@@ -14,7 +14,9 @@ first, in the same transaction; under the personal mark a write others could rea
 asks that release too (`_run`, `personal_mark.py`), whatever the grant. An external
 MCP server's tool (`ToolSpec.remote`) runs in two transactions around the remote call
 instead (`external_step.py`), and so does a tool that asks a provider
-(`ToolSpec.outside`: `outside_step.py`).
+(`ToolSpec.outside`: `outside_step.py`). What a tool computes for a call without
+reading or writing anything for it is made before the step's transaction opens
+(`ToolSpec.ahead`: the search's vector).
 
 Bounds (module review M6, findings 3 and 14; review 2, finding 8):
 - Every step (the checks before a model call, the record after it, a tool's step,
@@ -125,16 +127,23 @@ class RunHost:
     async def after_model_call(self, step: int, reply: Reply) -> None:
         try:
             await once_more(self.run, lambda: self._record_reply(step, reply))
-        except (Lost, Halt):
+        except Lost:
+            raise
+        except Halt:  # cancelled or its rights gone meanwhile: the call is paid for (AU4-1)
+            await once_more(self.run, lambda: self._book(reply))
             raise
         except Exception as exc:  # the step cannot be recorded: count the call, stop now
-            async with self.unit() as session:
-                steps = RunSteps(session, self.run.claimed)
-                await steps.limit_time(STEP_LOCK_TIMEOUT_SECONDS, STEP_STATEMENT_TIMEOUT_SECONDS)
-                if await steps.owned() is None:
-                    raise Lost from exc
-                await self._usage(session, reply)
+            await self._book(reply)
             raise Halt("error", detail=type(exc).__name__) from exc
+
+    async def _book(self, reply: Reply) -> None:
+        """The usage alone of a call whose step is not recorded."""
+        async with self.unit() as session:
+            steps = RunSteps(session, self.run.claimed)
+            await steps.limit_time(STEP_LOCK_TIMEOUT_SECONDS, STEP_STATEMENT_TIMEOUT_SECONDS)
+            if await steps.owned() is None:
+                raise Lost
+            await self._usage(session, reply)
 
     async def _record_reply(self, step: int, reply: Reply) -> None:
         async with self.unit() as session:
@@ -166,8 +175,10 @@ class RunHost:
                 elif spec.outside is not None:
                     result = await call_outside(self, step, call, args, spec)
                 else:
+                    org_id, asker = self.run.claimed.org_id, self.run.claimed.user_id
+                    ahead = await spec.ahead(self.unit, org_id, asker, args) if spec.ahead else None
                     result = await once_more(
-                        self.run, lambda: self._tool_step(step, call, args, spec)
+                        self.run, lambda: self._tool_step(step, call, args, spec, ahead)
                     )
         except (Lost, Halt):
             raise
@@ -184,7 +195,7 @@ class RunHost:
         return result
 
     async def _tool_step(
-        self, step: int, call: ToolCall, args: Any, spec: ToolSpec
+        self, step: int, call: ToolCall, args: Any, spec: ToolSpec, ahead: object | None
     ) -> ToolResult | Wait:
         async with self.unit() as session:
             statement = min(STEP_STATEMENT_TIMEOUT_SECONDS, self.seconds_left())
@@ -196,7 +207,8 @@ class RunHost:
             pages, tickets, drafts = set(reads.pages), set(reads.tickets), set(reads.drafts)
             own_spaces = set(reads.own_spaces)
             marked, was_outside, drive = reads.personal, reads.outside, drive_seen(reads)
-            ctx = ToolContext(session, actor, location, reads, self.ref(), CallRef(step, call.id))
+            ref = CallRef(step, call.id)
+            ctx = ToolContext(session, actor, location, reads, self.ref(), ref, ahead=ahead)
             started = time.perf_counter()
             with caused_by(run.id):  # what the tool emits names the run (plan M7)
                 held = None

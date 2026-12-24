@@ -5,7 +5,7 @@ import { pagedQuery, usePaged } from '@/lib/paging'
 export type CalendarApp = Schemas['ClientOut']
 export type AccountOverview = Schemas['AccountOverviewOut']
 
-const appsKey = ['admin', 'calendar', 'apps'] as const
+export const appsKey = ['admin', 'calendar', 'apps'] as const
 const overviewKey = ['admin', 'calendar', 'accounts'] as const
 
 const appsQuery = pagedQuery(appsKey, async (cursor) =>

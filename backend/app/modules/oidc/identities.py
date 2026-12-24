@@ -50,7 +50,9 @@ class IdentityService:
         """The way to sign in goes, and with it every session of the person but the one
         their own change is made with (`current_session`; ASVS 5.0 V7.4.3)."""
         user = await self._target(actor, user_id, write=True, as_admin=as_admin)
-        await UserRepository(self.session).lock_admin_writes(actor.org_id)
+        users = UserRepository(self.session)
+        await users.lock_admin_writes(actor.org_id)
+        await users.hold(actor.org_id, user_id)  # before her identity, as a sign-in does
         identities = IdentityRepository(self.session, actor.org_id)
         identity = await identities.get_for_user(user_id, identity_id)
         if identity is None:

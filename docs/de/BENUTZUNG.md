@@ -9,7 +9,10 @@ nicht in der Suche.
 
 Links steht die **Seitenleiste**: oben „Aktivität“, „Kanäle“ und „Direktnachrichten“,
 darunter unter „Arbeit“ Aufgaben, Kalender und (falls eingerichtet) E-Mail, dann deine
-Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Dein Profil
+Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Hat
+eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
+Aufgaben und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
+sie zu finden. Dein Profil
 (Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
 Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md); die kurze Fassung:
 [die App auf einen Blick](FUNKTIONEN.md).
@@ -30,8 +33,12 @@ Jeder Bereich hat ein **Wiki**: Seiten in einem Baum, geschrieben in Markdown od
 gemeinsam live im Editor „Gemeinsam bearbeiten“, wo du die anderen tippen siehst. Eine
 neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.
 Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen kannst;
-Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite. Mehr
-in [WIKI.md](WIKI.md#bedienung).
+Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite.
+Hängst du eine Text-, Markdown-, CSV- oder HTML-Datei an, wird sie in Markdown
+umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
+anlegen**, und die Suche findet Wörter aus der Datei. Mehr in
+[WIKI.md](WIKI.md#bedienung), zu den Dateien unter
+[„Anhänge als Markdown“](WIKI.md#anhänge-als-markdown-seit-m5-rest).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
@@ -99,4 +106,5 @@ Mit einer Google-Drive-Verbindung im Profil hängst du Dateien und Ordner an Sei
 Aufgaben und Bereiche. Wer dort liest, sieht Titel und Link; den Inhalt öffnet Google
 nur für die, die selbst Zugriff haben. Die Drive-Suche (über Strg+K, „In Drive nach …
 suchen“) sucht in den angehängten Ordnern, und ein Google-Dokument kannst du **als Seite
-übernehmen**. Mehr in [DRIVE.md](DRIVE.md#für-personen).
+übernehmen** oder eine Datei, etwa eine PDF, **als Anhang** an eine Seite kopieren. Mehr
+in [DRIVE.md](DRIVE.md#für-personen).

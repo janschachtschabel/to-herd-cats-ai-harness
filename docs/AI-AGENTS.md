@@ -106,7 +106,9 @@ marked run the card in her direct message alone with the agent is itself marked
 personal (also held back during an inspection by admins). **Release** continues the
 run; **Reject** (with an optional reason) tells the agent so, and it carries on without
 this change. If the object changed between request and execution (e.g. someone edited
-the page), nothing is carried out; the card shows "Stale", and the agent can ask again.
+the page), nothing is carried out; the card shows "Stale", and the agent can ask again. The card
+says the same when the released call is refused (its server was switched off, say) or the
+run ends before it. One release carries out one call.
 Writing **external tools** (level 4) always ask: the card names the tool, the deciding
 person also sees server and tool ("Tracker · create_issue") and the arguments that go to
 the server after the release. If the server or the tool changed since the request, the
@@ -378,8 +380,9 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 
 | Tool | Level | Effect | What it does |
 |---|---|---|---|
-| `search` | 1 | read | full text over pages and tickets |
+| `search` | 1 | read | pages, tickets and converted files (files since M5 rest) by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
 | `read_page`, `read_ticket` | 1 | read | a page, a ticket |
+| `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
 | `list_tree` | 1 | read | readable spaces; pages of a space by path (without content) |
 | `list_versions` | 1 | read | versions of a page (without content; only with `page.edit`) |
 | `search_tickets` | 1 | read | tickets by text and filters |
@@ -529,6 +532,42 @@ it does not see is unknown.
 - Without a personal mark a tool call runs without a savepoint of its own; a calendar
   write that needs its release asks in `writing.effect` before it writes anything.
 
+#### Reading files (since M5 rest)
+
+One reading tool of level 1 (plan `2026-12-18-m5-rest.md`, Task 5, decision 10;
+`agents/toolbox/file_tools.py`, `wiki/file_reading.py`):
+
+- **`search`** also finds files on pages whose conversion is done (a line
+  `- file id=<file id> name=… page=… page_id=… space=…` with an excerpt). It searches the
+  file's text (only the beginning the search index holds), never the file name; a file
+  appears only where its page would appear (rights, drafts as for pages, the policy for
+  the connection), never locked (`no_ai` on the file or its page). Names and titles
+  stand in quotes, cut to 200 characters; the hits end before the result reaches the
+  run's cut (8,000 characters), and a line says how many are not shown (only what is
+  shown is noted). A search with only excluded words (`-word`) finds no file.
+- **`read_attachment`** (`attachment_id` from a hit, `part` 1 to 34): the file's
+  Markdown text, at most 200,000 characters, in parts like `read_drive_file` (each at
+  most 7,000 characters, somewhat fewer at a line end, hence up to 34 parts, each
+  retrievable; the head names file name and page, cut as in `search`, and the next
+  part, and always fits the cut together with the part), framed as
+  `<untrusted source="file">`. Readable only when the run could read the page
+  (`PageReader.for_ai`) **and** AI may read the file (`ai_readable`: space not `none`,
+  neither file nor page locked); otherwise the same answer as for an unknown id. A file
+  without a finished conversion answers likewise, with its state ("The file is not
+  converted (queued)"). In a `restricted` space it delivers the text like `read_page`;
+  the run then ends before the next model call with `policy_blocked` if the connection
+  may not receive it. That holds for a not converted file's state and the number of its
+  parts too: it is noted as soon as the file is found (review M5 RA5-1).
+- Noted like `read_page`: the space, the page (a draft as a draft) and the file
+  (`Reads.attachments`, in the journal `read.attachments`, read again when resuming,
+  also in `search_past_runs`). If the file or its page is later locked for AI, deleted
+  or the page moved to the trash, the run ends before the next model call
+  (`ReadRepository.now`), and earlier runs that read it are no longer a hit of
+  `search_past_runs`.
+- Also offered over `/mcp` ([`MCP.md`](MCP.md#tools)), by the rules of `read_page`.
+  Proofs: `tests/test_agent_file_tools.py`,
+  `tests/test_private_path_attachment_agents.py`, `tests/test_private_path_mcp_files.py`.
+
 #### Reading Drive (since M11)
 
 Three reading tools of level 1 (plan M11 Task 17, decisions 21 to 23;
@@ -544,9 +583,11 @@ it reads, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
   `link_id` and `file_id` for `read_drive_file`. Individually linked files are not
   searched by Drive (as in the people's search).
 - **`read_drive_file`** (`link_id`, optionally `file_id` of a file below a linked
-  folder, `part`): the text of the file by the take-over's register (Google documents,
-  spreadsheets, presentations, text, Markdown, HTML; a PDF or an Office file is
-  `drive.conversion_unavailable` until a converter is registered), at most 200,000
+  folder, `part` 1 to 34): the text of the file by the take-over's register (Google
+  documents, spreadsheets, presentations, text, Markdown, CSV, HTML; a PDF or an Office
+  file is `drive.conversion_unavailable`: attached to a page, the role `convert` turns it
+  into text ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), which agents then
+  read with `read_attachment`), at most 200,000
   characters in parts of about 7,000 (the run cuts a tool result at 8,000), each part
   read anew from Google. A file below a folder counts only if the folder now lies in its
   chain at Google (never by the stored walk).
@@ -725,7 +766,7 @@ Approved tools of external MCP servers ([`MCP.md`](MCP.md#external-mcp-servers))
 in the same list, after the catalog, with `external` (server ID and name, tool ID and
 name, `usable`, `left_out`). The list has no pages but a fixed upper bound: it is a
 document with the agent's version that `PUT` replaces as a whole, and pages would split
-that. Shown are the 37 tools of the catalog, the approved external tools (at most 200
+that. Shown are the 38 tools of the catalog, the approved external tools (at most 200
 per organisation, see [`MCP.md`](MCP.md#external-mcp-servers)) and tools with an entry (at
 most 100 per `PUT`); only these are read in SQL. Their name in the run and in the
 entries is `ext_<tool ID, all 32 hex characters>_<name>` (at most 64 characters, the ID
@@ -821,7 +862,7 @@ answers with a tool error ("Not allowed: you have read a draft …") that the mo
 
 | Tool | after a draft from X |
 |---|---|
-| `search`, `read_page`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | read, no check |
+| `search`, `read_page`, `read_attachment`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | read, no check |
 | `ask_user`, `submit_result`, the answer | allowed (own conversation) |
 | `post_message` | allowed into the own conversation, refused into a channel |
 | `propose_page_change` | allowed for a page of X, else refused |
@@ -1488,8 +1529,10 @@ due loop never calls the network. Details:
   fails (such as a store that does not let a file be deleted), the others still get
   their turn; in the log `due.cleanup_part_failed` with the part (`log`,
   `buried_files`, `reminder_notices`, `expiry`) and the error type (whole-app review
-  G3-2).
-- Up to two database connections (firing, gauges); errors in the log as
+  G3-2). Of the expired rows each table is a part of its own too, then named after the
+  table. Buried files are deleted by a task of their own beside the round (at most 30
+  seconds a pass, the rest next time), so a slow storage holds up no term.
+- Up to three database connections (firing, gauges, buried files); errors in the log as
   `automations.pass_failed` or `automations.metrics_failed` (only the error type).
 
 **The run of an automation** is a run like any other (journal, releases, questions,
@@ -1685,7 +1728,8 @@ A run works in the worker (`backend/app/worker/runs.py`,
   anew; whoever loses `ai.use` or access to a space already read ends the run
   (`rights_revoked`), as does an agent that is paused meanwhile or whose responsible
   person is deactivated.
-- Tools: `search` (full text over pages and tickets, only in spaces whose policy admits
+- Tools: `search` (pages and tickets, since M5 rest also converted files, by words and,
+  with the semantic index, by meaning; only in spaces whose policy admits
   the connection, without locked pages), `read_page`, `read_ticket`. Results go to the
   model framed (`<untrusted>`) and cut to 8,000 characters, and in full into
   `run_event`. Since M6 also (all level 1, reading):

@@ -11,6 +11,11 @@
 # after their grace (core/storage_tombstones.py): with local storage the worker mounts the
 # files claim at /data (beside an API pod on a ReadWriteOnce claim; on ReadWriteOncePod,
 # which only the API pod can mount, those files stay); with s3.enabled it uses the store.
+# The conversion loop spools each attachment to /data/tmp on the read-only root (review
+# M5 RA3-2): without the files claim the worker gets an emptyDir at /data, sized for two
+# files of convert.maxBytes and 32 MiB besides. On ReadWriteOncePod without S3 the
+# worker cannot read the files: their conversions end conversion.unavailable
+# (docs/WIKI.md); use ReadWriteMany or s3.enabled.
 {{- $files := and .Values.persistence.enabled (not .Values.s3.enabled) }}
 {{- $modes := .Values.persistence.accessModes }}
 {{- $created := not .Values.persistence.existingClaim }}
@@ -18,6 +23,14 @@
 {{- $files = false }}
 {{- end }}
 {{- $besideApi := and $files $created (not (has "ReadWriteMany" $modes)) }}
+{{- if and .Values.embedding.fetch (not .Values.embedding.existingClaim) }}
+{{- fail "embedding.fetch needs embedding.existingClaim: the claim the model is fetched into" }}
+{{- end }}
+{{- with (.Values.worker.resources.limits).memory }}
+{{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 3758096384)) }}
+{{- fail (printf "embedding.existingClaim needs worker.resources.limits.memory of at least 3.5Gi (4Gi recommended), not %v: indexing took 2,828 MiB at its peak and the pod would be killed again and again" .) }}
+{{- end }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -59,6 +72,34 @@ spec:
               topologyKey: kubernetes.io/hostname
       {{- end }}
       terminationGracePeriodSeconds: 30
+      {{- if and .Values.embedding.fetch .Values.embedding.existingClaim }}
+      initContainers:
+        # The pinned embedding model into the claim (docs/AI.md); a claim holding this
+        # revision is left as it is. A failed fetch never keeps the worker from starting
+        # (--optional): the index waits, and the next start of a pod fetches again.
+        - name: fetch-embedding-model
+          image: {{ include "herd.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/usr/bin/tini", "--", "python", "-m", "app.stack", "fetch-embedding-model", "--into", "/models", "--optional"]
+          {{- with .Values.worker.env }}
+          env:
+            {{- range $name, $value := . }}
+            {{- if has $name (list "HTTPS_PROXY" "HTTP_PROXY" "NO_PROXY") }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          securityContext:
+            {{- include "herd.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: models
+              mountPath: /models
+      {{- end }}
       containers:
         # The API's container name: the HerdNotReady alert covers the worker too.
         - name: to-herd-cats-ai
@@ -105,21 +146,24 @@ spec:
             {{- include "herd.containerSecurityContext" . | nindent 12 }}
           volumeMounts:
             {{- include "herd.volumeMounts" . | nindent 12 }}
-            {{- if $files }}
             - name: data
               mountPath: /data
-            {{- end }}
             {{- with include "herd.s3VolumeMount" . }}{{ . | nindent 12 }}{{- end }}
             {{- with include "herd.backupsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
+            {{- with include "herd.modelsVolumeMount" . }}{{ . | nindent 12 }}{{- end }}
       volumes:
         {{- include "herd.volumes" . | nindent 8 }}
         {{- with include "herd.s3Volume" . }}{{ . | nindent 8 }}{{- end }}
         {{- with include "herd.backupsVolume" . }}{{ . | nindent 8 }}{{- end }}
-        {{- if $files }}
+        {{- with include "herd.modelsVolume" . }}{{ . | nindent 8 }}{{- end }}
         - name: data
+          {{- if $files }}
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "herd.fullname" .)) }}
-        {{- end }}
+          {{- else }}
+          emptyDir:
+            sizeLimit: {{ add (mul 2 (int64 .Values.convert.maxBytes)) 33554432 }}
+          {{- end }}
 ---
 # The worker's internal port, for the metrics scrape only (headless: nothing else
 # connects to it). The ServiceMonitor selects it by app.kubernetes.io/endpoint.

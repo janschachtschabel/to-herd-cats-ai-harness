@@ -194,7 +194,7 @@ Limits that protect the app from overload and harmful files; more in [SECURITY.m
 | Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
 |---|---|---|---|---|---|---|
 | `HERD_WRITE_RATE_PER_MINUTE` | 120; allowed 1 to 100,000 | API, Worker | Writing requests per person or agent and minute; above that "too many requests". | yes | `writeLimit.perMinute` | – |
-| `HERD_UPLOAD_RATE_PER_MINUTE` | 30; allowed 1 to 100,000 | API | Uploaded files per person and minute, counted separately. | yes | `writeLimit.uploadsPerMinute` | – |
+| `HERD_UPLOAD_RATE_PER_MINUTE` | 30; allowed 1 to 100,000 | API | Uploaded files per person and minute, copies of a Drive file as an attachment included, counted separately. | yes | `writeLimit.uploadsPerMinute` | – |
 | `HERD_MAX_BODY_BYTES` | 1 MiB; at least 1 | API | Largest ordinary request; uploading and importing have limits of their own. | – | via `api.env` | – |
 | `HERD_BODY_READ_TIMEOUT_SECONDS` | 30; above 0 | API | Longest pause while receiving an uploaded file before it is aborted. | – | via `api.env` | – |
 | `HERD_BODY_TOTAL_TIMEOUT_SECONDS` | 900; above 0 | API | Longest total time an upload or import may take. | – | via `api.env` | – |
@@ -218,6 +218,28 @@ Where attachments are kept: in the folder `/data` or in S3-compatible storage; m
 | `HERD_S3_ACCESS_KEY_ID` | empty | API, Worker, Commands | ID of the access key to the S3 storage. | yes | `s3.existingSecret` (key access-key-id) | – |
 | `HERD_S3_SECRET_ACCESS_KEY` | empty | API, Worker, Commands | Secret access key to the S3 storage as a value. | yes | – (`s3.existingSecret` as a file) | – |
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | empty | API, Worker, Commands | File with the secret S3 key instead of the value. | – | `s3.existingSecret` (key secret-access-key) | – |
+| `HERD_CONVERT_MAX_BYTES` | 5 MiB; allowed 64 KiB to 25 MiB | Worker | Largest text attachment (text, Markdown, CSV, HTML) the worker converts to Markdown; a larger one stays without text (`conversion.too_large`). | yes | `convert.maxBytes` | – |
+| `HERD_CONVERT_CPU_SECONDS` | 20; allowed 1 to 300 | Worker | CPU time in seconds the conversion of an attachment may take in its own process; beyond it, it counts as too costly (`conversion.too_costly`). | yes | `convert.cpuSeconds` | – |
+| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Also queues PDF, DOCX, XLSX and PPTX attachments for conversion. Needs the role `convert` ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)); without it they would only wait. | yes | `convert.docling.enabled` | – |
+| `HERD_CONVERT_DOCLING_MAX_BYTES` | 25 MiB; allowed 64 KiB to 100 MiB | `convert` | Largest PDF or Office file converted; a larger one stays without text (`conversion.too_large`). | yes | `convert.docling.maxBytes` | – |
+| `HERD_CONVERT_DOCLING_SECONDS` | 300; allowed 30 to 3,600 | `convert` | Time in seconds one PDF or Office file may take; beyond it, it counts as too costly (`conversion.too_costly`). Raise it for long or scanned PDFs. | yes | `convert.docling.seconds` | – |
+| `HERD_CONVERT_DOCLING_MEMORY_MB` | 4,096; allowed 2,048 to 32,768 | `convert` | Address space in MiB of the child process that converts one file. The container's memory limit must be at least 512 MiB more. | yes | `convert.docling.memoryMb` | – |
+| `HERD_CONVERT_OCR` | `true` | `convert` | Reads PDF pages without text or with hardly any over a picture (scans) with Tesseract, German and English, on the same machine. Off: a scanned PDF ends without text (`conversion.empty`). | yes | `convert.docling.ocr` | – |
+| `HERD_CONVERT_DOCLING_PYTHON` | empty | `convert` | Where the convert image keeps Docling. Set by that image, never by you. | – | – | – |
+
+**The worker's memory for the conversion.** A worker converts only one attachment at a
+time, in a child process of its own beside it. The worker's memory limit must therefore
+be at least as large as the worker itself (about 175 MiB idle, up to 250 MiB with 16
+agent runs at once) plus the peak of a child process at `HERD_CONVERT_MAX_BYTES`, with
+some headroom. Measured (18.12.2026, worst shape: HTML as one single long paragraph): at
+5 MiB (the default) at most 151 MiB, at 25 MiB at most 701 MiB; text and CSV need less
+than half. The chart sets request 320Mi and limit 512Mi for the worker
+(`worker.resources`); whoever sets `convert.maxBytes` to 25 MiB gives the worker at
+least 1Gi. If the limit is exceeded, the kernel ends the container, and the file is tried
+again once its lease has run out. A conversion's lease always reaches beyond the child
+process's longest allowed run time (twice `HERD_CONVERT_CPU_SECONDS` plus 60 seconds, at
+least 5 minutes), so that a result is written even at 300 seconds before another worker
+takes the file. More in [WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest).
 
 ## Live editing, live delivery and worker
 
@@ -254,6 +276,13 @@ Connections to AI providers and the limits for agents; more in [AI.md](AI.md) an
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5; allowed 0 to 100 | API | How many personal agents a person can create at most. | yes | `ai.personalAgentsMax` | – |
 | `HERD_AI_AUTOMATIONS_MAX` | 20; allowed 0 to 1000 | API | How many automations an owner has at most. | yes | `ai.automationsMax` | – |
 | `HERD_AI_APPROVAL_HOURS` | 72; allowed above 0 and at most 720 | Worker | After this many hours an agent's open request for release expires. | yes | `ai.approvalHours` | – |
+| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). The worker indexes with it, the API searches by meaning with it (about 1.6 GiB of memory per process beside its own; plan 3 GiB). Empty or without the model: no semantic index, search is full text alone. The convert image sets it to /models, where Docling's models lie under `docling/`. | yes | `embedding.existingClaim` (then /models) | – |
+| `HERD_INDEX_BATCH` | 8; allowed 1 to 256 | Worker | How many chunks of text the worker embeds at a time when it builds the semantic index; more needs more memory. | yes | `embedding.indexBatch` | – |
+
+The semantic index (pages, tickets and converted files cut into chunks and embedded
+with a local model, [AI.md](AI.md#the-semantic-index)) needs the PostgreSQL extension
+`vector` and the model in `HERD_MODEL_DIR`. The worker holds the model in memory: give
+it a limit of 4 GiB (measured at the default batch: 2,828 MiB at the peak).
 
 ## MCP
 

@@ -24,6 +24,9 @@ on `core/google_api.call`, one access per client.
   caller's `max_bytes` (counted after unpacking; a size Google states beyond it is
   `TooLarge` before anything is asked; an export Google refuses as beyond its own
   limit, 403 `exportSizeLimitExceeded`, is `TooLarge` too, review M11 R6-3, J1).
+- `download_to` writes a stored file into an open file slice by slice (a copy as an
+  attachment, plan M5 rest task 9: up to `HERD_ATTACHMENT_MAX_BYTES`, never whole in
+  memory), in a time of its caller's own.
 - `about_user`: the account's `permissionId` (task 3, `identity.py`).
 - `subfolders` (the walk of a linked folder) and `find` (a name in a whole account)
   serve task 5.
@@ -34,6 +37,7 @@ import asyncio
 import re
 from collections.abc import Sequence
 from dataclasses import replace
+from typing import IO
 
 from app.core.google_api import (
     ACCOUNT_REFUSED,
@@ -47,7 +51,7 @@ from app.core.google_api import (
     call,
 )
 from app.core.google_api import json_of as _json_of
-from app.core.google_transport import reason_of
+from app.core.google_transport import Into, reason_of
 from app.modules.drive import ids, metrics
 from app.modules.drive.ids import MAX_FOLDERS, InvalidId, InvalidQuery
 from app.modules.drive.remote import Listing, RemoteFile, from_json, listing_from
@@ -199,6 +203,24 @@ class DriveClient:
         )
         return self._content(answer)
 
+    async def download_to(
+        self, file: RemoteFile, into: IO[bytes], max_bytes: int, *, seconds: float
+    ) -> None:
+        """A stored file's bytes written into `into`, within `seconds` in all."""
+        if file.size is not None and file.size > max_bytes:
+            raise TooLarge()
+
+        async def write(chunk: bytes) -> None:
+            await asyncio.to_thread(into.write, chunk)
+
+        url = f"{self.base}/files/{ids.file_id(file.id)}"
+        media = {**ALL_DRIVES, "alt": "media"}
+        self._content(
+            await self._call(
+                "download", url, media, max_bytes, (403, 404), seconds=seconds, into=write
+            )
+        )
+
     async def _list(self, query: str, page: str | None) -> Listing | None:
         """A page of the listing; None when Google says a folder it names is gone."""
         params = {
@@ -230,6 +252,9 @@ class DriveClient:
         params: dict[str, str],
         max_bytes: int,
         allow: tuple[int, ...] = (),
+        *,
+        seconds: float | None = None,
+        into: Into | None = None,
     ) -> Answer:
         """One request, counted by `op` and its outcome (`metrics.py`, never an id)."""
         try:
@@ -239,8 +264,9 @@ class DriveClient:
                 url,
                 params=params,
                 max_bytes=max_bytes,
-                seconds=self.seconds,
+                seconds=self.seconds if seconds is None else seconds,
                 allow=allow,
+                into=into,
             )
         except GoogleError as failed:
             metrics.call(op, metrics.outcome_of(failed.code))

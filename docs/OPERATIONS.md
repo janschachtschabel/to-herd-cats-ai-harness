@@ -192,6 +192,12 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   `HERD_INTERNAL_TOKEN` (at least 32 characters, for instance `openssl rand -hex 32`; the
   API and the collab process need the same value). Without a token set, `/internal/*`
   always answers 503 (`internal.disabled`), and live editing is off.
+- **Metrics of the role `convert` under Compose:** with `compose.convert.yml` its port 9090
+  can be reached only from the network `convert`, which has no way out; a Prometheus in
+  the default network does not get its metrics (join it to `convert` as well if you want
+  them). The lane's backlog and lag (`herd_conversion_docling_backlog`,
+  `herd_conversion_docling_lag_seconds`) come from the worker and stay, and with them the
+  alert `HerdDoclingLagging`.
 - **Live editing**: browsers connect by WebSocket to
   `/collab/<page-id>?generation=<collab_generation>` on the public port; the API checks
   the origin (equal to that of `HERD_PUBLIC_URL`, without it equal to the requested
@@ -350,8 +356,17 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   up to 1 MiB, above that in a temporary file under `HERD_DATA_DIR/tmp` (not `TMPDIR`,
   which in Compose is a `tmpfs` in memory). The files are nameless or deleted at once;
   whatever is left over anyway is removed at start once it is older than 24 hours.
-  Allowed are PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON, DOCX, XLSX, PPTX and
-  ZIP, recognised by their content; SVG and HTML are refused. A file is deleted only after
+  Allowed are PNG, JPEG, GIF, WebP, PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX
+  and ZIP, recognised by their content; SVG is refused, HTML is served only as a
+  download (`application/octet-stream`, never shown; the rule in
+  [WIKI.md](WIKI.md#versions-trash-tags-attachments-search)). The worker converts text,
+  Markdown, CSV and HTML attachments to Markdown and writes them briefly to
+  `HERD_DATA_DIR/tmp` for it; in the chart it has an `emptyDir` of its own there when
+  there is no shared file storage ([WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest)).
+  PDF and Office attachments are converted by the optional role `convert`, a container of
+  its own with about 5 GiB of memory (settings, models, alert:
+  [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)).
+  A file is deleted only after
   the transaction that deleted its last attachment has finished; if deleting fails after
   that, the file stays unused (never an attachment without a file).
 - **Import and export**: a space can be exported as a Markdown ZIP (one `.md` per page
@@ -409,14 +424,15 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
 - **Write limit per person (since M9b):** per person and minute at most
   `HERD_WRITE_RATE_PER_MINUTE` (default 120) writes to content (pages, messages,
   reactions, tickets, proposals, tags, calendars) and, separately,
-  `HERD_UPLOAD_RATE_PER_MINUTE` (default 30) uploads (attachments, imports); counted in
-  PostgreSQL across all nodes, above that 429 `rate.limited` with `Retry-After`. An agent
-  has its own counter, just as large; a tool above it writes nothing and reports
-  `rate.limited`. Reading, read markers, administration and settings do not count. The
-  load test mix (200 people) stays far below it; scripts that create in bulk (demo data,
-  `loadsetup.py`) wait the given time on 429. Metric `herd_rate_limited_total{area}`
-  (`write`, `upload`); chart `writeLimit.perMinute`, `writeLimit.uploadsPerMinute`.
-  Details: [`SECURITY.md`](SECURITY.md).
+  `HERD_UPLOAD_RATE_PER_MINUTE` (default 30) uploads (attachments, copies of a Drive file
+  as an attachment, imports); counted in PostgreSQL across all nodes, above that 429
+  `rate.limited` with `Retry-After`. An agent has its own counter, just as large; a tool
+  above it writes nothing and reports `rate.limited`. Reading, read markers,
+  administration and settings do not count. The load test mix (200 people) stays far below
+  it; scripts that create in bulk (demo data, `loadsetup.py`) wait the given time on 429.
+  Metric `herd_rate_limited_total{area}` (`write`, `upload`); chart
+  `writeLimit.perMinute`, `writeLimit.uploadsPerMinute`. Details:
+  [`SECURITY.md`](SECURITY.md).
 - **Virus scan (optional, since M9b):** `HERD_CLAMAV_ADDRESS` (`host:port` of a `clamd`
   of your own, not bundled; chart `virusScan.clamavAddress`, network release
   `virusScan.egress`) checks attachments, wiki and skill imports before storing (not
@@ -504,16 +520,18 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
 
 A release is a tag `vX.Y.Z` (`.github/workflows/release.yml`); it publishes the image
 `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` and `:X.Y` and the chart as OCI under
-`ghcr.io/<owner>/charts`. Tag, version in `backend/pyproject.toml` and the chart's
+`ghcr.io/<owner>/charts`. The image of the role `convert`,
+`ghcr.io/<owner>/to-herd-cats-ai-convert` with the same two tags, follows once that
+very image has converted real files on the runner, in a job without the right to publish;
+a second one pushes it once its id is the same. Tag, version in `backend/pyproject.toml` and the chart's
 `version` and `appVersion` must be equal, and the Hostinger stack (`docker-compose.yml`,
-`.env.example`) must name as its default the `X.Y` of this version, which the release
-publishes beside `X.Y.Z` (`deploy/helm/scripts/check-chart-version.sh`, whole-app review
-G5-1). Tagging happens only on Jan's word. The 1.0.0 state
+`.env.example`) must name `latest` as its default, which the release publishes beside
+`X.Y.Z` and `X.Y` (`deploy/helm/scripts/check-chart-version.sh`). Tagging happens only on Jan's word. The 1.0.0 state
 ([`docs/RELEASE-1.0.0.md`](RELEASE-1.0.0.md) (German)) was never tagged: on 18 November
 2026 Jan decided that the tag comes only when the whole app is finished. The first
 published release is therefore **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German), final package decision 18):
-versions, chart, the Hostinger default `1.1` and `RELEASED` (`f9d5b3a7c1e4`) are already
+versions, chart and `RELEASED` (`f9d5b3a7c1e4`) are already
 set to it; the tag `v1.1.0` is still missing, and until it is set there is no image and
 no chart in the registry (so not for the Hostinger stack either). The steps for Jan are
 at the end of the note. What comes after 1.1.0 is collected in
@@ -526,7 +544,12 @@ at the end of the note. What comes after 1.1.0 is collected in
    `release.yml` does not set it, but checks it: if the file at the tag does not name the
    one head (`python -m scripts.check_migrations --require-released-head`), the release
    stops before anything is published.
-2. Raise the versions (pyproject, `Chart.yaml` `version` and `appVersion`), all check
+2. Look up the four libraries of the image `convert` that no scanner names
+   (`Dockerfile.convert`): Tesseract, Leptonica and `tini` for a newer release with
+   security fixes (version, hash and licence text go together), libxslt for an open
+   Debian advisory (its source comes from Debian at build time, the build only has to be
+   a fresh one; `/app/licenses/convert/besides/libxslt-SOURCE.txt` in the image names the version).
+3. Raise the versions (pyproject, `Chart.yaml` `version` and `appVersion`), all check
    commands green, then tag. The Hostinger stack follows by itself: its default is
    `${HERD_IMAGE_TAG:-latest}`, and `release.yml` pushes every release as `latest` too.
 

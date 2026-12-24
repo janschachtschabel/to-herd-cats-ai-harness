@@ -28,6 +28,7 @@ const NOT_ANSWERS = new Set([
   'drive.renamed',
   'drive.link_locked',
   'drive.taken_over',
+  'drive.copied',
   'drive.account_identity_relearned',
   'integrations.settings_set',
   // Live event name (`messaging/live_events.py`).

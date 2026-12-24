@@ -58,7 +58,7 @@ function ClientCard({ client }: { client: OAuthClient }) {
           <Trash2 aria-hidden />
         </Button>
       </div>
-      <ClientDialog key={client.version} open={editing} client={client} onOpenChange={setEditing} />
+      <ClientDialog open={editing} client={client} onOpenChange={setEditing} />
       <ConfirmDialog
         open={confirming}
         title={t('mcp.clients.deleteTitle')}
@@ -114,7 +114,12 @@ export function ClientsSection() {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={clients.hasMore} loading={clients.loadingMore} onLoad={clients.loadMore} />
+      <LoadMore
+        hasMore={clients.hasMore}
+        loading={clients.loadingMore}
+        error={clients.moreError}
+        onLoad={clients.loadMore}
+      />
       <ClientDialog open={creating} onOpenChange={setCreating} />
     </section>
   )

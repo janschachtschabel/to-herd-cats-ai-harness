@@ -1,0 +1,110 @@
+# PDF, DOCX, XLSX and PPTX attachments converted to text (docs/WIKI.md, "Text of
+# attachments"): the role `convert` with Docling in an image of its own, on top of
+# compose.yml:
+#
+#   docker compose -f compose.yml -f compose.convert.yml up -d --build --wait
+#
+# With compose.s3.yml or compose.roles.yml add the overlay of the pair, each last:
+#
+#   ... -f compose.s3.yml -f compose.convert.yml -f compose.convert.s3.yml
+#   ... -f compose.roles.yml -f compose.convert.yml -f compose.convert.roles.yml
+#
+# With compose.nodes.yml put this file after it and set HERD_CONVERT_DOCLING=true in .env (the
+# API nodes and the worker queue the files); here the overlay sets it for `app`.
+# The first start fetches Docling's two pinned models (about 365 MiB, Apache-2.0) from
+# huggingface.co into the volume `models`, each file checked by its hash; later starts find
+# them and ask nobody. The image is about 2 GB. Without these two services nothing else
+# changes: the files stay attachments without text.
+#
+# `convert` sits in a network of its own without a way out (`internal`), which holds the
+# database besides: a file that took it over reaches nobody else. The one exception is
+# yours to make: an S3 store outside this file set (HERD_STORAGE=s3 with an address in
+# .env) lies beyond that network, so `convert` needs the ordinary one too, and with it
+# the way to the internet. In a file of your own, named last:
+#
+#   services:
+#     convert:
+#       networks: [convert, default]
+networks:
+  convert:
+    internal: true
+
+services:
+  db:
+    networks: [default, convert]
+
+  app:
+    environment:
+      HERD_CONVERT_DOCLING: "true"
+
+  # Once per revision, then left as it is (`python -m app.stack fetch-docling-models`).
+  fetch-docling-models:
+    image: to-herd-cats-ai-convert:${HERD_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: Dockerfile.convert
+    entrypoint: ["/usr/bin/tini", "--", "python", "-m", "app.stack"]
+    command: ["fetch-docling-models", "--into", "/models"]
+    volumes:
+      - models:/models
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  # One file at a time, each in a child process under the limits below. It holds no
+  # secret but the database's (and the S3 store's), reads attachments and models only,
+  # and publishes no port. It needs data rights only: with compose.roles.yml it gets the
+  # role that has no others, and no password of the owner (compose.convert.roles.yml).
+  convert:
+    networks: [convert]
+    image: to-herd-cats-ai-convert:${HERD_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: Dockerfile.convert
+    depends_on:
+      db:
+        condition: service_healthy
+      db-owner:
+        condition: service_completed_successfully
+      fetch-docling-models:
+        condition: service_completed_successfully
+    environment:
+      HERD_ROLE: convert
+      HERD_DATABASE_URL: postgresql+asyncpg://herd_owner@db:5432/herd
+      HERD_DATABASE_PASSWORD_FILE: /secrets/db_owner_password
+      HERD_DATABASE_SSLMODE: ${HERD_DATABASE_SSLMODE:-}
+      HERD_DATABASE_SSLROOTCERT: ${HERD_DATABASE_SSLROOTCERT:-}
+      HERD_STORAGE: ${HERD_STORAGE:-local}
+      HERD_S3_ENDPOINT: ${HERD_S3_ENDPOINT:-}
+      HERD_S3_REGION: ${HERD_S3_REGION:-us-east-1}
+      HERD_S3_BUCKET: ${HERD_S3_BUCKET:-}
+      HERD_S3_ACCESS_KEY_ID: ${HERD_S3_ACCESS_KEY_ID:-}
+      HERD_S3_SECRET_ACCESS_KEY: ${HERD_S3_SECRET_ACCESS_KEY:-}
+      HERD_S3_PREFIX: ${HERD_S3_PREFIX:-}
+      HERD_LOG_LEVEL: ${HERD_LOG_LEVEL:-INFO}
+      # The largest file (bytes, 25 MiB); wall seconds and address space (MiB) of the child
+      # that reads one: a long PDF needs more seconds; keep mem_limit above the memory.
+      HERD_CONVERT_DOCLING_MAX_BYTES: ${HERD_CONVERT_DOCLING_MAX_BYTES:-26214400}
+      HERD_CONVERT_DOCLING_SECONDS: ${HERD_CONVERT_DOCLING_SECONDS:-300}
+      HERD_CONVERT_DOCLING_MEMORY_MB: ${HERD_CONVERT_DOCLING_MEMORY_MB:-4096}
+      # Read scanned pages (no or hardly any text) with Tesseract, here, German and English.
+      HERD_CONVERT_OCR: ${HERD_CONVERT_OCR:-true}
+    volumes:
+      - app-data:/data:ro
+      - secrets:/secrets:ro
+      - models:/models:ro
+    mem_limit: 5g
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    restart: unless-stopped

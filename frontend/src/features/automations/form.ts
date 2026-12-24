@@ -188,8 +188,9 @@ export function createBody(values: AutomationValues): Schemas['AutomationCreate'
   }
 }
 
-/** A change names the version read; the schedule only if it changed (a `once` long
- *  done would be refused as in the past otherwise). The kind stays. */
+/** A change names the version read and only what differs from `stored` (the automation
+ *  as it was opened, so nothing changed elsewhere goes back; a `once` long done would
+ *  be refused as in the past otherwise). The kind stays. */
 export function updateBody(
   values: AutomationValues,
   stored: Automation,
@@ -198,8 +199,8 @@ export function updateBody(
   const schedule = scheduleOf({ ...values, kind: stored.kind })
   const body: Schemas['AutomationUpdate'] = {
     version: stored.version,
-    instruction: values.instruction,
   }
+  if (values.instruction !== (stored.instruction ?? '')) body.instruction = values.instruction
   if (schedule && JSON.stringify(schedule) !== before) body.schedule = schedule
   return body
 }

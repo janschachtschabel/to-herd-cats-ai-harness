@@ -14,8 +14,8 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
-    Computed,
     DateTime,
+    FetchedValue,
     ForeignKey,
     Index,
     Integer,
@@ -44,12 +44,10 @@ MAX_FILENAME_CHARS = 255
 
 
 # Full-text search (spec 11): the title stemmed (German) and as written (simple), both
-# weighted above the content. Kept up to date by Postgres on every write.
-SEARCH_TSV_SQL = (
-    "setweight(to_tsvector('german'::regconfig, title), 'A') || "
-    "setweight(to_tsvector('simple'::regconfig, title), 'A') || "
-    "setweight(to_tsvector('german'::regconfig, content_md), 'B')"
-)
+# weighted above the content. Kept up to date by Postgres on every write: the trigger
+# `page_search_tsv` (migration `c4e6a8b0d2f5`, review M5 RA4-1) covers as much of the
+# content as PostgreSQL's 1 MiB vector takes (the whole, else 3/4 of it again and
+# again), so no page write fails for its text's density.
 
 
 class PageStatus(StrEnum):
@@ -94,6 +92,9 @@ class Page(UuidPk, OrgScoped, Timestamps, Base):
     status: Mapped[PageStatus] = mapped_column(String(16), default=PageStatus.DRAFT, nullable=False)
     # Bumped by every write to the row; a write names the version it read (409).
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    # Bumped by the database (trigger `page_text_version`) only when title or text
+    # change: the version the semantic index's chunks name. Never written by the ORM.
+    text_version: Mapped[int] = mapped_column(Integer, server_default="1", nullable=False)
     # Bumped by every change that ends open live-editing sessions (spec 9).
     collab_generation: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     trashed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -113,8 +114,12 @@ class Page(UuidPk, OrgScoped, Timestamps, Base):
         Boolean, default=False, server_default=false(), nullable=False
     )
     # Read only by the search's SQL; deferred, so loading a page does not load it.
+    # Written by the trigger `page_search_tsv` alone, never by the ORM.
     search_tsv: Mapped[str] = mapped_column(
-        TSVECTOR, Computed(SEARCH_TSV_SQL, persisted=True), deferred=True
+        TSVECTOR,
+        server_default=FetchedValue(),
+        server_onupdate=FetchedValue(),
+        deferred=True,
     )
 
 

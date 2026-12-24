@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from app import launch
+from app import launch, launch_collab, launch_servers
 from app.core.config import Settings
 
 
@@ -114,6 +114,36 @@ async def test_sigterm_stops_both_servers():
     loop.call_later(0.05, signal.raise_signal, signal.SIGTERM)
     assert await asyncio.wait_for(launch.run_servers(servers), timeout=5) == 0
     assert all(s.stopped for s in servers)
+
+
+async def test_a_last_server_waits_for_the_others_but_not_for_ever(monkeypatch):
+    """Audit AU7-1: the internal port outlives the collab child, within a bound."""
+    ended: list[str] = []
+
+    class Named(FakeServer):
+        def __init__(self, name: str, *, takes: float = 0, last: bool = False) -> None:
+            super().__init__()
+            self.name, self.takes, self.last = name, takes, last
+
+        async def serve(self) -> None:
+            await super().serve()
+            await asyncio.sleep(self.takes)
+            ended.append(self.name)
+
+    async def run(takes: float) -> list[str]:
+        ended.clear()
+        asyncio.get_running_loop().call_later(0.05, signal.raise_signal, signal.SIGTERM)
+        servers = [Named("internal", last=True), Named("child", takes=takes)]
+        assert await asyncio.wait_for(launch.run_servers(servers), timeout=5) == 0
+        return list(ended)
+
+    assert await run(0.2) == ["child", "internal"]
+    monkeypatch.setattr(launch_servers, "LAST_AFTER_SECONDS", 0.1)
+    assert await run(0.5) == ["internal", "child"]
+
+
+def test_the_internal_port_outlasts_the_collab_child_within_the_grace_period():
+    assert launch_collab.COLLAB_STOP_SECONDS < launch_servers.LAST_AFTER_SECONDS < 30
 
 
 async def test_one_server_ending_stops_the_other():

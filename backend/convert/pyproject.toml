@@ -1,0 +1,48 @@
+# Docling's environment for the role `convert` (plan M5 rest, decisions 12 and 13), apart
+# from the app's: only the child that converts one file runs in it
+# (`app/modules/conversion/docling_child.py`), so the app's lock, its licence list and
+# its other images never see these packages, and `transformers`' tokenizers (0.23) never
+# meets the semantic index's (1.0).
+#
+# - `torch` and `torchvision` are left out here (`override-dependencies`) and come from
+#   PyTorch's CPU index by `torch-cpu.txt`, each by its hash: PyPI's wheels bring
+#   NVIDIA's libraries, which are not free to pass on.
+# - Docling's extra `convert-core` is not used, as it brings scipy, whose wheels carry
+#   libquadmath (LGPL); nothing converted here needs it. opencv and RapidOCR are not
+#   used either (their wheels carry FFmpeg, LGPL); Tesseract reads scanned pages.
+# - lxml is built from its sdist (its hash is in `uv.lock`) against Debian's libxml2 and
+#   a libxslt without cryptography: PyPI's wheel links GNU libiconv, and Debian's libxslt
+#   brings libgcrypt (both LGPL). Only the image does this; elsewhere the wheel serves.
+# - Licences: `scripts/check_licenses.py convert` (a list of its own), the texts by
+#   `scripts/convert_licenses.py`. docs/CONFIGURATION.md, docs/INSTALLATION.md.
+[project]
+name = "to-herd-cats-ai-convert"
+version = "0"
+requires-python = "==3.13.*"
+dependencies = [
+    "docling-slim[format-office,format-pdf,models-local]==2.159.1",
+    "numpy>=2,<3",
+    "pillow>=13,<14",
+    "rtree>=1.4,<2",
+    # What torch itself needs (`torch-cpu.txt` is installed without dependencies), but for
+    # setuptools: only building C++ extensions uses it, and it bundles autocommand (LGPL).
+    "filelock",
+    "fsspec",
+    "jinja2",
+    "networkx",
+    "sympy",
+    "typing-extensions",
+]
+
+[tool.uv]
+package = false
+# No release younger than a few days (raised with a deliberate `uv lock --upgrade`).
+exclude-newer = "2026-12-20T00:00:00Z"
+environments = ["sys_platform == 'linux'"]
+override-dependencies = [
+    "torch ; sys_platform == 'never'",
+    "torchvision ; sys_platform == 'never'",
+]
+# What builds lxml from its sdist in Dockerfile.convert (`uv sync --no-binary-package
+# lxml`): these versions alone.
+build-constraint-dependencies = ["cython==3.3.2", "setuptools==84.2.1"]

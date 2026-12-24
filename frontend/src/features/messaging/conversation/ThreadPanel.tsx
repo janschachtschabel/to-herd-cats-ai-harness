@@ -82,6 +82,7 @@ export function ThreadPanel({
               <LoadMore
                 hasMore={replies.hasMore}
                 loading={replies.loadingMore}
+                error={replies.moreError}
                 onLoad={replies.loadMore}
               />
             </>

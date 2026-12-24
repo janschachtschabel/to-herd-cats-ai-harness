@@ -514,3 +514,48 @@ groups:
         annotations:
           summary: "Google Drive fails for {{ $labels.namespace }} ({{ $value | humanizePercentage }} of the requests in 30 minutes or of the connections)"
           description: "Requests to Google Drive fail, or most connections wait for a new consent; links show only their titles, searches and take-overs fail, agents read no files. herd_drive_calls_total names the outcome: timeout, unreachable, blocked or tls point at the way out (HERD_AI_EGRESS_PROXY; with networkPolicy.enabled networkPolicy.aiEgress for the API and the worker), not_authorized or many connections needing a consent at the Drive app (Verwaltung, Integrationen: its client secret, Google's consent screen), http_5xx at Google. The administration's overview of connections shows each one's state and last code."
+      # Conversion of attachments to Markdown (plan M5 rest, decision 11; docs/WIKI.md).
+      # Every worker reads from the database how long the longest waiting attachment the
+      # conversion loop could take now has been due (herd_conversion_lag_seconds; one
+      # being converted is not waiting). A worker converts 1 at a time, within
+      # HERD_CONVERT_CPU_SECONDS; 15 minutes of waiting for 15 minutes means the workers
+      # do not keep up or claim nothing. In maintenance the gauge reads 0. With no worker
+      # at all the gauge is absent and HerdWorkerAbsent fires instead.
+      - alert: HerdConversionLagging
+        expr: |
+          max by (namespace, job) (herd_conversion_lag_seconds) > 900
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "An attachment of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 15 minutes for its conversion"
+          description: "The workers' conversion loop does not keep up (1 file at once per worker, herd_conversion_backlog waiting) or its claim fails (conversion.round_failed in the workers' logs). Uploaded text files reach the search late. More worker replicas share the files; a lower HERD_CONVERT_CPU_SECONDS ends costly files sooner."
+
+      # PDF, DOCX, XLSX and PPTX files wait for the role convert (task 8), whose lag the
+      # workers read (herd_conversion_docling_lag_seconds), so it shows when that role is
+      # not there at all. A long PDF takes minutes, so an hour is no fault yet by itself.
+      # 0 with convert.docling.enabled false and in maintenance.
+      - alert: HerdDoclingLagging
+        expr: |
+          max by (namespace, job) (herd_conversion_docling_lag_seconds) > 3600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A PDF or Office file of {{ $labels.namespace }}/{{ $labels.job }} has waited more than an hour for its conversion"
+          description: "PDF and Office files wait although HERD_CONVERT_DOCLING is on: the role convert is not running or not ready (its models are missing: convert.models_missing in its log), or one pod does not keep up with the files (herd_conversion_docling_backlog waiting, one at a time). They stay attachments without text meanwhile. More CPUs convert faster."
+
+      # The semantic index (plan M5 rest, task 11; docs/AI.md). Every worker reads from the
+      # database how long the longest waiting job of an index in use has been due
+      # (herd_index_lag_seconds; one being embedded is not waiting, one of a generation
+      # being built is no lag). A worker whose model does not load claims nothing, so the
+      # lag grows. Without HERD_MODEL_DIR and in maintenance it reads 0.
+      - alert: HerdIndexLagging
+        expr: |
+          max by (namespace, job) (herd_index_lag_seconds) > 1800
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A source of {{ $labels.namespace }}/{{ $labels.job }} has waited more than 30 minutes for the semantic index"
+          description: "The workers' index loop does not keep up (herd_index_backlog waiting), its claim fails (index.round_failed in the workers' logs) or no worker has the embedding model (GET /api/ai/embedding-index, search.model_* in the logs). The search finds changed pages, tickets and files by their words only until then."

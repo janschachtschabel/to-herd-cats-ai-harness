@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { agentOf } from '@/features/agents/display'
 import { FreshStartMarker } from '@/features/agents/FreshStart'
-import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
+import { EmptyState, ErrorState, LoadingState, MoreFailed } from '@/features/shared/states'
 import type { Message } from '@/lib/api'
 import { useConversationView } from './ConversationContext'
 import { MessageItem } from './MessageItem'
@@ -134,7 +134,9 @@ export function MessageList({
     const el = scroller.current
     if (!el) return
     fromBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight
-    if (el.scrollTop < NEAR && list.hasOlder && !list.loadingOlder) list.loadOlder()
+    // After a failure only the button asks again, never each turn of the wheel.
+    if (el.scrollTop < NEAR && list.hasOlder && !list.loadingOlder && !list.moreError)
+      list.loadOlder()
   }
 
   if (list.isPending) return <LoadingState />
@@ -149,6 +151,7 @@ export function MessageList({
       role="region"
       tabIndex={0}
     >
+      <MoreFailed error={list.loadingOlder ? null : list.moreError} />
       {list.hasOlder && (
         <div className="flex justify-center py-2">
           <Button variant="outline" size="sm" onClick={list.loadOlder} disabled={list.loadingOlder}>

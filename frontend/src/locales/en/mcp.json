@@ -379,6 +379,7 @@
   },
   "errors": {
     "connector": {
+      "auth_kind_invalid": "This kind of access is not possible here.",
       "env_not_allowed": "Personal access cannot use an environment variable.",
       "header_name_invalid": "This header name is not allowed.",
       "in_use": "A server uses this connector; switch it over first.",
@@ -388,6 +389,7 @@
       "oauth_client_invalid": "This OAuth app does not exist.",
       "oauth_fixed": "An OAuth connector's kind cannot be changed.",
       "oauth_unconfigured": "OAuth is not set up: the operator must set HERD_PUBLIC_URL.",
+      "secret_invalid": "The password or key is missing or cannot be stored like this.",
       "server_invalid": "This server does not take personal access.",
       "server_taken": "You already have access for this server.",
       "version_conflict": "The connector was changed meanwhile."

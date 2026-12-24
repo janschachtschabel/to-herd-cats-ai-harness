@@ -1,0 +1,90 @@
+"""A spreadsheet as a page's table (plan M11 decision 10, task 6; moved from `drive` by
+plan M5 rest, decision 1), pure: a CSV file or Google's CSV export of a Sheets file
+(its first sheet) as one Markdown table, the first row its
+head, at most `MAX_ROWS` (500) rows below it and `MAX_COLUMNS` (50) columns; each cell
+cleaned and escaped (`markdown_escape.markdown_text`: `|` too), a line break in a cell a
+space. More rows or columns, a field beyond the reader's size or text the CSV reader
+refuses end the table there, and a cell cut at `MAX_CELL_CHARS` loses its rest:
+`truncated` (review M5 RA1-7).
+
+A CSV file's delimiter is `,`, `;` or a tab, whichever its first line holds most often
+outside quotes (`delimiter_of`, at most `SCAN_CHARS` characters read; a tie or none:
+the earlier of `,`, `;`, tab), as German spreadsheets write `;` with decimal commas.
+Google's export of a Sheets file is always comma-separated (`from_sheet`)."""
+
+import csv
+import io
+
+from app.core.markdown_escape import markdown_text
+from app.modules.conversion.texts import Markdown, cut, decoded
+
+MAX_ROWS = 500
+MAX_COLUMNS = 50
+MAX_CELL_CHARS = 1000
+SCAN_CHARS = 64 * 1024  # of the first line, for its delimiter
+DELIMITERS = (",", ";", "\t")
+
+
+def delimiter_of(text: str) -> str:
+    """The delimiter the first line (up to its end outside quotes) holds most often
+    outside quotes; one pass over at most `SCAN_CHARS` characters."""
+    counts = dict.fromkeys(DELIMITERS, 0)
+    quoted = False
+    for char in text[:SCAN_CHARS]:
+        if char == '"':
+            quoted = not quoted
+        elif quoted:
+            continue
+        elif char in "\r\n":
+            break
+        elif char in counts:
+            counts[char] += 1
+    return max(DELIMITERS, key=lambda d: counts[d])  # the first of a tie
+
+
+def _cell(value: str) -> tuple[str, bool]:
+    """The cell as written, and whether something of it was cut away."""
+    flat = " ".join(value[: MAX_CELL_CHARS + 1].split())
+    rest = value[MAX_CELL_CHARS + 1 :]
+    lost = len(flat) > MAX_CELL_CHARS or (rest != "" and not rest.isspace())
+    return markdown_text(flat[:MAX_CELL_CHARS]), lost
+
+
+def _row(cells: list[str], width: int) -> str:
+    return "| " + " | ".join(cells + [""] * (width - len(cells))) + " |"
+
+
+def from_csv(data: bytes) -> Markdown:
+    text = decoded(data)
+    return _table(text, delimiter_of(text))
+
+
+def from_sheet(data: bytes) -> Markdown:
+    """Google's CSV export of a Sheets file: comma-separated, always."""
+    return _table(decoded(data), ",")
+
+
+def _table(text: str, delimiter: str) -> Markdown:
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
+    rows: list[list[str]] = []
+    truncated = False
+    try:
+        for row in reader:
+            if len(rows) > MAX_ROWS:
+                truncated = True
+                break
+            if len(row) > MAX_COLUMNS:
+                truncated = True
+            cells = [_cell(v) for v in row[:MAX_COLUMNS]]
+            truncated = truncated or any(lost for _, lost in cells)
+            rows.append([cell for cell, _ in cells])
+    except csv.Error:
+        truncated = True
+    rows = [r for r in rows if any(r)] if rows else rows
+    if not rows:
+        return Markdown("", truncated)
+    width = max(1, *(len(r) for r in rows))
+    lines = [_row(rows[0], width), "|" + " --- |" * width]
+    lines += [_row(r, width) for r in rows[1:]]
+    table = cut("\n".join(lines))
+    return Markdown(table.text, truncated or table.truncated)

@@ -5,7 +5,7 @@
 to-herd-cats-ai ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
 Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
 Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
-aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 39 Bilder, die
+aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 40 Bilder, die
 [Anleitung](BENUTZUNG.md) sagt, wie jeder Teil benutzt wird.
 
 ## Im Browser einrichten
@@ -61,8 +61,10 @@ wird von beiden nichts, außer du übernimmst es. Mehr: [Mail](MAIL.md),
 
 ## Eine Suche
 
-Die Suche findet Seiten, Tickets und Nachrichten, die du sehen darfst, und bietet an, in
-den verknüpften Drive-Ordnern zu suchen. Sie öffnet sich überall mit Strg K.
+Die Suche findet Seiten, Tickets, Nachrichten und den Text angehängter Dateien, immer nur,
+was du sehen darfst, und bietet an, in den verknüpften Drive-Ordnern zu suchen. Mit dem
+lokalen Suchmodell findet sie auch, was dasselbe mit anderen Wörtern sagt; dafür verlässt
+nichts den Server. Sie öffnet sich überall mit Strg K.
 
 ![Die Suche nach „Kranich“: ein Ticket, eine übernommene Mail und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 

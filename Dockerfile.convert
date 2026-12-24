@@ -1,0 +1,172 @@
+# to-herd-cats-ai-convert: the image of the role `convert` alone, which reads PDF, DOCX,
+# XLSX and PPTX attachments with Docling (docs/WIKI.md, docs/INSTALLATION.md). Off unless
+# an operator starts it (deploy/compose/compose.convert.yml, the chart's
+# `convert.docling.enabled`); the product's own image holds none of this.
+#
+#   docker build -f Dockerfile.convert -t to-herd-cats-ai-convert:local .
+#
+# Two environments: /app/.venv is the app's (it claims files, reads the storage, writes the
+# text), /app/convert is Docling's own (backend/convert: its own lock, torch from PyTorch's
+# CPU index by hash); one child process per file runs in the second, under limits.
+# Tesseract is built from source, as Debian's package pulls in libraries under the GPL and
+# LGPL (libjbig, librtmp) that nothing here needs; its data for German and English are in
+# the image. The two PDF models are not: `python -m app.stack fetch-docling-models` writes
+# them into /models once (deploy/scripts/fetch-docling-models.sh), and the role does not
+# start without them. While it runs it needs no network but the database (and S3).
+#
+# Licences: the build stops at a package `scripts/check_licenses.py convert` does not
+# allow; every text lies in /app/licenses/convert (INDEX.txt names them).
+
+ARG PYTHON_IMAGE=python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+
+# --- python: the app's locked dependencies in /app/.venv, without the extra `embedding` --
+FROM ${PYTHON_IMAGE} AS python
+ARG UV_VERSION=0.11.32
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN pip install --no-cache-dir "uv==${UV_VERSION}"
+WORKDIR /app
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
+COPY backend/app ./app
+COPY backend/alembic ./alembic
+RUN python -m compileall -q app alembic
+
+# --- libxslt: Debian's source package, without its cryptography ----------------------------
+# lxml (Docling's DOCX reader) is built below instead of taken from PyPI, whose wheel links
+# GNU libiconv (LGPL). Debian's libxml2 uses glibc's iconv, but Debian's libxslt brings
+# libgcrypt (LGPL) for functions nobody here calls: this one, static, has none. The source
+# is the image's own release's (GNOME's newer ones ask for a newer libxml2, re-check
+# RC8-1), fetched through apt's signatures with Debian's security patches applied, so a
+# rebuild without the cache takes up new ones. SOURCE says which version it was.
+FROM ${PYTHON_IMAGE} AS libxslt
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends autoconf automake dpkg-dev gcc libc6-dev \
+        liblzma-dev libtool libxml2-dev make pkgconf xz-utils zlib1g-dev
+WORKDIR /src
+RUN apt-get source --only-source libxslt \
+    && cd libxslt-*/ \
+    && autoreconf -fi \
+    && ./configure --prefix=/opt/libxslt --disable-shared --enable-static --with-pic \
+        --without-python --without-crypto --without-debugger --without-plugins \
+    && make -j"$(nproc)" && make install \
+    && echo "libxslt $(dpkg-parsechangelog -S Version), Debian's source package" \
+        | tee /opt/libxslt/SOURCE
+
+# --- docling: its environment in /app/convert, judged, its licence texts in /licenses -----
+FROM python AS docling
+ENV UV_PROJECT_ENVIRONMENT=/app/convert
+WORKDIR /src/convert
+COPY backend/convert/pyproject.toml backend/convert/uv.lock backend/convert/torch-cpu.txt ./
+# lxml from its sdist (hash in uv.lock) against Debian's libxml2 and the libxslt above;
+# `check_licenses.py convert` stops the build where GNU libiconv is linked after all.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev liblzma-dev libxml2-dev zlib1g-dev
+COPY --from=libxslt /opt/libxslt /opt/libxslt
+# Debian's xslt-config names no directory of its own, so gcc is told where to look.
+RUN XSLT_CONFIG=/opt/libxslt/bin/xslt-config CPATH=/opt/libxslt/include \
+        LIBRARY_PATH=/opt/libxslt/lib \
+        uv sync --locked --no-dev --no-binary-package lxml
+# Without --no-config uv would read pyproject.toml here, whose overrides take torch out,
+# and install nothing at all without a word.
+RUN uv pip install --no-config --python /app/convert/bin/python --require-hashes --no-deps \
+        --index-url https://download.pytorch.org/whl/cpu -r torch-cpu.txt
+# docling-parse brings metrics of Microsoft's fonts ("All Rights Reserved", no licence to
+# pass them on) and a folder it never loads; PDFs that name these fonts are read without.
+RUN fonts="$(/app/convert/bin/python -c 'import importlib.util as u; print(u.find_spec("docling_parse").submodule_search_locations[0])')/pdf_resources/fonts/custom" \
+    && rm -r "$fonts/Microsoft" "$fonts/_unloaded" \
+    && test -d "$fonts"
+WORKDIR /src
+COPY backend/scripts/check_licenses.py backend/scripts/convert_licenses.py ./scripts/
+COPY backend/licenses/convert ./licenses
+RUN /app/convert/bin/python scripts/check_licenses.py convert \
+    && /app/convert/bin/python scripts/convert_licenses.py licenses /licenses \
+    && cp /opt/libxslt/SOURCE /licenses/besides/libxslt-SOURCE.txt
+
+# --- tesseract: from source, with PNG alone (what Docling hands it), no network ----------
+FROM ${PYTHON_IMAGE} AS tesseract
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends cmake g++ libpng-dev ninja-build pkg-config zlib1g-dev
+ADD --checksum=sha256:c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7 \
+    https://github.com/DanBloomberg/leptonica/releases/download/1.87.0/leptonica-1.87.0.tar.gz /leptonica.tar.gz
+ADD --checksum=sha256:0344a7f4dee60cb59aa3898537db71e704657e7ed5d1ab3d4abf21f15c8a6cdd \
+    https://github.com/tesseract-ocr/tesseract/archive/5.5.6.tar.gz /tesseract.tar.gz
+RUN mkdir -p /src/leptonica /src/tesseract \
+    && tar -xzf /leptonica.tar.gz -C /src/leptonica --strip-components=1 \
+    && tar -xzf /tesseract.tar.gz -C /src/tesseract --strip-components=1
+RUN cmake -S /src/leptonica -B /build/leptonica -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/leptonica -DBUILD_SHARED_LIBS=OFF -DENABLE_GIF=OFF \
+        -DENABLE_JPEG=OFF -DENABLE_TIFF=OFF -DENABLE_WEBP=OFF -DENABLE_OPENJPEG=OFF \
+    && cmake --build /build/leptonica && cmake --install /build/leptonica
+RUN cmake -S /src/tesseract -B /build/tesseract -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/tesseract -DCMAKE_PREFIX_PATH=/opt/leptonica \
+        -DBUILD_SHARED_LIBS=OFF -DBUILD_TRAINING_TOOLS=OFF -DGRAPHICS_DISABLED=ON \
+        -DOPENMP_BUILD=OFF -DDISABLE_TIFF=ON -DDISABLE_ARCHIVE=ON -DDISABLE_CURL=ON \
+        -DENABLE_CCACHE=OFF \
+    && cmake --build /build/tesseract && cmake --install /build/tesseract
+
+# The language data (tessdata_fast 4.1.0, Apache-2.0), each by its hash.
+FROM scratch AS tessdata
+ADD --checksum=sha256:19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d \
+    https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/deu.traineddata /deu.traineddata
+ADD --checksum=sha256:7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2 \
+    https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata /eng.traineddata
+ADD --checksum=sha256:9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff \
+    https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/osd.traineddata /osd.traineddata
+
+# --- tini, checked against the release's published checksums ------------------------------
+FROM scratch AS tini
+ADD --checksum=sha256:c5b0666b4cb676901f90dfcb37106783c5fe2077b04590973b885950611b30ee \
+    https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-amd64 /tini-amd64
+ADD --checksum=sha256:eae1d3aa50c48fb23b8cbdf4e369d0910dfc538566bfd09df89a774aa84a48b9 \
+    https://github.com/krallin/tini/releases/download/v0.19.0/tini-static-arm64 /tini-arm64
+
+# --- runtime --------------------------------------------------------------------------------
+FROM ${PYTHON_IMAGE}
+ARG TARGETARCH
+ARG VERSION=1.1.0
+LABEL org.opencontainers.image.title="to-herd-cats-ai-convert" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="Apache-2.0"
+ENV PATH=/app/.venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/tmp \
+    TESSDATA_PREFIX=/usr/local/share/tessdata \
+    HERD_ENVIRONMENT=production \
+    HERD_ROLE=convert \
+    HERD_INTERNAL_PORT=9090 \
+    HERD_MODEL_DIR=/models \
+    HERD_CONVERT_DOCLING_PYTHON=/app/convert/bin/python \
+    OTEL_SERVICE_NAME=to-herd-cats-ai
+RUN rm -rf /usr/local/lib/python3.13/site-packages/* /usr/local/bin/pip*
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libpng16-16t64 libstdc++6 libxml2 zlib1g \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/apt /var/log/dpkg.log
+WORKDIR /app
+COPY --from=tini --chmod=0755 /tini-${TARGETARCH} /usr/bin/tini
+COPY --from=python /app /app
+COPY --from=docling /app/convert /app/convert
+COPY --from=docling /licenses /app/licenses/convert
+COPY --from=tesseract /opt/tesseract/bin/tesseract /usr/local/bin/tesseract
+COPY --from=tesseract /opt/tesseract/share/tessdata /usr/local/share/tessdata
+COPY --from=tessdata --chmod=0644 /deu.traineddata /eng.traineddata /osd.traineddata \
+    /usr/local/share/tessdata/
+COPY LICENSE NOTICE /app/
+# The volume the models are fetched into; a fresh named volume takes this owner over.
+RUN mkdir /data && chown 10001:10001 /data && mkdir /models && chown 10001:10001 /models
+USER 10001:10001
+# What Docling asks of Tesseract: both languages and the output format `tsv`.
+RUN tesseract --list-langs | grep -qx deu && tesseract --list-langs | grep -qx eng \
+    && test -f "$TESSDATA_PREFIX/configs/tsv" \
+    && /app/convert/bin/python -c "import docling.document_converter, lxml.etree, lxml.objectify, torch, torchvision; assert not torch.cuda.is_available()" \
+    && rm -rf /tmp/*
+EXPOSE 9090
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('HERD_INTERNAL_PORT', '9090'), timeout=2)"]
+ENTRYPOINT ["/usr/bin/tini", "--", "python", "-m", "app.launch"]

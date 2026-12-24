@@ -6,9 +6,10 @@ its raw bytes, pure, never raising for the mail's sake.
 - Then `email`'s parser with `policy.compat32` (`mime/parser.py`: fed in pieces, a
   body handed on in blocks; what it builds is the parser's own), the iterative
   walk of `parts.walk`, header fields through `headers` under their length limits.
-- One text: the first plain text part, else the first HTML part as text
-  (`core/html_text.to_text`: nothing of the markup comes out), at most `text_limit`
-  characters (`truncated`). HTML itself never leaves.
+- One text of the inline text parts (`bodies.shown`: joined in order, of alternatives
+  the plain one unless it is blank), HTML as text (`core/html_text.to_text`: nothing of
+  the markup comes out), at most `text_limit` characters (`truncated`). HTML itself
+  never leaves.
 - Every text through `text.clean`; every failure a code of `problems.CODES`.
 - `complete=False` says the bytes are only the mail's first part (a fetch cut at
   `HERD_MAIL_TEXT_FETCH_BYTES`): `truncated`, and the attachments not complete.
@@ -18,8 +19,7 @@ from datetime import datetime
 from email.message import Message
 from typing import NamedTuple
 
-from app.core import html_text
-from app.modules.mail.mime import headers, parser, parts, prepass, problems, text
+from app.modules.mail.mime import bodies, headers, parser, parts, prepass, problems, text
 from app.modules.mail.mime.headers import NOBODY, Address
 from app.modules.mail.mime.parts import AttachmentInfo
 from app.modules.mail.mime.raw import RAW
@@ -122,7 +122,7 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
         found.add(problems.HEADER_INVALID)
     walked = parts.walk(root)
     found |= walked.problems
-    body, truncated, from_html, known_body = _body(walked, text_limit)
+    body, truncated, from_html, known_body = bodies.shown(walked.texts, text_limit)
     if not (known and known_body):
         found.add(problems.CHARSET_UNKNOWN)
     own = headers.message_ids(_field(root, "message-id"))
@@ -145,16 +145,3 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
         attachments_complete=walked.complete and complete,
         problems=tuple(sorted(found)),
     )
-
-
-def _body(walked: parts.Walked, limit: int) -> tuple[str, bool, bool, bool]:
-    """(text, truncated, from HTML, charset known)."""
-    if walked.text_part is not None:
-        body, known = parts.body_text(walked.text_part)
-        cleaned = text.clean(body, header=False).rstrip()
-        return cleaned[:limit], len(cleaned) > limit, False, known
-    if walked.html_part is not None:
-        markup, known = parts.body_text(walked.html_part)
-        shown = html_text.to_text(markup, limit=limit)
-        return text.clean(shown.text, header=False), shown.truncated, True, known
-    return "", False, False, True

@@ -1,0 +1,155 @@
+{
+ "name": "snowflake-arctic-embed-m-v2.0",
+ "kind": "embedders",
+ "repo": "Snowflake/snowflake-arctic-embed-m-v2.0",
+ "revision": "95c2741480856aa9666782eb4afe11959938017f",
+ "licence": "apache-2.0",
+ "licence_name": null,
+ "datasets": null,
+ "base_model": null,
+ "language": [
+  "af",
+  "ar",
+  "az",
+  "be",
+  "bg",
+  "bn",
+  "ca",
+  "ceb",
+  "cs",
+  "cy",
+  "da",
+  "de",
+  "el",
+  "en",
+  "es",
+  "et",
+  "eu",
+  "fa",
+  "fi",
+  "fr",
+  "gl",
+  "gu",
+  "he",
+  "hi",
+  "hr",
+  "ht",
+  "hu",
+  "hy",
+  "id",
+  "is",
+  "it",
+  "ja",
+  "jv",
+  "ka",
+  "kk",
+  "km",
+  "kn",
+  "ko",
+  "ky",
+  "lo",
+  "lt",
+  "lv",
+  "mk",
+  "ml",
+  "mn",
+  "mr",
+  "ms",
+  "my",
+  "ne",
+  "nl",
+  "pa",
+  "pl",
+  "pt",
+  "qu",
+  "ro",
+  "ru",
+  "si",
+  "sk",
+  "sl",
+  "so",
+  "sq",
+  "sr",
+  "sv",
+  "sw",
+  "ta",
+  "te",
+  "th",
+  "tl",
+  "tr",
+  "uk",
+  "ur",
+  "vi",
+  "yo",
+  "zh"
+ ],
+ "gated": false,
+ "entry": {
+  "repo": "Snowflake/snowflake-arctic-embed-m-v2.0",
+  "revision": "95c2741480856aa9666782eb4afe11959938017f",
+  "library": "sentence-transformers",
+  "query_prefix": "query: ",
+  "document_template": "{text}",
+  "trust_remote_code": true,
+  "card_checked": true,
+  "static": false,
+  "config_kwargs": {
+   "use_memory_efficient_attention": false,
+   "unpad_inputs": false
+  }
+ },
+ "path": "C:\\Users\\jan\\github\\herd-embed-cache\\snowflake-arctic-embed-m-v2.0\\models--Snowflake--snowflake-arctic-embed-m-v2.0\\snapshots\\95c2741480856aa9666782eb4afe11959938017f",
+ "files": [
+  {
+   "path": ".gitattributes",
+   "bytes": 1570
+  },
+  {
+   "path": "1_Pooling\\config.json",
+   "bytes": 312
+  },
+  {
+   "path": "config.json",
+   "bytes": 971
+  },
+  {
+   "path": "config_sentence_transformers.json",
+   "bytes": 203
+  },
+  {
+   "path": "configuration_hf_alibaba_nlp_gte.py",
+   "bytes": 7126
+  },
+  {
+   "path": "model.safetensors",
+   "bytes": 1221487872
+  },
+  {
+   "path": "modeling_hf_alibaba_nlp_gte.py",
+   "bytes": 40434
+  },
+  {
+   "path": "modules.json",
+   "bytes": 387
+  },
+  {
+   "path": "README.md",
+   "bytes": 250888
+  },
+  {
+   "path": "special_tokens_map.json",
+   "bytes": 964
+  },
+  {
+   "path": "tokenizer.json",
+   "bytes": 17083009
+  },
+  {
+   "path": "tokenizer_config.json",
+   "bytes": 1340
+  }
+ ],
+ "disk_bytes": 1238624188,
+ "card": "C:\\Users\\jan\\github\\herd-embed-cache\\snowflake-arctic-embed-m-v2.0\\models--Snowflake--snowflake-arctic-embed-m-v2.0\\snapshots\\95c2741480856aa9666782eb4afe11959938017f\\README.md",
+ "fetched_at": "2026-12-18T20:14:16+00:00"
+}

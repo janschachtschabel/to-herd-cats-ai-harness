@@ -206,4 +206,78 @@ describe('agent administration: level, tools, spaces, skills', () => {
     )
     expect(api.find('GET', '/api/skills')[0]?.query.get('state')).toBe('active')
   })
+
+  test('AU5-6: a level chosen before another admin changed it is saved at the version it was chosen at', async () => {
+    let stored = tools({ level: 1 })
+    const api = mockApi(
+      base({
+        'GET /api/agents/:id/tools': () => stored,
+        'PATCH /api/agents/:id': (call: { body: unknown }) =>
+          (call.body as { version: number }).version === stored.version
+            ? { ...agent, level: 2, version: stored.version + 1 }
+            : apiError(409, 'agent.version_conflict'),
+      }),
+    )
+    const { user, queryClient } = await renderApp(`/admin/agents/${AGENT_ID}`)
+    const levels = await screen.findByRole('group', { name: 'Autonomiestufe' })
+    await user.click(within(levels).getByRole('radio', { name: /Stufe 2: vorschlagen/ }))
+    stored = tools({ level: 3, version: 5 }) // another admin, read again below the form
+    await queryClient.invalidateQueries()
+    await waitFor(() =>
+      expect(api.find('GET', `/api/agents/${AGENT_ID}/tools`).length).toBeGreaterThan(1),
+    )
+    const save = within(levels).getByRole('button', { name: 'Stufe speichern' })
+    await user.click(save)
+    expect(await within(levels).findByText(/inzwischen geändert/)).toBeInTheDocument()
+    // Told of it, she saves her choice again, now at the current version.
+    await user.click(save)
+    await waitFor(() =>
+      expect(api.find('PATCH', `/api/agents/${AGENT_ID}`).map((c) => c.body)).toEqual([
+        { level: 2, version: 4 },
+        { level: 2, version: 5 },
+      ]),
+    )
+  })
+
+  test('AU5-6: an untouched level follows what another admin set', async () => {
+    let stored = tools({ level: 1 })
+    mockApi(base({ 'GET /api/agents/:id/tools': () => stored }))
+    const { queryClient } = await renderApp(`/admin/agents/${AGENT_ID}`)
+    const levels = await screen.findByRole('group', { name: 'Autonomiestufe' })
+    stored = tools({ level: 3, version: 5 })
+    await queryClient.invalidateQueries()
+    await waitFor(() =>
+      expect(within(levels).getByRole('radio', { name: /Stufe 3/ })).toBeChecked(),
+    )
+    expect(within(levels).getByRole('button', { name: 'Stufe speichern' })).toBeDisabled()
+  })
+
+  test('AU5-6: a skill another admin assigned while the dialog is open stays assigned', async () => {
+    const offered = makeSkill({ name: 'protokoll', description: 'Schreibt Protokolle.' })
+    const other = makeSkill({ name: 'angebot', description: 'Schreibt Angebote.' })
+    let assigned = { version: 4, skills: [] as unknown[] }
+    const api = mockApi(
+      base({
+        'GET /api/agents/:id/skills': () => assigned,
+        'GET /api/skills': page([offered, other]),
+        'PUT /api/agents/:id/skills': () => assigned,
+      }),
+    )
+    const { user, queryClient } = await renderApp(`/admin/agents/${AGENT_ID}`)
+    await user.click(await screen.findByRole('button', { name: 'Skills zuweisen' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(await within(dialog).findByRole('checkbox', { name: /protokoll/ }))
+    assigned = { version: 5, skills: [{ ...other, available: true }] }
+    await queryClient.invalidateQueries()
+    await waitFor(() =>
+      expect(within(dialog).getByRole('checkbox', { name: /angebot/ })).toBeChecked(),
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() =>
+      expect(api.find('PUT', `/api/agents/${AGENT_ID}/skills`)[0]?.body).toEqual({
+        skill_ids: [other.id, offered.id],
+        version: 5,
+      }),
+    )
+  })
 })

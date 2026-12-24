@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import type { BoardColumn as Column, Schemas } from '@/lib/api'
+import { MoreFailed } from '@/features/shared/states'
 import { cn } from '@/lib/utils'
 import { CATEGORY_DOT } from '../display'
 import { BoardCard } from './BoardCard'
@@ -80,6 +81,7 @@ export function BoardColumn({
           </li>
         )}
       </ul>
+      <MoreFailed error={more.error} />
       {cards.length < column.count && more.hasMore && (
         <Button
           variant="ghost"

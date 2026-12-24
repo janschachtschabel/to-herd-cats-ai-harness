@@ -4,13 +4,20 @@ packages) must carry a license from the project's allowlist."""
 
 import json
 from email.message import Message
+from importlib import metadata
 from pathlib import Path
 
 import pytest
 
 from scripts.check_licenses import (
+    ALLOWED,
+    ALLOWED_CONVERT,
+    READ_IN_SOURCE,
     allowed,
+    check_convert,
     check_npm_lock,
+    check_python,
+    check_texts,
     python_license,
     requirement_names,
 )
@@ -38,6 +45,7 @@ from scripts.check_licenses import (
         "Python-2.0",
         "PostgreSQL",
         "ISC",
+        "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
     ],
 )
 def test_allowed_expressions(expression: str) -> None:
@@ -138,3 +146,176 @@ def test_npm_lock_checks_runtime_packages_only(tmp_path: Path) -> None:
         ("lib-gpl@1.0.0", "GPL-3.0-only"),
         ("no-license@1.0.0", ""),
     ]
+
+
+def test_a_release_without_a_license_counts_only_when_read_in_its_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    version = "1.0.0"
+
+    class Silent:
+        metadata = Message()
+
+        @property
+        def version(self) -> str:
+            return version
+
+    monkeypatch.setattr("scripts.check_licenses.metadata.distribution", lambda name: Silent())
+    assert READ_IN_SOURCE[("tokenizers", "1.0.0")] == "Apache-2.0"
+    assert check_python(["tokenizers"]) == (1, [])
+    assert check_python(["another"]) == (1, [("another==1.0.0", "")])
+    version = "1.0.1"  # a new release is read again
+    assert check_python(["tokenizers"]) == (1, [("tokenizers==1.0.1", "")])
+
+
+# --- Docling's own environment (the convert image alone, plan M5 rest decision 12) -------
+
+
+def _site(tmp_path: Path, *packages: tuple[str, str, str]) -> list[metadata.Distribution]:
+    tmp_path.mkdir(exist_ok=True)
+    for name, version, license_line in packages:
+        info = tmp_path / f"{name}-{version}.dist-info"
+        info.mkdir()
+        (info / "METADATA").write_text(
+            f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\n{license_line}\n"
+        )
+    return list(metadata.distributions(path=[str(tmp_path)]))
+
+
+def _no_pins(tmp_path: Path) -> Path:
+    path = tmp_path / "pins.txt"
+    path.write_text("# none\n")
+    return path
+
+
+def test_the_convert_list_is_its_own_and_adds_two_names() -> None:
+    assert ALLOWED_CONVERT - ALLOWED == {"MIT-CMU", "BSL-1.0"}
+    assert not allowed("MIT-CMU")
+    assert allowed("MIT-CMU", ALLOWED_CONVERT)
+    assert not allowed("LGPL-2.1-or-later", ALLOWED_CONVERT)
+
+
+def test_the_convert_environment_passes_with_its_own_list(tmp_path: Path) -> None:
+    found = _site(
+        tmp_path,
+        ("pillow", "13.0.0", "License-Expression: MIT-CMU"),
+        ("pypdfium2", "5.15.2", "License: BSD-3-Clause, Apache-2.0, dependency licenses"),
+        ("torch", "2.15.0+cpu", "License-Expression: BSD-3-Clause AND BSL-1.0"),
+        ("torchvision", "0.29.2+cpu", "License: BSD"),
+    )
+    assert check_convert(found) == (4, [])
+
+
+def test_what_was_read_in_the_source_holds_for_that_release_alone(tmp_path: Path) -> None:
+    found = _site(
+        tmp_path,
+        ("pypdfium2", "5.15.3", "License: BSD-3-Clause, Apache-2.0, dependency licenses"),
+    )
+    checked, problems = check_convert(found, _no_pins(tmp_path))
+    assert checked == 1
+    assert [package for package, _ in problems] == ["pypdfium2==5.15.3"]
+
+
+@pytest.mark.parametrize(
+    ("name", "version"),
+    [
+        ("nvidia-cublas", "13.0.0"),
+        ("cuda-bindings", "13.0.0"),
+        ("torch", "2.15.0"),
+        ("torchvision", "0.29.2+cu130"),
+    ],
+)
+def test_nothing_of_nvidia_and_torch_only_from_the_cpu_index(
+    tmp_path: Path, name: str, version: str
+) -> None:
+    _, problems = check_convert(_site(tmp_path, (name, version, "License-Expression: MIT")))
+    assert [package for package, said in problems if said != "not installed"] == [
+        f"{name}=={version}"
+    ]
+
+
+def test_a_copyleft_package_is_refused_in_the_convert_environment(tmp_path: Path) -> None:
+    _, problems = check_convert(
+        _site(tmp_path, ("unrar", "1", "License-Expression: LGPL-3.0-only")), _no_pins(tmp_path)
+    )
+    assert problems == [("unrar==1", "LGPL-3.0-only")]
+
+
+def test_what_the_cpu_index_pins_must_be_there_at_that_version(tmp_path: Path) -> None:
+    """Review M5 task 8, RA8-2: an environment without torch passed."""
+    found = _site(tmp_path, ("torch", "2.14.0+cpu", "License-Expression: BSD-3-Clause"))
+    _, problems = check_convert(found)
+    assert problems == [
+        ("torch==2.14.0+cpu", "not 2.15.0+cpu from PyTorch's CPU index"),
+        ("torchvision==0.29.2+cpu", "not installed"),
+    ]
+
+
+def test_several_classifiers_all_count_in_the_convert_environment(tmp_path: Path) -> None:
+    """RA8-3: they do not say that one may choose; the app's gate reads them as before."""
+    lines = (
+        "Classifier: License :: OSI Approved :: MIT License\n"
+        "Classifier: License :: OSI Approved :: GNU General Public License v3 (GPLv3)"
+    )
+    _, problems = check_convert(_site(tmp_path, ("dual", "1", lines)), _no_pins(tmp_path))
+    assert problems == [("dual==1", "MIT AND GPL-3.0-only")]
+
+
+def _wheel(site: Path, name: str, version: str, files: dict[str, bytes]) -> None:
+    [_] = _site(site, (name, version, "License-Expression: MIT"))
+    info = f"{name}-{version}.dist-info"
+    paths = {path.replace("INFO", info): content for path, content in files.items()}
+    for path, content in paths.items():
+        (site / path).parent.mkdir(parents=True, exist_ok=True)
+        (site / path).write_bytes(content)
+    (site / info / "RECORD").write_text("".join(f"{path},,\n" for path in paths))
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("iconv: LGPL 2.1", "LGPL"),
+        ("under the GNU Lesser\n   General Public License", "GNU Lesser General Public"),
+        ("AGPLv3", "AGPLv3"),
+        ("License: GPL-3.0-or-later", "GPL"),
+        ("Zlib and MIT", None),
+        # What permissive texts say of the GPL (the LLVM exception, the PSF's, the MPL's).
+        (
+            "if you combine or link compiled forms of this Software with software that is"
+            ' licensed under the GPLv2 ("Combined Software") and if a court determines that'
+            " a provision conflicts with the conditions of the GPLv2, you may",
+            None,
+        ),
+        (
+            '1.12. "Secondary License" means either the GNU General Public License, Version'
+            " 2.0, the GNU Lesser General Public License, Version 2.1, or any later versions"
+            " of those licenses.",
+            None,
+        ),
+    ],
+)
+def test_the_texts_of_a_wheel_are_read(tmp_path: Path, text: str, said: str | None) -> None:
+    _wheel(tmp_path, "bundler", "1", {"INFO/licenses/deep/ICONV.txt": text.encode()})
+    _, problems = check_texts(metadata.distributions(path=[str(tmp_path)]))
+    expected = [] if said is None else [("bundler==1", f"ICONV.txt names {said}")]
+    assert problems == expected
+
+
+# glibc's function, and what lxml's own docstrings say.
+OURS = b"\0iconv_open\0(note: libiconv encoding name)"
+
+
+def test_lxml_passes_only_without_gnu_libiconv(tmp_path: Path) -> None:
+    text = {"INFO/licenses/LICENSES.txt": b"iconv: LGPL 2.1"}
+    _wheel(tmp_path / "ours", "lxml", "6.2.1", text | {"lxml/etree.x86_64.so": OURS})
+    _wheel(tmp_path / "pypi", "lxml", "6.2.1", text | {"lxml/etree.so": b"\0libiconv_open"})
+    _wheel(tmp_path / "next", "lxml", "6.3.0", text)
+    found = {
+        where: check_texts(metadata.distributions(path=[str(tmp_path / where)]))[1]
+        for where in ("ours", "pypi", "next")
+    }
+    assert found == {
+        "ours": [],
+        "pypi": [("lxml==6.2.1", "links GNU libiconv (LGPL)")],
+        "next": [("lxml==6.3.0", "LICENSES.txt names LGPL")],
+    }

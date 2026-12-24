@@ -4,10 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useSpaces } from '@/features/spaces/queries'
 import { ErrorState, LoadingState, LoadMore, PageHeader } from '@/features/shared/states'
-import { makesPages } from '../abilities'
-import { TakeOverDialog } from '../takeover/TakeOverDialog'
+import { FileActions } from '../links/FileActions'
 import { useDriveSearch, type DriveHit } from './queries'
 
 /** „Drive“, the search's own section (plan M11 decision 9): Google searched below the
@@ -61,7 +59,12 @@ export function DriveSearchPage({ q, onSearch }: { q: string; onSearch: (q: stri
           {found.truncated && (
             <p className="mt-2 text-xs text-muted-foreground">{t('drive.search.truncated')}</p>
           )}
-          <LoadMore hasMore={found.hasMore} loading={found.loadingMore} onLoad={found.loadMore} />
+          <LoadMore
+            hasMore={found.hasMore}
+            loading={found.loadingMore}
+            error={found.moreError}
+            onLoad={found.loadMore}
+          />
         </>
       )}
     </div>
@@ -70,14 +73,14 @@ export function DriveSearchPage({ q, onSearch }: { q: string; onSearch: (q: stri
 
 function HitRow({ hit }: { hit: DriveHit }) {
   const { t } = useTranslation()
-  const [taking, setTaking] = useState(false)
-  const pageSpaces = useSpaces().items.filter((space) => makesPages(space.my_role))
   const Icon = hit.file.kind === 'folder' ? Folder : FileText
   return (
     <li className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 font-medium break-words">{hit.file.name}</span>
+        <span className="flex min-w-0 basis-full items-center gap-2 sm:flex-1 sm:basis-0">
+          <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 font-medium break-words">{hit.file.name}</span>
+        </span>
         <a
           href={hit.file.web_link}
           target="_blank"
@@ -87,25 +90,13 @@ function HitRow({ hit }: { hit: DriveHit }) {
           <ExternalLink aria-hidden className="size-3" />
           {t('drive.links.openAtGoogle')}
         </a>
-        {hit.file.kind !== 'folder' && pageSpaces.length > 0 && (
-          <Button size="sm" variant="ghost" onClick={() => setTaking(true)}>
-            {t('drive.takeover.open')}
-          </Button>
+        {hit.file.kind !== 'folder' && (
+          <FileActions link={hit.link} fileId={hit.file.id} file={hit.file} />
         )}
       </div>
       <p className="text-xs text-muted-foreground">
         {t('drive.search.via', { title: hit.link.title })} <Where link={hit.link} />
       </p>
-      {taking && (
-        <TakeOverDialog
-          link={hit.link}
-          fileId={hit.file.id}
-          convertible={hit.file.convertible}
-          spaces={pageSpaces}
-          open
-          onOpenChange={(on) => !on && setTaking(false)}
-        />
-      )}
     </li>
   )
 }

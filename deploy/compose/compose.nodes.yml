@@ -96,6 +96,13 @@ x-api-env: &api-env
   HERD_CALENDAR_ALLOWED_HOSTS: ${HERD_CALENDAR_ALLOWED_HOSTS:-}
   # Google Drive (docs/DRIVE.md): the most of a file a page is made from, in bytes.
   HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
+  # Queue PDF, DOCX, XLSX and PPTX files too (docs/WIKI.md; the worker's cleanup reads it
+  # as well): set it to true together with compose.convert.yml, whose role convert
+  # converts them; without that role they would only wait.
+  HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
+  # The semantic index (docs/AI.md): the embedding model's directory (the volume models),
+  # empty = off. Each API node loads it for the search (plan 3 GiB).
+  HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
   # E-mail (docs/MAIL.md): private or other-port mail servers (names or CIDR), the largest
   # mail and attachment, how much of a mail is fetched to show it, the reader's CPU
   # seconds, sends per mailbox and 24 hours. The worker takes the same values.
@@ -179,6 +186,7 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     networks:
       default:
         aliases: [api]
@@ -196,6 +204,7 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     networks:
       default:
         aliases: [api]
@@ -227,6 +236,14 @@ services:
       # limit, at most HERD_DRIVE_MAX_READS_PER_RUN Drive calls a run.
       HERD_DRIVE_READ_MAX_BYTES: ${HERD_DRIVE_READ_MAX_BYTES:-5242880}
       HERD_DRIVE_MAX_READS_PER_RUN: ${HERD_DRIVE_MAX_READS_PER_RUN:-30}
+      # Attachments converted to Markdown (docs/WIKI.md): only the worker converts them.
+      HERD_CONVERT_MAX_BYTES: ${HERD_CONVERT_MAX_BYTES:-5242880}
+      HERD_CONVERT_CPU_SECONDS: ${HERD_CONVERT_CPU_SECONDS:-20}
+      HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
+      # The semantic index (docs/AI.md): the worker embeds HERD_INDEX_BATCH chunks at a
+      # time with the model in HERD_MODEL_DIR (empty = off).
+      HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
+      HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}
       # E-mail (docs/MAIL.md): the intake of team mailboxes polls every
       # HERD_MAIL_POLL_MINUTES and reads mails as the API does; agents read and send
       # (at most HERD_MAIL_MAX_READS_PER_RUN and HERD_MAIL_MAX_SENDS_PER_RUN a run) within
@@ -250,6 +267,7 @@ services:
       - app-data:/data
       - backups:/backups
       - secrets:/secrets:ro
+      - models:/models:ro
     stop_grace_period: 30s
 
   # The service backup of compose.yml (docs/BACKUP.md), here after the migration.

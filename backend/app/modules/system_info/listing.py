@@ -2,9 +2,9 @@
 S6): a fixed list by group. A secret, a file, an address that may carry credentials is
 at most "set"; `ORIGIN` shows only scheme, host and port of an address; `PLACE` whether the
 directory is there for this process (review RM-4). `READERS` names the settings another
-service reads (the worker, the backup service, the migration): the API answers no value
-for them, only where they are set (review RM-1); the rest the API reads. Every field of
-`Settings` is either shown here or exempt with its reason
+service reads (the worker, the backup service, the migration, the role `convert`): the
+API answers no value for them, only where they are set (review RM-1); the rest the API
+reads. Every field of `Settings` is either shown here or exempt with its reason
 (`tests/test_system_info.py`); the frontend words each shown name
 (`locales/<lang>/system.json`, `features/admin/system/System.test.tsx` reads this
 file)."""
@@ -23,6 +23,7 @@ class Reader(StrEnum):
     API = "api"
     WORKER = "worker"
     BACKUP = "backup"
+    CONVERT = "convert"
     MIGRATE = "migrate"
 
 
@@ -78,6 +79,13 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
             ("HERD_S3_PREFIX", V),
             ("HERD_S3_ACCESS_KEY_ID", S),
             ("HERD_S3_SECRET_ACCESS_KEY", S),
+            ("HERD_CONVERT_MAX_BYTES", V),
+            ("HERD_CONVERT_CPU_SECONDS", V),
+            ("HERD_CONVERT_DOCLING", V),
+            ("HERD_CONVERT_DOCLING_SECONDS", V),
+            ("HERD_CONVERT_DOCLING_MEMORY_MB", V),
+            ("HERD_CONVERT_DOCLING_MAX_BYTES", V),
+            ("HERD_CONVERT_OCR", V),
         ],
     ),
     (
@@ -112,6 +120,8 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
             ("HERD_AI_PERSONAL_AGENTS_MAX", V),
             ("HERD_AI_AUTOMATIONS_MAX", V),
             ("HERD_AI_APPROVAL_HOURS", V),
+            ("HERD_MODEL_DIR", V),
+            ("HERD_INDEX_BATCH", V),
         ],
     ),
     (
@@ -150,7 +160,7 @@ _LIST: list[tuple[str, list[tuple[str, Show]]]] = [
 # Who reads a setting the API process does not (in role `all` the one process is the
 # worker and runs the migrations too); the shipped stacks give the backup's plan
 # (schedule, retention) to the API as well, so it shows them.
-_W, _B, _M = Reader.WORKER, Reader.BACKUP, Reader.MIGRATE
+_W, _B, _M, _C = Reader.WORKER, Reader.BACKUP, Reader.MIGRATE, Reader.CONVERT
 READERS: dict[str, Reader] = {
     "HERD_BACKUP_OFFSITE_REPOSITORY": _B,
     "HERD_BACKUP_OFFSITE_PASSWORD": _B,
@@ -167,6 +177,13 @@ READERS: dict[str, Reader] = {
     "HERD_MAIL_MAX_READS_PER_RUN": _W,
     "HERD_MAIL_MAX_SENDS_PER_RUN": _W,
     "HERD_DRIVE_MAX_READS_PER_RUN": _W,
+    "HERD_CONVERT_MAX_BYTES": _W,
+    "HERD_CONVERT_CPU_SECONDS": _W,
+    "HERD_CONVERT_DOCLING_SECONDS": _C,
+    "HERD_CONVERT_DOCLING_MEMORY_MB": _C,
+    "HERD_CONVERT_DOCLING_MAX_BYTES": _C,
+    "HERD_CONVERT_OCR": _C,
+    "HERD_INDEX_BATCH": _W,
 }
 
 GROUPS: list[tuple[str, list[str]]] = [(key, [n for n, _ in items]) for key, items in _LIST]
@@ -192,6 +209,7 @@ EXEMPT: dict[str, str] = {
     "HERD_COLLAB_API_URL": "an internal address between processes",
     "HERD_COLLAB_SCRIPT": "a path inside the image",
     "HERD_STATIC_DIR": "a path inside the image",
+    "HERD_CONVERT_DOCLING_PYTHON": "a path inside the image of the role convert",
     "HERD_DATA_DIR": "a path inside the container; HERD_STORAGE says where files go",
     "HERD_SESSION_COOKIE_NAME": "a technical name without effect for people",
     "HERD_FORWARDED_ALLOW_IPS": "network addresses of the proxy; tells the network layout",

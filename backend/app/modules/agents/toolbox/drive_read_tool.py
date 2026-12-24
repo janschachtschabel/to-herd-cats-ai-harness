@@ -7,7 +7,7 @@ in its chain of parents at Google now (never by the stored walk); the file count
 locked when its chain is locked anywhere (`drive/locks.py`, I8) and then answers like
 an unknown id. At most `MAX_CHARS` (200,000) characters reach the model, in parts that
 fit the loop's cut with their header (`part`: `skill_tools.PART_CHARS` of text, the
-header's name and type cut, `drive_tools.shown`, review M11 R17-2), each part read
+header's name and type cut, `toolbox/shown.py`, review M11 R17-2), each part read
 from Google again (counted)."""
 
 import uuid
@@ -26,9 +26,9 @@ from app.modules.agents.toolbox.drive_tools import (
     drive_of,
     mime_of,
     note,
-    shown,
 )
-from app.modules.agents.toolbox.skill_tools import split
+from app.modules.agents.toolbox.shown import shown
+from app.modules.agents.toolbox.skill_tools import most_parts, split
 from app.modules.drive import agent_reading, locks
 from app.modules.drive.agent_reading import FileText, ReadFailed
 from app.modules.drive.details import tell_refused
@@ -36,7 +36,7 @@ from app.modules.drive.takeover import CONVERTERS
 from app.runtime.loop import ToolResult
 
 MAX_CHARS = 200_000
-MAX_PARTS = 30
+MAX_PARTS = most_parts(MAX_CHARS)  # every part `split` can make (review M5 RA5-3)
 NO_ACCESS = "No access to this file now (drive.file_not_found)."
 
 

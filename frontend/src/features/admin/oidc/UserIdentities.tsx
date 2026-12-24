@@ -53,6 +53,7 @@ export function UserIdentities({ userId }: { userId: string }) {
       <LoadMore
         hasMore={identities.hasMore}
         loading={identities.loadingMore}
+        error={identities.moreError}
         onLoad={identities.loadMore}
       />
       <SaveError error={unlink.error} />

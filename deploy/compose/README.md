@@ -16,8 +16,9 @@ the published image, every secret generated on the first start, HTTPS through Tr
 labels, no published port ([`docs/HOSTINGER.md`](../../docs/HOSTINGER.md)). This
 directory stays the build and reference variant. Every setting, with its default, who
 reads it and whether Compose, the chart or the Hostinger stack sets it, is listed in
-[`docs/KONFIGURATION.md`](../../docs/CONFIGURATION.md) (German); the three ways to
-install are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
+[`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md) (German:
+[`docs/de/KONFIGURATION.md`](../../docs/de/KONFIGURATION.md)); the three ways to install
+are compared in [`docs/INSTALLATION.md`](../../docs/INSTALLATION.md).
 
 Live editing needs `HERD_INTERNAL_TOKEN` (at least 32 characters, `openssl rand -hex
 32`). Set `HERD_PUBLIC_URL` to the address browsers use (e.g. `https://wiki.example`
@@ -172,38 +173,88 @@ docker compose -f compose.yml -f compose.nodes.yml up -d --build --wait
 docker compose -f compose.yml -f compose.nodes.yml down -v
 ```
 
+## PDF and Office files
+
+`compose.convert.yml` adds the role `convert`, which turns PDF (scans included), DOCX,
+XLSX and PPTX attachments into text with Docling, in an image of its own
+([`docs/WIKI.md`](../../docs/WIKI.md#pdf-and-office-files-the-role-convert)):
+
+```bash
+docker compose -f compose.yml -f compose.convert.yml up -d --build --wait
+```
+
+The first build compiles Tesseract; the first start fetches the two pinned models (about
+365 MiB) from huggingface.co into the volume `models`, each file checked by its hash. The
+container's memory limit is 5g. With `compose.nodes.yml` name `compose.convert.yml` after it
+and set `HERD_CONVERT_DOCLING=true` in `.env`. Its image goes under the same terms as the
+app's; the licence texts of what it contains lie in it under `/app/licenses/convert/`.
+
+`compose.s3.yml` and `compose.roles.yml` each need one more file beside
+`compose.convert.yml`, or `convert` would look for the attachments on the volume, or keep
+the owner's database password where it needs data rights only:
+
+| Together with | Files, in this order | What the last one does |
+|---|---|---|
+| `compose.s3.yml` | `compose.yml`, `compose.s3.yml`, `compose.convert.yml`, `compose.convert.s3.yml` | `convert` reads the files from the store `s3`, which joins its network |
+| `compose.roles.yml` | `compose.yml`, `compose.roles.yml`, `compose.convert.yml`, `compose.convert.roles.yml` | `convert` connects as `herd_app` and no longer mounts the volume `secrets` (needs Docker Compose 2.24.4 or later) |
+
+All of them go together too, the two `compose.convert.*.yml` last.
+
+`convert` runs in the network `convert`, which is `internal`: it reaches the database (and
+the store of `compose.s3.yml`) and nothing beyond. An S3 store outside this file set
+(`HERD_STORAGE=s3` with its address in `.env`) is beyond that network. For it, and only
+then, give `convert` the ordinary network as well, in a file of your own named last;
+`convert` then has the way to the internet, too:
+
+```yaml
+services:
+  convert:
+    networks: [convert, default]
+```
+
+For the same reason a Prometheus in the default network does not reach the metrics of
+`convert` (port 9090); the lane's backlog and lag come from the worker and stay
+([`docs/OPERATIONS.md`](../../docs/OPERATIONS.md#operating-notes)).
+
 ## Smoke test
 
 `bash smoke.sh` builds the image, starts its own compose project on port 18080 with
-throwaway volumes (and a throwaway `.env` if there is none), logs in, checks
-`/ready`, the user id and the published ports, creates a page with an attachment (the
-files volume), opens the page's live-editing WebSocket with the owner's cookie (the
-collab process authenticates it) and without one (closed with 4401), checks that the
-live collab instances announced themselves (one in role `all`, two with
-`compose.nodes.yml`) and that the page is bound to exactly one of them, opens the live
-stream (`/api/stream`), posts a message in `#allgemein` and waits for its
-`message.created` event, checks that the worker counted the delivery
-(`herd_outbox_dispatch_total{handler="publish_live",result="ok"}`), lets a one-off
-automation come due 15 s after it was made (an agent on an AI connection to a closed
-local port: only the term counts) and checks that its log holds exactly one started term
-and the worker counted one (`herd_automation_firings_total{outcome="started"}`), and
-makes a backup in the service `backup` (`backup run`, offsite off), waits for the
-worker's gauge of it, restores the archive into a second database (`herd_restore`) and
-finds the page and its file there, makes a second backup with restic into a repository
-in the container's `/tmp` (`offsite=ok`, one snapshot), and tears everything down again. It ends with `SMOKE OK`. `SMOKE_SKIP_BUILD=1` uses an image built
-beforehand. `SMOKE_NODES=1` runs the same on `compose.nodes.yml` (project
-`to-herd-cats-ai-smoke-nodes`, ports `SMOKE_PORT`/`SMOKE_PORT_B`, default 18080/18081):
-`/ready` of both API nodes and the worker, the message posted on node A and received on
-a stream of node B; at the end the demo (docs/SICHERUNG.md, "Demo-Daten") is loaded on
-node A into the installation the smoke filled (so with the typed word `demo.example`
-after a refusal without it, and a backup first), its progress arrives as
-`backup.changed` on a stream of node B, node B reads its end (`done`, both agents with
-the library's skills) and a demo person signs in there. Every mode first asks the image
-for the demo's builders and the skill library with its `LICENSE` and `NOTICE`.
-`SMOKE_S3=1` runs it on `compose.s3.yml` (project
-`to-herd-cats-ai-smoke-s3`, role `all` only): the attachment must not reach `/data`,
-`storage check` answers `ok s3`, the restore writes the files under the prefix
-`restored` and `storage copy --to local` reads them back.
+throwaway volumes (and a throwaway `.env` if there is none), logs in, checks `/ready`, the
+user id and the published ports, creates a page with an attachment (the files volume),
+opens the page's live-editing WebSocket with the owner's cookie (the collab process
+authenticates it) and without one (closed with 4401), checks that the live collab
+instances announced themselves (one in role `all`, two with `compose.nodes.yml`) and that
+the page is bound to exactly one of them, opens the live stream (`/api/stream`), posts a
+message in `#allgemein` and waits for its `message.created` event, checks that the worker
+counted the delivery (`herd_outbox_dispatch_total{handler="publish_live",result="ok"}`),
+lets a one-off automation come due 15 s after it was made (an agent on an AI connection to
+a closed local port: only the term counts) and checks that its log holds exactly one
+started term and the worker counted one
+(`herd_automation_firings_total{outcome="started"}`), and makes a backup in the service
+`backup` (`backup run`, offsite off), waits for the worker's gauge of it, restores the
+archive into a second database (`herd_restore`) and finds the page and its file there,
+makes a second backup with restic into a repository in the container's `/tmp`
+(`offsite=ok`, one snapshot), and tears everything down again. It ends with `SMOKE OK`.
+`SMOKE_SKIP_BUILD=1` uses an image built beforehand. `SMOKE_NODES=1` runs the same on
+`compose.nodes.yml` (project `to-herd-cats-ai-smoke-nodes`, ports
+`SMOKE_PORT`/`SMOKE_PORT_B`, default 18080/18081): `/ready` of both API nodes and the
+worker, the message posted on node A and received on a stream of node B; at the end the
+demo (docs/SICHERUNG.md, "Demo-Daten") is loaded on node A into the installation the smoke
+filled (so with the typed word `demo.example` after a refusal without it, and a backup
+first), its progress arrives as `backup.changed` on a stream of node B, node B reads its
+end (`done`, both agents with the library's skills) and a demo person signs in there.
+Every mode first asks the image for the demo's builders and the skill library with its
+`LICENSE` and `NOTICE`. Each mode also uploads a text file, waits for the worker to
+convert it and finds it by a word of its text, and checks that the image holds the runtime
+of the embedding model but the index stays off without the model. `SMOKE_CONVERT=1` adds
+`compose.convert.yml` (its image `to-herd-cats-ai-convert:<tag>` built beforehand): a PDF,
+a scanned PDF and a DOCX become text and are found by a word. With `SMOKE_EMBEDDING=1`
+besides, it fetches the embedding model (about 1.2 GiB from huggingface.co) and asks a
+question in other words than the PDF's; both run in the workflow "Models"
+(`.github/actions/convert-image`), not in every CI run. `SMOKE_S3=1` runs it on
+`compose.s3.yml` (project `to-herd-cats-ai-smoke-s3`, role `all` only): the attachment
+must not reach `/data`, `storage check` answers `ok s3`, the restore writes the files
+under the prefix `restored` and `storage copy --to local` reads them back.
 
 ## Load measurement
 
@@ -249,7 +300,7 @@ each 429.
 ## Environment
 
 Every variable the compose files read. Each setting with its default, its reader and
-its effect, also outside Compose, is in [`docs/KONFIGURATION.md`](../../docs/CONFIGURATION.md)
+its effect, also outside Compose, is in [`docs/CONFIGURATION.md`](../../docs/CONFIGURATION.md)
 (column „Compose“); `backend/tests/test_compose_readme.py` holds this table to the
 compose files.
 
@@ -311,6 +362,15 @@ compose files.
 | `HERD_MAIL_POLL_MINUTES` | no | `5` | Minutes between two polls of a team mailbox whose intake is on, 1 to 1440 (`app`, worker) |
 | `HERD_MAIL_MAX_READS_PER_RUN` | no | `50` | Mailbox calls (`search_mail`, `read_mail`) one agent run may make, 1 to 1000 (`app`, worker) |
 | `HERD_MAIL_MAX_SENDS_PER_RUN` | no | `5` | Mails one agent run may send (`send_mail`, each after its release), 1 to 100 (`app`, worker) |
+| `HERD_CONVERT_MAX_BYTES` | no | `5242880` | Largest text attachment (Markdown, plain text, CSV, HTML) converted to Markdown, in bytes, 64 KiB to 25 MiB; a larger one stays without text (`app`, worker). The worker's memory must hold one converting child of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB |
+| `HERD_CONVERT_CPU_SECONDS` | no | `20` | CPU seconds of the child process that converts one attachment, 1 to 300 (`app`, worker) |
+| `HERD_CONVERT_DOCLING` | no | `false` | Also queue PDF, DOCX, XLSX and PPTX attachments for conversion (`app`, API nodes, worker). `compose.convert.yml` turns it on for `app` and starts the role `convert`, which converts them; with `compose.nodes.yml` set it to `true` yourself. On without that role, they would only wait |
+| `HERD_CONVERT_DOCLING_MAX_BYTES` | no | `26214400` | Largest PDF or Office file converted, in bytes, 64 KiB to 100 MiB (`convert`) |
+| `HERD_CONVERT_DOCLING_SECONDS` | no | `300` | Seconds one PDF or Office file may take, 30 to 3600; a longer one is given up (`convert`). Raise it for long or scanned PDFs |
+| `HERD_CONVERT_DOCLING_MEMORY_MB` | no | `4096` | Address space of the child process that converts one file, in MiB, 2048 to 32768 (`convert`); raise `mem_limit` in `compose.convert.yml` (5g) with it: at least 512 MiB more |
+| `HERD_CONVERT_OCR` | no | `true` | Read PDF pages without text (scans) with Tesseract, German and English, on this machine (`convert`) |
+| `HERD_MODEL_DIR` | no | empty | Directory of the pinned embedding model for the semantic index (`app`; API and worker): `/models`, the volume `models`, once `docker compose --profile embedding run --rm fetch-embedding-model` has filled it. Empty: search is full text alone. Indexing took 2,828 MiB of memory at its peak: plan 4 GiB for the worker, and 3 GiB for each API node, which searches with it |
+| `HERD_INDEX_BATCH` | no | `8` | Chunks the worker embeds at a time while it builds the semantic index, 1 to 256; more needs more memory (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |
 | `HERD_STORAGE` | no | `local` | Where attachments live: `local` (the volume `app-data`) or `s3` (`app`, API nodes, `worker`, `backup`; `compose.s3.yml` sets it) |
 | `HERD_S3_ENDPOINT` | with `s3` | empty | The store's address, `scheme://host[:port]` without a path; requests are path-style and pass the egress guard with this host as the one private target (`compose.s3.yml`: `http://s3:8333`) |

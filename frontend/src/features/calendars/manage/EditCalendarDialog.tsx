@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { FormActions, SaveError } from '@/features/shared/forms'
 import { bodyResolver } from '@/lib/formResolver'
 import { bodySchema } from '@/lib/schemas'
@@ -77,18 +78,26 @@ function EditForm({
   const [opened] = useState(calendar)
   const [version, setVersion] = useState(calendar.version)
   const [reloading, setReloading] = useState(false)
-  if (reloading && calendar.version !== version) {
+  // Asked for by a reload: the next version of the row is the one to save at.
+  const [adopting, setAdopting] = useState(false)
+  if (adopting && calendar.version !== version) {
     setVersion(calendar.version)
-    setReloading(false)
+    setAdopting(false)
   }
   const [resolver] = useState(() =>
     bodyResolver<CalendarValues>(updateSchema, (values) => changesOf(opened, values)),
   )
   const form = useForm<CalendarValues>({ resolver, defaultValues: valuesOf(calendar) })
-  const reload = () => {
-    update.reset()
+  const reload = async () => {
     setReloading(true)
-    void reloadLists()
+    setAdopting(true)
+    try {
+      await reloadLists()
+      update.reset()
+    } catch {
+      setAdopting(false) // the conflict stays and offers loading again
+    }
+    setReloading(false)
   }
   const meanwhile = version !== opened.version ? changedMeanwhile(opened, calendar) : []
   return (
@@ -108,8 +117,8 @@ function EditForm({
       })}
     >
       <CalendarFields form={form} namePlaceholder={placeholder} />
-      {meanwhile.length > 0 && <ChangedMeanwhile fields={meanwhile} />}
-      <SaveError error={update.error} onReload={reload} />
+      <ChangedMeanwhile fields={meanwhile} labels={FIELD_LABELS} />
+      <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>
           {t('actions.cancel')}
@@ -126,17 +135,4 @@ const FIELD_LABELS: Record<CalendarField, string> = {
   name: 'calendar.manage.name',
   color: 'calendar.manage.tone',
   time_zone: 'calendar.manage.zone',
-}
-
-/** After loading the current version: which fields someone else changed (the form
- *  still shows what one typed, and only one's own changes are sent). */
-function ChangedMeanwhile({ fields }: { fields: CalendarField[] }) {
-  const { t } = useTranslation()
-  return (
-    <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
-      {t('calendar.manage.changedMeanwhile', {
-        fields: fields.map((field) => t(FIELD_LABELS[field])).join(', '),
-      })}
-    </p>
-  )
 }

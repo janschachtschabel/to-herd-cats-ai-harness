@@ -25,6 +25,10 @@ _REFUSED_CODECS = frozenset(
     {"punycode", "idna", "raw_unicode_escape", "unicode_escape", "undefined", "utf_7"}
 )
 MAX_CHARSET = 40
+# Labels browsers read as windows-1252 (WHATWG Encoding, 4.2): mails so labelled often
+# hold its euro sign, quotes and dashes where ISO 8859-1 has control characters, which
+# `clean` would drop without a word (audit AU8-4). Its five gaps become U+FFFD.
+_WINDOWS_1252 = frozenset({"iso8859-1", "ascii"})
 
 
 def clean(value: str, *, header: bool) -> str:
@@ -51,14 +55,25 @@ def codec(charset: str | None) -> str | None:
     return info.name
 
 
+def _is_utf_8(data: bytes) -> bool:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def decode(data: bytes, charset: str | None) -> tuple[str, bool]:
-    """`data` as text by `charset` (unknown or refused: UTF-8 with replacement
-    characters, and False)."""
+    """`data` as text by `charset` (none declared: UTF-8; ISO 8859-1: windows-1252;
+    US-ASCII, which has no 8-bit bytes: UTF-8 where they read so, else windows-1252;
+    unknown or refused: UTF-8 with replacement characters, and False)."""
     name = codec(charset)
     if name is None:
         return data.decode("utf-8", "replace"), False
-    if name == "ascii":  # undeclared or US-ASCII: 8-bit bytes are most often UTF-8
+    if not charset:  # undeclared: 8-bit bytes are most often UTF-8
         name = "utf-8"
+    elif name in _WINDOWS_1252:
+        name = "utf-8" if name == "ascii" and _is_utf_8(data) else "cp1252"
     try:
         return data.decode(name, "replace"), True
     except Exception:  # noqa: BLE001 (a codec's own failure on a stranger's bytes)

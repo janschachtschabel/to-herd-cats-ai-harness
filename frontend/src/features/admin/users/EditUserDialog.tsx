@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient, type InfiniteData } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,14 +7,30 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { UserIdentities } from '@/features/admin/oidc/UserIdentities'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
-import type { Page, Schemas, User } from '@/lib/api'
+import { useOpenedRow, freshFromList } from '@/features/shared/opened'
+import type { Schemas, User } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
 import { usersQuery, useUpdateUser } from './queries'
 import { SYSTEM_ROLES, USER_LOCALES } from './roles'
 
 type Values = Schemas['UserUpdateIn']
 const schema = bodySchema('UserUpdateIn')
+
+const FIELD_LABELS = {
+  name: 'users.fields.name',
+  system_role: 'users.fields.role',
+  locale: 'users.fields.locale',
+}
+
+const bodyOf = ({ name, system_role, locale, version }: User): Values => ({
+  name,
+  system_role,
+  locale,
+  password: null, // never comes back; sent only when one was typed
+  version,
+})
 
 export function EditUserDialog({ user, onClose }: { user: User | null; onClose: () => void }) {
   const { t } = useTranslation()
@@ -36,31 +51,20 @@ function EditUserForm({ user, onDone }: { user: User; onDone: () => void }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const update = useUpdateUser(user.id)
-  const [version, setVersion] = useState(user.version)
+  const row = useOpenedRow(user, bodyOf)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: user.name,
-      system_role: user.system_role,
-      locale: user.locale,
-      password: null,
-      version: user.version,
-    },
+    defaultValues: bodyOf(user),
   })
   const errors = form.formState.errors
   const role = useWatch({ control: form.control, name: 'system_role' })
 
-  // There is no single-person endpoint: reload the list and take this person's version.
-  const reload = async () => {
-    await queryClient.refetchQueries({ queryKey: usersQuery.queryKey })
-    const data = queryClient.getQueryData<InfiniteData<Page<User>>>(usersQuery.queryKey)
-    const fresh = data?.pages.flatMap((page) => page.items).find((u) => u.id === user.id)
-    if (fresh) setVersion(fresh.version)
-    update.reset()
-  }
+  // There is no single-person endpoint: reload the list and take this person's row.
+  const reload = () =>
+    row.reload(() => freshFromList<User>(queryClient, usersQuery.queryKey, user.id), update.reset)
 
   const onSubmit = form.handleSubmit((values) =>
-    update.mutate({ ...values, version }, { onSuccess: onDone }),
+    update.mutate(row.changes(values), { onSuccess: onDone }),
   )
 
   return (
@@ -92,7 +96,7 @@ function EditUserForm({ user, onDone }: { user: User; onDone: () => void }) {
           )}
         </Field>
       </div>
-      {role === 'guest' && user.system_role !== 'guest' && (
+      {role === 'guest' && row.opened.system_role !== 'guest' && (
         <p role="note" className="rounded-md border p-2 text-xs text-muted-foreground">
           {t('users.edit.toGuest')}
         </p>
@@ -111,6 +115,7 @@ function EditUserForm({ user, onDone }: { user: User; onDone: () => void }) {
           />
         )}
       </Field>
+      <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

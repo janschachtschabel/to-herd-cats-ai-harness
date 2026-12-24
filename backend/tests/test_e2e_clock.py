@@ -74,6 +74,7 @@ def test_the_image_carries_no_test_code() -> None:
         src.startswith(
             ("backend/app", "backend/alembic", "backend/pyproject.toml", "backend/uv.lock")
         )
+        or src == "backend/licenses/tokenizers-Apache-2.0.txt"
         for src in backend
     ), backend
 

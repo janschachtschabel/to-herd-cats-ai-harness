@@ -1,0 +1,20 @@
+# compose.roles.yml and compose.convert.yml together: the role `convert` connects as
+# `herd_app` (data rights only) and holds neither the owner's password nor the volume it
+# lies on.
+#
+#   docker compose -f compose.yml -f compose.roles.yml -f compose.convert.yml \
+#     -f compose.convert.roles.yml up -d --build --wait
+#
+# `!override` (Docker Compose 2.24.4 and later) replaces the list instead of adding to it.
+services:
+  convert:
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    environment:
+      HERD_DATABASE_URL: postgresql+asyncpg://herd_app@db:5432/herd
+      HERD_DATABASE_PASSWORD_FILE: ""
+      HERD_DATABASE_PASSWORD: ${HERD_APP_DB_PASSWORD:?set HERD_APP_DB_PASSWORD in .env}
+    volumes: !override
+      - app-data:/data:ro
+      - models:/models:ro

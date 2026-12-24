@@ -9,7 +9,9 @@ search.
 
 On the left is the **sidebar**: at the top "Activity", "Channels" and "Direct", below
 that under "Work" tickets, calendar and (if set up) e-mail, then your spaces. **Ctrl+K**
-opens the search and the command palette from anywhere. You reach your profile
+opens the search and the command palette from anywhere. If your installation has the
+search model, a question in your own words finds pages, tickets and files that say it
+differently; put words in "quotation marks" to find exactly them. You reach your profile
 (language, time zone, password, second factor) through the menu at the top right.
 Every view in a picture: [the tour in pictures](TOUR.md); the short version:
 [the app at a glance](FEATURES.md).
@@ -29,7 +31,10 @@ Every space has a **wiki**: pages in a tree, written in Markdown or together liv
 "Edit together" editor, where you see the others type. A new page is a draft at first;
 once published, all readers of the space see it. Every save is a **version** that you can
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
-another page. More in [WIKI.md](WIKI.md#use).
+another page. If you attach a text, Markdown, CSV or HTML file, it is converted to
+Markdown: the attachment list shows its state and offers a **Preview** and **Create as
+page**, and the search finds words from the file. More in [WIKI.md](WIKI.md#use), on the
+files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5-rest).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 
@@ -94,4 +99,5 @@ With a Google Drive connection in your profile you attach files and folders to p
 tickets and spaces. Those who read there see the title and the link; Google opens the
 content only for those who have access themselves. The Drive search (through Ctrl+K,
 "Search Drive for …") searches the attached folders, and you can **take over** a Google
-document **as a page**. More in [DRIVE.md](DRIVE.md#for-people).
+document **as a page** or copy a file, a PDF for example, to a page **as an
+attachment**. More in [DRIVE.md](DRIVE.md#for-people).

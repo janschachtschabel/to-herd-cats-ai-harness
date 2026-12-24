@@ -73,7 +73,7 @@ describe('search', () => {
     await user.keyboard('{Control>}k{/Control}')
     expect(
       await screen.findByText(
-        'Gib einen Begriff ein, um Seiten, Nachrichten und Tickets zu finden.',
+        'Gib einen Begriff ein, um Seiten, Dateien, Nachrichten und Tickets zu finden.',
       ),
     ).toBeInTheDocument()
     await user.type(screen.getByRole('combobox', { name: 'Suchbegriff' }), 'nix')
@@ -103,7 +103,7 @@ describe('search', () => {
       'GET /api/auth/me': makeMe([]),
       'GET /api/spaces': page([space]),
       'GET /api/search': (call) => {
-        expect(call.query.get('types')).toBe('page,message,ticket')
+        expect(call.query.get('types')).toBe('page,message,ticket,file')
         return page([message, hit()])
       },
       'GET /api/conversations/:id': {

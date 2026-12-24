@@ -75,6 +75,15 @@ erkennt er an ihrem Verweis und übernimmt sie nicht doppelt. Ein Entwurf, der z
 Zeit der Sicherung gerade gesendet wurde, steht danach als „Ausgang unbekannt“ und
 wird nur von Hand erneut gesendet.
 
+Der semantische Index (M5, [KI.md](KI.md#der-semantische-index)) gehört als Daten dazu:
+seine Generationen (`embedding_index`), die Stücke mit ihren Vektoren (`search_chunk`)
+und die wartenden Aufträge (`index_job`). Das Modell selbst liegt in seinem eigenen
+Verzeichnis (`HERD_MODEL_DIR`) und ist nicht im Archiv; wo es fehlt, wird es neu
+geladen. Auch die Erweiterung `vector` (im Schema `herd_vector`) ist nicht im Archiv:
+Die Zieldatenbank muss sie vor dem Einspielen haben (`restore.vector_missing`, unten),
+und `python -m app.stack db-owner` legt sie an; ein Ersetzen behält sie, weil der Tausch
+nur das Schema `public` ersetzt.
+
 ## Archivformat 1
 
 Eine unkomprimierte tar-Datei `herd-<UTC JJJJMMTTThhmmssZ>-<Version>.tar` (Rechte
@@ -298,7 +307,8 @@ unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
 **Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
-Seitendiskussion, Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
+Seitendiskussion, zwei Anhängen an der Seite „Urlaub“ (eine Tabelle und eine
+Textdatei, die der Worker in Markdown umwandelt), Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
 einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
 zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
 beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und
@@ -307,6 +317,11 @@ Namens, wird er genommen, wie er ist, nie überschrieben); sonst zeigt das Ergeb
 „Agenten übersprungen“. **Was nicht entsteht:** keine Agentenläufe, kein MCP-Token,
 keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wird
 umgelegt.
+
+**Damit die Suche ausprobieren:** `Abwesenheitsnotiz` findet die Textdatei, in jeder
+Installation. „Wie plane ich meine Ferien mit den Kollegen?“ findet die Seite „Urlaub“ und
+diese Datei, obwohl beide es anders sagen: Dafür braucht es das
+[Embedding-Modell](KI.md#der-semantische-index). Ohne es findet dieselbe Frage nichts.
 
 **Wann geladen werden darf:**
 
@@ -437,7 +452,13 @@ die Zeiträume überlappend (die 4 Wochen schließen die 7 Tage ein, die 6 Monat
 Wochen): offsite reicht deshalb **weniger weit zurück** als das Volume, mit den
 Standardwerten 15 Stände bis rund 5 Monate statt 17 bis rund 6½ Monate. Wer offsite
 länger braucht, setzt die Zahlen höher (sie gelten für beide). Ein noch nicht
-angelegtes Repository legt der erste Lauf an (`restic init`). restic verschlüsselt auf
+angelegtes Repository legt der erste Lauf an (`restic init`). Jeder spätere Lauf beginnt
+mit `restic unlock`: Ein abgebrochenes restic (ein Redeploy, kein Speicher mehr) lässt eine
+Sperre zurück, die das Ausdünnen von da an verweigern würde. Nur veraltete Sperren gehen,
+nie die eines noch laufenden restic; die Sperre eines anderen Containers gilt nach 30
+Minuten als veraltet, ein Lauf innerhalb dieser Zeit kann also noch einmal scheitern
+(`HerdOffsiteBackupFailing`; der nächste heilt es). Scheitert `unlock` selbst, steht
+`backup.offsite_unlock_failed` im Protokoll, und die Kopie läuft trotzdem. restic verschlüsselt auf
 dem Client mit dem Repository-Passwort: **ohne dieses Passwort ist die Offsite-Kopie
 wertlos**, es gehört wie `HERD_SECRET_KEY` getrennt verwahrt.
 
@@ -659,7 +680,13 @@ keine zweite Wiederherstellung dazwischen):
    `COMMIT` liest, und die Transaktion rollt zurück. Vom Dump läuft nur, was zum Schema
    dieser Software gehört (siehe [Was ein Archiv ausführen darf](#was-ein-archiv-ausführen-darf));
    unmittelbar vor dem `COMMIT` prüft der Tausch, dass seine Transaktion noch dieselbe
-   ist;
+   ist. Nach dem Tausch wird die Ablage noch einmal angesehen: Eine Datei des Archivs,
+   die ein noch laufendes Aufräumen inzwischen entfernt hat, wird zurückgelegt. Lehnt
+   die Ablage eine ab, werden die übrigen trotzdem zurückgelegt; nach fünf Fehlern
+   hintereinander wird sie nicht weiter gefragt. Was dann fehlt oder sich nicht prüfen
+   ließ, nennen die Ausgabe (`warning: … files …`), das Audit (`files_missing`) und das
+   Log (`backup.restore_files_missing` mit den Schlüsseln): Spielen Sie das Archiv noch
+   einmal ein, sobald die Ablage antwortet;
 5. `alembic upgrade head` (ein älteres Archiv wird angehoben) in einer Transaktion
    mit dem Wartungsmodus (keine Migration schreibt dazwischen fest, auch ein Archiv
    von 1.0.0 ohne die Wartungstabelle verlässt den Wartungsmodus nicht; scheitert
@@ -669,7 +696,11 @@ keine zweite Wiederherstellung dazwischen):
    `safety_archive` und `via: cli`); das Sicherheitsarchiv steht danach auch in der
    eingespielten Installation in `backup list`; Dateien, die nur der alte Stand
    brauchte, bekommen einen Grabstein und verschwinden nach 48 Stunden, wenn nichts
-   sie wieder braucht;
+   sie wieder braucht (auch die, deren Anhang kurz vorher gelöscht wurde, und die nach
+   dem Sicherheitsarchiv hochgeladenen). Eine schmale Lücke bleibt: Ein Hochladen, das
+   seine Datei genau zwischen dem Lesen der Dateien des alten Stands und dem Tausch
+   abzulegen beginnt, hinterlässt eine Datei, die niemand braucht und nichts entfernt
+   (sie belegt nur Platz);
 6. **Wartungsmodus aus** (Audit `maintenance.ended`).
 
 Die Ausgabe nennt Revisionen, Tabellen, Dateien und das Sicherheitsarchiv:
@@ -688,7 +719,8 @@ ist jede Person abgemeldet und meldet sich neu an. Ein Zugang über `/mcp` antwo
 ebenfalls 503; Zugangstoken bleiben gültig, wenn das Archiv sie enthält.
 
 **Was der Worker tut:** Die Schleifen pausieren (keine Ereignisse, keine Fälligkeiten,
-keine Aufräumarbeiten); Agenten-Läufe, die gerade laufen, werden wie bei einem Stopp
+keine Aufräumarbeiten; ein laufendes Aufräumen hält vor der nächsten Datei und dem
+nächsten Stoß Zeilen an); Agenten-Läufe, die gerade laufen, werden wie bei einem Stopp
 abgebrochen und nach der Wartung aus ihrem Journal fortgesetzt, sofern das Archiv sie
 enthält. Ein pausierter Worker bleibt `ready` (kein `HerdWorkerStalled`).
 
@@ -760,8 +792,11 @@ fremdes oder verändertes Archiv anrichten kann:
    ihre Daten, Sequenzen, Vorgaben, Indexe und Constraints im Schema `public` zu,
    Funktionen und Trigger nur mit den Namen aus unseren Migrationen. Rechte (`ACL`),
    das Schema `public` selbst und sein Kommentar (gleich, wem es gehört) sowie die
-   Erweiterung `plpgsql` mit ihrem Kommentar bleiben weg: Der Tausch legt `public`
-   selbst an, im Besitz der einspielenden Rolle, `plpgsql` hat jede Installation, und
+   Erweiterung `plpgsql` mit ihrem Kommentar, das Schema `herd_vector` und die
+   Erweiterung `vector` mit ihrem Kommentar bleiben weg: Der Tausch legt `public`
+   selbst an, im Besitz der einspielenden Rolle, `plpgsql` hat jede Installation,
+   `vector` liegt außerhalb von `public` und muss vorher da sein
+   (`restore.vector_missing`), und
    die Rechte der Laufzeitrolle vergibt die Migration nach dem Einspielen neu. Darum
    lässt sich auch jede Sicherung einer schon einmal ersetzten Installation wieder
    einspielen (ihr Dump nennt `public` mit seiner Besitzerin). Alles andere (ein
@@ -943,6 +978,7 @@ Abgelehnt wird mit einem Code; am Ziel ändert sich dann nichts:
 | `restore.backup_running` | am Ziel läuft gerade eine Sicherung (sie hält die Sperre `herd.backup`): sie stoppen bzw. den CronJob aussetzen, dann erneut |
 | `restore.file_conflict` | ein Schlüssel des Archivs liegt in der Ablage mit anderem Inhalt |
 | `restore.server_too_old` | der Zielserver hat eine kleinere Hauptversion als der Quellserver |
+| `restore.vector_missing` | der Zieldatenbank fehlt die Erweiterung `vector` im Schema `herd_vector` (ein Superuser legt sie an: `python -m app.stack db-owner` oder von Hand, [Installation](INSTALLATION.md)) |
 | `restore.tools_too_old` | `pg_restore` ist älter als das `pg_dump` des Archivs (oder fehlt); beim Einspielen in eine laufende Installation auch: `pg_restore` oder `psql` älter als 16.10 bzw. 17.6 |
 | `archive.dump_foreign` | der Dump enthält mehr als das Schema dieser Software ([oben](#was-ein-archiv-ausführen-darf)) |
 | `restore.secret_key_mismatch` | das Archiv hat `enc:`-Werte, und weder `HERD_SECRET_KEY` noch `HERD_SECRET_KEY_PREVIOUS` hat die Kennung aus dem Manifest |
@@ -1078,7 +1114,9 @@ docker compose stop app backup             # mit compose.nodes.yml: api-a api-b 
 # Datenbank leeren (das Volume bleibt; nur die Datenbank herd wird neu angelegt, im
 # Besitz der Rolle der App, herd_owner, die db-owner angelegt hat; nie OWNER herd)
 docker compose exec db psql -U herd -d postgres \
-  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'
+  -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' \
+  -c '\connect herd' -c 'CREATE SCHEMA herd_vector' \
+  -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'
 # noch einmal prüfen (jetzt: ok), dann einspielen
 docker compose run --rm --no-deps -v to-herd-cats-ai_backups:/backups \
   --entrypoint "python -m app.ops" app restore check /backups/<archiv>.tar
@@ -1129,7 +1167,7 @@ Revision des Archivs passt oder neuer ist:
    kubectl patch cronjob/<f>-backup -p '{"spec":{"suspend":true}}'
    ```
 3. Die Datenbank leeren. Mitgeliefertes PostgreSQL:
-   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner'`
+   `kubectl exec <f>-postgresql-0 -- psql -U herd -d postgres -c 'DROP DATABASE herd WITH (FORCE)' -c 'CREATE DATABASE herd OWNER herd_owner' -c '\connect herd' -c 'CREATE SCHEMA herd_vector' -c 'CREATE EXTENSION vector SCHEMA herd_vector' -c 'GRANT USAGE ON SCHEMA herd_vector TO PUBLIC'`
    (die Rolle der App, die der Init-Container `db-owner` angelegt hat);
    eine externe Datenbank leert ihr Betrieb (neu anlegen, Besitzer die Rolle aus
    `database.url`).

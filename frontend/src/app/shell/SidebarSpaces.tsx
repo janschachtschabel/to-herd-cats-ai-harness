@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useMe } from '@/features/auth/queries'
 import { isOwnPersonal, sidebarSpaces } from '@/features/spaces/display'
 import { useSidebarSpaces } from '@/features/spaces/queries'
+import { MoreFailed } from '@/features/shared/states'
 import { SpaceIcon } from '@/features/spaces/SpaceIcon'
 import { navLinkActive, navLinkClass } from './navStyles'
 
@@ -42,6 +43,7 @@ export function SidebarSpaces() {
           </li>
         ))}
       </ul>
+      <MoreFailed error={spaces.loadingMore ? null : spaces.moreError} />
       {spaces.hasMore && (
         <button
           type="button"

@@ -12,7 +12,7 @@ import {
 import { NativeSelect } from '@/components/ui/native-select'
 import { useChannels } from '@/features/messaging/queries'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
-import { LoadingState } from '@/features/shared/states'
+import { LoadingState, LoadMore } from '@/features/shared/states'
 import { useSpaces } from '@/features/spaces/queries'
 import { ticketAbilities } from '@/features/tickets/abilities'
 import { ApiError } from '@/lib/api'
@@ -52,16 +52,7 @@ export function TakeOverDialog({
   const loading = list.isPending
   // Both lists come in pages: the rest is one press away (review M11 R16-6).
   const more = list.hasMore ? (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      className="self-start"
-      onClick={list.loadMore}
-      disabled={list.loadingMore}
-    >
-      {list.loadingMore ? t('states.loadingMore') : t('actions.loadMore')}
-    </Button>
+    <LoadMore hasMore loading={list.loadingMore} error={list.moreError} onLoad={list.loadMore} />
   ) : null
   const target = chosen ?? options[0]?.id ?? null
   const submit = (event: FormEvent) => {

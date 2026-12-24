@@ -100,6 +100,7 @@ function Problems() {
       <LoadMore
         hasMore={problems.hasMore}
         loading={problems.loadingMore}
+        error={problems.moreError}
         onLoad={problems.loadMore}
       />
     </section>
@@ -140,6 +141,7 @@ export function CatalogPage() {
         <LoadMore
           hasMore={catalog.hasMore}
           loading={catalog.loadingMore}
+          error={catalog.moreError}
           onLoad={catalog.loadMore}
         />
       </div>

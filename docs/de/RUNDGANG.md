@@ -66,6 +66,12 @@ Anhänge.
 
 ![Die Seite „Urlaub“ mit einem verknüpften Fehler-Ticket und den Abschnitten für Drive-Dateien und Anhänge](../images/tour/de/08-page.webp)
 
+Angehängte CSV-, Text- und HTML-Dateien wandelt der Worker in Markdown um. Die Vorschau
+zeigt diesen Text so, wie eine Seite ihn zeigt, und „Als Seite anlegen“ macht daraus
+einen Entwurf ([Wiki](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
+
+![Die Vorschau der angehängten Datei urlaubsplan.csv: ihre Zeilen als Tabelle](../images/tour/de/40-attachment-preview.webp)
+
 „Gemeinsam bearbeiten“ öffnet den Live-Editor. Alle, die die Seite bearbeiten, sehen
 die Änderungen sofort, und sie werden von selbst gespeichert.
 
@@ -136,8 +142,8 @@ verknüpfen und abgleichen.
 
 ## Suche und E-Mail
 
-Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets und Nachrichten, die du
-sehen darfst, und bietet die Suche in Drive an.
+Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets, Nachrichten und Dateien,
+die du sehen darfst, und bietet die Suche in Drive an.
 
 ![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 

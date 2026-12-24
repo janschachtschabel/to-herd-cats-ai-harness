@@ -10,7 +10,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { changedKeys } from '@/features/shared/opened'
 import type { Space } from '@/lib/api'
 import {
   checkValues,
@@ -101,7 +103,10 @@ function AutomationForm({
       : newValues({ zone: viewerZone(), agent: null, placeType: space ? 'channel' : 'dm' }),
   )
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [version, setVersion] = useState(automation?.version ?? 0)
+  // What was changed here is judged against the automation as opened; after a 409 it
+  // goes at the current version (`shared/opened.ts`, AU6-2).
+  const [opened] = useState(automation)
+  const [current, setCurrent] = useState(automation)
   const change = (patch: Partial<AutomationValues>) => setValues((v) => ({ ...v, ...patch }))
   const kinds: readonly Kind[] = eventRules ? [...KINDS, 'event'] : KINDS
   const places = space ? SPACE_PLACES : PLACES
@@ -109,8 +114,9 @@ function AutomationForm({
 
   /** After a stale version: the current one, what was typed kept. */
   const reloaded = async () => {
-    const fresh = await reload()
-    setVersion(fresh.version)
+    const fresh = await reload().catch(() => null)
+    if (!fresh) return // the conflict stays, and with it the button
+    setCurrent(fresh)
     update.reset()
   }
 
@@ -118,8 +124,11 @@ function AutomationForm({
     const found = checkValues(values, automation ? 'edit' : 'create')
     setErrors(found)
     if (Object.keys(found).length > 0) return
-    if (automation) {
-      update.mutate(updateBody(values, { ...automation, version }), { onSuccess: onDone })
+    if (opened && current) {
+      update.mutate(
+        { ...updateBody(values, opened), version: current.version },
+        { onSuccess: onDone },
+      )
       return
     }
     create.mutate(createBody(values), {
@@ -130,6 +139,9 @@ function AutomationForm({
       },
     })
   }
+
+  const meanwhile =
+    opened && current ? changedKeys({}, updateBody(valuesOf(current, viewerZone()), opened)) : []
 
   return (
     <form
@@ -190,6 +202,13 @@ function AutomationForm({
         <EventFields values={values} errors={errors} onChange={change} spaceId={space.id} />
       )}
       {values.kind !== 'event' && <TermPreview schedule={scheduleOf(values)} />}
+      <ChangedMeanwhile
+        fields={meanwhile}
+        labels={{
+          instruction: heartbeat ? 'automations.form.checklist' : 'automations.form.instruction',
+          schedule: 'automations.form.preset',
+        }}
+      />
       <SaveError error={save.error} onReload={automation ? () => void reloaded() : undefined} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

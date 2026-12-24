@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { CalendarList, type CalendarGroup } from './CalendarList'
+import type { CalendarGroup } from './CalendarList'
+import { CalendarSources } from './CalendarSources'
 import { PageFocus, useReturnFocus } from './focus'
 import { rangeOf, shiftAnchor, todayIn, windowOf, type Day } from './dates'
 import { periodTitle } from './display'
@@ -177,18 +178,7 @@ export function CalendarPage({
         </PageHeader>
         <div className="flex flex-col gap-6 lg:flex-row">
           <aside className="lg:w-56 lg:shrink-0">
-            {sources.calendars.isPending || sources.spaces.isPending ? (
-              <LoadingState rows={3} />
-            ) : sources.calendars.isError ? (
-              <ErrorState error={sources.calendars.error} onRetry={sources.calendars.refetch} />
-            ) : (
-              <div className="flex flex-col gap-3">
-                {sources.spaces.isError && (
-                  <ErrorState error={sources.spaces.error} onRetry={sources.spaces.refetch} />
-                )}
-                <CalendarList groups={sources.groups} hidden={hidden} onToggle={toggle} />
-              </div>
-            )}
+            <CalendarSources sources={sources} hidden={hidden} onToggle={toggle} />
             <div className="mt-4 flex flex-col gap-2">
               <OverlaySwitches
                 kinds={overlays.kinds}
@@ -230,7 +220,10 @@ export function CalendarPage({
             <ProposalStrip range={windowOf(range, zone)} zone={zone} calendars={sources.infos} />
             {events.isError && (
               <div className="mb-3">
-                <ErrorState error={events.error} onRetry={events.refetch} />
+                <ErrorState
+                  error={events.error}
+                  onRetry={events.moreError ? events.loadMore : events.refetch}
+                />
               </div>
             )}
             {events.isPending ? (
@@ -238,7 +231,11 @@ export function CalendarPage({
             ) : (
               // Kept while the next window loads (its last answer stays): the grid keeps
               // the keyboard's focus when a step turns the month.
-              <div className="overflow-x-auto" aria-busy={events.isPlaceholder || undefined}>
+              // `relative`: its screen-reader texts scroll with it, not with the page.
+              <div
+                className="relative overflow-x-auto"
+                aria-busy={events.isPlaceholder || undefined}
+              >
                 {view === 'month' && (
                   <MonthView
                     {...shared}

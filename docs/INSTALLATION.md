@@ -67,6 +67,12 @@ while fetching it. What 1.1.0 contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md
 
 - **Outgoing:** the server must reach the registry `ghcr.io` to fetch the image, and
   Let's Encrypt to fetch a certificate.
+- **PostgreSQL with pgvector:** every shipped stack brings a pgvector image
+  (`pgvector/pgvector:pg17`) and creates the extension `vector` itself. With a database
+  of your own (Helm with `postgresql.enabled=false`), the server needs pgvector and a
+  superuser must create the extension once in the app's database (statements in
+  [AI.md](AI.md#the-semantic-index)); without it the migration stops with
+  `migrate.vector_missing`.
 - **An email address and a password** for the first person, the owner. You type them
   in the browser during setup; they do not belong in a file.
 
@@ -436,10 +442,15 @@ Hostinger guide ([HOSTINGER.md](HOSTINGER.md), also for your own server) and
 
 ### The Compose reference variant
 
-`deploy/compose/` builds the image from the checkout and is the reference for
-operators: offsite copies of the backups with restic, attachments in S3
-(`compose.s3.yml`), several API nodes (`compose.nodes.yml`) and separate database roles
-(`compose.roles.yml`).
+`deploy/compose/` builds the image from the checkout and is the reference for operators:
+offsite copies of the backups with restic, attachments in S3 (`compose.s3.yml`), several
+API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) and text
+from PDF and Office attachments, scans included (`compose.convert.yml`; about 5 GiB of
+memory more, [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). The search by
+meaning is there too once its model is fetched: `docker compose --profile embedding run
+--rm fetch-embedding-model`, then `HERD_MODEL_DIR=/models` in `.env` and `docker compose
+up -d --wait` (about 4 GiB of memory for the app, 1.2 GiB of disk;
+[AI.md](AI.md#the-semantic-index)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
@@ -474,7 +485,10 @@ helm install herd deploy/helm/to-herd-cats-ai \
 The first person comes from `HERD_BOOTSTRAP_ADMIN_*` in the Secret, or, without them,
 from the setup in the browser, which needs `HERD_SECRET_KEY` (`ai.existingSecret`). The
 setup code stands in the log of every API pod (`kubectl logs`, line `setup code`). The
-attachments volume needs `ReadWriteMany` for more than one API pod. Everything else:
+attachments volume needs `ReadWriteMany` for more than one API pod. The semantic
+index's model comes from a claim of your own (`embedding.existingClaim`,
+[AI.md](AI.md#the-semantic-index)). `convert.docling.enabled=true` adds the pod that
+turns PDF and Office attachments into text. Everything else:
 [the chart's README](../deploy/helm/to-herd-cats-ai/README.md).
 
 ## Troubleshooting

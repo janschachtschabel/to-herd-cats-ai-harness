@@ -32,7 +32,9 @@
       },
       "attachment": {
         "ai_lock_set": "Anhang für KI gesperrt oder freigegeben",
+        "conversion_retried": "Umwandlung eines Anhangs neu angestoßen",
         "deleted": "Anhang gelöscht",
+        "taken_over": "Anhang als Seite angelegt",
         "uploaded": "Anhang hochgeladen"
       },
       "automation": {
@@ -105,12 +107,16 @@
       "drive": {
         "account_identity_relearned": "Drive-Verbindung neu erkannt",
         "connected": "Google Drive verbunden",
+        "copied": "Drive-Datei als Anhang kopiert",
         "disconnected": "Google Drive getrennt",
         "link_locked": "Drive-Verknüpfung für KI gesperrt oder freigegeben",
         "paused": "Drive-Verbindungen angehalten",
         "renamed": "Drive-Verbindung umbenannt",
         "resumed": "Drive-Verbindungen fortgesetzt",
         "taken_over": "Drive-Datei als Seite übernommen"
+      },
+      "embedding_index": {
+        "started": "Neue Generation des semantischen Index begonnen"
       },
       "integrations": {
         "settings_set": "Integrationen ein- oder ausgeschaltet"
@@ -274,7 +280,9 @@
       "provider": "Anbieter",
       "user_id": "Person (ID)",
       "agent_id": "Agent (ID)",
-      "mailbox_id": "Postfach (ID)"
+      "mailbox_id": "Postfach (ID)",
+      "generation": "Generation",
+      "jobs": "Aufträge"
     }
   }
 }

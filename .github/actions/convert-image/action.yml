@@ -1,0 +1,101 @@
+# The convert image built and proven (plan M5 rest, task 8), as `to-herd-cats-ai-convert:local`
+# in the runner's Docker: the build refuses a package whose licence is not allowed or whose
+# licence text is missing; the two pinned models are fetched as the deploy fetches them (each
+# card's licence, printed, and each file's hash); then real files with German text go through
+# Docling under the role's own limits, without a network; last, through the running app,
+# with `embedding: "1"` (the workflow Models) also found by a question in other words.
+# The workflow Models runs it for a change, release.yml before it pushes that very image
+# (review M5 RA8-15). Once the image is built every step runs whatever the ones before it
+# said, so that one run shows all there is to see: the numbers (durations, pages per minute,
+# memory) also stand in the job's summary. A failed step fails the action.
+name: Convert image
+description: Builds Dockerfile.convert and converts real files with the image
+inputs:
+  version:
+    description: The version the image names (a release); empty, the Dockerfile's own
+    default: ""
+  embedding:
+    description: '"1": the running app also gets the embedding model and is asked in other words'
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Build the convert image (licence gate and licence texts inside)
+      id: build
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        mkdir -m 0777 "$RUNNER_TEMP/models" "$RUNNER_TEMP/samples"
+        began=$SECONDS
+        docker build -f Dockerfile.convert --progress plain \
+          ${VERSION:+--build-arg "VERSION=$VERSION"} \
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+          -t to-herd-cats-ai-convert:local .
+        { echo "- image built in $((SECONDS - began)) s"
+          docker image inspect --format '- image size: {{.Size}} bytes' to-herd-cats-ai-convert:local
+        } | tee -a "$GITHUB_STEP_SUMMARY"
+    - name: The licence texts in the image
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: |
+        docker run --rm --network none --entrypoint cat to-herd-cats-ai-convert:local /app/licenses/convert/INDEX.txt
+    - name: Fetch Docling's pinned models (card licences and hashes checked)
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: |
+        began=$SECONDS
+        bash deploy/scripts/fetch-docling-models.sh "$RUNNER_TEMP/models" to-herd-cats-ai-convert:local
+        echo "- models fetched in $((SECONDS - began)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+    - name: Sample files with German text, 10 pages each
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: |
+        docker run --rm --network none --entrypoint /app/convert/bin/python \
+          -v "$PWD/backend/scripts/convert_samples.py:/convert_samples.py:ro" \
+          -v "$RUNNER_TEMP/samples:/samples" to-herd-cats-ai-convert:local /convert_samples.py /samples 10
+    - name: PDF, scan, DOCX, XLSX and PPTX through real Docling (speed and memory printed)
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: |
+        set -o pipefail
+        docker run --rm --network none --memory 5g --read-only --tmpfs /tmp:size=512m \
+          --cap-drop ALL --security-opt no-new-privileges:true --entrypoint sh \
+          -v "$PWD/backend/scripts:/app/scripts:ro" -v "$RUNNER_TEMP/samples:/samples:ro" \
+          -v "$RUNNER_TEMP/models:/models:ro" \
+          to-herd-cats-ai-convert:local -c '
+            python -m scripts.convert_check /samples /models/docling 10; code=$?
+            echo "container at most: $(cat /sys/fs/cgroup/memory.peak) bytes of 5 GiB"
+            exit $code' 2>&1 | tee "$RUNNER_TEMP/check.txt"
+    - name: Its numbers in the summary
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: |
+        { echo '```'; cat "$RUNNER_TEMP/check.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+    - name: The app's own image
+      id: app
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      shell: bash
+      run: docker build -t to-herd-cats-ai:local .
+    - name: Uploaded files become text (compose.convert.yml)
+      if: ${{ !cancelled() && steps.app.outcome == 'success' }}
+      shell: bash
+      run: |
+        began=$SECONDS
+        bash deploy/compose/smoke.sh
+        echo "- smoke with the role convert in $((SECONDS - began)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+      env:
+        SMOKE_CONVERT: "1"
+        SMOKE_EMBEDDING: ${{ inputs.embedding }}
+        SMOKE_SKIP_BUILD: "1"
+    - name: Trivy (HIGH and CRITICAL with a fix available fail the job)
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        image-ref: to-herd-cats-ai-convert:local
+        scanners: vuln
+        severity: HIGH,CRITICAL
+        ignore-unfixed: true
+        exit-code: "1"

@@ -75,6 +75,7 @@ export function ActivityPage() {
       <LoadMore
         hasMore={activity.hasMore}
         loading={activity.loadingMore}
+        error={activity.moreError}
         onLoad={activity.loadMore}
       />
     </div>

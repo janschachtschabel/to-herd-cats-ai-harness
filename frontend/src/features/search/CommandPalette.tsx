@@ -1,7 +1,7 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/search/CommandPalette.tsx
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { HardDrive, Search } from 'lucide-react'
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -13,10 +13,12 @@ import { cn } from '@/lib/utils'
 import { type AnyHit, useSearch } from './queries'
 import { SearchHitRow } from './SearchHitRow'
 
-/** Search over every page, message and ticket one may read: Up/Down choose, Enter
- *  opens, Escape closes; a ticket's key (`HC-42`) finds that ticket first. Inside a
- *  space, "only this space" narrows the search to it (its pages, channels, page
- *  discussions and tickets). */
+/** Search over every page, converted file, message and ticket one may read: Up/Down
+ *  choose, Enter opens, Escape closes; a ticket's key (`HC-42`) finds that ticket
+ *  first. Inside a space, "only this space" narrows the search to it (its pages, files,
+ *  channels, page discussions and tickets); "files only" to converted files, whose hit
+ *  opens the file's page. A further page that fails leaves the hits that are shown and
+ *  offers to search again (review M5 RA12-1). */
 export function CommandPalette({
   open,
   onOpenChange,
@@ -30,18 +32,31 @@ export function CommandPalette({
   const currentSpace = useParams({ strict: false, select: (p) => p.spaceId ?? null })
   const [text, setText] = useState('')
   const [onlyHere, setOnlyHere] = useState(false)
+  const [onlyFiles, setOnlyFiles] = useState(false)
   const [active, setActive] = useState(0)
   const q = useDebouncedValue(text.trim(), 250)
+  // Until the typed text is searched for, the hits below are another text's: the keys
+  // leave them alone (audit 5, AU5-3).
+  const settled = q === text.trim()
   const spaceId = onlyHere ? currentSpace : null
-  const results = useSearch(q, spaceId)
+  const results = useSearch(q, spaceId, onlyFiles)
   const offersDrive = useOffersDriveSearch()
   const listId = useId()
+  const input = useRef<HTMLInputElement>(null)
   const optionId = (i: number) => `${listId}-${i}`
 
   function openHit(hit: AnyHit) {
     onOpenChange(false)
     if (hit.type === 'message') {
       openMessage(messageTarget(hit.conversation, hit.id, hit.parent_id))
+      return
+    }
+    if (hit.type === 'file') {
+      void navigate({
+        to: '/go/page/$pageId',
+        params: { pageId: hit.page_id },
+        search: { file: true },
+      })
       return
     }
     if (hit.type === 'ticket') {
@@ -54,11 +69,18 @@ export function CommandPalette({
     })
   }
 
+  /** The focus stays in the field, so the list has to be scrolled to the hit. */
+  function choose(index: number) {
+    setActive(index)
+    document.getElementById(optionId(index))?.scrollIntoView({ block: 'nearest' })
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const count = results.items.length
-    if (event.key === 'ArrowDown' && count) setActive((i) => (i + 1) % count)
-    else if (event.key === 'ArrowUp' && count) setActive((i) => (i - 1 + count) % count)
-    else if (event.key === 'Enter' && results.items[active]) openHit(results.items[active])
+    const count = settled ? results.items.length : 0
+    if (event.key === 'ArrowDown' && count) choose((active + 1) % count)
+    else if (event.key === 'ArrowUp' && count) choose((active - 1 + count) % count)
+    else if (event.key === 'Enter' && settled && results.items[active])
+      openHit(results.items[active])
     else return
     event.preventDefault()
   }
@@ -71,6 +93,7 @@ export function CommandPalette({
         <div className="flex items-center gap-2 border-b px-3">
           <Search aria-hidden className="size-4 text-muted-foreground" />
           <input
+            ref={input}
             role="combobox"
             aria-expanded={results.items.length > 0}
             aria-controls={listId}
@@ -88,22 +111,36 @@ export function CommandPalette({
             autoFocus
           />
         </div>
-        {currentSpace && (
-          <label className="flex items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-x-4 border-b px-3 py-2 text-xs text-muted-foreground">
+          {currentSpace && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-primary"
+                checked={onlyHere}
+                onChange={(event) => {
+                  setOnlyHere(event.target.checked)
+                  setActive(0)
+                }}
+              />
+              {t('search.onlyHere')}
+            </label>
+          )}
+          <label className="flex items-center gap-2">
             <input
               type="checkbox"
               className="accent-primary"
-              checked={onlyHere}
+              checked={onlyFiles}
               onChange={(event) => {
-                setOnlyHere(event.target.checked)
+                setOnlyFiles(event.target.checked)
                 setActive(0)
               }}
             />
-            {t('search.onlyHere')}
+            {t('search.onlyFiles')}
           </label>
-        )}
+        </div>
         <div className="max-h-[60vh] overflow-y-auto p-2">
-          {results.isError ? (
+          {results.isError && results.items.length === 0 ? (
             <ErrorState error={results.error} />
           ) : q === '' ? (
             <p className="p-3 text-sm text-muted-foreground">{t('search.hint')}</p>
@@ -136,6 +173,23 @@ export function CommandPalette({
               ))}
             </ul>
           )}
+          {results.isError && results.items.length > 0 && (
+            <div className="flex flex-col gap-2 p-2">
+              <ErrorState error={results.error} />
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-center"
+                onClick={() => {
+                  setActive(0)
+                  results.restart()
+                  input.current?.focus() // this button goes with the list
+                }}
+              >
+                {t('search.again')}
+              </Button>
+            </div>
+          )}
           {q !== '' && offersDrive && (
             <div className="border-t p-2">
               <Button
@@ -152,7 +206,7 @@ export function CommandPalette({
               </Button>
             </div>
           )}
-          {results.hasMore && (
+          {results.hasMore && !results.expired && (
             <div className="flex justify-center p-2">
               <Button variant="outline" size="sm" onClick={results.loadMore}>
                 {t('actions.loadMore')}

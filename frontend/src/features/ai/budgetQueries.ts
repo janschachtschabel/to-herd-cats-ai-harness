@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { agentsQuery } from '@/features/agents/queries'
 import { api, unwrap, type Schemas } from '@/lib/api'
-import { pagedQuery, usePaged } from '@/lib/paging'
+import { pageFailure, pagedQuery, usePaged } from '@/lib/paging'
 import type { BudgetTarget } from './budgets/budget'
 import { aiKeys } from './keys'
 
@@ -29,7 +29,7 @@ export function useBudgetAgents(enabled: boolean) {
   return {
     items: query.data?.pages.flatMap((p) => p.items) ?? [],
     isPending: query.isPending && enabled,
-    error: query.error,
+    ...pageFailure(query),
     hasMore: query.hasNextPage,
     loadingMore: query.isFetchingNextPage,
     loadMore: () => void query.fetchNextPage(),

@@ -70,7 +70,12 @@ export function GroupsPage() {
           </TableBody>
         </Table>
       )}
-      <LoadMore hasMore={groups.hasMore} loading={groups.loadingMore} onLoad={groups.loadMore} />
+      <LoadMore
+        hasMore={groups.hasMore}
+        loading={groups.loadingMore}
+        error={groups.moreError}
+        onLoad={groups.loadMore}
+      />
       <GroupDialog open={creating} onOpenChange={setCreating} />
     </div>
   )

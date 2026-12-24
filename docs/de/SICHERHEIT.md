@@ -251,6 +251,7 @@ einzelne Felder hinausgehen:
 | Import (ZIP) | 100 MiB gepackt, 200 MiB entpackt, 2.000 Einträge | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md oder ZIP) | 10 MiB | – |
 | Kalender-Import (`.ics`) | 5 MiB, 5.000 Termine, gezählte Arbeit; gelesen in einem Kindprozess mit CPU- und Speichergrenze, sonst 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
+| Umgewandelter PDF- oder Office-Anhang (Rolle `convert`) | 25 MiB, 200 PDF-Seiten, Folien oder Blätter (eine Word-Datei hat keine zählbaren Seiten), 300 s, 4 GiB Adressraum, 5 Versuche; Einträge und entpackte Größen einer Office-Datei gezählt, bevor sie geöffnet wird; eine zugleich | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
 | Kalender-Abo (Abruf im Worker) | wie der Import, die Antwort gepackt und entpackt gezählt, Daten hinter dem Ende eines gepackten Stroms abgelehnt (`subscription.encoding`); 3 Weiterleitungen, 30 s je Schritt, 90 s insgesamt; 2 Abrufe je Worker zugleich; alle 60 Minuten | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Listen | `limit` höchstens 100, Cursor | – |
 | Vergleich zweier Seitenversionen | 20.000 Zeilen | `HERD_DIFF_MAX_LINES` |
@@ -265,7 +266,7 @@ einzelne Felder hinausgehen:
 | Gleichzeitige Kalender-Importe | je Prozess 2 lesend und 1 schreibend, je 4 wartend (höchstens 10 s), sonst 429 `calendar.import_busy` mit `Retry-After` | – |
 | `/mcp` | 120 Aufrufe je Token und Minute | `HERD_MCP_RATE_PER_MINUTE` |
 | Schreibvorgänge an Inhalten (Seiten, Nachrichten, Tickets, Kalender …) | 120 je Person oder Agent und Minute, sonst 429 `rate.limited` mit `Retry-After` | `HERD_WRITE_RATE_PER_MINUTE` |
-| Uploads (Anhänge, Importe) | 30 je Person und Minute, getrennt gezählt | `HERD_UPLOAD_RATE_PER_MINUTE` |
+| Uploads (Anhänge, Kopien einer Drive-Datei als Anhang, Importe) | 30 je Person und Minute, getrennt gezählt | `HERD_UPLOAD_RATE_PER_MINUTE` |
 | Externe Aufrufe je Lauf | 20 | `HERD_MCP_MAX_CALLS_PER_RUN` |
 | Persönliche Agenten je Person | 5 | `HERD_AI_PERSONAL_AGENTS_MAX` |
 | Automatisierungen je Person | 20 | `HERD_AI_AUTOMATIONS_MAX` |
@@ -283,8 +284,14 @@ in der Transaktion seines Schritts; Metrik `herd_rate_limited_total{area}`.
 
 Hochgeladen werden Anhänge (Wiki, Nachrichten, Tickets), Wiki-Importe (ZIP) und Skills
 (SKILL.md oder ZIP). Der Typ wird am Inhalt erkannt (Magic Bytes, Office-Formate an den
-ZIP-Einträgen, Text als gültiges UTF-8) und muss zur Endung passen; HTML, SVG und
-ausführbare Formate werden abgelehnt. Archive werden vor dem Entpacken an ihrem
+ZIP-Einträgen, Text als gültiges UTF-8) und muss zur Endung passen; SVG und
+ausführbare Formate werden abgelehnt. HTML-Dateien (seit M5 Rest Task 2, Frage F-A,
+bestätigt von Jan am 18.12.2026) sind als Anhang erlaubt, aber nur zum Herunterladen: Der
+Text muss ein HTML-Dokument öffnen und `.html`/`.htm` heißen, und ausgeliefert wird er
+immer als `application/octet-stream` mit `Content-Disposition: attachment` (auch mit
+`?inline=1`), `nosniff` und `sandbox` in der CSP, so dass er im Ursprung der App nie
+ausgeführt wird (`filetypes.served_mime`; `tests/test_attachment_html.py`); die
+Oberfläche verlinkt ihn nur als Download und zeigt ihn nie an. Archive werden vor dem Entpacken an ihrem
 Verzeichnis geprüft (Anzahl, entpackte Größe, kein Zip64, keine Pfade nach oben).
 Gespeichert wird inhaltsadressiert (`attachments/<org_id>/<sha256>` unter
 `HERD_DATA_DIR`), der Dateiname ist nur Metadatum. Ausgeliefert wird jede Datei mit
@@ -294,6 +301,35 @@ Ein Virenscan ist optional (J11): mit `HERD_CLAMAV_ADDRESS` prüft ein `clamd` d
 Anhänge, Wiki- und Skill-Importe vor dem Speichern (Fund 422, Scanner nicht verfügbar 503;
 hochgeladene Sicherungsarchive nicht, siehe J11). Einzelheiten: [`WIKI.md`](WIKI.md) (Anhänge, Import),
 [`AGENTEN.md`](AGENTEN.md) (Skills).
+PDF- und Office-Anhänge werden nur in der wahlfreien Rolle `convert` zu Text (M5-Rest
+Task 8), deren Bibliotheken fremde Dateien in C++ lesen und deshalb abseits stehen: ein
+eigenes Abbild; keine Sitzung, kein internes Token, kein `HERD_SECRET_KEY`, nur der Zugang
+zur Datenbank und zur Ablage; Anhänge und Modelle nur lesbar eingehängt; in Compose ein
+Netz ohne Weg hinaus (`internal`; eine S3-Ablage außerhalb der Dateien braucht zusätzlich
+das gewöhnliche), im Chart nur mit `networkPolicy.enabled` kein Weg hinaus außer zu
+Datenbank und Ablage. Jede Datei liest ein Kindprozess (`conversion/docling_bounded.py`)
+mit geleerter Umgebung und Grenzen für Zeit, Adressraum und Dateigröße, der mit allem
+endet, was er gestartet hat; Makros, Skripte und Links einer Datei werden nie ausgeführt
+oder verfolgt. Das Kind läuft als derselbe Benutzer wie die Rolle, darum trennen es zwei
+weitere Dinge ab (`conversion/confinement.py`): Der Prozess der Rolle ist nicht
+auslesbar (sein Speicher und seine Umgebung unter `/proc` sind dem Kind verschlossen, auf
+jedem Kernel), und
+Landlock (ab Linux 5.13) lässt das Kind nur die Programme, die Modelle und seine Kopie der
+Datei lesen, nur in sein eigenes Verzeichnis schreiben und ab Linux 6.7 keine
+TCP-Verbindung öffnen. Fehlt Landlock im Kernel oder im Seccomp-Profil, schreibt die Rolle
+beim Start `convert.landlock_missing` ins Log und wandelt trotzdem um: Ein von einer Datei
+übernommenes Kind könnte dann jeden Anhang und eine eingehängte Passwortdatei lesen, sich
+mit der Datenbank verbinden und die Einstellungen der Rolle doch lesen: Der erste Prozess
+des Containers (`tini`) und seine Gesundheitsprüfung tragen dieselbe Umgebung, mit der
+Adresse der Datenbank, einem darin genannten Passwort und dem geheimen Schlüssel der
+Ablage. Regeln, die der Kernel kennt, aber ablehnt, findet ein Kind beim Start der Rolle;
+sie stehen als `convert.landlock_refused` im Log (ein Fehler: Umgewandelt wird dann
+nichts). Was ein Kind gestartet und zurückgelassen hat, auch außerhalb seiner
+Prozessgruppe, endet mit ihm, binnen 5 Sekunden; was selbst dem entkommt
+(`conversion.child_left`), lebt höchstens so lange wie der Container und in dessen
+Grenzen. Die Modelle holt ein anderer,
+einmaliger Container, jede Datei gegen einen festen Hash geprüft. Der Text gilt wie der
+jedes Anhangs als nicht vertrauenswürdig.
 Kalender-Importe (`.ics`, M10 Task 7b) werden ebenso gescannt, bevor eine Transaktion
 wartet, und nie gespeichert: Gelesen wird die Datei nachsichtig, aber in einem
 Kindprozess (`calendars/ical_bounded.py`: nur `PATH` und `LC_ALL` in der Umgebung,
@@ -511,6 +547,21 @@ keine Jobs): `pip-audit` für die Laufzeitabhängigkeiten ohne Befund, `npm audi
 allen drei Paketen 0 Schwachstellen. Am 19.11.2026 bestand ein Lauf der CI alle Jobs, `pip-audit`, `npm audit` und Trivy eingeschlossen (Lauf
 44428037881 auf `94e4c3a`).
 
+Das Abbild `convert` hat eine eigene Sperrdatei (`backend/convert/uv.lock`, PyTorchs
+CPU-Pakete mit Hash in `torch-cpu.txt`) und eine eigene Lizenzliste (`check_licenses.py
+convert`, läuft in seinem Bau); `pip-audit` liest beide in der CI, Trivy das Abbild im
+Workflow Models und noch einmal in der Freigabe, bevor genau dieses Abbild hochgeladen wird
+(von einem eigenen Job: Der, der es baut und ausprobiert, darf nichts veröffentlichen).
+Vier Bibliotheken darin sind von Hand gebaut oder geholt, ihre Lücken nennt darum weder
+`pip-audit` noch Trivy: libxslt (aus dem Quellpaket der Debian-Ausgabe des Abbilds, mit
+Debians Korrekturen, in lxml gebunden), Tesseract, Leptonica und `tini` (jeweils Fassung
+und Hash fest in `Dockerfile.convert`; `tini` auch im Abbild der App). Sie werden vor
+jeder Freigabe von Hand geprüft ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
+Abgewogen am 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (Absturz in
+`ImageMath`, noch keine behobene Fassung). Nichts in dieser Umgebung nutzt `ImageMath`,
+und ein Absturz beendete den Kindprozess einer Datei; die Ausnahme der CI entfällt mit
+Pillows nächster Fassung.
+
 **Fristen (von Jan bestätigt, 16.11.2026):** eine bekannte Schwachstelle in einer
 Laufzeitabhängigkeit oder dem Image wird behoben – kritisch (CVSS ≥ 9) binnen 7 Tagen,
 hoch (≥ 7) binnen 30 Tagen, mittel binnen 90 Tagen, niedrig mit dem nächsten
@@ -563,7 +614,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.3 | V1.3.1 | L1 | HTML aus WYSIWYG-Editoren | erfüllt | Der Live-Editor kennt nur das Schema `collab/schema.mjs` (ProseMirror verwirft alles andere, auch eingefügtes HTML: `collab/tables.mjs`), gespeichert wird Markdown; angezeigt ohne rohes HTML (react-markdown ohne rehype-raw). HTML aus Mails und Drive-Dateien (seit M11) wird nie als HTML weitergegeben: `core/html_text.py` macht daraus Text oder maskiertes Markdown (Skripte, Stile, Formulare, Medien samt Inhalt verworfen, Links nur `https`, `http`, `mailto`, Knoten und Tiefe gezählt). `tests/test_html_text.py`, `tests/test_mail_hostile.py`. |
 | V1.3 | V1.3.2 | L1 | Kein eval | erfüllt | Kein `eval`/`new Function` (zod `jitless`, CSP ohne `unsafe-eval`: `web/spa.py`, `tests/test_spa.py::test_csp_starts_from_self_and_forbids_framing`). |
 | V1.3 | V1.3.3 | L2 | Daten für gefährliche Ziele bereinigen | erfüllt | Längen- und Musterprüfung aller Eingaben (Pydantic-Schemas), NUL-Sperre (`core/nul_guard.py`), Argumentlisten für Kindprozesse, Egress-Prüfung für URLs. |
-| V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG und HTML werden als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`. |
+| V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG wird als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); HTML ist seit M5 Rest Task 2 nur als Download erlaubt und wird nie als HTML ausgeliefert (`application/octet-stream`, `attachment`, `nosniff`, CSP `sandbox`; `filetypes.served_mime`). `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`, `tests/test_attachment_html.py`. |
 | V1.3 | V1.3.5 | L2 | Markdown und andere Skriptsprachen | erfüllt | Markdown ohne rohes HTML und mit Link-Filter (`MarkdownContent.tsx`, `MessageMarkdown.tsx` und Tests); kein CSS/XSL/BBCode von Nutzern. |
 | V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC, Kalender-Abos, verknüpfte Kalender: Google und CalDAV) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen (Abos und CalDAV: höchstens drei, jede wie die erste geprüft; CalDAV-Zugangsdaten nur an die bestätigten Ursprünge, `caldav/hrefs.within`); Google (Kalender, Drive, Gmail) nur an die Ursprünge des Zugangs. IMAP und SMTP (seit M11) über `core/egress_tcp.py`: jede Adresse der Auflösung geprüft, genau die geprüfte gewählt, nur die Ports 993, 143, 465 und 587 und keine privaten Adressen, außer für einen in `HERD_MAIL_ALLOWED_HOSTS` gelisteten Host. Ausnahme: CalDAV darf einen in `HERD_CALENDAR_ALLOWED_HOSTS` gelisteten Host auch über `http` erreichen (siehe V12.3.1). `tests/test_egress_tcp.py::test_a_private_address_is_never_dialled`, `test_only_mail_ports_unless_the_host_is_allowed`, `tests/test_drive_client.py`, `tests/test_google_api.py`, `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`, `test_caldav_hrefs.py`, `test_caldav_discovery.py`, `test_caldav_provider.py`, `test_google_provider.py`. |
 | V1.3 | V1.3.7 | L2 | Template-Injektion | nicht anwendbar | Keine Template-Engine; Texte für Modelle werden als Daten gerahmt (`app/runtime/untrusted.py`), nicht als Vorlage ausgewertet. |
@@ -621,7 +672,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 
 | Kapitel | Nummer | Stufe | Thema | Status | Beleg |
 |---|---|---|---|---|---|
-| V4.1 | V4.1.1 | L1 | Content-Type mit Zeichensatz | erfüllt | JSON als `application/json` (UTF-8 laut RFC 8259), HTML/Text mit `charset=utf-8` (Starlette), Downloads mit dem erkannten Typ und `nosniff`. |
+| V4.1 | V4.1.1 | L1 | Content-Type mit Zeichensatz | erfüllt | JSON als `application/json` (UTF-8 laut RFC 8259), HTML/Text mit `charset=utf-8` (Starlette), Downloads mit dem erkannten Typ (Text mit `charset=utf-8`; HTML und alles Unbekannte als `application/octet-stream`) und `nosniff`. |
 | V4.1 | V4.1.2 | L2 | http→https nur für Browser-Endpunkte | nicht anwendbar | Die App leitet nie um; TLS und Umleitung macht der Ingress (Betriebsvoraussetzung B1: Umleitung nur für die Oberfläche, nicht für `/api` und `/mcp`). |
 | V4.1 | V4.1.3 | L2 | Kopfzeilen von Zwischenstationen nicht fälschbar | erfüllt | `X-Forwarded-For/-Proto` gelten nur von `HERD_FORWARDED_ALLOW_IPS` (Standard `127.0.0.1`, uvicorn `forwarded_allow_ips`); keine anderen Identitäts-Kopfzeilen. `README.md` Betriebshinweise. |
 | V4.2 | V4.2.1 | L2 | Request Smuggling | erfüllt | Nachrichtengrenzen bestimmt der HTTP-Parser von uvicorn (h11/httptools nach RFC 9112); vor der App steht der Ingress. Kein eigener Parser, kein eigener Test. |

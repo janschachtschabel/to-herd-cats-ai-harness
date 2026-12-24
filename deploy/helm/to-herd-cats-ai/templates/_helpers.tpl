@@ -309,6 +309,51 @@ size and the CPU time of reading it, the private hosts a subscription may name. 
   value: {{ .Values.drive.readMaxBytes | int64 | quote }}
 {{- end -}}
 
+{{/* Attachments converted to Markdown (docs/WIKI.md), the worker alone: the largest
+file converted and the CPU seconds of one conversion's child. */}}
+{{- define "herd.convertEnv" -}}
+- name: HERD_CONVERT_MAX_BYTES
+  value: {{ .Values.convert.maxBytes | int64 | quote }}
+- name: HERD_CONVERT_CPU_SECONDS
+  value: {{ .Values.convert.cpuSeconds | int64 | quote }}
+{{- end -}}
+
+{{/* A Kubernetes memory quantity ("4Gi", "3500M", 4294967296) in bytes, a number. */}}
+{{- define "herd.bytes" -}}
+{{- $text := . | toString -}}
+{{- if kindIs "float64" . -}}{{- $text = . | int64 | toString -}}{{- end -}}
+{{- $unit := regexFind "[A-Za-z]+$" $text -}}
+{{- $units := dict "" 1 "m" 0.001 "k" 1e3 "M" 1e6 "G" 1e9 "T" 1e12 "P" 1e15 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 "Pi" 1125899906842624 -}}
+{{- if not (hasKey $units $unit) -}}{{- fail (printf "%s is no memory quantity" $text) -}}{{- end -}}
+{{- mulf (trimSuffix $unit $text | float64) (get $units $unit) | int64 -}}
+{{- end -}}
+
+{{/* The semantic index (docs/AI.md), API and worker: the embedding model's directory,
+only with embedding.existingClaim (the claim at /models). */}}
+{{- define "herd.embeddingEnv" -}}
+{{- if .Values.embedding.existingClaim -}}
+- name: HERD_MODEL_DIR
+  value: /models
+{{- end -}}
+{{- end -}}
+
+{{- define "herd.modelsVolume" -}}
+{{- with .Values.embedding.existingClaim -}}
+- name: models
+  persistentVolumeClaim:
+    claimName: {{ . }}
+{{- end -}}
+{{- end -}}
+
+{{- define "herd.modelsVolumeMount" -}}
+{{- if .Values.embedding.existingClaim -}}
+# The embedding model (docs/AI.md), read-only.
+- name: models
+  mountPath: /models
+  readOnly: true
+{{- end -}}
+{{- end -}}
+
 {{/* E-mail (docs/MAIL.md), API and worker alike: the private or other-port mail servers,
 the size and CPU limits of reading a mail, the sends a mailbox may make a day. */}}
 {{- define "herd.mailEnv" -}}
@@ -349,6 +394,13 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
   value: {{ .Values.setup.enabled | quote }}
 {{- end -}}
 
+{{/* Whoever queues an attachment for conversion (docs/WIKI.md): the API at the upload,
+     the worker's cleanup for older files. */}}
+{{- define "herd.convertQueueEnv" -}}
+- name: HERD_CONVERT_DOCLING
+  value: {{ .Values.convert.docling.enabled | quote }}
+{{- end -}}
+
 {{/* The API container's own environment (api.env comes after, herd.withExtraEnv). */}}
 {{- define "herd.apiOwnEnv" -}}
 {{ include "herd.env" (dict "root" . "role" "api") }}
@@ -361,7 +413,11 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.setupApiEnv" . }}
 {{ include "herd.calendarEnv" . }}
 {{ include "herd.driveEnv" . }}
+{{ include "herd.convertQueueEnv" . }}
 {{ include "herd.mailEnv" . }}
+{{- with include "herd.embeddingEnv" . }}
+{{ . }}
+{{- end }}
 {{ include "herd.mcpApiEnv" . }}
 {{ include "herd.oidcApiEnv" . }}
 {{ include "herd.securityApiEnv" . }}
@@ -407,6 +463,15 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 {{ include "herd.driveEnv" . }}
 - name: HERD_DRIVE_MAX_READS_PER_RUN
   value: {{ .Values.drive.maxReadsPerRun | int64 | quote }}
+# Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
+{{ include "herd.convertEnv" . }}
+{{ include "herd.convertQueueEnv" . }}
+# The semantic index (docs/AI.md): the index loop embeds this many chunks at a time.
+- name: HERD_INDEX_BATCH
+  value: {{ .Values.embedding.indexBatch | int64 | quote }}
+{{- with include "herd.embeddingEnv" . }}
+{{ . }}
+{{- end }}
 # E-mail (docs/MAIL.md): the intake of team mailboxes, agents reading and sending.
 {{ include "herd.mailEnv" . }}
 - name: HERD_MAIL_POLL_MINUTES
@@ -517,4 +582,42 @@ true
 - name: backups
   mountPath: /backups
 {{- end -}}
+{{- end -}}
+
+{{/* The convert image (Dockerfile.convert): the app image's repository with -convert and
+its tag, or convert.docling.image. */}}
+{{- define "herd.convertImage" -}}
+{{- $image := .Values.convert.docling.image -}}
+{{- $repository := $image.repository | default (printf "%s-convert" .Values.image.repository) -}}
+{{- $tag := $image.tag | default .Values.image.tag | default .Chart.AppVersion -}}
+{{- if $image.digest -}}
+{{- printf "%s:%s@%s" $repository $tag $image.digest -}}
+{{- else -}}
+{{- printf "%s:%s" $repository $tag -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The role convert's own settings (docs/WIKI.md): no other pod reads them. */}}
+{{- define "herd.convertOwnEnv" -}}
+{{ include "herd.databaseEnv" (dict "root" . "role" "convert") }}
+{{- with .Values.tracing.otlpEndpoint }}
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: {{ . | quote }}
+{{- end }}
+{{- with include "herd.s3Env" . }}
+{{ . }}
+{{- end }}
+- name: HERD_CONVERT_DOCLING_MAX_BYTES
+  value: {{ .Values.convert.docling.maxBytes | int64 | quote }}
+- name: HERD_CONVERT_DOCLING_SECONDS
+  value: {{ .Values.convert.docling.seconds | int64 | quote }}
+- name: HERD_CONVERT_DOCLING_MEMORY_MB
+  value: {{ .Values.convert.docling.memoryMb | int64 | quote }}
+- name: HERD_CONVERT_OCR
+  value: {{ .Values.convert.docling.ocr | quote }}
+{{- end -}}
+
+{{/* The claim Docling's models lie in. */}}
+{{- define "herd.doclingModelsClaim" -}}
+{{- .Values.convert.docling.models.existingClaim | default (printf "%s-docling-models" (include "herd.fullname" .)) -}}
 {{- end -}}

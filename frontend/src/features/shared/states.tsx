@@ -84,22 +84,44 @@ export function PageHeader({
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         {children}
       </div>
-      {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2">{actions}</div>}
     </header>
   )
 }
 
-/** "Mehr laden" under a paged list; nothing once the last page is in. */
+/** A further page that failed, where there is no room for `ErrorState`: one line above
+ *  the button that asks for it again. */
+export function MoreFailed({ error }: { error: unknown }) {
+  const { t } = useTranslation()
+  if (!error) return null
+  return (
+    <p role="alert" className="px-2 py-1 text-xs text-destructive">
+      {errorMessage(t, error)}
+    </p>
+  )
+}
+
+/** "Mehr laden" under a paged list; nothing once the last page is in. A further page
+ *  that failed (`error`, the list's `moreError`) is said here, the list stays. */
 export function LoadMore({
   hasMore,
   loading,
+  error,
   onLoad,
 }: {
   hasMore: boolean
   loading: boolean
+  error: unknown
   onLoad: () => void
 }) {
   const { t } = useTranslation()
+  if (error && !loading) {
+    return (
+      <div className="mt-4">
+        <ErrorState error={error} onRetry={onLoad} />
+      </div>
+    )
+  }
   if (!hasMore) return null
   return (
     <div className="mt-4 flex justify-center">
