@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type { SearchHit } from '@/lib/api'
 import { makeMe, makeSpace, mockApi, page } from '@/test/api'
@@ -43,3 +43,34 @@ test('a refused further page leaves the hits that are shown', async () => {
   await screen.findByRole('alert', {}, { timeout: 10_000 })
   expect(screen.getByRole('option')).toHaveTextContent('Erholung')
 }, 20_000)
+
+test('a list that cannot go on says so and offers to search again', async () => {
+  const api = mockApi({
+    'GET /api/auth/me': makeMe([]),
+    'GET /api/spaces': page([space]),
+    'GET /api/search': (call) =>
+      call.query.get('cursor')
+        ? {
+            status: 409,
+            body: { error: { code: 'search.list_expired', message: 'x', trace_id: '0' } },
+          }
+        : { items: [hit], next_cursor: 'c' },
+  })
+  const asked = () => api.calls.filter((c) => c.path === '/api/search')
+  const { user } = await renderApp('/spaces')
+  await user.click(screen.getByRole('button', { name: /Suche/ }))
+  await user.type(await screen.findByRole('combobox', { name: 'Suchbegriff' }), 'urlaub')
+  await screen.findByRole('option')
+  await user.click(screen.getByRole('button', { name: 'Mehr laden' }))
+  const alert = await screen.findByRole('alert')
+  expect(within(alert).getByText(/lässt sich nicht fortsetzen/)).toBeVisible()
+  expect(screen.getByRole('option')).toHaveTextContent('Erholung')
+  expect(screen.queryByRole('button', { name: 'Mehr laden' })).toBeNull()
+  expect(asked().filter((c) => c.query.get('cursor'))).toHaveLength(1) // not tried again
+  const before = asked().length
+  await user.click(screen.getByRole('button', { name: 'Erneut suchen' }))
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(asked()).toHaveLength(before + 1)
+  expect(await screen.findByRole('option')).toHaveTextContent('Erholung')
+  expect(screen.getByRole('combobox', { name: 'Suchbegriff' })).toHaveFocus()
+})

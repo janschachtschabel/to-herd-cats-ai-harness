@@ -1,7 +1,7 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/search/CommandPalette.tsx
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { HardDrive, Search } from 'lucide-react'
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -17,7 +17,8 @@ import { SearchHitRow } from './SearchHitRow'
  *  choose, Enter opens, Escape closes; a ticket's key (`HC-42`) finds that ticket
  *  first. Inside a space, "only this space" narrows the search to it (its pages, files,
  *  channels, page discussions and tickets); "files only" to converted files, whose hit
- *  opens the file's page. */
+ *  opens the file's page. A further page that fails leaves the hits that are shown and
+ *  offers to search again (review M5 RA12-1). */
 export function CommandPalette({
   open,
   onOpenChange,
@@ -38,6 +39,7 @@ export function CommandPalette({
   const results = useSearch(q, spaceId, onlyFiles)
   const offersDrive = useOffersDriveSearch()
   const listId = useId()
+  const input = useRef<HTMLInputElement>(null)
   const optionId = (i: number) => `${listId}-${i}`
 
   function openHit(hit: AnyHit) {
@@ -81,6 +83,7 @@ export function CommandPalette({
         <div className="flex items-center gap-2 border-b px-3">
           <Search aria-hidden className="size-4 text-muted-foreground" />
           <input
+            ref={input}
             role="combobox"
             aria-expanded={results.items.length > 0}
             aria-controls={listId}
@@ -127,7 +130,7 @@ export function CommandPalette({
           </label>
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-2">
-          {results.isError ? (
+          {results.isError && results.items.length === 0 ? (
             <ErrorState error={results.error} />
           ) : q === '' ? (
             <p className="p-3 text-sm text-muted-foreground">{t('search.hint')}</p>
@@ -160,6 +163,23 @@ export function CommandPalette({
               ))}
             </ul>
           )}
+          {results.isError && results.items.length > 0 && (
+            <div className="flex flex-col gap-2 p-2">
+              <ErrorState error={results.error} />
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-center"
+                onClick={() => {
+                  setActive(0)
+                  results.restart()
+                  input.current?.focus() // this button goes with the list
+                }}
+              >
+                {t('search.again')}
+              </Button>
+            </div>
+          )}
           {q !== '' && offersDrive && (
             <div className="border-t p-2">
               <Button
@@ -176,7 +196,7 @@ export function CommandPalette({
               </Button>
             </div>
           )}
-          {results.hasMore && (
+          {results.hasMore && !results.expired && (
             <div className="flex justify-center p-2">
               <Button variant="outline" size="sm" onClick={results.loadMore}>
                 {t('actions.loadMore')}
