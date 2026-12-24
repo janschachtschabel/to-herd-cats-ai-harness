@@ -69,3 +69,14 @@ if out=$(render "${on[@]}" --set api.replicas=1 --set worker.enabled=false --set
   fail "convert rendered although only the API pod can mount the files"
 fi
 if out=$(render "${on[@]}" --set convert.docling.seconds=10); then fail "convert.docling.seconds=10 rendered"; fi
+
+# RA8-8 (review M5 task 8): a Job's pod template cannot be changed, so whatever changes it
+# must change the Job's name, or `helm upgrade` fails for the whole release.
+job() { render "${on[@]}" "$@" | awk '/^kind: Job$/ {job = 1} /^---$/ {job = 0} job'; }
+job_name() { grep -m1 -o 'name: .*-docling-models-[0-9a-f]*' <<<"$1"; }
+before=$(job)
+for change in image.pullPolicy=Always 'imagePullSecrets[0].name=registry' podSecurityContext.fsGroup=2000; do
+  after=$(job --set "$change")
+  [[ $after == "$before" || $(job_name "$after") != "$(job_name "$before")" ]] \
+    || fail "$change changes the models' Job under its old name"
+done
