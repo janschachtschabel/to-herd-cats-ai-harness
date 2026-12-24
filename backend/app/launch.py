@@ -37,7 +37,7 @@ from fastapi import FastAPI
 from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.convert.main import ConvertServer, start_problem
+from app.convert.main import ConvertServer, hold_in, start_problem
 from app.core.config import Settings, get_settings
 from app.core.db import get_database
 from app.core.heap import freeze_startup_heap
@@ -241,6 +241,7 @@ async def serve_convert(settings: Settings) -> int:
         code, missing = problem
         logger.error(code, extra={"missing": missing})
         return CONVERT_EXIT_CODE
+    hold_in()
     server = ConvertServer(get_database())
     internal = _Server(internal_config(settings, server))
     freeze_startup_heap()

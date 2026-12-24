@@ -251,7 +251,7 @@ einzelne Felder hinausgehen:
 | Import (ZIP) | 100 MiB gepackt, 200 MiB entpackt, 2.000 Einträge | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md oder ZIP) | 10 MiB | – |
 | Kalender-Import (`.ics`) | 5 MiB, 5.000 Termine, gezählte Arbeit; gelesen in einem Kindprozess mit CPU- und Speichergrenze, sonst 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
-| Umgewandelter PDF- oder Office-Anhang (Rolle `convert`) | 25 MiB, 200 Seiten, Folien oder Blätter, 300 s, 4 GiB Adressraum; Einträge und entpackte Größen einer Office-Datei gezählt, bevor sie geöffnet wird; eine zugleich | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
+| Umgewandelter PDF- oder Office-Anhang (Rolle `convert`) | 25 MiB, 200 PDF-Seiten, Folien oder Blätter (eine Word-Datei hat keine zählbaren Seiten), 300 s, 4 GiB Adressraum, 5 Versuche; Einträge und entpackte Größen einer Office-Datei gezählt, bevor sie geöffnet wird; eine zugleich | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
 | Kalender-Abo (Abruf im Worker) | wie der Import, die Antwort gepackt und entpackt gezählt, Daten hinter dem Ende eines gepackten Stroms abgelehnt (`subscription.encoding`); 3 Weiterleitungen, 30 s je Schritt, 90 s insgesamt; 2 Abrufe je Worker zugleich; alle 60 Minuten | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Listen | `limit` höchstens 100, Cursor | – |
 | Vergleich zweier Seitenversionen | 20.000 Zeilen | `HERD_DIFF_MAX_LINES` |
@@ -304,11 +304,21 @@ hochgeladene Sicherungsarchive nicht, siehe J11). Einzelheiten: [`WIKI.md`](WIKI
 PDF- und Office-Anhänge werden nur in der wahlfreien Rolle `convert` zu Text (M5-Rest
 Task 8), deren Bibliotheken fremde Dateien in C++ lesen und deshalb abseits stehen: ein
 eigenes Abbild; keine Sitzung, kein internes Token, kein `HERD_SECRET_KEY`, nur der Zugang
-zur Datenbank und zur Ablage; Anhänge und Modelle nur lesbar eingehängt; im Chart kein Weg
-hinaus außer zu Datenbank und Ablage (`networkPolicy.enabled`). Jede Datei liest ein
-Kindprozess (`conversion/docling_bounded.py`) mit geleerter Umgebung und Grenzen für Zeit,
-Adressraum und Dateigröße, der mit allem endet, was er gestartet hat; Makros, Skripte und
-Links einer Datei werden nie ausgeführt oder verfolgt. Die Modelle holt ein anderer,
+zur Datenbank und zur Ablage; Anhänge und Modelle nur lesbar eingehängt; in Compose ein
+Netz ohne Weg hinaus (`internal`; eine S3-Ablage außerhalb der Dateien braucht zusätzlich
+das gewöhnliche), im Chart nur mit `networkPolicy.enabled` kein Weg hinaus außer zu
+Datenbank und Ablage. Jede Datei liest ein Kindprozess (`conversion/docling_bounded.py`)
+mit geleerter Umgebung und Grenzen für Zeit, Adressraum und Dateigröße, der mit allem
+endet, was er gestartet hat; Makros, Skripte und Links einer Datei werden nie ausgeführt
+oder verfolgt. Das Kind läuft als derselbe Benutzer wie die Rolle, darum trennen es zwei
+weitere Dinge ab (`conversion/confinement.py`): Der Prozess der Rolle ist nicht
+auslesbar (Umgebung und Speicher sind dem Kind verschlossen, auf jedem Kernel), und
+Landlock (ab Linux 5.13) lässt das Kind nur die Programme, die Modelle und seine Kopie der
+Datei lesen, nur in sein eigenes Verzeichnis schreiben und ab Linux 6.7 keine
+TCP-Verbindung öffnen. Fehlt Landlock im Kernel oder im Seccomp-Profil, schreibt die Rolle
+beim Start `convert.landlock_missing` ins Log und wandelt trotzdem um: Ein von einer Datei
+übernommenes Kind könnte dann jeden Anhang und eine eingehängte Passwortdatei lesen und
+sich mit der Datenbank verbinden. Die Modelle holt ein anderer,
 einmaliger Container, jede Datei gegen einen festen Hash geprüft. Der Text gilt wie der
 jedes Anhangs als nicht vertrauenswürdig.
 Kalender-Importe (`.ics`, M10 Task 7b) werden ebenso gescannt, bevor eine Transaktion
@@ -531,7 +541,7 @@ allen drei Paketen 0 Schwachstellen. Am 19.11.2026 bestand ein Lauf der CI alle 
 Das Abbild `convert` hat eine eigene Sperrdatei (`backend/convert/uv.lock`, PyTorchs
 CPU-Pakete mit Hash in `torch-cpu.txt`) und eine eigene Lizenzliste (`check_licenses.py
 convert`, läuft in seinem Bau); `pip-audit` liest beide in der CI, Trivy das Abbild im
-Workflow Models. Abgewogen am 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (Absturz in
+Workflow Models und noch einmal in der Freigabe, bevor genau dieses Abbild hochgeladen wird. Abgewogen am 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (Absturz in
 `ImageMath`, noch keine behobene Fassung). Nichts in dieser Umgebung nutzt `ImageMath`,
 und ein Absturz beendete den Kindprozess einer Datei; die Ausnahme der CI entfällt mit
 Pillows nächster Fassung.

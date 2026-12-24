@@ -185,9 +185,32 @@ docker compose -f compose.yml -f compose.convert.yml up -d --build --wait
 
 The first build compiles Tesseract; the first start fetches the two pinned models (about
 365 MiB) from huggingface.co into the volume `models`, each file checked by its hash. The
-container's memory limit is 5g. With `compose.nodes.yml` name `compose.convert.yml` last
+container's memory limit is 5g. With `compose.nodes.yml` name `compose.convert.yml` after it
 and set `HERD_CONVERT_DOCLING=true` in `.env`. Its image goes under the same terms as the
 app's; the licence texts of what it contains lie in it under `/app/licenses/convert/`.
+
+`compose.s3.yml` and `compose.roles.yml` each need one more file beside
+`compose.convert.yml`, or `convert` would look for the attachments on the volume, or keep
+the owner's database password where it needs data rights only:
+
+| Together with | Files, in this order | What the last one does |
+|---|---|---|
+| `compose.s3.yml` | `compose.yml`, `compose.s3.yml`, `compose.convert.yml`, `compose.convert.s3.yml` | `convert` reads the files from the store `s3`, which joins its network |
+| `compose.roles.yml` | `compose.yml`, `compose.roles.yml`, `compose.convert.yml`, `compose.convert.roles.yml` | `convert` connects as `herd_app` and no longer mounts the volume `secrets` (needs Docker Compose 2.24.4 or later) |
+
+All of them go together too, the two `compose.convert.*.yml` last.
+
+`convert` runs in the network `convert`, which is `internal`: it reaches the database (and
+the store of `compose.s3.yml`) and nothing beyond. An S3 store outside this file set
+(`HERD_STORAGE=s3` with its address in `.env`) is beyond that network. For it, and only
+then, give `convert` the ordinary network as well, in a file of your own named last;
+`convert` then has the way to the internet, too:
+
+```yaml
+services:
+  convert:
+    networks: [convert, default]
+```
 
 ## Smoke test
 

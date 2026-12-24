@@ -1,0 +1,19 @@
+# compose.s3.yml and compose.convert.yml together: the role `convert` reads the
+# attachments from the S3 store, which joins its network without a way out.
+#
+#   docker compose -f compose.yml -f compose.s3.yml -f compose.convert.yml \
+#     -f compose.convert.s3.yml up -d --build --wait
+#
+# Without this file `convert` looks for the files on the volume and finds none.
+services:
+  s3:
+    networks: [default, convert]
+
+  convert:
+    environment:
+      HERD_STORAGE: s3
+      HERD_S3_ENDPOINT: http://s3:8333
+      HERD_S3_BUCKET: ${HERD_S3_BUCKET:-herd}
+    depends_on:
+      s3-bucket:
+        condition: service_completed_successfully

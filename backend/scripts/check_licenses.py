@@ -4,6 +4,7 @@
     uv run python scripts/check_licenses.py python runtime.txt
     uv run python scripts/check_licenses.py npm ../frontend/package-lock.json
     /path/to/convert/bin/python scripts/check_licenses.py convert
+    uv run python scripts/check_licenses.py texts
 
 Python packages are looked up in the running environment (License-Expression, then
 License, then the trove classifiers); npm packages come from the lock file, dev-only
@@ -89,8 +90,38 @@ READ_IN_SOURCE_CONVERT = {
     ("torchvision", "0.29.2+cpu"): "BSD-3-Clause",
     ("transformers", "5.27.1"): "Apache-2.0",
 }
+# Releases whose licence texts name the GPL or LGPL, each read by hand, this version only.
+COPYLEFT_READ = {
+    ("lxml", "6.2.1"): "its text speaks of PyPI's wheels, which link GNU libiconv (LGPL), and"
+    " of a test runner that is in no wheel; the image builds it from the sdist against"
+    " glibc's iconv, and `_links_libiconv` refuses PyPI's wheel",
+    ("numpy", "2.5.5"): "libgfortran inside its OpenBLAS: GPL-3.0 with the GCC runtime"
+    " library exception",
+    # Not in the convert image, in the app's (`texts`).
+    ("onnxruntime", "1.32.0"): "Microsoft's preamble, which only allows debugging LGPL"
+    " libraries and names none; Mbed TLS, of which it takes the Apache-2.0 side",
+    ("pillow", "13.0.0"): "FreeType's choice of the FTL or the GPL (the FTL is taken); of XZ"
+    " only liblzma (0BSD) is in it, the GPL and LGPL parts are its tools and build scripts",
+    ("pypdfium2", "5.15.2"): "libgcc of the musl build, with the GCC runtime library"
+    " exception; ICU's autoconf helpers, with their exception, never linked",
+}
+# Sentences of permissive licences that name the GPL without putting anything under it.
+_HARMLESS = re.compile(
+    r"combine or link compiled forms of this Software with software that is licensed under"
+    r" the GPLv2.{0,300}?conditions of the GPLv2"  # the LLVM exception
+    r"|Historically, most, but not all, Python releases.{0,2000}?with the GPL\."  # the PSF's
+    r"|previously distributed under the GNU General Public License \(GPL\)"  # BeOpen's
+    r"|\"Secondary License\" means either the GNU General Public License.{0,250}?"
+    r"or any later versions of those licenses",  # MPL-2.0, 1.12
+    re.IGNORECASE,
+)
+_COPYLEFT = re.compile(
+    r"\b[AL]?GPL(?:v?[0-9.]+)?\b|\bGNU (?:Lesser |Library |Affero )?General Public", re.IGNORECASE
+)
+_TEXT = re.compile(r"^(licen[sc]e|copying|copyright|notice|third.?party)", re.IGNORECASE)
+_NO_TEXT = {".py", ".pyc", ".pyi", ".so", ".h", ".json"}
 # PyPI's torch brings NVIDIA's libraries, which are not free to pass on.
-_CPU_ONLY = ("torch", "torchvision")
+CPU_PINS = Path(__file__).resolve().parents[1] / "convert" / "torch-cpu.txt"
 _NOT_FREE = re.compile(r"^(nvidia|cuda|cupy)\b")
 _SPDX_ID = re.compile(r"^[A-Za-z0-9.+-]+$")
 _OPERATORS = {"AND", "OR", "WITH"}
@@ -169,8 +200,9 @@ def _spdx(text: str) -> str | None:
     return None
 
 
-def python_license(meta: Message) -> str:
-    """The license of an installed distribution as an SPDX expression ("" if none)."""
+def python_license(meta: Message, joined: str = " OR ") -> str:
+    """The license of an installed distribution as an SPDX expression ("" if none).
+    Several classifiers do not say whether one may choose: `joined` decides."""
     if expression := meta.get("License-Expression"):
         return str(expression).strip()
     field = str(meta.get("License") or "").strip()
@@ -183,7 +215,7 @@ def python_license(meta: Message) -> str:
     ]
     licenses = [ALIASES.get(n.lower(), "LicenseRef-" + re.sub(r"\W+", "-", n)) for n in names]
     if licenses:
-        return " OR ".join(dict.fromkeys(licenses))
+        return joined.join(dict.fromkeys(licenses))
     return field.splitlines()[0] if field else ""
 
 
@@ -218,25 +250,84 @@ def check_python(names: list[str]) -> tuple[int, list[tuple[str, str]]]:
     return len(names), problems
 
 
-def check_convert(
+def _name(dist: metadata.Distribution) -> str:
+    return re.sub(r"[-_.]+", "-", dist.metadata["Name"]).lower()
+
+
+def _files(dist: metadata.Distribution) -> Iterator[tuple[metadata.PackagePath, Path]]:
+    for file in dist.files or []:
+        path = Path(str(dist.locate_file(file)))
+        if path.is_file():
+            yield file, path
+
+
+def copyleft_text(dist: metadata.Distribution) -> str | None:
+    """The first licence text of the wheel that names the GPL, LGPL or AGPL, and how."""
+    for file, path in _files(dist):
+        named = _TEXT.match(file.name) or ".dist-info/licenses/" in str(file)
+        if not named or file.suffix.lower() in _NO_TEXT:
+            continue
+        text = " ".join(path.read_text(encoding="utf-8", errors="replace").split())
+        if found := _COPYLEFT.search(_HARMLESS.sub(" ", text)):
+            return f"{file.name} names {found[0]}"
+    return None
+
+
+def _links_libiconv(dist: metadata.Distribution) -> bool:
+    """GNU libiconv (LGPL), linked in or loaded: glibc's own function is `iconv_open`."""
+    return any(
+        b"libiconv_open" in path.read_bytes() for file, path in _files(dist) if _native(file)
+    )
+
+
+def _native(file: metadata.PackagePath) -> bool:
+    return ".so" in file.suffixes
+
+
+def check_texts(
     installed: Iterable[metadata.Distribution],
 ) -> tuple[int, list[tuple[str, str]]]:
-    """Every distribution of Docling's environment, by its own list."""
+    """What the wheels' own files say beyond their metadata."""
     checked, problems = 0, []
     for dist in installed:
         checked += 1
-        name = re.sub(r"[-_.]+", "-", dist.metadata["Name"]).lower()
+        name = _name(dist)
+        if _links_libiconv(dist):
+            problems.append((f"{name}=={dist.version}", "links GNU libiconv (LGPL)"))
+        elif (name, dist.version) not in COPYLEFT_READ and (said := copyleft_text(dist)):
+            problems.append((f"{name}=={dist.version}", said))
+    return checked, problems
+
+
+def _pinned(pins: Path) -> dict[str, str]:
+    lines = pins.read_text(encoding="utf-8").splitlines()
+    found = [re.match(r"([\w.-]+)==([\w.+]+)", line) for line in lines]
+    return {match[1]: match[2] for match in found if match}
+
+
+def check_convert(
+    installed: Iterable[metadata.Distribution], pins: Path = CPU_PINS
+) -> tuple[int, list[tuple[str, str]]]:
+    """Every distribution of Docling's environment, by its own list."""
+    dists = list(installed)
+    problems = []
+    missing = _pinned(pins)
+    for dist in dists:
+        name = _name(dist)
         expression = READ_IN_SOURCE_CONVERT.get((name, dist.version)) or python_license(
-            dist.metadata  # type: ignore[arg-type]
+            dist.metadata,  # type: ignore[arg-type]
+            joined=" AND ",
         )
+        pin = missing.pop(name, None)
         if _NOT_FREE.match(name):
             expression = "NVIDIA's own terms"
-        elif name in _CPU_ONLY and not dist.version.endswith("+cpu"):
-            expression = "not from PyTorch's CPU index"
+        elif pin is not None and dist.version != pin:
+            expression = f"not {pin} from PyTorch's CPU index"
         elif allowed(expression, ALLOWED_CONVERT):
             continue
         problems.append((f"{name}=={dist.version}", expression))
-    return checked, problems
+    problems += [(f"{name}=={version}", "not installed") for name, version in missing.items()]
+    return len(dists), problems + check_texts(dists)[1]
 
 
 def _npm_packages(lock: dict[str, object]) -> Iterator[tuple[str, dict[str, object]]]:
@@ -262,12 +353,16 @@ def check_npm_lock(path: Path) -> tuple[int, list[tuple[str, str]]]:
 
 
 def main(argv: list[str]) -> int:
-    if argv[1:] != ["convert"] and (len(argv) != 3 or argv[1] not in {"python", "npm"}):
+    if argv[1:] not in (["convert"], ["texts"]) and (
+        len(argv) != 3 or argv[1] not in {"python", "npm"}
+    ):
         print(__doc__, file=sys.stderr)
         return 2
     kind, source = argv[1], argv[-1]
     if kind == "convert":
         checked, problems = check_convert(metadata.distributions())
+    elif kind == "texts":
+        checked, problems = check_texts(metadata.distributions())
     elif kind == "python":
         text = sys.stdin.read() if source == "-" else Path(source).read_text(encoding="utf-8")
         checked, problems = check_python(requirement_names(text))

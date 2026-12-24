@@ -3,11 +3,13 @@ it needs reaches the build, its licences are judged and shipped, and nothing it 
 carry comes in. The workflow Models builds it and converts real files in it."""
 
 import re
+from fnmatch import fnmatch
 from typing import Any
 
 import yaml
 
 from app.modules.conversion.docling_child import LANGUAGES
+from scripts.check_licenses import CPU_PINS
 from tests.test_convert_environment import PIN
 from tests.test_image_contents import ROOT, in_context
 
@@ -47,6 +49,25 @@ def test_the_licences_are_judged_and_their_texts_shipped() -> None:
     assert "scripts/convert_licenses.py licenses /licenses" in docling
     assert "COPY --from=docling /licenses /app/licenses/convert" in RUNTIME
     assert "COPY LICENSE NOTICE /app/" in RUNTIME
+
+
+def test_lxml_is_built_without_lgpl_libraries() -> None:
+    """Review M5 task 8, RA8-3: PyPI's wheel links GNU libiconv, Debian's libxslt loads
+    libgcrypt."""
+    assert "--without-crypto" in STAGES["libxslt"] and "--disable-shared" in STAGES["libxslt"]
+    assert "libxslt1-dev" not in TEXT and "libxslt1.1" not in TEXT
+    sync = re.search(r"XSLT_CONFIG=/opt/libxslt/\S+(.*?)\n[^ ]", STAGES["docling"], re.S)
+    assert sync is not None
+    assert "uv sync --locked --no-dev --no-binary-package lxml" in sync[1]
+    assert re.search(r"apt-get install .*\blibxml2\b", RUNTIME)
+    assert "lxml.etree" in RUNTIME  # the final check loads it with the runtime's libraries
+
+
+def test_the_pins_lie_where_the_gate_looks() -> None:
+    docling = STAGES["docling"]
+    assert re.search(r"WORKDIR /src/convert\nCOPY .*torch-cpu\.txt \./", docling)
+    assert re.search(r"WORKDIR /src\nCOPY backend/scripts/check_licenses\.py", docling)
+    assert CPU_PINS == ROOT / "backend/convert/torch-cpu.txt"
 
 
 def test_the_fonts_nobody_may_pass_on_are_taken_out() -> None:
@@ -90,6 +111,9 @@ def test_both_images_share_base_and_version_and_the_app_image_holds_no_docling()
     assert "tesseract" not in MAIN.lower()
 
 
+PROVEN = "./.github/actions/convert-image"
+
+
 def _jobs(workflow: str) -> dict[str, Any]:
     path = ROOT / ".github" / "workflows" / workflow
     return dict(yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"])
@@ -100,7 +124,10 @@ def _runs(job: dict[str, Any]) -> str:
 
 
 def test_ci_converts_real_files_with_the_image_it_built() -> None:
-    job = _jobs("models.yml")["convert"]
+    [_, proven] = _jobs("models.yml")["convert"]["steps"]
+    assert proven == {"uses": PROVEN}
+    job = yaml.safe_load((ROOT / PROVEN / "action.yml").read_text(encoding="utf-8"))["runs"]
+    assert all(step.get("shell") == "bash" for step in job["steps"] if "run" in step)
     runs = _runs(job)
     for step in (
         "docker build -f Dockerfile.convert",
@@ -116,13 +143,33 @@ def test_ci_converts_real_files_with_the_image_it_built() -> None:
     assert any("trivy-action" in s.get("uses", "") for s in job["steps"])
 
 
-def test_a_release_publishes_the_image_only_after_it_converted_files() -> None:
+def test_a_release_publishes_the_very_image_that_converted_files() -> None:
+    """Review M5 RA8-15: it built a second one, which nothing had tried."""
     jobs = _jobs("release.yml")
-    assert jobs["models"]["uses"] == "./.github/workflows/models.yml"
-    assert set(jobs["publish-convert"]["needs"]) == {"version", "ci", "models"}
-    runs = _runs(jobs["publish-convert"])
-    assert "docker build -f Dockerfile.convert" in runs
+    publish = jobs["publish-convert"]
+    assert set(publish["needs"]) == {"version", "ci"}
+    used = [step.get("uses", "").split("@")[0] for step in publish["steps"]]
+    assert used.index(PROVEN) < used.index("docker/login-action")
+    runs = _runs(publish)
+    assert "docker build" not in runs
     for tag in ("$VERSION", "$MINOR"):
+        assert f'docker tag to-herd-cats-ai-convert:local "$image:{tag}"' in runs
         assert f'docker push "$image:{tag}"' in runs
     # huggingface.co away must not hold up the app itself
-    assert "models" not in jobs["publish"]["needs"]
+    assert set(jobs["publish"]["needs"]) == {"version", "ci"}
+
+
+def test_the_job_runs_when_anything_the_role_is_made_of_changes() -> None:
+    """RA8-16: the role's start, its rows and its dependencies too."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/models.yml").read_text())
+    paths = workflow[True]["pull_request"]["paths"]  # YAML reads `on` as a boolean
+    for changed in (
+        "backend/app/launch.py",
+        "backend/app/modules/wiki/conversion_outcome.py",
+        "backend/app/modules/conversion/docling_child.py",
+        "backend/app/worker/conversion.py",
+        "backend/pyproject.toml",
+        ".github/actions/convert-image/action.yml",
+        "Dockerfile.convert",
+    ):
+        assert any(fnmatch(changed, path) for path in paths), changed

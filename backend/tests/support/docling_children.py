@@ -5,6 +5,7 @@ They convert nothing and prove nothing about Docling (`test_conversion_docling.p
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -33,6 +34,12 @@ def main(argv: list[str]) -> int:
         beside = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
         Path(how.removeprefix("hang ")).write_text(str(beside.pid))
         time.sleep(60)
+    elif how.startswith("dies "):  # by itself (out of memory), while `tesseract` still reads
+        beside = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)"], stdout=subprocess.DEVNULL
+        )
+        Path(how.removeprefix("dies ")).write_text(str(beside.pid))
+        os.kill(os.getpid(), signal.SIGKILL)
     elif how == "empty":
         text = ""
     sys.stdout.buffer.write(transport.dump(Markdown(text, False)))

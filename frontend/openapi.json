@@ -31862,7 +31862,7 @@
     },
     "/api/attachments/{attachment_id}/conversion": {
       "post": {
-        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version).",
+        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version, 409\n`attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is\noff).",
         "operationId": "retry_attachment_conversion_api_attachments__attachment_id__conversion_post",
         "parameters": [
           {

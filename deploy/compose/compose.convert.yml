@@ -4,13 +4,35 @@
 #
 #   docker compose -f compose.yml -f compose.convert.yml up -d --build --wait
 #
-# With compose.nodes.yml put this file last and set HERD_CONVERT_DOCLING=true in .env (the
+# With compose.s3.yml or compose.roles.yml add the overlay of the pair, each last:
+#
+#   ... -f compose.s3.yml -f compose.convert.yml -f compose.convert.s3.yml
+#   ... -f compose.roles.yml -f compose.convert.yml -f compose.convert.roles.yml
+#
+# With compose.nodes.yml put this file after it and set HERD_CONVERT_DOCLING=true in .env (the
 # API nodes and the worker queue the files); here the overlay sets it for `app`.
 # The first start fetches Docling's two pinned models (about 365 MiB, Apache-2.0) from
 # huggingface.co into the volume `models`, each file checked by its hash; later starts find
 # them and ask nobody. The image is about 2 GB. Without these two services nothing else
 # changes: the files stay attachments without text.
+#
+# `convert` sits in a network of its own without a way out (`internal`), which holds the
+# database besides: a file that took it over reaches nobody else. The one exception is
+# yours to make: an S3 store outside this file set (HERD_STORAGE=s3 with an address in
+# .env) lies beyond that network, so `convert` needs the ordinary one too, and with it
+# the way to the internet. In a file of your own, named last:
+#
+#   services:
+#     convert:
+#       networks: [convert, default]
+networks:
+  convert:
+    internal: true
+
 services:
+  db:
+    networks: [default, convert]
+
   app:
     environment:
       HERD_CONVERT_DOCLING: "true"
@@ -37,8 +59,10 @@ services:
 
   # One file at a time, each in a child process under the limits below. It holds no
   # secret but the database's (and the S3 store's), reads attachments and models only,
-  # and publishes no port.
+  # and publishes no port. It needs data rights only: with compose.roles.yml it gets the
+  # role that has no others, and no password of the owner (compose.convert.roles.yml).
   convert:
+    networks: [convert]
     image: to-herd-cats-ai-convert:${HERD_IMAGE_TAG:-local}
     build:
       context: ../..

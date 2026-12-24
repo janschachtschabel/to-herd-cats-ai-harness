@@ -251,7 +251,7 @@ single fields:
 | Import (ZIP) | 100 MiB packed, 200 MiB unpacked, 2,000 entries | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md or ZIP) | 10 MiB | – |
 | Calendar import (`.ics`) | 5 MiB, 5,000 events, counted work; read in a child process with a CPU and memory limit, else 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
-| PDF and Office attachment converted (role `convert`) | 25 MiB, 200 pages, slides or sheets, 300 s, 4 GiB of address space; the entries and unpacked sizes of an Office file counted before it is opened; one at a time | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
+| PDF and Office attachment converted (role `convert`) | 25 MiB, 200 PDF pages, slides or sheets (a Word file has no pages to count), 300 s, 4 GiB of address space, 5 attempts; the entries and unpacked sizes of an Office file counted before it is opened; one at a time | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
 | Calendar subscription (fetched in the worker) | like the import, the answer counted packed and unpacked, data after the end of a packed stream refused (`subscription.encoding`); 3 redirects, 30 s a step, 90 s in all; 2 fetches per worker at a time; every 60 minutes | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Lists | `limit` at most 100, cursor | – |
 | Comparing two page versions | 20,000 lines | `HERD_DIFF_MAX_LINES` |
@@ -304,11 +304,20 @@ uploaded backup archives not, see J11). Details: [`WIKI.md`](WIKI.md) (attachmen
 PDF and Office attachments become text only in the optional role `convert` (M5 rest
 Task 8), whose libraries read hostile files in C++ and so stand apart: an image of its
 own; no session, internal token or `HERD_SECRET_KEY`, only the database's access and the
-store's; attachments and models mounted read-only; in the chart no way out but the
-database and the store (`networkPolicy.enabled`). Each file is read in a child process
-(`conversion/docling_bounded.py`) with a cleared environment, limits on time, address
-space and file size, ended with everything it started; macros, scripts and links in a
-file are never followed. The models are fetched by another one-time container, each file
+store's; attachments and models mounted read-only; in Compose a network without a way
+out (`internal`; an S3 store outside the file set needs the ordinary one as well), in the
+chart no way out but the database and the store only with `networkPolicy.enabled`. Each
+file is read in a child process (`conversion/docling_bounded.py`) with a cleared
+environment, limits on time, address space and file size, ended with everything it
+started; macros, scripts and links in a file are never followed. The child runs as the
+role's own user, so two more things keep it apart (`conversion/confinement.py`): the
+role's process is not dumpable (its environment and memory are closed to the child, on
+every kernel), and Landlock (Linux 5.13 and later) lets the child read only the programs,
+the models and its copy of the file, write only its own directory and, from Linux 6.7,
+open no TCP connection. Where the kernel or the seccomp profile has no Landlock, the role
+logs `convert.landlock_missing` at its start and converts all the same: a child taken over
+by a file could then read every attachment and a mounted password file, and connect to the
+database. The models are fetched by another one-time container, each file
 checked against a pinned hash. The text is untrusted like any attachment's.
 Calendar imports (`.ics`, M10 Task 7b) are scanned the same way, before a transaction
 waits, and never stored: the file is read leniently, but in a
@@ -529,7 +538,7 @@ all three packages 0 vulnerabilities. On 19.11.2026 a CI run passed all jobs, `p
 The convert image has a lock of its own (`backend/convert/uv.lock`, PyTorch's CPU wheels
 by hash in `torch-cpu.txt`) and a licence list of its own (`check_licenses.py convert`,
 run in its build); `pip-audit` reads both in the CI, Trivy the image in the workflow
-Models. Weighed on 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (a crash in `ImageMath`,
+Models and again in the release, before that very image is pushed. Weighed on 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (a crash in `ImageMath`,
 no fixed release yet). Nothing in that environment uses `ImageMath`, and a crash would
 end one file's child process; the CI's exception goes with Pillow's next release.
 

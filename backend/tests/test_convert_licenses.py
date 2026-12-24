@@ -73,6 +73,18 @@ def test_a_package_without_any_text_stops_the_build(
         convert_licenses.collect(_installed(tmp_path / "site"), SUPPLIED, tmp_path / "out")
 
 
+@pytest.mark.parametrize("alone", ["AUTHORS", "NOTICE.txt", "THIRDPARTY.md"])
+def test_a_list_of_authors_or_a_notice_is_no_licence_text(tmp_path: Path, alone: str) -> None:
+    """Review M5 RA8-18."""
+    _package(tmp_path / "a", "unknown", "1.0", {f"INFO/licenses/{alone}": "Ada"})
+    with pytest.raises(SystemExit, match="unknown 1.0"):
+        convert_licenses.collect(_installed(tmp_path / "a"), SUPPLIED, tmp_path / "out")
+    _package(tmp_path / "b", "kernels", "0.19.3", {f"INFO/licenses/{alone}": "Ada"})
+    convert_licenses.collect(_installed(tmp_path / "b"), SUPPLIED, tmp_path / "out")
+    kept = {p.name for p in (tmp_path / "out/packages/kernels-0.19.3").rglob("*") if p.is_file()}
+    assert kept == {alone, "Apache-2.0.txt"}
+
+
 def test_what_is_no_package_is_there_too(tmp_path: Path) -> None:
     _package(tmp_path / "site", "docling", "1", {"INFO/LICENSE": "mit"})
     out = tmp_path / "out"

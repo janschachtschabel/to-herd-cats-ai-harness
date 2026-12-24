@@ -18,12 +18,16 @@ conversion loop's last transaction, with the row locked.
   another stemmer, and one row over the bound would fail the whole restore.
 - `failed`: one of `CODES`, at once (a file too large, too costly, without text), when
   (`converted_at`: when its outcome was written).
+- `begun`: the attempt counted before the file is read, in the transaction that copies
+  what to read (review M5 RA8-7): a file that takes the whole process down is counted
+  too, and one begun `MAX_ATTEMPTS` times without an outcome is given up
+  (`conversion.error`, `GivenUp`).
 - `again`: a passing failure, due again after `BACKOFF` doubling to `LONGEST`; the
   fifth fails the row with its code: `conversion.unavailable` for the storage,
   `conversion.error` for anything unexpected (review M5 RA3-1: no row is taken for
   ever, and a failing one moves behind the rows due before its next attempt).
-- `released`: the lease given back, nothing counted (the process's child slots were
-  full).
+- `released`: the lease and the attempt given back (the process's child slots were
+  full, or it stops in good order).
 
 Each raises `version` but `released`, and lets the lease go.
 """
@@ -37,7 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_errors import sqlstate_of
 from app.modules.conversion.registry import Markdown
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
-from app.modules.wiki.conversion_repository import ConversionRepository
+from app.modules.wiki.conversion_repository import ConversionRepository, ToConvert
 
 TOO_LARGE = "conversion.too_large"
 TOO_COSTLY = "conversion.too_costly"
@@ -53,6 +57,27 @@ BUSY_WAIT = timedelta(minutes=1)
 SEARCH_SHRINK = (3, 4)  # a refused vector is tried again with 3/4 of the characters
 SEARCH_BYTES = 786_432  # 3/4 of PostgreSQL's 1 MiB for one vector (MA5-5)
 _PROGRAM_LIMIT = "54000"  # "string is too long for tsvector"
+
+
+class GivenUp:
+    """`begun` found the attempts used up and failed the row."""
+
+
+async def begun(
+    session: AsyncSession, attachment_id: uuid.UUID, lease: datetime, version: int, now: datetime
+) -> ToConvert | GivenUp | None:
+    """One attempt more on the row still held (`held`), and what to read; None for a row
+    changed or taken over since the claim. `version` stays: the outcome asks for it."""
+    row = await held(session, attachment_id, lease, version, now)
+    if row is None:
+        return None
+    if row.attempts >= MAX_ATTEMPTS:
+        failed(row, ERROR, now=now)
+        return GivenUp()
+    found = await ConversionRepository(session).to_convert(attachment_id, lease, version)
+    if found is not None:
+        row.attempts += 1
+    return found
 
 
 async def held(
@@ -122,9 +147,8 @@ def failed(row: AttachmentConversion, code: str, *, now: datetime) -> None:
 
 
 def again(row: AttachmentConversion, now: datetime, *, code: str = UNAVAILABLE) -> bool:
-    """A passing failure: due again after the backoff; the fifth fails the row with
-    `code`. Whether it failed."""
-    row.attempts += 1
+    """A passing failure, counted when it was begun: due again after the backoff; the
+    fifth fails the row with `code`. Whether it failed."""
     if row.attempts >= MAX_ATTEMPTS:
         failed(row, code, now=now)
         return True
@@ -133,8 +157,9 @@ def again(row: AttachmentConversion, now: datetime, *, code: str = UNAVAILABLE) 
     return False
 
 
-def released(row: AttachmentConversion, now: datetime) -> None:
-    row.next_attempt_at = now + BUSY_WAIT
+def released(row: AttachmentConversion, now: datetime, *, wait: timedelta = BUSY_WAIT) -> None:
+    row.attempts = max(row.attempts - 1, 0)
+    row.next_attempt_at = now + wait
     row.leased_until = None
 
 

@@ -7,7 +7,8 @@ alone. For each installed distribution it copies every licence, notice, copying 
 author file the wheel brought, also those deep in its data (`docling-parse`'s Adobe
 CMaps), into `OUT/packages/<name>-<version>/`. The few wheels that carry none get the
 text read in their source at that very release (`SUPPLIED`, the files lie in
-backend/licenses/convert). A distribution with neither stops the build. `OUT/besides`
+backend/licenses/convert). A distribution with neither stops the build, also one that
+brought only a list of its authors or a notice. `OUT/besides`
 holds the texts of what is no Python package (`BESIDES`), `OUT/INDEX.txt` lists it all.
 """
 
@@ -20,6 +21,8 @@ from importlib import metadata
 from pathlib import Path
 
 _TEXT = re.compile(r"^(licen[sc]e|copying|copyright|notice|authors|thirdparty)", re.IGNORECASE)
+# Beside a licence, never in its place: names and notices grant nothing (review RA8-18).
+_NO_LICENCE = re.compile(r"^(authors|notice|thirdparty)", re.IGNORECASE)
 _CODE = {".py", ".pyc", ".pyi", ".so", ".h", ".json"}
 
 # Wheels without a text of their own, by release: read in the source at its tag.
@@ -59,6 +62,13 @@ BESIDES = (
         "tessdata_fast",
         "4.1.0, Apache-2.0, Tesseract's language data (deu, eng, osd)",
         ("tessdata_fast-Apache-2.0.txt",),
+    ),
+    Besides(
+        "libxslt",
+        "1.1.45 with libexslt, MIT, built from source without cryptography and linked into"
+        " lxml. What lxml's LICENSES.txt says of PyPI's wheels (GNU libiconv, LGPL) is not"
+        " so here: lxml is built from its sdist against Debian's libxml2 (MIT) and glibc",
+        ("libxslt-MIT.txt",),
     ),
     Besides(
         "oneMKL",
@@ -101,9 +111,10 @@ def collect(installed: Iterable[metadata.Distribution], supplied: Path, out: Pat
     for dist in sorted(installed, key=lambda d: d.metadata["Name"].lower()):
         name = re.sub(r"[-_.]+", "-", dist.metadata["Name"]).lower()
         texts = _own_texts(dist)
-        if not texts and (text := SUPPLIED.get((name, dist.version))):
-            texts = [(supplied / text, Path(text))]
-        if not texts:
+        licensed = any(not _NO_LICENCE.match(source.name) for source, _ in texts)
+        if not licensed and (text := SUPPLIED.get((name, dist.version))):
+            texts, licensed = [*texts, (supplied / text, Path(text))], True
+        if not licensed:
             missing.append(f"{name} {dist.version}")
             continue
         folder = out / "packages" / f"{name}-{dist.version}"

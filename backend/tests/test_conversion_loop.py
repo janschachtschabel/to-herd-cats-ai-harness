@@ -3,6 +3,7 @@ of the test's connection at a settable clock, against the local storage: what ea
 outcome writes, the backoff of a failing storage, maintenance, and no pooled
 connection held while the child converts (on the committed database)."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from datetime import timedelta
@@ -16,9 +17,11 @@ from app.core.config import get_settings
 from app.core.models_base import utcnow
 from app.core.storage import StorageUnavailable
 from app.modules.conversion.bounded import Busy, TooCostly
+from app.modules.conversion.lanes import Lane
 from app.modules.conversion.registry import Markdown
-from app.modules.wiki import conversion_metrics
+from app.modules.wiki import conversion_metrics, conversion_outcome
 from app.modules.wiki.conversion_models import ConversionState
+from app.modules.wiki.conversion_repository import ToConvert
 from app.worker import conversion
 from app.worker.conversion import ConversionLoop
 from tests.factories import login
@@ -404,3 +407,74 @@ def test_one_child_at_a_time_by_default() -> None:
 
     assert conversion.AT_ONCE == 1
     assert bounded.SLOTS == 1
+
+
+@pytest.mark.parametrize("lane", list(Lane))
+async def test_the_attempt_is_counted_before_the_file_is_read(
+    wiki: Wiki, session: AsyncSession, clock: SettableClock, lane: Lane
+) -> None:
+    """Review RA8-7: a file that takes the process down leaves its attempt counted."""
+    file = await _file(wiki, "a.txt", b"Hallo\n")
+    row = await conversion_of(session, file)
+    assert row is not None
+    row.lane = lane.value
+    row.leased_until = until = clock.now() + timedelta(minutes=5)
+    await session.flush()
+    found = await conversion_outcome.begun(
+        session, row.attachment_id, until, row.version, clock.now()
+    )
+    assert isinstance(found, ToConvert)
+    assert (row.attempts, row.version, row.leased_until) == (1, 1, until)
+    row.attempts = conversion_outcome.MAX_ATTEMPTS
+    given_up = await conversion_outcome.begun(
+        session, row.attachment_id, until, row.version, clock.now()
+    )
+    assert isinstance(given_up, conversion_outcome.GivenUp)
+    assert (row.state, row.error_code) == (ConversionState.FAILED, "conversion.error")
+
+
+async def test_a_file_begun_five_times_is_given_up_and_counted_once(
+    wiki: Wiki, session: AsyncSession, clock: SettableClock, counted: Counted
+) -> None:
+    file = await _file(wiki, "a.txt", b"Hallo\n")
+    row = await conversion_of(session, file)
+    assert row is not None
+    row.attempts = 5
+    await session.flush()
+    storage = Refusing(AssertionError("asked"))
+    await _loop(session, clock, storage=storage).round()
+    row = await conversion_of(session, file)
+    assert row is not None and (row.state, row.error_code) == (
+        ConversionState.FAILED,
+        "conversion.error",
+    )
+    assert storage.opened == 0 and counted.outcomes == ["error"]
+
+
+async def test_an_orderly_stop_gives_the_file_and_its_attempt_back(
+    wiki: Wiki,
+    session: AsyncSession,
+    clock: SettableClock,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Review RA8-7: five deployments in the middle of a long file must not fail it."""
+    file = await _file(wiki, "a.txt", b"Hallo\n")
+    begun, stop = asyncio.Event(), asyncio.Event()
+
+    async def long(path: Path, mime: str, *, cpu_seconds: int) -> Markdown:
+        begun.set()
+        await asyncio.Event().wait()
+        raise AssertionError("not reached")
+
+    monkeypatch.setattr(conversion, "convert_bounded", long)
+    serving = asyncio.create_task(_loop(session, clock).serve(stop))
+    await asyncio.wait_for(begun.wait(), timeout=10)
+    row = await conversion_of(session, file)
+    assert row is not None and row.attempts == 1
+    stop.set()
+    await asyncio.wait_for(serving, timeout=10)
+    row = await conversion_of(session, file)
+    assert row is not None and row.state == ConversionState.QUEUED
+    assert (row.attempts, row.leased_until, row.next_attempt_at) == (0, None, clock.now())
+    assert counted.outcomes == []

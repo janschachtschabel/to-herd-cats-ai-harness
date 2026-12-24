@@ -99,7 +99,9 @@ attachments become text: a Deployment `<release>-convert` of an image of its own
 internet access fill a claim yourself (`deploy/scripts/fetch-docling-models.sh`,
 `convert.docling.models.existingClaim`, `convert.docling.models.fetch=false`). With
 `networkPolicy.enabled` the pod reaches only the database and the store, the Job only
-`convert.docling.models.egress`. Details:
+`convert.docling.models.egress`; without it (the default) nothing in the chart holds
+either back. A changed value of the Job makes a Job of a new name, so an upgrade never
+meets an unchangeable one. Details:
 [`docs/WIKI.md`](../../../docs/WIKI.md#pdf-and-office-files-the-role-convert).
 
 Since M8, `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, default 120) limits the calls

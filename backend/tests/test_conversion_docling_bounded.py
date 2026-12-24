@@ -87,6 +87,20 @@ def _alive(pid: int) -> bool:
     return state != "Z"
 
 
+async def test_what_a_child_started_ends_with_it_when_it_dies_by_itself(
+    tmp_path: Path, limits: Limits
+) -> None:
+    """Review RA8-6: a `tesseract` whose Docling is gone would read on beside the next file."""
+    said = tmp_path / "pid"
+    with pytest.raises(TooCostly):
+        await convert_docling(_file(tmp_path, f"dies {said}"), PDF, limits)
+    for _ in range(50):
+        if not _alive(int(said.read_text())):
+            break
+        await asyncio.sleep(0.1)
+    assert not _alive(int(said.read_text()))
+
+
 async def test_a_file_of_too_many_pages_is_too_large(tmp_path: Path, limits: Limits) -> None:
     with pytest.raises(TooLarge):
         await convert_docling(_file(tmp_path, "too large"), PDF, limits)

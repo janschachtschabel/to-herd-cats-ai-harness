@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound
 from app.core.models_base import utcnow
 from app.modules.users.models import User
@@ -171,6 +172,25 @@ async def test_retry_queues_a_failed_conversion_at_its_version(
         await service.retry(editor, uuid.UUID(body["id"]), 4)
     assert queued.value.code == "attachment.conversion_state"
     assert queued.value.details == {"state": "queued"}
+
+
+async def test_a_pdf_is_not_queued_again_while_nobody_converts_it(
+    wiki: Wiki, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review M5 RA8-13: switched off since, it would wait for good."""
+    monkeypatch.setattr(get_settings(), "convert_docling", True)
+    page = await new_page(wiki.editor, wiki.space_id, "Dateien")
+    body = await uploaded(wiki.editor, page, "a.pdf", b"%PDF-1.7\n")
+    await _failed(session, body["id"])
+    service = ConversionService(session)
+    editor = await _actor(session, wiki, "editor")
+    monkeypatch.setattr(get_settings(), "convert_docling", False)
+    with pytest.raises(Conflict) as off:
+        await service.retry(editor, uuid.UUID(body["id"]), 3)
+    assert off.value.code == "attachment.conversion_off"
+    monkeypatch.setattr(get_settings(), "convert_docling", True)
+    _, row = await service.retry(editor, uuid.UUID(body["id"]), 3)
+    assert row.state == ConversionState.QUEUED
 
 
 async def test_retry_answers_like_an_unknown_attachment_where_she_may_not(

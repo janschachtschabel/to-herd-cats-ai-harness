@@ -379,6 +379,7 @@
       "filename_invalid": "Der Dateiname ist ungültig.",
       "not_convertible": "Diese Datei wird nicht in Markdown umgewandelt.",
       "not_converted": "Die Datei ist noch nicht umgewandelt.",
+      "conversion_off": "PDF- und Office-Dateien werden derzeit nicht umgewandelt.",
       "conversion_state": "Nur eine fehlgeschlagene Umwandlung lässt sich neu anstoßen.",
       "conversion_version_conflict": "Die Umwandlung hat sich inzwischen geändert.",
       "title_invalid": "Der Titel ist leer oder ungültig.",
