@@ -93,7 +93,7 @@ services:
       HERD_CONVERT_DOCLING_MAX_BYTES: ${HERD_CONVERT_DOCLING_MAX_BYTES:-26214400}
       HERD_CONVERT_DOCLING_SECONDS: ${HERD_CONVERT_DOCLING_SECONDS:-300}
       HERD_CONVERT_DOCLING_MEMORY_MB: ${HERD_CONVERT_DOCLING_MEMORY_MB:-4096}
-      # Read scanned pages (pages without text) with Tesseract, here, German and English.
+      # Read scanned pages (no or hardly any text) with Tesseract, here, German and English.
       HERD_CONVERT_OCR: ${HERD_CONVERT_OCR:-true}
     volumes:
       - app-data:/data:ro

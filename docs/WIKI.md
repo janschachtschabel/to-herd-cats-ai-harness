@@ -267,7 +267,10 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   table, a slide under its title). PDF pages go through Docling's layout and table
   models; a page **without text** (a scan) is read with Tesseract, German and English
   (`HERD_CONVERT_OCR`, on by default: otherwise a scanned PDF ends as
-  `conversion.empty`). Pages that hold text are never read by OCR, pictures are not
+  `conversion.empty`). So is a page with hardly any text of its own (fewer than 200
+  characters) under one picture that covers at least 60 % of it: a scan with a stamp or
+  a page number. If OCR reads less there than the file itself says, the file's own text
+  is kept as well. Any other page that holds text is never read by OCR, pictures are not
   described, and macros and scripts in a file never run. Recognised text can hold
   mistakes; the file itself stays the original. Where Docling's table model leaves out
   words or whole rows of a PDF's table, the app puts them back into their cells and rows,

@@ -172,7 +172,7 @@
       },
       "HERD_CONVERT_OCR": {
         "label": "Texterkennung für Scans",
-        "help": "Liest PDF-Seiten ohne Text per Texterkennung, auf Deutsch und Englisch und nur auf diesem Server. Ausgeschaltet bleiben gescannte Dateien ohne Text."
+        "help": "Liest PDF-Seiten ohne oder mit kaum Text (Scans) per Texterkennung, auf Deutsch und Englisch und nur auf diesem Server. Ausgeschaltet bleiben gescannte Dateien ohne Text."
       },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3-Zugangsschlüssel",

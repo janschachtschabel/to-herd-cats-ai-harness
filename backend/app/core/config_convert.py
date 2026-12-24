@@ -31,8 +31,8 @@ class ConvertSettings(BaseSettings):
     convert_docling_seconds: int = Field(default=300, ge=30, le=3600)
     convert_docling_memory_mb: int = Field(default=4096, ge=2048, le=32_768)
     convert_docling_max_bytes: int = Field(default=25 * MIB, ge=64 * 1024, le=100 * MIB)
-    # Read a PDF's pages without text by OCR, in the container (Tesseract, German and
-    # English). Off: a scan ends as `conversion.empty`.
+    # Read a PDF's pages without text, or with hardly any over a picture, by OCR, in the
+    # container (Tesseract, German and English). Off: a scan ends as `conversion.empty`.
     convert_ocr: bool = True
 
     @field_validator("convert_docling_python", mode="before")

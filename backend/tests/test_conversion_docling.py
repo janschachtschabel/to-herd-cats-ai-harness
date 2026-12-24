@@ -67,6 +67,39 @@ def test_a_table_of_doclings_own_classes_keeps_every_word() -> None:
     assert behind.startswith("a|b") and "c" in behind
 
 
+STAMPED = """
+import json, sys
+from pathlib import Path
+import pypdfium2
+from app.modules.conversion.docling_child import pdf_pages
+from scripts.convert_samples import stamped
+into = Path(sys.argv[1])
+said = []
+for name, letters, width in (("stamp", 40, 1.0), ("small", 40, 0.5), ("long", 200, 1.0),
+                             ("number", 2, 0.2)):
+    (into / name).write_bytes(stamped("x" * letters, width=width))
+    said.append([name, *pdf_pages(into / name, ocr=True)])
+said.append(["off", *pdf_pages(into / "stamp", ocr=False)])
+json.dump(said, sys.stdout)
+"""
+
+
+def test_a_scan_with_a_little_text_is_read_by_ocr(tmp_path: Path) -> None:
+    """Review M5 MB5-3: a stamp or a header line in the text layer does not hide the
+    picture that covers the page; a small picture or a page of text does not count."""
+    ran = subprocess.run(  # noqa: S603
+        [str(PYTHON), "-c", STAMPED, str(tmp_path)], cwd=ROOT, capture_output=True, check=True
+    )
+    x = "x" * 40
+    assert json.loads(ran.stdout) == [
+        ["stamp", [[True, 1, 1]], {"1": x}],
+        ["small", [[False, 1, 1]], {}],
+        ["long", [[False, 1, 1]], {}],
+        ["number", [[True, 1, 1]], {"1": "xx"}],
+        ["off", [[False, 1, 1]], {}],
+    ]
+
+
 LONG = """
 import io, re, sys, zipfile
 from openpyxl import Workbook

@@ -281,7 +281,10 @@ def keep_all(result: Any) -> bool:
                 continue
             if behind := keep(table, item.data):
                 text = " ".join(behind)
-                result.document.insert_text(sibling=item, label="text", text=text, after=True)
+                where = item.prov[0] if item.prov else None  # so its page's, written alone, too
+                result.document.insert_text(
+                    sibling=item, label="text", text=text, prov=where, after=True
+                )
         except Exception:  # whatever a newer Docling calls otherwise: as without this step
             whole = False
     return whole

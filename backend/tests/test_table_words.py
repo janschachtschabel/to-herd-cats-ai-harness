@@ -234,8 +234,8 @@ class Document:
         self.tables = list(tables)
         self.after: list[tuple[Any, str]] = []
 
-    def insert_text(self, *, sibling: Any, label: str, text: str, after: bool) -> None:
-        assert label == "text" and after
+    def insert_text(self, *, sibling: Any, label: str, text: str, prov: Any, after: bool) -> None:
+        assert label == "text" and after and prov == sibling.prov[0]
         self.after.append((sibling, text))
 
 
@@ -246,7 +246,7 @@ def result(made: Any, item: Any) -> Any:
 
 def test_what_has_no_place_becomes_a_paragraph_behind_its_table() -> None:
     made, data = table(printed(HEAD, KITCHEN, OFFICE, HALL), seen((1, KITCHEN), (2, OFFICE)), 2)
-    item = Fake(data=data)
+    item = Fake(data=data, prov=["page 1"])
     converted = result(made, item)
     assert table_words.keep_all(converted) is True
     assert converted.document.after == [(item, "Raum Fläche Höhe Flur 8,3 2,55")]

@@ -172,7 +172,7 @@
       },
       "HERD_CONVERT_OCR": {
         "label": "Text recognition for scans",
-        "help": "Reads PDF pages without text by text recognition, in German and English and on this server only. Switched off, scanned files stay without text."
+        "help": "Reads PDF pages with no or hardly any text (scans) by text recognition, in German and English and on this server only. Switched off, scanned files stay without text."
       },
       "HERD_S3_ACCESS_KEY_ID": {
         "label": "S3 access key",

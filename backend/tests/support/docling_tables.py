@@ -77,7 +77,10 @@ def shown(rows: tuple[int, ...], lost: str = "", stray: str = "") -> tuple[str, 
         document=document,
         assembled=AssembledUnit(elements=[table], body=[table]),
     )
-    found = docling_child._markdown(result)
+    if stray:  # as a page OCR read is written: by its number
+        found = docling_child._markdown(result, [1], {1: "Raum"})
+    else:
+        found = docling_child._markdown(result)
     return found.text, found.truncated
 
 

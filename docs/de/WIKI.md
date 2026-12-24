@@ -284,9 +284,12 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   Arbeitsmappe als Tabelle, eine Folie unter ihrem Titel). PDF-Seiten gehen durch
   Doclings Modelle für Seitenaufbau und Tabellen; eine Seite **ohne Text** (ein Scan)
   liest Tesseract, deutsch und englisch (`HERD_CONVERT_OCR`, standardmäßig an: sonst
-  endete ein gescanntes PDF als `conversion.empty`). Seiten mit Text liest die
-  Texterkennung nie, Bilder werden nicht beschrieben, Makros und Skripte einer Datei
-  laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
+  endete ein gescanntes PDF als `conversion.empty`). Ebenso eine Seite
+  mit kaum eigenem Text (unter 200 Zeichen) und einem Bild, das mindestens 60 % von ihr
+  bedeckt: ein Scan mit Stempel oder Seitenzahl. Liest die Texterkennung dort weniger,
+  als in der Datei selbst steht, bleibt deren eigener Text dazu erhalten. Jede andere
+  Seite mit Text liest die Texterkennung nie, Bilder werden nicht beschrieben, Makros und
+  Skripte einer Datei laufen nie. Erkannter Text kann Fehler enthalten; das Original bleibt die Datei selbst.
   Lässt Doclings Tabellenmodell Wörter oder ganze Zeilen einer PDF-Tabelle aus, setzt die
   App sie in ihre Zellen und Zeilen zurück, und wo ihr Platz nicht sicher ist, als Absatz
   hinter die Tabelle; geht das bei einer Tabelle nicht, ist der Text als gekürzt
