@@ -33,7 +33,6 @@ export function SystemPage() {
             <table className="w-full text-sm">
               <thead className="sr-only">
                 <tr>
-                  <th scope="col">{t('system.title')}</th>
                   <th scope="col">{t('system.variable')}</th>
                   <th scope="col">{t('system.value')}</th>
                 </tr>

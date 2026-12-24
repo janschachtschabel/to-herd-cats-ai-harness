@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -123,6 +124,13 @@ function CreateForm({
       max_runtime_seconds: 600,
     },
   })
+  // The connections may be read after the dialog opened: the first model is offered
+  // then too, unless something was chosen.
+  useEffect(() => {
+    if (!first || form.getValues('connection_id')) return
+    form.setValue('connection_id', first.id, { shouldValidate: form.formState.isSubmitted })
+    form.setValue('model', first.models[0] ?? '', { shouldValidate: form.formState.isSubmitted })
+  }, [first, form])
   const responsible: DirectoryEntry | null = me
     ? { type: 'user', id: me.user.id, name: me.user.name }
     : null

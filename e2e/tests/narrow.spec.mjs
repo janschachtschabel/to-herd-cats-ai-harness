@@ -1,4 +1,4 @@
-// The app on a phone (390 px; audit 5, AU5-7, AU5-8, AU5-9, AU5-11): what only a real
+// The app on a phone (390 px; audit 5, AU5-7, AU5-8, AU5-9, AU5-11; audit 9, AU9-6): what only a real
 // browser's layout can say. No page scrolls sideways as a whole, a Drive hit's name stays
 // readable, a code block wider than the screen is reached from the keyboard, and the
 // button in an error box keeps the page's text colour in the dark theme.
@@ -36,6 +36,7 @@ for (const [path, shown] of [
   ["/admin/sign-in", "main header button"],
   ["/admin/agents", "main header button"],
   ["/admin/ai/index", "#index-model"],
+  ["/admin/system", "table"],
 ]) {
   test(`${path} fits a phone: nothing cut off, no sideways scrolling`, async () => {
     const page = await owner.newPage();
@@ -54,6 +55,18 @@ test("the index model's long name stays inside its box", async () => {
   await expect(box).toBeVisible();
   const [name, outer] = await Promise.all([box.locator("code").boundingBox(), box.boundingBox()]);
   expect(name.x + name.width).toBeLessThanOrEqual(outer.x + outer.width);
+  await page.close();
+});
+
+test("the names of the operator's settings are read in a line or two", async () => {
+  const page = await owner.newPage();
+  await page.goto("/admin/system");
+  const names = page.locator("table code");
+  await expect(names.first()).toBeVisible();
+  const broken = await names.evaluateAll((all) =>
+    all.filter((e) => e.getClientRects().length > 2).map((e) => e.textContent),
+  );
+  expect(broken).toEqual([]);
   await page.close();
 });
 
