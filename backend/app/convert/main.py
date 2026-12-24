@@ -12,6 +12,7 @@ At most two connections to the database beside the listener's, none while a file
 converts."""
 
 import asyncio
+import logging
 import os
 from contextlib import suppress
 
@@ -19,13 +20,16 @@ from app.core.config import Settings
 from app.core.db import Database
 from app.core.listen import Listener
 from app.core.outbox import OUTBOX_CHANNEL
-from app.modules.conversion import docling_models
+from app.modules.conversion import confinement, docling_bounded, docling_models
 from app.modules.conversion.lanes import Lane
 from app.modules.maintenance.cache import maintenance_cache
 from app.worker.conversion import ConversionLoop
 
 DOCLING_MISSING = "convert.docling_missing"
 MODELS_MISSING = "convert.models_missing"
+LANDLOCK_MISSING = "convert.landlock_missing"
+
+logger = logging.getLogger(__name__)
 
 
 def start_problem(settings: Settings) -> tuple[str, list[str]] | None:
@@ -37,6 +41,16 @@ def start_problem(settings: Settings) -> tuple[str, list[str]] | None:
         return MODELS_MISSING, ["HERD_MODEL_DIR"]
     missing = docling_models.missing(settings.model_dir / docling_models.FOLDER)
     return (MODELS_MISSING, missing) if missing else None
+
+
+def hold_in() -> None:
+    """Before the first file: this process's settings closed to its children, the job's
+    leftovers of one that was killed gone, and a line where the kernel lacks what keeps a
+    child from the files the role may read (`conversion/confinement.py`)."""
+    confinement.undumpable()
+    if not confinement.available():
+        logger.warning(LANDLOCK_MISSING)
+    docling_bounded.clear_spool()
 
 
 class ConvertServer:

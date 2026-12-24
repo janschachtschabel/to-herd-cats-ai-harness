@@ -8,8 +8,11 @@ the app's packages: this file and what it imports of the app need the standard l
 alone. It writes `transport` JSON on stdout; exit `TOO_LARGE` for a file of more than
 `MAX_PAGES` pages (a presentation's slides, a workbook's sheets).
 
-- Address space (`RLIMIT_AS`, `tesseract` inherits it) before a byte is read; the wall
-  time is the caller's.
+- Address space (`RLIMIT_AS`) and the size of a file it writes (`RLIMIT_FSIZE`,
+  `MAX_FILE_BYTES`), both inherited by `tesseract`, before a byte is read; the wall time is
+  the caller's.
+- Then, where the kernel has Landlock, it reads only the interpreters, the app's code, the
+  models and its file, and writes only the job's directory (`confinement.confine`).
 - Models only from the directory given, on the CPU; nothing is fetched (the caller sets
   Hugging Face's offline switches), no remote service, no plugin from outside.
 - A PDF's layout by `docling-layout-heron`, its tables by TableFormer V2, its text from
@@ -30,10 +33,11 @@ from itertools import groupby
 from pathlib import Path
 from typing import Any
 
-from app.modules.conversion import transport
+from app.modules.conversion import confinement, transport
 from app.modules.conversion.texts import Markdown, cut, from_markdown
 
 TOO_LARGE = 3  # exit status
+MAX_FILE_BYTES = 256 * 1024 * 1024  # one page as a picture for `tesseract` is far smaller
 MAX_PAGES = 200
 # A page with fewer characters than this (a stamp, a page number) that holds a picture
 # or a drawing is read by OCR.
@@ -163,9 +167,20 @@ def convert(path: Path, mime: str, *, models: Path, ocr: bool, max_chars: int) -
     return Markdown(shorter.text, found.truncated or shorter.truncated)
 
 
+def _hold_in(memory_bytes: int, models: Path, path: Path) -> None:
+    resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
+    code = Path(__file__).resolve().parents[2]
+    programs = [Path(sys.prefix), Path(sys.base_prefix), code]
+    read = [models, path.resolve()]  # the job holds a link to the spooled file
+    if tessdata := os.environ.get("TESSDATA_PREFIX"):
+        read.append(Path(tessdata))
+    confinement.confine(programs=programs, read=read, write=path.parent)
+
+
 def main(argv: list[str]) -> int:
     memory_bytes, max_chars, ocr, models, mime, path = argv
-    resource.setrlimit(resource.RLIMIT_AS, (int(memory_bytes), int(memory_bytes)))
+    _hold_in(int(memory_bytes), Path(models), Path(path))
     # Whatever a library prints goes nowhere near the answer.
     answer = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)

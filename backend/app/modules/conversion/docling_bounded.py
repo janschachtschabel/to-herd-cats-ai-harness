@@ -6,13 +6,14 @@ Docling's own environment (`HERD_CONVERT_DOCLING_PYTHON`), one child per file.
   entries, 200 MiB unpacked): beyond, `TooLarge`, and no child starts. The child itself
   says `TooLarge` for more than 200 pages (`docling_child.TOO_LARGE`).
 - The wall time (`HERD_CONVERT_DOCLING_SECONDS`) ends the child's whole process group,
-  `tesseract` included; the address space (`HERD_CONVERT_DOCLING_MEMORY_MB`) is limited
-  in the child before it reads a byte.
+  `tesseract` included, as does every other end of the child; the address space
+  (`HERD_CONVERT_DOCLING_MEMORY_MB`) is limited in the child before it reads a byte.
 - The child's environment holds nothing of the process's settings and no proxy:
   `PATH`, `LC_ALL`, a `TESSDATA_PREFIX` if one is set, Hugging Face's offline switches,
   one or two heap arenas (glibc reserves address space for each) and a directory of the
-  job's own (beside the spooled file) as `HOME` and `TMPDIR`, removed whatever happened. There the
-  file has a name that says its type (Docling asks it), as a link.
+  job's own (beside the spooled file) as `HOME` and `TMPDIR`, removed whatever
+  happened. There the file has a name that says its type (Docling asks it), as a link.
+  What else the child may reach: `confinement.py`.
 - Whatever else ends the child without a readable answer is `bounded.TooCostly`, logged
   as `conversion.child_failed` with the exit status alone (U1).
 - No gate: the role's loop converts one file at a time, and nobody else calls this. The
@@ -40,6 +41,7 @@ from app.modules.conversion.lanes import DOCLING_TYPES
 from app.modules.conversion.texts import Markdown
 
 CHILD = "app.modules.conversion.docling_child"
+_SPOOL = "herd-convert"  # the role's own directory in its temporary one
 _SUFFIXES = {
     "wordprocessingml.document": ".docx",
     "spreadsheetml.sheet": ".xlsx",
@@ -84,6 +86,17 @@ def _check_office(path: Path) -> None:
         office_limits.check(file)
 
 
+def spool() -> Path:
+    """Where the role `convert` puts the file it converts, and the job's directory beside."""
+    return Path(tempfile.gettempdir()) / _SPOOL
+
+
+def clear_spool() -> None:
+    """At the role's start: whatever one that was killed left in its own directory (an
+    `emptyDir` outlives the container, review RA8-12)."""
+    shutil.rmtree(spool(), ignore_errors=True)
+
+
 def _job(path: Path, mime: str) -> Path:
     """The job's own directory, holding a link to the file named after its type."""
     job = Path(tempfile.mkdtemp(prefix="docling-", dir=path.parent))
@@ -92,9 +105,10 @@ def _job(path: Path, mime: str) -> Path:
 
 
 async def _end(child: asyncio.subprocess.Process) -> None:
+    """The child and whatever it started, also what outlived it (review RA8-6)."""
+    with suppress(ProcessLookupError):  # nobody of the group is left
+        os.killpg(child.pid, signal.SIGKILL)  # its own group: `start_new_session`
     if child.returncode is None:
-        with suppress(ProcessLookupError):
-            os.killpg(child.pid, signal.SIGKILL)  # its group: `start_new_session`
         await child.wait()
 
 
@@ -112,19 +126,18 @@ async def _run(args: list[str], job: Path, limits: Limits, limit: int) -> bytes:
     except OSError:
         raise child_failed(None) from None
     assert child.stdout is not None
+    answer = None
     try:
         async with asyncio.timeout(limits.seconds):
             answer = await read_answer(child.stdout, limit)
             await child.wait()
     except (TimeoutError, TooCostly):
+        answer = None
+    finally:  # an answer, a child that died, a caller that went away: nothing runs on
         await _end(child)
-        raise child_failed(child.returncode) from None
-    except BaseException:  # the caller went away: the child is never left running
-        await _end(child)
-        raise
-    if child.returncode == TOO_LARGE:
+    if answer is not None and child.returncode == TOO_LARGE:
         raise TooLarge
-    if child.returncode != 0:
+    if answer is None or child.returncode != 0:
         raise child_failed(child.returncode)
     return answer
 
