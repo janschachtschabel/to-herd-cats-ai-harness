@@ -111,6 +111,9 @@ def test_both_images_share_base_and_version_and_the_app_image_holds_no_docling()
     assert "tesseract" not in MAIN.lower()
 
 
+PROVEN = "./.github/actions/convert-image"
+
+
 def _jobs(workflow: str) -> dict[str, Any]:
     path = ROOT / ".github" / "workflows" / workflow
     return dict(yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"])
@@ -121,7 +124,10 @@ def _runs(job: dict[str, Any]) -> str:
 
 
 def test_ci_converts_real_files_with_the_image_it_built() -> None:
-    job = _jobs("models.yml")["convert"]
+    [_, proven] = _jobs("models.yml")["convert"]["steps"]
+    assert proven == {"uses": PROVEN}
+    job = yaml.safe_load((ROOT / PROVEN / "action.yml").read_text(encoding="utf-8"))["runs"]
+    assert all(step.get("shell") == "bash" for step in job["steps"] if "run" in step)
     runs = _runs(job)
     for step in (
         "docker build -f Dockerfile.convert",
@@ -137,16 +143,20 @@ def test_ci_converts_real_files_with_the_image_it_built() -> None:
     assert any("trivy-action" in s.get("uses", "") for s in job["steps"])
 
 
-def test_a_release_publishes_the_image_only_after_it_converted_files() -> None:
+def test_a_release_publishes_the_very_image_that_converted_files() -> None:
+    """Review M5 RA8-15: it built a second one, which nothing had tried."""
     jobs = _jobs("release.yml")
-    assert jobs["models"]["uses"] == "./.github/workflows/models.yml"
-    assert set(jobs["publish-convert"]["needs"]) == {"version", "ci", "models"}
-    runs = _runs(jobs["publish-convert"])
-    assert "docker build -f Dockerfile.convert" in runs
+    publish = jobs["publish-convert"]
+    assert set(publish["needs"]) == {"version", "ci"}
+    used = [step.get("uses", "").split("@")[0] for step in publish["steps"]]
+    assert used.index(PROVEN) < used.index("docker/login-action")
+    runs = _runs(publish)
+    assert "docker build" not in runs
     for tag in ("$VERSION", "$MINOR"):
+        assert f'docker tag to-herd-cats-ai-convert:local "$image:{tag}"' in runs
         assert f'docker push "$image:{tag}"' in runs
     # huggingface.co away must not hold up the app itself
-    assert "models" not in jobs["publish"]["needs"]
+    assert set(jobs["publish"]["needs"]) == {"version", "ci"}
 
 
 def test_the_job_runs_when_anything_the_role_is_made_of_changes() -> None:
@@ -159,6 +169,7 @@ def test_the_job_runs_when_anything_the_role_is_made_of_changes() -> None:
         "backend/app/modules/conversion/docling_child.py",
         "backend/app/worker/conversion.py",
         "backend/pyproject.toml",
+        ".github/actions/convert-image/action.yml",
         "Dockerfile.convert",
     ):
         assert any(fnmatch(changed, path) for path in paths), changed

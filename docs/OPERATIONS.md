@@ -515,8 +515,8 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
 A release is a tag `vX.Y.Z` (`.github/workflows/release.yml`); it publishes the image
 `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` and `:X.Y` and the chart as OCI under
 `ghcr.io/<owner>/charts`. The image of the role `convert`,
-`ghcr.io/<owner>/to-herd-cats-ai-convert` with the same two tags, follows once the
-workflow Models has converted real files with it. Tag, version in `backend/pyproject.toml` and the chart's
+`ghcr.io/<owner>/to-herd-cats-ai-convert` with the same two tags, follows once that
+very image has converted real files on the runner. Tag, version in `backend/pyproject.toml` and the chart's
 `version` and `appVersion` must be equal, and the Hostinger stack (`docker-compose.yml`,
 `.env.example`) must name as its default the `X.Y` of this version, which the release
 publishes beside `X.Y.Z` (`deploy/helm/scripts/check-chart-version.sh`, whole-app review

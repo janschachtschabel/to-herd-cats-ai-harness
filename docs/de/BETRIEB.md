@@ -540,8 +540,8 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
 Eine Freigabe ist ein Tag `vX.Y.Z` (`.github/workflows/release.yml`); er veröffentlicht
 das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als OCI unter
 `ghcr.io/<owner>/charts`. Das Abbild der Rolle `convert`,
-`ghcr.io/<owner>/to-herd-cats-ai-convert` mit denselben zwei Tags, folgt, sobald der
-Workflow Models damit echte Dateien umgewandelt hat. Tag, Version in `backend/pyproject.toml` und `version` und
+`ghcr.io/<owner>/to-herd-cats-ai-convert` mit denselben zwei Tags, folgt, sobald
+genau dieses Abbild auf dem Runner echte Dateien umgewandelt hat. Tag, Version in `backend/pyproject.toml` und `version` und
 `appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
 `.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
 neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
