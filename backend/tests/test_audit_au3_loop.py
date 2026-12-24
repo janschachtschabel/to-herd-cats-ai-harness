@@ -1,6 +1,5 @@
 """Audit AU3-5: reading an archive back (several GiB of SHA-256) and the event loop of
-the process that does it: the worker ("Jetzt sichern") and the API ("Einspielen"). It
-fails at 0126f891."""
+the process that does it: the worker ("Jetzt sichern") and the API ("Einspielen")."""
 
 import threading
 from pathlib import Path
