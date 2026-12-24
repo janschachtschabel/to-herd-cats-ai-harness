@@ -55,11 +55,63 @@ class TicketSearch:
         with `tag_ids`, only tickets carrying every one of them; with `within`, only
         tickets in those spaces (an agent's tool: the spaces AI may read), in the
         statement that applies the rights."""
+        return await self._repository(actor, within).hits(
+            q,
+            number=key_number(q),
+            space_id=space_id,
+            among=self._among(actor, tag_ids),
+            after=after,
+            limit=limit,
+        )
+
+    async def ranks(
+        self,
+        actor: Actor,
+        q: str,
+        *,
+        space_id: uuid.UUID | None,
+        tag_ids: Sequence[uuid.UUID],
+        limit: int,
+        within: Select[uuid.UUID] | None = None,
+    ) -> list[tuple[uuid.UUID, float]]:
+        """As `find`, the ids and scores alone."""
+        return await self._repository(actor, within).ranks(
+            q,
+            number=key_number(q),
+            space_id=space_id,
+            among=self._among(actor, tag_ids),
+            limit=limit,
+        )
+
+    async def named(
+        self,
+        actor: Actor,
+        q: str,
+        ids: list[uuid.UUID],
+        *,
+        within: Select[uuid.UUID] | None = None,
+    ) -> list[TicketHit]:
+        """The tickets of `ids` the actor may see, in no order."""
+        return await self._repository(actor, within).named(q, ids)
+
+    def seen(
+        self,
+        actor: Actor,
+        *,
+        space_id: uuid.UUID | None,
+        tag_ids: Sequence[uuid.UUID],
+        within: Select[uuid.UUID] | None = None,
+    ) -> Select[uuid.UUID, int]:
+        """Everything `find` could find, whatever the words, with its text's version."""
+        among = self._among(actor, tag_ids)
+        return self._repository(actor, within).seen(space_id=space_id, among=among)
+
+    def _among(self, actor: Actor, tag_ids: Sequence[uuid.UUID]) -> list[Select[uuid.UUID]]:
         tags = tag_repository(self.session, actor)
-        among = [tags.subject_ids(SubjectType.TICKET, [t]) for t in tag_ids]
+        return [tags.subject_ids(SubjectType.TICKET, [t]) for t in tag_ids]
+
+    def _repository(self, actor: Actor, within: Select[uuid.UUID] | None) -> TicketSearchRepository:
         scope = ticket_repository(self.session, actor).scope
         if within is not None:
             scope = TicketScope(scope.org_id, scope.space_ids.where(Space.id.in_(within)))
-        return await TicketSearchRepository(self.session, scope).hits(
-            q, number=key_number(q), space_id=space_id, among=among, after=after, limit=limit
-        )
+        return TicketSearchRepository(self.session, scope)

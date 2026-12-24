@@ -7,7 +7,8 @@ threads through the ticket's space). An admin's
 inspection of a DM gives no access here. Deleted and system messages are never
 matched (`message.search_tsv`, partial index). Ranked like page content (German
 stems or words as written, cover density); ties by id; snippets only for the
-returned rows.
+returned rows. `ranks` and `named` serve the combined search (`search/hybrid.py`), where
+messages are found by their words alone.
 """
 
 import uuid
@@ -17,6 +18,8 @@ from datetime import datetime
 from sqlalchemy import (
     ColumnElement,
     Float,
+    Select,
+    Subquery,
     and_,
     cast,
     func,
@@ -72,10 +75,44 @@ def searchable() -> ColumnElement[bool]:
     )
 
 
+def _query(q: str) -> ColumnElement[object]:
+    return func.websearch_to_tsquery(_GERMAN, q).op("||")(func.websearch_to_tsquery(_SIMPLE, q))
+
+
 class MessageSearchRepository:
     def __init__(self, session: AsyncSession, scope: ConversationScope) -> None:
         self.session = session
         self.scope = scope
+
+    def _seen(self, space_id: uuid.UUID | None) -> ColumnElement[bool]:
+        seen = select(Conversation.id).where(visible_conversations(self.scope))
+        if space_id is not None:
+            seen = seen.where(Conversation.space_id == space_id)
+        return and_(
+            Message.org_id == self.scope.org_id, searchable(), Message.conversation_id.in_(seen)
+        )
+
+    def _ranked(self, q: str, space_id: uuid.UUID | None) -> Select[uuid.UUID, float]:
+        query = _query(q)
+        score: ColumnElement[float] = cast(func.ts_rank_cd(Message.search_tsv, query), Float)
+        return select(Message.id.label("id"), score.label("score")).where(
+            self._seen(space_id), Message.search_tsv.op("@@")(query)
+        )
+
+    async def ranks(
+        self, q: str, *, space_id: uuid.UUID | None, limit: int
+    ) -> list[tuple[uuid.UUID, float]]:
+        """The best ids and scores alone."""
+        inner = self._ranked(q, space_id).subquery()
+        best = select(inner.c.id, inner.c.score).order_by(inner.c.score.desc(), inner.c.id)
+        return [(row[0], row[1]) for row in await self.session.execute(best.limit(limit))]
+
+    async def named(self, q: str, ids: list[uuid.UUID]) -> list[MessageHit]:
+        """The messages of `ids` the actor may see, in no order, without a score."""
+        top = select(Message.id.label("id"), literal(0.0).label("score")).where(
+            self._seen(None), Message.id.in_(ids)
+        )
+        return await self._hits(q, top.subquery())
 
     async def messages(
         self,
@@ -86,20 +123,7 @@ class MessageSearchRepository:
         limit: int,
     ) -> list[MessageHit]:
         """Best first; with `space_id`, only conversations of that space."""
-        query = func.websearch_to_tsquery(_GERMAN, q).op("||")(
-            func.websearch_to_tsquery(_SIMPLE, q)
-        )
-        score: ColumnElement[float] = cast(func.ts_rank_cd(Message.search_tsv, query), Float)
-        seen = select(Conversation.id).where(visible_conversations(self.scope))
-        if space_id is not None:
-            seen = seen.where(Conversation.space_id == space_id)
-        ranked = select(Message.id.label("id"), score.label("score")).where(
-            Message.org_id == self.scope.org_id,
-            searchable(),
-            Message.search_tsv.op("@@")(query),
-            Message.conversation_id.in_(seen),
-        )
-        inner = ranked.subquery()
+        inner = self._ranked(q, space_id).subquery()
         best = select(inner.c.id, inner.c.score)
         if after is not None:
             best = best.where(
@@ -108,8 +132,12 @@ class MessageSearchRepository:
                     and_(inner.c.score == after[0], inner.c.id > after[1]),
                 )
             )
-        top = best.order_by(inner.c.score.desc(), inner.c.id).limit(limit).subquery()
-        snippet = func.ts_headline(_GERMAN, Message.body_md, query, _HEADLINE)
+        return await self._hits(
+            q, best.order_by(inner.c.score.desc(), inner.c.id).limit(limit).subquery()
+        )
+
+    async def _hits(self, q: str, top: Subquery) -> list[MessageHit]:
+        snippet = func.ts_headline(_GERMAN, Message.body_md, _query(q), _HEADLINE)
         stmt = (
             select(
                 Message.id,

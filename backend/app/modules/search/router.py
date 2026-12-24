@@ -38,9 +38,11 @@ async def search(
         ),
     ] = ",".join(HIT_TYPES),
 ) -> SearchResults:
-    """Pages, messages, tickets and converted files the caller may see, best first;
-    empty `q` gives an empty list. Tags narrow to pages and tickets."""
-    page = await SearchService(session).search(
+    """Pages, messages, tickets and converted files the caller may see, best first: by
+    their words and, with a semantic index and the model at hand, by their meaning
+    (messages by their words only); empty `q` gives an empty list. Tags narrow
+    to pages and tickets."""
+    page = await SearchService(session, between=session.commit).search(
         actor, q, space_id=space_id, tag_ids=tag, types=_types(types), params=params
     )
     return SearchResults(items=[hit_out(h) for h in page.items], next_cursor=page.next_cursor)

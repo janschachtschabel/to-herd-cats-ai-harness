@@ -38,12 +38,52 @@ class FileSearch:
         ai_location: DataLocation | None = None,
     ) -> list[FileHit]:
         """Best first, below `after` (score, id); with `space_id`, only that space."""
+        return await self._repository(actor, within).hits(
+            q, space_id=space_id, after=after, limit=limit, ai=ai_location
+        )
+
+    async def ranks(
+        self,
+        actor: Actor,
+        q: str,
+        *,
+        space_id: uuid.UUID | None,
+        limit: int,
+        within: Select[uuid.UUID] | None = None,
+        ai_location: DataLocation | None = None,
+    ) -> list[tuple[uuid.UUID, float]]:
+        """As `find`, the ids and scores alone (the combined search, `search/hybrid.py`)."""
+        return await self._repository(actor, within).ranks(
+            q, space_id=space_id, limit=limit, ai=ai_location
+        )
+
+    async def named(
+        self,
+        actor: Actor,
+        q: str,
+        ids: list[uuid.UUID],
+        *,
+        within: Select[uuid.UUID] | None = None,
+        ai_location: DataLocation | None = None,
+    ) -> list[FileHit]:
+        """The files of `ids` the actor may see, in no order."""
+        return await self._repository(actor, within).named(q, ids, ai=ai_location)
+
+    def seen(
+        self,
+        actor: Actor,
+        *,
+        space_id: uuid.UUID | None,
+        within: Select[uuid.UUID] | None = None,
+        ai_location: DataLocation | None = None,
+    ) -> Select[uuid.UUID, int]:
+        """Every converted file the actor may see, with its text's version."""
+        return self._repository(actor, within).seen(space_id=space_id, ai=ai_location)
+
+    def _repository(self, actor: Actor, within: Select[uuid.UUID] | None) -> FileSearchRepository:
         readable = visible_space_ids(actor)
         drafts = draft_space_ids(actor)
         if within is not None:
             readable = readable.where(Space.id.in_(within))
             drafts = drafts.where(Space.id.in_(within))
-        scope = FileScope(actor.org_id, readable, drafts)
-        return await FileSearchRepository(self.session, scope).hits(
-            q, space_id=space_id, after=after, limit=limit, ai=ai_location
-        )
+        return FileSearchRepository(self.session, FileScope(actor.org_id, readable, drafts))
