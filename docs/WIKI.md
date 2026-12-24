@@ -79,6 +79,8 @@ not count them.
 
 ### Versions, trash, tags, attachments, search
 
+![The versions of a page: version 3 brings back version 1, and the difference to version 2 in red](images/tour/en/43-page-versions.webp)
+
 - **Versions:** every save is a version with person, time and source (`human`,
   `collab`, `import`, `restore`, `agent`). Live saves of the same session are merged
   into one version over 60 s. Two versions can be compared (up to 20,000 lines), named

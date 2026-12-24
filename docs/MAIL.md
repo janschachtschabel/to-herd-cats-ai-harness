@@ -88,6 +88,8 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
 - **Attachments** are only for download, never as a preview, and only those the view
   of the mail names; if a virus scanner is set up, it checks every attachment first (a
   find is not delivered). A person downloads at most two attachments at a time.
+![A reply to a customer's mail as a draft, with recipient, subject and the quoted mail](images/tour/en/45-mail-draft.webp)
+
 - **Drafts**: Whoever may send from a mailbox (your own; a space's with author rights
   there) writes drafts there: a new mail or a **reply** to a mail of the inbox
   (recipients, the subject "Re: …" and the quoted mail are then already filled in;
@@ -213,6 +215,8 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   ([`AI-AGENTS.md`](AI-AGENTS.md#drafting-and-sending-mail-since-m11)).
 
 ## For the administration
+
+How to make the Google app for Gmail at Google, step by step: [Setting up Google](GOOGLE.md).
 
 - The switch for mail is among the integrations; it is **off** at first. Switching
   it off pauses every mailbox, also one that was stopped after failures; switching it

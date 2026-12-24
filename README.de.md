@@ -10,7 +10,7 @@ Menschen. Die Spezifikation steht in
 ![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
 
 Was die App kann, auf einer Seite: [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md); die
-ganze App in 40 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md).
+ganze App in 49 Bildern: [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md).
 
 **Version 1.1.0**, die erste veröffentlichte Freigabe (vorbereitet; den Tag `v1.1.0`
 setzt nur Jan): was sie enthält, das Aktualisieren von einem 1.0.0-Build und bekannte
@@ -61,6 +61,10 @@ Alle Einstellungen mit Standardwert stehen in
    KI-Anbieter ein, rufen die Modelle ab und wählen eines als „Standard der
    Organisation“ ([`docs/KI.md`](docs/de/KI.md)). Danach lassen sich Agenten als
    Kolleginnen anlegen ([`docs/AGENTEN.md`](docs/de/AGENTEN.md)).
+5. **Die Verwaltung einmal durchgehen.** Die ganze Einrichtung für ein Team, Schritt für
+   Schritt mit Bildern (Personen, Anmeldung, Bereiche, KI, Kalender, Drive und E-Mail,
+   Sicherungen), steht in [`docs/VERWALTUNG.md`](docs/de/VERWALTUNG.md); die Schritte bei
+   Google für Anmeldung, Kalender, Drive und Gmail in [`docs/GOOGLE.md`](docs/de/GOOGLE.md).
 
 Einen Rundgang durch alles, was die App kann, für alle, die sie benutzen, bietet
 [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md).
@@ -357,7 +361,9 @@ Alle Dokumente unten gibt es auch als Website mit Suche, auf Deutsch und Englisc
 [`docs/site/build.py`](docs/site/build.py) bei jeder Änderung auf `main`).
 
 Zum Einstieg: [`docs/BENUTZUNG.md`](docs/de/BENUTZUNG.md) (Rundgang für alle, die die App
-benutzen), [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md) (was die App kann, auf einer Seite), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 40 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+benutzen), [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md) (was die App kann, auf einer Seite), [`docs/RUNDGANG.md`](docs/de/RUNDGANG.md) (die App in 49 Bildern), [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md) (welcher Installationsweg),
+[`docs/VERWALTUNG.md`](docs/de/VERWALTUNG.md) (die App für ein Team einrichten, Schritt für Schritt),
+[`docs/GOOGLE.md`](docs/de/GOOGLE.md) (ein Google-Projekt für Anmeldung, Kalender, Drive und Gmail),
 [`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md) (jede Einstellung mit Standardwert) und
 [`docs/BETRIEB.md`](docs/de/BETRIEB.md) (Hinweise für den Betrieb, Freigaben und Updates).
 

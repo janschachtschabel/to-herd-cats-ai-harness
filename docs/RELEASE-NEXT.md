@@ -290,6 +290,13 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   übrigen nicht mehr auf.
 - **Fehlermeldungen:** Einige Fehler, die bisher nur allgemein gemeldet wurden, nennen
   jetzt ihre Ursache.
+- **Antworten auf Mails** zitieren in der Sprache der antwortenden Person („On … UTC,
+  … wrote:“ in der englischen Oberfläche), nicht mehr immer deutsch.
+- **Dokumentation:** zwei neue Anleitungen, „Die App für ein Team einrichten“
+  ([`VERWALTUNG.md`](de/VERWALTUNG.md)) und „Google einrichten“ für Anmeldung, Kalender,
+  Drive und Gmail in einem Projekt ([`GOOGLE.md`](de/GOOGLE.md)); der Rundgang in Bildern
+  zeigt 49 Ansichten statt 40, darunter die Verwaltung, Versionen, die Drive-Suche, einen
+  Antwortentwurf und eine Freigabe, und die Themendokumente zeigen sie an ihrer Stelle.
 
 ## Einstellungen
 

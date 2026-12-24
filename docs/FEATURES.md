@@ -5,7 +5,7 @@
 to-herd-cats-ai is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
-[full tour](TOUR.md) has 40 pictures, the [guide for people](USAGE.md) says how each
+[full tour](TOUR.md) has 49 pictures, the [guide for people](USAGE.md) says how each
 part is used.
 
 ## Set up in the browser
@@ -21,7 +21,9 @@ backup, load demo data. More: [Installation](INSTALLATION.md),
 
 Every space has its pages in a tree, with versions, tags, attachments and a trash.
 Several people edit a page at the same time in the live editor; each page can have
-its own discussion. More: [Wiki](WIKI.md).
+its own discussion. Attached CSV, HTML and text files become readable text; with the
+optional conversion, PDF, Word, Excel and PowerPoint files and scans (by OCR) do too, so
+the search finds them and a file can become a page. More: [Wiki](WIKI.md).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 
@@ -53,7 +55,8 @@ linked both ways. More: [Calendar](CALENDAR.md).
 
 Team and personal mailboxes over IMAP or Gmail: a mail becomes a ticket or a message in
 a thread, a reply goes out after a check. Drive files are linked to pages and tickets
-and read from Google each time; nothing of either is stored unless you take it over.
+and read from Google each time; nothing of either is stored unless you take it over (a
+Google document as a page, any file, a PDF say, copied to a page as an attachment).
 More: [Mail](MAIL.md), [Google Drive](DRIVE.md).
 
 ![A ticket the mail intake made from a customer's mail, with the original under "From e-mail"](images/tour/en/27-ticket-from-mail.webp)

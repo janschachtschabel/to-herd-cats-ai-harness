@@ -562,6 +562,11 @@ within 90 days. Without a fix: a weighing and an entry here.
 
 ## Logs
 
+![Administration → Audit log: who changed what and when, filtered by person and action](images/tour/en/48-audit.webp)
+
+Besides the logs below, the app keeps an **audit log** in the database, which
+administrators read under Administration → Audit log.
+
 All processes write JSON lines to stdout (`HERD_LOG_FORMAT=json`), each with
 `timestamp` (UTC), `level`, `logger`, `message`, `service` (`to-herd-cats-ai`),
 `trace_id` and `span_id`. Targets: only stdout, optionally traces through OTLP. Content,

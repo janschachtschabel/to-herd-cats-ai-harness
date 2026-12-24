@@ -282,3 +282,26 @@ async def test_ended_drafts_are_removed_after_thirty_days(
     assert await draft_row(session, kept["id"]) is not None  # an open one stays
     count = await session.scalar(select(func.count()).select_from(MailDraft))
     assert count == 1
+
+
+async def test_a_reply_quotes_in_the_language_of_the_person_replying(
+    people: People, drafting: Inboxed
+) -> None:
+    """The quote line follows the replying person's language: an English profile writes
+    "On … UTC, … wrote:", never the German line (found while photographing the tour)."""
+    mail = (
+        b"From: Berta Beispiel <berta@example.test>\r\nSubject: Offer\r\n"
+        b"Message-ID: <en1@example.test>\r\nDate: Sun, 1 Mar 2026 10:00:00 +0100\r\n"
+        b"Content-Type: text/plain; charset=utf-8\r\n\r\nHello\r\n"
+    )
+    remote_id = drafting.put(mail)
+    me = (await people.alice.get("/api/auth/me")).json()
+    r = await people.alice.patch(
+        "/api/auth/me", json={"locale": "en", "version": me["user"]["version"]}
+    )
+    assert r.status_code == 200, r.text
+    r = await people.alice.post(reply_url(drafting.id, remote_id), json={})
+    assert r.status_code == 201, r.text
+    assert r.json()["text"].startswith(
+        "\n\nOn 2026-03-01 09:00 UTC, Berta Beispiel <berta@example.test> wrote:\n> Hello"
+    )

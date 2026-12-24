@@ -215,6 +215,8 @@ are supported. `pg_dump` must have at least the server's major version.
 
 ## In the administration
 
+![Administration → Backup: the schedule, the backups, the archives with download and check, and the demo data](images/tour/en/47-backup.webp)
+
 Only people with the right `backup.manage` (the role `owner`) see **Administration →
 Backup**; to everyone else every route under `/api/backups` answers like an unknown
 archive (404 `backup.not_found`), and the menu item is missing.

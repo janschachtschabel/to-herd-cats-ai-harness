@@ -72,6 +72,10 @@ einen Entwurf ([Wiki](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
 
 ![Die Vorschau der angehängten Datei urlaubsplan.csv: ihre Zeilen als Tabelle](../images/tour/de/40-attachment-preview.webp)
 
+Auch PDF-, Word-, Excel- und PowerPoint-Dateien werden zu Text, Scans eingeschlossen,
+wo der Betrieb die optionale Umwandlung laufen lässt; die Suche findet sie dann nach
+ihren Wörtern ([Wiki](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
+
 „Gemeinsam bearbeiten“ öffnet den Live-Editor. Alle, die die Seite bearbeiten, sehen
 die Änderungen sofort, und sie werden von selbst gespeichert.
 
@@ -81,6 +85,11 @@ Neben jeder Seite steht ihre Diskussion, mit der Geschichte der Seite als
 Systemeinträgen.
 
 ![Die Seite mit geöffneter Diskussion: Systemeinträge und Bens Frage an Anna](../images/tour/de/10-page-discussion.webp)
+
+Jedes Speichern ist eine Version; zwei Versionen lassen sich vergleichen und eine ältere
+wiederherstellen.
+
+![Die Versionen der Seite „Urlaub“: Version 3 stellt Version 1 wieder her, der Unterschied zu Version 2 rot](../images/tour/de/43-page-versions.webp)
 
 ## Nachrichten
 
@@ -147,6 +156,16 @@ die du sehen darfst, und bietet die Suche in Drive an.
 
 ![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 
+Wo der Betrieb das lokale Suchmodell eingerichtet hat, findet die Suche auch nach der
+Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
+([KI](KI.md#der-semantische-index)).
+
+Die Drive-Suche sucht in den Drive-Ordnern, die an Bereichen hängen, die du lesen darfst.
+Eine gefundene Datei lässt sich als Seite übernehmen oder als Anhang an eine Seite
+kopieren ([Drive](DRIVE.md)).
+
+![Die Drive-Suche mit einem Treffer für „Kranich“ im Ordner „Projekt Kranich“, mit „Bei Google öffnen“ und „Als Seite übernehmen“](../images/tour/de/44-drive-search.webp)
+
 Postfächer werden jedes Mal beim Server gelesen; von einer Mail wird nichts gespeichert
 ([E-Mail](MAIL.md)).
 
@@ -155,6 +174,10 @@ Postfächer werden jedes Mal beim Server gelesen; von einer Mail wird nichts ges
 Ein Team-Postfach mit eingeschaltetem Eingang macht aus neuer Mail Tickets.
 
 ![Das Ticket aus der Mail der Kundin, mit der Mail als zitierter Beschreibung und dem Abschnitt „Aus E-Mail“](../images/tour/de/27-ticket-from-mail.webp)
+
+Eine Antwort ist ein Entwurf, bis du sie sendest; sie geht vom Team-Postfach aus.
+
+![Eine Antwort auf die Mail der Kundin als Entwurf, mit Empfängerin, Betreff und der zitierten Mail](../images/tour/de/45-mail-draft.webp)
 
 ## Aufgaben für Agenten, Profil und Zugangstoken
 
@@ -180,6 +203,11 @@ Rahmen ihrer Stufe und ihrer Werkzeuge.
 
 ![Der Agent Hilda: ihre Stufe und je Werkzeug, ob es erlaubt ist](../images/tour/de/32-agent.webp)
 
+Was ein Werkzeug nur nach Freigabe tun darf, wartet auf der Seite „Freigaben“ auf die
+Person, die gefragt hat: hier will Otto ein Ticket anlegen.
+
+![Eine Freigabe-Karte: der Agent Otto will ein Ticket anlegen, mit seinen Angaben und den Knöpfen Freigeben und Ablehnen](../images/tour/de/46-agent-release.webp)
+
 Die Skill-Bibliothek liefert Anleitungen für Agenten mit, die eine Verwaltung übernehmen
 kann.
 
@@ -195,6 +223,19 @@ Die Systemseite zeigt die Einstellungen des Servers, nur zum Lesen; bei Geheimni
 nur, ob sie gesetzt sind ([Konfiguration](KONFIGURATION.md)).
 
 ![Die Systemseite mit der Version und den Einstellungen nach Bereich](../images/tour/de/37-system.webp)
+
+Die Verwaltung hat eine Seite je Bereich. Wie man die App Schritt für Schritt für ein
+Team einrichtet, steht in [Die App für ein Team einrichten](VERWALTUNG.md).
+
+![Personen: die Eigentümerin und die drei Demo-Personen mit Rolle, Zustand und letzter Anmeldung](../images/tour/de/41-people.webp)
+
+![Mitglieder und Einstellungen von Team Nord: Rollen, Tags, Ticket-Status, das Drive des Bereichs und sein Team-Postfach mit dem Eingang](../images/tour/de/42-space-settings.webp)
+
+![Anmeldung: noch kein Anbieter, mit den Knöpfen für Google und einen anderen Anbieter](../images/tour/de/49-sign-in-providers.webp)
+
+![Die Sicherungsseite: der Zeitplan, die Sicherungen, die Archive und die Demo-Daten](../images/tour/de/47-backup.webp)
+
+![Das Protokoll: wer wann was geändert hat, filterbar nach Person und Aktion](../images/tour/de/48-audit.webp)
 
 ## Dunkles Design und das Telefon
 

@@ -85,6 +85,8 @@ zählt sie nicht mit.
 
 ### Versionen, Papierkorb, Tags, Anhänge, Suche
 
+![Die Versionen einer Seite: Version 3 stellt Version 1 wieder her, der Unterschied zu Version 2 rot](../images/tour/de/43-page-versions.webp)
+
 - **Versionen:** Jede Speicherung ist eine Version mit Person, Zeit und Quelle
   (`human`, `collab`, `import`, `restore`, `agent`). Live-Speicherungen derselben Sitzung werden
   über 60 s zu einer Version zusammengefasst. Zwei Versionen lassen sich vergleichen

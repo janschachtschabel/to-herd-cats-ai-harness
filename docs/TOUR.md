@@ -70,6 +70,10 @@ shows that text as a page would, and "Create as page" makes a draft from it
 
 ![The preview of the attached file leave-plan.csv: its rows as a table](images/tour/en/40-attachment-preview.webp)
 
+A PDF, Word, Excel or PowerPoint file becomes text too, scans included, where the
+operator runs the optional conversion; the search then finds it by its words
+([Wiki](WIKI.md#pdf-and-office-files-the-role-convert)).
+
 "Edit together" opens the live editor. Everyone editing the page sees the changes at
 once, and they are saved on their own.
 
@@ -78,6 +82,10 @@ once, and they are saved on their own.
 Each page has a discussion beside it, with the page's history as system entries.
 
 ![The page with its discussion open: system entries and Ben's question to Anna](images/tour/en/10-page-discussion.webp)
+
+Every save is a version; two versions can be compared and an older one brought back.
+
+![The versions of the page "Leave": version 3 brings back version 1, and the difference to version 2 in red](images/tour/en/43-page-versions.webp)
 
 ## Messages
 
@@ -143,6 +151,15 @@ see, and offers to search Drive.
 
 ![The search palette with the results for "Crane": the epic, a ticket and the offer to search Drive](images/tour/en/25-search.webp)
 
+Where the operator installed the local search model, the search also finds by meaning:
+a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).
+
+The Drive search looks into the Drive folders attached to spaces you may read. A file
+found there can be taken over as a page or copied to a page as an attachment
+([Drive](DRIVE.md)).
+
+![The Drive search with a hit for "Crane" in the folder "Project Crane", with "Open at Google" and "Take over as a page"](images/tour/en/44-drive-search.webp)
+
 Mailboxes are read from the server each time; nothing of a mail is stored
 ([Mail](MAIL.md)).
 
@@ -151,6 +168,10 @@ Mailboxes are read from the server each time; nothing of a mail is stored
 A team mailbox with intake switched on turns new mail into tickets.
 
 ![The ticket made from the customer's mail, with the mail quoted as the description and the section "From e-mail"](images/tour/en/27-ticket-from-mail.webp)
+
+A reply is a draft until you send it; it goes out from the team mailbox.
+
+![A reply to the customer's mail as a draft, with recipient, subject and the quoted mail](images/tour/en/45-mail-draft.webp)
 
 ## Automations, profile and access tokens
 
@@ -175,6 +196,11 @@ tools.
 
 ![The agent Hilda: her autonomy level and, per tool, whether it is allowed](images/tour/en/32-agent.webp)
 
+What a tool may do only after a release waits on the page "Releases" for the person
+who asked: here Otto wants to create a ticket.
+
+![A release card: the agent Otto wants to create a ticket, with its arguments and the buttons Release and Reject](images/tour/en/46-agent-release.webp)
+
 The skill library ships instructions for agents, which an administrator can adopt.
 
 ![The skill library grouped by category, with a preview button per skill](images/tour/en/33-skill-library.webp)
@@ -189,6 +215,19 @@ The system page shows the server's settings, read only; secrets show only whethe
 they are set ([Configuration](CONFIGURATION.md)).
 
 ![The system page with the version and the settings by area](images/tour/en/37-system.webp)
+
+The administration has a page for each area. How to set the app up for a team, step by
+step, is in [Setting up for a team](ADMINISTRATION.md).
+
+![People: the owner and the three demo people with role, state and last sign-in](images/tour/en/41-people.webp)
+
+![The members and settings of Team North: roles, tags, ticket statuses, the space's Drive and its team mailbox with the intake](images/tour/en/42-space-settings.webp)
+
+![Sign-in: no provider yet, with the buttons to add Google or another provider](images/tour/en/49-sign-in-providers.webp)
+
+![The backup page: the schedule, the backups, the archives and the demo data](images/tour/en/47-backup.webp)
+
+![The audit log: who changed what and when, filtered by person and action](images/tour/en/48-audit.webp)
 
 ## Dark mode and the phone
 

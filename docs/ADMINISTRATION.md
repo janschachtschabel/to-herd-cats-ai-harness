@@ -1,0 +1,242 @@
+# Setting up the app for a team
+
+**English** · [Deutsch](de/VERWALTUNG.md)
+
+This guide is for the owner and the administrators of an installation. It walks through
+the administration once, in the order a new installation needs it: people, sign-in,
+spaces, AI and agents, calendars, Drive and mail, backups, and keeping an eye on things.
+Each step names where it is in the interface and links the document with the details.
+Installing the app itself is in [Installation](INSTALLATION.md); what people do with the
+app is in [Usage](USAGE.md).
+
+- [Who may do what](#who-may-do-what)
+- [1. The first person and "First steps"](#1-the-first-person-and-first-steps)
+- [2. People and groups](#2-people-and-groups)
+- [3. Signing in](#3-signing-in)
+- [4. Spaces](#4-spaces)
+- [5. AI and agents](#5-ai-and-agents)
+- [6. Calendars, Google Drive and mail](#6-calendars-google-drive-and-mail)
+- [7. Files: PDF, Office and search by meaning](#7-files-pdf-office-and-search-by-meaning)
+- [8. Backups and demo data](#8-backups-and-demo-data)
+- [9. Keeping an eye on things](#9-keeping-an-eye-on-things)
+- [At a glance](#at-a-glance)
+
+![The administration's overview: a card for every page the person may open](images/tour/en/34-administration.webp)
+
+## Who may do what
+
+Every person has one role in the installation:
+
+| Role | What it may |
+|---|---|
+| **Owner** | everything, also backups, restoring and the demo data; the first person is the owner |
+| **Administrator** | the administration except backups: people, groups, sign-in, AI, agents, calendar settings, integrations, audit log |
+| **Member** | works in the spaces they belong to and in their own personal space |
+| **Guest** | only the spaces they are invited to; connects no calendars, Drive or mailboxes |
+
+In each space a person or group has a role of its own: **Reader**, **Author**,
+**Moderator** or **Manager**. The space role decides what someone may do there; the
+installation role does not lend rights inside a space, except that administrators can
+reach a space they are not a member of by naming it, and that access is in the audit log.
+
+The administration is the entry **Administration** at the bottom of the sidebar. It shows
+only the pages the person may open.
+
+## 1. The first person and "First steps"
+
+A fresh installation opens the **setup**: the setup code from the start's output, the
+organisation's name and your own account ([Signing in](SIGN-IN.md#the-first-person)). Its
+last page, **"First steps"**, stays reachable as the first card of the administration. It
+lists the steps below and ticks each one once the app sees it done (a second person, a
+sign-in provider, your second factor, an AI connection, a backup).
+
+**Protect your own account first:** in the menu at the top right, **Profile and
+settings**, set up the second factor (an authenticator app) and keep the recovery codes
+([Second factor](SIGN-IN.md#second-factor-totp)).
+
+## 2. People and groups
+
+**Administration → People** lists everyone with role, status and last sign-in.
+
+![Administration → People: the people with their role, their status and their last sign-in](images/tour/en/41-people.webp)
+
+- **"Add person"**: name, e-mail address, a first password and the role. Tell the person
+  their password through a separate channel; they change it in their profile.
+- **"Edit"** changes name, role or password; **"Sign out"** ends their sessions;
+  **"Deactivate"** locks the account (their content stays, connections rest).
+- **"Awaiting approval"** lists accounts that people created themselves through Google or
+  another provider. They cannot enter until an administrator approves them
+  ([Self-registration](SIGN-IN.md#self-registration-and-approval)).
+- A person who lost their second factor gets it reset in **"Edit"**.
+
+**Administration → Groups** brings people together, such as "Sales" or "Works council".
+A group can be a member of a space with one role, so new colleagues get the right spaces by
+joining one group.
+
+## 3. Signing in
+
+By default people sign in with e-mail address and password, and each may add a second
+factor. **Administration → Sign-in** adds providers:
+
+- **"Add Google"** for signing in with a Google account; the steps at Google are in
+  [Setting up Google](GOOGLE.md).
+- **"Add another provider"** for any OpenID Connect provider (Microsoft Entra ID,
+  Keycloak, Authentik and others) ([Generic provider](SIGN-IN.md#generic-provider)).
+
+For each provider you decide whether people without an account may register themselves,
+and only with which e-mail domains. Every such account waits for your approval (step 2).
+
+![Administration → Sign-in: no provider yet; "Add Google" and "Add another provider"](images/tour/en/49-sign-in-providers.webp)
+
+## 4. Spaces
+
+A space holds a team's wiki, tickets, board, calendar, files and channels. "Allgemein"
+exists from the start; anyone may create more in the sidebar under **Spaces** ("Create
+space"): a **team** space for named members, or an **open** space every member of the
+installation may read. Each person also has a personal space ("My space") that only they
+see.
+
+On the space's page, **"Members"** shows the members and the space's own settings to
+those who manage it:
+
+![A space's members and settings: the members with their roles, adding one, the space's tags, the ticket statuses and the space's Google Drive](images/tour/en/42-space-settings.webp)
+
+- **Members**: add people or groups with a role, change or remove them. The app asks
+  before it removes someone, before it makes someone Manager and before you lower your
+  own role.
+- **"Settings"**:
+  - the **AI policy**: whether AI may read this space at all ("No AI"), only through
+    connections at chosen data locations, or through any connection
+    ([AI policy](AI.md#ai-policy-per-space-and-ai-lock));
+  - what **agents** may write here: directly, or only as proposals someone accepts;
+  - the **review interval** for pages: after how long a page counts as outdated and its
+    author is reminded.
+- **Tags** of the space and the **ticket statuses** (the board's columns; the category of
+  each decides what counts as open, in progress or done).
+- For team and open spaces: the space's **Google Drive** connection and its **team
+  mailboxes** (step 6).
+
+Every member sees the space's AI policy, agents' write policy and review interval, so
+nobody has to guess what AI may read there.
+
+## 5. AI and agents
+
+The app works without AI: wiki, tickets, messages, calendar and search all run without it.
+To use AI:
+
+1. **Administration → AI → Connections**: "Set up connection" with the provider's address
+   and key (OpenAI, any OpenAI-compatible service, or a local one), its **data location**
+   (where the provider processes the data) and, if you like, its prices. Fetch the models.
+   The key is stored encrypted, or named as an environment variable
+   ([Keys](AI.md#keys)).
+2. **Assignments**: choose a model as the organisation's standard, and if needed others per
+   group or person. Only people with an assigned model use AI at all
+   ([Who uses which model](AI.md#who-uses-which-model-apiaiassignments-aimanage)).
+3. **Budgets**: a limit per day for the organisation, a person or an agent
+   ([Budgets](AI.md#budgets-apiaibudgets-aimanage)); **Usage** shows what was spent.
+4. **Administration → Agents**: "Create agent", with a name, an instruction, a model, a
+   level of autonomy (read, propose, write) and its tools. An agent becomes a member of
+   spaces like a person, with a space role. Write tools that leave the house (sending mail,
+   inviting outside people, calling an external server) always wait for a person's
+   release ([Levels and tool grants](AI-AGENTS.md#levels-and-tool-grants)).
+5. **Administration → Skills**: instructions agents can use. **"From library …"** offers
+   40 ready-made skills (meeting notes, reviews, research and more) to adopt as they are.
+6. **MCP** (if you use it), in the AI pages of the administration: access for Claude Code,
+   Codex and other clients, external servers whose tools agents may call, and connectors
+   ([MCP](MCP.md)).
+
+![Administration → AI: a connection with its data location and its models](images/tour/en/36-ai-connections.webp)
+
+What a release looks like for the person who asked the agent:
+
+![An agent asks first: the release card in the conversation with "Release" and "Reject"](images/tour/en/46-agent-release.webp)
+
+## 6. Calendars, Google Drive and mail
+
+Each of these starts switched off, because data leaves the house with them.
+
+- **Administration → Calendar settings**: "Connect one's own calendars" (Google Calendar
+  and CalDAV servers such as Nextcloud) and "Feeds for other calendar apps". For Google
+  Calendar add a Google app there ([Calendar](CALENDAR.md#for-administration-setting-up-a-google-app)).
+- **Administration → Integrations**: the switches "Google Drive" and "Email", the Google
+  apps for Drive and for Gmail, and the overviews of all connections and mailboxes
+  ([Drive](DRIVE.md#for-the-administration), [Mail](MAIL.md#for-the-administration)).
+  Mailboxes over IMAP and SMTP need no Google app.
+
+All Google parts can share one project and one client at Google; how to set it up, and
+what Google's review of Drive and Gmail access means for you, is in
+[Setting up Google](GOOGLE.md).
+
+The administration sees connections with their state, never their contents: no event
+titles of personal calendars, no file names, no mail.
+
+![Administration → Integrations: the switches for Drive and mail, the Google apps and the connections](images/tour/en/35-integrations.webp)
+
+## 7. Files: PDF, Office and search by meaning
+
+Two parts are switched on by whoever runs the installation, not in the interface:
+
+- **PDF, Word, Excel and PowerPoint** attachments become searchable text (with text
+  recognition for scans) in an extra container, the role `convert`
+  ([PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert)). Without it,
+  text, Markdown, CSV and HTML files are still converted, and PDF and Office files stay
+  plain downloads.
+- **Search by meaning** needs a local model (about 1.2 GB) that the worker fetches once.
+  With it, the search also finds pages, tickets and files that say the same in other words
+  ([The semantic index](AI.md#the-semantic-index)). **Administration → AI → Semantic
+  index** shows whether the model is there and how far the index is; "Rebuild index" builds
+  a new one beside the one in use.
+
+Neither sends anything to an outside service: both run on your own server.
+
+## 8. Backups and demo data
+
+**Administration → Backup** (owners only):
+
+![Administration → Backup: the backup plan, the backups, the archives and the demo data](images/tour/en/47-backup.webp)
+
+- The **plan** comes from the installation's settings: by default every day at 02:30 UTC,
+  keeping 7 daily, 4 weekly and 6 monthly archives. A copy elsewhere (offsite) is set up by
+  whoever runs the installation ([Schedule, retention, offsite](BACKUP.md#schedule-retention-offsite)).
+- **"Back up now"** makes an archive at once; **"Download"** fetches one. Keep one outside
+  the server now and then, together with the installation's key: without the key, the
+  stored secrets of an archive cannot be read again.
+- **"Upload archive"** and restoring replace everything in the installation with the
+  archive's state; the app makes a backup of the current state first
+  ([In the administration](BACKUP.md#in-the-administration)).
+- **Demo data** fills a test installation with three people and the space "Team North".
+  Leave it out on an installation with real data ([Demo data](BACKUP.md#demo-data)).
+
+## 9. Keeping an eye on things
+
+- **Administration → Audit log**: who changed what and when, newest first, filtered by
+  person and action. Contents (messages, page text, mail) are never in it, only what was
+  done and the ids.
+
+  ![Administration → Audit log: time, person, action, what it concerns and the details](images/tour/en/48-audit.webp)
+
+- **Administration → Direct message inspection**: an administrator may read a direct
+  conversation for 60 minutes, only with a reason; every inspection is written to the audit
+  log with its reason, and the people in it see that and when it happened ([Inspection](MESSAGING.md#inspection-of-direct-messages)).
+- **Administration → System**: the version and the installation's settings as this
+  process reads them; secrets show only whether they are set
+  ([Configuration](CONFIGURATION.md)).
+- Notifications in **Activity** tell the right people when a connection needs them: a
+  calendar or Drive account to connect again, a mailbox that stopped, a calendar
+  subscription that keeps failing.
+
+## At a glance
+
+| Task | Where | Who |
+|---|---|---|
+| Add people, approve self-registrations | Administration → People | administrators |
+| Groups | Administration → Groups | administrators |
+| Sign-in through Google or another provider | Administration → Sign-in | administrators |
+| Create a space, add members, AI policy | sidebar "Spaces", the space's "Members" | everyone / the space's managers |
+| AI connection, models, budgets | Administration → AI | administrators |
+| Agents and skills | Administration → Agents, Skills | administrators |
+| Calendar sync and feeds | Administration → Calendar settings | administrators |
+| Drive and mail | Administration → Integrations | administrators |
+| PDF/Office conversion, search by meaning | the installation's settings | operations |
+| Backups, restore, demo data | Administration → Backup | owners |
+| Audit log, system | Administration → Audit log, System | administrators |

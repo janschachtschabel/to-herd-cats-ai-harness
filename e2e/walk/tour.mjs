@@ -9,10 +9,12 @@
 // the documents' WebP files.
 import { expect, test } from "@playwright/test";
 import { codeFromLog } from "../setup/setup-helpers.mjs";
-import { standardAssignment, stubConnection } from "../tests/ai-helpers.mjs";
+import { scriptStub, standardAssignment, stubConnection } from "../tests/ai-helpers.mjs";
+import { grant } from "../tests/agents-helpers.mjs";
 import { driveApp, driveStub, integrations } from "../tests/drive-helpers.mjs";
 import { call, signIn } from "../tests/helpers.mjs";
 import { arrive, mailStub } from "../tests/mail-helpers.mjs";
+import { post } from "../tests/messaging-helpers.mjs";
 import { mcpSwitch } from "../tests/mcp-helpers.mjs";
 import { Findings, station, walkPassword, watch } from "./walk-helpers.mjs";
 
@@ -68,6 +70,11 @@ const WORDS = {
     customer: "Kim Customer <kim@customer.example>",
     subject: "Question about the Crane proposal",
     body: "Hello,\n\ncould you send us the dates for the kick-off?\n\nKind regards\nKim",
+    offerName: "Crane proposal",
+    subjectLabel: "Subject",
+    agentAsk: "Please create a ticket: book the room for the kick-off.",
+    agentTicket: "Book the room for the kick-off",
+    pending: "Waiting for a decision",
   },
   de: {
     language: "Deutsch",
@@ -116,6 +123,11 @@ const WORDS = {
     customer: "Kim Kunde <kim@kunde.example>",
     subject: "Frage zum Angebot Kranich",
     body: "Hallo,\n\nkönnen Sie uns die Termine für den Kick-off schicken?\n\nViele Grüße\nKim",
+    offerName: "Angebot Kranich",
+    subjectLabel: "Betreff",
+    agentAsk: "Lege bitte ein Ticket an: Raum für den Kick-off buchen.",
+    agentTicket: "Raum für den Kick-off buchen",
+    pending: "Wartet auf Entscheidung",
   },
 }[LANG];
 
@@ -475,6 +487,66 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       },
       full: false,
     });
+
+    // --- Views the documents' guides show (docs/ADMINISTRATION.md and the topic
+    // documents), appended so the earlier pictures keep their numbers: the people, a
+    // space's settings, a page's versions, the Drive search, a reply drafted in the
+    // app, an agent asking for a release, the backup page, the audit log and sign-in.
+    await owner.shot("people", {
+      url: "/admin/users",
+      ready: (p) => expect(p.getByText(ANNA).first()).toBeVisible(),
+    });
+    await owner.shot("space-settings", {
+      url: `${spaceUrl}/settings`,
+      ready: (p) => expect(p.getByText("Ben Berg").first()).toBeVisible(),
+    });
+    await anna.shot("page-versions", {
+      url: `${leaveUrl}?view=versions`,
+      ready: (p) => expect(p.getByRole("heading", { name: WORDS.leave }).first()).toBeVisible(),
+    });
+    await anna.shot("drive-search", {
+      url: `/drive/search?q=${encodeURIComponent(WORDS.search)}`,
+      ready: (p) => expect(p.getByText(WORDS.offerName).first()).toBeVisible(),
+    });
+    const reply = await call(
+      anna.context,
+      "POST",
+      `/api/mailboxes/${box.id}/messages/${encodeURIComponent(listed.items[0].remote_id)}/reply`,
+      { all: false },
+    );
+    await anna.shot("mail-draft", {
+      url: `/mail?mailbox=${box.id}&draft=${reply.id}`,
+      ready: (p) =>
+        expect(p.getByLabel(WORDS.subjectLabel, { exact: true })).toHaveValue(
+          new RegExp(WORDS.subject),
+        ),
+    });
+    // Otto asks before he creates a ticket: his grant for it is "confirm".
+    await grant(owner.context, otto.id, "create_ticket", "confirm");
+    await scriptStub(anna.context.request, {
+      replies: [
+        {
+          tool_calls: [
+            {
+              name: "create_ticket",
+              arguments: { space_id: space.id, title: WORDS.agentTicket },
+            },
+          ],
+        },
+      ],
+    });
+    const ottoDm = await call(anna.context, "POST", "/api/dms", { agent_id: otto.id });
+    await post(anna.context, ottoDm.id, WORDS.agentAsk);
+    await anna.shot("agent-release", {
+      url: `/c/${ottoDm.id}`,
+      ready: (p) => expect(p.getByText(WORDS.pending).first()).toBeVisible({ timeout: 60_000 }),
+    });
+    await owner.shot("backup", {
+      url: "/admin/backup",
+      ready: (p) => expect(p.getByText(/herd-\d{8}T/).first()).toBeVisible(),
+    });
+    await owner.shot("audit", { url: "/admin/audit" });
+    await owner.shot("sign-in-providers", { url: "/admin/sign-in" });
   } finally {
     const out = findings.write();
     console.log(`tour: ${out.shots.length} pictures, ${out.findings.length} findings`);

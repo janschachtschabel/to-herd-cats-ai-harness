@@ -88,7 +88,7 @@ def checked(draft: Outgoing) -> Outgoing:
     return draft
 
 
-def reply_of(mail: ReadMail, own: str, *, all: bool) -> Prefilled:
+def reply_of(mail: ReadMail, own: str, *, all: bool, locale: str = "de") -> Prefilled:
     to, cc = reply_recipients(mail, own, all=all)
     to = [Address(_line(p.name), p.address) for p in to]
     cc = [Address(_line(p.name), p.address) for p in cc]
@@ -102,7 +102,7 @@ def reply_of(mail: ReadMail, own: str, *, all: bool) -> Prefilled:
         to=to,
         cc=cc,
         subject=reply_subject(_line(mail.subject))[:SUBJECT_MAX],
-        text=_quoted(mail),
+        text=_quoted(mail, locale),
         in_reply_to=replied,
         references=chain[-MAX_REFERENCES:],
     )
@@ -114,10 +114,16 @@ def _line(value: str) -> str:
     return "".join(c for c in value if c.isprintable() or c == " ")
 
 
-def _quoted(mail: ReadMail) -> str:
+def _quoted(mail: ReadMail, locale: str) -> str:
+    """The mail quoted under a line in the replying person's language (`locale`)."""
     date = None if mail.date is None else mail.date.astimezone(UTC)
-    when = f"Am {date:%d.%m.%Y %H:%M} UTC " if date is not None else ""
-    head = f"\n\n{when}schrieb {mail.sender.shown()}:\n"
+    sender = mail.sender.shown()
+    if locale == "en":
+        when = f"On {date:%Y-%m-%d %H:%M} UTC, " if date is not None else ""
+        head = f"\n\n{when}{sender} wrote:\n"
+    else:
+        when = f"Am {date:%d.%m.%Y %H:%M} UTC " if date is not None else ""
+        head = f"\n\n{when}schrieb {sender}:\n"
     lines = mail.text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     body = "\n".join(f"> {line}" if line else ">" for line in lines)
     return (head + body).replace("\0", "")[:TEXT_MAX]

@@ -10,7 +10,7 @@ people. The specification is in
 ![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
 
 What the app can do, on one page: [`docs/FEATURES.md`](docs/FEATURES.md); the whole
-app in 40 pictures: [`docs/TOUR.md`](docs/TOUR.md).
+app in 49 pictures: [`docs/TOUR.md`](docs/TOUR.md).
 
 **Version 1.1.0**, the first published release (prepared; only Jan sets the tag
 `v1.1.0`): what it contains, updating from a 1.0.0 build and known limits in
@@ -60,6 +60,10 @@ Every setting with its default is in
    provider, fetch the models and choose one as "Organisation standard"
    ([`docs/AI.md`](docs/AI.md)). After that, agents can be created as colleagues
    ([`docs/AI-AGENTS.md`](docs/AI-AGENTS.md)).
+5. **Go through the administration once.** The whole setup for a team, step by step
+   with pictures (people, sign-in, spaces, AI, calendars, Drive and mail, backups), is in
+   [`docs/ADMINISTRATION.md`](docs/ADMINISTRATION.md); the steps at Google for sign-in,
+   calendar, Drive and Gmail are in [`docs/GOOGLE.md`](docs/GOOGLE.md).
 
 A tour of everything the app can do, for everyone who uses it, is in
 [`docs/USAGE.md`](docs/USAGE.md).
@@ -353,7 +357,9 @@ Every document below is also a website with search, in English and German:
 [`docs/site/build.py`](docs/site/build.py) on every change on `main`).
 
 To get started: [`docs/USAGE.md`](docs/USAGE.md) (a tour for everyone who uses the
-app), [`docs/FEATURES.md`](docs/FEATURES.md) (what the app can do, on one page), [`docs/TOUR.md`](docs/TOUR.md) (the app in 40 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+app), [`docs/FEATURES.md`](docs/FEATURES.md) (what the app can do, on one page), [`docs/TOUR.md`](docs/TOUR.md) (the app in 49 pictures), [`docs/INSTALLATION.md`](docs/INSTALLATION.md) (which installation path),
+[`docs/ADMINISTRATION.md`](docs/ADMINISTRATION.md) (setting the app up for a team, step by step),
+[`docs/GOOGLE.md`](docs/GOOGLE.md) (one Google project for sign-in, calendar, Drive and Gmail),
 [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (every setting with its default) and
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md) (notes for operations, releases and updates).
 
