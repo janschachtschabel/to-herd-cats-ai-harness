@@ -71,7 +71,9 @@ async function healthy(url) {
 export async function startBackend() {
   const database = `herd_collab_it_${process.pid}`;
   psqlOn(ADMIN_URL, `DROP DATABASE IF EXISTS ${database}`);
-  psqlOn(ADMIN_URL, `CREATE DATABASE ${database}`);
+  // A template that holds the vector extension already, as the backend's tests take it.
+  const template = process.env.HERD_TEST_DATABASE_TEMPLATE;
+  psqlOn(ADMIN_URL, `CREATE DATABASE ${database}${template ? ` TEMPLATE ${template}` : ""}`);
   withVector(database);
   const dataDir = mkdtempSync(join(tmpdir(), "herd-collab-it-"));
   const [publicPort, internalPort, collabPort] = [
@@ -190,6 +192,11 @@ export async function startBackend() {
       collabs.push(collab);
       await until(() => healthy(`http://127.0.0.1:${port}/health`), 15_000);
       return collab;
+    },
+    /** SIGTERM to the launcher (a restart of the single container); it has ended. */
+    async terminate() {
+      backend.kill("SIGTERM");
+      await exited(backend);
     },
     async stop() {
       for (const c of clients) c.destroy();

@@ -113,7 +113,11 @@ function EditForm({ connection, onDone }: { connection: Connection; onDone: () =
       noValidate
       className="flex flex-col gap-4"
     >
-      <ConnectionFields form={form} secretSet={connection.secret.set} />
+      <ConnectionFields
+        form={form}
+        secretSet={connection.secret.set}
+        storedUrl={connection.base_url}
+      />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

@@ -40,6 +40,7 @@
       "baseUrlHint": "For example https://api.openai.com/v1. Empty: the kind's address.",
       "secretStored": "A key is stored. It is not shown.",
       "secretMissing": "No key stored.",
+      "secretForNewServer": "The address leads to another server. The stored key does not go there: give it again, or choose “No key”.",
       "secretEnvHint": "Name of an environment variable on the server, starting with HERD_AI_. Only when the operator stored the key there.",
       "secretEnvPlaceholder": "HERD_AI_…",
       "modelsHint": "One model per line; the first is the standard model. Empty: the kind's models.",
@@ -426,7 +427,8 @@
       "provider_failed": "The provider did not return the model list.",
       "budget_version_conflict": "Someone changed this budget meanwhile.",
       "budget_limit_missing": "Please give a token or a currency limit.",
-      "budget_not_found": "This budget no longer exists."
+      "budget_not_found": "This budget no longer exists.",
+      "connection_secret_required": "This address belongs to another server. Give the key for it again, or remove it."
     },
     "agent": {
       "not_found": "This agent does not exist (any more).",

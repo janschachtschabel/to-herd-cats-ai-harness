@@ -15,6 +15,7 @@ import { MAX_TABLE_CELLS, tableLoad } from "./cells.mjs";
 import { CheckFailed, CheckTimedOut } from "./checks.mjs";
 import { yDocToJSON } from "./markdown.mjs";
 import { CLOSE, REPRESENTABLE, STORED, closeSocket, unrepresentableNotice } from "./protocol.mjs";
+import { MAX_GRANTS, judge, unsavedGrants } from "./unsaved.mjs";
 
 export function documentRules({ api, log, retryMs, ending, checks }) {
   function discard(document, state, close) {
@@ -41,10 +42,15 @@ export function documentRules({ api, log, retryMs, ending, checks }) {
   async function checkDocument(document, documentName, state) {
     const connected = document.getConnections().map((c) => c.context.grant);
     // Grants of connections that left are checked too: their unsaved edits count.
-    const grants = [...new Set([...connected, ...state.seen].filter(Boolean))].slice(0, 200);
-    const unsaved = [...state.dirty.keys()];
+    const known = [...new Set([...connected, ...state.seen].filter(Boolean))];
+    const grants = known.slice(0, Math.max(MAX_GRANTS, connected.length));
+    const unsaved = unsavedGrants(document, state).map(([grant]) => grant);
     if (grants.length === 0 && unsaved.length === 0) return false;
-    const answer = await api.check(state.pageId, grants, state.generation, unsaved, state.epoch);
+    return judged(document, documentName, state, await judge(api, state, grants, unsaved));
+  }
+
+  /** Act on what the API said about the document's grants; true when it was dropped. */
+  async function judged(document, documentName, state, answer) {
     // Another instance owns the page now (plan M9 decision 17): the browsers reconnect
     // through the relay to it.
     if (answer.status === 409) {
@@ -120,8 +126,11 @@ export function documentRules({ api, log, retryMs, ending, checks }) {
   }
 
   async function store(document, documentName, state) {
-    const editors = [...state.dirty.keys()];
+    const editors = unsavedGrants(document, state);
     if (editors.length === 0) return;
+    const unsaved = () => {
+      for (const [grant, session] of editors) state.dirty.set(grant, session);
+    };
     // The state as it is now; the check runs on a worker (review M2 T9) while edits
     // may go on: those mark their sessions unsaved again.
     const json = yDocToJSON(document);
@@ -134,13 +143,13 @@ export function documentRules({ api, log, retryMs, ending, checks }) {
       const problem = `${tables.cells} table cells`;
       return unrepresentable(document, state, { problem, kind: "tooLarge", block: tables.block });
     }
-    for (const grant of editors) state.dirty.delete(grant);
+    for (const [grant] of editors) state.dirty.delete(grant);
     let written;
     try {
       written = await checks.readBack(json, state.size?.chars ?? 0);
     } catch (error) {
       if (!(error instanceof CheckFailed)) {
-        for (const grant of editors) state.dirty.set(grant, true);
+        unsaved();
         throw error;
       }
       // Too heavy to check (the worker ran out of memory, or the check ran past its time
@@ -152,24 +161,32 @@ export function documentRules({ api, log, retryMs, ending, checks }) {
     // connections are closed and nothing of it may be stored any more.
     if (state.discarded) return;
     if (!written.ok) {
-      for (const grant of editors) state.dirty.set(grant, true);
+      unsaved();
       return unrepresentable(document, state, written);
     }
     // Unchanged from what was loaded (an edit undone, or a browser tidying the
     // document's structure): the stored Markdown stays exactly as it was written.
     const contentMd = written.markdown === state.baseline ? state.source : written.markdown;
+    const names = editors.map(([grant]) => grant);
     let answer;
     try {
+      // A save names at most so many: the others are judged right before it.
+      const others = names.slice(MAX_GRANTS);
+      const said = others.length > 0 ? await judge(api, state, [], others) : null;
+      if (said && (said.status !== 200 || !said.body.generation_ok || said.body.maintenance)) {
+        unsaved();
+        return void (await judged(document, documentName, state, said));
+      }
       answer = await api.save(state.pageId, {
         generation: state.generation,
         ydoc,
         contentMd,
-        editorGrants: editors,
+        editorGrants: names.slice(0, MAX_GRANTS),
         sessionKey: state.sessionKey,
         epoch: state.epoch,
       });
     } catch (error) {
-      for (const grant of editors) state.dirty.set(grant, true);
+      unsaved();
       throw error;
     }
     if (answer.status === 200) {
@@ -182,7 +199,7 @@ export function documentRules({ api, log, retryMs, ending, checks }) {
     // stays; what was typed here since the last save is lost, plan M9 decision 17).
     if (answer.status === 409) return discard(document, state, CLOSE.generationEnded);
     if (answer.status === 403) {
-      for (const grant of editors) state.dirty.set(grant, true); // still unsaved
+      unsaved(); // still unsaved
       return endGeneration(document, documentName, state);
     }
     if (answer.status === 413) return discard(document, state, CLOSE.tooLarge);

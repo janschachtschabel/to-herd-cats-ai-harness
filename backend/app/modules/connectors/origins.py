@@ -91,10 +91,10 @@ def mail_origin_of(url: str) -> str:
     return f"{parts.scheme}://{host}:{port}"
 
 
-def same_origin(a: str, b: str) -> bool:
+def same_origin(a: str, b: str, *, plain_http: bool = False) -> bool:
     """Whether two URLs name one origin; one that has no spelling is no other's."""
     try:
-        return origin_of(a) == origin_of(b)
+        return origin_of(a, plain_http=plain_http) == origin_of(b, plain_http=plain_http)
     except InvalidOrigin:
         return False
 

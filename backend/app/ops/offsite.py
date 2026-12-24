@@ -1,7 +1,9 @@
 """Offsite copies with restic (plan M9 decision 8, spec 12.6).
 
 On when HERD_BACKUP_OFFSITE_REPOSITORY is set. After a good backup: `restic cat
-config` (`init` when there is no repository yet, exit status 10), `restic backup` of
+config` (`init` when there is no repository yet, exit status 10), `restic unlock` (the
+lock a killed run left would refuse every later `forget`; stale locks only, never
+`--remove-all`, and its failure stops nothing, audit AU7-2), `restic backup` of
 the archive and its sidecar (host and tag `herd`), `restic forget --prune` with the rule
 of the volume over all of them (`--group-by host,tags`: grouped by paths, every archive's
 new name would be a group of its own and keep-last would keep it), and
@@ -70,6 +72,8 @@ async def push_offsite(
     status = await _restic(env, "cat", "config")
     if status == NO_REPOSITORY:
         status = await _restic(env, "init")
+    elif status == 0 and (unlocked := await _restic(env, "unlock")) != 0:
+        logger.warning("backup.offsite_unlock_failed", extra={"status": unlocked})
     steps: list[tuple[str, ...]] = [
         ("backup", "--tag", TAG, "--host", TAG, str(archive), str(sidecar_of(archive))),
         (

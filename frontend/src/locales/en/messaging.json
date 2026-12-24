@@ -263,7 +263,8 @@
     "conversation": {
       "not_found": "This conversation does not exist (any more), or you no longer have access.",
       "archived": "This channel is archived. Nobody can write here any more.",
-      "version_conflict": "Someone has changed this channel in the meantime."
+      "version_conflict": "Someone has changed this channel in the meantime.",
+      "not_archived": "This channel is not archived (any more)."
     },
     "channel": {
       "name_taken": "This space already has a channel with this name.",
@@ -276,7 +277,8 @@
       "system": "System messages cannot be deleted.",
       "bad_parent": "You cannot reply to this message in a thread.",
       "body_invalid": "The message is empty or too long.",
-      "client_id_conflict": "This message was already sent elsewhere."
+      "client_id_conflict": "This message was already sent elsewhere.",
+      "too_many_mentions": "A message can mention at most 50 people or agents."
     },
     "reaction": {
       "invalid_emoji": "That is not an emoji."
