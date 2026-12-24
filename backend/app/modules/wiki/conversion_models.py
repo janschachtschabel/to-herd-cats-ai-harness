@@ -8,8 +8,9 @@ backfill for older ones, and worked off by the worker's conversion loop
 ordinary one; `docling`, plan M5 rest task 8), fixed when the row is made.
 `state` is `queued` (due at `next_attempt_at`), `done` (`markdown`, `truncated`,
 `converted_at`) or `failed` (`error_code`, one of `conversion_outcome.CODES`); the
-checks hold Markdown to `done` and a code to `failed`. `attempts` counts passing
-failures of the storage (the fifth fails it). `leased_until` and `version` serve
+checks hold Markdown to `done` and a code to `failed`. `attempts` counts the times
+a worker began it (`conversion_outcome.begun`; the fifth passing failure, or a sixth
+beginning, fails it). `leased_until` and `version` serve
 `calendars/lease_repository.claim` (`id` is a synonym of `attachment_id`): a worker
 writes only at the lease and version it claimed. `markdown` and `search_tsv` (the
 generated full-text column, decision 9, over the text's first `search_chars`

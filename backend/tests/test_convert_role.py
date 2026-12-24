@@ -16,10 +16,11 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import launch
+from app.convert import main as convert_main
 from app.convert.main import ConvertServer, start_problem
 from app.core.config import Settings, get_settings
 from app.core.models_base import utcnow
-from app.modules.conversion import docling_bounded, docling_models
+from app.modules.conversion import confinement, docling_bounded, docling_models
 from app.modules.conversion.docling_models import PinnedFile, PinnedModel
 from app.modules.conversion.lanes import Lane
 from app.modules.maintenance.cache import INACTIVE, maintenance_cache
@@ -84,14 +85,44 @@ async def test_the_lane_is_converted_and_the_file_read_beside_the_data_directory
     wiki: Wiki, session: AsyncSession, clock: SettableClock, role: Settings, tmp_path: Path
 ) -> None:
     """The role mounts the attachments read only: it spools into its own /tmp."""
-    before = {*os.listdir(tmp_path), "data"}  # the upload's own place
     row = await _row(wiki, session, clock, b"arguments")
     assert row.state == ConversionState.DONE and row.markdown is not None
     memory, _, ocr, given, mime, path = json.loads(row.markdown)
     assert (memory, ocr, mime) == (str(4096 * 1024**2), "1", "application/pdf")
     assert given == str(role.model_dir / "docling" if role.model_dir else None)
-    assert Path(path).parent.parent == tmp_path
-    assert sorted(os.listdir(tmp_path)) == sorted(before)  # nothing is left there
+    assert Path(path).parent.parent == docling_bounded.spool() == tmp_path / "herd-convert"
+    assert os.listdir(docling_bounded.spool()) == []  # nothing is left there
+
+
+def test_a_start_clears_what_a_killed_role_left_and_nothing_else(tmp_path: Path) -> None:
+    """Review RA8-12: a container killed in the middle of a file leaves its copy and the
+    job's directory, and in Kubernetes `/tmp` outlives it."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tempfile, "tempdir", str(tmp_path))
+        patch.setattr(confinement, "undumpable", lambda: None)  # not the test's own process
+        job = docling_bounded.spool() / "docling-abc"
+        job.mkdir(parents=True)
+        (job / "datei.pdf").write_bytes(b"x")
+        (tmp_path / "someone-elses").write_bytes(b"y")
+        convert_main.hold_in()
+        assert os.listdir(tmp_path) == ["someone-elses"]
+        convert_main.hold_in()  # nothing there: nothing to do
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_a_kernel_without_landlock_is_said_once_at_the_start(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, tmp_path: Path, known: bool
+) -> None:
+    """Review RA8-4: what the documents promise only with Landlock, the log says is missing."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    closed: list[bool] = []
+    monkeypatch.setattr(confinement, "undumpable", lambda: closed.append(True))
+    monkeypatch.setattr(confinement, "available", lambda: known)
+    with caplog.at_level(logging.WARNING, logger=convert_main.__name__):
+        convert_main.hold_in()
+    assert closed == [True]
+    said = [r.getMessage() for r in caplog.records if r.name == convert_main.__name__]
+    assert said == ([] if known else ["convert.landlock_missing"])
 
 
 @pytest.mark.parametrize(
