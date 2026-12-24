@@ -13,7 +13,11 @@ from app.core.outbox import Event, EventOutbox
 from app.modules.messaging.threads import page_timeline
 from tests.factories_dms import People, dm_of
 from tests.factories_messaging import Chat, post
+from tests.factories_near import both_modes, hybrid, indexing, model_dir, model_loaded, search_mode
 from tests.factories_wiki import Wiki, new_page, publish
+
+__all__ = ["hybrid", "indexing", "model_dir", "model_loaded", "search_mode"]
+pytestmark = both_modes  # as full text alone, and combined with the index (M5 task 12)
 
 WORD = "Quittungsblock"
 
