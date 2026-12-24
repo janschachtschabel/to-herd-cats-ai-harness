@@ -17,8 +17,8 @@
     },
     "code": {
       "label": "Setup code",
-      "help": "The code appears in the log of the container app once the installation is running: in Hostinger's Docker Manager under the project's logs, otherwise with “docker compose logs app”. It is valid only until the setup is finished.",
-      "doc": "Guide to installing on Hostinger"
+      "help": "The code appears in the log of the container app once the installation is running: in your hosting provider's Docker manager under the project's logs, or on the server with “docker compose logs app”. It is valid only until the setup is finished.",
+      "doc": "Guide to installing on a server with Docker"
     },
     "account": {
       "orgName": "Name of the organisation",

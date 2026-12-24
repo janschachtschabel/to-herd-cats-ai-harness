@@ -246,7 +246,7 @@ Für Entwickler: `backend/app/modules/drive/` (`accounts.py`, `ending.py`,
   Google gefragt haben, macht ein Lauf eines Agenten höchstens; gezählt werden
   Werkzeugaufrufe, nicht Anfragen an Google (eine Suche stellt mehrere, Prüfung M11
   R17-4). Beide stehen in den Compose-Dateien (API und Worker bzw. nur Worker) und im
-  Chart (`drive.readMaxBytes`, `drive.maxReadsPerRun`); im Hostinger-Stack gelten die
+  Chart (`drive.readMaxBytes`, `drive.maxReadsPerRun`); im Docker-Server-Stack gelten die
   Standards. Der Worker erreicht Google wie die API über den Egress-Schutz
   (`HERD_AI_EGRESS_PROXY`, mit `networkPolicy.enabled` über `networkPolicy.aiEgress`).
 - Rückruf-Adressen: Jede Google-App hat ihre eigene

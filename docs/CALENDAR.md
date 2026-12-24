@@ -699,8 +699,8 @@ each section are in the reference part after it.
 ### Settings
 
 Every calendar setting has a default; none is required (plan M10, decision 22). So the
-calendar also runs entirely without them, in the Hostinger stack, for example
-([`HOSTINGER.md`](HOSTINGER.md#calendar)).
+calendar also runs entirely without them, in the Docker server stack, for example
+([`DOCKER-SERVER.md`](DOCKER-SERVER.md#calendar)).
 
 | Variable | Default | Read by | Meaning | Chart |
 |---|---|---|---|---|
@@ -2799,7 +2799,7 @@ that is synced both ways.
 - Without `HERD_PUBLIC_URL` copies carry no reference to the event here: the address
   cannot be formed. An installation in which people choose targets for invitations sets
   it, and does so where the copies are made: at the **worker** (role `all` and the
-  Hostinger stack have it anyway; `compose.nodes.yml` passes it through to the service
+  Docker server stack have it anyway; `compose.nodes.yml` passes it through to the service
   `worker`, the chart with `publicUrl` to the worker deployment too). If it is set
   later, the text of every copy changes, and each is sent anew once.
 - Copies and remembered deletions run in the worker's rounds

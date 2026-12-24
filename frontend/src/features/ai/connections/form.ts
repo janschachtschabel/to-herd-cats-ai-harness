@@ -21,10 +21,17 @@ export interface ConnectionValues {
   purpose: Purpose
   /** Empty: the backend picks the family that fits the kind (creation only). */
   param_family: ParamFamily | ''
+  /** Sent as `extra_body.reasoning_effort`; empty: the provider's default. */
+  reasoning_effort: string
+  /** The rest of the stored `extra_body`, kept as it was. */
+  other_body: Record<string, unknown>
   max_concurrency: number
   requests_per_minute: number
   enabled: boolean
 }
+
+/** Efforts offered in the form; a stored one outside the list is shown as it is. */
+export const REASONING_EFFORTS = ['none', 'low', 'medium', 'high'] as const
 
 export function newConnectionValues(): ConnectionValues {
   return {
@@ -39,6 +46,8 @@ export function newConnectionValues(): ConnectionValues {
     data_location: 'external',
     purpose: 'chat',
     param_family: '',
+    reasoning_effort: '',
+    other_body: {},
     max_concurrency: 4,
     requests_per_minute: 60,
     enabled: true,
@@ -46,6 +55,8 @@ export function newConnectionValues(): ConnectionValues {
 }
 
 export function connectionValues(connection: Connection): ConnectionValues {
+  const { reasoning_effort: effort, ...rest } = connection.extra_body ?? {}
+  const shown = typeof effort === 'string'
   return {
     name: connection.name,
     kind: connection.kind,
@@ -58,6 +69,8 @@ export function connectionValues(connection: Connection): ConnectionValues {
     data_location: connection.data_location,
     purpose: connection.purpose,
     param_family: connection.param_family,
+    reasoning_effort: shown ? effort : '',
+    other_body: shown || effort === undefined ? rest : { ...rest, reasoning_effort: effort },
     max_concurrency: connection.max_concurrency,
     requests_per_minute: connection.requests_per_minute,
     enabled: connection.enabled,
@@ -116,6 +129,14 @@ export function movesServer(stored: string, typed: string): boolean {
   return new URL(stored).origin !== new URL(typed.trim()).origin
 }
 
+/** The `extra_body` the form sends: the kept fields and the effort, keys in order, so
+ *  the row as opened reads back as itself (`useOpenedRow` compares bodies as JSON). */
+export function extraBodyOf(values: ConnectionValues): Record<string, unknown> {
+  const body: Record<string, unknown> = { ...values.other_body }
+  if (values.reasoning_effort) body.reasoning_effort = values.reasoning_effort
+  return Object.fromEntries(Object.entries(body).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+}
+
 const numbers = (values: ConnectionValues) => ({
   max_concurrency: values.max_concurrency,
   requests_per_minute: values.requests_per_minute,
@@ -134,6 +155,7 @@ export function createBody(values: ConnectionValues): Schemas['ConnectionCreate'
     data_location: values.data_location,
     purpose: values.purpose,
     param_family: values.param_family || null,
+    extra_body: extraBodyOf(values),
     enabled: values.enabled,
     ...numbers(values),
   }
@@ -150,6 +172,7 @@ export function updateBody(values: ConnectionValues, version: number): Schemas['
     data_location: values.data_location,
     purpose: values.purpose,
     ...(values.param_family && { param_family: values.param_family }),
+    extra_body: extraBodyOf(values),
     enabled: values.enabled,
     ...numbers(values),
     version,
@@ -161,5 +184,6 @@ export function fieldOf(path: string): string {
   if (path.startsWith('secret')) return path.endsWith('env') ? 'secretEnv' : 'secretValue'
   if (path.startsWith('models')) return 'models'
   if (path.startsWith('prices')) return 'prices'
+  if (path.startsWith('extra_body')) return 'reasoning_effort'
   return path.split('.')[0] ?? path
 }

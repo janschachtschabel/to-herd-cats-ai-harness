@@ -46,6 +46,7 @@
       "modelsHint": "Ein Modell je Zeile; das erste ist das Standardmodell. Leer: die Modelle der Art.",
       "dataLocationHint": "Extern: Anbieter außerhalb der EU. EU: Anbieter, der Daten nur in der EU verarbeitet. Lokal: im eigenen Haus. Bereiche erlauben in ihrer KI-Richtlinie bestimmte Datenorte; nur dorthin gehen ihre Inhalte.",
       "paramFamilyAuto": "Automatisch",
+      "reasoningEffortDefault": "Standard des Anbieters",
       "on": "Eingeschaltet",
       "off": "Ausgeschaltet",
       "noModels": "Keine Modelle",
@@ -76,6 +77,7 @@
         "dataLocation": "Datenort",
         "purpose": "Zweck",
         "paramFamily": "Token-Parameter",
+        "reasoningEffort": "Denkaufwand",
         "maxConcurrency": "Gleichzeitige Läufe",
         "requestsPerMinute": "Anfragen je Minute",
         "enabled": "Eingeschaltet"

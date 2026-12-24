@@ -1,5 +1,5 @@
-"""`python -m app.stack init`: the first service of the Hostinger stack (plan M9 task 19,
-docs/HOSTINGER.md). Every other service waits until it has ended with exit 0.
+"""`python -m app.stack init`: the first service of the Docker server stack (plan M9 task 19,
+docs/DOCKER-SERVER.md). Every other service waits until it has ended with exit 0.
 
 - Generates the secrets once, 256 random bits each as hex, into two volumes: the
   database password alone into `--db-secret` (the database container sees nothing
@@ -110,12 +110,12 @@ def _domain(value: str) -> str:
         raise Refused(
             f"DOMAIN must be a full name with a dot like {_EXAMPLE}; got {value!r}, which "
             "gets no certificate. / DOMAIN braucht einen vollständigen Namen mit Punkt, "
-            f"z. B. {_EXAMPLE} oder srvNNNNNN.hstgr.cloud. Fix it in .env and deploy again."
+            f"z. B. {_EXAMPLE}. Fix it in .env and deploy again."
         )
     if value.rsplit(".", 1)[1].isdigit():
         raise Refused(
             f"DOMAIN must be a name, not an IP address ({value}): Traefik gets no "
-            "certificate for an IP address. Use the VPS's host name srvNNNNNN.hstgr.cloud "
+            "certificate for an IP address. Use the server's host name from your provider "
             "or your own domain. / DOMAIN muss ein Name sein, keine IP-Adresse. "
             "Fix it in .env and deploy again."
         )
@@ -185,7 +185,7 @@ def unusable(failed: OSError) -> str:
     return (
         f"{failed.filename}: {failed.strerror}. The stack's secret files must be files "
         "of user 10001 (mode 0400); put a saved key back with `python -m app.stack "
-        "set-secret-key` (docs/HOSTINGER.md), never by hand."
+        "set-secret-key` (docs/DOCKER-SERVER.md), never by hand."
     )
 
 

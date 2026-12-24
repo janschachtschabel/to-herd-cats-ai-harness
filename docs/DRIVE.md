@@ -232,7 +232,7 @@ take-over `fetching.py`; the converters in `backend/app/modules/conversion/`),
   Google does one run of an agent make; tool calls are counted, not requests to Google
   (a search makes several, review M11 R17-4). Both are in the Compose files (API and
   worker, or worker only) and in the chart (`drive.readMaxBytes`,
-  `drive.maxReadsPerRun`); in the Hostinger stack the defaults apply. The worker reaches
+  `drive.maxReadsPerRun`); in the Docker server stack the defaults apply. The worker reaches
   Google like the API through the egress guard (`HERD_AI_EGRESS_PROXY`, with
   `networkPolicy.enabled` through `networkPolicy.aiEgress`).
 - Callback addresses: Each Google app has its own

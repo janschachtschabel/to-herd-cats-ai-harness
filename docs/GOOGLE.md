@@ -29,10 +29,10 @@ Google services. The steps in the Google Cloud Console follow Google's documenta
 
 ## Before you begin
 
-- The installation has its **public address** (`HERD_PUBLIC_URL`, on Hostinger the
+- The installation has its **public address** (`HERD_PUBLIC_URL`, in the Docker server stack the
   `DOMAIN`): Google sends people back to it, so it must be the address people use, with
   `https://`.
-- The installation has its **key** (`HERD_SECRET_KEY`; on Hostinger and with Compose the
+- The installation has its **key** (`HERD_SECRET_KEY`; in the Docker server stack and with Compose the
   start generates it). Without it the app refuses a client secret and cannot keep the
   tokens Google hands out.
 - You are an owner or administrator of the app.

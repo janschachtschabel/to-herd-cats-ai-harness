@@ -4,7 +4,7 @@
 `v1.1.0` setzt nur Jan (die Schritte stehen am Ende, [„Übergabe an Jan“](#übergabe-an-jan)):
 
 - `backend/pyproject.toml`, `version` und `appVersion` des Charts und die drei
-  `package.json` stehen auf **1.1.0**, der Hostinger-Stack nennt als Image `latest`; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
+  `package.json` stehen auf **1.1.0**, der Docker-Server-Stack nennt als Image `latest`; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
   der Einrichtung im Browser, die nach dem Schlusspaket in 1.1.0 kam)
   (`check_migrations --require-released-head` und `check-chart-version.sh v1.1.0` sind
   grün). Image und Chart mit dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
@@ -85,8 +85,8 @@ brauchen Jans Konten und stehen seit M10 als seine Prüfung.
   Ein Dienst `db-owner` legt die Rolle bei jedem Start an bzw. zieht sie nach. Das
   Einspielen als Superuser wird abgelehnt
   ([das Risiko](de/SICHERUNG.md#was-ein-archiv-ausführen-darf)).
-- **Hostinger-Stack:** `app` hängt das Volume `backups` ein und kennt
-  `HERD_BACKUP_UPLOAD_MAX_BYTES` ([`HOSTINGER.md`](de/HOSTINGER.md)).
+- **Docker-Server-Stack:** `app` hängt das Volume `backups` ein und kennt
+  `HERD_BACKUP_UPLOAD_MAX_BYTES` ([`DOCKER-SERVER.md`](de/DOCKER-SERVER.md)).
 
 ### Kalender (M10)
 
@@ -177,9 +177,9 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Installation keinen automatischen Weg zurück, und eine mit Inhalten lädt nicht. Danach zeigt er den Schritt, die drei Konten, „Demo-Personen
   sperren“ und den Weg zurück zum Archiv von davor. Die beiden Demo-Agenten tragen je
   zwei Skills aus der mitgelieferten Skill-Bibliothek.
-- **Auf Hostinger ausprobieren:** [`HOSTINGER.md`](de/HOSTINGER.md#ausprobieren-mit-demo-daten)
+- **Im Docker-Server-Stack ausprobieren:** [`DOCKER-SERVER.md`](de/DOCKER-SERVER.md#ausprobieren-mit-demo-daten)
   führt durch das Laden (drei Klicks und ein Passwort, vorher gesichert) und die drei
-  Anmeldungen; die CI spielt genau das auf dem Hostinger-Stack durch, und über zwei
+  Anmeldungen; die CI spielt genau das auf dem Docker-Server-Stack durch, und über zwei
   API-Knoten mit dem Fortschritt auf dem zweiten.
 
 ### Einrichtung im Browser
@@ -187,14 +187,14 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
 - **Eine frische Installation richtet man im Browser ein:** Gibt es noch niemanden,
   zeigt die Adresse statt der Anmeldung die Einrichtung unter `/setup` (Deutsch oder
   Englisch). Sie fragt nach dem **Einrichtungscode**, den jeder API-Prozess beim Start
-  in seine Ausgabe schreibt (zwei Zeilen `setup:`, auf Hostinger im Protokoll des
+  in seine Ausgabe schreibt (zwei Zeilen `setup:`, im Docker-Server-Stack im Protokoll des
   Containers `app`), legt die Organisation und das Konto der ersten Inhaberin an und
   meldet sie an; danach führt „Erste Schritte“ (`/welcome`, auch aus der Übersicht der
   Verwaltung) zu Personen, Anmeldung über Anbieter, zweitem Faktor, KI, Sicherung,
   Demo-Daten und den Anleitungen ([`ANMELDUNG.md`](de/ANMELDUNG.md#die-erste-person)).
-- **Der Hostinger-Stack braucht dafür nur noch die Domain:** `ADMIN_EMAIL` und
-  `ADMIN_PASSWORD` dürfen leer bleiben ([`HOSTINGER.md`](de/HOSTINGER.md)). Der Weg aus der
-  Umgebung (`HERD_BOOTSTRAP_ADMIN_*`, auf Hostinger `ADMIN_*`) bleibt; ist er gesetzt,
+- **Der Docker-Server-Stack braucht dafür nur noch die Domain:** `ADMIN_EMAIL` und
+  `ADMIN_PASSWORD` dürfen leer bleiben ([`DOCKER-SERVER.md`](de/DOCKER-SERVER.md)). Der Weg aus der
+  Umgebung (`HERD_BOOTSTRAP_ADMIN_*`, im Docker-Server-Stack `ADMIN_*`) bleibt; ist er gesetzt,
   entsteht die Inhaberin beim Start, und die Einrichtung ist zu.
 - **Sicherheit:** Der Code sind 100 Bit aus `HERD_SECRET_KEY`, falsche Codes zählen je
   Client-Adresse wie die Anmeldung, und mit der ersten Person ist die Einrichtung für
@@ -215,7 +215,7 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   Stelle), [`INSTALLATION.md`](de/INSTALLATION.md), [`BENUTZUNG.md`](de/BENUTZUNG.md) und
   [`BETRIEB.md`](de/BETRIEB.md); die README ist neu geordnet.
 
-### Zweisprachige Dokumente, Rundgang und Hostinger-Stack (nach dem Assistenten)
+### Zweisprachige Dokumente, Rundgang und Docker-Server-Stack (nach dem Assistenten)
 
 - **Englisch als Standard:** `README.md` und die Dokumente unter `docs/` sind englisch,
   jedes mit einer deutschen Kopie (`README.de.md`, `docs/de/`), verlinkt über eine
@@ -236,11 +236,11 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
   der Dokumente auf `main`; ein Pull Request baut die Seite nur.
 - **Demo-Daten auf Englisch oder Deutsch:** geladen aus der Verwaltung in der Sprache
   der Inhaberin, auf der Kommandozeile mit `--locale`.
-- **Hostinger-Stack:** das Image `latest` als Standard (`HERD_IMAGE_TAG` hält eine
+- **Docker-Server-Stack:** das Image `latest` als Standard (`HERD_IMAGE_TAG` hält eine
   Version fest), dazu die Profile `caddy` (eigenes https auf `HTTP_PORT`/`HTTPS_PORT`)
   und `port` (die App auf `APP_BIND`:`APP_PORT`) für Server ohne Traefik;
   `.env.example` ist englisch kommentiert
-  ([`HOSTINGER.md`](de/HOSTINGER.md)).
+  ([`DOCKER-SERVER.md`](de/DOCKER-SERVER.md)).
 - **Oberfläche:** nach einer Prüfung gegen „unslop“ einheitliche Zähler in der
   Seitenleiste, Abschnittsüberschriften ohne Großbuchstaben, keine Schrift unter 12 px,
   ruhigere Übergänge
@@ -271,7 +271,7 @@ und gesucht wird bei jeder Anfrage beim Anbieter.
 ### Architektur und Rundgang (Schlusspaket)
 
 - **Sieben Architekturdiagramme** in [`docs/architektur/`](de/architektur/README.md)
-  (Überblick, Schichten, Agentenlauf, Integrationen, Sicherung, Cluster, Hostinger), je
+  (Überblick, Schichten, Agentenlauf, Integrationen, Sicherung, Cluster, Docker-Server), je
   als SVG und PNG, gezeichnet mit Archify (Apache-2.0, nur Werkzeug, nie im Image); die
   README zeigt drei davon. Jede Quelle nennt die Dateien, aus denen sie gezeichnet ist;
   ein Test hält jedes SVG ohne Skript und ohne Adressen nach außen.
@@ -322,7 +322,7 @@ Für den Betrieb:
 - Das Update einer Compose-Installation baut das Image aus den Quellen der Freigabe
   (`git checkout v1.1.0`, `docker compose up -d --build --wait`); `docker compose pull`
   allein ließ die alte Version laufen (G5-2).
-- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Hostinger-Stack einen
+- Die Freigabeprüfung (`check-chart-version.sh`) verlangt, dass der Docker-Server-Stack einen
   Standard nennt, den die Freigabe veröffentlicht (G5-1); seit der zweisprachigen Doku
   ist das `latest`, sodass ein erneutes Bereitstellen die neueste Freigabe holt.
 - Das Image trägt `LICENSE` und `NOTICE` unter `/app/` und die Lizenz der Schrift Inter
@@ -331,8 +331,8 @@ Für den Betrieb:
   enden im Deadlock beim Indexbau (G3-3, [`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 - Admins sehen in Suche und Ticketlisten auch Inhalte fremder Team-Bereiche, ohne
   Audit; das ist eine Entscheidung seit M1, jetzt in [`BETRIEB.md`](de/BETRIEB.md) und
-  [`SICHERHEIT.md`](de/SICHERHEIT.md) beschrieben (G1-1). Der Hostinger-Stack bietet
-  keinen Wechsel von `HERD_SECRET_KEY` (G5-8, [`HOSTINGER.md`](de/HOSTINGER.md#grenzen)).
+  [`SICHERHEIT.md`](de/SICHERHEIT.md) beschrieben (G1-1). Der Docker-Server-Stack bietet
+  keinen Wechsel von `HERD_SECRET_KEY` (G5-8, [`DOCKER-SERVER.md`](de/DOCKER-SERVER.md#grenzen)).
 
 ## Aktualisieren von 1.0.0
 
@@ -475,7 +475,7 @@ nicht anders gesagt:
 | `HERD_MAIL_POLL_MINUTES` | `5` | nur Worker: Minuten zwischen zwei Abrufen eines Team-Postfachs mit eingeschaltetem Eingang (1 bis 1.440; M11 Task 15b) | `mail.pollMinutes` |
 | `HERD_MAIL_ALLOWED_HOSTS` | leer | API und Worker: Mailserver im eigenen Netz oder auf einem anderen Port als 993, 143, 465 und 587 (Namen oder private Netze in CIDR, kommagetrennt), die ein IMAP- oder SMTP-Host sein oder auflösen darf; leer: nur öffentliche Adressen auf diesen vier Ports. Metadaten- und Link-local-Adressen nie. IMAP und SMTP gehen nicht über `HERD_AI_EGRESS_PROXY`; die API liest sie seit M11 Task 11 beim Verbinden, Ändern und Prüfen eines Postfachs | `mail.allowedHosts`, `mail.egress` |
 | `HERD_DEMO_ENABLED` | `true` | nur API: ob die Eigentümerin unter Verwaltung → Sicherung die Demo-Daten laden darf; `false`: der Abschnitt fehlt, die Routen antworten 404 (Schlusspaket Task 3) | `demo.enabled` |
-| `HERD_SETUP_ENABLED` | `true` | nur API: ob eine Installation ohne Person im Browser eingerichtet werden kann (braucht `HERD_SECRET_KEY`); nach der Einrichtung ohne Wirkung. Nicht im Hostinger-Stack, dort immer an | `setup.enabled` |
+| `HERD_SETUP_ENABLED` | `true` | nur API: ob eine Installation ohne Person im Browser eingerichtet werden kann (braucht `HERD_SECRET_KEY`); nach der Einrichtung ohne Wirkung. Nicht im Docker-Server-Stack, dort immer an | `setup.enabled` |
 
 - **Entfernt: `HERD_COLLAB_URL`.** Die API wählt die Collab-Instanz je Seite aus den
   angemeldeten Instanzen. Wer Collab-Prozesse selbst startet, setzt bei jedem
@@ -500,12 +500,12 @@ nicht anders gesagt:
 - Ein leerer Wert von `HERD_DATABASE_PASSWORD_FILE` gilt jetzt als nicht gesetzt,
   ein leerer Wert von `HERD_BACKUP_DIR` als `/backups`.
 - **Die API bekommt jetzt auch `HERD_BACKUP_SCHEDULE` und die drei `HERD_BACKUP_KEEP_*`**
-  (beide Compose-Dateien, der Hostinger-Stack, im Chart aus `backup.schedule` und
+  (beide Compose-Dateien, der Docker-Server-Stack, im Chart aus `backup.schedule` und
   `backup.keep*`), damit Verwaltung → Sicherung den Plan zeigt, der gilt. Wer eigene
   Manifeste pflegt, gibt sie der API mit denselben Werten wie dem Sicherungsdienst.
-- Der Hostinger-Stack reicht von den neuen Einstellungen nur
+- Der Docker-Server-Stack reicht von den neuen Einstellungen nur
   `HERD_BACKUP_UPLOAD_MAX_BYTES` durch; für die übrigen gelten dort die Standards
-  ([`HOSTINGER.md`](de/HOSTINGER.md#kalender)).
+  ([`DOCKER-SERVER.md`](de/DOCKER-SERVER.md#kalender)).
 
 ### Netz und Proxy
 
@@ -577,7 +577,7 @@ Aus der Einrichtung im Browser:
 
 - **Für eine bestehende Installation ändert sich nichts.** Hat sie Personen, ist die
   Einrichtung ab der Migration abgeschlossen; `/setup` sagt „bereits abgeschlossen“ und
-  führt zur Anmeldung, kein Start schreibt einen Code. Der Hostinger-Dienst `init`
+  führt zur Anmeldung, kein Start schreibt einen Code. Der Docker-Server-Dienst `init`
   sagt, wenn `ADMIN_PASSWORD` leer ist, die Einrichtung lege die erste Person an, „if
   nobody has been set up yet“: auf einer eingerichteten Installation ist das kein
   Auftrag.
@@ -592,7 +592,7 @@ Aus der Einrichtung im Browser:
 
 Aus M9b:
 
-- **Datenbankrolle `herd_owner`** (Compose, Hostinger, Chart mit eigenem PostgreSQL):
+- **Datenbankrolle `herd_owner`** (Compose, Docker-Server-Stack, Chart mit eigenem PostgreSQL):
   kein Schritt von Hand. Beim ersten Start nach dem Update legt `db-owner` die Rolle
   an, erzeugt ihr Passwort und übergibt ihr die Datenbank, das Schema `public` und
   alles darin; die App verbindet sich danach als `herd_owner`. Wer im Chart
@@ -625,7 +625,7 @@ Aus M9b:
 - **Eigene Collab-Prozesse:** `HERD_COLLAB_URL` entfernen, `HERD_COLLAB_ADVERTISE_URL`
   setzen. Rolle `all`, Compose und das Chart erledigen das selbst.
 - **Sicherung in der Verwaltung braucht das Sicherungsverzeichnis in API und Worker.**
-  Compose und der Hostinger-Stack hängen das Volume `backups` ein. Im Chart nur, wenn
+  Compose und der Docker-Server-Stack hängen das Volume `backups` ein. Im Chart nur, wenn
   sich die PVC teilen lässt (`ReadWriteMany` oder `backup.persistence.existingClaim`);
   sonst zeigt die Seite keine Archive und „Jetzt sichern“ endet mit `backup.io`
   ([`SICHERUNG.md`](de/SICHERUNG.md#in-der-verwaltung)).
@@ -781,7 +781,7 @@ getaggt. Die Schritte:
    `release.yml` veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.1.0`, `:1.1` und
    `:latest` (nur, wenn es der höchste Versions-Tag ist) und das Chart als OCI unter `ghcr.io/<owner>/charts`. Es bricht ab, bevor
    etwas veröffentlicht wird, wenn Tag, `pyproject.toml`, Chart-`version`/`appVersion`,
-   der Hostinger-Standard `latest` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
+   der Docker-Server-Standard `latest` oder `RELEASED` (`f9d5b3a7c1e4`) nicht zusammenpassen.
 4. Danach sammelt [`RELEASE-NEXT.md`](RELEASE-NEXT.md), was nach 1.1.0 kommt; die
    Abnahmen gegen echtes Google (J6, J1) werden in [`demo/m10.md`](demo/m10.md) und
    [`demo/m11.md`](demo/m11.md) nachgetragen, wenn Jan sie gemacht hat.

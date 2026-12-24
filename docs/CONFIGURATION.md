@@ -34,8 +34,8 @@ backup folder it says whether it is present and writable.
 - **The database:** `HERD_DATABASE_URL` (without password) and the password in
   `HERD_DATABASE_PASSWORD_FILE`.
 
-The Hostinger installation sets all of this itself; there you only enter domain, e-mail
-address and password ([HOSTINGER.md](HOSTINGER.md)).
+The Docker server installation sets all of this itself; there you only enter domain, e-mail
+address and password ([DOCKER-SERVER.md](DOCKER-SERVER.md)).
 
 ## How to read the tables
 
@@ -51,21 +51,20 @@ address and password ([HOSTINGER.md](HOSTINGER.md)).
   - **Commands:** the commands `python -m app.ops …` (backup, restore) and
     `python -m app.stack …` (setup).
 
-  With the role `all` (Hostinger and the simple Compose installation) all parts run in
+  With the role `all` (the Docker server stack and the simple Compose installation) all parts run in
   one container and read the same values.
 - **Compose:** "yes" when the Compose files in `deploy/compose/` take the value from the
   file `.env`. If a file is named in brackets, this applies only to that setup.
 - **Chart:** the value in the Helm chart (`values.yaml`) that sets the setting. "via
   `api.env`" means: the chart has no value of its own, you set the variable yourself in
   `api.env`, `worker.env` or `collab.env`. "fixed" means: the chart sets it itself.
-- **Hostinger:** "yes (`.env`)" when you can enter the value in the Docker Manager;
-  "yes (fixed …)" when the Hostinger file sets it itself. The Hostinger installation
+- **Docker server:** "yes (`.env`)" when you can enter the value in the file `.env`;
+  "yes (fixed …)" when the root `docker-compose.yml` sets it itself. The Docker server installation
   deliberately takes no other values.
 
 ## Where you set values
 
-- **Hostinger:** in the Docker Manager under the project's environment variables (the
-  file `.env`); the allowed names are in [`.env.example`](../.env.example).
+- **Docker server:** in the project's file `.env` on the server (or where your Docker manager edits it); the allowed names are in [`.env.example`](../.env.example).
 - **Docker Compose:** in `deploy/compose/.env` (template `.env.example` there) and, for
   AI keys, in `deploy/compose/ai.env`; then `docker compose up -d`
   ([deploy/compose/README.md](../deploy/compose/README.md)).
@@ -90,7 +89,7 @@ Two families of names are not fixed; you create them yourself:
   More in [SIGN-IN.md](SIGN-IN.md).
 
 In Compose both belong in `deploy/compose/ai.env` (template `ai.env.example`), in the
-chart in the Secrets `ai.existingSecret` and `oidc.existingSecret`. The Hostinger
+chart in the Secrets `ai.existingSecret` and `oidc.existingSecret`. The Docker server
 installation does not take them; there you store keys encrypted in the administration.
 
 ## What the image sets
@@ -107,7 +106,7 @@ let anyone create data without signing in.
 
 Which part of the app runs in a process, at which address it can be reached and what it logs.
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_ROLE` | `all`; allowed `api`, `migrate`, `all`, `collab`, `worker` | API, Worker, Collab start, Commands | Which parts a process runs: `all` (everything in one container), `api`, `worker`, `collab` or `migrate`. | yes | fixed: the matching role per Deployment | yes (fixed: `all`) |
 | `HERD_PUBLIC_URL` | empty | API, Collab | The address at which people open the app (`https://…`, without a path); needed for sign-in through Google and other providers, calendars and returns. | yes | `publicUrl` | yes (fixed: `https://` and `DOMAIN`) |
@@ -120,7 +119,7 @@ Which part of the app runs in a process, at which address it can be reached and 
 | `HERD_STATIC_DIR` | empty; the image sets `/app/static` | API | Folder with the built interface that the app serves itself; the image sets `/app/static`. | – | – (from the image) | – |
 | `HERD_LOG_FORMAT` | `json`; allowed `json`, `text` | API, Worker, Collab start, Commands | Form of the log lines: `json` for collecting systems, `text` for reading on screen. | – | via `api.env` and `worker.env` | – |
 | `HERD_LOG_LEVEL` | `INFO` | API, Worker, Collab start, Commands | How much is logged (`DEBUG`, `INFO`, `WARNING`, `ERROR`). | yes | via `api.env` and `worker.env` | yes (`.env`) |
-| `HERD_IMAGE_TAG` | Compose `local`, Hostinger `latest` | Compose, Hostinger | Which version of the image is started. Hostinger: empty means the newest release (`latest`), every new deployment pulls it; a value such as `1.1` or `1.1.0` pins a version. Compose: the tag only names the image you built yourself; an update builds it anew from the release's sources (`docker compose up -d --build`, [OPERATIONS.md](OPERATIONS.md#releases-and-updates)). | yes | – (`image.tag`) | yes (`.env`) |
+| `HERD_IMAGE_TAG` | Compose `local`, Docker server `latest` | Compose, Docker server | Which version of the image is started. Docker server stack: empty means the newest release (`latest`), every new deployment pulls it; a value such as `1.1` or `1.1.0` pins a version. Compose: the tag only names the image you built yourself; an update builds it anew from the release's sources (`docker compose up -d --build`, [OPERATIONS.md](OPERATIONS.md#releases-and-updates)). | yes | – (`image.tag`) | yes (`.env`) |
 | `HERD_BIND_ADDRESS` | `127.0.0.1` | Compose | On which address of the server the app listens; `127.0.0.1` means: only a proxy on the same server reaches it. | yes | – | – |
 | `HERD_HOST_PORT` | 8080 | Compose | Port of the server on which the app is published. | yes | – | – |
 | `HERD_HOST_PORT_B` | 8081 | Compose | Port of the second API node in the setup with several nodes (`compose.nodes.yml`). | yes (`compose.nodes.yml`) | – | – |
@@ -129,7 +128,7 @@ Which part of the app runs in a process, at which address it can be reached and 
 
 How the app reaches PostgreSQL and with which roles. Passwords are never in the address, but in a file or a value of their own.
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_DATABASE_URL` | `postgresql+asyncpg://herd:herd@localhost:5433/herd` | API, Worker, Collab start, Commands | Address of the database (`postgresql+asyncpg://user@host:port/name`), without password. | yes | `database.url` (fixed with `postgresql.enabled`) | yes (fixed: role `herd_owner` on `db`) |
 | `HERD_DATABASE_PASSWORD` | empty | API, Worker, Collab start, Commands | Password of the database role as a value; do not set it together with the file form. | yes (`compose.roles.yml`) | – (`database.existingSecret` as a file) | – |
@@ -148,7 +147,7 @@ How the app reaches PostgreSQL and with which roles. Passwords are never in the 
 
 Every secret can be given as a value or, better, as a file (`…_FILE`); both at once is an error at start.
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_SECRET_KEY` | empty; at least 32 characters | API, Worker, Collab start, Commands | Key with which stored credentials (AI keys, accounts, mailboxes) are encrypted; at least 32 characters, keep it safe. | yes | `ai.existingSecret` (key HERD_SECRET_KEY) | – |
 | `HERD_SECRET_KEY_FILE` | empty | API, Worker, Collab start, Commands | File with the key instead of the value. | – | – | yes (fixed: `/secrets/secret_key`) |
@@ -163,7 +162,7 @@ Every secret can be given as a value or, better, as a file (`…_FILE`); both at
 What is created at the very first start, as long as nobody exists yet; otherwise the
 setup in the browser creates the first person ([The first person](SIGN-IN.md#the-first-person)).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_BOOTSTRAP_ADMIN_EMAIL` | empty | API (start) | E-mail address of the first owner; empty: nobody is created (then you set up in the browser). If set, the start creates her and the setup in the browser is closed. | yes | `secrets.existingSecret` | yes (fixed: from `ADMIN_EMAIL`) |
 | `HERD_BOOTSTRAP_ADMIN_PASSWORD` | empty; 10 to 200 characters | API (start) | Password of the first owner; it must meet the password rules, otherwise the start stops (exit code 4). | yes | `secrets.existingSecret` | – |
@@ -175,7 +174,7 @@ setup in the browser creates the first person ([The first person](SIGN-IN.md#the
 
 How long sign-ins last and how failed attempts are slowed down; more in [SIGN-IN.md](SIGN-IN.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_SESSION_COOKIE_NAME` | `herd_session` | API | Name of the sign-in cookie. | – | via `api.env` | – |
 | `HERD_SESSION_TTL_HOURS` | 168 | API | Longest duration of a sign-in in hours, even with constant use. | – | via `api.env` | – |
@@ -191,7 +190,7 @@ How long sign-ins last and how failed attempts are slowed down; more in [SIGN-IN
 
 Limits that protect the app from overload and harmful files; more in [SECURITY.md](SECURITY.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_WRITE_RATE_PER_MINUTE` | 120; allowed 1 to 100,000 | API, Worker | Writing requests per person or agent and minute; above that "too many requests". | yes | `writeLimit.perMinute` | – |
 | `HERD_UPLOAD_RATE_PER_MINUTE` | 30; allowed 1 to 100,000 | API | Uploaded files per person and minute, copies of a Drive file as an attachment included, counted separately. | yes | `writeLimit.uploadsPerMinute` | – |
@@ -205,7 +204,7 @@ Limits that protect the app from overload and harmful files; more in [SECURITY.m
 
 Where attachments are kept: in the folder `/data` or in S3-compatible storage; more in [BACKUP.md](BACKUP.md) and [OPERATIONS.md](OPERATIONS.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_DATA_DIR` | `/data` | API, Worker, Commands | Folder for attachments (with local storage) and temporary files; all API processes need the same one. | – | `persistence` | – |
 | `HERD_ATTACHMENT_MAX_BYTES` | 25 MiB; at least 1 | API | Largest single attachment. | – | via `api.env` | – |
@@ -245,7 +244,7 @@ takes the file. More in [WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest)
 
 The process for editing together (collab), the live delivery of news and the worker in the background; more in [WIKI.md](WIKI.md) and [MESSAGING.md](MESSAGING.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_COLLAB_PORT` | 1234 | Collab, Collab start | Port on which the collab process listens. | – | fixed: 1234 | – |
 | `HERD_COLLAB_HOST` | depends on the role | Collab | Address on which the collab process listens; without a value `127.0.0.1` with the role `all`, otherwise `0.0.0.0`. | – | – | – |
@@ -267,7 +266,7 @@ The process for editing together (collab), the live delivery of news and the wor
 
 Connections to AI providers and the limits for agents; more in [AI.md](AI.md) and [AI-AGENTS.md](AI-AGENTS.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_AI_EGRESS_PROXY` | empty | API, Worker | Proxy through which requests to AI providers and Google go (`http://[user:password@]host:port`). | yes | `ai.existingSecret` (key HERD_AI_EGRESS_PROXY) | – |
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | 20; above 0 | API | How long "Test" (the connection check) waits for an AI provider. | yes | `ai.checkTimeoutSeconds` | – |
@@ -288,7 +287,7 @@ it a limit of 4 GiB (measured at the default batch: 2,828 MiB at the peak).
 
 Access of other AI tools to the app and access of agents to outside MCP servers; more in [MCP.md](MCP.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_MCP_RATE_PER_MINUTE` | 120; allowed 1 to 10,000 | API | Calls of `/mcp` per access token and minute. | yes | `mcp.ratePerMinute` | – |
 | `HERD_MCP_ALLOWED_HOSTS` | empty | API, Worker | External MCP servers and sign-in services in private networks that the app may reach (comma list). | yes | `mcp.allowedHosts` | – |
@@ -299,7 +298,7 @@ Access of other AI tools to the app and access of agents to outside MCP servers;
 
 Import, subscriptions and linked calendars; more in [CALENDAR.md](CALENDAR.md#operation).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_CALENDAR_IMPORT_MAX_BYTES` | 5 MiB; allowed 1 KiB to 100 MiB | API, Worker | Largest `.ics` file that is imported or fetched as a subscription. | yes | `calendar.importMaxBytes` | – |
 | `HERD_CALENDAR_PARSE_CPU_SECONDS` | 20; allowed 1 to 300 | API, Worker | Computing time that reading a calendar file gets at most. | yes | `calendar.parseCpuSeconds` | – |
@@ -311,7 +310,7 @@ Import, subscriptions and linked calendars; more in [CALENDAR.md](CALENDAR.md#op
 
 Reading files from Google Drive and taking them over as a page; more in [DRIVE.md](DRIVE.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_DRIVE_READ_MAX_BYTES` | 5 MiB; allowed 64 KiB to 25 MiB | API, Worker | Largest Drive file that is taken over as a page or read by an agent. | yes | `drive.readMaxBytes` | – |
 | `HERD_DRIVE_MAX_READS_PER_RUN` | 30; allowed 1 to 1000 | Worker | How often an agent run asks Drive at most. | yes | `drive.maxReadsPerRun` | – |
@@ -320,7 +319,7 @@ Reading files from Google Drive and taking them over as a page; more in [DRIVE.m
 
 Mailboxes, sending and the intake of team mailboxes; more in [MAIL.md](MAIL.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_MAIL_ALLOWED_HOSTS` | empty | API, Worker | Mail servers in private networks or on other ports that the app may reach (comma list). | yes | `mail.allowedHosts` | – |
 | `HERD_MAIL_MAX_BYTES` | 25 MiB; allowed 1 MiB to 30 MiB | API, Worker | Largest e-mail that is read whole; larger ones show only their head. | yes | `mail.maxBytes` | – |
@@ -335,7 +334,7 @@ Mailboxes, sending and the intake of team mailboxes; more in [MAIL.md](MAIL.md).
 
 When and where backups are made and how long they are kept; more in [BACKUP.md](BACKUP.md).
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_BACKUP_DIR` | `/backups` | API, Worker, Commands | Folder in which the backup archives are kept; set empty, the default applies. The administration makes backups (and loads demo data into a used installation) only when it is present and writable. | yes | fixed: /backups (`backup.persistence`) | yes (fixed: `/backups`) |
 | `HERD_BACKUP_SCHEDULE` | `30 2 * * *` | Commands (`backup schedule`), API (shows the plan) | When backups are made, as a cron expression in UTC. | yes | `backup.schedule` (also the CronJob's schedule) | yes (`.env`) |
@@ -351,7 +350,7 @@ When and where backups are made and how long they are kept; more in [BACKUP.md](
 
 Sample data to try things out; never on an installation with real data.
 
-| Setting | Default | Read by | Effect | Compose | Chart | Hostinger |
+| Setting | Default | Read by | Effect | Compose | Chart | Docker server |
 |---|---|---|---|---|---|---|
 | `HERD_DEMO_ENABLED` | `true` | API | Whether an owner can load demo data in the administration ("Backup"); off: the section is missing. | yes | `demo.enabled` | – |
 | `HERD_DEMO_ADMIN_PASSWORD` | empty (required) | Demo script | Password of the administration with which `scripts.demo_seed` signs in; only from the environment, never printed. | – | – | – |

@@ -4,7 +4,7 @@
 
 This guide takes you from an empty server to a running installation of
 to-herd-cats-ai, with HTTPS, a first owner account and daily backups. If you have
-never run a server before, take the Hostinger way and follow the numbered steps. If
+never run a server before, take the way with a Docker manager and follow the numbered steps. If
 you run servers already, the sections on your own server, updates and troubleshooting
 serve as a reference.
 
@@ -12,7 +12,7 @@ Every way uses the same image (`ghcr.io/janschachtschabel/to-herd-cats-ai`) and 
 same database (PostgreSQL). They differ in how much you set up yourself and how far the
 installation can grow.
 
-![Hostinger: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/hostinger.svg)
+![The stack on a server: Traefik in front of the service app, behind it the database db; init generates the secrets, db-owner hands over the database, backup backs up on a schedule into the volume backups](architecture/docker-server.svg)
 
 ![The setup wizard's second step: the organisation and the first owner's account](images/tour/en/02-setup-account.webp)
 
@@ -20,7 +20,8 @@ installation can grow.
 
 | Way | For whom | What it needs | Guide |
 |---|---|---|---|
-| **Hostinger VPS** (the simplest) | a team without its own IT that wants to start quickly | a Hostinger VPS with the Docker Manager and a domain (or the VPS's host name); no command line | [Hostinger VPS, step by step](#hostinger-vps-step-by-step) |
+| **On your own computer** (to try it) | trying the app alone, without a domain | Docker with Compose v2, git | [Trying it on your own computer](#trying-it-on-your-own-computer) |
+| **A server with a Docker manager** (the simplest) | a team without its own IT that wants to start quickly | a server at a hosting provider whose panel deploys Compose from a Git address, with a Traefik in front, and a domain; no command line | [With a Docker manager, step by step](#with-a-docker-manager-step-by-step) |
 | **Your own server with Traefik** | a server where a Traefik already serves ports 80 and 443 | Docker with Compose v2, the root `docker-compose.yml` | [a) An existing Traefik](#a-an-existing-traefik) |
 | **Your own server without Traefik** (profile `caddy`) | a server with nothing on ports 80 and 443 | Docker with Compose v2; ports 80 and 443 reachable from the internet | [b) Caddy with its own certificate](#b-caddy-with-its-own-certificate-profile-caddy) |
 | **Behind your own proxy** (profile `port`) | a server where nginx, Apache or another proxy already serves HTTPS | Docker with Compose v2, your proxy with a certificate for the domain | [c) Your own reverse proxy](#c-your-own-reverse-proxy-profile-port) |
@@ -36,10 +37,59 @@ You can change ways later: back up the old installation and restore the archive 
 an empty new one ([BACKUP.md](BACKUP.md)). The key `HERD_SECRET_KEY` must move with
 it, or stored credentials can no longer be read.
 
-**Only after the tag `v1.1.0` (as of 17 December 2026):** the image is published with
-the first release, 1.1.0. Until that tag is set, there is no image in the registry, and
-every way that pulls it (all but the Compose reference, which builds its own) fails
-while fetching it. What 1.1.0 contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md).
+The image was first published with the release 1.1.0 (tag `v1.1.0`, 24 December 2026):
+`ghcr.io/janschachtschabel/to-herd-cats-ai:1.1.0`, also as `1.1` and `latest`. What it
+contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md) (German). It does not yet hold the
+text from PDF and Office files and the search by meaning: until the next release they
+come only with an image built from `main`, the way the Compose reference and the trial
+below build it ([RELEASE-NEXT.md](RELEASE-NEXT.md), German).
+
+## Trying it on your own computer
+
+To try the app on a laptop or a desktop computer, without a domain or HTTPS, take the
+Compose reference: it builds the image from the checkout, so it holds everything that is
+on `main`. You need Docker with Compose v2 (Docker Desktop on Windows and macOS, Docker
+Engine on Linux), git, 4 GB of free memory (2 GB will do) and about 10 GB of disk for
+the image and its build.
+
+1. **Get the files and fill in the two files of settings.**
+
+   ```bash
+   git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git
+   cd to-herd-cats-ai-harness/deploy/compose
+   cp .env.example .env
+   cp ai.env.example ai.env
+   ```
+
+   In `.env` replace every `replace-with-random-hex` with a random value
+   (`openssl rand -hex 24`; `HERD_INTERNAL_TOKEN` at least 32 characters, `openssl rand
+   -hex 32`), and put your own address into `HERD_BOOTSTRAP_ADMIN_EMAIL` and a password
+   of at least 10 characters into `HERD_BOOTSTRAP_ADMIN_PASSWORD`: that is the first
+   owner. In `ai.env` set `HERD_SECRET_KEY` (`openssl rand -hex 32`); without it the app
+   runs, but cannot store an AI provider's key or set up a Google app. Keep both files:
+   the key is needed to read what was stored with it.
+
+2. **Build and start.** `docker compose up -d --build --wait`. The first build takes
+   several minutes; `--wait` returns once the app answers.
+
+3. **Sign in.** Open <http://127.0.0.1:8080> and sign in with the address and password
+   from `.env`. The setup wizard does not open here, as the owner exists already. Then,
+   in the menu at the top right, **Profile and settings**: language, time zone and, if
+   you like, a second factor.
+
+4. **Load the demo data** under **Administration → Backup → Demo data**: three people,
+   the space "Team North" with pages, tickets, messages and a calendar
+   ([BACKUP.md](BACKUP.md#demo-data)).
+
+5. **Connect a language model** under **Administration → AI**: an OpenAI key, or a model
+   on the same computer with Ollama or LM Studio, reached from the container as
+   `http://host.docker.internal:11434/v1` ([AI.md](AI.md#connecting-a-language-model)).
+
+To stop it: `docker compose down` (the data stays in the volumes); to start again: `docker
+compose up -d --wait`; to throw everything away: `docker compose down -v`. Text from PDF
+and Office files needs `compose.convert.yml` and the search by meaning its model
+([The Compose reference variant](#the-compose-reference-variant)). This trial serves
+plain HTTP on `127.0.0.1` only; for others to use it, take one of the ways above.
 
 ## Requirements
 
@@ -52,16 +102,16 @@ while fetching it. What 1.1.0 contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md
   same server (by default the newest of the last 7 days, 4 weeks and 6 months).
 - **A name for the app:** a domain or subdomain such as `wiki.my-company.com` whose DNS
   you can change. Create a DNS **A record** for this name that points to the server's
-  IPv4 address, and an AAAA record if the server has IPv6. On Hostinger you can use the
-  VPS's host name (`srvNNNNNN.hstgr.cloud`) instead; it already has DNS. An IP address
-  alone does not work: there is no certificate for it.
-- **Docker with Compose v2** (`docker compose`, not `docker-compose`). Hostinger's
-  "Docker" operating system template brings both.
+  IPv4 address, and an AAAA record if the server has IPv6. A host name your hosting
+  provider gave the server works instead, if it already has DNS. An IP address alone
+  does not work: there is no certificate for it.
+- **Docker with Compose v2** (`docker compose`, not `docker-compose`). Many hosting
+  providers offer a server template with Docker that brings both.
 - **Ports:**
 
   | Way | Ports on the server |
   |---|---|
-  | Hostinger, or your own Traefik | Traefik holds 80 and 443; the stack publishes no port |
+  | A Traefik on the server | Traefik holds 80 and 443; the stack publishes no port |
   | Profile `caddy` | `HTTP_PORT` and `HTTPS_PORT` (default 80 and 443), reachable from outside |
   | Profile `port` | `APP_BIND:APP_PORT` (default `127.0.0.1:8080`), plus 80 and 443 for your proxy |
 
@@ -76,17 +126,19 @@ while fetching it. What 1.1.0 contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md
 - **An email address and a password** for the first person, the owner. You type them
   in the browser during setup; they do not belong in a file.
 
-## Hostinger VPS, step by step
+## With a Docker manager, step by step
 
-No command line, no proxy of your own, no certificates by hand: Hostinger's Traefik
-provides HTTPS.
+Many hosting providers offer a Docker manager in their panel that deploys a Compose
+file from a Git address, with a Traefik in front of it. Then you need no command line,
+no proxy of your own and no certificates by hand: that Traefik provides HTTPS.
 
-1. In hPanel: VPS → **Docker Manager** → **Compose** → **Compose from URL**. URL:
-   `https://github.com/janschachtschabel/to-herd-cats-ai-harness`. Keep the suggested
-   application name; it becomes the project name (below `<project>`). Click **Deploy**.
+1. In the Docker manager, create a project from a Git address (often called "Compose
+   from URL"). URL: `https://github.com/janschachtschabel/to-herd-cats-ai-harness`.
+   Keep the suggested name; it becomes the project name (below `<project>`). Deploy.
    The first start needs no values. `db`, `app` and `backup` run; `init` and `db-owner`
    show "exited" with code 0, which is correct.
-2. At the project, **Edit** → `.env`, and enter the name of the app:
+2. Edit the project's `.env` (if the manager did not create it from `.env.example`,
+   create it with that content) and enter the name of the app:
 
    ```
    DOMAIN=wiki.my-company.com
@@ -97,14 +149,14 @@ provides HTTPS.
 3. **Deploy again.** `init` checks the values first. If one is wrong, the deployment
    fails and the log of `init` names it ([Troubleshooting](#troubleshooting)).
 4. At your domain provider, create the **A record** for the name from `DOMAIN` that
-   points to the VPS's IPv4 address (shown in hPanel). With `srvNNNNNN.hstgr.cloud`
-   this step is not needed. Once the record works (minutes to a few hours), Traefik
+   points to the server's IPv4 address (your provider names it). With a host name that
+   already has DNS this step is not needed. Once the record works (minutes to a few hours), Traefik
    fetches the certificate by itself.
 5. Open `https://wiki.my-company.com` and set up the installation in the browser with
    the setup code from the log of the container `app` ([First sign-in](#first-sign-in)).
 
 Every field of `.env`, backups, restore, demo data, limits and troubleshooting in
-detail: [HOSTINGER.md](HOSTINGER.md).
+detail: [DOCKER-SERVER.md](DOCKER-SERVER.md).
 
 <a id="docker-compose-auf-einem-eigenen-server"></a>
 
@@ -174,7 +226,7 @@ The stack publishes no port. Three fields match the labels to your Traefik:
 | `TRAEFIK_CERTRESOLVER` | the name of Traefik's certificate resolver | `letsencrypt` |
 
 Look the names up in your Traefik's configuration. Your Traefik must reach the network
-`TRAEFIK_NETWORK` (or run in the host's network, as on Hostinger).
+`TRAEFIK_NETWORK` (or run in the host's network, as most hosting providers' Traefik does).
 
 #### b) Caddy with its own certificate (profile `caddy`)
 
@@ -304,8 +356,8 @@ first person, the owner with all rights.
 **The setup in the browser (recommended).** Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD`
 empty.
 
-1. Read the setup code in the log of the container `app`: on Hostinger in the Docker
-   Manager at the project → container `app` → **Logs**; on your own server with
+1. Read the setup code in the log of the container `app`: in a Docker manager at the
+   project → container `app` → logs; on the command line with
 
    ```bash
    docker compose logs app | grep "setup code"
@@ -371,7 +423,7 @@ the database at its start by itself.
    ```
 
 2. Update:
-   - **Hostinger:** redeploy the project in the Docker Manager.
+   - **Docker manager:** redeploy the project.
    - **Own server:** in the project directory
 
      ```bash
@@ -434,8 +486,8 @@ Two things to do once:
   ```
 
 The archives are not encrypted and hold all content; treat copies accordingly. How to
-restore into the running installation or onto a new server, step by step: the
-Hostinger guide ([HOSTINGER.md](HOSTINGER.md), also for your own server) and
+restore into the running installation or onto a new server, step by step:
+[DOCKER-SERVER.md](DOCKER-SERVER.md) and
 [BACKUP.md](BACKUP.md).
 
 ## The Compose reference variant and Helm
@@ -493,8 +545,8 @@ turns PDF and Office attachments into text. Everything else:
 
 ## Troubleshooting
 
-On Hostinger the Docker Manager's web console is a root shell; on your own server work
-in the project directory. These commands show most problems:
+Work in the project's directory on the server (a Docker manager often offers a web
+console for it). These commands show most problems:
 
 ```bash
 docker compose ps -a              # init: exited (0), the others: running
@@ -507,16 +559,16 @@ docker compose logs --tail 50 app # start, migrations, errors of the app
 | The deployment fails at once, `init` exited with code 2 | A value in `.env` is wrong; `docker compose logs init` names it. Docker has already stopped `app`, `db` and `backup`; they stay stopped until the value is fixed and deployed again. No data is lost. |
 | `DOMAIN must be a bare host name …` | `DOMAIN` holds an address (`https://…`, a `/` at the end, a port, a space). Enter only the host name. |
 | `DOMAIN must be written in lower case …` | Write the name in lower case, as the message suggests; otherwise live editing never connects. |
-| `DOMAIN must be a full name with a dot …` or `… not an IP address …` | Enter the full name, e.g. `wiki.my-company.com` or `srvNNNNNN.hstgr.cloud`. |
+| `DOMAIN must be a full name with a dot …` or `… not an IP address …` | Enter the full name, e.g. `wiki.my-company.com`. |
 | "404 page not found" with the certificate "TRAEFIK DEFAULT CERT" | DNS does not point to the server yet, `DOMAIN` does not match the address you opened, or Traefik's entrypoint or resolver is named differently (set `TRAEFIK_ENTRYPOINT` or `TRAEFIK_CERTRESOLVER`). Traefik's log names the reason: `docker logs $(docker ps -q --filter name=traefik) --tail 40`. |
 | No certificate with the profile `caddy` | DNS of `DOMAIN` must point to this server, and ports 80 and 443 must be reachable from outside (firewall, router). `docker compose logs caddy` names the reason. |
 | Starting `caddy` or `port` fails because a port is already in use | Another program holds the port. With `caddy`: another proxy holds 80 or 443; use the profile `port` behind it, or Traefik. With `port`: choose another `APP_PORT`. `ss -tlnp` shows who holds which port. |
 | The setup asks for a code you cannot find | The code stands in the log of `app` only while nobody exists: `docker compose logs app \| grep "setup code"`. No code in the log means the setup is closed, which is correct once a person exists. `setup.unavailable` with `secret_key_missing` means `init` could not create the key. |
 | Sign-in fails right after the installation with `ADMIN_PASSWORD` | The password was probably cut because it stood without single quotes. A new `ADMIN_PASSWORD` no longer helps once the person exists. As long as the installation holds no data, start over with `docker compose down -v` (this deletes **all** data of the project) and `docker compose up -d`. |
 | Live editing does not connect | `DOMAIN` must be exactly the name the app is opened under, in lower case. Behind your own proxy: the WebSocket upgrade on `/collab/` does not come through. |
-| Hostinger: the Docker Manager reports a failed deployment without a clear reason (for example "Docker project not found") | The real cause stands in `/docker/<project>/.build.log`: `cat /docker/<project>/.build.log`. `cd /docker/<project> && docker compose config -q && echo CONFIG-OK` checks the file. |
+| A Docker manager reports a failed deployment without a clear reason (for example "Docker project not found") | The manager's build log, if it keeps one, names the real cause. `docker compose config -q && echo CONFIG-OK` in the project's directory checks the file. |
 
-More messages of `init` and their fixes: [HOSTINGER.md](HOSTINGER.md).
+More messages of `init` and their fixes: [DOCKER-SERVER.md](DOCKER-SERVER.md).
 
 ## Next steps
 

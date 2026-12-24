@@ -37,6 +37,7 @@ const FIELD_LABELS = {
   data_location: 'ai.connections.fields.dataLocation',
   purpose: 'ai.connections.fields.purpose',
   param_family: 'ai.connections.fields.paramFamily',
+  extra_body: 'ai.connections.fields.reasoningEffort',
   max_concurrency: 'ai.connections.fields.maxConcurrency',
   requests_per_minute: 'ai.connections.fields.requestsPerMinute',
   enabled: 'ai.connections.fields.enabled',

@@ -1,6 +1,6 @@
 """HERD_DEMO_ENABLED (plan Schlusspaket decision 9) reaches the API in both Compose
 files and the chart's API pods, with the code's default, and never the worker; the
-Hostinger stack does not name it (its default holds there, invariant S7)."""
+Docker server stack does not name it (its default holds there, invariant S7)."""
 
 from pathlib import Path
 
@@ -38,6 +38,6 @@ def test_the_chart_holds_the_code_default() -> None:
     assert "demoApiEnv" not in worker and NAME not in worker
 
 
-def test_the_hostinger_stack_leaves_it_to_its_default() -> None:
+def test_the_docker_server_stack_leaves_it_to_its_default() -> None:
     for name in ("docker-compose.yml", ".env.example"):
         assert NAME not in (ROOT / name).read_text(encoding="utf-8"), name

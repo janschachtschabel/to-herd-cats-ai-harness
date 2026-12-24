@@ -2,8 +2,8 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Hostinger: the stack of docker-compose.yml",
-    "output": "hostinger.html",
+    "title": "A server with Docker: the stack of docker-compose.yml",
+    "output": "docker-server.html",
     "locale": "en",
     "quality_profile": "showcase",
     "repository": {
@@ -54,7 +54,7 @@
       "id": "traefik",
       "type": "cloud",
       "label": "Traefik",
-      "sublabel": "Hostinger's, TLS",
+      "sublabel": "the server's, TLS",
       "pos": [
         260,
         200

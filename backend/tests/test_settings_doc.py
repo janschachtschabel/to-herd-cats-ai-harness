@@ -1,6 +1,6 @@
 """docs/CONFIGURATION.md and its German copy docs/de/KONFIGURATION.md name every HERD_*
 setting once, with the code's default and bounds and where Compose, the chart and the
-Hostinger stack set it (plan Schlusspaket, decision 16, Task 9; both languages since the
+Docker server stack set it (plan Schlusspaket, decision 16, Task 9; both languages since the
 plan zweisprachige Doku, decision 5)."""
 
 import re
@@ -35,12 +35,12 @@ class Language:
 ENGLISH = Language(ROOT / "docs" / "CONFIGURATION.md", "empty", "yes", ",", ".")
 GERMAN = Language(ROOT / "docs" / "de" / "KONFIGURATION.md", "leer", "ja", ".", ",")
 LANGUAGES = pytest.mark.parametrize("lang", [ENGLISH, GERMAN], ids=["en", "de"])
-# | `HERD_NAME` | default | read by | effect | Compose | Chart | Hostinger |
+# | `HERD_NAME` | default | read by | effect | Compose | Chart | Docker server |
 ROW = re.compile(r"^\| `(HERD_[A-Z0-9_]+)` \|" + r"([^|]*)\|" * 6 + "$")
 NAME = re.compile(r"HERD_[A-Z0-9_]*[A-Z0-9](?![A-Za-z0-9_])")  # `HERD_AI_<NAME>`: a prefix
 
 # Where names outside `Settings` are read or set: collab, the launcher, the stack's
-# commands, the demo, Compose, the Hostinger stack and the chart.
+# commands, the demo, Compose, the Docker server stack and the chart.
 SOURCES = (
     "collab/*.mjs",
     "backend/app/stack/*.py",
@@ -223,13 +223,13 @@ def test_documented_bounds_are_the_codes(lang: Language) -> None:
 
 
 @LANGUAGES
-def test_compose_and_hostinger_columns_are_true(lang: Language) -> None:
+def test_compose_and_docker_server_columns_are_true(lang: Language) -> None:
     compose = _names_in(("deploy/compose/*.yml", "deploy/compose/*.example"))
     hostinger = _names_in(("docker-compose.yml", ".env.example"))
     for name, cells in _rows(lang).items():
         for column, names, cell in (
             ("Compose", compose, cells[3]),
-            ("Hostinger", hostinger, cells[5]),
+            ("Docker server", hostinger, cells[5]),
         ):
             sets = cell.startswith(lang.yes)
             assert sets == (name in names), f"{name}: {column} {cell!r}"

@@ -29,10 +29,10 @@ benennt seine Menüs ab und zu um, ein Name kann also leicht abweichen.
 
 ## Bevor du anfängst
 
-- Die Installation hat ihre **öffentliche Adresse** (`HERD_PUBLIC_URL`, bei Hostinger die
+- Die Installation hat ihre **öffentliche Adresse** (`HERD_PUBLIC_URL`, im Docker-Server-Stack die
   `DOMAIN`): Google schickt die Leute dorthin zurück, sie muss also die Adresse sein, die
   alle benutzen, mit `https://`.
-- Die Installation hat ihren **Schlüssel** (`HERD_SECRET_KEY`; bei Hostinger und mit
+- Die Installation hat ihren **Schlüssel** (`HERD_SECRET_KEY`; im Docker-Server-Stack und mit
   Compose erzeugt ihn der Start). Ohne ihn lehnt die App ein Client-Secret ab und kann die
   Tokens, die Google ausgibt, nicht aufbewahren.
 - Du bist Eigentümerin oder Verwalter der App.

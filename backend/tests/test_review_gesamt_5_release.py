@@ -1,6 +1,6 @@
 """Whole-app review, angle 5 (documents and delivery): proofs G5-1.
 
-G5-1: the Hostinger stack (root `docker-compose.yml`) runs the image tag
+G5-1: the Docker server stack (root `docker-compose.yml`) runs the image tag
 `${HERD_IMAGE_TAG:-1.0}`. `release.yml` publishes a tag `vX.Y.Z` as `:X.Y.Z` and
 `:X.Y`, and `v1.0.0` was never published (final package decision 18: the one tag is
 `v1.1.0`). Nothing ties the stack's default to the version: the release gate

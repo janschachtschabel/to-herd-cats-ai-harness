@@ -70,6 +70,7 @@
       "pricesHint": "Je Zeile ein Modell, sein Preis für die Eingabe und für die Ausgabe, etwa „gpt-6 2,50 10“. Nur Aufrufe mit Preis zählen in Kosten und Euro-Budgets. Leer: keine Kosten.",
       "purposeHint": "Chat: Agenten antworten damit. Embedding: für die Suche nach Bedeutung (kommt in einer späteren Version; heute ohne Wirkung).",
       "paramFamilyHint": "Wie die Höchstlänge einer Antwort an den Anbieter geht. Lass „Automatisch“ stehen, außer die Prüfung meldet einen Fehler zu max_tokens.",
+      "reasoningEffortHint": "Geht als reasoning_effort an den Anbieter. Mit gpt-6-luna rufen Agenten Werkzeuge nur mit „none“ auf. Lass den Standard des Anbieters stehen, wenn ein Modell diese Einstellung nicht kennt.",
       "maxConcurrencyHint": "Wie viele Agentenläufe diese Verbindung zugleich nutzen dürfen; weitere warten, bis einer fertig ist.",
       "requestsPerMinuteHint": "Höchstens so viele Modellaufrufe je Minute; darüber wartet ein Lauf. Setze sie unter das Limit deines Anbieters.",
       "enabledHint": "Aus: Niemand nutzt diese Verbindung; Personen und Agenten, denen sie zugeordnet ist, haben keine KI, bis du sie einschaltest.",

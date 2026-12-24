@@ -19,7 +19,7 @@ it waits until an admin approves it.
 The first account is the organisation's owner (all rights). It comes into being only
 as long as there is **nobody yet** in the installation, in one of three ways:
 
-1. **In the browser, through the setup** (the way of the Hostinger stack, since 1.1.0): whoever
+1. **In the browser, through the setup** (the way of the Docker server stack, since 1.1.0): whoever
    opens a fresh installation sees the setup at `/setup` instead of the sign-in,
    in German or English. It asks for the **setup code** and then
    creates the organisation (name), the owner (name, email address, password by the rules
@@ -27,7 +27,7 @@ as long as there is **nobody yet** in the installation, in one of three ways:
    her personal space, "Allgemein" and `#allgemein`, and signs her in; after that
    the page "First steps" (`/welcome`) leads to the next settings. Every API process
    writes the code at every start, as long as the setup is open, to
-   its standard output, that is into the container's log (Hostinger: container `app`
+   its standard output, that is into the container's log (Docker server stack: container `app`
    → Logs; Compose: `docker compose logs app`; Kubernetes: `kubectl logs` of an
    API pod):
 
@@ -45,7 +45,7 @@ as long as there is **nobody yet** in the installation, in one of three ways:
    ([OPERATIONS.md](OPERATIONS.md#operating-notes)). If two browsers complete at the same time,
    one wins, the other hears "already completed" (409 `setup.completed`).
 2. **At start, from the environment:** `HERD_BOOTSTRAP_ADMIN_EMAIL` and
-   `HERD_BOOTSTRAP_ADMIN_PASSWORD` (Hostinger: `ADMIN_EMAIL`, `ADMIN_PASSWORD`; the
+   `HERD_BOOTSTRAP_ADMIN_PASSWORD` (Docker server stack: `ADMIN_EMAIL`, `ADMIN_PASSWORD`; the
    organisation is named after `HERD_BOOTSTRAP_ORG_NAME`). The password must meet the rules below,
    with the organisation's name and the address as context; otherwise
    the start aborts with `bootstrap refused` and exit status 4, without creating anything. The
@@ -70,7 +70,7 @@ migration sets the mark).
 **Both set:** if `HERD_BOOTSTRAP_ADMIN_*` are set at start and there is nobody,
 the owner is created from them; an open setup is thereby closed. Whoever sets up
 through the environment and wants the time until the first start without an open setup
-sets `HERD_SETUP_ENABLED=false` (Compose, chart `setup.enabled`; the Hostinger stack
+sets `HERD_SETUP_ENABLED=false` (Compose, chart `setup.enabled`; the Docker server stack
 does not have the switch).
 
 **Start before the migration:** if an API process starts before the database is migrated
