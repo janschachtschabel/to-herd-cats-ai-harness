@@ -7,7 +7,8 @@
 # status and find the worker's two system entries in its thread, let a one-off automation
 # come due (15 s) and find exactly one term, let an event's reminder come due (15 s) and
 # find it fired once in the activity, read the page through /mcp with an access
-# token (tools listed on node A, read_page called on node B), back up in the service backup
+# token (tools listed on node A, read_page called on node B), find the attachment by a word
+# in it (no embedding model: full text, and the index says so), back up in the service backup
 # and restore the archive into a second database, copy one with restic, tear down. Runs as its own
 # compose project on its own ports, with throwaway volumes, so a running installation
 # next to it is not touched. Ends with "SMOKE OK".
@@ -29,6 +30,8 @@
 #   SMOKE_CONVERT=1 bash deploy/compose/smoke.sh      (compose.convert.yml: a PDF, a
 #       scanned PDF and a DOCX become text through the role convert; then it ends,
 #       without the steps below. The first start fetches the models from huggingface.co)
+#   SMOKE_EMBEDDING=1 SMOKE_CONVERT=1 bash deploy/compose/smoke.sh   (besides, the embedding
+#       model, 1.2 GB from huggingface.co: a question in other words finds the PDF)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -71,6 +74,9 @@ if [[ $convert == 1 ]]; then
   servers+=(convert)
   wait_seconds=900
 fi
+embedding=${SMOKE_EMBEDDING:-0}
+[[ $embedding == 1 && $convert != 1 ]] \
+  && { echo "SMOKE_EMBEDDING runs with SMOKE_CONVERT=1 only" >&2; exit 2; }
 
 # The secrets: .env if there is one, else a throwaway one (removed again below).
 env_file=.env
@@ -105,6 +111,12 @@ value() { grep -E "^$1=" "$env_file" | tail -1 | cut -d= -f2-; }
 
 build=(--build)
 [[ ${SMOKE_SKIP_BUILD:-0} == 1 ]] && build=()
+if [[ $embedding == 1 ]]; then  # as docs/AI.md says: fetched once, then the directory named
+  [[ ${SMOKE_SKIP_BUILD:-0} == 1 ]] || "${compose[@]}" build app
+  "${compose[@]}" --profile embedding run --rm fetch-embedding-model \
+    || fail "the embedding model was not fetched"
+  export HERD_MODEL_DIR=/models
+fi
 "${compose[@]}" up -d "${build[@]}" --wait --wait-timeout "$wait_seconds"
 
 email="$(value HERD_BOOTSTRAP_ADMIN_EMAIL)"
@@ -183,6 +195,16 @@ fi
 
 sql() { "${compose[@]}" exec -T db psql -tA -U herd -d herd -c "$1" | tr -d '\r'; }
 
+# The names of the files a search on node $1 for $2 finds; the index's state on it.
+found_files() {
+  curl -s -b "$jar" --get --data-urlencode "q=$2" --data types=file "$1/api/search" \
+    | python3 -c 'import json, sys; print(*sorted(h["filename"] for h in json.load(sys.stdin)["items"]))'
+}
+index_state() {
+  api "$1/api/ai/embedding-index" | python3 -c \
+    'import json, sys; d = json.load(sys.stdin); print(d["model_present"], d["semantic"])'
+}
+
 # PDF and Office files (plan M5 rest, task 8): the samples of scripts/convert_samples.py,
 # made in the image, uploaded like any file, each with its German words found again.
 if [[ $convert == 1 ]]; then
@@ -207,6 +229,23 @@ if [[ $convert == 1 ]]; then
     found="$(sql "SELECT c.state, c.error_code, c.markdown LIKE '%Prüfbericht%' $row WHERE a.filename = '$name'")"
     [[ $found == "done||t" ]] || fail "$name was not converted: $found"
   done
+  found="$(found_files "$base" Prüfbericht)"
+  for name in bericht.pdf scan.pdf brief.docx; do
+    [[ " $found " == *" $name "* ]] || fail "the search for a word of $name found: $found"
+  done
+  if [[ $embedding == 1 ]]; then
+    # In other words than the samples' (convert_samples.py): by meaning alone. A changed
+    # text rests a minute before it is embedded.
+    question="Welche Mängel wurden im Gebäude festgestellt?"
+    for _ in $(seq 1 60); do
+      [[ $(index_state "$base") == "True True" && $(found_files "$base" "$question") == *bericht.pdf* ]] && break
+      sleep 5
+    done
+    [[ $(index_state "$base") == "True True" ]] || fail "no semantic index: $(index_state "$base")"
+    found="$(found_files "$base" "$question")"
+    [[ $found == *bericht.pdf* ]] || fail "the question in other words found: $found"
+    echo "in other words found: $found"
+  fi
   holds="$("${compose[@]}" exec -T convert sh -c 'test -s /app/licenses/convert/INDEX.txt && ls -A /tmp/herd-convert | wc -l' || true | tr -d '\r')"
   [[ $holds == 0 ]] || fail "the role left a job directory behind, or the image lacks its licences: $holds"
   # Its network has no way out (review M5 RA8-5); the database it reached all along.
@@ -223,6 +262,16 @@ sys.exit(1)' || fail "the role convert reaches the internet"
   echo "SMOKE OK (convert)"
   exit 0
 fi
+
+# The search (plan M5 rest, task 13): the worker turned the uploaded text file into
+# Markdown, and a word of it finds the file on node B. No model was fetched: the index
+# says so, the search is full text; its runtime is in the image all the same.
+for _ in $(seq 60); do [[ $(found_files "$base_b" smoke) == smoke.txt ]] && break; sleep 0.5; done
+found="$(found_files "$base_b" smoke)"
+[[ $found == smoke.txt ]] || fail "the search for a word of smoke.txt on $base_b found: $found"
+[[ $(index_state "$base_b") == "False False" ]] || fail "an index without a model: $(index_state "$base_b")"
+"${compose[@]}" exec -T "$worker" python -c 'import onnxruntime, tokenizers' \
+  || fail "the image lacks the embedding model's runtime"
 
 # Collab instances (plan M9 task 15): role all announces its one child, the nodes
 # setup collab-a and collab-b. `up --wait` means healthy, not announced: an instance
