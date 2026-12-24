@@ -1633,8 +1633,11 @@ Fälligkeits-Schleife ruft nie das Netz. Einzelheiten:
   Erinnerungen, abgelaufene Zeilen) jeder für sich: Scheitert einer (etwa ein Speicher,
   der eine Datei nicht löschen lässt), kommen die übrigen trotzdem dran; im Log
   `due.cleanup_part_failed` mit dem Teil (`log`, `buried_files`, `reminder_notices`,
-  `expiry`) und dem Fehlertyp (Gesamt-Review G3-2).
-- Bis zu zwei Datenbankverbindungen (Feuern, Gauges); Fehler im Log als
+  `expiry`) und dem Fehlertyp (Gesamt-Review G3-2). Bei den abgelaufenen Zeilen ist
+  auch jede Tabelle ein eigener Teil, im Log dann mit ihrem Namen. Begrabene Dateien
+  löscht eine eigene Aufgabe neben der Runde (höchstens 30 Sekunden je Durchgang, der
+  Rest beim nächsten Mal), damit eine langsame Ablage keinen Termin aufhält.
+- Bis zu drei Datenbankverbindungen (Feuern, Gauges, begrabene Dateien); Fehler im Log als
   `automations.pass_failed` bzw. `automations.metrics_failed` (nur der Fehlertyp).
 
 **Der Lauf einer Aufgabe** ist ein Lauf wie jeder andere (Journal, Freigaben,

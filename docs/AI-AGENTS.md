@@ -1527,8 +1527,10 @@ due loop never calls the network. Details:
   fails (such as a store that does not let a file be deleted), the others still get
   their turn; in the log `due.cleanup_part_failed` with the part (`log`,
   `buried_files`, `reminder_notices`, `expiry`) and the error type (whole-app review
-  G3-2).
-- Up to two database connections (firing, gauges); errors in the log as
+  G3-2). Of the expired rows each table is a part of its own too, then named after the
+  table. Buried files are deleted by a task of their own beside the round (at most 30
+  seconds a pass, the rest next time), so a slow storage holds up no term.
+- Up to three database connections (firing, gauges, buried files); errors in the log as
   `automations.pass_failed` or `automations.metrics_failed` (only the error type).
 
 **The run of an automation** is a run like any other (journal, releases, questions,
