@@ -55,10 +55,15 @@ def test_lxml_is_built_without_lgpl_libraries() -> None:
     """Review M5 task 8, RA8-3: PyPI's wheel links GNU libiconv, Debian's libxslt loads
     libgcrypt."""
     assert "--without-crypto" in STAGES["libxslt"] and "--disable-shared" in STAGES["libxslt"]
+    # Re-check RC8-1: Debian's patched source of the base image's release
+    assert "apt-get source --only-source libxslt" in STAGES["libxslt"]
+    assert "SOURCE" in STAGES["docling"]  # its version stands beside the licence texts
     assert "libxslt1-dev" not in TEXT and "libxslt1.1" not in TEXT
     sync = re.search(r"XSLT_CONFIG=/opt/libxslt/\S+(.*?)\n[^ ]", STAGES["docling"], re.S)
     assert sync is not None
     assert "uv sync --locked --no-dev --no-binary-package lxml" in sync[1]
+    # Debian's xslt-config names no directories: without these the link fails
+    assert "CPATH=/opt/libxslt/include" in sync[1] and "LIBRARY_PATH=/opt/libxslt/lib" in sync[1]
     assert re.search(r"apt-get install .*\blibxml2\b", RUNTIME)
     assert "lxml.etree" in RUNTIME  # the final check loads it with the runtime's libraries
 
@@ -144,14 +149,24 @@ def test_ci_converts_real_files_with_the_image_it_built() -> None:
 
 
 def test_a_release_publishes_the_very_image_that_converted_files() -> None:
-    """Review M5 RA8-15: it built a second one, which nothing had tried."""
+    """Review M5 RA8-15: it built a second one, which nothing had tried. Re-check RC8-8: the
+    job that builds and runs it may not publish; the one that publishes runs nothing."""
     jobs = _jobs("release.yml")
-    publish = jobs["publish-convert"]
-    assert set(publish["needs"]) == {"version", "ci"}
+    prove, publish = jobs["prove-convert"], jobs["publish-convert"]
+    assert set(prove["needs"]) == {"version", "ci"}
+    assert prove["permissions"] == {"contents": "read"}
+    assert publish["permissions"] == {"packages": "write"}
+    assert set(publish["needs"]) == {"version", "prove-convert"}
+    used = [step.get("uses", "").split("@")[0] for step in prove["steps"]]
+    assert used.index(PROVEN) < used.index("actions/upload-artifact")
+    assert "docker/login-action" not in used
+    assert "docker save" in _runs(prove) and "docker push" not in _runs(prove)
+
     used = [step.get("uses", "").split("@")[0] for step in publish["steps"]]
-    assert used.index(PROVEN) < used.index("docker/login-action")
+    assert used == ["actions/download-artifact", "", "docker/login-action", ""]
     runs = _runs(publish)
-    assert "docker build" not in runs
+    assert '[ "$loaded" = "$PROVEN" ]' in publish["steps"][1]["run"]
+    assert "docker build" not in runs and "docker run" not in runs
     for tag in ("$VERSION", "$MINOR"):
         assert f'docker tag to-herd-cats-ai-convert:local "$image:{tag}"' in runs
         assert f'docker push "$image:{tag}"' in runs

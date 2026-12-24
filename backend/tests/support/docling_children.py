@@ -40,6 +40,17 @@ def main(argv: list[str]) -> int:
         )
         Path(how.removeprefix("dies ")).write_text(str(beside.pid))
         os.kill(os.getpid(), signal.SIGKILL)
+    elif how.startswith("leaves "):  # a session of its own, whose parent is gone at once
+        apart = (
+            "import os, subprocess, sys; subprocess.Popen([sys.executable, '-c',"
+            ' "import os, pathlib, sys, time; pathlib.Path(sys.argv[1])'
+            '.write_text(str(os.getpid())); time.sleep(60)", sys.argv[1]],'
+            " start_new_session=True, stdout=subprocess.DEVNULL)"
+        )
+        said = how.removeprefix("leaves ")
+        subprocess.run([sys.executable, "-c", apart, said], check=True)
+        while not (Path(said).exists() and Path(said).read_text()):
+            time.sleep(0.01)
     elif how == "empty":
         text = ""
     sys.stdout.buffer.write(transport.dump(Markdown(text, False)))

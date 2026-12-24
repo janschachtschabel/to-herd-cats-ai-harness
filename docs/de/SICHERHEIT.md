@@ -312,13 +312,22 @@ mit geleerter Umgebung und Grenzen für Zeit, Adressraum und Dateigröße, der m
 endet, was er gestartet hat; Makros, Skripte und Links einer Datei werden nie ausgeführt
 oder verfolgt. Das Kind läuft als derselbe Benutzer wie die Rolle, darum trennen es zwei
 weitere Dinge ab (`conversion/confinement.py`): Der Prozess der Rolle ist nicht
-auslesbar (Umgebung und Speicher sind dem Kind verschlossen, auf jedem Kernel), und
+auslesbar (sein Speicher und seine Umgebung unter `/proc` sind dem Kind verschlossen, auf
+jedem Kernel), und
 Landlock (ab Linux 5.13) lässt das Kind nur die Programme, die Modelle und seine Kopie der
 Datei lesen, nur in sein eigenes Verzeichnis schreiben und ab Linux 6.7 keine
 TCP-Verbindung öffnen. Fehlt Landlock im Kernel oder im Seccomp-Profil, schreibt die Rolle
 beim Start `convert.landlock_missing` ins Log und wandelt trotzdem um: Ein von einer Datei
-übernommenes Kind könnte dann jeden Anhang und eine eingehängte Passwortdatei lesen und
-sich mit der Datenbank verbinden. Die Modelle holt ein anderer,
+übernommenes Kind könnte dann jeden Anhang und eine eingehängte Passwortdatei lesen, sich
+mit der Datenbank verbinden und die Einstellungen der Rolle doch lesen: Der erste Prozess
+des Containers (`tini`) und seine Gesundheitsprüfung tragen dieselbe Umgebung, mit der
+Adresse der Datenbank, einem darin genannten Passwort und dem geheimen Schlüssel der
+Ablage. Regeln, die der Kernel kennt, aber ablehnt, findet ein Kind beim Start der Rolle;
+sie stehen als `convert.landlock_refused` im Log (ein Fehler: Umgewandelt wird dann
+nichts). Was ein Kind gestartet und zurückgelassen hat, auch außerhalb seiner
+Prozessgruppe, endet mit ihm, binnen 5 Sekunden; was selbst dem entkommt
+(`conversion.child_left`), lebt höchstens so lange wie der Container und in dessen
+Grenzen. Die Modelle holt ein anderer,
 einmaliger Container, jede Datei gegen einen festen Hash geprüft. Der Text gilt wie der
 jedes Anhangs als nicht vertrauenswürdig.
 Kalender-Importe (`.ics`, M10 Task 7b) werden ebenso gescannt, bevor eine Transaktion
@@ -541,7 +550,14 @@ allen drei Paketen 0 Schwachstellen. Am 19.11.2026 bestand ein Lauf der CI alle 
 Das Abbild `convert` hat eine eigene Sperrdatei (`backend/convert/uv.lock`, PyTorchs
 CPU-Pakete mit Hash in `torch-cpu.txt`) und eine eigene Lizenzliste (`check_licenses.py
 convert`, läuft in seinem Bau); `pip-audit` liest beide in der CI, Trivy das Abbild im
-Workflow Models und noch einmal in der Freigabe, bevor genau dieses Abbild hochgeladen wird. Abgewogen am 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (Absturz in
+Workflow Models und noch einmal in der Freigabe, bevor genau dieses Abbild hochgeladen wird
+(von einem eigenen Job: Der, der es baut und ausprobiert, darf nichts veröffentlichen).
+Vier Bibliotheken darin sind von Hand gebaut oder geholt, ihre Lücken nennt darum weder
+`pip-audit` noch Trivy: libxslt (aus dem Quellpaket der Debian-Ausgabe des Abbilds, mit
+Debians Korrekturen, in lxml gebunden), Tesseract, Leptonica und `tini` (jeweils Fassung
+und Hash fest in `Dockerfile.convert`; `tini` auch im Abbild der App). Sie werden vor
+jeder Freigabe von Hand geprüft ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
+Abgewogen am 23.12.2026: CVE-2026-137940 in Pillow 13.0.0 (Absturz in
 `ImageMath`, noch keine behobene Fassung). Nichts in dieser Umgebung nutzt `ImageMath`,
 und ein Absturz beendete den Kindprozess einer Datei; die Ausnahme der CI entfällt mit
 Pillows nächster Fassung.

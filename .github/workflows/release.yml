@@ -2,7 +2,8 @@
 # backend/alembic/RELEASED must name the migrations' head, all CI checks must pass, then the image (ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z,
 # :X.Y and :latest, the Hostinger stack's default) and the chart (oci://ghcr.io/<owner>/charts/to-herd-cats-ai) are published
 # with the default GITHUB_TOKEN. The convert image (ghcr.io/<owner>/to-herd-cats-ai-convert:X.Y.Z
-# and :X.Y) follows once that very image has converted real files on the runner; a failure
+# and :X.Y) follows once that very image has converted real files on the runner, in a job that may
+# not publish; a second job pushes it as it was handed over. A failure
 # there, or no huggingface.co, holds up that image alone. Finally both are pulled without credentials; new
 # GHCR packages are private until made public, so a failure there only warns.
 name: Release
@@ -108,24 +109,61 @@ jobs:
             echo "::warning::$CHARTS/to-herd-cats-ai:$VERSION cannot be pulled anonymously; make the GHCR package public."
           fi
 
-  publish-convert:
+  # Builds and proves the convert image without any right to publish: what the build, the
+  # samples and the smoke run never meets a token that may write packages (RC8-8).
+  prove-convert:
     needs: [version, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
+    outputs:
+      image-id: ${{ steps.save.outputs.image-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image and convert real files with it
+        uses: ./.github/actions/convert-image
+        with:
+          version: ${{ needs.version.outputs.version }}
+      - name: Save the image that converted them
+        id: save
+        run: |
+          docker save -o "$RUNNER_TEMP/convert-image.tar" to-herd-cats-ai-convert:local
+          id=$(docker image inspect --format '{{.Id}}' to-herd-cats-ai-convert:local)
+          echo "image-id=$id" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: convert-image
+          path: ${{ runner.temp }}/convert-image.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  # Pushes that very image and runs nothing of it.
+  publish-convert:
+    needs: [version, prove-convert]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
       packages: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       MINOR: ${{ needs.version.outputs.minor }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false # nothing below needs the token but the push
-      - name: Build the image and convert real files with it
-        uses: ./.github/actions/convert-image
-        with:
-          version: ${{ needs.version.outputs.version }}
+          name: convert-image
+          path: ${{ runner.temp }}/convert-image
+      - name: The image is the one that was proven
+        env:
+          PROVEN: ${{ needs.prove-convert.outputs.image-id }}
+        run: |
+          docker load -i "$RUNNER_TEMP/convert-image/convert-image.tar"
+          loaded=$(docker image inspect --format '{{.Id}}' to-herd-cats-ai-convert:local)
+          echo "proven $PROVEN, loaded $loaded"
+          [ -n "$PROVEN" ] && [ "$loaded" = "$PROVEN" ]
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io

@@ -178,7 +178,9 @@ Was erst nach 1.1.0 kommt (M5 Rest):
   getrennten Datenbankrollen dazu `compose.convert.s3.yml` oder
   `compose.convert.roles.yml`), Chart mit `convert.docling.enabled`. In Compose läuft sie
   in einem Netz ohne Weg hinaus; wo der Kernel Landlock kennt, liest der Kindprozess nur
-  seine eine Datei. Eine Datei, die die Rolle fünfmal mitreißt, wird aufgegeben; „Neu
+  seine eine Datei (fehlt es, meldet die Rolle `convert.landlock_missing`, lehnt der
+  Kernel die Regeln ab, `convert.landlock_refused`; was dann lesbar ist, steht in
+  [`SICHERHEIT.md`](de/SICHERHEIT.md)). Eine Datei, die die Rolle fünfmal mitreißt, wird aufgegeben; „Neu
   umwandeln“ bei abgeschalteter Rolle ist 409 `attachment.conversion_off`. Sie braucht etwa 5 GiB Speicher und zwei Modelle (etwa
   365 MiB, Apache-2.0), die beim ersten Start mit festem Hash geholt werden. Ohne sie
   ändert sich nichts. Metriken `herd_conversion_docling_backlog`,

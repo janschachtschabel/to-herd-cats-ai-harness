@@ -8,22 +8,35 @@ SAMPLES is what `scripts/convert_samples.py` made with PAGES pages (default 3), 
 the directory `fetch-docling-models` filled (`HERD_MODEL_DIR/docling`). Every file goes
 through `docling_bounded.convert_docling` with the settings' limits, as in the role. It
 prints a line per check, then pages per minute and the most memory and address space a
-child took; exit 1 when a check failed."""
+child took; exit 1 when a check failed. The samples may lie on a read-only mount: like
+the role, it converts a copy in the role's own directory, after the role's own start."""
 
 import asyncio
 import contextlib
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from app.convert.main import hold_in
 from app.core.config import Settings
+from app.modules.conversion import docling_bounded
 from app.modules.conversion.bounded import TooCostly
-from app.modules.conversion.docling_bounded import CHILD, Limits, TooLarge, convert_docling
+from app.modules.conversion.docling_bounded import (
+    CHILD,
+    Limits,
+    TooLarge,
+    convert_docling,
+    spool,
+)
 from app.modules.conversion.lanes import DOCLING_TYPES
+from app.modules.conversion.texts import Markdown
 from app.worker.conversion import docling_limits
 from scripts.convert_samples import EXPECTED, SCRIPTED
 
@@ -36,6 +49,7 @@ OFFICE = ("brief.docx", "zahlen.xlsx", "folien.pptx")
 WITH_MODELS = tuple(name for name in EXPECTED if name not in OFFICE)
 # A row of the table as a row: its cells beside each other, none lost.
 ROW = re.compile(r"\|\s*Küche\s*\|\s*14,5\s*\|\s*2,60\s*\|")
+LINES = 25  # of a failed child's last words
 TABLES = ("bericht.pdf", *OFFICE)
 
 
@@ -76,12 +90,38 @@ async def watching(peak: Peak) -> AsyncIterator[None]:
             await task
 
 
+@contextlib.contextmanager
+def spooled(sample: Path) -> Iterator[Path]:
+    """A copy where the role puts the file it converts (re-check RC8-2)."""
+    spool().mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=spool()) as copy:
+        shutil.copyfile(sample, copy.name)
+        yield Path(copy.name)
+
+
+async def convert(sample: Path, limits: Limits) -> Markdown:
+    with spooled(sample) as path:
+        return await convert_docling(path, MIMES[sample.suffix], limits)
+
+
+def said_by_a_child(sample: Path, limits: Limits) -> list[str]:
+    """The end of what a second child says to the same file: the role itself throws that
+    away (it may hold the file's words), these files are our own."""
+    with spooled(sample) as path:
+        ran = docling_bounded.run_once(path, MIMES[sample.suffix], limits, stderr=subprocess.PIPE)
+    if ran is None:
+        return ["no child, or none in time"]
+    return [f"exit {ran.returncode}", *ran.stderr.decode(errors="replace").splitlines()[-LINES:]]
+
+
 async def converted(samples: Path, name: str, limits: Limits) -> list[str]:
     """What is wrong with the conversion of one sample."""
     try:
-        found = await convert_docling(samples / name, MIMES[Path(name).suffix], limits)
-    except (TooCostly, TooLarge) as error:
-        return [type(error).__name__]
+        found = await convert(samples / name, limits)
+    except TooCostly:
+        return ["TooCostly", *said_by_a_child(samples / name, limits)]
+    except TooLarge:
+        return ["TooLarge"]
     problems = [f"without {word!r}" for word in EXPECTED[name] if word not in found.text]
     if name in TABLES and not ROW.search(found.text):
         problems.append("without the table's row")
@@ -95,7 +135,7 @@ async def converted(samples: Path, name: str, limits: Limits) -> list[str]:
 async def refused_when_long(samples: Path, limits: Limits) -> list[str]:
     began = time.monotonic()
     try:
-        await convert_docling(samples / "lang.pdf", MIMES[".pdf"], limits)
+        await convert(samples / "lang.pdf", limits)
     except TooLarge:
         took = time.monotonic() - began
         return [f"after {took:.0f} s"] if took > 30 else []
@@ -109,9 +149,7 @@ async def ended_in_time(samples: Path, limits: Limits, name: str) -> list[str]:
     peak = Peak()
     async with watching(peak):
         try:
-            await convert_docling(
-                samples / name, MIMES[Path(name).suffix], replace(limits, seconds=1)
-            )
+            await convert(samples / name, replace(limits, seconds=1))
         except TooCostly:
             pass
         else:
@@ -128,7 +166,8 @@ async def check(samples: Path, limits: Limits, pages: int) -> int:
     def tell(name: str, problems: list[str], took: float) -> None:
         nonlocal failed
         failed += bool(problems)
-        print(f"{'FAILED' if problems else 'ok'}: {name} ({took:.1f} s) {'; '.join(problems)}")
+        print(f"{'FAILED' if problems else 'ok'}: {name} ({took:.1f} s) {'; '.join(problems[:2])}")
+        print("".join(f"    {line}\n" for line in problems[2:]), end="")
 
     async with watching(peak):
         for name in EXPECTED:
@@ -156,6 +195,7 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     limits = replace(docling_limits(Settings()), models=Path(argv[2]))
+    hold_in(limits)  # what it finds amiss it logs
     pages = int(argv[3]) if len(argv) == 4 else 3
     return asyncio.run(check(Path(argv[1]), limits, pages))
 

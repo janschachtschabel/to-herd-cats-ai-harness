@@ -6,7 +6,8 @@ Docling's own environment (`HERD_CONVERT_DOCLING_PYTHON`), one child per file.
   entries, 200 MiB unpacked): beyond, `TooLarge`, and no child starts. The child itself
   says `TooLarge` for more than 200 pages, slides or sheets (`docling_child.TOO_LARGE`).
 - The wall time (`HERD_CONVERT_DOCLING_SECONDS`) ends the child's whole process group,
-  `tesseract` included, as does every other end of the child; the address space
+  `tesseract` included, as does every other end of the child, and in the role also what
+  left that group (`leftovers.py`); the address space
   (`HERD_CONVERT_DOCLING_MEMORY_MB`) is limited in the child before it reads a byte.
 - The child's environment holds nothing of the process's settings and no proxy:
   `PATH`, `LC_ALL`, a `TESSDATA_PREFIX` if one is set, Hugging Face's offline switches,
@@ -23,12 +24,13 @@ import asyncio
 import os
 import shutil
 import signal
+import subprocess
 import tempfile
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.modules.conversion import office_limits, texts, transport
+from app.modules.conversion import leftovers, office_limits, texts, transport
 from app.modules.conversion.bounded import (
     ROOT,
     TooCostly,
@@ -36,11 +38,12 @@ from app.modules.conversion.bounded import (
     child_failed,
     read_answer,
 )
-from app.modules.conversion.docling_child import PDF, TOO_LARGE
+from app.modules.conversion.docling_child import PDF, TOO_LARGE, TRY
 from app.modules.conversion.lanes import DOCLING_TYPES
 from app.modules.conversion.texts import Markdown
 
 CHILD = "app.modules.conversion.docling_child"
+TRY_SECONDS = 60
 _SPOOL = "herd-convert"  # the role's own directory in its temporary one
 _SUFFIXES = {
     "wordprocessingml.document": ".docx",
@@ -63,7 +66,7 @@ class Limits:
 
 
 def _suffix(mime: str) -> str:
-    return ".pdf" if mime == PDF else _SUFFIXES[mime.rsplit("officedocument.", 1)[-1]]
+    return ".pdf" if mime in (PDF, TRY) else _SUFFIXES[mime.rsplit("officedocument.", 1)[-1]]
 
 
 def _environment(job: Path) -> dict[str, str]:
@@ -104,18 +107,60 @@ def _job(path: Path, mime: str) -> Path:
     return job
 
 
-async def _end(child: asyncio.subprocess.Process) -> None:
+async def _end(child: asyncio.subprocess.Process, known: set[int]) -> None:
     """The child and whatever it started, also what outlived it (review RA8-6)."""
     with suppress(ProcessLookupError):  # nobody of the group is left
         os.killpg(child.pid, signal.SIGKILL)  # its own group: `start_new_session`
     if child.returncode is None:
         await child.wait()
+    await leftovers.end(known)
+
+
+def _command(limits: Limits, args: list[str]) -> list[str]:
+    return [str(limits.python), "-E", "-s", "-m", CHILD, *args]
+
+
+def _arguments(limits: Limits, max_chars: int, mime: str, path: Path) -> list[str]:
+    memory, ocr = str(limits.memory_mb * 1024 * 1024), "1" if limits.ocr else "0"
+    return [memory, str(max_chars), ocr, str(limits.models), mime, str(path)]
+
+
+def run_once(
+    path: Path, mime: str, limits: Limits, *, stderr: int = subprocess.DEVNULL, seconds: int = 0
+) -> subprocess.CompletedProcess[bytes] | None:
+    """A child held in as any other, its answer thrown away: None if none ran or in time."""
+    job = _job(path, mime)
+    try:
+        return subprocess.run(  # noqa: S603
+            _command(limits, _arguments(limits, 0, mime, job / f"datei{_suffix(mime)}")),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=stderr,
+            cwd=ROOT,
+            env=_environment(job),
+            timeout=seconds or limits.seconds,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        shutil.rmtree(job, ignore_errors=True)
+
+
+def held_in(limits: Limits) -> bool:
+    """Whether a child starts under its limits and rules at all: one that reads no file,
+    at the role's start (re-check RC8-9)."""
+    spool().mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=spool()) as empty:
+        ran = run_once(Path(empty.name), TRY, limits, seconds=TRY_SECONDS)
+    return ran is not None and ran.returncode == 0
 
 
 async def _run(args: list[str], job: Path, limits: Limits, limit: int) -> bytes:
+    known = leftovers.children()
     try:
         child = await asyncio.create_subprocess_exec(
-            *(str(limits.python), "-E", "-s", "-m", CHILD, *args),
+            *_command(limits, args),
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
@@ -134,7 +179,7 @@ async def _run(args: list[str], job: Path, limits: Limits, limit: int) -> bytes:
     except (TimeoutError, TooCostly):
         answer = None
     finally:  # an answer, a child that died, a caller that went away: nothing runs on
-        await _end(child)
+        await _end(child, known)
     if answer is not None and child.returncode == TOO_LARGE:
         raise TooLarge
     if answer is None or child.returncode != 0:
@@ -158,14 +203,7 @@ async def convert_docling(
             raise child_failed(None) from None
     job = await asyncio.to_thread(_job, path, mime)
     try:
-        args = [
-            str(limits.memory_mb * 1024 * 1024),
-            str(max_chars),
-            "1" if limits.ocr else "0",
-            str(limits.models),
-            mime,
-            str(job / f"datei{_suffix(mime)}"),
-        ]
+        args = _arguments(limits, max_chars, mime, job / f"datei{_suffix(mime)}")
         answer = await _run(args, job, limits, answer_bytes(max_chars))
     finally:
         await asyncio.shield(asyncio.to_thread(shutil.rmtree, job, ignore_errors=True))

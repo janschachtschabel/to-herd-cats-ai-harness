@@ -198,6 +198,12 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   `HERD_INTERNAL_TOKEN` (mindestens 32 Zeichen, etwa `openssl rand -hex 32`; API und
   Collab-Prozess brauchen denselben Wert). Ohne gesetztes Token antwortet `/internal/*`
   immer mit 503 (`internal.disabled`), und die Live-Bearbeitung ist aus.
+- **Metriken der Rolle `convert` unter Compose:** Mit `compose.convert.yml` ist ihr Port
+  9090 nur aus dem Netz `convert` erreichbar, das keinen Weg hinaus hat; ein Prometheus im
+  Standardnetz bekommt ihre Metriken nicht (wer sie will, nimmt es zusätzlich in `convert`
+  auf). Rückstand und Verzug der Spur (`herd_conversion_docling_backlog`,
+  `herd_conversion_docling_lag_seconds`) kommen vom Worker und bleiben, mit ihnen der
+  Alarm `HerdDoclingLagging`.
 - **Live-Bearbeitung**: Browser verbinden sich per WebSocket mit
   `/collab/<seiten-id>?generation=<collab_generation>` am öffentlichen Port; die API
   prüft Origin (gleich dem von `HERD_PUBLIC_URL`, ohne diese gleich dem angefragten
@@ -541,7 +547,8 @@ Eine Freigabe ist ein Tag `vX.Y.Z` (`.github/workflows/release.yml`); er veröff
 das Image `ghcr.io/<owner>/to-herd-cats-ai:X.Y.Z` und `:X.Y` und das Chart als OCI unter
 `ghcr.io/<owner>/charts`. Das Abbild der Rolle `convert`,
 `ghcr.io/<owner>/to-herd-cats-ai-convert` mit denselben zwei Tags, folgt, sobald
-genau dieses Abbild auf dem Runner echte Dateien umgewandelt hat. Tag, Version in `backend/pyproject.toml` und `version` und
+genau dieses Abbild auf dem Runner echte Dateien umgewandelt hat, in einem Job ohne das
+Recht zu veröffentlichen; ein zweiter lädt es hoch, wenn seine Kennung dieselbe ist. Tag, Version in `backend/pyproject.toml` und `version` und
 `appVersion` des Charts müssen gleich sein, und der Hostinger-Stack (`docker-compose.yml`,
 `.env.example`) muss als Standard das `X.Y` dieser Version nennen, das die Freigabe
 neben `X.Y.Z` veröffentlicht (`deploy/helm/scripts/check-chart-version.sh`, Gesamt-Review
@@ -563,7 +570,12 @@ am Ende der Notiz. Was nach 1.1.0 dazukommt, sammelt
    trägt. `release.yml` setzt es nicht, prüft es aber: Nennt die Datei am Tag nicht den
    einen Head (`python -m scripts.check_migrations --require-released-head`), bricht die
    Freigabe ab, bevor etwas veröffentlicht wird.
-2. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
+2. Die vier Bibliotheken des Abbilds `convert` nachsehen, die kein Scanner nennt
+   (`Dockerfile.convert`): Tesseract, Leptonica und `tini` auf eine neuere Fassung mit
+   Sicherheitskorrekturen (Fassung, Hash und Lizenztext gehören zusammen), libxslt auf
+   eine offene Debian-Meldung (die Quelle kommt beim Bau von Debian, es braucht nur einen
+   frischen Bau; `/app/licenses/convert/besides/libxslt-SOURCE.txt` im Abbild nennt die Fassung).
+3. Versionen anheben (pyproject, `Chart.yaml` `version` und `appVersion`), alle
    Prüfbefehle grün, dann taggen. Der Hostinger-Stack folgt von selbst: Sein Standard
    ist `${HERD_IMAGE_TAG:-latest}`, und `release.yml` schiebt jede Freigabe auch als
    `latest`.

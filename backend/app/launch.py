@@ -52,6 +52,7 @@ from app.modules.setup.state import Standing
 from app.web.collab_proxy import MAX_MESSAGE_BYTES
 from app.web.internal import Readiness, create_internal_app
 from app.web.public import create_public_app
+from app.worker.conversion import docling_limits
 from app.worker.main import Worker, create_worker
 
 logger = logging.getLogger(__name__)
@@ -241,7 +242,7 @@ async def serve_convert(settings: Settings) -> int:
         code, missing = problem
         logger.error(code, extra={"missing": missing})
         return CONVERT_EXIT_CODE
-    hold_in()
+    hold_in(docling_limits(settings))
     server = ConvertServer(get_database())
     internal = _Server(internal_config(settings, server))
     freeze_startup_heap()

@@ -284,14 +284,16 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   takes the whole role down with it is given up after the fifth (`conversion.error`)
   instead of coming back for ever. Stopping the role gives the running attempt back.
 - **What a hostile file can reach:** each file is read in a child process of its own,
-  without settings or secrets in its environment, and the role's own settings are closed
-  to it. Where the Linux kernel has Landlock (5.13 and later, not blocked by the
+  without settings or secrets in its environment. Where the Linux kernel has Landlock (5.13 and later, not blocked by the
   container's seccomp profile), the child besides reads only the programs, the models and
   its own copy of the file, and writes only its own directory; from Linux 6.7 on it opens
   no TCP connection either. **Without Landlock** the role says so once at its start
   (`convert.landlock_missing`) and converts all the same, but a file that took the child
-  over could read what the role can read: every attachment and a mounted database
-  password.
+  over could read what the role can read: every attachment, a mounted database password,
+  and through the container's first process (`tini`) and its health check the role's
+  settings, the store's secret key among them. If the kernel has Landlock but refuses the
+  rules, the role logs the error `convert.landlock_refused` at its start, and every file
+  ends as `conversion.too_costly` until that is mended.
 - **Its network:** Compose puts the role into a network without a way out (`internal`),
   which holds the database and the store of `compose.s3.yml`. An S3 store outside this
   file set lies beyond it and needs the ordinary network as well, and with it the way to
