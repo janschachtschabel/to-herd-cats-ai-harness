@@ -282,7 +282,7 @@ Connections to AI providers and the limits for agents; more in [AI.md](AI.md) an
 The semantic index (pages, tickets and converted files cut into chunks and embedded
 with a local model, [AI.md](AI.md#the-semantic-index)) needs the PostgreSQL extension
 `vector` and the model in `HERD_MODEL_DIR`. The worker holds the model in memory: give
-it a limit of 4 GiB (measured at the default batch: 2,959 MiB at the peak).
+it a limit of 4 GiB (measured at the default batch: 2,828 MiB at the peak).
 
 ## MCP
 

@@ -196,7 +196,7 @@ Neu für den semantischen Index ([`KONFIGURATION.md`](de/KONFIGURATION.md#ki-und
 Compose-Dateien mit dem Volume `models` und dem Dienst `fetch-embedding-model` (Profil
 `embedding`), nicht im Hostinger-Stack. Das Abbild enthält
 die Laufzeit (onnxruntime, tokenizers, numpy), nie das Modell. Mit dem Modell braucht der
-Worker ein Speicherlimit von 4 GiB (gemessen: 2.959 MiB in der Spitze); das Chart lehnt
+Worker ein Speicherlimit von 4 GiB (gemessen: 2.828 MiB in der Spitze); das Chart lehnt
 `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB ab.
 
 ## Hinweise zum Update

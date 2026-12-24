@@ -28,7 +28,7 @@
 {{- end }}
 {{- with (.Values.worker.resources.limits).memory }}
 {{- if and $.Values.embedding.existingClaim (lt (include "herd.bytes" . | int64) (int64 3758096384)) }}
-{{- fail (printf "embedding.existingClaim needs worker.resources.limits.memory of at least 3.5Gi (4Gi recommended), not %v: indexing took 2,959 MiB at its peak and the pod would be killed again and again" .) }}
+{{- fail (printf "embedding.existingClaim needs worker.resources.limits.memory of at least 3.5Gi (4Gi recommended), not %v: indexing took 2,828 MiB at its peak and the pod would be killed again and again" .) }}
 {{- end }}
 {{- end }}
 apiVersion: apps/v1

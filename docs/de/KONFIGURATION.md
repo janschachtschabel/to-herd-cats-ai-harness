@@ -286,7 +286,7 @@ Der semantische Index (Seiten, Tickets und umgewandelte Dateien in Stücke gesch
 und mit einem lokalen Modell eingebettet, [KI.md](KI.md#der-semantische-index)) braucht
 die PostgreSQL-Erweiterung `vector` und das Modell in `HERD_MODEL_DIR`. Der Worker hält
 das Modell im Speicher: Geben Sie ihm ein Limit von 4 GiB (gemessen mit dem
-Standardstapel: in der Spitze 2.959 MiB).
+Standardstapel: in der Spitze 2.828 MiB).
 
 ## MCP
 
