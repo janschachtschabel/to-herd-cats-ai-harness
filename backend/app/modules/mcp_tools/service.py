@@ -111,7 +111,7 @@ class McpToolService:
             args = tool.spec.args.model_validate(dict(arguments))
         except ValidationError as exc:
             return Answer(_invalid(exc), True, Outcome.INVALID)
-        ahead = tool.spec.ahead
+        ahead, asker = tool.spec.ahead, token.actor.principal.id
         ctx = TokenContext(
             self.session,
             token.actor,
@@ -121,7 +121,7 @@ class McpToolService:
             token.name,
             call_id,
             token.agent.id if token.agent else None,
-            ahead=await ahead(self._unit, token.actor.org_id, args) if ahead else None,
+            ahead=await ahead(self._unit, token.actor.org_id, asker, args) if ahead else None,
         )
         try:
             async with self.session.begin_nested():

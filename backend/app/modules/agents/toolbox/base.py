@@ -109,9 +109,10 @@ Subjects = Callable[[ToolContext, Any], Awaitable[list[Subject] | None]]
 # The action a call needs, from its canonical arguments, for this actor (`action_of`).
 ActionOf = Callable[[AsyncSession, Actor, dict[str, Any]], Awaitable[Action]]
 # What a tool wants made before its transaction opens (`ToolSpec.ahead`): it gets short
-# transactions of its own, the organisation and the arguments.
+# transactions of its own, the organisation, whom it serves (a run's asking person, a
+# token's person or agent; `near.PER_PERSON` counts them) and the arguments.
 Units = Callable[[], AbstractAsyncContextManager[AsyncSession]]
-Ahead = Callable[[Units, uuid.UUID, Any], Awaitable[object | None]]
+Ahead = Callable[[Units, uuid.UUID, uuid.UUID, Any], Awaitable[object | None]]
 
 
 @dataclass(frozen=True, slots=True)
