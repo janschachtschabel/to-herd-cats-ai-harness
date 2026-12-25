@@ -70,7 +70,7 @@
       "pricesHint": "One model per line, its price for input and for output, say “gpt-6 2.50 10”. Only priced calls count in costs and euro budgets. Empty: no costs.",
       "purposeHint": "Chat: agents answer with it. Embedding: for searching by meaning (comes in a later version; no effect today).",
       "paramFamilyHint": "How the longest answer is passed to the provider. Leave “Automatic”, unless the check reports an error about max_tokens.",
-      "reasoningEffortHint": "Sent to the provider as reasoning_effort. With gpt-6-luna, agents call tools only with “none”. Leave the provider’s default for a model that knows no such setting.",
+      "reasoningEffortHint": "Sent to the provider as reasoning_effort. “The provider’s default” suits most models: where a model calls tools only with “none”, such as gpt-6-luna, the app sets that for agents by itself.",
       "maxConcurrencyHint": "How many agent runs may use this connection at once; more wait until one is done.",
       "requestsPerMinuteHint": "At most this many model calls per minute; beyond, a run waits. Set it below your provider's limit.",
       "enabledHint": "Off: nobody uses this connection; people and agents assigned to it have no AI until you switch it on.",

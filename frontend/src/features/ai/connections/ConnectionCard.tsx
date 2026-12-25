@@ -77,7 +77,7 @@ export function ConnectionCard({
       </dl>
       {result && (
         <p role="status" className={cn('mt-3 text-sm', TONES[checkTone(result.status)])}>
-          {t(`ai.check.${result.status}`, {
+          {t(`ai.check.${result.status === 'ok' && result.tools ? 'ok_tools' : result.status}`, {
             model: result.model ?? '',
             ms: result.duration_ms.toLocaleString(i18n.language),
           })}

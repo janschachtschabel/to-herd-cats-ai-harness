@@ -1,10 +1,11 @@
 """The end of a run, in one transaction (plan M5 task 6, M6, M7; the run's host:
 `executor.py`): the answer (`kind=agent`, `client_id` = the run, so there is never a
 second one), or on any other stop a timeline notice (`run.stopped` with the reason,
-for the client to word; with whose budget, or that the person's own connector held
-the answer back), where the run answers (`place.py`: the DM, the mentioning
-message's thread, the ticket's thread, an automation's place or the thread its term
-opened); the run `done`. A heartbeat's answer `HEARTBEAT_OK` is delivered nowhere
+for the client to word; with whose budget, that the person's own connector held the
+answer back, or what went wrong with the model call as a `Fault`), where the run
+answers (`place.py`: the DM, the mentioning message's thread, the ticket's thread, an
+automation's place or the thread its term opened); the run `done`. A heartbeat's answer
+`HEARTBEAT_OK` is delivered nowhere
 (no message, no thread, no activity; its term's row notes it, plan M7 decision 7);
 anything else a heartbeat's run delivers goes into the thread its term opens only
 then. A ticket's run that ends without its answer (not cancelled)
@@ -37,9 +38,12 @@ from app.modules.automations import runs as automation_runs
 from app.modules.messaging import threads
 from app.modules.messaging.models import MAX_BODY_CHARS, Message
 from app.modules.messaging.notification_models import NotificationReason
+from app.runtime.faults import Fault
 
 STOP_KEY = "run.stopped"
 PERSONAL_DETAIL = "personal_connector"  # an answer the person's own connector held back
+PROVIDER_STOPS = frozenset({StopReason.PROVIDER_REFUSED, StopReason.ERROR})
+FAULTS = frozenset(fault.value for fault in Fault)
 STOP_SEQ = 0  # the stop's event; the steps' events count from 1
 # A DM's run that ended so queues no run for what came meanwhile: a cancelled one
 # writes nothing more; one stopped by a daily budget would stop again at once.
@@ -83,6 +87,8 @@ async def close(
             content["scope"] = detail  # whose daily limit: user, agent or organisation
         if reason == StopReason.POLICY_BLOCKED and detail == PERSONAL_DETAIL:
             content["detail"] = detail  # why: hers to fix, alone with the agent
+        if reason in PROVIDER_STOPS and detail in FAULTS:
+            content["detail"] = detail  # a fixed word, never the provider's
         conversation = await steps.conversation()
         message = await notice(
             session, claimed.org_id, claimed.agent_id, conversation, claimed.id, content, root

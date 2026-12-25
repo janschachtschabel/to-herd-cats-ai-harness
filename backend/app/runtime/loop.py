@@ -35,7 +35,6 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 from pydantic_ai.direct import model_request
-from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -48,12 +47,13 @@ from pydantic_ai.models import ModelRequestParameters
 
 from app.runtime import tools
 from app.runtime.call_ids import distinct
+from app.runtime.failures import stop_of
+from app.runtime.faults import Fault
 from app.runtime.models import BuiltModel
 from app.runtime.untrusted import frame_untrusted
 
 # What Postgres cannot store in text or JSONB: NUL and lone UTF-16 surrogates.
 UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
-REFUSED_STATUSES = frozenset({401, 402, 403, 429})
 MAX_BAD_CALLS = 3
 SAME_CALL_LIMIT = 3  # the third identical call stops the run
 
@@ -143,7 +143,7 @@ class StepHost(Protocol):
 class Outcome:
     reason: Stop
     answer: str | None = None
-    detail: str | None = None  # for the run's event: a status code or an error class
+    detail: str | None = None  # for the run's event: a `Fault` or an error class
 
 
 async def run_loop(
@@ -172,14 +172,11 @@ async def run_loop(
                 response = await _request(built, history, params, host)
             except Halt as halt:
                 return Outcome(halt.reason, detail=halt.detail)
-            except ModelHTTPError as exc:
-                refused = exc.status_code in REFUSED_STATUSES
-                reason: Stop = "provider_refused" if refused else "error"
-                return Outcome(reason, detail=f"status {exc.status_code}")
             except TimeoutError:
                 return Outcome("deadline")
             except Exception as exc:  # the provider or the network; never its text
-                return Outcome("error", detail=type(exc).__name__)
+                reason, detail = stop_of(exc)
+                return Outcome(reason, detail=detail)
             try:
                 await host.after_model_call(step, response.reply)
             except Halt as halt:
@@ -189,7 +186,7 @@ async def run_loop(
         history.append(message)
         if not calls:
             if not text.strip():
-                return Outcome("error", detail="empty answer")
+                return Outcome("error", detail=Fault.EMPTY_ANSWER.value)
             return Outcome("completed", answer=text)
         returns: list[ToolReturnPart] = []
         for call in calls:
@@ -198,7 +195,7 @@ async def run_loop(
             except tools.BadToolCall as bad:
                 bad_calls += 1
                 if bad_calls >= MAX_BAD_CALLS:
-                    return Outcome("error", detail="bad tool calls")
+                    return Outcome("error", detail=Fault.BAD_TOOL_CALLS.value)
                 returns.append(ToolReturnPart(call.name, str(bad), tool_call_id=call.id))
                 continue
             seen[tools.signature(call.name, args)] += 1

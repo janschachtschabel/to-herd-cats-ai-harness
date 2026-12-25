@@ -1372,7 +1372,8 @@ export interface paths {
         put?: never;
         /**
          * Test Connection
-         * @description One small call to the provider; the outcome as a state, never its answer.
+         * @description A small call to the provider, with a tool to call where the connection's models
+         *     know tools; the outcome as a state, never the provider's answer.
          */
         post: operations["test_connection_api_ai_connections__connection_id__test_post"];
         delete?: never;
@@ -8439,12 +8440,16 @@ export interface components {
             /** Model */
             model: string | null;
             status: components["schemas"]["CheckStatus"];
+            /** Tools */
+            tools: boolean;
         };
         /**
          * CheckStatus
+         * @description `ok`, or why not: the faults of a model call by the same words (`runtime/
+         *     faults.py`), and what only a check can say.
          * @enum {string}
          */
-        CheckStatus: "ok" | "unauthorized" | "payment_required" | "forbidden" | "not_found" | "rate_limited" | "provider_error" | "redirect" | "timeout" | "unreachable" | "blocked" | "invalid_response" | "secret_unavailable" | "no_model";
+        CheckStatus: "ok" | "unauthorized" | "payment_required" | "forbidden" | "not_found" | "rate_limited" | "tools_refused" | "effort_refused" | "context_too_long" | "request_refused" | "provider_error" | "redirect" | "timeout" | "unreachable" | "blocked" | "invalid_response" | "secret_unavailable" | "no_tool_call" | "no_model";
         /**
          * ChildCounts
          * @description How many children the ticket has, per status category.
@@ -10172,6 +10177,11 @@ export interface components {
          * @enum {string}
          */
         EventVisibility: "default" | "private";
+        /**
+         * Fault
+         * @enum {string}
+         */
+        Fault: "unauthorized" | "payment_required" | "forbidden" | "not_found" | "rate_limited" | "tools_refused" | "effort_refused" | "context_too_long" | "request_refused" | "provider_error" | "redirect" | "timeout" | "unreachable" | "blocked" | "invalid_response" | "secret_unavailable" | "empty_answer" | "bad_tool_calls";
         /**
          * FeedCreatedOut
          * @description `secret`: the feed's token, shown this once and stored nowhere: the password of
@@ -14873,7 +14883,8 @@ export interface components {
          *     `actor` is its owner), `budget_scope` whose daily limit stopped a run
          *     (`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why
          *     beyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the
-         *     answer held what the asking person read with her own connector).
+         *     answer held what the asking person read with her own connector; to `error` or
+         *     `provider_refused`: what went wrong with the model call, if known).
          */
         SystemEntryOut: {
             actor: components["schemas"]["PersonNameOut"] | null;
@@ -14889,7 +14900,7 @@ export interface components {
             /** Run Id */
             run_id?: string | null;
             /** Stop Detail */
-            stop_detail?: "personal_connector" | null;
+            stop_detail?: "personal_connector" | components["schemas"]["Fault"] | null;
         };
         /** SystemInfoOut */
         SystemInfoOut: {

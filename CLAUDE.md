@@ -356,7 +356,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   The connection dialog offers `extra_body.reasoning_effort` as „Denkaufwand“
   (`connections/form.REASONING_EFFORTS`: none, low, medium, high, or the provider's
   default; other `extra_body` keys kept as stored, `extraBodyOf` sorts the keys):
-  `gpt-6-luna` calls tools over Chat Completions only with `none`. Every Compose file maps
+  `gpt-6-luna` calls tools over Chat Completions only with `none`, which
+  `ai/tool_effort.for_tools` adds to a call with tools where the connection sets none.
+  What went wrong with a model call is one word, `runtime/faults.Fault` (`fault_of` reads
+  the error body only to choose it): the connection's test (which has the model call a
+  tool, `provider.check`), a run's stop `detail` and the notice's `stop_detail`; the
+  frontend words each (`agents.stop.because`, `ai.check`). Every Compose file maps
   `host.docker.internal` to the host (`extra_hosts: host-gateway`) for a model server
   there (Ollama, LM Studio; `docs/AI.md` „Connecting a language model“).
 - Agents (`modules/agents`): agents and personal agents, the read and write scope per

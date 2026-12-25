@@ -12,6 +12,7 @@ import json
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +30,7 @@ from app.modules.messaging.social_repository import (
 from app.modules.messaging.ticket_hooks import ticket_hooks
 from app.modules.users.repository import UserRepository
 from app.modules.wiki.visibility import PageReader
+from app.runtime.faults import Fault
 
 # Timeline keys whose `from`/`to` are ids, by what they name.
 PERSON_KEYS = frozenset({"ticket.assigned", "ticket.unassigned"})
@@ -48,8 +50,10 @@ class SystemValue:
 
 
 # Why a run stopped, beyond its reason, as a notice says it: the asking person's own
-# connector held the answer back (`agents/closing.PERSONAL_DETAIL`).
-STOP_DETAILS = frozenset({"personal_connector"})
+# connector held the answer back (`agents/closing.PERSONAL_DETAIL`), or what went wrong
+# with the model call (`runtime/faults.Fault`, a fixed word, never the provider's).
+PERSONAL_CONNECTOR: Literal["personal_connector"] = "personal_connector"
+StopDetail = Literal["personal_connector"] | Fault
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +73,7 @@ class SystemEntry:
     run_id: uuid.UUID | None = None  # the agent's run that made the change
     automation_id: uuid.UUID | None = None  # `automation.started`: whose term (plan M7)
     budget_scope: BudgetScope | None = None  # `run.stopped` by a budget: whose limit
-    stop_detail: str | None = None  # `run.stopped`: one of STOP_DETAILS
+    stop_detail: StopDetail | None = None  # `run.stopped`
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,8 +172,10 @@ def _actor_type(actor: uuid.UUID | None, agents: set[uuid.UUID]) -> PrincipalTyp
     return PrincipalType.AGENT if actor in agents else PrincipalType.USER
 
 
-def _detail(value: object) -> str | None:
-    return value if isinstance(value, str) and value in STOP_DETAILS else None
+def _detail(value: object) -> StopDetail | None:
+    if value == PERSONAL_CONNECTOR:
+        return PERSONAL_CONNECTOR
+    return Fault(value) if isinstance(value, str) and value in set(Fault) else None
 
 
 def _scope(value: object) -> BudgetScope | None:

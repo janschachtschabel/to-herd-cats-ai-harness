@@ -92,8 +92,44 @@ async def test_a_stop_leaves_a_notice(bench: Bench) -> None:
     assert len(notices) == 1
     assert notices[0]["system"]["key"] == "run.stopped"
     assert notices[0]["system"]["new"]["value"] == "provider_refused"
+    assert notices[0]["system"]["stop_detail"] == "unauthorized"
     assert notices[0]["body_md"] == ""
     assert len(bench.stub.state.log) == 1  # no retry
+
+
+async def test_a_notice_names_why_in_a_fixed_word(bench: Bench) -> None:
+    bench.stub.state.refusals.append((400, {"message": "m1 does not support tools, sk-1"}))
+    await bench.say("Hi")
+    assert await bench.run_next() == StopReason.ERROR
+    [notice] = [m for m in await bench.messages() if m["kind"] == "system"]
+    assert notice["system"]["new"]["value"] == "error"
+    assert notice["system"]["stop_detail"] == "tools_refused"
+    assert "sk-1" not in json.dumps(notice)
+
+
+async def test_a_failure_of_our_own_names_no_reason(bench: Bench) -> None:
+    def broken(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        raise RuntimeError("internal")
+
+    await bench.say("Hi")
+    made = wrap_model(FunctionModel(broken))
+    executor = bench.executor(make_model=lambda target, timeout: made)
+    assert await bench.run_next(executor) == StopReason.ERROR
+    [notice] = [m for m in await bench.messages() if m["kind"] == "system"]
+    assert notice["system"]["stop_detail"] is None
+
+
+async def test_an_agent_on_the_standard_model_answers_without_a_setting(bench: Bench) -> None:
+    """`gpt-6-luna` with tools and no reasoning effort set (Jan, 25 Dec 2026): the
+    provider refused every run of such an agent."""
+    bench.connection.models = ["m1", "gpt-6-luna"]
+    bench.agent.model = "gpt-6-luna"
+    await bench.session.flush()
+    bench.stub.state.replies.append({"content": "Hello."})
+    await bench.say("hi")
+    assert await bench.run_next() == StopReason.COMPLETED
+    [request] = bench.stub.state.log
+    assert request.body["tools"] and request.body["reasoning_effort"] == "none"
 
 
 async def test_progress_goes_live_with_ids_and_the_step_only(bench: Bench) -> None:

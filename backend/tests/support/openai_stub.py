@@ -4,7 +4,10 @@ need no real provider).
 It answers `POST /v1/chat/completions` (text or tool calls, from a script), `GET
 /v1/models`, `POST /v1/embeddings` (deterministic vectors), and can be told to fail
 with a status (401, 402, 403, 429, 500, ...), to answer slowly, to answer with
-something that is not JSON, or to redirect. Every request is logged with its headers
+something that is not JSON, or to redirect. The connection check's tool
+(`CHECK_TOOL`) is called without taking a scripted reply, unless `ignores_tools`;
+`refuses_tools` refuses any request with tools, as a model without them does. Like
+OpenAI, it refuses tools for `gpt-6-luna` unless `reasoning_effort` is `none`. Every request is logged with its headers
 and body, so a test can search what a provider would have received (review focus 1).
 Error bodies echo the request's `Authorization` header on purpose: a provider that
 reflects the key must not get it into our answers or logs.
@@ -35,6 +38,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.routing import Route
 
+CHECK_TOOL = "connection_check"
+# What OpenAI answers `gpt-6-luna` with tools and any other reasoning effort (400).
+EFFORT_WITH_TOOLS = (
+    "Function tools with reasoning_effort are not supported for gpt-6-luna in "
+    "/v1/chat/completions. Please use /v1/responses instead."
+)
 DEFAULT_MODELS = ["gpt-6-luna", "gpt-6-luna-mini", "text-embedding-3-small"]
 
 
@@ -63,6 +72,10 @@ class StubState:
     dimension: int = 8
     redirect_to: str | None = None
     invalid_json: bool = False
+    # Error bodies of the next requests, as (status, error object), after `failures`.
+    refusals: deque[tuple[int, dict[str, Any]]] = field(default_factory=deque)
+    refuses_tools: bool = False
+    ignores_tools: bool = False
     # Raised by every reset: a request that began before it (a test's call left
     # behind, still in `delay`) takes nothing of the next test and answers 503.
     epoch: int = 0
@@ -77,6 +90,9 @@ class StubState:
         self.dimension = 8
         self.redirect_to = None
         self.invalid_json = False
+        self.refusals.clear()
+        self.refuses_tools = False
+        self.ignores_tools = False
 
     def texts(self) -> str:
         """Everything the stub has received, as one string to search."""
@@ -119,6 +135,21 @@ def _chat(reply: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _refusal(state: StubState, body: dict[str, Any]) -> str | None:
+    """Why a chat request is refused with 400, if it is."""
+    if not body.get("tools"):
+        return None
+    if state.refuses_tools:
+        return f"{body.get('model')} does not support tools"
+    luna = str(body.get("model")).rsplit("/", 1)[-1].startswith("gpt-6-luna")
+    return EFFORT_WITH_TOOLS if luna and body.get("reasoning_effort") != "none" else None
+
+
+def _is_check(body: dict[str, Any]) -> bool:
+    tools = body.get("tools") or []
+    return [t.get("function", {}).get("name") for t in tools] == [CHECK_TOOL]
+
+
 def build_app(state: StubState, prefix: str = "/v1") -> Starlette:
     async def handle(request: Request) -> Response:
         epoch = state.epoch
@@ -139,6 +170,9 @@ def build_app(state: StubState, prefix: str = "/v1") -> Starlette:
             echo = request.headers.get("authorization", "")
             error = {"message": f"provider says no to {echo}", "type": "stub", "code": status}
             return JSONResponse({"error": error}, status_code=status)
+        if state.refusals:
+            status, error = state.refusals.popleft()
+            return JSONResponse({"error": error}, status_code=status)
         if state.redirect_to:
             return RedirectResponse(state.redirect_to, status_code=302)
         if state.invalid_json:
@@ -148,6 +182,12 @@ def build_app(state: StubState, prefix: str = "/v1") -> Starlette:
             data = [{"id": m, "object": "model", "owned_by": "stub"} for m in state.models]
             return JSONResponse({"object": "list", "data": data})
         if path == "/chat/completions" and isinstance(body, dict):
+            if refused := _refusal(state, body):
+                error = {"message": refused, "type": "invalid_request_error", "param": None}
+                return JSONResponse({"error": error}, status_code=400)
+            if _is_check(body):
+                calls = [] if state.ignores_tools else [{"name": CHECK_TOOL}]
+                return JSONResponse(_chat({"content": "", "tool_calls": calls}, body))
             reply = state.replies.popleft() if state.replies else {"content": "stub reply"}
             if callable(reply):
                 reply = reply(body)
@@ -177,7 +217,14 @@ def build_app(state: StubState, prefix: str = "/v1") -> Starlette:
         script = await request.json()
         state.replies.extend(script.get("replies", []))
         state.failures.extend(script.get("failures", []))
-        for name in ("delay", "models", "dimension", "redirect_to", "invalid_json"):
+        for name in (
+            "delay",
+            "models",
+            "dimension",
+            "redirect_to",
+            "invalid_json",
+            "refuses_tools",
+        ):
             if name in script:
                 setattr(state, name, script[name])
         return JSONResponse({})

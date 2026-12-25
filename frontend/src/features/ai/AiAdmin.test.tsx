@@ -196,6 +196,38 @@ describe('ai administration', () => {
     expect(within(card).getByText('Daten: Lokal')).toBeInTheDocument()
   })
 
+  test('the test says whether agents can work with the model', async () => {
+    const answers = [
+      { status: 'ok', model: 'gpt-6-luna', duration_ms: 12, tools: true },
+      { status: 'ok', model: 'gpt-6-luna', duration_ms: 12, tools: false },
+      { status: 'no_tool_call', model: 'gpt-6-luna', duration_ms: 12, tools: false },
+    ]
+    mockApi({
+      ...shell(AI_ADMIN),
+      'GET /api/ai/connections': page([makeConnection()]),
+      'POST /api/ai/connections/:id/test': () => answers.shift(),
+    })
+    const { user } = await renderApp('/admin/ai')
+    const card = await screen.findByRole('article', { name: 'Stub' })
+    const button = within(card).getByRole('button', { name: 'Testen' })
+    await user.click(button)
+    expect(await within(card).findByRole('status')).toHaveTextContent(
+      'Verbindung funktioniert (gpt-6-luna, 12 ms), auch mit Werkzeugen für Agenten.',
+    )
+    await user.click(button)
+    await waitFor(() =>
+      expect(within(card).getByRole('status')).toHaveTextContent(
+        /^Verbindung funktioniert \(gpt-6-luna, 12 ms\)\.$/,
+      ),
+    )
+    await user.click(button)
+    await waitFor(() =>
+      expect(within(card).getByRole('status')).toHaveTextContent(
+        /hat das Test-Werkzeug aber nicht aufgerufen/,
+      ),
+    )
+  })
+
   test('the test button words the state, never the provider text; switching off sends the version', async () => {
     const connection = makeConnection()
     const api = mockApi({
@@ -205,6 +237,7 @@ describe('ai administration', () => {
         status: 'unauthorized',
         model: 'gpt-6-luna',
         duration_ms: 12,
+        tools: false,
       },
       'PATCH /api/ai/connections/:id': { ...connection, enabled: false, version: 4 },
     })

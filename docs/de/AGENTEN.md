@@ -1499,6 +1499,11 @@ ruft das Modell, führt Werkzeuge über die Dienste aus und schreibt jeden Schri
   `budget` (ein Tagesbudget ist erreicht, siehe [KI.md](KI.md#budgets-apiaibudgets-aimanage)).
   Die Antwort ist genau eine Nachricht `kind: agent`; jeder andere Stopp steht als
   Hinweis im Gespräch bzw. Thread.
+  Was bei einem Modellaufruf schiefging, steht als festes Wort (`runtime/faults.Fault`,
+  etwa `unauthorized`, `tools_refused`, `effort_refused` oder `timeout`; nie der Text des
+  Anbieters) im `detail` des Halt-Ereignisses und in `system.stop_detail` des Hinweises,
+  und die Oberfläche sagt es in Worten. Das Protokoll nennt Status, Ursache und
+  Fehlerklasse (`run.model_call_failed`).
 - Während eines Anbieteraufrufs hält ein Lauf weder eine Transaktion noch eine
   Datenbankverbindung. Live gehen nur IDs und der Schrittzähler (`run.progress`).
 - **Grenzen eines Werkzeugschritts:** Ein Werkzeug wartet in seinem Schritt höchstens

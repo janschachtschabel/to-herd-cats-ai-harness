@@ -6,7 +6,12 @@ import asyncio
 from typing import Any
 
 import pytest
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import (
+    ModelConnectionError,
+    ModelHTTPError,
+    ModelTimeoutError,
+    UnexpectedModelBehavior,
+)
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -18,6 +23,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from app.core.egress import EgressBlocked
 from app.modules.agents.toolbox.catalog import offered
 from app.modules.agents.toolbox.reading import SearchArgs
 from app.runtime import context
@@ -145,7 +151,7 @@ async def test_invented_tools_end_the_run_on_the_third() -> None:
     outcome = await run_loop(
         wrap_model(model), _start(), "be brief", host, max_steps=10, offered=TOOLS
     )
-    assert (outcome.reason, outcome.detail) == ("error", "bad tool calls")
+    assert (outcome.reason, outcome.detail) == ("error", "bad_tool_calls")
     assert host.tool_calls == []
     second = seen[1][-1]
     assert isinstance(second, ModelRequest)
@@ -153,14 +159,42 @@ async def test_invented_tools_end_the_run_on_the_third() -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "reason"), [(401, "provider_refused"), (429, "provider_refused"), (500, "error")]
+    ("status", "reason", "fault"),
+    [
+        (401, "provider_refused", "unauthorized"),
+        (402, "provider_refused", "payment_required"),
+        (403, "provider_refused", "forbidden"),
+        (404, "error", "not_found"),
+        (429, "provider_refused", "rate_limited"),
+        (500, "error", "provider_error"),
+    ],
 )
-async def test_provider_status(status: int, reason: str) -> None:
+async def test_provider_status(
+    status: int, reason: str, fault: str, caplog: pytest.LogCaptureFixture
+) -> None:
     model, _ = _model([ModelHTTPError(status, "m", {"error": "secret body"})])
-    outcome = await run_loop(
-        wrap_model(model), _start(), "be brief", Host(), max_steps=3, offered=TOOLS
-    )
-    assert (outcome.reason, outcome.detail) == (reason, f"status {status}")
+    with caplog.at_level("WARNING"):
+        outcome = await run_loop(
+            wrap_model(model), _start(), "be brief", Host(), max_steps=3, offered=TOOLS
+        )
+    assert (outcome.reason, outcome.detail) == (reason, fault)
+    [line] = [r for r in caplog.records if r.message == "run.model_call_failed"]
+    assert line.__dict__["status"] == status and line.__dict__["fault"] == fault
+    assert "secret" not in str(line.__dict__) and line.exc_info is None
+
+
+async def test_a_failure_without_a_status_names_its_kind() -> None:
+    blocked = ModelConnectionError("m", "refused: secret address")
+    blocked.__cause__ = EgressBlocked("private")
+    for failure, fault in (
+        (ModelConnectionError("m", "secret address"), "unreachable"),
+        (ModelTimeoutError("m", "secret address"), "timeout"),
+        (blocked, "blocked"),
+        (UnexpectedModelBehavior("secret answer"), "invalid_response"),
+    ):
+        model, _ = _model([failure])
+        outcome = await run_loop(wrap_model(model), _start(), "x", Host(), max_steps=3)
+        assert (outcome.reason, outcome.detail) == ("error", fault)
 
 
 async def test_other_failures_name_only_their_class() -> None:
@@ -176,7 +210,7 @@ async def test_an_empty_answer_is_an_error() -> None:
     outcome = await run_loop(
         wrap_model(model), _start(), "be brief", Host(), max_steps=3, offered=TOOLS
     )
-    assert (outcome.reason, outcome.detail) == ("error", "empty answer")
+    assert (outcome.reason, outcome.detail) == ("error", "empty_answer")
 
 
 async def test_the_deadline_cuts_a_call_in_flight() -> None:

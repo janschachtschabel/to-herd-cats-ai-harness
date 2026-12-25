@@ -4590,17 +4590,23 @@
           },
           "status": {
             "$ref": "#/components/schemas/CheckStatus"
+          },
+          "tools": {
+            "title": "Tools",
+            "type": "boolean"
           }
         },
         "required": [
           "status",
           "model",
-          "duration_ms"
+          "duration_ms",
+          "tools"
         ],
         "title": "CheckOut",
         "type": "object"
       },
       "CheckStatus": {
+        "description": "`ok`, or why not: the faults of a model call by the same words (`runtime/\nfaults.py`), and what only a check can say.",
         "enum": [
           "ok",
           "unauthorized",
@@ -4608,6 +4614,10 @@
           "forbidden",
           "not_found",
           "rate_limited",
+          "tools_refused",
+          "effort_refused",
+          "context_too_long",
+          "request_refused",
           "provider_error",
           "redirect",
           "timeout",
@@ -4615,6 +4625,7 @@
           "blocked",
           "invalid_response",
           "secret_unavailable",
+          "no_tool_call",
           "no_model"
         ],
         "title": "CheckStatus",
@@ -9222,6 +9233,30 @@
           "private"
         ],
         "title": "EventVisibility",
+        "type": "string"
+      },
+      "Fault": {
+        "enum": [
+          "unauthorized",
+          "payment_required",
+          "forbidden",
+          "not_found",
+          "rate_limited",
+          "tools_refused",
+          "effort_refused",
+          "context_too_long",
+          "request_refused",
+          "provider_error",
+          "redirect",
+          "timeout",
+          "unreachable",
+          "blocked",
+          "invalid_response",
+          "secret_unavailable",
+          "empty_answer",
+          "bad_tool_calls"
+        ],
+        "title": "Fault",
         "type": "string"
       },
       "FeedCreatedOut": {
@@ -21881,7 +21916,7 @@
         "type": "object"
       },
       "SystemEntryOut": {
-        "description": "A system message's timeline entry, for the client to word: `key` is the page or\nticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused\nit (null if unknown; an agent with `type` `agent`; the installation with `type`\n`system` and the name `system`, worded by the client, plan M11 task 15a), `number`\nthe restored version (only for `page.version_restored`), `old`/`new` what a ticket\nfield changed from and to (null where there was nothing, and always for title and\ndescription), `run_id` the agent's run that made a ticket change (plan M6 task 6),\n`automation_id` the automation whose term `automation.started` opened (plan M7;\n`actor` is its owner), `budget_scope` whose daily limit stopped a run\n(`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why\nbeyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the\nanswer held what the asking person read with her own connector).",
+        "description": "A system message's timeline entry, for the client to word: `key` is the page or\nticket event (`page.published`, `ticket.status_changed`, ...), `actor` who caused\nit (null if unknown; an agent with `type` `agent`; the installation with `type`\n`system` and the name `system`, worded by the client, plan M11 task 15a), `number`\nthe restored version (only for `page.version_restored`), `old`/`new` what a ticket\nfield changed from and to (null where there was nothing, and always for title and\ndescription), `run_id` the agent's run that made a ticket change (plan M6 task 6),\n`automation_id` the automation whose term `automation.started` opened (plan M7;\n`actor` is its owner), `budget_scope` whose daily limit stopped a run\n(`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why\nbeyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the\nanswer held what the asking person read with her own connector; to `error` or\n`provider_refused`: what went wrong with the model call, if known).",
         "properties": {
           "actor": {
             "anyOf": [
@@ -21967,6 +22002,9 @@
               {
                 "const": "personal_connector",
                 "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/Fault"
               },
               {
                 "type": "null"
@@ -29464,7 +29502,7 @@
     },
     "/api/ai/connections/{connection_id}/test": {
       "post": {
-        "description": "One small call to the provider; the outcome as a state, never its answer.",
+        "description": "A small call to the provider, with a tool to call where the connection's models\nknow tools; the outcome as a state, never the provider's answer.",
         "operationId": "test_connection_api_ai_connections__connection_id__test_post",
         "parameters": [
           {

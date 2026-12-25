@@ -107,7 +107,13 @@
       "blocked": "Adresse gesperrt (private oder interne Adresse).",
       "invalid_response": "Unverständliche Antwort des Anbieters.",
       "secret_unavailable": "Schlüssel nicht verfügbar (Umgebungsvariable oder Server-Schlüssel fehlt).",
-      "no_model": "Kein Modell eingetragen."
+      "no_model": "Kein Modell eingetragen.",
+      "ok_tools": "Verbindung funktioniert ({{model}}, {{ms}} ms), auch mit Werkzeugen für Agenten.",
+      "tools_refused": "Das Modell antwortet, nimmt aber keine Werkzeuge an ({{model}}). Agenten brauchen sie: Wähle ein anderes Modell.",
+      "no_tool_call": "Das Modell antwortet, hat das Test-Werkzeug aber nicht aufgerufen ({{model}}). Agenten könnten damit nicht zuverlässig arbeiten; teste noch einmal oder wähle ein anderes Modell.",
+      "effort_refused": "Das Modell nimmt den eingestellten Denkaufwand nicht an, jedenfalls nicht mit Werkzeugen ({{model}}). Wähle unter „Bearbeiten“ einen anderen, meist „none“.",
+      "context_too_long": "Schon die kurze Testanfrage ist dem Modell zu lang ({{model}}). Wähle ein Modell mit größerem Kontext.",
+      "request_refused": "Der Anbieter lehnt die Anfrage ab ({{model}}), der Grund ist nicht erkennbar. Prüfe Modell, Token-Parameter und Denkaufwand."
     },
     "assignments": {
       "description": "Wer welches Modell nutzt: die Person vor ihrer Gruppe vor dem Standard. Ohne Zuordnung keine KI.",
@@ -390,7 +396,28 @@
       },
       "unknown": "Der Lauf wurde beendet.",
       "titleNamed": "{{name}} hat ohne Antwort aufgehört:",
-      "someAgent": "Ein Agent"
+      "someAgent": "Ein Agent",
+      "because": {
+        "unauthorized": "Der Anbieter nimmt den Schlüssel der KI-Verbindung nicht an. Die Verwaltung muss ihn neu eintragen.",
+        "payment_required": "Beim KI-Anbieter ist das Guthaben aufgebraucht oder die Zahlung offen. Die Verwaltung muss das dort klären.",
+        "forbidden": "Der Schlüssel der KI-Verbindung darf dieses Modell nicht nutzen. Die Verwaltung muss ein anderes Modell wählen oder den Zugriff beim Anbieter freigeben.",
+        "not_found": "Der KI-Anbieter kennt das eingestellte Modell oder die Adresse nicht. Die Verwaltung muss beides prüfen.",
+        "rate_limited": "Der KI-Anbieter nimmt gerade keine weiteren Anfragen an (Anfragegrenze). Bitte in einigen Minuten erneut versuchen.",
+        "tools_refused": "Das eingestellte Modell kann nicht mit Werkzeugen arbeiten, die dieser Agent braucht. Die Verwaltung muss ein anderes Modell wählen.",
+        "effort_refused": "Das Modell nimmt den eingestellten Denkaufwand nicht an, jedenfalls nicht zusammen mit Werkzeugen. Die Verwaltung muss in der KI-Verbindung einen anderen wählen, meist „none“.",
+        "context_too_long": "Der Text ist für dieses Modell zu lang. Beginne ein neues Gespräch oder frage nach einem kleineren Ausschnitt.",
+        "request_refused": "Der KI-Anbieter hat die Anfrage abgelehnt, ohne dass der Grund erkennbar ist. Die Verwaltung kann die KI-Verbindung mit „Testen“ prüfen.",
+        "provider_error": "Beim KI-Anbieter ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
+        "redirect": "Die Adresse der KI-Verbindung leitet weiter; Weiterleitungen sind gesperrt. Die Verwaltung muss die Adresse prüfen.",
+        "timeout": "Der KI-Anbieter hat nicht rechtzeitig geantwortet. Bitte später erneut versuchen.",
+        "unreachable": "Der KI-Anbieter ist nicht erreichbar. Bitte später erneut versuchen; bleibt es dabei, muss die Verwaltung die Adresse prüfen.",
+        "blocked": "Die Adresse der KI-Verbindung ist gesperrt (private oder interne Adresse). Die Verwaltung muss sie prüfen.",
+        "invalid_response": "Die Antwort des KI-Anbieters war nicht verständlich. Bitte erneut versuchen; bleibt es dabei, muss die Verwaltung die KI-Verbindung prüfen.",
+        "secret_unavailable": "Der Schlüssel der KI-Verbindung ist auf dem Server nicht verfügbar. Die Verwaltung muss ihn neu eintragen.",
+        "empty_answer": "Das Modell hat eine leere Antwort geliefert. Bitte erneut versuchen oder anders fragen.",
+        "bad_tool_calls": "Das Modell hat Werkzeuge wiederholt falsch aufgerufen. Bitte erneut versuchen; bleibt es dabei, hilft ein anderes Modell."
+      },
+      "openConnections": "KI-Verbindungen öffnen"
     },
     "noRun": {
       "ai_unavailable": "Du hast keine KI-Zuordnung (mehr); der Agent antwortet nicht.",

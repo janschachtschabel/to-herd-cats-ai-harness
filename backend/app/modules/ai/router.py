@@ -66,11 +66,14 @@ async def delete_connection(
 async def test_connection(
     connection_id: uuid.UUID, body: CheckIn, actor: ActorDep, session: SessionDep
 ) -> CheckOut:
-    """One small call to the provider; the outcome as a state, never its answer."""
-    status, model, duration_ms = await ConnectionService(session).check(
+    """A small call to the provider, with a tool to call where the connection's models
+    know tools; the outcome as a state, never the provider's answer."""
+    checked, model, duration_ms = await ConnectionService(session).check(
         actor, connection_id, body.model
     )
-    return CheckOut(status=status, model=model, duration_ms=duration_ms)
+    return CheckOut(
+        status=checked.status, model=model, duration_ms=duration_ms, tools=checked.tools
+    )
 
 
 @connections.post("/{connection_id}/models", response_model=ConnectionOut)
