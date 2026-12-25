@@ -27,6 +27,7 @@ function widget(
   element.className = `formula formula-live${block ? ' formula-block' : ''}`
   element.classList.toggle('formula-selected', selected)
   element.contentEditable = 'false'
+  element.dataset.latex = latex // for its styles
   if (view.editable) element.title = options.hint
   showFormula(element, latex, block)
   element.addEventListener('mousedown', (event) => {

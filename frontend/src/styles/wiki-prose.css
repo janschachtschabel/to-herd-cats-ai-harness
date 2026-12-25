@@ -154,14 +154,28 @@
     overflow-x: auto;
     overflow-y: hidden;
   }
-  /* Nothing a formula moves or stretches is painted over the page around it. The margin
-     leaves room for what ordinary signs reach beyond their measured height; the padding,
-     taken back at once, is that room where a browser does not know the margin. */
+  /* Nothing a formula moves is painted over the page around it, and no sign of an ordinary
+     one is cut: up and down it may reach two lines beyond its measured height (`\smash`),
+     sideways to the edge of the text's column (`\mathclap`, `\llap`). */
   .formula .katex-base {
+    clip-path: inset(-3em -100vw);
     margin: -0.2em;
-    padding: 0.2em;
-    overflow: clip;
-    overflow-clip-margin: 0.3em;
+    padding: 0.2em; /* the gaps between its signs belong to it when pressed */
+  }
+  .wiki-prose {
+    overflow-x: clip;
+    overflow-clip-margin: 1.5rem; /* the space beside the text on a phone */
+  }
+  .wiki-editor {
+    overflow-x: clip;
+    overflow-clip-margin: 1rem; /* another person's name beside their cursor */
+  }
+  /* A scroll box cuts what lies above, below and left of it: room for those signs. */
+  .formula-block[data-latex*='\\smash'] {
+    padding-block: 2em;
+  }
+  .formula-block:is([data-latex*='clap'], [data-latex*='llap']) .katex-html {
+    padding-inline: 3em;
   }
   /* A formula is copied whole: its source goes with it (`insert/pastedHtml.ts`). */
   .wiki-prose .formula {

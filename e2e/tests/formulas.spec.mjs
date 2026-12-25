@@ -152,7 +152,7 @@ test("a formula paints nothing over the page around it, and none makes it hang",
     anna,
     space.id,
     "Fremd",
-    [moved, bomb, deep, "y"].map((latex) => `$\`${latex}\`$`).join("\n\n"),
+    [moved, bomb, deep, "y\\llap{\\rule{20em}{1em}\\rule{20em}{1em}\\rule{20em}{1em}}"].map((latex) => `$\`${latex}\`$`).join("\n\n"),
   );
   const tab = await anna.newPage();
   await tab.goto(`/spaces/${space.id}/p/${doc.path}`);
@@ -160,7 +160,7 @@ test("a formula paints nothing over the page around it, and none makes it hang",
   await expect(tab.locator(".wiki-prose .katex-html")).toHaveCount(2);
   const above = () =>
     tab.evaluate(() => {
-      const top = document.querySelector(".formula .katex-base").getBoundingClientRect().top - 10;
+      const top = document.querySelector(".formula .katex-base").getBoundingClientRect().top - 60;
       const over = [];
       for (let y = 5; y < top; y += 10)
         for (let x = 5; x < innerWidth; x += 10)
@@ -169,7 +169,80 @@ test("a formula paints nothing over the page around it, and none makes it hang",
     });
   await tab.evaluate(() => scrollTo(0, 0));
   expect(await above()).toBe(0);
+  // Nor over what stands beside the text.
+  const beside = await tab.evaluate(() => {
+    const text = document.querySelector(".wiki-prose").getBoundingClientRect();
+    const formula = [...document.querySelectorAll(".formula")].at(-1).getBoundingClientRect();
+    const over = [];
+    for (let x = 1; x < text.left - 25; x += 5)
+      if (document.elementFromPoint(x, formula.top + formula.height / 2)?.closest(".katex")) over.push(x);
+    return { over, room: text.left };
+  });
+  expect(beside.room).toBeGreaterThan(100);
+  expect(beside.over).toEqual([]);
   await tab.getByRole("link", { name: "Bearbeiten", exact: true }).click();
   await expect(tab).toHaveURL(/view=live/);
+  await anna.close();
+});
+
+/** Formulas whose signs reach beyond the box KaTeX measures, among ordinary ones. */
+const REACHING = [
+  String.raw`\sum_{\mathclap{1\le i\le j\le n}} a_{ij}`,
+  String.raw`\clap{breiter Text}`,
+  String.raw`\mathrlap{abc}x`,
+  String.raw`x\llap{/}`,
+  String.raw`\sqrt{\smash[b]{y}}`,
+  String.raw`\smash[b]{\sum_{i=1}^{n}}`,
+  String.raw`\smash{\begin{pmatrix}a\\b\\c\end{pmatrix}}`,
+  String.raw`\smash{\raisebox{1em}{hoch}}`,
+  String.raw`\int\!\!\!\int_{D} f\,dx`,
+  String.raw`\underbrace{x}_{\text{sehr langer Text darunter}}`,
+  String.raw`\widehat{ABC}\not\in\left(\frac{\frac ab}{c}\right)`,
+  String.raw`\sum_{\mathclap{1\le i\le j\le n}} ${"a_{ij} + ".repeat(60)} b`,
+];
+
+test("no sign of a formula is cut, in the text and on its own line", async ({ browser }) => {
+  const anna = await browser.newContext();
+  await signIn(anna, OWNER);
+  const space = await teamSpace(anna, "Ganze Zeichen");
+  const text = REACHING.map((f) => `Text $\`${f}\`$ Ende\n\n\`\`\`math\n${f}\n\`\`\``).join("\n\n");
+  const doc = await publishedPage(anna, space.id, "Zeichen", text);
+  const tab = await anna.newPage();
+  await tab.goto(`/spaces/${space.id}/p/${doc.path}`);
+  const all = tab.locator(".wiki-prose .formula");
+  await expect(all.locator(".katex-html")).toHaveCount(2 * REACHING.length);
+  await tab.evaluate(() => document.fonts.ready);
+  const cut = await tab.evaluate(() => {
+    const found = [];
+    const column = document.querySelector(".wiki-prose").getBoundingClientRect();
+    for (const formula of document.querySelectorAll(".wiki-prose .formula")) {
+      const block = formula.classList.contains("formula-block");
+      const box = formula.getBoundingClientRect();
+      const texts = document.createTreeWalker(formula.querySelector(".katex-html"), NodeFilter.SHOW_TEXT);
+      for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+        const sign = node.textContent.replace(/[\s\u200b]/g, "");
+        if (!sign) continue;
+        // The clip of the formula's piece around it, as the browser has it.
+        const base = node.parentElement.closest(".katex-base");
+        const style = getComputedStyle(base);
+        const reach = parseFloat(style.clipPath.match(/^inset\((-[\d.]+)px/)?.[1] ?? "0");
+        const { top, bottom } = base.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const at = range.getBoundingClientRect();
+        const middle = (at.top + at.bottom) / 2; // a font's box is higher than its signs
+        const size = parseFloat(getComputedStyle(node.parentElement).fontSize) / 2;
+        const seen =
+          middle - size >= top + reach &&
+          middle + size <= bottom - reach &&
+          at.left >= (block ? box.left : column.left - 24) &&
+          (block ? at.right <= box.left + formula.scrollWidth + 1 : at.right <= column.right + 24) &&
+          (!block || (middle - size >= box.top && middle + size <= box.bottom));
+        if (!seen) found.push(`${block ? "block" : "text"} ${formula.dataset.latex.slice(0, 40)}: ${sign}`);
+      }
+    }
+    return found;
+  });
+  expect(cut).toEqual([]);
   await anna.close();
 });
