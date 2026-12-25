@@ -5,8 +5,10 @@ import type { Permission, Schemas } from '@/lib/api'
 import { apiError, makeMe, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
 import { ordered, percent } from './progress'
+import { pollDelay } from './queries'
 
 type State = Schemas['EmbeddingIndexOut']
+type Install = Schemas['ModelInstallOut']
 type Generation = Schemas['GenerationOut']
 
 const MODEL = 'Snowflake/snowflake-arctic-embed-m-v2.0@95c2741480856aa9666782eb4afe11959938017f'
@@ -26,12 +28,41 @@ function generation(overrides: Partial<Generation> = {}): Generation {
   }
 }
 
+const GIB = 1024 ** 3
+
+function install(overrides: Partial<Install> = {}): Install {
+  return {
+    offered: false,
+    installed: false,
+    running: false,
+    bytes_done: 0,
+    bytes_total: 300 * 1024 ** 2,
+    error: null,
+    obstacle: 'embedding_model.not_here',
+    load_problem: null,
+    disk_needed: 0.5 * GIB,
+    disk_free: 20 * GIB,
+    memory_needed: 1.5 * GIB,
+    memory_free: 8 * GIB,
+    ...overrides,
+  }
+}
+
+const HERE = { offered: true, obstacle: null }
+const MISSING = {
+  model_present: false,
+  model_problem: 'search.model_missing',
+  semantic: false,
+  generations: [],
+}
+
 function state(overrides: Partial<State> = {}): State {
   return {
     model: MODEL,
     model_present: true,
     model_problem: null,
     semantic: true,
+    install: install(),
     generations: [generation()],
     ...overrides,
   }
@@ -164,6 +195,121 @@ describe('the semantic index in the AI administration', () => {
         'Es wird bereits eine Generation aufgebaut; warten Sie, bis sie fertig ist.',
       ),
     ).toBeInTheDocument()
+  })
+})
+
+describe('installing the model', () => {
+  const open = async (now: State | (() => State), more: Parameters<typeof mockApi>[0] = {}) => {
+    const api = mockApi({
+      ...shell(['ai.manage']),
+      'GET /api/ai/embedding-index': now,
+      ...more,
+    })
+    await renderApp('/admin/ai/index')
+    return api
+  }
+
+  test('asks first, then shows how far it is and can be cancelled', async () => {
+    const missing = state({ ...MISSING, install: install(HERE) })
+    const running = state({
+      ...MISSING,
+      install: install({ ...HERE, running: true, bytes_done: 75 * 1024 ** 2 }),
+    })
+    let now = missing
+    const api = await open(() => now, {
+      'POST /api/ai/embedding-index/model': () => {
+        now = running
+        return { status: 202, body: running }
+      },
+      'DELETE /api/ai/embedding-index/model': () => {
+        now = missing
+        return { body: missing }
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Modell installieren' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Embedding-Modell installieren?' })
+    expect(dialog).toHaveTextContent('einmalig 300 MB von huggingface.co')
+    expect(api.calls.some((c) => c.method === 'POST')).toBe(false)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modell installieren' }))
+    expect(
+      await screen.findByRole('progressbar', { name: 'Fortschritt der Installation des Modells' }),
+    ).toHaveAttribute('value', '25')
+    expect(screen.getByText('75 MB von 300 MB (25 %)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Installation abbrechen' }))
+    expect(await screen.findByRole('button', { name: 'Modell installieren' })).toBeEnabled()
+  })
+
+  test('too little memory: says how much is missing and does not begin', async () => {
+    await open(
+      state({
+        ...MISSING,
+        install: install({
+          offered: true,
+          obstacle: 'embedding_model.memory_low',
+          memory_free: 0.5 * GIB,
+        }),
+      }),
+    )
+    expect(await screen.findByText(/Gebraucht werden 1,5 GB, frei sind 512 MB/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Modell installieren' })).toBeDisabled()
+  })
+
+  test('a failed download is said and can be tried again', async () => {
+    const error = 'embedding_model.unreachable'
+    await open(state({ ...MISSING, install: install({ ...HERE, error }) }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Der Download von huggingface.co ist fehlgeschlagen.',
+    )
+    expect(screen.getByRole('button', { name: 'Noch einmal versuchen' })).toBeEnabled()
+  })
+
+  test('installed but not loaded for want of memory: says so', async () => {
+    await open(
+      state({
+        semantic: false,
+        install: install({
+          offered: true,
+          installed: true,
+          obstacle: 'embedding_model.present',
+          load_problem: 'search.memory_low',
+        }),
+      }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('gerade nicht in Gebrauch')
+    expect(screen.queryByText(/Noch kein Index dieses Modells/)).not.toBeInTheDocument()
+  })
+
+  test('removing asks first', async () => {
+    const here = install({
+      offered: true,
+      installed: true,
+      obstacle: 'embedding_model.present',
+    })
+    const api = await open(state({ install: here }), {
+      'DELETE /api/ai/embedding-index/model': {
+        body: state({ ...MISSING, install: install(HERE) }),
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Modell entfernen' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Embedding-Modell entfernen?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modell entfernen' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(api.calls.filter((c) => c.method === 'DELETE')).toHaveLength(1)
+  })
+
+  test('where the operator puts it there is no button', async () => {
+    await open(state(MISSING))
+    expect(await screen.findByText(/Wer ihn betreibt, legt es in das Verzeichnis/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Modell installieren' })).not.toBeInTheDocument()
+  })
+
+  test('the page asks again while something moves', () => {
+    expect(pollDelay(state())).toBe(false)
+    expect(pollDelay(state({ install: install({ running: true }) }))).toBe(2_000)
+    expect(pollDelay(state({ generations: [] }))).toBe(5_000)
+    expect(pollDelay(state(MISSING))).toBe(false)
+    const held = install({ load_problem: 'search.memory_low' })
+    expect(pollDelay(state({ generations: [], install: held }))).toBe(false)
   })
 })
 

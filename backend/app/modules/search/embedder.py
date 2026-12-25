@@ -21,10 +21,19 @@ most half of the cores this process may use (`cores()`: its affinity and its cgr
 quota), a query in the API up to four, a process that does both (role `all`) at most
 half and at most four.
 
-`loaded(settings)` loads once per process, on first use, from `HERD_MODEL_DIR`, and
-tries a failed load again after `RETRY_SECONDS`: a model fetched later is found
-without a restart. `at_hand(settings)` only looks (a search's request, `near.py`).
-`forget()` for tests.
+`directory(settings)`: where the model lies: `HERD_MODEL_DIR`, which the operator fills,
+else, in a process that does everything (role `all`), `OWN` below the data directory,
+which the administration's button fills (`model_install.py`); else None. `wanted`:
+whether this process should have a model at all: `HERD_MODEL_DIR` is set, or one is
+installed.
+
+`loaded(settings)` loads once per process, on first use, and tries a failed load again
+after `RETRY_SECONDS`: a model fetched later is found without a restart. An installed one
+is loaded only while `LOAD_MEMORY` bytes are free: such a process is the whole app, and
+the system would end it, then again after each restart. `why_not(settings)`: the code of
+the last load that failed. `at_hand(settings)` only looks (a search's request,
+`near.py`). `forget(directory)`: the model there was installed or removed; `forget()` for
+tests.
 """
 
 import importlib
@@ -36,6 +45,7 @@ import time
 from pathlib import Path
 from typing import Any, Protocol
 
+from app.core import memory
 from app.core.config import Settings
 from app.modules.search import model
 
@@ -43,6 +53,9 @@ log = logging.getLogger(__name__)
 
 RETRY_SECONDS = 300.0
 QUERY_THREADS = 4
+OWN = "embedding-model"
+MIB = 1024 * 1024
+LOAD_MEMORY = 1536 * MIB
 CPU_MAX = Path("/sys/fs/cgroup/cpu.max")
 
 
@@ -148,25 +161,46 @@ def problem(directory: Path | None) -> str | None:
     return None
 
 
+def directory(settings: Settings) -> Path | None:
+    if settings.model_dir is not None:
+        return settings.model_dir
+    return settings.data_dir / OWN if settings.role == "all" else None
+
+
+def wanted(settings: Settings) -> bool:
+    if settings.model_dir is not None:
+        return True
+    own = directory(settings)
+    return own is not None and (own / model.MANIFEST).is_file()
+
+
+# Why the last load of a directory gave no model (a code), for the administration.
+_WHY: dict[Path, str] = {}
+
+
+def _refused(directory: Path, code: str, error: str | None = None) -> Embedder | None:
+    _WHY[directory] = code
+    log.warning(code, extra=None if error is None else {"error": error})
+    return None
+
+
 def load(directory: Path | None, *, role: str = "worker") -> Embedder | None:
     if directory is None:
         return None
     if (code := problem(directory)) is not None:
-        log.warning(code)
-        return None
-    assert directory is not None
+        return _refused(directory, code)
     try:
         runtime = importlib.import_module("onnxruntime")
         tokenizers = importlib.import_module("tokenizers")
         numpy = importlib.import_module("numpy")
     except ImportError:
-        log.warning("search.runtime_missing")
-        return None
+        return _refused(directory, "search.runtime_missing")
     try:
-        return OnnxEmbedder(directory, runtime, tokenizers, numpy, intra_op=threads(role, cores()))
+        found = OnnxEmbedder(directory, runtime, tokenizers, numpy, intra_op=threads(role, cores()))
     except Exception as error:  # noqa: BLE001 - a broken model is no model; full text stays
-        log.warning("search.model_unreadable", extra={"error": type(error).__name__})
-        return None
+        return _refused(directory, "search.model_unreadable", type(error).__name__)
+    _WHY.pop(directory, None)
+    return found
 
 
 _LOADING = threading.Lock()
@@ -176,25 +210,49 @@ _LOADED: dict[Path, tuple[Embedder | None, float]] = {}
 
 def loaded(settings: Settings) -> Embedder | None:
     """Blocking on first use (the model loads): call it in `asyncio.to_thread`."""
-    directory = settings.model_dir
-    if directory is None:
+    place = directory(settings)
+    if place is None:
         return None
     with _LOADING:
-        found, at = _LOADED.get(directory, (None, 0.0))
+        if not wanted(settings):  # nothing installed, or removed since
+            _LOADED.pop(place, None)
+            return None
+        found, at = _LOADED.get(place, (None, 0.0))
         now = time.monotonic()
-        if found is None and (directory not in _LOADED or now - at >= RETRY_SECONDS):
-            found = load(directory, role=settings.role)
-            _LOADED[directory] = (found, now)
+        if found is None and (place not in _LOADED or now - at >= RETRY_SECONDS):
+            if settings.model_dir is None and short_of(LOAD_MEMORY):
+                found = _refused(place, "search.memory_low")
+            else:
+                found = load(place, role=settings.role)
+            _LOADED[place] = (found, now)
             if found is not None:
                 log.info("search.model_loaded")
         return found
 
 
+def short_of(need: int) -> bool:
+    free = memory.available()
+    return free is not None and free < need
+
+
 def at_hand(settings: Settings) -> tuple[Embedder | None, bool]:
     """The model if this process holds it, and whether a load was tried; never waits."""
-    found = _LOADED.get(settings.model_dir) if settings.model_dir is not None else None
+    place = directory(settings)
+    found = _LOADED.get(place) if place is not None else None
     return (None, False) if found is None else (found[0], True)
 
 
-def forget() -> None:
-    _LOADED.clear()
+def why_not(settings: Settings) -> str | None:
+    place = directory(settings)
+    held, _ = at_hand(settings)
+    return None if place is None or held is not None else _WHY.get(place)
+
+
+def forget(directory: Path | None = None) -> None:
+    if directory is None:
+        _LOADED.clear()
+        _WHY.clear()
+        return
+    with _LOADING:
+        _LOADED.pop(directory, None)
+        _WHY.pop(directory, None)

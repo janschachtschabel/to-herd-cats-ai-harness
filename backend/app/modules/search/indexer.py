@@ -12,6 +12,8 @@
   so is one that failed (MC5-1). It waits for open writers for `START_LOCK_MS` at
   most, else 409 `embedding_index.busy`: below PostgreSQL's `deadlock_timeout` (1 s), so
   in a circle it gives way, never somebody's save (RC11-5).
+- `replace(session, org_id, model, now)`: `start` by the worker itself, for an index an
+  earlier release's model built (`model.EARLIER`): its vectors say nothing to today's.
 - `settle(session, index, now)`: a building generation worked to its end (no job urgent
   or leased; a changed text at rest is worked in it afterwards, RC11-1) turns ready and
   the one before is retired, in one short transaction: a search sees the old generation
@@ -60,6 +62,16 @@ async def start(
     await session.flush()
     generation = max((g.generation for g in generations), default=0) + 1
     return await _begin(repo, org_id, generation, model, now)
+
+
+async def replace(session: AsyncSession, org_id: uuid.UUID, model: str, now: datetime) -> bool:
+    """Whether it began: False while a writer is open, the next round tries again. The
+    transaction is of no more use then, so call it in one of its own."""
+    try:
+        await start(session, org_id, model, now)
+    except Conflict:
+        return False
+    return True
 
 
 async def _begin(

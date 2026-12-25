@@ -107,7 +107,7 @@ async def _prepare(
     if exact_input(q):
         return None, "words"
     settings = get_settings()
-    if settings.model_dir is None:
+    if not embedder.wanted(settings):
         return None, "no_model"
     try:
         async with units() as session, session.begin_nested():
@@ -163,7 +163,7 @@ async def warm(units: Units) -> None:
     """At the API's start: the model begins to load where any organisation could search
     with it. Never raises; whatever fails, the first search begins it."""
     settings = get_settings()
-    if settings.model_dir is None:
+    if not embedder.wanted(settings):
         return
     try:
         async with units() as session:

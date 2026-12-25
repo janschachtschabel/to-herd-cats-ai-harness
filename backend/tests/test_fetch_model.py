@@ -207,3 +207,17 @@ def test_an_optional_fetch_lets_the_worker_start(
     assert main(command) == 1
     assert main([*command, "--optional"]) == 0
     assert "the index waits" in capsys.readouterr().out
+
+
+def test_an_earlier_releases_weights_are_replaced_and_go(tmp_path: Path) -> None:
+    """1.2.0 left 1.2 GB there with the manifest of the same revision."""
+    (tmp_path / "onnx").mkdir()
+    for name in (*model.FORMER, *SMALL):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(b"old")
+    manifest = {"model": model.REPOSITORY, "revision": model.REVISION}
+    (tmp_path / model.MANIFEST).write_text(json.dumps(manifest))
+    status, said = _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))
+    assert status == 0, said
+    assert (tmp_path / model.ONNX).read_bytes() == ONNX
+    assert not (tmp_path / model.FORMER[0]).exists()

@@ -248,7 +248,7 @@
       "present": "The model is on this server.",
       "problems": {
         "search": {
-          "model_missing": "The model is not on this server (HERD_MODEL_DIR is empty or holds no model): search works with full text alone.",
+          "model_missing": "The model is not on this server: whoever runs it puts it into the directory named by HERD_MODEL_DIR. Until then search works with full text alone.",
           "model_unknown": "The directory holds another model or revision than this version uses: fetch it again. Until then search works with full text alone.",
           "model_incomplete": "The model's directory lacks files: fetch it again. Until then search works with full text alone."
         }
@@ -278,7 +278,38 @@
       "reindexBusy": "A generation is being built; a new one can start once it is done.",
       "reindexNoModel": "Possible once the model is on this server.",
       "confirmTitle": "Rebuild the semantic index?",
-      "confirmText": "The worker embeds every page, ticket and converted file again. That takes a while and uses the server's processor; search keeps working with the index in use meanwhile."
+      "confirmText": "The worker embeds every page, ticket and converted file again. That takes a while and uses the server's processor; search keeps working with the index in use meanwhile.",
+      "install": {
+        "missing": "The model is not installed yet: search finds words, but not yet what is meant.",
+        "running": "The model is being downloaded. You can leave this page; it goes on in the background.",
+        "progressLabel": "Progress of the model's installation",
+        "progress": "{{done}} of {{total}} ({{percent}} %)",
+        "start": "Install model",
+        "retry": "Try again",
+        "cancel": "Cancel installation",
+        "help": "Downloads {{total}} from huggingface.co to this server. The app then needs more memory for good; {{memoryNeeded}} must be free.",
+        "confirmTitle": "Install the embedding model?",
+        "confirmText": "The server downloads {{total}} from huggingface.co, once. None of your content is sent, and every file is checked. The index is then built by itself, which keeps the processor busy for a while. The app stays usable meanwhile.",
+        "remove": "Remove model",
+        "removeTitle": "Remove the embedding model?",
+        "removeText": "The model's file is deleted from the server, and search works with full text alone. Your content is not touched. You can install the model again at any time."
+      },
+      "obstacles": {
+        "embedding_model": {
+          "memory_low": "Too little free memory: {{memoryNeeded}} are needed, {{memoryFree}} are free. Give the server more memory or end other programs, then reload this page.",
+          "disk_low": "Too little free disk space: {{diskNeeded}} are needed, {{diskFree}} are free.",
+          "not_writable": "The app cannot write to its data directory. Check the volume mounted at /data.",
+          "runtime_missing": "This installation lacks the program that runs the model. The app's published image contains it."
+        }
+      },
+      "loadProblems": {
+        "search": {
+          "memory_low": "The model is installed but not in use right now: it needs {{memoryNeeded}} of free memory, {{memoryFree}} are free. The app tries again every five minutes; until then search works with full text alone.",
+          "runtime_missing": "The model is here, but this installation lacks the program that runs it. Search works with full text alone.",
+          "model_unreadable": "The model is here but cannot be loaded. Remove it and install it again; until then search works with full text alone."
+        },
+        "other": "The model is here but cannot be used right now. Search works with full text alone."
+      }
     }
   },
   "agents": {
@@ -449,7 +480,20 @@
     "embedding_index": {
       "building": "A generation is being built already; wait until it is done.",
       "busy": "Something that belongs in the index is still being saved. Try again in a moment.",
-      "model_missing": "The model is not on this server: fetch it first (HERD_MODEL_DIR)."
+      "model_missing": "The model is not on this server; install it first."
+    },
+    "embedding_model": {
+      "running": "The model is being downloaded already.",
+      "present": "The model is installed already.",
+      "not_here": "In this installation the model does not come through the app: whoever runs the server puts it into the directory named by HERD_MODEL_DIR.",
+      "memory_low": "Too little free memory for the model.",
+      "disk_low": "Too little free disk space for the model.",
+      "not_writable": "The app cannot write to its data directory.",
+      "runtime_missing": "This installation lacks the program that runs the model.",
+      "unreachable": "The download from huggingface.co failed. Check whether the server may reach the internet, then try again.",
+      "check_failed": "A downloaded file was not the expected one and was discarded. Try again; if it stays so, something on the way changes the download, such as a proxy.",
+      "disk_error": "The model could not be stored. Check the free disk space, then try again.",
+      "failed": "The installation failed; the app's log says why. Try again."
     },
     "search": {
       "model_missing": "The embedding model is not on this server.",

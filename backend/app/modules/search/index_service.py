@@ -1,13 +1,17 @@
-"""The semantic index's state and „Neu indexieren“ for admins (`ai.manage`; else 404
-`ai.not_found`, plan M5 rest decision 17, task 11).
+"""The semantic index's state, „Neu indexieren“ and the model's installation for admins
+(`ai.manage`; else 404 `ai.not_found`, plan M5 rest decision 17, task 11).
 
-`state` answers the generations and whether this process's `HERD_MODEL_DIR` holds the
+`state` answers the generations and whether this process finds (`embedder.directory`) the
 fixed model (`embedder.problem`: the manifest and files only, nothing loaded). `start`
 begins a new generation (`indexer.start`: 409 `embedding_index.building` while the fixed
 model builds one, one another model was building and a failed one are given up; 409
 `embedding_index.busy` while a save stays open; 409
 `embedding_index.model_missing` without the model here: a generation no worker could
-build). Audited `embedding_index.started` (ids and the generation)."""
+build). Audited `embedding_index.started` (ids and the generation).
+
+`install` and `remove` work through `model_install.py` (409 with its codes); `remove`
+cancels a fetch still running. Audited `embedding_model.install_started`,
+`embedding_model.install_cancelled` and `embedding_model.removed`."""
 
 import asyncio
 
@@ -19,11 +23,19 @@ from app.core.config import get_settings
 from app.core.errors import Conflict
 from app.modules.ai.access import require_ai
 from app.modules.audit.recorder import record
-from app.modules.search import embedder, indexer, model
+from app.modules.search import embedder, indexer, model, model_install
 from app.modules.search.generation_repository import GenerationRepository
-from app.modules.search.index_schemas import EmbeddingIndexOut, GenerationOut
+from app.modules.search.index_schemas import (
+    EmbeddingIndexOut,
+    GenerationOut,
+    ModelInstallOut,
+)
 
 MODEL_MISSING = "embedding_index.model_missing"
+
+
+def _problem() -> str | None:
+    return embedder.problem(embedder.directory(get_settings()))
 
 
 class IndexService:
@@ -37,7 +49,7 @@ class IndexService:
 
     async def start(self, actor: Actor) -> EmbeddingIndexOut:
         await require_ai(self.session, actor, Action.AI_MANAGE)
-        if await asyncio.to_thread(embedder.problem, get_settings().model_dir) is not None:
+        if await asyncio.to_thread(_problem) is not None:
             raise Conflict(code=MODEL_MISSING)
         index = await indexer.start(self.session, actor.org_id, model.NAME, self.clock.now())
         details = {"generation": index.generation, "jobs": index.jobs_total}
@@ -46,8 +58,28 @@ class IndexService:
         )
         return await self._state(actor)
 
+    async def install(self, actor: Actor) -> EmbeddingIndexOut:
+        await require_ai(self.session, actor, Action.AI_MANAGE)
+        await asyncio.to_thread(model_install.installer().start, get_settings())
+        await self._audit(actor, "embedding_model.install_started")
+        return await self._state(actor)
+
+    async def remove(self, actor: Actor) -> EmbeddingIndexOut:
+        await require_ai(self.session, actor, Action.AI_MANAGE)
+        installer = model_install.installer()
+        if installer.cancel():
+            await self._audit(actor, "embedding_model.install_cancelled")
+        elif await asyncio.to_thread(installer.remove, get_settings()):
+            await self._audit(actor, "embedding_model.removed")
+        return await self._state(actor)
+
+    async def _audit(self, actor: Actor, action: str) -> None:
+        details = {"model": model.NAME}
+        await record(self.session, actor, action, "embedding_model", actor.org_id, details)
+
     async def _state(self, actor: Actor) -> EmbeddingIndexOut:
-        problem = await asyncio.to_thread(embedder.problem, get_settings().model_dir)
+        problem = await asyncio.to_thread(_problem)
+        install = await asyncio.to_thread(model_install.installer().view, get_settings())
         repository = GenerationRepository(self.session)
         generations = await repository.live(actor.org_id)
         failures = await repository.failures(actor.org_id)
@@ -56,7 +88,9 @@ class IndexService:
             model_present=problem is None,
             model_problem=problem,
             semantic=problem is None
+            and install.load_problem is None
             and any(g.state == "ready" and g.model == model.NAME for g in generations),
+            install=ModelInstallOut.model_validate(install),
             generations=[
                 GenerationOut(
                     generation=g.generation,

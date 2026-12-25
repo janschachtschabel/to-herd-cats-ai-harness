@@ -30,6 +30,10 @@ class FetchFailed(Exception):
         self.status = status
 
 
+class NotTheFile(FetchFailed):
+    """What came is not the file the revision names (its size or hash)."""
+
+
 @dataclass(frozen=True)
 class Source:
     repository: str
@@ -44,14 +48,25 @@ class Expected:
     blob: str | None  # a git blob id (sha1 of "blob <size>\0" + content)
 
 
+def _unheard(_: int) -> None:
+    pass
+
+
 def fetch_file(
-    client: httpx.Client, source: Source, want: Expected, into: Path, *, pinned: str | None = None
+    client: httpx.Client,
+    source: Source,
+    want: Expected,
+    into: Path,
+    *,
+    pinned: str | None = None,
+    came: Callable[[int], None] = _unheard,
 ) -> str:
-    """The file below `into`, its SHA-256 answered; `pinned`: checked besides."""
+    """The file below `into`, its SHA-256 answered; `pinned`: checked besides; `came`
+    hears the size of every piece and ends the fetch by raising."""
     target = into / want.path
     target.parent.mkdir(parents=True, exist_ok=True)
     with _part(target) as part:
-        return _download(client, source, want, part, pinned)
+        return _download(client, source, want, part, pinned, came)
 
 
 def write_manifest(target: Path, manifest: object) -> None:
@@ -78,7 +93,12 @@ def _part(target: Path) -> Iterator[Path]:
 
 
 def _download(
-    client: httpx.Client, source: Source, want: Expected, part: Path, pinned: str | None
+    client: httpx.Client,
+    source: Source,
+    want: Expected,
+    part: Path,
+    pinned: str | None,
+    came: Callable[[int], None],
 ) -> str:
     sha256 = hashlib.sha256()
     blob = hashlib.sha1(f"blob {want.size}\0".encode(), usedforsecurity=False)
@@ -90,21 +110,22 @@ def _download(
         for piece in answer.iter_bytes(CHUNK):
             size += len(piece)
             if size > want.size:
-                raise FetchFailed(f"{want.path} is larger than the commit says")
+                raise NotTheFile(f"{want.path} is larger than the commit says")
             sha256.update(piece)
             blob.update(piece)
             out.write(piece)
+            came(len(piece))
     digest = sha256.hexdigest()
     same = want.sha256 == digest if want.sha256 is not None else want.blob == blob.hexdigest()
     if size != want.size or not same or (pinned is not None and pinned != digest):
-        raise FetchFailed(f"{want.path} does not match revision {source.revision}")
+        raise NotTheFile(f"{want.path} does not match revision {source.revision}")
     return digest
 
 
-def client() -> httpx.Client:
+def client(seconds: float = 60.0) -> httpx.Client:
     return httpx.Client(
         follow_redirects=True,  # resolve/ answers with a redirect to the CDN
-        timeout=httpx.Timeout(60.0),
+        timeout=httpx.Timeout(seconds),
         headers={"User-Agent": f"to-herd-cats-ai/{app_version()}"},
     )
 

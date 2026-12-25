@@ -4,11 +4,13 @@ own in the worker (roles `worker` and `all`), beside the conversion loop.
 A round deletes a share of every retired generation (`indexer.sweep`, model or not),
 loads the model (`embedder.loaded`, in a thread; none: that is all, the search stays
 full text), gives every organisation without a generation its first (`indexer.first`,
-`FIRST_AT_ONCE` a round) and settles what is built (`indexer.settle`, also a
-generation whose last job went with its source). Then it works up to `AT_ONCE` due jobs
-of generations built by this model, each claimed only when its turn comes, its attempt
-counted with that (`index_claims.claimed`), those of a generation in use before those of
-one being built (review M5 RA11-7, RA11-9), and settles again:
+`FIRST_AT_ONCE` a round), replaces one that an earlier release's model built
+(`indexer.replace`; the search is full text meanwhile) and settles what is built
+(`indexer.settle`, also a generation whose last job went with its source). Then
+it works up to `AT_ONCE` due jobs of generations built by this model, each
+claimed only when its turn comes, its attempt counted with that (`index_claims.claimed`),
+those of a generation in use before those of one being built (review M5 RA11-7,
+RA11-9), and settles again:
 
 1. a short transaction reads the job at its claimed lease and version and its source
    (`SourceRepository.read`: text, its version, eligibility by decision 15); chunks
@@ -51,6 +53,7 @@ from app.modules.search import chunks, embedder, index_metrics, indexer
 from app.modules.search.embedder import Embedder
 from app.modules.search.generation_repository import GenerationRepository
 from app.modules.search.index_repository import IndexRepository, ToIndex
+from app.modules.search.model import EARLIER
 from app.modules.search.source_repository import Source, SourceRepository
 from app.worker.index_claims import Claimed, claimed, give_back
 from app.worker.round_loop import RoundLoop
@@ -107,6 +110,7 @@ class IndexLoop(RoundLoop):
         if model is None:
             return more
         await self._first(model)
+        await self._replace(model)
         switched = await self._settle(model)
         worked = 0
         while worked < AT_ONCE and not self.paused():
@@ -139,6 +143,16 @@ class IndexLoop(RoundLoop):
         for org_id in orgs:
             async with self.database.session_factory() as session, session.begin():
                 await indexer.first(session, org_id, model.name, self.clock.now())
+
+    async def _replace(self, model: Embedder) -> None:
+        async with self.database.session_factory() as session:
+            repo = GenerationRepository(session)
+            orgs = await repo.orgs_behind(model.name, EARLIER, FIRST_AT_ONCE)
+        for org_id in orgs:
+            async with self.database.session_factory() as session:
+                if await indexer.replace(session, org_id, model.name, self.clock.now()):
+                    await session.commit()
+                    logger.info("index.replaced")
 
     async def _settle(self, model: Embedder) -> bool:
         """Every generation built to its end turned ready; whether one was. One whose

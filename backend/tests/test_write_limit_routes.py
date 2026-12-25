@@ -104,6 +104,8 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/api/ai/budgets/users/{user_id}"),
         ("DELETE", "/api/ai/budgets/{budget_id}"),
         ("POST", "/api/ai/embedding-index"),
+        ("POST", "/api/ai/embedding-index/model"),
+        ("DELETE", "/api/ai/embedding-index/model"),
         ("POST", "/api/ai/connections"),
         ("PATCH", "/api/ai/connections/{connection_id}"),
         ("DELETE", "/api/ai/connections/{connection_id}"),

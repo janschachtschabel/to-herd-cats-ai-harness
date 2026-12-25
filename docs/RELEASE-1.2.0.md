@@ -1,9 +1,8 @@
 # to-herd-cats-ai 1.2.0
 
-**Vorbereitet bis vor den Tag** (25.12.2026). Den Tag `v1.2.0` setzt nur Jan (die Schritte
-stehen am Ende, [„Übergabe an Jan“](#übergabe-an-jan)). Versionen, Chart und
+**Veröffentlicht am 25.12.2026** (Tag `v1.2.0`). Versionen, Chart und
 `backend/alembic/RELEASED` (Head `a4c6e8b0d2f7`) stehen darauf; Abbilder und Chart mit
-dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
+dieser Nummer sind öffentlich.
 
 Die Notiz beschreibt, was nach [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (Tag `v1.1.0`,
 Alembic-Revision `f9d5b3a7c1e4`) dazugekommen ist. Es ist 1.2.0 und nicht 2.0.0, weil
