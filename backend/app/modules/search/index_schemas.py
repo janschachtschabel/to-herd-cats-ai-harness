@@ -43,7 +43,11 @@ class ModelInstallOut(BaseModel):
     obstacle: str | None = Field(description="why it cannot begin now (`embedding_model.*`)")
     load_problem: str | None = Field(
         description="the model is here but this process does not hold it: search.memory_low, "
-        "search.runtime_missing, search.model_unreadable, …"
+        "search.runtime_missing, search.model_unreadable, search.load_interrupted (the app "
+        "ended while it loaded the model and does not try again by itself), …"
+    )
+    loading: bool = Field(
+        description="installed here, and this process has not tried to the end to load it yet"
     )
     disk_needed: int
     disk_free: int | None

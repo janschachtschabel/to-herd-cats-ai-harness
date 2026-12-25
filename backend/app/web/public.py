@@ -22,7 +22,7 @@ from app.modules.backups.replacing import replace_runner
 from app.modules.maintenance.cache import in_maintenance, maintenance_cache
 from app.modules.maintenance.middleware import MaintenanceMiddleware
 from app.modules.messaging.live import LiveHub
-from app.modules.search import model_install, near
+from app.modules.search import load_mark, model_install, near
 from app.modules.skills.transfer import MAX_IMPORT_BYTES as SKILL_IMPORT_MAX_BYTES
 from app.modules.users.photo import PHOTO_MAX_BYTES
 from app.version import app_version
@@ -69,6 +69,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         warming.cancel()
+        load_mark.leave()  # stopped in good order while the model loads: no crash
         model_install.installer().cancel()  # its thread ends with the process anyway
         await replace_runner().stop()
         await app.state.demo.stop()

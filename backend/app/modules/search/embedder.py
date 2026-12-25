@@ -31,8 +31,10 @@ installed.
 `loaded(settings)` loads once per process, on first use, and tries a failed load again
 after `RETRY_SECONDS`: a model fetched later is found without a restart. An installed one
 is loaded only while `LOAD_MEMORY` bytes are free: such a process is the whole app, and
-the system would end it, then again after each restart. `why_not(settings)`: the code of
-the last load that failed. `at_hand(settings)` only looks (a search's request,
+the system would end it, then again after each restart. Should that happen all the same,
+the mark it left (`load_mark.py`, over the load and a first long text, `TRIAL`) keeps
+the next one from trying by itself; `try_again` takes it away. `why_not(settings)`: the
+code of the last load that failed. `at_hand(settings)` only looks (a search's request,
 `near.py`). `forget(directory)`: the model there was installed or removed; `forget()` for
 tests.
 """
@@ -48,7 +50,7 @@ from typing import Any, Protocol
 
 from app.core import memory
 from app.core.config import Settings
-from app.modules.search import model
+from app.modules.search import load_mark, model
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +59,7 @@ QUERY_THREADS = 4
 OWN = "embedding-model"
 MIB = 1024 * 1024
 LOAD_MEMORY = 1024 * MIB  # measured: 910 at the peak, two long questions or indexing
+TRIAL = "Probe " * model.MAX_TOKENS  # cut to the longest text the model takes
 CPU_MAX = Path("/sys/fs/cgroup/cpu.max")
 
 
@@ -209,14 +212,41 @@ def loaded(settings: Settings) -> Embedder | None:
         found, at = _LOADED.get(place, (None, 0.0))
         now = time.monotonic()
         if found is None and (place not in _LOADED or now - at >= RETRY_SECONDS):
-            if settings.model_dir is None and short_of(LOAD_MEMORY):
-                found = _refused(place, "search.memory_low")
-            else:
-                found = load(place, role=settings.role)
+            own = settings.model_dir is None
+            found = _load_own(place) if own else load(place, role=settings.role)
             _LOADED[place] = (found, now)
             if found is not None:
                 log.info("search.model_loaded")
         return found
+
+
+def _load_own(place: Path) -> Embedder | None:
+    """The installed model, in the process that is the whole app."""
+    if load_mark.there(place):
+        return _refused(place, "search.load_interrupted")
+    if short_of(LOAD_MEMORY):
+        return _refused(place, "search.memory_low")
+    with load_mark.held(place):
+        found = load(place, role="all")
+        try:
+            if found is not None:  # its memory grows once more with the first text
+                found.embed([TRIAL], query=False)
+        except Exception as error:  # noqa: BLE001 - as a model that does not load
+            return _refused(place, "search.model_unreadable", type(error).__name__)
+    return found
+
+
+def try_again(place: Path) -> bool:
+    """A load given up is tried anew at the next need; whether there was one. Raises
+    `OSError` where the mark cannot be deleted."""
+    with _LOADING:
+        if _LOADED.get(place, (None, 0.0))[0] is not None:
+            return False
+        waiting = place in _LOADED or load_mark.there(place)
+        load_mark.clear(place)
+        _LOADED.pop(place, None)
+        _WHY.pop(place, None)
+        return waiting
 
 
 def short_of(need: int) -> bool:

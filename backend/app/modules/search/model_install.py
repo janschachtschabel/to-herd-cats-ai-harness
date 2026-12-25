@@ -7,15 +7,16 @@ the index by itself.
 Offered only where one process does everything (role `all`) and no `HERD_MODEL_DIR` names
 a place the operator fills: with several processes the button would reach one alone.
 
-`ModelInstall`, one per process (`installer()`): `start` refuses with a code
-(`obstacle`: already there, too little disk or memory, …) or begins a thread of its own
-(a fetch takes minutes, no request waits for it); `cancel`; `remove`; `view` for the
-page. Only one works at a time; `_lock` is held for moments only, never over a file, so
-`cancel` may be called on the event loop. The fetch looks for a cancel at every piece and
-once more at the end; whatever ends it early takes the directory away. What a killed
-process left (no manifest) `tidy` removes at the app's start, and it never counts against
-the disk a new one needs. The way out is `HERD_AI_EGRESS_PROXY` where one is set. Errors
-are kept as codes until the next start; nothing of an answer or an address is logged.
+`ModelInstall`, one per process (`installer()`): `start` refuses with a code (`obstacle`:
+already there, too little disk or memory, …) or begins a thread of its own (a fetch takes
+minutes, no request waits for it); `cancel`; `remove`; `view` for the page; `load` has a
+model that did not load tried again. Only one works at a time; `_lock` is held for moments
+only, never over a file, so `cancel` may be called on the event loop. The fetch looks for a
+cancel at every piece and once more at the end; whatever ends it early takes the directory
+away. What a killed process left (no manifest) `tidy` removes at the app's start, and it
+never counts against the disk a new one needs. The way out is `HERD_AI_EGRESS_PROXY` where
+one is set. Errors are kept as codes until the next start; nothing of an answer or an
+address is logged.
 """
 
 import importlib.util
@@ -62,6 +63,7 @@ class InstallView:
     error: str | None
     obstacle: str | None
     load_problem: str | None
+    loading: bool
     disk_needed: int
     disk_free: int | None
     memory_needed: int
@@ -148,6 +150,8 @@ class ModelInstall:
         run = self._run
         here = offered(settings)
         usable = embedder.problem(embedder.directory(settings)) is None
+        held, tried = embedder.at_hand(settings)
+        why = embedder.why_not(settings) if usable else None
         return InstallView(
             offered=here,
             installed=here and embedder.wanted(settings),
@@ -157,7 +161,8 @@ class ModelInstall:
             bytes_total=model.DOWNLOAD_BYTES,
             error=run.error,
             obstacle=None if run.running else obstacle(settings),
-            load_problem=embedder.why_not(settings) if usable else None,
+            load_problem=why,
+            loading=here and usable and why is None and held is None and not tried,
             disk_needed=model.DOWNLOAD_BYTES + DISK_MARGIN,
             disk_free=_disk_free(settings) if here else None,
             memory_needed=embedder.LOAD_MEMORY,
@@ -219,6 +224,19 @@ class ModelInstall:
             embedder.forget(into)
             with self._lock:
                 self._run = _Run()
+
+    def load(self, settings: Settings) -> bool:
+        """The model that did not load is tried again, by the index loop within seconds;
+        whether there was one. Waits for a load that runs."""
+        if not offered(settings):
+            raise Conflict(code=NOT_HERE)
+        into = embedder.directory(settings)
+        assert into is not None
+        try:
+            return embedder.try_again(into)
+        except OSError as failure:
+            logger.warning(DISK_ERROR, extra={"error": type(failure).__name__})
+            raise Conflict(code=DISK_ERROR) from None
 
     def join(self, seconds: float | None = None) -> None:
         if (thread := self._thread) is not None:

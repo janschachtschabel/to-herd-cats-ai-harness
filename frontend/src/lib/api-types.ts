@@ -1528,6 +1528,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/embedding-index/model/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Model
+         * @description Has the installed model loaded again after it failed or took the app down
+         *     (`install.load_problem`); the worker does it within seconds, `install.loading` until
+         *     then.
+         */
+        post: operations["load_model_api_ai_embedding_index_model_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/mcp": {
         parameters: {
             query?: never;
@@ -11759,9 +11781,14 @@ export interface components {
             installed: boolean;
             /**
              * Load Problem
-             * @description the model is here but this process does not hold it: search.memory_low, search.runtime_missing, search.model_unreadable, …
+             * @description the model is here but this process does not hold it: search.memory_low, search.runtime_missing, search.model_unreadable, search.load_interrupted (the app ended while it loaded the model and does not try again by itself), …
              */
             load_problem: string | null;
+            /**
+             * Loading
+             * @description installed here, and this process has not tried to the end to load it yet
+             */
+            loading: boolean;
             /** Memory Free */
             memory_free: number | null;
             /** Memory Needed */
@@ -19384,6 +19411,26 @@ export interface operations {
         };
     };
     cancel_install_api_ai_embedding_index_model_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    load_model_api_ai_embedding_index_model_load_post: {
         parameters: {
             query?: never;
             header?: never;

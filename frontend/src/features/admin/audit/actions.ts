@@ -91,6 +91,7 @@ export const AUDIT_ACTIONS = [
   'embedding_index.started',
   'embedding_model.install_cancelled',
   'embedding_model.install_started',
+  'embedding_model.load_retried',
   'embedding_model.removed',
   'group.created',
   'group.deleted',

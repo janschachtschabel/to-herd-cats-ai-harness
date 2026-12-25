@@ -121,6 +121,7 @@
       "embedding_model": {
         "install_started": "Installation of the embedding model started",
         "install_cancelled": "Installation of the embedding model cancelled",
+        "load_retried": "Embedding model loaded again",
         "removed": "Embedding model removed"
       },
       "integrations": {
