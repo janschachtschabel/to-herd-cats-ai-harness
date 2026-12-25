@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -136,8 +136,11 @@ function CredentialsForm({
     resolver: bodyResolver<Credentials>(bodySchema('AccountCreate'), (v) => body(v)),
     defaultValues: { username: '', password: '' },
   })
-  // The first field takes the focus as the step opens (R17-10).
-  useEffect(() => form.setFocus('username'), [form])
+  // The first field takes the focus as the step opens (R17-10), at once: the form
+  // library's `setFocus` waits a turn of the timers, and a password typed or filled by
+  // then would go on in the user name, where it shows.
+  const element = useRef<HTMLFormElement>(null)
+  useLayoutEffect(() => element.current?.querySelector('input')?.focus(), [])
   const send = (values: Credentials, to = origins) =>
     connect.mutate(body(values, to), { onSuccess: onDone })
   const hosts = otherHosts(connect.error)
@@ -148,7 +151,12 @@ function CredentialsForm({
     void form.handleSubmit((values) => send(values, next))()
   }
   return (
-    <form noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((v) => send(v))}>
+    <form
+      ref={element}
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={form.handleSubmit((v) => send(v))}
+    >
       <p className="text-sm text-muted-foreground">
         {t('calendar.accounts.caldav.to', { origins: origins.join(', ') })}
       </p>

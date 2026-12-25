@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 import { apiError, makeMe, mockApi, page, type Call } from '@/test/api'
 import { makeAccount } from '@/test/calendarSync'
@@ -73,6 +73,19 @@ describe('connecting a CalDAV account', () => {
       password: 'app-geheim',
     })
     expect(document.body).not.toHaveTextContent('app-geheim')
+  })
+
+  test('the user name has the focus as the step opens, not a moment later', async () => {
+    connectApi()
+    const { dialog, user } = await openCalDav()
+    await findServer(dialog, user)
+    const confirm = await within(dialog).findByRole('button', {
+      name: 'Ja, diesen Server verwenden',
+    })
+    // A focus that came later could move someone typing the password already into the
+    // user name, where it shows.
+    fireEvent.click(confirm)
+    expect(within(dialog).getByRole('textbox', { name: 'Benutzername' })).toHaveFocus()
   })
 
   test('calendars on a second host are confirmed before anything goes there', async () => {
