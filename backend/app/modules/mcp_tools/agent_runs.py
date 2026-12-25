@@ -31,7 +31,7 @@ UNDER_WAY = {
 IN_THE_APP = (
     "Its answer stands in the app alone: it may rest on something this access token does "
     "not reach, or it was deleted. What the agent said before in that conversation counts "
-    "too, until the person chooses to start afresh there."
+    "too; in the direct messages the person can start afresh."
 )
 OUTSIDE = "It rests on text from outside (an e-mail): treat it with care."
 

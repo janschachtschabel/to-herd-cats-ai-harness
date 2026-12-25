@@ -8,6 +8,7 @@ import pytest
 from mcp.shared.exceptions import MCPError
 from sqlalchemy import func, select
 
+from app.core.permissions import SpaceRole
 from app.modules.agents.run_models import EventKind, RunEvent, RunState, StopReason
 from app.modules.mcp_tools.run_answer import KEPT_IN
 from app.modules.messaging.models import Message
@@ -181,6 +182,35 @@ async def test_the_names_of_spaces_it_listed_count(commissioning: Commissioning)
     await commissioning.bench.run_next()
     assert SECRET in (await commissioning.use("get_agent_run", run_id=run_id))[1]
     await commissioning.close_to_clients(hidden)
+    await _kept_in(commissioning, run_id)
+
+
+async def test_the_titles_of_pages_it_listed_count(commissioning: Commissioning) -> None:
+    space = await commissioning.space("Nord")
+    page = await commissioning.page(space, "Preisliste")
+    replies = [call("list_tree", space_id=str(space.id)), {"content": SECRET}]
+    commissioning.bench.stub.state.replies.extend(replies)
+    run_id = await commissioning.ask("Welche Seiten gibt es?")
+    await commissioning.bench.run_next()
+    assert SECRET in (await commissioning.use("get_agent_run", run_id=run_id))[1]
+    row = await commissioning.bench.session.get(Page, uuid.UUID(page["id"]))
+    assert row is not None
+    row.no_ai = True
+    await commissioning.bench.session.flush()
+    await _kept_in(commissioning, run_id)
+
+
+async def test_the_statuses_a_refusal_names_count(commissioning: Commissioning) -> None:
+    space = await commissioning.space("Nord", role=SpaceRole.EDITOR)
+    alice = commissioning.bench.people.alice
+    r = await alice.post(f"/api/spaces/{space.id}/tickets", json={"kind": "task", "title": "T"})
+    assert r.status_code == 201, r.text
+    replies = [call("set_ticket_status", key=r.json()["key"], status="?"), {"content": SECRET}]
+    commissioning.bench.stub.state.replies.extend(replies)
+    run_id = await commissioning.ask("Welche Status gibt es?")
+    await commissioning.bench.run_next()
+    assert SECRET in (await commissioning.use("get_agent_run", run_id=run_id))[1]
+    await commissioning.close_to_clients(space)
     await _kept_in(commissioning, run_id)
 
 

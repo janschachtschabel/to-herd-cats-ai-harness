@@ -52,7 +52,7 @@ Nicht Ziel: Läufe über `/mcp` abbrechen, freigeben oder Rückfragen beantworte
    aus Drive. Sonst nur der Stand und „die Antwort steht in der App“. Das gilt auch für
    Antworten früherer Läufe, die im Verlauf der DM standen, und für das, worauf diese beruhen
    (nach der Prüfung: aus dem Journal, `mark.runs`, damit Löschen nichts freigibt). Geprüft wird
-   geschlossen: Werkzeuge, deren Journal nicht alles nennt, was sie brachten (freie Zeiten,
+   geschlossen: Werkzeuge, deren Journal nicht alles nennt, was sie brachten (Kalender,
    externe Server, Drive, E-Mail, frühere Läufe), halten die Antwort in der App
    (`run_answer.JUDGED`/`KEPT_IN`).
 8. **Daten**: eine Migration, nur erweiternd: `mcp_setting.agents_enabled`, `run.token_id`

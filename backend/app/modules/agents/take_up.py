@@ -90,6 +90,11 @@ def fact(
         made["spaces"] = sorted(str(space) for space in reads.spaces - spaces)
     if given.left_out and given.left_out != noted.left_out:
         made["left_out"] = given.left_out
-    if given.behind - noted.behind:
-        made["runs"] = sorted(str(run) for run in given.behind - noted.behind)
-    return made if read or len(made) > 2 else None
+    known = noted.behind or frozenset()
+    if given.behind - known:
+        made["runs"] = sorted(str(run) for run in given.behind - known)
+    if not read and len(made) == 2:
+        return None
+    if noted.behind is None:  # said once, also that there are none
+        made.setdefault("runs", [])
+    return made

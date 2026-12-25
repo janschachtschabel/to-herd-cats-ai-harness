@@ -286,13 +286,16 @@ sie da ist.“ Der Client ruft `list_agents`, `ask_agent` und nach einer Weile
   Entwurf, keine für KI gesperrte Seite, kein Bereich außerhalb des Tokens oder einer,
   der den [Datenort des Endpunkts](#datenort-des-endpunkts) ausschließt, nichts aus
   Drive, ihrem Postfach, ihrem eigenen Kalender oder ihren eigenen Konnektoren. In der App
-  bleibt eine Antwort auch, wenn der Agent freie Zeiten gesucht, frühere Läufe
-  durchsucht oder einen externen MCP-Server gefragt hat. Frühere Antworten im Gespräch
+  bleibt eine Antwort auch, wenn der Agent in Kalender gesehen oder freie Zeiten gesucht
+  (Kalender liest ein Client selbst), frühere Läufe durchsucht oder einen externen MCP-Server gefragt hat. Frühere Antworten im Gespräch
   zählen mit, auch gelöschte, denn ein Agent wiederholt, was dort steht: **Neu
-  beginnen** in den Direktnachrichten beendet das für neue Aufträge. Sonst sagt
+  beginnen** in den Direktnachrichten beendet das für neue Aufträge und ist
+  spätestens nötig, wenn mehr als 200 Läufe hinter einer Antwort stehen. Sonst sagt
   `get_agent_run`, dass die Antwort nur in der App steht.
-- **Was nicht geprüft wird:** was die Person dem Agenten selbst in der App geschrieben
-  hat, und der Text seiner Skills. Eine Antwort kann beides wiederholen.
+- **Was nicht geprüft wird:** was Menschen dort geschrieben haben, wo der Agent arbeitet
+  (die Nachrichten der Person in der App, die Kommentare im Thread des zugewiesenen
+  Tickets), und der Text seiner Skills und Anweisungen. Eine Antwort kann das
+  wiederholen.
 - **Ausschalten** nimmt die Werkzeuge sofort weg, auch schon verbundenen Clients.
   Begonnene Läufe gehen weiter und sind in der App zu sehen.
 - Was es von hier aus nicht gibt: Ein Client legt keine Termine an. Ein Agent kann auf

@@ -108,6 +108,8 @@ async def set_ticket_status(ctx: WriteContext, args: SetTicketStatusArgs) -> Too
     status = next((s for s in statuses if s.name.casefold() == wanted or str(s.id) == wanted), None)
     allowed = [s for s in statuses if s.category in AGENT_CATEGORIES]
     if status is None or status.category not in AGENT_CATEGORIES:
+        ctx.reads.spaces.add(ticket.space_id)  # it names the space's statuses
+        ctx.reads.tickets.add(ticket.id)
         names = ", ".join(f"{s.name!r} ({s.category})" for s in allowed)
         why = (
             "Not a status of this ticket's space"

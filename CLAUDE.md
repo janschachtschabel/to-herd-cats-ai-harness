@@ -4944,7 +4944,7 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     `run_answer.may_leave`: everything behind it readable by the token's actor now, no
     draft, nothing of Drive, no personal mark, else `IN_THE_APP`. Behind it
     (`reads_behind`) stand its run and, over and over, the runs whose answers each was
-    given: journaled on the take-up's `mark` event as `runs` (`take_up.fact`), so a
+    given: journaled on the take-up's `mark` event as `runs` (`take_up.fact`; `[]`: none), so a
     deleted answer still counts; without a note, or after `read_conversation`, every run
     that wrote there before (`TokenRunRepository.earlier`); more than `MAX_RUNS` or a run
     gone: kept in. Judged closed: a run that called a tool outside `run_answer.JUDGED`

@@ -29,6 +29,7 @@ from app.modules.ai.effective import personal_agents_allowed
 from app.modules.mcp_tools.context import TokenContext
 from app.modules.messaging.dms import DmService
 from app.modules.messaging.service import MessageService
+from app.modules.messaging.visibility import ConversationReader
 from app.runtime.loop import ToolResult
 
 SOURCE = "agent"
@@ -83,9 +84,9 @@ async def ask_agent(ctx: TokenContext, args: AskAgentArgs) -> ToolResult:
         why = await standing_refusal(ctx.session, ctx.actor, agent)
         if why is not None:
             return refusal(SOURCE, f"The agent cannot work now ({why.value}).", attrs)
-        dms = DmService(ctx.session)
-        opened = await dms.open(ctx.actor, [], agent.id)
-        dm = await dms.reader.readable(ctx.actor, opened.conversation.id, lock=True)
+        opened = await DmService(ctx.session).open(ctx.actor, [], agent.id)
+        conversations = ConversationReader(ctx.session)
+        dm = await conversations.readable(ctx.actor, opened.conversation.id, lock=True)
         if await RunRepository(ctx.session, ctx.actor.org_id).open_in(dm.id):
             return refusal(SOURCE, f"{BUSY}.", attrs)
         posted = await MessageService(ctx.session).post(

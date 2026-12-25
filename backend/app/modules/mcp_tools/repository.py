@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import and_, case, delete, func, or_, select
+from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import locked_batch
@@ -56,10 +56,9 @@ class TokenRunRepository:
         return set(await self.session.scalars(stmt))
 
     async def calls(self, run_ids: Collection[uuid.UUID]) -> list[tuple[uuid.UUID, str, str]]:
-        """The tool calls of the runs: run, tool and, of the list of spaces, the result."""
+        """The tool calls of the runs: run, tool and, of a `list_tree`, the result."""
         name = RunEvent.content["name"].astext
-        listed = and_(name == "list_tree", RunEvent.content["args"]["space_id"].astext.is_(None))
-        text = case((listed, RunEvent.content["text"].astext), else_="")
+        text = case((name == "list_tree", RunEvent.content["text"].astext), else_="")
         stmt = select(RunEvent.run_id, func.coalesce(name, ""), func.coalesce(text, "")).where(
             RunEvent.org_id == self.org_id,
             RunEvent.run_id.in_(run_ids),
