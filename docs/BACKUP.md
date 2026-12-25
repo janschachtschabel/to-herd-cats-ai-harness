@@ -75,7 +75,8 @@ unknown" and is only sent again by hand.
 The semantic index (M5, [AI.md](AI.md#the-semantic-index)) is included as data: its
 generations (`embedding_index`), the chunks with their vectors (`search_chunk`) and the
 waiting jobs (`index_job`). The model itself lies in its own directory
-(`HERD_MODEL_DIR`) and is not in the archive; it is fetched again where it is missing.
+(`HERD_MODEL_DIR`, else `HERD_DATA_DIR/embedding-model`) and is not in the archive; where
+it is missing, install it again.
 The extension `vector` (in schema `herd_vector`) is not in the archive either: the
 target database must have it before a restore (`restore.vector_missing`, below), and
 `python -m app.stack db-owner` makes it; a replace keeps it, as the swap only replaces

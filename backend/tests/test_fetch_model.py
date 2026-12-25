@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ import httpx
 import pytest
 
 from app.modules.search import model
-from app.stack import fetch_model
+from app.stack import fetch_model, hub_files
 from app.stack.__main__ import main
 
 ONNX = b"onnx-bytes" * 100
@@ -207,3 +208,38 @@ def test_an_optional_fetch_lets_the_worker_start(
     assert main(command) == 1
     assert main([*command, "--optional"]) == 0
     assert "the index waits" in capsys.readouterr().out
+
+
+def test_an_earlier_releases_weights_are_replaced_and_go(tmp_path: Path) -> None:
+    """1.2.0 left 1.2 GB there with the manifest of the same revision."""
+    (tmp_path / "onnx").mkdir()
+    for name in (*model.FORMER, *SMALL):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(b"old")
+    manifest = {"model": model.REPOSITORY, "revision": model.REVISION}
+    (tmp_path / model.MANIFEST).write_text(json.dumps(manifest))
+    status, said = _run(tmp_path, _hub({model.ONNX: ONNX, **SMALL}))
+    assert status == 0, said
+    assert (tmp_path / model.ONNX).read_bytes() == ONNX
+    assert not (tmp_path / model.FORMER[0]).exists()
+    (tmp_path / model.FORMER[0]).write_bytes(b"left by an update that failed halfway")
+    status, said = _run(tmp_path, _answering(503))
+    assert status == 0 and "already" in said
+    assert not (tmp_path / model.FORMER[0]).exists()
+
+
+def test_every_piece_is_told_as_it_comes(tmp_path: Path) -> None:
+    """A cancel is heard at a piece: on a slow line never only after a whole megabyte."""
+
+    class Slow(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield from (b"a", b"b", b"c")
+
+    want = hub_files.Expected("x", 3, hashlib.sha256(b"abc").hexdigest(), None)
+    heard: list[int] = []
+    slow = httpx.MockTransport(lambda _: httpx.Response(200, stream=Slow()))
+    with httpx.Client(transport=slow, base_url=fetch_model.BASE) as client:
+        hub_files.fetch_file(
+            client, fetch_model.SOURCE, want, tmp_path, pinned=None, came=heard.append
+        )
+    assert heard == [1, 1, 1]

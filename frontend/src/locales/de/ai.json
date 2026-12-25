@@ -248,7 +248,7 @@
       "present": "Das Modell liegt auf diesem Server.",
       "problems": {
         "search": {
-          "model_missing": "Das Modell liegt nicht auf diesem Server (HERD_MODEL_DIR ist leer oder enthält kein Modell): Die Suche arbeitet nur mit Volltext.",
+          "model_missing": "Das Modell liegt nicht auf diesem Server: Wer ihn betreibt, legt es in das Verzeichnis aus HERD_MODEL_DIR. Bis dahin arbeitet die Suche nur mit Volltext.",
           "model_unknown": "Das Verzeichnis enthält ein anderes Modell oder eine andere Fassung, als diese Version nutzt: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext.",
           "model_incomplete": "Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext."
         }
@@ -278,7 +278,39 @@
       "reindexBusy": "Eine Generation wird gerade aufgebaut; eine neue kann beginnen, sobald sie fertig ist.",
       "reindexNoModel": "Möglich, sobald das Modell auf diesem Server liegt.",
       "confirmTitle": "Semantischen Index neu aufbauen?",
-      "confirmText": "Der Worker bettet jede Seite, jedes Ticket und jede umgewandelte Datei neu ein. Das dauert eine Weile und beansprucht den Prozessor des Servers; die Suche arbeitet solange mit dem Index in Gebrauch weiter."
+      "confirmText": "Der Worker bettet jede Seite, jedes Ticket und jede umgewandelte Datei neu ein. Das dauert eine Weile und beansprucht den Prozessor des Servers; die Suche arbeitet solange mit dem Index in Gebrauch weiter.",
+      "install": {
+        "missing": "Das Modell ist noch nicht installiert: Die Suche findet Wörter, aber noch nicht, was gemeint ist.",
+        "running": "Das Modell wird heruntergeladen. Sie können die Seite verlassen; es geht im Hintergrund weiter.",
+        "cancelling": "Die Installation wird abgebrochen …",
+        "progressLabel": "Fortschritt der Installation des Modells",
+        "progress": "{{done}} von {{total}} ({{percent}} %)",
+        "start": "Modell installieren",
+        "retry": "Noch einmal versuchen",
+        "cancel": "Installation abbrechen",
+        "help": "Lädt {{total}} von huggingface.co auf diesen Server. Die App braucht damit dauerhaft mehr Arbeitsspeicher; {{memoryNeeded}} müssen frei sein.",
+        "confirmTitle": "Embedding-Modell installieren?",
+        "confirmText": "Der Server lädt einmalig {{total}} von huggingface.co. Dabei wird nichts von Ihren Inhalten verschickt, und jede Datei wird geprüft. Danach wird der Index von selbst aufgebaut; das beansprucht eine Weile den Prozessor. Die App bleibt dabei nutzbar.",
+        "remove": "Modell entfernen",
+        "removeTitle": "Embedding-Modell entfernen?",
+        "removeText": "Die Datei des Modells wird vom Server gelöscht, und die Suche arbeitet nur noch mit Volltext. Ihre Inhalte bleiben unberührt. Sie können das Modell jederzeit wieder installieren."
+      },
+      "obstacles": {
+        "embedding_model": {
+          "memory_low": "Zu wenig freier Arbeitsspeicher: Gebraucht werden {{memoryNeeded}}, frei sind {{memoryFree}}. Geben Sie dem Server mehr Arbeitsspeicher oder beenden Sie andere Programme, und laden Sie die Seite neu.",
+          "disk_low": "Zu wenig freier Speicherplatz: Gebraucht werden {{diskNeeded}}, frei sind {{diskFree}}.",
+          "not_writable": "Die App kann nicht in ihr Datenverzeichnis schreiben. Prüfen Sie das Volume, das unter /data eingebunden ist.",
+          "runtime_missing": "Dieser Installation fehlt das Programm, das das Modell ausführt. Das fertige Image der App enthält es."
+        }
+      },
+      "loadProblems": {
+        "search": {
+          "memory_low": "Das Modell ist installiert, aber gerade nicht in Gebrauch: Gebraucht werden {{memoryNeeded}} freier Arbeitsspeicher, frei sind {{memoryFree}}. Die App versucht es alle fünf Minuten erneut; bis dahin arbeitet die Suche nur mit Volltext.",
+          "runtime_missing": "Das Modell ist da, aber dieser Installation fehlt das Programm, das es ausführt. Die Suche arbeitet nur mit Volltext.",
+          "model_unreadable": "Das Modell ist da, lässt sich aber nicht laden. Entfernen Sie es und installieren Sie es neu; bis dahin arbeitet die Suche nur mit Volltext."
+        },
+        "other": "Das Modell ist da, lässt sich aber gerade nicht nutzen. Die Suche arbeitet nur mit Volltext."
+      }
     }
   },
   "agents": {
@@ -449,7 +481,20 @@
     "embedding_index": {
       "building": "Es wird bereits eine Generation aufgebaut; warten Sie, bis sie fertig ist.",
       "busy": "Gerade wird noch etwas gespeichert, das in den Index gehört. Versuchen Sie es gleich noch einmal.",
-      "model_missing": "Das Modell liegt nicht auf diesem Server: Laden Sie es zuerst (HERD_MODEL_DIR)."
+      "model_missing": "Das Modell liegt nicht auf diesem Server; installieren Sie es zuerst."
+    },
+    "embedding_model": {
+      "running": "Das Modell wird gerade schon heruntergeladen.",
+      "present": "Das Modell ist bereits installiert.",
+      "not_here": "In dieser Installation kommt das Modell nicht über die App: Wer den Server betreibt, legt es in das Verzeichnis aus HERD_MODEL_DIR.",
+      "memory_low": "Zu wenig freier Arbeitsspeicher für das Modell.",
+      "disk_low": "Zu wenig freier Speicherplatz für das Modell.",
+      "not_writable": "Die App kann nicht in ihr Datenverzeichnis schreiben.",
+      "runtime_missing": "Dieser Installation fehlt das Programm, das das Modell ausführt.",
+      "unreachable": "Der Download von huggingface.co ist fehlgeschlagen. Prüfen Sie, ob der Server ins Internet darf, und versuchen Sie es noch einmal.",
+      "check_failed": "Eine heruntergeladene Datei war nicht die erwartete und wurde verworfen. Versuchen Sie es noch einmal; bleibt es dabei, verändert etwas unterwegs den Download, etwa ein Proxy.",
+      "disk_error": "Das Modell ließ sich nicht speichern. Prüfen Sie den freien Speicherplatz, und versuchen Sie es noch einmal.",
+      "failed": "Die Installation ist fehlgeschlagen; der Grund steht im Protokoll der App. Versuchen Sie es noch einmal."
     },
     "search": {
       "model_missing": "Das Embedding-Modell liegt nicht auf diesem Server.",

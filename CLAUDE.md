@@ -3434,7 +3434,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     the review's `review-ra6.test.tsx`.
 - The semantic index (plan M5 rest Task 11, decisions 14–17, review RA11-1..16; Jan's
   model choice of 19.12.2026, no reranker; migration `d7f9b1c3e5a8` on `c4e6a8b0d2f5`;
-  settings `HERD_MODEL_DIR` (API and worker, empty = off) and `HERD_INDEX_BATCH` (8,
+  settings `HERD_MODEL_DIR` (API and worker; empty: only a model installed from the administration) and `HERD_INDEX_BATCH` (8,
   1–256, worker), `core/config_search.py`; `modules/search/{chunks,model,embedder,
   vector_type,chunk_models,generation_repository,source_repository,index_repository,
   indexer,index_metrics,gauges,index_schemas,index_service,index_router}.py`,
@@ -3458,8 +3458,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `restore-rehearsal.sh` (`with_vector`).
   - The model is fixed (`model.py`): `Snowflake/snowflake-arctic-embed-m-v2.0` at
     `REVISION` `95c27414…`, `DIMENSION` 768, CLS pooling, normalised, queries prefixed
-    `query: `, ≤ 1,024 tokens; `NAME` is repository@revision. It runs through ONNX Runtime
-    (`embedder.OnnxEmbedder`, `onnx/model.onnx`, tokenizers), the backend's optional
+    `query: `, ≤ 1,024 tokens, its weights the publisher's 8-bit file `onnx/model_int8.onnx` (Jan, 25
+    Dec 2026); `NAME` is repository@revision/int8, as the vectors of two forms of the
+    weights differ. `EARLIER` names what former releases built (1.2.0: full weights, file
+    `FORMER`): `indexer.replace` begins a new generation by itself, the search goes by words
+    until it is ready, the lag gauge counts an earlier ready generation unless it is being
+    replaced. Another form or revision: a new `NAME`, the old one into `EARLIER`. It runs
+    through ONNX Runtime
+    (`embedder.OnnxEmbedder`, `onnx/model_int8.onnx`, tokenizers), the backend's optional
     extra `embedding` (onnxruntime, tokenizers, numpy), imported lazily; the image
     carries it, with tokenizers' licence text at `/app/licenses/tokenizers-Apache-2.0.txt`
     (`backend/licenses/`). `embedder.problem(dir)` judges the directory by manifest
@@ -3467,12 +3473,24 @@ both languages. The interface review against unslop (CC BY 4.0) is
     model_incomplete`); `loaded(settings)` loads once per process under a lock, logs
     `search.runtime_missing`/`model_unreadable`, answers None and tries again after
     `RETRY_SECONDS` (300). Cores: `threads(role, cores)`, half of the process's cores for
-    indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; batches
-    hold texts of a like length (`by_length`). Memory (workflow `models.yml`,
-    `scripts/embedding_eval/compare_onnx.py`, run at the shipped batch; ONNX and PyTorch
-    vectors the same, 321 texts): 2,828 MiB peak at batch 8, so the worker's limit is 4 GiB and the
-    chart refuses `embedding.existingClaim` with a worker memory limit below 3.5Gi
+    indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; one
+    text at a time, however many `embed` is given (less memory, faster, and with 8 bits a
+    batch would move each text's vector: never batch it). Memory (workflow `models.yml`,
+    `scripts/embedding_eval/variants.py` at commit `de7d88e` for the forms, `query_times.py`): 997 MiB peak
+    while indexing, 770 MiB the model alone; worker limit 2 GiB, API 2 GiB;
+    the chart refuses `embedding.existingClaim` with a worker limit below 1.5Gi
     (`herd.bytes`).
+  - Installed from the administration (`modules/search/model_install.py`, Jan 25 Dec 2026):
+    `POST|DELETE /api/ai/embedding-index/model`, `POST …/model/cancel` (`ai.manage`; audited
+    `embedding_model.*`), only in role `all` without `HERD_MODEL_DIR`: into
+    `HERD_DATA_DIR/embedding-model` (`embedder.directory`), in a thread of the process, by
+    `fetch_model.download` with every check of the command, through `HERD_AI_EGRESS_PROXY`.
+    Never fetched without the press; a cancel that comes too late changes nothing, `DELETE` is 409 while one runs. `obstacle` refuses first (`embedding_model.disk_low`,
+    `.memory_low`, …); a cancel, a failure and a killed process (`tidy` at the start) leave
+    nothing with a manifest. Such a model is loaded only while `embedder.LOAD_MEMORY` is
+    free (`core/memory.available`, host and cgroup; `embedder.why_not` words it), looked at
+    again after `RETRY_SECONDS`. No new setting or volume in any stack. Frontend
+    `features/ai/index/ModelCard.tsx`; tests `test_model_install.py`.
   - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
     [--print-hashes]` fetches the revision's files from huggingface.co, each checked
     against the commit tree's LFS SHA-256 or git blob id and `fetch_model.PINNED`, into a
@@ -3527,7 +3545,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     or not), the first generation (`indexer.first`), `settle` of every building one
     without an urgent or leased job (`generation_repository.OPEN`, given-up jobs not
     counted; texts at rest are worked in it once ready, RC11-1), then per job: read, chunks that stand at the text's
-    version left (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in
+    version left (`unchanged`), embed one by one, `HERD_INDEX_BATCH` a batch, in
     `asyncio.to_thread` with the lease and the job's version looked at before each batch
     (an old text is embedded no further) and the lease renewed at half, write in one
     transaction. `IndexRepository.release(text_changed=)`: a changed text rests a minute,
@@ -3593,8 +3611,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     so the caller's transaction stays usable (RA12-8). A ticket key, a
     quoted phrase or `-word` stays full text (`exact_input`). Agents' queries are embedded
     in the worker, by the model it holds for the index (no further copy); the API holds
-    one of its own, about 1.6 GiB (the chart refuses `embedding.existingClaim` with an
-    API memory limit below 2.5Gi; 3Gi recommended, RA12-3).
+    one of its own, about 770 MiB (the chart refuses `embedding.existingClaim` with an
+    API memory limit below 1.5Gi; 2Gi recommended, RA12-3).
   - Rights are never restated: `kinds.Kind.seen` is the statement each kind's full text
     search uses (ids and `text_version`), inside the one statement that ranks. Messages
     have words only; AI-locked content has no chunk and is found by words alone.
@@ -3610,9 +3628,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     The vector is bound once in an uncorrelated subquery. Never compare a chunk with the
     row's `version`.
   - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
-    a kind and list; below `hybrid.MIN_SIMILARITY` 0.26 (agents: `AGENT_SIMILARITY` 0.3;
-    measured on 24.12.2026: 4.2 % of the answers lost and 12.3 % noise let through, 10.8 %
-    and 6.2 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
+    a kind and list; below `hybrid.MIN_SIMILARITY` 0.24 (agents: `AGENT_SIMILARITY` 0.3;
+    measured with 8 bits on 25.12.2026: 4.8 % of the answers lost and 19.1 % noise let through,
+    11.4 % and 4.9 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
     cursor (`cursor.Shown`) names its generation and
     a 4-byte mark of every hit shown, ≤ 800: the next page is the best of what was not
     shown, never a place in the ranking (RA12-2). It never goes on as full text nor in
@@ -4429,7 +4447,7 @@ SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
 SMOKE_CONVERT=1 bash deploy/compose/smoke.sh            # compose.convert.yml: a PDF, a scan and a DOCX become text (fetches
                                                         # the models from huggingface.co); docker build -f Dockerfile.convert
-SMOKE_CONVERT=1 SMOKE_EMBEDDING=1 bash deploy/compose/smoke.sh  # also the embedding model (1.2 GiB): a question in other
+SMOKE_CONVERT=1 SMOKE_EMBEDDING=1 bash deploy/compose/smoke.sh  # also the embedding model (330 MB): a question in other
                                                         # words finds the PDF; workflow Models only. Every mode finds a
                                                         # text file by its word and holds the index off without a model
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)

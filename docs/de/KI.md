@@ -358,23 +358,49 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
 - **Modell:** ein festes Modell, `Snowflake/snowflake-arctic-embed-m-v2.0` in der
   Fassung `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 Dimensionen,
   CLS-Pooling, Anfragen mit dem Vorsatz `query: `), gewählt nach der Messung aus Task 10
-  des Plans M5-Rest. Es läuft auf dem Prozessor mit ONNX Runtime (`onnx/model.onnx`
-  dieser Fassung). Gemessen wurde dasselbe Modell unter PyTorch; der Workflow „Models“
-  vergleicht beide (24.12.2026: 321 Texte, Kosinus im schlechtesten Fall 1,000000).
+  des Plans M5-Rest. Seine Gewichte sind die 8-Bit-Datei des Herausgebers (`onnx/model_int8.onnx`
+  dieser Fassung, mit dem Tokenizer 313 MiB) und laufen auf dem Prozessor mit ONNX
+  Runtime. Version 1.2.0 nutzte die vollen Gewichte (1,2 GiB). Bei den 166 Fragen des Vergleichs
+  stand die Antwort mit 8 Bit in 89,8 % der Fälle unter den ersten zehn, mit den vollen
+  Gewichten in 91,6 % (MRR 0,687 und 0,702).
 - **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
   `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
   liegt nie im Abbild.
-- **Modell laden:** `python -m app.stack fetch-embedding-model --into /models` lädt die
-  Dateien dieser Fassung von huggingface.co, prüft jede gegen die Prüfsummen des
-  Commits, schreibt sie unter einem vorläufigen Namen und benennt sie erst nach der
-  Prüfung um, und schreibt das Manifest `herd-model.json` zuletzt; ein Verzeichnis, das
-  diese Fassung schon enthält, bleibt, wie es ist. Ein Fehler ist eine Zeile und der
-  Rückgabewert 1; mit `--optional`, wie der Init-Container des Charts es aufruft, ist er
-  diese Zeile und der Rückgabewert 0: Der Worker startet, und der Index wartet auf das
-  Modell. Compose: `docker compose --profile embedding run --rm fetch-embedding-model`
-  (Volume `models`), dann `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` und
-  zum Laden `embedding.fetch` ([KONFIGURATION.md](KONFIGURATION.md#ki-und-agenten)). Die
-  App lädt selbst nie etwas herunter; API und Worker lesen das Verzeichnis nur.
+- **Das Modell in der App installieren:** Wo ein Container alles tut (Rolle `all`:
+  `docker-compose.yml` in der Wurzel und `deploy/compose/compose.yml`), hat Verwaltung →
+  KI → Semantischer Index den Knopf „Modell installieren“ (`ai.manage`). Bevor etwas
+  geladen wird, sagt die Seite, was kommt, woher, und wie viel Platte und Speicher es
+  braucht und dieser Server hat; reicht eines davon nicht, bleibt der Knopf aus. Dann
+  holt die App die Dateien dieser Fassung von huggingface.co (über
+  `HERD_AI_EGRESS_PROXY`, wo einer gesetzt ist), prüft jede gegen die Prüfsummen des
+  Commits und die mitgelieferten und zeigt den Fortschritt; abbrechen geht jederzeit.
+  Keine Einstellung, kein Neustart: Der Worker findet das Modell nach Sekunden und baut
+  den Index auf. Es liegt in `HERD_DATA_DIR/embedding-model` und bleibt so bei einem
+  Update des Containers erhalten. „Modell entfernen“ löscht es; dann sucht die App nur
+  mit Volltext, und der Index wartet. Ohne den Knopfdruck wird nichts geladen. Ein
+  abgebrochenes Laden hinterlässt nichts, was als Modell gilt. Protokolliert als
+  `embedding_model.install_started`, `.install_cancelled` und `.removed`.
+- **Zu wenig Speicher:** Das installierte Modell wird nur geladen, solange 1.024 MiB
+  frei sind (der Speicher des Servers und das Limit des Containers zählen beide). Sonst sagt es die
+  Seite, die Suche geht nach Wörtern, und die App sieht alle 5 Minuten wieder nach; der
+  Server läuft nicht an seine Grenze.
+- **Das Modell mit einem Kommando laden**, für mehrere Prozesse (`compose.nodes.yml`,
+  das Chart) oder einen Server ohne Weg zu huggingface.co: `python -m app.stack
+  fetch-embedding-model --into /models` holt und prüft dieselben Dateien, schreibt jede
+  unter einem vorläufigen Namen, benennt sie erst nach der Prüfung um und schreibt das
+  Manifest `herd-model.json` zuletzt; ein Verzeichnis, das diese Dateien schon enthält,
+  bleibt, wie es ist. Ein Fehler ist eine Zeile und der Rückgabewert 1; mit
+  `--optional`, wie der Init-Container des Charts es aufruft, ist er diese Zeile und der
+  Rückgabewert 0: Der Worker startet, und der Index wartet auf das Modell. Compose:
+  `docker compose --profile embedding run --rm fetch-embedding-model` (Volume
+  `models`), dann `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` und zum
+  Laden `embedding.fetch` ([KONFIGURATION.md](KONFIGURATION.md#ki-und-agenten)). Ist
+  `HERD_MODEL_DIR` gesetzt, bietet die App keinen Knopf an und liest das Verzeichnis nur.
+- **Nach einem Update von 1.2.0** mit `HERD_MODEL_DIR`: Führen Sie das Laden noch einmal
+  aus (der Init-Container des Charts tut es mit `embedding.fetch` von selbst). Die
+  vollen Gewichte werden gelöscht, der Worker baut mit den 8-Bit-Gewichten von selbst
+  einen neuen Index, und bis er vollständig ist, geht die Suche nach Wörtern. Vektoren
+  zweier Formen des Modells stehen nie in einem Index.
 - **Datenbank:** Der Index liegt in PostgreSQL mit der Erweiterung `vector` (pgvector),
   in einem eigenen Schema `herd_vector`. `python -m app.stack db-owner`, das jeder
   mitgelieferte Stack als Superuser ausführt, legt sie an; bei einer eigenen Datenbank
@@ -398,7 +424,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Zuweisung oder das Veröffentlichen bettet nichts ein: Jede Seite und jedes Ticket
   zählt die Fassungen ihres Textes für sich (`text_version`). Der Worker nimmt fällige
   Aufträge nacheinander, zuerst die der Generation in Gebrauch, bettet
-  `HERD_INDEX_BATCH` Stücke auf einmal ein und schreibt sie nur, wenn der Text noch der
+  ihre Stücke einzeln ein, prüft nach je `HERD_INDEX_BATCH`, ob er noch soll, und schreibt sie nur, wenn der Text noch der
   gelesene ist. Ändert er sich währenddessen, wird er nicht weiter eingebettet und ruht
   noch eine Minute; eine Quelle, die gerade gespeichert wird, kommt nach 5 Sekunden
   wieder. Scheitert das Einbetten oder Schreiben, wird der Auftrag nach 1 und nach 2
@@ -436,26 +462,25 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Datenbank (allein ein Vektor etwa 3 KiB, und die Archive wachsen mit), und jede
   Änderung eines Textes stellt weiter einen Auftrag ein, höchstens einen je Quelle. Ist
   das Modell wieder da, arbeitet der Worker sie ab.
-- **Speicher und Prozessor:** Der Worker lädt das Modell, sobald es da ist. Gemessen mit
-  dem Standardstapel von 8 Stücken: in der Spitze 2.828 MiB; 321 Texte (155 Stücke und 166
-  kurze Fragen) brauchten in zwei Läufen 92 s und 107 s auf einem Runner mit 4 vCPU
-  (dasselbe Modell unter PyTorch: 3.751 bis 3.773 MiB, 103 und 120 s). Daraus folgen,
-  gerechnet und nicht gemessen, mindestens etwa 1,4 Stücke je Sekunde: Ein Bestand von
-  10.000 Stücken braucht rund zwei Stunden. Geben Sie dem Worker ein Speicherlimit von **4
-  GiB**; das Chart lehnt `embedding.existingClaim` mit einem Worker-Limit unter 3,5 GiB
-  ab, und ein größeres `HERD_INDEX_BATCH` braucht mehr. Das Indexieren nutzt höchstens die
-  Hälfte der Kerne. Auch jeder API-Prozess lädt das Modell, für die Suchanfragen der
-  Personen: Planen Sie dafür **3 GiB** ein. Gemessen braucht das Modell allein 1.580 MiB
-  mit kurzen Fragen; die API selbst braucht 240 MiB unter Last und 340 bis 377 MiB in der
-  Spitze, und längere Texte hoben die Spitze um weitere 370 MiB. Das Chart lehnt mit dem
-  Modell ein `api.resources.limits.memory` unter 2,5 GiB ab. Die Summe ist gerechnet; ein
-  ganzer API-Prozess mit dem Modell wurde nicht gemessen. Ein Modell, das sich nicht laden
-  lässt, wird alle 5 Minuten erneut versucht.
+- **Speicher und Prozessor:** Der Worker lädt das Modell, sobald es da ist. Gemessen auf
+  einem Runner mit 4 vCPU (24. und 25.12.2026): Ein Prozess nur mit dem Modell hält 780 MiB,
+  in der Spitze 860 MiB bei zwei langen Fragen zugleich und 997 MiB beim Indexieren
+  (1.2.0: 1.662, 1.743 und 2.941 MiB).
+  Er bettet je einen Text ein, etwa 4,6 Stücke je Sekunde (1.2.0: 1,6): 10.000 Stücke
+  dauern danach gerechnet etwa 36 Minuten.
+  Das Indexieren nutzt höchstens die Hälfte der Kerne. In der Rolle `all` dient eine
+  Kopie dem Indexieren und dem Suchen; wo API und Worker eigene Prozesse sind, lädt auch
+  jeder API-Prozess eine, für die Suchanfragen der Personen. Limits: **2 GiB** für
+  einen Worker, **2 GiB** für einen API-Pod, 2 GiB für einen Container der Rolle
+  `all`; das Chart lehnt `embedding.existingClaim` ab, wenn API oder Worker weniger als 1,5 GiB haben. Der
+  eigene Anteil des Prozesses ist gerechnet: Ein ganzer mit dem Modell wurde nicht
+  gemessen. Ein Modell, das sich nicht laden lässt, wird alle 5 Minuten erneut versucht.
 - **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
   Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`
   (aufgegeben)), die Messwerte `herd_index_backlog` (auch, was eine fehlgeschlagene
   Generation aufgab) und `herd_index_lag_seconds`. Der Rückstand zählt nur
-  die Generation in Gebrauch, nie eine im Aufbau, und ist ohne `HERD_MODEL_DIR` 0;
+  die Generation in Gebrauch, nie eine im Aufbau, und ist 0, wo kein Modell
+  eingerichtet ist;
   `HerdIndexLagging` meldet sich, wenn er 15 Minuten lang über 30 Minuten liegt. Es wird
   kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und kostet je Aufruf
   nichts.
@@ -474,12 +499,12 @@ Einzuschalten ist nichts.
   ihrem besten Stück. Höchstens drei Stücke einer Seite, eines Tickets oder einer Datei
   belegen einen Platz unter den 200, damit wenige lange Dokumente die anderen nicht
   verdrängen. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
-  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,26 zur
+  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,24 zur
   Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
   draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
   sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Gemessen an 166
-  Fragen mit dem echten Modell: 0,26 verliert 4,2 % der Antworten und lässt 12,3 % der
-  Texte einer anderen Frage durch, 0,3 verliert 10,8 % und lässt 6,2 % durch; ein Agent
+  Fragen mit dem echten Modell: 0,24 verliert 4,8 % der Antworten und lässt 19,1 % der
+  Texte einer anderen Frage durch, 0,3 verliert 11,4 % und lässt 4,9 % durch; ein Agent
   liest, was er bekommt, darum für ihn die strengere. Nach diesen Kandidaten endet die
   Liste, spätestens nach 800 Treffern.
 - **Die Rechte sind die des Volltextes**, in der Anweisung, die die Stücke ordnet:
@@ -517,8 +542,8 @@ Einzuschalten ist nichts.
   Worker) teilt sich eine Anfrage das Modell und seine Kerne mit den Stapeln. Gemessen
   neben einem Stapel von 8 Stücken: p50 53 ms, p95 74 ms, höchstens 88 ms; die Suche nach
   Bedeutung geht also weiter. Braucht der Vektor auf einer langsameren Maschine länger als
-  0,2 Sekunden, suchen diese Anfragen nach Wörtern, bis der Index steht. Eine zweite Kopie
-  des Modells kostete weitere 1,6 GiB. Ein eigener Worker hält die Suchen der API davon
+  0,2 Sekunden, suchen diese Anfragen nach Wörtern, bis der Index steht. (Gemessen mit
+  den vollen Gewichten.) Eine zweite Kopie des Modells kostete weitere 770 MiB. Ein eigener Worker hält die Suchen der API davon
   getrennt.
 - **Gemessen** (`scripts/measure_search.py`, erfundene Vektoren, ohne Modell): bei 20.000
   Stücken, 4 vCPU, pgvector 0.6.0 brauchte die Suche p95 89 ms für eine Person, die 9.967

@@ -349,24 +349,49 @@ works as before, with full text alone.
 
 - **Model:** one fixed model, `Snowflake/snowflake-arctic-embed-m-v2.0` at revision
   `95c2741480856aa9666782eb4afe11959938017f` (Apache-2.0; 768 dimensions, CLS pooling,
-  queries prefixed `query: `), chosen after the measurement of plan M5 rest Task 10. It
-  runs on the processor through ONNX Runtime (`onnx/model.onnx` of that revision). The
-  measurement ran the same model under PyTorch; the workflow "Models" compares both (24
-  December 2026: 321 texts, cosine 1.000000 for the lowest).
+  queries prefixed `query: `), chosen after the measurement of plan M5 rest Task 10. Its
+  weights are the publisher's 8-bit file (`onnx/model_int8.onnx` of that revision, 313 MiB with
+  the tokenizer) and run on the processor through ONNX Runtime. Version 1.2.0 used the
+  full weights (1.2 GiB). With the comparison's 166 questions the 8-bit weights found
+  the answer among the first ten in 89.8 % of the cases, the full ones in 91.6 % (MRR
+  0.687 and 0.702).
 - **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
   optional extra `embedding`, which the published image carries. The model itself is
   never in the image.
-- **Fetching the model:** `python -m app.stack fetch-embedding-model --into /models`
-  downloads the files of that revision from huggingface.co, checks each against the
-  commit's hashes, writes it under a temporary name and renames it only after the check,
-  and writes the manifest `herd-model.json` last; a directory already holding this
-  revision is left as it is. A failure is one line and exit code 1; with `--optional`,
-  as the chart's init container runs it, it is that line and exit code 0: the worker
-  starts, and the index waits for the model. Compose: `docker compose --profile
-  embedding run --rm fetch-embedding-model` (volume `models`), then
-  `HERD_MODEL_DIR=/models`. Chart: `embedding.existingClaim` and, to fetch,
-  `embedding.fetch` ([CONFIGURATION.md](CONFIGURATION.md#ai-and-agents)). The app never
-  downloads anything itself; API and worker read the directory read-only.
+- **Installing the model in the app:** where one container does everything (role `all`:
+  `docker-compose.yml` in the root and `deploy/compose/compose.yml`), Administration → AI
+  → Semantic index has the button "Install model" (`ai.manage`). Before anything is
+  fetched the page says what comes, from where, and how much disk and memory it needs and
+  this server has; the button stays off while either is short. The app then fetches the
+  files of that revision from huggingface.co (through `HERD_AI_EGRESS_PROXY` where one is
+  set), checks each against the commit's hashes and the ones it carries itself, and shows
+  how far it is; it can be cancelled. No setting and no restart: the worker finds the
+  model within seconds and builds the index. It lies in `HERD_DATA_DIR/embedding-model`,
+  so it stays when the container is updated. "Remove model" deletes it; search is full text alone
+  then, and the index waits. Nothing is fetched unless somebody presses the button. An
+  interrupted fetch leaves nothing behind that counts as a model. Audited as
+  `embedding_model.install_started`, `.install_cancelled` and `.removed`.
+- **Too little memory:** the installed model is loaded only while 1,024 MiB are free
+  (the server's memory and the container's limit both count). Otherwise the page says so, the search
+  goes by words, and the app looks again every 5 minutes; the server is not driven into
+  its limit.
+- **Fetching the model by command**, for several processes (`compose.nodes.yml`, the
+  chart) or a server without a way to huggingface.co: `python -m app.stack
+  fetch-embedding-model --into /models` fetches and checks the same files, writes each
+  under a temporary name, renames it only after the check, and writes the manifest
+  `herd-model.json` last; a directory already holding these files is left as it is. A
+  failure is one line and exit code 1; with `--optional`, as the chart's init container
+  runs it, it is that line and exit code 0: the worker starts, and the index waits for
+  the model. Compose: `docker compose --profile embedding run --rm
+  fetch-embedding-model` (volume `models`), then `HERD_MODEL_DIR=/models`. Chart:
+  `embedding.existingClaim` and, to fetch, `embedding.fetch`
+  ([CONFIGURATION.md](CONFIGURATION.md#ai-and-agents)). With `HERD_MODEL_DIR` set the app
+  offers no button and only reads that directory.
+- **After an update from 1.2.0** with `HERD_MODEL_DIR`: run the fetch once more (the
+  chart's init container does it by itself with `embedding.fetch`). The full weights are
+  deleted, the worker builds a new index with the 8-bit ones by itself, and until it is
+  complete the search goes by words. Vectors of two forms of the model never stand in
+  one index.
 - **Database:** the index lives in PostgreSQL with the extension `vector` (pgvector),
   in a schema of its own, `herd_vector`. `python -m app.stack db-owner`, which every
   shipped stack runs as the superuser, creates it; with a database of your own, run
@@ -387,8 +412,8 @@ works as before, with full text alone.
   embed it over and over; a lock, a move or a changed policy is due at once. A status,
   an assignment or publishing a page embeds nothing: each page and ticket counts the
   versions of its text alone (`text_version`). The worker takes due jobs one after the
-  other, those of the generation in use first, embeds `HERD_INDEX_BATCH` chunks at a time
-  and writes them only if the text is still the one it read. A text that changes
+  other, those of the generation in use first, embeds their chunks one
+  by one, looks after every `HERD_INDEX_BATCH` whether it still should, and writes them only if the text is still the one it read. A text that changes
   meanwhile is embedded no further and rests another minute; a source somebody is just
   saving comes again after 5 seconds. A job whose embedding or writing fails is tried
   again after 1 and 2 minutes, then every hour; after 24 tries it is dropped (outcome
@@ -423,25 +448,25 @@ works as before, with full text alone.
   no switch that deletes it. Its chunks keep their space in the database (a vector alone
   is about 3 KiB, and the archives grow with it), and every change of a text still
   queues a job, at most one per source. With the model back, the worker works them off.
-- **Memory and processor:** the worker loads the model once it is there. Measured at the
-  default batch of 8 chunks: 2,828 MiB at the peak; 321 texts (155 chunks and 166 short
-  questions) took 92 s and 107 s in two runs on a runner with 4 vCPU (the same model under
-  PyTorch: 3,751 to 3,773 MiB, 103 and 120 s). From that follows, reckoned and not
-  measured, at least about 1.4 chunks a second: a stock of 10,000 chunks takes roughly two
-  hours. Give the worker a memory limit of **4 GiB**; the chart refuses
-  `embedding.existingClaim` with a worker limit below 3.5 GiB, and a larger
-  `HERD_INDEX_BATCH` needs more. Indexing uses at most half of the cores. Each API process
-  loads the model too, for the questions people search with: plan **3 GiB** for it.
-  Measured, the model alone takes 1,580 MiB with short questions; the API itself needs 240
-  MiB under load and 340 to 377 MiB at its peak, and longer texts took the peak another
-  370 MiB up. The chart refuses an `api.resources.limits.memory` below 2.5 GiB with the
-  model. The sum is reckoned; a whole API process with the model has not been measured. A
-  model that does not load is tried again every 5 minutes.
+- **Memory and processor:** the worker loads the model once it is there. Measured on a
+  runner with 4 vCPU (24 and 25 December 2026): a process with the model alone holds 780 MiB,
+  860 MiB at the peak with two long questions at once and 997 MiB while indexing (1.2.0:
+  1,662, 1,743 and 2,941 MiB).
+  It embeds one text at a time, about 4.6 chunks a second (1.2.0: 1.6): 10,000 chunks take
+  about 36 minutes, reckoned from that.
+  Indexing uses at most half of the cores. In role `all` one copy serves indexing and
+  searching; where API and worker are processes of their own, each API process loads one
+  too, for the questions people search with. Limits: **2 GiB** for a worker,
+  **2 GiB** for an API pod, 2 GiB for a container of role `all`; the chart refuses
+  `embedding.existingClaim` where the API or the worker has less than 1.5 GiB. The process's own share is
+  reckoned: a whole one with the model has not been measured. A model that does not load
+  is tried again every 5 minutes.
 - **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
   chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed` (given up)), the
   gauges `herd_index_backlog` (sources a failed generation gave up included) and
   `herd_index_lag_seconds`. The lag counts the generation in
-  use alone, never one being built, and is 0 without `HERD_MODEL_DIR`;
+  use alone, never one being built, and is 0 where no model is
+  set up;
   `HerdIndexLagging` fires when it has been above 30 minutes for 15 minutes. No usage is
   booked: the local model has no connection and costs nothing per call.
 - **There is no reranker.**
@@ -457,12 +482,12 @@ is meant; messages by their words alone. Nothing has to be switched on.
   order by their ranks (reciprocal rank fusion, `Σ 1/(60 + rank)`), a source with its best
   chunk. At most three chunks of one page, ticket or file take a place among the 200, so a
   few long documents do not crowd the others out. A hit found by its words quotes them as before; one found by its meaning alone
-  quotes the chunk that was near. A chunk whose cosine with the query is below 0.26 (for
+  quotes the chunk that was near. A chunk whose cosine with the query is below 0.24 (for
   agents 0.3) is no hit. That keeps most unrelated texts out, not all: a hit by meaning is
   near the query, not certainly an answer to it, and in a large stock a search that finds
-  nothing becomes rare. Measured on 166 questions with the real model: 0.26 loses 4.2 % of
-  the answers and lets 12.3 % of another question's texts through, 0.3 loses 10.8 % and
-  lets 6.2 % through; an agent reads what it is given, so it gets the stricter one. A list
+  nothing becomes rare. Measured on 166 questions with the real model: 0.24 loses 4.8 % of
+  the answers and lets 19.1 % of another question's texts through, 0.3 loses 11.4 % and
+  lets 4.9 % through; an agent reads what it is given, so it gets the stricter one. A list
   ends after these candidates, at 800 hits at the latest.
 - **Rights are the full text's own**, in the statement that ranks the chunks: spaces,
   drafts, trash, tags, an agent's read scope, the AI policy and AI locks. What is
@@ -496,7 +521,8 @@ is meant; messages by their words alone. Nothing has to be switched on.
   a query shares the model and its cores with the batches. Measured beside one batch of 8
   chunks: p50 53 ms, p95 74 ms, at most 88 ms, so searches by meaning go on. If the vector
   takes longer than 0.2 seconds on a slower machine, those searches go by words until the
-  index is built. A second copy of the model would cost another 1.6 GiB. A separate
+  index is built. (These times were measured with the full weights.) A second copy of the
+  model would cost another 770 MiB. A separate
   worker keeps the searches of the API apart from it.
 - **Measured** (`scripts/measure_search.py`, made-up vectors, no model): with 20,000
   chunks, 4 vCPU, pgvector 0.6.0, the combined search took p95 89 ms for a person who

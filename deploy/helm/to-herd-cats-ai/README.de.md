@@ -103,14 +103,15 @@ Internetzugang füllt man einen Claim selbst (`deploy/scripts/fetch-docling-mode
 [`docs/de/WIKI.md`](../../../docs/de/WIKI.md#pdf--und-office-dateien-die-rolle-convert).
 
 Die Suche nach Bedeutung (seit M5-Rest, standardmäßig aus) braucht das Embedding-Modell in
-einem eigenen Claim, `embedding.existingClaim` (rund 1,2 GiB; nur lesbar unter `/models`
+einem eigenen Claim, `embedding.existingClaim` (rund 330 MB; nur lesbar unter `/models`
 in API und Worker, `ReadWriteMany` oder `ReadOnlyMany`, wenn deren Pods auf mehreren
 Knoten laufen). Mit `embedding.fetch=true` holt es ein Init-Container des Workers von
 huggingface.co und prüft es an seinen Prüfsummen; der Claim muss dann beschreibbar sein,
 und mit `networkPolicy.enabled` muss der Ausgang des Workers (`networkPolicy.aiEgress`)
-das erlauben. Setzen Sie `worker.resources.limits.memory` auf 4Gi und
-`api.resources.limits.memory` auf 3Gi: Unter 3,5Gi und 2,5Gi lehnt das Chart einen Claim
-ab. Einzelheiten: [`docs/de/KI.md`](../../../docs/de/KI.md#der-semantische-index).
+das erlauben. Setzen Sie `worker.resources.limits.memory` auf 2Gi und
+`api.resources.limits.memory` auf 2Gi: Unter 1,5Gi und 1,5Gi lehnt das Chart einen Claim
+ab. (Der Knopf der Verwaltung, der das Modell installiert, ist für einen einzigen Prozess
+da, nicht für dieses Chart.) Einzelheiten: [`docs/de/KI.md`](../../../docs/de/KI.md#der-semantische-index).
 
 Seit M8 begrenzt `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, Standard 120) die
 Aufrufe je Zugangstoken und Minute, gezählt in PostgreSQL über alle API-Pods;

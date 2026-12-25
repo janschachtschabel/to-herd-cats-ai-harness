@@ -22,7 +22,7 @@ SEARCHES = Counter(
     "herd_search",
     "Searches with words in them, by what they became: hybrid (words and meaning), or "
     "full text only: words (a ticket's key, a quoted phrase or an excluded word), "
-    "no_model (HERD_MODEL_DIR unset or without a usable model), no_index (no ready "
+    "no_model (no usable model here), no_index (no ready "
     "generation of this model), loading (the model is being loaded), timeout (no "
     "vector in time), busy (too many at once), failed (the model or the lookup raised).",
     ["outcome"],

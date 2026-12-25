@@ -8077,13 +8077,16 @@
             "title": "Generations",
             "type": "array"
           },
+          "install": {
+            "$ref": "#/components/schemas/ModelInstallOut"
+          },
           "model": {
             "description": "the fixed model and its revision",
             "title": "Model",
             "type": "string"
           },
           "model_present": {
-            "description": "HERD_MODEL_DIR holds that model (this process)",
+            "description": "this process finds that model on its disk",
             "title": "Model Present",
             "type": "boolean"
           },
@@ -8110,6 +8113,7 @@
           "model_present",
           "model_problem",
           "semantic",
+          "install",
           "generations"
         ],
         "title": "EmbeddingIndexOut",
@@ -13214,6 +13218,121 @@
           "not_notified"
         ],
         "title": "MessageWriteOut",
+        "type": "object"
+      },
+      "ModelInstallOut": {
+        "description": "Installing the model from the administration (`model_install.py`).",
+        "properties": {
+          "bytes_done": {
+            "title": "Bytes Done",
+            "type": "integer"
+          },
+          "bytes_total": {
+            "title": "Bytes Total",
+            "type": "integer"
+          },
+          "cancelling": {
+            "description": "cancelled, and about to end",
+            "title": "Cancelling",
+            "type": "boolean"
+          },
+          "disk_free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Free"
+          },
+          "disk_needed": {
+            "title": "Disk Needed",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why the last one failed (`embedding_model.*`)",
+            "title": "Error"
+          },
+          "installed": {
+            "description": "a model fetched this way is here, usable or not",
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "load_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "the model is here but this process does not hold it: search.memory_low, search.runtime_missing, search.model_unreadable, \u2026",
+            "title": "Load Problem"
+          },
+          "memory_free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Free"
+          },
+          "memory_needed": {
+            "title": "Memory Needed",
+            "type": "integer"
+          },
+          "obstacle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "why it cannot begin now (`embedding_model.*`)",
+            "title": "Obstacle"
+          },
+          "offered": {
+            "description": "this installation can: one process does everything and no HERD_MODEL_DIR names a place the operator fills",
+            "title": "Offered",
+            "type": "boolean"
+          },
+          "running": {
+            "title": "Running",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "offered",
+          "installed",
+          "running",
+          "cancelling",
+          "bytes_done",
+          "bytes_total",
+          "error",
+          "obstacle",
+          "load_problem",
+          "disk_needed",
+          "disk_free",
+          "memory_needed",
+          "memory_free"
+        ],
+        "title": "ModelInstallOut",
         "type": "object"
       },
       "MoveCategory": {
@@ -29762,6 +29881,70 @@
           }
         },
         "summary": "Reindex",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/embedding-index/model": {
+      "delete": {
+        "description": "Deletes the installed model (409 `embedding_model.running` while one is fetched);\nthe index stays and is brought up to date once a model is there again.",
+        "operationId": "remove_model_api_ai_embedding_index_model_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Remove Model",
+        "tags": [
+          "ai"
+        ]
+      },
+      "post": {
+        "description": "Fetches the model from huggingface.co in the background (409 `embedding_model.*`\nsays what keeps it from beginning); `install` of the state tells how far it is.",
+        "operationId": "install_model_api_ai_embedding_index_model_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Install Model",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/embedding-index/model/cancel": {
+      "post": {
+        "description": "Ends a fetch that runs; one that ended meanwhile stays as it is, and the state\nsays so.",
+        "operationId": "cancel_install_api_ai_embedding_index_model_cancel_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Install",
         "tags": [
           "ai"
         ]

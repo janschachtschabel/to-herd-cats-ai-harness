@@ -1481,6 +1481,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/embedding-index/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Model
+         * @description Fetches the model from huggingface.co in the background (409 `embedding_model.*`
+         *     says what keeps it from beginning); `install` of the state tells how far it is.
+         */
+        post: operations["install_model_api_ai_embedding_index_model_post"];
+        /**
+         * Remove Model
+         * @description Deletes the installed model (409 `embedding_model.running` while one is fetched);
+         *     the index stays and is brought up to date once a model is there again.
+         */
+        delete: operations["remove_model_api_ai_embedding_index_model_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/embedding-index/model/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Install
+         * @description Ends a fetch that runs; one that ended meanwhile stays as it is, and the state
+         *     says so.
+         */
+        post: operations["cancel_install_api_ai_embedding_index_model_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/mcp": {
         parameters: {
             query?: never;
@@ -9680,6 +9727,7 @@ export interface components {
              * @description at most two: ready, and building or failed
              */
             generations: components["schemas"]["GenerationOut"][];
+            install: components["schemas"]["ModelInstallOut"];
             /**
              * Model
              * @description the fixed model and its revision
@@ -9687,7 +9735,7 @@ export interface components {
             model: string;
             /**
              * Model Present
-             * @description HERD_MODEL_DIR holds that model (this process)
+             * @description this process finds that model on its disk
              */
             model_present: boolean;
             /**
@@ -11680,6 +11728,56 @@ export interface components {
             system: components["schemas"]["SystemEntryOut"] | null;
             /** Via Token */
             via_token?: string | null;
+        };
+        /**
+         * ModelInstallOut
+         * @description Installing the model from the administration (`model_install.py`).
+         */
+        ModelInstallOut: {
+            /** Bytes Done */
+            bytes_done: number;
+            /** Bytes Total */
+            bytes_total: number;
+            /**
+             * Cancelling
+             * @description cancelled, and about to end
+             */
+            cancelling: boolean;
+            /** Disk Free */
+            disk_free: number | null;
+            /** Disk Needed */
+            disk_needed: number;
+            /**
+             * Error
+             * @description why the last one failed (`embedding_model.*`)
+             */
+            error: string | null;
+            /**
+             * Installed
+             * @description a model fetched this way is here, usable or not
+             */
+            installed: boolean;
+            /**
+             * Load Problem
+             * @description the model is here but this process does not hold it: search.memory_low, search.runtime_missing, search.model_unreadable, …
+             */
+            load_problem: string | null;
+            /** Memory Free */
+            memory_free: number | null;
+            /** Memory Needed */
+            memory_needed: number;
+            /**
+             * Obstacle
+             * @description why it cannot begin now (`embedding_model.*`)
+             */
+            obstacle: string | null;
+            /**
+             * Offered
+             * @description this installation can: one process does everything and no HERD_MODEL_DIR names a place the operator fills
+             */
+            offered: boolean;
+            /** Running */
+            running: boolean;
         };
         /**
          * MoveCategory
@@ -19236,6 +19334,66 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    install_model_api_ai_embedding_index_model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    remove_model_api_ai_embedding_index_model_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    cancel_install_api_ai_embedding_index_model_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -7,10 +7,12 @@ same values (take the max). Registered by the first due loop of a process
   built (also those of sources it gave up).
 - `herd_index_lag_seconds`: how long the longest waiting job of a generation in use that
   the fixed model built has been due (no lease running); 0 with none, in maintenance
-  (`index_lag_held`) and without `HERD_MODEL_DIR` (this installation searches full text
-  on purpose). A generation being built is no lag: it takes what it takes, and the one
-  before serves meanwhile (review M5 RA11-7). A worker whose model does not load claims
-  nothing: the lag then grows.
+  (`index_lag_held`) and where no model is wanted (`embedder.wanted`: this installation
+  searches full text on purpose). A generation being built is no lag: it takes what it
+  takes, and the one before serves meanwhile (review M5 RA11-7). A worker whose model
+  does not load claims nothing: the lag then grows, also that of a generation an earlier
+  model built and nothing replaces (a `HERD_MODEL_DIR` nobody fetched the new files
+  into).
 """
 
 from dataclasses import dataclass
@@ -63,7 +65,7 @@ async def update_index_gauges(session: AsyncSession, now: datetime, *, semantic:
     if not semantic:
         index_lag_held()
         return
-    due = await repository.oldest_due(now, model.NAME)
+    due = await repository.oldest_due(now, model.NAME, model.EARLIER)
     gauges.lag.set(max((now - due).total_seconds(), 0.0) if due is not None else 0.0)
 
 

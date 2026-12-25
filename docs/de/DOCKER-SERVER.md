@@ -45,9 +45,10 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 Das Image `ghcr.io/janschachtschabel/to-herd-cats-ai` ist seit der Freigabe 1.1.0
 veröffentlicht (Tag `v1.1.0`, 24.12.2026; siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates));
 `HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was sie enthält, steht in
-[`RELEASE-1.2.0.md`](../RELEASE-1.2.0.md). Der Text aus PDF- und Office-Dateien und die
-Suche nach Bedeutung brauchen eigene Dienste und mehr Speicher; dieser Stack betreibt sie
-nicht.
+[`RELEASE-1.2.0.md`](../RELEASE-1.2.0.md). Die Suche nach Bedeutung
+installiert ein Knopf in der App („Die Suche nach Bedeutung“, unten); der Text aus PDF-
+und Office-Dateien braucht einen eigenen Dienst und mehr Speicher, den dieser Stack nicht
+betreibt.
 
 ## Schritt für Schritt
 
@@ -540,6 +541,17 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
 - Die **Alarme** des Kalenders gibt es nur mit Prometheus (Chart); hier melden sich
   gescheiterte Abos ihren Moderatoren und Konten ihren Personen in der Aktivität.
 
+## Die Suche nach Bedeutung
+
+Von Haus aus findet die Suche Wörter. Damit sie auch findet, was gemeint ist, öffnen Sie
+**Verwaltung → KI → Semantischer Index** und drücken **„Modell installieren“**. Die Seite
+sagt vorher, was kommt (etwa 330 MB von huggingface.co) und ob der Server Platte und
+Speicher dafür hat: Etwa 1 GB Speicher müssen frei sein. Danach geht alles von selbst:
+Die App prüft die Dateien, legt sie im Volume `app-data` ab und baut den Index im
+Hintergrund auf; nichts muss eingestellt, neu bereitgestellt oder neu gestartet werden,
+und Updates behalten das Modell. Die Texte verlassen den Server nicht. „Modell entfernen“
+nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
+
 ## Grenzen
 
 - Ein zweites Exemplar dieses Stacks auf demselben Server bräuchte andere Namen für den
@@ -550,19 +562,12 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
   Schlüssel wäre ein Wert in der `.env`, und der Dienst `backup` hat keinen Weg nach
   draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
   Chart nehmen.
-- **Gesucht wird hier nach Wörtern** (Volltext über Seiten, Tickets, Nachrichten und
-  Dateien). Die Suche nach Bedeutung ([KI.md](KI.md#der-semantische-index)) braucht ein
-  Modell, das einmal geholt wird, und eine Einstellung, die seinen Ort nennt; beides hat
-  dieser Stack nicht, und in der Verwaltung lässt sie sich hier auch nicht einschalten.
-  Text-, Markdown-, CSV- und HTML-Anhänge werden auch hier in Text umgewandelt, und die
-  Suche findet ihre Wörter. PDF- und Office-Anhänge bleiben Dateien zum Herunterladen,
-  ohne Text.
-- **Was ein größerer Server dafür bräuchte**, unter `deploy/compose/` oder mit dem Chart:
-  für die Suche nach Bedeutung etwa 4 GiB Speicher allein für den Dienst `app` (gemessen
-  sind 2.828 MiB in der Spitze für das Modell beim Indexieren, der Rest ist gerechnet) und
-  1,2 GiB Platte; für PDF und Office etwa 5 GiB Speicher mehr, ein Abbild von etwa 2 GB
-  und 365 MiB Modelle. Mit beidem, PostgreSQL und dem System: ein Server mit 16 GB Speicher
-  (gerechnet, auf keinem ausprobiert).
+- **Gesucht wird nach Wörtern** (Volltext über Seiten, Tickets, Nachrichten und Dateien),
+  bis Sie das Modell für die Suche nach Bedeutung installieren (oben). Text-, Markdown-,
+  CSV- und HTML-Anhänge werden hier in Text umgewandelt, und die Suche findet ihre
+  Wörter. PDF- und Office-Anhänge bleiben Dateien zum Herunterladen, ohne Text; dafür
+  nehmen Sie `deploy/compose/` mit `compose.convert.yml` oder das Chart: etwa 5 GiB
+  Speicher mehr, ein Abbild von etwa 2 GB und 365 MiB Modelle.
 - Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
   Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im
   Image, braucht `HERD_SECRET_KEY_PREVIOUS` und einen Weg zur Datenbank, und beides hat

@@ -1,5 +1,6 @@
-"""Does the app's ONNX embedder give the vectors the comparison measured under PyTorch?
-(plan M5 rest Task 11: the choice of model rests on the PyTorch run.)
+"""Does the app's ONNX embedder give nearly the vectors the comparison measured under
+PyTorch? (plan M5 rest Task 11: the choice of model rests on the PyTorch run. The app runs
+the weights in 8 bits since 25 December 2026, so the vectors are close, not the same.)
 
     python -m scripts.embedding_eval.compare_onnx onnx MODEL_DIR OUT.json
     python -m scripts.embedding_eval.compare_onnx torch - OUT.json
@@ -9,12 +10,12 @@
 filled; `torch` the candidate as `candidates.json` pins it, through sentence-transformers
 (an environment of its own, `README.md`). Both embed the same texts: every question of
 `data/pairs.jsonl`, `CHUNKS` chunks spread over the corpus and its `LONGEST` longest
-(close to the 2,000 characters a chunk may have, a batch of them the most memory the
-index asks for). `onnx` batches as the worker does (`embedder.by_length`,
-`HERD_INDEX_BATCH`'s default), so its peak is the worker's. `judge` prints the
-lowest and the mean cosine per kind and ends with 1 when any lies below `MIN_COSINE`,
-fixed before the first run. Each run prints its time and its peak resident memory.
-Used by `.github/workflows/models.yml`.
+(close to the 2,000 characters a chunk may have, the most memory the index asks for), so
+the peak of `onnx` is the worker's. `judge` prints the lowest and the mean cosine per
+kind and ends with 1 when any lies below `MIN_COSINE`: another text's vector is far below
+it (`query_times.py`: half of them under 0.2), and the measurement that chose the file saw
+0.926 at the lowest (`docs/entscheidungen/2026-12-embedding.md`). Each run prints its time and
+its peak resident memory. Used by `.github/workflows/models.yml`.
 """
 
 import importlib
@@ -30,7 +31,7 @@ from scripts.embedding_eval import dataset
 
 CHUNKS = 120
 LONGEST = 40
-MIN_COSINE = 0.999
+MIN_COSINE = 0.9
 CANDIDATE = "snowflake-arctic-embed-m-v2.0"
 
 
@@ -43,20 +44,6 @@ def texts() -> tuple[list[str], list[str]]:
     return questions, list(dict.fromkeys([*spread, *longest]))
 
 
-def embedded(model: Any, found: list[str], *, query: bool) -> list[list[float]]:
-    # imported here: the PyTorch run's environment holds none of the app's libraries
-    from app.core.config_search import SearchSettings
-    from app.modules.search.embedder import by_length
-
-    batch = SearchSettings.model_fields["index_batch"].default
-    vectors: list[list[float]] = [[] for _ in found]
-    for places in by_length(found, batch):
-        part = model.embed([found[i] for i in places], query=query)
-        for i, vector in zip(places, part, strict=True):
-            vectors[i] = vector
-    return vectors
-
-
 def with_onnx(directory: str) -> dict[str, Any]:
     from app.modules.search import embedder
 
@@ -66,8 +53,8 @@ def with_onnx(directory: str) -> dict[str, Any]:
     questions, passages = texts()
     began = time.monotonic()
     out = {
-        "queries": embedded(loaded, questions, query=True),
-        "passages": embedded(loaded, passages, query=False),
+        "queries": loaded.embed(questions, query=True),
+        "passages": loaded.embed(passages, query=False),
     }
     return out | {"seconds": time.monotonic() - began}
 

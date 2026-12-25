@@ -260,11 +260,11 @@
       },
       "HERD_MODEL_DIR": {
         "label": "Embedding model directory",
-        "help": "Where the semantic index's model lies. Empty or without the model: search works with full text alone."
+        "help": "Where the semantic index's model lies. Empty: the model is installed under AI, Semantic index, where one process does everything."
       },
       "HERD_INDEX_BATCH": {
         "label": "Chunks embedded at a time",
-        "help": "How many chunks of text the worker embeds at once while it builds the semantic index."
+        "help": "How many chunks of text the worker embeds one after the other before it looks again whether it still should, while it builds the semantic index."
       },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP calls per token and minute",

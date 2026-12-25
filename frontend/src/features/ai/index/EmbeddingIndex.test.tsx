@@ -1,46 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test } from 'vitest'
-import type { Permission, Schemas } from '@/lib/api'
-import { apiError, makeMe, mockApi, page } from '@/test/api'
+import { apiError, mockApi } from '@/test/api'
+import { generation, MODEL, shell, state } from '@/test/embeddingIndex'
 import { renderApp } from '@/test/render'
 import { ordered, percent } from './progress'
-
-type State = Schemas['EmbeddingIndexOut']
-type Generation = Schemas['GenerationOut']
-
-const MODEL = 'Snowflake/snowflake-arctic-embed-m-v2.0@95c2741480856aa9666782eb4afe11959938017f'
-
-function generation(overrides: Partial<Generation> = {}): Generation {
-  return {
-    generation: 1,
-    state: 'ready',
-    model: MODEL,
-    matches: true,
-    jobs_total: 120,
-    jobs_done: 120,
-    jobs_failed: 0,
-    created_at: '2026-12-19T08:00:00Z',
-    ready_at: '2026-12-19T08:20:00Z',
-    ...overrides,
-  }
-}
-
-function state(overrides: Partial<State> = {}): State {
-  return {
-    model: MODEL,
-    model_present: true,
-    model_problem: null,
-    semantic: true,
-    generations: [generation()],
-    ...overrides,
-  }
-}
-
-const shell = (permissions: Permission[]) => ({
-  'GET /api/auth/me': makeMe(permissions),
-  'GET /api/spaces': page([]),
-})
 
 describe('the semantic index in the AI administration', () => {
   test('without ai.manage: not found, nothing asked', async () => {

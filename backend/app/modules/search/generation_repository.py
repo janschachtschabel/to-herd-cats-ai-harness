@@ -143,6 +143,22 @@ class GenerationRepository:
         )
         return list(rows)
 
+    async def orgs_behind(
+        self, model: str, earlier: tuple[str, ...], limit: int
+    ) -> list[uuid.UUID]:
+        """Organisations whose index a model of `earlier` built, with none of `model`."""
+        live = exists().where(EmbeddingIndex.org_id == Organization.id, LIVE)
+        rows = await self.session.scalars(
+            select(Organization.id)
+            .where(
+                live.where(EmbeddingIndex.model.in_(earlier)),
+                ~live.where(EmbeddingIndex.model == model),
+            )
+            .order_by(Organization.id)
+            .limit(limit)
+        )
+        return list(rows)
+
     async def add(
         self, org_id: uuid.UUID, generation: int, model: str, now: datetime
     ) -> EmbeddingIndex:

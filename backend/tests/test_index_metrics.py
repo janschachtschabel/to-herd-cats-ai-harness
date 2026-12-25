@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.metrics import REGISTRY
 from app.modules.search import index_metrics, indexer, model
-from app.modules.search.chunk_models import IndexJob
+from app.modules.search.chunk_models import EmbeddingIndex, IndexJob
 from app.modules.search.gauges import index_gauges, update_index_gauges
 from app.worker.due import DueLoop
 from scripts.check_alert_metrics import exported_names
@@ -85,6 +85,21 @@ async def test_a_generation_being_built_is_no_lag_and_its_jobs_are_backlog(
     gauges = index_gauges()
     assert gauges.lag._value.get() == 0
     assert gauges.backlog._value.get() == index.jobs_total >= 2
+
+
+async def test_an_earlier_models_generation_lags_unless_it_is_being_replaced(
+    wiki: Wiki, indexing: Indexing, session: AsyncSession
+) -> None:
+    """Whoever fills HERD_MODEL_DIR and forgot the new files after an update is told."""
+    await _waiting(wiki, indexing)
+    now = indexing.clock.now()
+    await session.execute(update(EmbeddingIndex).values(model=model.EARLIER[0]))
+    await session.execute(update(IndexJob).values(due_at=now - timedelta(minutes=31)))
+    await update_index_gauges(session, now, semantic=True)
+    assert index_gauges().lag._value.get() == pytest.approx(31 * 60)
+    await indexer.start(session, wiki.space.org_id, model.NAME, now)
+    await update_index_gauges(session, now, semantic=True)
+    assert index_gauges().lag._value.get() == 0
 
 
 async def test_without_a_models_directory_nothing_lags(

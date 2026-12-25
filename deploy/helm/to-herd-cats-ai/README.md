@@ -105,13 +105,14 @@ meets an unchangeable one. Details:
 [`docs/WIKI.md`](../../../docs/WIKI.md#pdf-and-office-files-the-role-convert).
 
 The search by meaning (since M5 rest, off by default) needs the embedding model in a claim
-of your own, `embedding.existingClaim` (about 1.2 GiB; read-only at `/models` in API and
+of your own, `embedding.existingClaim` (about 330 MB; read-only at `/models` in API and
 worker, `ReadWriteMany` or `ReadOnlyMany` when their pods run on several nodes).
 `embedding.fetch=true` lets an init container of the worker fetch it from huggingface.co,
 checked against its hashes; the claim must then be writable, and with
 `networkPolicy.enabled` the worker's egress (`networkPolicy.aiEgress`) must allow it.
-Raise `worker.resources.limits.memory` to 4Gi and `api.resources.limits.memory` to 3Gi:
-the chart refuses less than 3.5Gi and 2.5Gi with a claim. Details:
+Raise `worker.resources.limits.memory` to 2Gi and `api.resources.limits.memory` to
+2Gi: the chart refuses less than 1.5Gi and 1.5Gi with a claim. (The button of the
+administration that installs the model is for a single process, not for this chart.) Details:
 [`docs/AI.md`](../../../docs/AI.md#the-semantic-index).
 
 Since M8, `mcp.ratePerMinute` (`HERD_MCP_RATE_PER_MINUTE`, default 120) limits the calls

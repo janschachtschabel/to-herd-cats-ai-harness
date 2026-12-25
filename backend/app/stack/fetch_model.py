@@ -2,7 +2,9 @@
 (plan M5 rest decision 17,
 task 11): the pinned embedding model (`modules/search/model.py`) into the model
 directory, run by the deploy (Compose's `fetch-embedding-model`, the init container of
-the chart's worker), never by the app.
+the chart's worker). Where nobody set a model directory and one process does everything
+(role `all`), an administrator fetches the same files with a button
+(`modules/search/model_install.py`, through `download`).
 
 The revision is a commit, so it names its files for good: the commit's tree at
 huggingface.co lists each file's SHA-256 (LFS files) or git blob id (the small JSON
@@ -19,6 +21,8 @@ the index waits for a model (review M5 RA11-13).
 """
 
 import json
+from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import TextIO
 
@@ -42,14 +46,14 @@ SOURCE = Source(model.REPOSITORY, model.REVISION)
 # SHA-256 of each file at `model.REVISION`, recorded after a checked fetch
 # (`--print-hashes`, workflow Models, 22 December 2026).
 PINNED: dict[str, str] = {
-    "onnx/model.onnx": "c0c53d7f49a2db60761b92b7bbf5be87a7b3cf5d92dbbd7f1b5028bd5a40aa39",
+    "onnx/model_int8.onnx": "03d923bb1850ebdccb068e2f3abd8aa43fe81c50d07d037ef103fe3d0fb78e3b",
     "tokenizer.json": "f1cc44ad7faaeec47241864835473fd5403f2da94673f3f764a77ebcb0a803ec",
     "1_Pooling/config.json": "2b1d283d4e7e9a64eef827933051d26478d271766eb234c76012f9012cd97907",
     "config.json": "2e0b386e7a826903b06c301f8d4dde2ac6279f7ccd3ea11f3911019a1ee0bc05",
 }
 
 
-def _tree(client: httpx.Client, folder: str) -> dict[str, Expected]:
+def tree(client: httpx.Client, folder: str) -> dict[str, Expected]:
     url = f"{BASE}/api/models/{model.REPOSITORY}/tree/{model.REVISION}"
     answer = client.get(f"{url}/{folder}" if folder else url)
     if answer.status_code != 200:
@@ -68,13 +72,13 @@ def _tree(client: httpx.Client, folder: str) -> dict[str, Expected]:
 
 def expected(client: httpx.Client) -> list[Expected]:
     folders = sorted({str(Path(name).parent) for name in model.FILES} - {"."})
-    tree: dict[str, Expected] = {}
+    found: dict[str, Expected] = {}
     for folder in ["", *folders]:
-        tree |= _tree(client, folder)
-    missing = [name for name in model.FILES if name not in tree]
+        found |= tree(client, folder)
+    missing = [name for name in model.FILES if name not in found]
     if missing:
         raise FetchFailed(f"not in revision {model.REVISION}: {', '.join(missing)}", 2)
-    return [tree[name] for name in model.FILES]
+    return [found[name] for name in model.FILES]
 
 
 def _done(into: Path) -> bool:
@@ -87,18 +91,47 @@ def _done(into: Path) -> bool:
     )
 
 
+def download(
+    into: Path,
+    client: httpx.Client,
+    *,
+    said: Callable[[Expected], None],
+    came: Callable[[int], None],
+) -> dict[str, str]:
+    """Every file into `into`, each checked, the manifest last; the files' SHA-256.
+    `said` hears each file done, `came` every piece. Shared by the command and the
+    administration's button (`modules/search/model_install.py`)."""
+    hashes = {}
+    for want in expected(client):
+        hashes[want.path] = fetch_file(
+            client, SOURCE, want, into, pinned=PINNED.get(want.path), came=came
+        )
+        said(want)
+    manifest = {"model": model.REPOSITORY, "revision": model.REVISION, "sha256": hashes}
+    write_manifest(into / model.MANIFEST, manifest)
+    _drop_former(into)
+    return hashes
+
+
+def _drop_former(into: Path) -> None:
+    for former in model.FORMER:  # 1.2 GB nobody reads any more
+        (into / former).unlink(missing_ok=True)
+
+
 def fetch(into: Path, *, out: TextIO, client: httpx.Client, print_hashes: bool = False) -> int:
     say = sayer("fetch-embedding-model", out)
     if _done(into):
+        with suppress(OSError):  # an update that failed halfway left them
+            _drop_former(into)
         say(f"{model.NAME} is in {into} already")
         return 0
     try:
-        hashes = {}
-        for want in expected(client):
-            hashes[want.path] = fetch_file(client, SOURCE, want, into, pinned=PINNED.get(want.path))
-            say(f"{want.path}: {want.size} bytes, checked")
-        manifest = {"model": model.REPOSITORY, "revision": model.REVISION, "sha256": hashes}
-        write_manifest(into / model.MANIFEST, manifest)
+        hashes = download(
+            into,
+            client,
+            said=lambda want: say(f"{want.path}: {want.size} bytes, checked"),
+            came=lambda _: None,
+        )
     except FetchFailed as failed:
         say(str(failed))
         return failed.status

@@ -28,7 +28,9 @@ async def test_no_model_no_generation_and_no_new_one(
     monkeypatch.setattr(get_settings(), "model_dir", None)
     r = await wiki.admin.get(URL)
     assert r.status_code == 200, r.text
-    assert r.json() == {
+    body = r.json()
+    assert body.pop("install")["offered"] is True  # one process, no HERD_MODEL_DIR
+    assert body == {
         "model": model.NAME,
         "model_present": False,
         "model_problem": "search.model_missing",

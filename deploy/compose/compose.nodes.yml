@@ -101,7 +101,7 @@ x-api-env: &api-env
   # converts them; without that role they would only wait.
   HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
   # The semantic index (docs/AI.md): the embedding model's directory (the volume models),
-  # empty = off. Each API node loads it for the search (plan 3 GiB).
+  # empty = off. Each API node loads it for the search (plan 2 GiB).
   HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
   # E-mail (docs/MAIL.md): private or other-port mail servers (names or CIDR), the largest
   # mail and attachment, how much of a mail is fetched to show it, the reader's CPU
@@ -248,8 +248,8 @@ services:
       HERD_CONVERT_MAX_BYTES: ${HERD_CONVERT_MAX_BYTES:-5242880}
       HERD_CONVERT_CPU_SECONDS: ${HERD_CONVERT_CPU_SECONDS:-20}
       HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
-      # The semantic index (docs/AI.md): the worker embeds HERD_INDEX_BATCH chunks at a
-      # time with the model in HERD_MODEL_DIR (empty = off).
+      # The semantic index (docs/AI.md): the worker embeds chunk by chunk with the
+      # model in HERD_MODEL_DIR (empty = off), HERD_INDEX_BATCH between two checks.
       HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
       HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}
       # E-mail (docs/MAIL.md): the intake of team mailboxes polls every

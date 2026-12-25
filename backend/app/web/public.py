@@ -22,7 +22,7 @@ from app.modules.backups.replacing import replace_runner
 from app.modules.maintenance.cache import in_maintenance, maintenance_cache
 from app.modules.maintenance.middleware import MaintenanceMiddleware
 from app.modules.messaging.live import LiveHub
-from app.modules.search import near
+from app.modules.search import model_install, near
 from app.modules.skills.transfer import MAX_IMPORT_BYTES as SKILL_IMPORT_MAX_BYTES
 from app.modules.users.photo import PHOTO_MAX_BYTES
 from app.version import app_version
@@ -63,11 +63,13 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     await hub.start(get_database())
     await cache.start(get_database())
     cache.on_start.append(hub.close_all)
+    await asyncio.to_thread(model_install.tidy, get_settings())
     warming = asyncio.create_task(_warm_search())
     try:
         yield
     finally:
         warming.cancel()
+        model_install.installer().cancel()  # its thread ends with the process anyway
         await replace_runner().stop()
         await app.state.demo.stop()
         cache.on_start.remove(hub.close_all)
