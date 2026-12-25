@@ -7,9 +7,13 @@ paragraph and points to the document where everything else is described. What yo
 depends on your rights: what you may not see does not exist for you, not even in the
 search.
 
-On the left is the **sidebar**: at the top "Activity", "Channels" and "Direct", below
-that under "Work" tickets, calendar and (if set up) e-mail, then your spaces. **Ctrl+K**
-opens the search and the command palette from anywhere. If your installation has the
+On the left is the **sidebar**: at the top the search and "Activity", below them the
+groups "Work" (tickets, calendar, e-mail if set up), "Spaces", "Channels", "Direct
+messages" and "AI agents". A click on a group's heading folds or unfolds it, and it stays
+that way. As long as you choose nothing yourself, the three groups you used last are
+open. A folded group still shows the page you are on and whatever waits for you, such as
+unread messages. A long group first shows what you used last; "Show more" shows the rest.
+Your browser remembers this for you alone. **Ctrl+K** opens the search and the command palette from anywhere. If your installation has the
 search model, a question in your own words finds pages, tickets and files that say it
 differently; put words in "quotation marks" to find exactly them. You reach your profile
 (language, time zone, password, second factor) through the menu at the top right.
@@ -23,7 +27,7 @@ Everything in the app belongs to a **space**: the open space "Allgemein" for the
 organisation, team spaces for a group of people and your personal space just for you.
 Your role in the space decides what you do there: **Readers** read, **Authors** write
 pages and tickets, **Moderators** tidy up and publish, **Managers** add members. You
-create a space through "Spaces" in the sidebar. More on the roles in
+create a space on the page "All spaces" (sidebar, at the end of "Spaces"). More on the roles in
 [WIKI.md](WIKI.md#rights).
 
 **"My space"** is the first of your spaces in the sidebar. It is there from your first

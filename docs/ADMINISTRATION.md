@@ -54,7 +54,9 @@ personal space of their own. Agents get space roles like people, on top of their
 level ([AI-AGENTS.md](AI-AGENTS.md)).
 
 The administration is the entry **Administration** at the bottom of the sidebar. It shows
-only the pages the person may open.
+only the pages the person may open, grouped by theme: people and access, artificial
+intelligence, connected services, content and control, operation. While you are there, the
+sidebar lists these pages; "Back to the app" at its top leads to where you came from.
 
 ## 1. The first person and "First steps"
 
@@ -109,8 +111,8 @@ and only with which e-mail domains. Every such account waits for your approval (
 ## 4. Spaces
 
 A space holds a team's wiki, tickets, board, calendar, files and channels. "Allgemein"
-exists from the start; anyone may create more in the sidebar under **Spaces** ("Create
-space"): a **team** space for named members, or an **open** space every member of the
+exists from the start; anyone may create more on the page **All spaces** (sidebar, at
+the end of "Spaces"; "Create space"): a **team** space for named members, or an **open** space every member of the
 installation may read. Each person also has a personal space ("My space") from the
 start, for their own notes and files; besides them only administrators can see it.
 
@@ -264,7 +266,7 @@ Neither sends your content to an outside service: both run on your own server.
 | Add people, approve self-registrations | Administration → People | administrators |
 | Groups | Administration → Groups | administrators |
 | Sign-in through Google or another provider | Administration → Sign-in | administrators |
-| Create a space, add members, AI policy | sidebar "Spaces", the space's "Members" | everyone / the space's managers |
+| Create a space, add members, AI policy | "All spaces" in the sidebar, the space's "Members" | everyone / the space's managers |
 | AI connection, models, budgets | Administration → AI | administrators |
 | Agents and skills | Administration → Agents, Skills | administrators |
 | Calendar sync and feeds | Administration → Calendar settings | administrators |

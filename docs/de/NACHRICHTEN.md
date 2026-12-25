@@ -17,8 +17,9 @@ in der Spezifikation (Abschnitte 4.3, 5.3, 5.5, 6) und im Plan M3
 
 ### Gespräche und wer sie sieht
 
-Die Seitenleiste zeigt über den Bereichen „Aktivität“, „Kanäle“ und
-„Direktnachrichten“, jeweils mit Zähler für Ungelesenes (Erwähnungen hervorgehoben).
+Die Seitenleiste zeigt oben „Aktivität“ und darunter die Gruppen „Kanäle“ und
+„Direktnachrichten“, jeden Eintrag mit Zähler für Ungelesenes (Erwähnungen hervorgehoben).
+Ein Gespräch mit Ungelesenem bleibt sichtbar, auch wenn seine Gruppe zugeklappt ist.
 
 | Gespräch | sieht | schreibt |
 |---|---|---|

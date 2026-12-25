@@ -18,6 +18,8 @@ export interface SidebarMemory {
   choose: (group: GroupId, open: boolean) => void
   /** A page of the group was opened: it unfolds, unless she closed it herself. */
   use: (group: GroupId, item: string) => void
+  /** The group unfolds, unless she closed it herself, without counting as used. */
+  reveal: (group: GroupId) => void
 }
 
 /** One person's sidebar in this browser. Which groups are open without her choice is
@@ -42,18 +44,24 @@ export function useSidebarMemory(personId: string): SidebarMemory {
       change((m) => ({ ...m, choices: { ...m.choices, [group]: value } })),
     [change],
   )
+  const reveal = useCallback(
+    (group: GroupId) =>
+      setOpen((before) => (before.has(group) ? before : new Set([...before, group]))),
+    [],
+  )
   const use = useCallback(
     (group: GroupId, item: string) => {
-      setOpen((before) => (before.has(group) ? before : new Set([...before, group])))
+      reveal(group)
       change((m) => used(m, group, item))
     },
-    [change],
+    [change, reveal],
   )
   return {
     isOpen: (group) => memory.choices[group] ?? open.has(group),
     recent: (group) => memory.items[group] ?? [],
     choose,
     use,
+    reveal,
   }
 }
 

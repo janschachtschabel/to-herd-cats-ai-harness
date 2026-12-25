@@ -30,7 +30,9 @@ export function NavGroup({
   action,
   parts,
   note,
+  failure,
   after,
+  waitsBeyond = false,
   foot,
 }: {
   id: GroupId
@@ -38,12 +40,16 @@ export function NavGroup({
   /** Beside the heading: making a new one. */
   action?: ReactNode
   parts: readonly NavPart[]
-  /** Said in place of entries: loading, failed, none yet. */
+  /** Said in place of entries while the group is open: loading, none yet. */
   note?: ReactNode
+  /** The list could not be read: said while the group is closed too. */
+  failure?: ReactNode
   /** Below the entries once all that are loaded show. */
   after?: ReactNode
-  /** Below everything, while the group is open. */
-  foot?: ReactNode
+  /** Something waits in an entry that is not loaded yet: `after` shows in any case. */
+  waitsBeyond?: boolean
+  /** Below everything, while the group is open or its page is the one shown. */
+  foot?: { path: string; link: ReactNode }
 }) {
   const { t } = useTranslation()
   const memory = useMemoryOf()
@@ -58,10 +64,13 @@ export function NavGroup({
       current: pathname === item.path || pathname.startsWith(`${item.path}/`),
     }))
   const current = items.find((item) => item.current)?.key
-  const { use } = memory
+  const atFoot = foot !== undefined && pathname === foot.path
+  const { use, reveal } = memory
   useEffect(() => {
     if (current) use(id, current)
-  }, [id, current, use])
+    // An overview is where the app starts: opening it is no sign of what she uses.
+    else if (atFoot) reveal(id)
+  }, [id, current, use, atFoot, reveal])
 
   const open = memory.isOpen(id)
   const short = shortKeys(items, memory.recent(id))
@@ -85,6 +94,7 @@ export function NavGroup({
         {action}
       </div>
       <div id={listId}>
+        {failure}
         {open && note}
         {parts.map((part) => {
           const entries = part.items.filter((item) => !shown || shown.has(item.key))
@@ -107,6 +117,8 @@ export function NavGroup({
         {open && long && (
           <button
             type="button"
+            aria-expanded={all}
+            aria-controls={listId}
             className={cn(navLinkClass, 'w-full text-sidebar-muted-foreground')}
             onClick={() => setAll(!all)}
           >
@@ -114,8 +126,8 @@ export function NavGroup({
             <span className="sr-only">: {label}</span>
           </button>
         )}
-        {open && (all || !long) && after}
-        {open && foot}
+        {((open && (all || !long)) || waitsBeyond) && after}
+        {(open || atFoot) && foot?.link}
       </div>
     </>
   )

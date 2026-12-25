@@ -88,18 +88,31 @@ function noteOf(
   failed: string,
   empty: string,
 ) {
-  if (list.isPending) return <ListLoading />
-  if (list.isError) return <ListFailed text={failed} />
-  return list.items.length === 0 ? <ListEmpty text={empty} /> : null
+  if (list.isPending) return { note: <ListLoading /> }
+  if (list.isError) return { failure: <ListFailed text={failed} /> }
+  return { note: list.items.length === 0 && <ListEmpty text={empty} /> }
 }
 
 const isUnread = (unread: Unread | undefined) =>
   unread !== undefined && (unread.unread > 0 || unread.mentions > 0)
 
+/** Something unread stands in neither list as loaded: it may wait on a further page
+ *  (what is unread names no kind, so both lists then offer theirs). */
+function useWaitsBeyond(): boolean {
+  const channels = useChannels()
+  const dms = useDms()
+  const unread = useUnread()
+  return useMemo(() => {
+    const loaded = new Set([...channels.items, ...dms.items].map((item) => item.id))
+    return [...unread].some(([id, state]) => isUnread(state) && !loaded.has(id))
+  }, [channels.items, dms.items, unread])
+}
+
 export function ChannelsSection() {
   const { t } = useTranslation()
   const channels = useChannels()
   const unread = useUnread()
+  const waitsBeyond = useWaitsBeyond()
   const spaces = useSidebarSpaces()
   const [creating, setCreating] = useState(false)
   const names = useMemo(() => new Map(spaces.items.map((s) => [s.id, s.name])), [spaces.items])
@@ -138,7 +151,8 @@ export function ChannelsSection() {
           )
         }
         parts={[{ key: 'all', items }]}
-        note={noteOf(channels, t('messaging.sidebar.failed'), t('messaging.sidebar.noChannels'))}
+        {...noteOf(channels, t('messaging.sidebar.failed'), t('messaging.sidebar.noChannels'))}
+        waitsBeyond={waitsBeyond && channels.hasMore}
         after={<LoadMoreRow list={channels} label={t('messaging.sidebar.moreChannels')} />}
       />
       {creating && (
@@ -155,6 +169,7 @@ export function DirectSection() {
   const me = useMe()
   const dms = useDms()
   const unread = useUnread()
+  const waitsBeyond = useWaitsBeyond()
   const [opening, setOpening] = useState(false)
   const items = dms.items.map((dm) => {
     const Icon = agentOf(dm) ? Bot : UsersRound
@@ -187,7 +202,8 @@ export function DirectSection() {
           )
         }
         parts={[{ key: 'all', items }]}
-        note={noteOf(dms, t('messaging.sidebar.failed'), t('messaging.sidebar.noDms'))}
+        {...noteOf(dms, t('messaging.sidebar.failed'), t('messaging.sidebar.noDms'))}
+        waitsBeyond={waitsBeyond && dms.hasMore}
         after={<LoadMoreRow list={dms} label={t('messaging.sidebar.moreDms')} />}
       />
       {opening && (

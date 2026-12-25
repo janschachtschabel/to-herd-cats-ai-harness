@@ -78,7 +78,8 @@ export interface Weighed {
 }
 
 /** The keys a long group shows while short: the open entry, those with something
- *  waiting, those used last, then the first ones, up to `SHORT` in all. */
+ *  waiting, those used last, then the first ones, up to `SHORT` in all (more only
+ *  where more wait: what waits is never cut). */
 export function shortKeys(items: readonly Weighed[], recent: readonly string[] = []): Set<string> {
   const known = new Set(items.map((item) => item.key))
   const wanted = [
@@ -87,11 +88,10 @@ export function shortKeys(items: readonly Weighed[], recent: readonly string[] =
     ...recent.filter((key) => known.has(key)),
     ...items.map((item) => item.key),
   ]
-  return new Set([...new Set(wanted)].slice(0, SHORT))
+  return new Set([...new Set(wanted)].slice(0, Math.max(SHORT, closedKeys(items).size)))
 }
 
 /** The keys a closed group still shows: where she is, and what waits for her. */
 export function closedKeys(items: readonly Weighed[]): Set<string> {
-  const kept = [...items.filter((i) => i.current), ...items.filter((i) => i.waiting)]
-  return new Set([...new Set(kept.map((item) => item.key))].slice(0, SHORT))
+  return new Set(items.filter((item) => item.current || item.waiting).map((item) => item.key))
 }

@@ -60,7 +60,7 @@ export function AdminEntry() {
   const { t } = useTranslation()
   const approves = usePermission('user.manage')
   return (
-    <Link to="/admin" className={navLinkClass}>
+    <Link to="/admin" data-area-start className={navLinkClass}>
       <Shield className="size-4 shrink-0" aria-hidden />
       {t('nav.admin')}
       {approves && <PendingBadge />}
@@ -72,6 +72,7 @@ export function AdminEntry() {
 export interface Place {
   pathname: string
   search: Record<string, unknown>
+  hash: string
 }
 
 /** Within `/admin` the sidebar is the administration's: the way back, then every page
@@ -82,12 +83,21 @@ export function AdminNav({ back }: { back: Place }) {
   return (
     <>
       <div className="pt-3">
-        <Link to={back.pathname} search={back.search as never} className={navLinkClass}>
+        <Link
+          to={back.pathname}
+          search={back.search as never}
+          hash={back.hash}
+          className={navLinkClass}
+        >
           <ArrowLeft className="size-4 shrink-0" aria-hidden />
           {t('nav.backToApp')}
         </Link>
       </div>
-      <h2 className="flex items-center gap-2 px-2 pt-4 pb-1 text-sm font-semibold">
+      <h2
+        data-area-start
+        tabIndex={-1}
+        className="flex items-center gap-2 px-2 pt-4 pb-1 text-sm font-semibold"
+      >
         <Shield className="size-4 shrink-0" aria-hidden />
         {t('nav.admin')}
       </h2>

@@ -1,6 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
 import { useOpenSearch } from '@/features/search/SearchContext'
@@ -39,7 +39,10 @@ const SECTIONS: Record<Exclude<SectionId, 'admin'>, () => ReactNode> = {
   agents: AgentsSection,
 }
 
-const START: Place = { pathname: '/spaces', search: {} }
+/** Above the groups, in place while they scroll. */
+const isPinned = ({ id }: { id: SectionId }) => id === 'search' || id === 'activity'
+
+const START: Place = { pathname: '/spaces', search: {}, hash: '' }
 
 /** Whether the page belongs to the administration, and the last one that did not. */
 function useAdminArea(): { within: boolean; back: Place } {
@@ -49,9 +52,21 @@ function useAdminArea(): { within: boolean; back: Place } {
   const [seen, setSeen] = useState<string | null>(null)
   if (!within && location.href !== seen) {
     setSeen(location.href)
-    setBack({ pathname: location.pathname, search: location.search })
+    setBack({ pathname: location.pathname, search: location.search, hash: location.hash })
   }
   return { within, back }
+}
+
+/** The way into and out of the administration goes with its own sidebar: the focus moves
+ *  to where the new one names the administration, never back to the page's top. */
+function useAreaFocus(nav: RefObject<HTMLElement | null>, within: boolean) {
+  const shown = useRef(within)
+  useEffect(() => {
+    if (shown.current === within) return
+    shown.current = within
+    if (document.activeElement && document.activeElement !== document.body) return
+    nav.current?.querySelector<HTMLElement>('[data-area-start]')?.focus()
+  }, [nav, within])
 }
 
 function Sections({ personId }: { personId: string }) {
@@ -60,27 +75,32 @@ function Sections({ personId }: { personId: string }) {
   const sections = visibleSections(useMe())
   const { within, back } = useAdminArea()
   const admin = sections.some((section) => section.id === 'admin')
+  const inAdmin = within && admin
+  const nav = useRef<HTMLElement>(null)
+  useAreaFocus(nav, inAdmin)
+  const render = ({ id }: { id: SectionId }) => {
+    if (id === 'admin') return null
+    const Render = SECTIONS[id]
+    return (
+      <section key={id} data-section={id}>
+        <Render />
+      </section>
+    )
+  }
   return (
     <MemoryContext value={memory}>
-      <nav aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col">
+      <nav ref={nav} aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col">
+        {!inAdmin && <div className="shrink-0 px-2">{sections.filter(isPinned).map(render)}</div>}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-          {within && admin ? (
+          {inAdmin ? (
             <section data-section="admin">
               <AdminNav back={back} />
             </section>
           ) : (
-            sections.map(({ id }) => {
-              if (id === 'admin') return null
-              const Render = SECTIONS[id]
-              return (
-                <section key={id} data-section={id}>
-                  <Render />
-                </section>
-              )
-            })
+            sections.filter((section) => !isPinned(section)).map(render)
           )}
         </div>
-        {admin && !within && (
+        {admin && !inAdmin && (
           <section
             data-section="admin"
             className="shrink-0 border-t border-sidebar-border px-2 py-2"
@@ -95,7 +115,7 @@ function Sections({ personId }: { personId: string }) {
 
 export function Sidebar() {
   const { t } = useTranslation()
-  const personId = useMe()?.user.id ?? ''
+  const personId = useMe()?.user.id
   return (
     <div className="flex h-full flex-col">
       <Link
@@ -105,7 +125,7 @@ export function Sidebar() {
         <span aria-hidden className="inline-block size-2.5 rounded-full bg-sidebar-primary" />
         <span className="text-sm font-semibold tracking-tight">{t('app.name')}</span>
       </Link>
-      <Sections key={personId} personId={personId} />
+      {personId && <Sections key={personId} personId={personId} />}
     </div>
   )
 }

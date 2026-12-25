@@ -35,13 +35,8 @@ export function SpacesSection() {
       id="spaces"
       label={t('nav.spaces')}
       parts={[{ key: 'all', items }]}
-      note={
-        spaces.isPending ? (
-          <ListLoading />
-        ) : spaces.isError ? (
-          <ListFailed text={t('nav.spacesFailed')} />
-        ) : null
-      }
+      note={spaces.isPending && <ListLoading />}
+      failure={spaces.isError && <ListFailed text={t('nav.spacesFailed')} />}
       after={
         <>
           <MoreFailed error={spaces.loadingMore ? null : spaces.moreError} />
@@ -57,16 +52,19 @@ export function SpacesSection() {
           )}
         </>
       }
-      foot={
-        <Link
-          to="/spaces"
-          activeOptions={{ exact: true }}
-          className={navLinkClass + ' text-sidebar-muted-foreground'}
-          activeProps={navLinkActive}
-        >
-          {t('nav.allSpaces')}
-        </Link>
-      }
+      foot={{
+        path: '/spaces',
+        link: (
+          <Link
+            to="/spaces"
+            activeOptions={{ exact: true }}
+            className={navLinkClass + ' text-sidebar-muted-foreground'}
+            activeProps={navLinkActive}
+          >
+            {t('nav.allSpaces')}
+          </Link>
+        ),
+      }}
     />
   )
 }

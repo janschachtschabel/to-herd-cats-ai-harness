@@ -65,7 +65,7 @@ describe('sidebar groups', () => {
   test('the groups used last are open when the app opens', async () => {
     localStorage.setItem(store, JSON.stringify({ groups: ['agents', 'direct'] }))
     mockApi(shellRoutes(me))
-    await renderApp('/spaces')
+    await renderApp('/activity')
     expect(['Arbeit', 'Bereiche', 'Kanäle', 'Direktnachrichten', 'KI-Agenten'].map(open)).toEqual([
       true,
       false,
