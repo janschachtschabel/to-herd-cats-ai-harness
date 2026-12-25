@@ -40,6 +40,12 @@ const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([
   ...COUNTED_CALENDAR_ROOTS,
 ])
 
+/** An open chat with the AI that has no title yet: its first message gives it one. */
+function isUntitledChat(queryClient: QueryClient, id: string): boolean {
+  const open = queryClient.getQueryData<Conversation>(messagingKeys.conversation(id))
+  return open?.chat === true && open.title === null
+}
+
 function isKnownChannel(queryClient: QueryClient, conversationId: string): boolean {
   const data = queryClient.getQueryData<InfiniteData<Page<Conversation>>>(messagingKeys.channels)
   return data?.pages?.some((page) => page.items.some((c) => c.id === conversationId)) ?? false
@@ -83,6 +89,9 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       // A direct message moves up its list (or appears: someone wrote to me first).
       if (!isKnownChannel(queryClient, conversation)) {
         keys.push(messagingKeys.dms, assistantKeys.chats)
+      }
+      if (isUntitledChat(queryClient, conversation)) {
+        keys.push(messagingKeys.conversation(conversation))
       }
       // An agent's answer or stop notice: the run shown with progress is done.
       if (event.type === 'message.created') keys.push(agentKeys.runs, agentKeys.allRunEvents)

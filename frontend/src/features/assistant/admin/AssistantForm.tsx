@@ -60,7 +60,7 @@ export function AssistantForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="section-grid">
-        <div className="section-group">
+        <div className="flex min-w-0 flex-col gap-4">
           <SetupSection
             id="assistant-general"
             title={t('assistant.admin.general')}
@@ -102,7 +102,7 @@ export function AssistantForm({
             </Field>
           </SetupSection>
         </div>
-        <div className="section-group">
+        <div className="flex min-w-0 flex-col gap-4">
           <SetupSection
             id="assistant-areas"
             title={t('assistant.admin.areas')}
@@ -129,7 +129,7 @@ export function AssistantForm({
         }}
       />
       <SaveError error={save.error} onReload={onReload} />
-      <div>
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           type="submit"
           disabled={
@@ -140,6 +140,11 @@ export function AssistantForm({
         >
           {t('assistant.admin.save')}
         </Button>
+        {save.isSuccess && !draft && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t('assistant.admin.saved')}
+          </p>
+        )}
       </div>
     </form>
   )

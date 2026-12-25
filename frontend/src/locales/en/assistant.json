@@ -138,6 +138,7 @@
       "instructionsExample": "Example: Answer briefly. Always name the page where you found something.",
       "areas": "What the chat may do",
       "areasHint": "Per area: nothing, read only, asking first or without asking. The chat can never do more than the person who asks.",
+      "saved": "Saved.",
       "save": "Save",
       "fine": "For advanced use: the chat’s skills and single tools, those of connected MCP servers too. A tool set by itself shows its area above as “Set one by one”."
     }

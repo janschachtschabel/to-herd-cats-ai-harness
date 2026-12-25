@@ -1,0 +1,197 @@
+// The AI chat for everyone in a real browser (design 2026-12-25-ki-chat), with the OpenAI
+// stub as the only provider: the admin switches it on and says what it may do; a person
+// without an agent of her own hands it a file and gets an answer; it asks an AI member for
+// her; a branch of the wiki locked for AI stays out of its reach; the page stays usable on
+// a phone. The app runs in role all, so its worker runs the chat.
+import { expect, test } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+import { OWNER, call, pageUrl, publishedPage, signIn } from "./helpers.mjs";
+import { closePages, person, send } from "./messaging-helpers.mjs";
+import { aiBasics, scriptStub, stubLog } from "./ai-helpers.mjs";
+
+test.describe.configure({ mode: "serial" });
+
+const PAULA = { email: "paula@e2e.example", password: "e2e-password-654", name: "Paula" };
+const COMPOSER = "Nachricht an den KI-Chat";
+const NOTE = fileURLToPath(new URL("../fixtures/files/merkblatt.txt", import.meta.url));
+let owner;
+let paula;
+let hilda;
+
+/** Pictures for a look by eye: `HERD_E2E_SHOTS=<directory>`. */
+const shot = async (page, name) => {
+  const directory = process.env.HERD_E2E_SHOTS;
+  if (directory) await page.screenshot({ path: `${directory}/${name}.png` });
+};
+const answer = (page, text) =>
+  page.getByRole("article", { name: "Nachricht von KI-Chat" }).filter({ hasText: text });
+
+test.beforeAll(async ({ browser }) => {
+  owner = await browser.newContext();
+  paula = await browser.newContext();
+  await signIn(owner, OWNER);
+  await person(owner, PAULA);
+  ({ hilda } = await aiBasics(owner));
+  await signIn(paula, PAULA);
+});
+test.beforeEach(async () => scriptStub(owner.request));
+test.afterEach(async () => closePages(owner, paula));
+test.afterAll(async () => {
+  // Off again: the other files' sidebars and searches stay as they were.
+  const now = await call(owner, "GET", "/api/admin/assistant");
+  if (now.enabled) {
+    await call(owner, "PUT", "/api/admin/assistant", {
+      enabled: false,
+      name: now.name,
+      instructions: now.instructions,
+      areas: {},
+      version: now.version,
+    });
+  }
+  await owner?.close();
+  await paula?.close();
+});
+
+test("the admin switches the chat on; it appears for everyone with AI, as no colleague", async () => {
+  const before = await paula.newPage();
+  await before.goto("/spaces");
+  const nav = before.getByRole("navigation", { name: "Hauptnavigation" });
+  await expect(nav.getByRole("link").first()).toBeVisible();
+  await expect(nav.getByRole("link", { name: "KI-Chat" })).toHaveCount(0);
+
+  const admin = await owner.newPage();
+  await admin.goto("/admin/assistant");
+  await admin.getByRole("checkbox", { name: "KI-Chat einschalten" }).check();
+  await admin.getByLabel("E-Mail", { exact: true }).selectOption({ label: "Aus" });
+  await shot(admin, "admin");
+  await admin.getByRole("button", { name: "Speichern" }).click();
+  await expect(admin.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+  await admin.goto("/admin/agents");
+  await expect(admin.getByText("Hilda").first()).toBeVisible();
+  await expect(admin.locator("main").getByText("KI-Chat", { exact: true })).toHaveCount(0);
+
+  await before.reload();
+  await nav.getByRole("link", { name: "KI-Chat" }).click();
+  await expect(before).toHaveURL(/\/chat$/);
+  await expect(before.getByText("Wissen durchsuchen, Seiten und Dateien lesen")).toBeVisible();
+  await expect(before.getByText("E-Mails lesen und Antworten entwerfen")).toHaveCount(0);
+  await shot(before, "start");
+});
+
+test("a file and a question: the chat reads the file and answers", async () => {
+  const page = await paula.newPage();
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Neuer Chat" }).first().click();
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  await page.locator('input[type="file"]').setInputFiles(NOTE);
+  await expect(page.getByText("Bereit, die KI kann sie lesen")).toBeVisible({ timeout: 30_000 });
+  await shot(page, "file");
+  const files = await call(paula, "GET", `/api/spaces/${await ownSpace()}/files`);
+  await scriptStub(owner.request, {
+    replies: [
+      {
+        tool_calls: [{ name: "read_attachment", arguments: { attachment_id: files.items[0].id } }],
+      },
+      { content: "Im Merkblatt steht das Wichtigste." },
+    ],
+  });
+  await send(page, COMPOSER, "Fasse das zusammen");
+  await expect(answer(page, "Im Merkblatt steht das Wichtigste.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fasse das zusammen");
+  expect(await stubLog(owner.request)).toContain(files.items[0].id);
+  await shot(page, "answer");
+  // It is no conversation among the messages.
+  await expect(page.getByText("Noch keine Direktnachrichten.")).toBeVisible();
+});
+
+test("the chat asks an AI member and goes on with its answer", async () => {
+  const page = await paula.newPage();
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Neuer Chat" }).first().click();
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  await scriptStub(owner.request, {
+    replies: [
+      {
+        tool_calls: [
+          {
+            name: "ask_agent",
+            arguments: { agent_id: hilda.id, question: "Wann öffnet das Lager?" },
+          },
+        ],
+      },
+      { content: "Das Lager öffnet um sieben." },
+      { content: "Hilda sagt: um sieben." },
+    ],
+  });
+  await send(page, COMPOSER, "Frag Hilda nach dem Lager");
+  await expect(answer(page, "Hilda sagt: um sieben.")).toBeVisible({ timeout: 40_000 });
+  await shot(page, "asked");
+  const log = await stubLog(owner.request);
+  expect(log).toContain("Das Lager öffnet um sieben.");
+});
+
+test("a branch locked for AI is out of the chat's reach, pages made below it later too", async () => {
+  const space = await call(owner, "POST", "/api/spaces", { name: "Lohnbüro", kind: "open" });
+  const top = await publishedPage(owner, space.id, "Gehälter", "Oberseite");
+  const admin = await owner.newPage();
+  await admin.goto(pageUrl(space, top));
+  await admin.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await admin.getByRole("menuitem", { name: "Für KI sperren" }).click();
+  const dialog = admin.getByRole("dialog");
+  await expect(dialog.getByRole("checkbox", { name: "Auch alle Seiten darunter" })).toBeChecked();
+  await shot(admin, "lock");
+  await dialog.getByRole("button", { name: "Für KI sperren" }).click();
+  await expect(dialog).toHaveCount(0);
+  const made = await call(owner, "POST", `/api/spaces/${space.id}/pages`, {
+    title: "Zulagen",
+    content_md: "Geheimwort Zwetschgenmus",
+    parent_id: top.id,
+  });
+  const below = await call(owner, "POST", `/api/pages/${made.id}/publish`, {
+    version: made.version,
+  });
+  expect(below.no_ai).toBe(true);
+
+  const page = await paula.newPage();
+  await page.goto("/chat");
+  await page.getByRole("button", { name: "Neuer Chat" }).first().click();
+  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
+  await scriptStub(owner.request, {
+    replies: [
+      { tool_calls: [{ name: "read_page", arguments: { page_id: below.id } }] },
+      { content: "Dazu finde ich nichts." },
+    ],
+  });
+  await send(page, COMPOSER, "Was steht bei den Zulagen?");
+  await expect(answer(page, "Dazu finde ich nichts.")).toBeVisible({ timeout: 20_000 });
+  expect(await stubLog(owner.request)).not.toContain("Zwetschgenmus");
+});
+
+test("chat and settings fit a phone and use a wide screen", async () => {
+  const chats = await call(paula, "GET", "/api/assistant/chats");
+  const views = [
+    [paula, "/chat", "main ul li"],
+    [paula, `/chat/${chats.items[0].id}`, "main textarea"],
+    [owner, "/admin/assistant", "main select"],
+  ];
+  for (const [context, path, shown] of views) {
+    const page = await context.newPage();
+    for (const width of [390, 1920]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 });
+      await page.goto(path);
+      await expect(page.locator(shown).filter({ visible: true }).first(), path).toBeVisible();
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(over, `${path} at ${width}`).toBe(0);
+      await shot(page, `${path.split("/")[1]}-${path.length}-${width}`);
+    }
+    await page.close();
+  }
+});
+
+async function ownSpace() {
+  const me = (await call(paula, "GET", "/api/auth/me")).user;
+  const spaces = await call(paula, "GET", "/api/spaces?limit=100");
+  return spaces.items.find((s) => s.owner_user_id === me.id).id;
+}

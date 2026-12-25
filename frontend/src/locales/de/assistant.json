@@ -138,6 +138,7 @@
       "instructionsExample": "Beispiel: Antworte kurz und auf Deutsch. Nenne immer die Seite, auf der du etwas gefunden hast.",
       "areas": "Was der Chat darf",
       "areasHint": "Je Gebiet: gar nicht, nur lesen, mit Rückfrage oder ohne. Der Chat kann nie mehr als die Person, die fragt.",
+      "saved": "Gespeichert.",
       "save": "Speichern",
       "fine": "Für Fortgeschrittene: Skills und einzelne Werkzeuge des Chats, auch die angebundener MCP-Server. Ein einzeln gesetztes Werkzeug zeigt sein Gebiet oben als „Einzeln eingestellt“."
     }
