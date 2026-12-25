@@ -15,6 +15,7 @@ dazugekommen ist.
 - Das Modell für die Suche nach Bedeutung installiert man mit einem Knopf in der
   Verwaltung; es braucht rund ein Drittel des bisherigen Speichers.
 - Text, der während einer Unterbrechung geschrieben wurde, geht nicht mehr still verloren.
+- Agenten antworten wieder mit den Standardmodellen von OpenAI, etwa `gpt-6-luna`.
 - Eine Prüfung aller Änderungen seit 1.2.0 mit ihren Korrekturen.
 
 ## Was neu ist
@@ -62,6 +63,15 @@ dazugekommen ist.
 
 ## Behoben
 
+- **Agenten auf der Standardverbindung zu OpenAI antworten wieder.** Mit `gpt-6-luna`,
+  ebenso mit `gpt-6-sol`, `gpt-5.6` und `gpt-5.5`, brach jede Antwort eines Agenten mit
+  Werkzeugen mit „Ein Fehler ist aufgetreten“ ab, weil diese Modelle Werkzeuge nur mit dem
+  Denkaufwand „none“ annehmen. Die App setzt ihn jetzt selbst; bestehende Verbindungen
+  müssen nicht geändert werden, ein selbst gewählter Denkaufwand bleibt
+  ([`KI.md`](de/KI.md)).
+- **Hält ein Agent an, nennt sein Hinweis den Grund** (Schlüssel, Guthaben, Modell,
+  Denkaufwand …), und „Testen“ an einer KI-Verbindung prüft auch, ob das Modell Werkzeuge
+  aufruft, wie Agenten es brauchen.
 - **„Mein Bereich“ sagt jetzt genau, wer hineinsehen kann:** Andere im Team sehen ihn
   nicht; die Verwaltung kann finden und öffnen, was dort liegt, und das Öffnen wird
   protokolliert. Bisher klang es, als stehe es auch nicht in der Suche der Verwaltung.
@@ -139,13 +149,16 @@ Dazu:
   19,1 % der Texte einer anderen Frage kommen durch ([`STECKBRIEF.md`](STECKBRIEF.md)).
 - Formeln gibt es im Wiki, nicht in Nachrichten und Tickets.
 - Der visuelle Editor ist in Chromium geprüft, nicht in Safari und Firefox.
+- Die Korrektur für die Modelle von OpenAI ist mit deren Dokumentation und einem Nachbau
+  belegt, der genauso ablehnt, nicht mit einem Aufruf beim echten OpenAI.
 
 ## Übergabe an Jan
 
 Getaggt und veröffentlicht wird nur von Jan. Die Schritte:
 
-1. Der Tag nennt den Commit von `main`, der diese Fassung enthält, wenn die CI dort in
-   allen Jobs grün ist.
+1. Der Tag nennt den letzten Commit des Zweigs `claude/release-1.3.0-tag`, wenn die CI dort
+   in allen Jobs grün ist, nicht `main`: Dort liegen schon Änderungen für die Fassung
+   danach.
 2. Unter GitHub → Releases → „Draft a new release“ den Tag `v1.3.0` auf diesem Commit
    anlegen und veröffentlichen. `release.yml` veröffentlicht
    `ghcr.io/<owner>/to-herd-cats-ai:1.3.0`, `:1.3` und `:latest`, das Chart und das Abbild
