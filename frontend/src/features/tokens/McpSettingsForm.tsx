@@ -10,8 +10,8 @@ import { mcpSettingsQuery, useSaveMcpSettings, type McpSettings } from './querie
 
 const LOCATIONS: readonly Schemas['DataLocation'][] = ['external', 'eu', 'local']
 
-/** The organisation's MCP switch (who holds `mcp.use`) and what an MCP client counts as
- *  for the spaces' AI policy. Saves at the version read; after a 409 the fresh version
+/** The organisation's MCP switch (who holds `mcp.use`), the switch for giving AI members
+ *  work through tokens and what an MCP client counts as for the spaces' AI policy. Saves at the version read; after a 409 the fresh version
  *  is loaded and the choice made is kept. */
 export function McpSettingsForm({ settings }: { settings: McpSettings }) {
   const { t } = useTranslation()
@@ -22,8 +22,11 @@ export function McpSettingsForm({ settings }: { settings: McpSettings }) {
   // touched at, so another admin's change meanwhile is a conflict (AU5-6).
   const [touched, setTouched] = useState<Partial<McpSettings>>({})
   const [base, setBase] = useState(settings.version)
-  const { enabled, data_location: location } = { ...settings, ...touched }
-  const changed = enabled !== settings.enabled || location !== settings.data_location
+  const { enabled, data_location: location, agents_enabled: agents } = { ...settings, ...touched }
+  const changed =
+    enabled !== settings.enabled ||
+    location !== settings.data_location ||
+    agents !== settings.agents_enabled
 
   const touch = (change: Partial<McpSettings>) => {
     if (!changed) setBase(settings.version)
@@ -32,7 +35,7 @@ export function McpSettingsForm({ settings }: { settings: McpSettings }) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     save.mutate(
-      { enabled, data_location: location, version: base },
+      { enabled, data_location: location, agents_enabled: agents, version: base },
       { onSuccess: () => setTouched({}) },
     )
   }
@@ -63,6 +66,12 @@ export function McpSettingsForm({ settings }: { settings: McpSettings }) {
       <p role="status" className="text-xs text-muted-foreground">
         {settings.enabled ? t('tokens.admin.settings.on') : t('tokens.admin.settings.off')}
       </p>
+      <HelpSwitch
+        checked={agents}
+        onChange={(on) => touch({ agents_enabled: on })}
+        label={t('tokens.admin.settings.agents')}
+        help={t('tokens.admin.settings.agentsHint')}
+      />
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-location`} className="text-sm font-medium">
           {t('tokens.admin.settings.location')}

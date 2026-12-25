@@ -10,7 +10,8 @@ Since M8 the system opens up in both directions (plan
   with more rights than the person and only in the token's spaces
   ([The endpoint `/mcp`](#the-endpoint-mcp)). [External agents](#external-agents) are
   team members that pick up tickets from outside with an agent token and take them up
-  to "In review".
+  to "In review". If the administration allows it, a person also
+  [gives the system's own AI members work](#giving-ai-members-work) from her client.
 - **Inwards, as an MCP client:** the system's own agents call tools of
   [external MCP servers](#external-mcp-servers), each approved on its own, with stored
   access ([connectors](#connectors), also [OAuth](#oauth-connectors)) and templates
@@ -82,8 +83,10 @@ even for the space's editors.
 
 People with `ai.manage` (all others: 404 `ai.not_found`):
 
-- `GET /api/ai/mcp`, `PUT /api/ai/mcp` (`enabled`, `data_location`, `version`;
-  409 `mcp.settings_version_conflict` for an outdated version).
+- `GET /api/ai/mcp`, `PUT /api/ai/mcp` (`enabled`, `data_location`, `agents_enabled`,
+  `version`; `agents_enabled` left out stays as it is; 409
+  `mcp.settings_version_conflict` for an outdated version). `agents_enabled` is the
+  switch for [giving AI members work](#giving-ai-members-work), off by default.
 - `GET /api/ai/mcp/tokens` (paginated): all tokens of the organisation, only metadata
   and whom they belong to.
 - `DELETE /api/ai/mcp/tokens/{id}`: revokes any token of the organisation (audit
@@ -242,9 +245,53 @@ Additionally with a `write` token:
 | `post_message` | a message into a channel of a space of the token |
 
 Not over `/mcp`: tools that need a run (question, result, memory, skills, earlier runs,
-the run's conversation), tools with a release, `assign_ticket` (a handover starts
-agents' runs), `find_free_time` and any writing into calendars (see below). An unknown
-tool name is a protocol error (`-32602`).
+the run's conversation), tools with a release, `find_free_time` and any writing into
+calendars (see below). `assign_ticket` belongs to the tools of the next section. An
+unknown tool name is a protocol error (`-32602`).
+
+### Giving AI members work
+
+With the switch **"Give AI members work through tokens"** (Administration → AI → MCP
+access, off by default) a person gives the system's own agents work from her AI client.
+Only a **personal `write` token** is offered these tools, never a `read` token and never
+an external agent's:
+
+| Tool | What it does |
+|---|---|
+| `list_agents` | the agents she may ask: name, introduction, ID |
+| `ask_agent` | gives an agent a task; it arrives as her message in her direct messages with the agent, marked with the token's name, and a run begins. Only with a token **without a limit to spaces**, as the run works with all her rights |
+| `assign_ticket` | assigns a ticket to a person or an agent, with the reason as a comment; the right is the app's (`ticket.assign`, moderators). An agent begins its run on the ticket |
+| `get_agent_run` | how a run is doing that **this token** began, and its answer once it is done |
+
+How a task goes, for example in Claude Code: "Ask the agent Ava to summarise the
+minutes of the last three meetings, and fetch the answer when it is done." The client
+calls `list_agents`, `ask_agent` and, after a while, `get_agent_run`. The whole
+conversation also stands in the app.
+
+- **One task at a time.** While the agent still works in the direct messages, or waits
+  there for an answer, `ask_agent` refuses and sends nothing.
+- **Questions and releases are answered in the app alone.** `get_agent_run` says that
+  the agent waits; a client can neither answer nor release anything.
+- **Budget.** Every run counts for the person, as if she had asked in the app: against
+  her budget, the agent's and the organisation's ([`AI-AGENTS.md`](AI-AGENTS.md)).
+- **Not every answer goes out.** The agent works with the person's rights and may read
+  more than the token. `get_agent_run` therefore hands an answer out only when the token
+  could read everything behind it **now**: no draft, no page locked for AI, no space
+  outside the token's or closed to the [endpoint's data
+  location](#data-location-of-the-endpoint), nothing from Drive, her mailbox, her own
+  calendar or her own connectors. An answer also stays in the app when the agent looked
+  into calendars or for free times (a client reads calendars itself), searched its earlier runs or asked an external MCP server. The earlier
+  answers in the conversation count too, deleted ones as well, since an agent repeats
+  what stands there: **Start afresh** in the direct messages ends that for new tasks, and is needed at the
+  latest when more than 200 runs stand behind an answer.
+  Else `get_agent_run` says that the answer stands in the app alone.
+- **What is not judged:** what people wrote where the agent works (the person's messages
+  in the app, the comments in the thread of the ticket it was assigned), and the text of
+  the agent's skills and instructions. An answer may repeat them.
+- **Switching off** takes the tools away at once, also for clients already connected.
+  Runs under way go on and are seen in the app.
+- What agents do not get from here: a client makes no calendar events. An agent asked to
+  can propose one, which the person accepts in the app.
 
 ### Calendars, read only
 
@@ -1238,12 +1285,15 @@ It **does not see**:
   policy excludes the data location. All of these answer like an unknown ID ("Nothing
   found (or not readable)."), also in search and lists;
 - messages, channels, direct messages and threads (there is no reading tool for them),
-  agents' runs, their journal, memory and skills, releases, questions, audit, people
+  agents' runs but those the token itself began ([giving AI members
+  work](#giving-ai-members-work), and of them only state and answer), their journal,
+  memory and skills, releases, questions, audit, people
   and group administration, connectors, secrets and external MCP servers: `/mcp` offers
   only the tools above;
 - events the person sees only as an invitee, mirrored calendars (`external`), busy
   times (`find_free_time`); it never writes calendars;
-- tools that require a release in the system, and `assign_ticket`;
+- tools that require a release in the system; without the switch for AI members also
+  `assign_ticket`;
 - internal details: errors come as fixed codes and words, never with a stack, SQL or
   the values of invalid arguments.
 

@@ -166,9 +166,7 @@ class Executor:
                 session, org, [t for t in (where.work_item_id, claimed.work_item_id) if t]
             )  # a stranger's words in its window, or a ticket from outside (M11 d. 20)
             seq = journal.seq
-            noted = take_up.fact(
-                journal.reads, taken, left_out=given.left_out, noted=journal.left_out
-            )
+            noted = take_up.fact(journal.reads, taken, given=given, noted=journal)
             if noted is not None:  # journaled before any model call (RC2-18-1)
                 seq += 1
                 await steps.event(seq, EventKind.MARK, noted)

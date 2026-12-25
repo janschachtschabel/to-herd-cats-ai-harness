@@ -12555,7 +12555,19 @@
       },
       "McpSettingsIn": {
         "additionalProperties": false,
+        "description": "`agents_enabled` left out stays as it is.",
         "properties": {
+          "agents_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agents Enabled"
+          },
           "data_location": {
             "$ref": "#/components/schemas/DataLocation"
           },
@@ -12577,8 +12589,12 @@
         "type": "object"
       },
       "McpSettingsOut": {
-        "description": "`enabled`: whether every active person but guests holds `mcp.use`.\n`data_location`: what an MCP client counts as for the spaces' AI policy.",
+        "description": "`enabled`: whether every active person but guests holds `mcp.use`.\n`data_location`: what an MCP client counts as for the spaces' AI policy.\n`agents_enabled`: whether personal write tokens may commission AI members.",
         "properties": {
+          "agents_enabled": {
+            "title": "Agents Enabled",
+            "type": "boolean"
+          },
           "data_location": {
             "$ref": "#/components/schemas/DataLocation"
           },
@@ -12594,6 +12610,7 @@
         "required": [
           "enabled",
           "data_location",
+          "agents_enabled",
           "version"
         ],
         "title": "McpSettingsOut",
@@ -29999,7 +30016,7 @@
         ]
       },
       "put": {
-        "description": "The switch for `mcp.use` and the data location, with the version read (409).",
+        "description": "The switch for `mcp.use`, the data location and the switch for AI\nmembers, with the version read (409).",
         "operationId": "set_mcp_settings_api_ai_mcp_put",
         "requestBody": {
           "content": {

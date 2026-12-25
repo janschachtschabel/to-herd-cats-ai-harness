@@ -64,6 +64,10 @@ together. If no run can start, the input field says why (no AI assigned, agent p
 draft, responsible person deactivated, connection switched off, run still waiting for an
 answer, answer in a thread).
 
+If the administration allows it, a person can also give an agent a task from her own AI
+client, such as Claude Code; it arrives here as her message, marked with the token's name
+([`MCP.md`](MCP.md#giving-ai-members-work)).
+
 ### Mentioning in channel and thread
 
 `@` in the input field of a channel, a page or ticket discussion offers, besides people,

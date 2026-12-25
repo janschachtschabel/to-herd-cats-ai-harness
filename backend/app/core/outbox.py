@@ -17,10 +17,8 @@ the handlers registered for its type (`app.worker`).
   plan M7 decision 9): the step host runs the step's tool inside `caused_by(run_id)`,
   and `emit` takes the run from there, so no service has to pass it on.
 - An event written by a tool call through an access token at `/mcp` names the token
-  (payload `token_id`, plan M8 decision 3): the call runs inside
-  `through_token(token_id)`. The timeline handlers mark their entries with the
-  token's name, as the token's own writes are marked (`via_token`); the payload holds
-  only the id.
+  (payload `token_id`, only the id, plan M8 decision 3): the call runs inside
+  `through_token(token_id)`. The timeline marks its entries with the token's name.
 """
 
 import uuid
@@ -208,13 +206,17 @@ def caused_by(run_id: uuid.UUID) -> Iterator[None]:
 
 @contextmanager
 def through_token(token_id: uuid.UUID) -> Iterator[None]:
-    """Within the block (one `/mcp` tool call, in one task), every event names the
-    access token in its payload (`token_id`)."""
+    """Within the block (one `/mcp` tool call, in one task), every event names the token."""
     token = _writing_token.set(token_id)
     try:
         yield
     finally:
         _writing_token.reset(token)
+
+
+def writing_token() -> uuid.UUID | None:
+    """The access token whose `/mcp` call is writing now (None: none is)."""
+    return _writing_token.get()
 
 
 async def _notify(session: AsyncSession) -> None:
@@ -272,8 +274,7 @@ async def emit_many(
     M4b finding 6)."""
     if not events:
         return []
-    run_id = _causing_run.get()
-    token_id = _writing_token.get()
+    token_id = writing_token()
     marked = {TOKEN_KEY: str(token_id)} if token_id is not None else {}
     rows = [
         EventOutbox(
@@ -285,7 +286,7 @@ async def emit_many(
             subject_type=new.subject_type,
             subject_id=new.subject_id,
             payload={**new.payload, **marked},
-            run_id=run_id,
+            run_id=_causing_run.get(),
         )
         for new in events
     ]

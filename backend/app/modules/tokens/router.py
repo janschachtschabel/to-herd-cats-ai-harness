@@ -77,9 +77,13 @@ async def get_mcp_settings(actor: ActorDep, session: SessionDep) -> McpSettingsO
 async def set_mcp_settings(
     body: McpSettingsIn, actor: ActorDep, session: SessionDep
 ) -> McpSettingsOut:
-    """The switch for `mcp.use` and the data location, with the version read (409)."""
+    """The switch for `mcp.use`, the data location and the switch for AI
+    members, with the version read (409)."""
     service = McpSettingsService(session)
-    return _settings(await service.set(actor, body.enabled, body.data_location, body.version))
+    saved = await service.set(
+        actor, body.enabled, body.data_location, body.version, body.agents_enabled
+    )
+    return _settings(saved)
 
 
 @mcp_admin.get("/tokens", response_model=Page[AdminTokenOut])
@@ -168,5 +172,8 @@ def _calls(page: Page[McpCall]) -> Page[McpCallOut]:
 
 def _settings(found: McpSettings) -> McpSettingsOut:
     return McpSettingsOut(
-        enabled=found.enabled, data_location=found.data_location, version=found.version
+        enabled=found.enabled,
+        data_location=found.data_location,
+        agents_enabled=found.agents_enabled,
+        version=found.version,
     )

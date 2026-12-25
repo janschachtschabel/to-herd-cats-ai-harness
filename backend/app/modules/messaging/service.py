@@ -17,7 +17,8 @@ rights of the person who asked, written for the agent (`by`, plan M6 task 6): th
 message is the agent's (`kind=agent`, its run in `run_id`, a `client_id` from the
 tool call), mentions nobody and starts no run. A person's message through an access
 token at `/mcp` (`by` with `via_token`, plan M8) is the person's (`kind=human`) with the
-token's name, and likewise mentions nobody and starts no run. A person's message in
+token's name, and likewise mentions nobody and starts no run, unless it `asks`
+(`ask_agent`, design 2026-12-25: her own DM with the agent). A person's message in
 a DM is dated after its fresh start (`dating.py`). Every change is emitted
 (`message.created|updated|deleted`, payload ids only) in its transaction; message
 text never goes into events or logs.
@@ -93,11 +94,14 @@ class MessageService:
         by: Authorship | None = None,
         card: MessageKind | None = None,
         personal: bool = False,
+        asks: bool = False,
     ) -> Posted:
         """`by`: written for an agent (`kind=agent`, or `card`: an approval or a
         question card of its run, plan M6 task 7), or the person's own through an
         access token (`via_token`). `personal`: an agent's message that holds its
-        asker's personal content (`message.personal`, module review M8 2)."""
+        asker's personal content (`message.personal`, module review M8 2). `asks`: the
+        person's own words through an access token that shall start the DM's agent, as
+        her message in the app does (`mcp_tools/asking.py`)."""
         conversation = await self.reader.readable(actor, conversation_id)
         await self.reader.require_post(actor, conversation)
         body_md = checked_body(body_md)
@@ -109,6 +113,9 @@ class MessageService:
             raise ValueError("a card is an agent's")
         if personal and not agent:
             raise ValueError("only an agent's message is marked personal")
+        if asks and (by is None or by.principal != actor.principal):
+            raise ValueError("only a person's own message through a token asks")
+        hers = by is None or asks
         author = by.principal if by else actor.principal
         repo = self.repo(actor)
         parent = await threads.lock_parent(repo, conversation, parent_id) if parent_id else None
@@ -124,7 +131,7 @@ class MessageService:
                 "run_id": by.run_id if by else None,
                 "via_token": by.via_token if by else None,
                 "personal": personal,
-                "created_at": await dating.dated(repo, conversation, person=by is None),
+                "created_at": await dating.dated(repo, conversation, person=hers),
             }
         )
         if message is None:  # only with a client_id: its author sent it before
@@ -145,7 +152,7 @@ class MessageService:
         )
         await self._emit(actor, conversation, message, "message.created", by)
         run = None
-        if by is None:
+        if hers:
             hooks = agent_hooks()
             run = await hooks.after_post(self.session, actor, conversation, message, asked)
         if run is not None and run.agent_id is not None:

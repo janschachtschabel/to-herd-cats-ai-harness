@@ -21,8 +21,13 @@ A `write` token gets the writing tools of level 2 (tickets: create, comment, sta
 up to review, link a page; page proposals) and two of level 3 that decision 3 names:
 `update_page`, which writes only where the space takes direct writes from AI and
 tells the client to propose elsewhere, and `post_message`, into a channel of a space
-the token may write in. Not `assign_ticket` (a handover starts agents' runs), not an
-agent's memory or skills.
+the token may write in. Not an agent's memory or skills.
+
+Commissioning AI members (design 2026-12-25): a personal `write` token gets
+`list_agents`, `ask_agent`, `assign_ticket` and `get_agent_run` while the
+administration's switch is on (`TokenActor.commissions`), since every run costs AI
+budget; `ask_agent` only when the token is not limited to spaces, because such a run
+acts with all of the person's rights.
 
 An external agent's token (decision 11) also gets the pick-up tools (`pickup.py`:
 `list_my_tickets`, with a `write` token `claim_ticket`), but only tools up to its
@@ -47,7 +52,7 @@ from app.modules.agents.toolbox import (
 from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.agents.toolbox.policy import effective
-from app.modules.mcp_tools import pickup
+from app.modules.mcp_tools import agent_runs, asking, assigning, pickup
 from app.modules.mcp_tools.context import TokenContext
 from app.modules.tokens.models import TokenMode
 from app.modules.tokens.resolve import TokenActor
@@ -105,6 +110,15 @@ WRITE_TOOLS: tuple[Exposed, ...] = (
 PICKUP_READ: tuple[Exposed, ...] = (Exposed(pickup.LIST_MY_TICKETS, pickup.list_my_tickets),)
 PICKUP_WRITE: tuple[Exposed, ...] = (Exposed(pickup.CLAIM_TICKET, pickup.claim_ticket),)
 
+# Only for a personal write token while the administration allows it.
+AGENT_TOOLS: tuple[Exposed, ...] = (
+    Exposed(asking.LIST_AGENTS, asking.list_agents),
+    _exposed("assign_ticket", assigning.assign_ticket),
+    Exposed(agent_runs.GET_AGENT_RUN, agent_runs.get_agent_run),
+)
+# Of those, what a token limited to spaces does not get.
+ASK_TOOLS: tuple[Exposed, ...] = (Exposed(asking.ASK_AGENT, asking.ask_agent),)
+
 _BY_MODE: Mapping[TokenMode, tuple[Exposed, ...]] = {
     TokenMode.READ: READ_TOOLS,
     TokenMode.WRITE: READ_TOOLS + WRITE_TOOLS,
@@ -127,11 +141,15 @@ def reaches_external_agent(name: str) -> bool:
 
 
 def tools_for(token: TokenActor) -> tuple[Exposed, ...]:
-    """The tools the token is offered: by its mode; an agent token's also the pick-up
+    """The tools the token is offered: by its mode, and those for AI members where it
+    `commissions`; an agent token's also the pick-up
     tools, and only those its agent's level allows (at most 2, decision 11) and its
     grants leave `allow` (`toolbox/policy.effective`; a release does not exist here)."""
     if token.agent is None:
-        return _BY_MODE[token.mode]
+        more = AGENT_TOOLS if token.commissions else ()
+        if token.commissions and token.everywhere:
+            more += ASK_TOOLS
+        return _BY_MODE[token.mode] + more
     level = min(token.agent.level, EXTERNAL_MAX_LEVEL)
     entries = token.agent.entries
     return tuple(

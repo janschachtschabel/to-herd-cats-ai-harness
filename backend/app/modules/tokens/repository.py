@@ -52,6 +52,7 @@ class Found:
     standing: McpStanding
     location: DataLocation
     agent: AgentFacts | None = None
+    agents_enabled: bool = False
 
     @property
     def system_role(self) -> SystemRole:
@@ -82,6 +83,7 @@ class TokenRepository:
                 Agent.status,
                 Agent.responsible_user_id,
                 Agent.level,
+                func.coalesce(McpSetting.agents_enabled, false()),
             )
             .join(User, and_(User.id == AccessToken.user_id, User.org_id == AccessToken.org_id))
             .outerjoin(McpSetting, McpSetting.org_id == AccessToken.org_id)
@@ -94,14 +96,14 @@ class TokenRepository:
         row = (await self.session.execute(stmt)).one_or_none()
         if row is None:
             return None
-        token, active, role, enabled, kept, location, kind, status, responsible, level = row
+        token, active, role, enabled, kept, location, kind, status, responsible, level, asks = row
         standing = McpStanding(bool(active), SystemRole(role), bool(enabled), bool(kept))
         agent = None
         if token.agent_id is not None and kind is not None:
             agent = AgentFacts(
                 token.agent_id, AgentKind(kind), AgentStatus(status), responsible, int(level)
             )
-        return Found(token, standing, DataLocation(location), agent)
+        return Found(token, standing, DataLocation(location), agent, bool(asks))
 
     async def touch(self, org_id: uuid.UUID, token_id: uuid.UUID, minute: datetime) -> None:
         """`last_used_at` to `minute`, unless it is there already (or later)."""

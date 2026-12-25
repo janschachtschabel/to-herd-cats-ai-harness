@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid_utils.compat import uuid7
 
 from app.core.models_base import utcnow
+from app.core.outbox import writing_token
 from app.modules.agents.models import Agent
 from app.modules.agents.run_models import LANE, Run, RunEvent, RunState
 
@@ -57,6 +58,7 @@ class RunRepository:
                 attempt=0,
                 steps=0,
                 created_at=utcnow(),
+                token_id=writing_token(),
             )
             .on_conflict_do_nothing(index_elements=[LANE, Run.agent_id], index_where=QUEUED)
             .returning(Run.id)
@@ -106,6 +108,7 @@ class RunRepository:
             "attempt": 0,
             "steps": 0,
             "created_at": utcnow(),
+            "token_id": writing_token(),
         }
         busy = exists().where(
             Run.org_id == self.org_id,
