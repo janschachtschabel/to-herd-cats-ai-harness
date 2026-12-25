@@ -1,9 +1,11 @@
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type * as Y from 'yjs'
 import { FIELD, liveExtensions } from '@collab/editor.mjs'
+import { coveredBy } from './barRoom'
 import type { LiveConnection } from './connect'
 import { DroppedFilesNote } from './insert/DroppedFilesNote'
 import { FormulaTool } from './insert/FormulaTool'
@@ -25,6 +27,7 @@ export function LiveSurface({
   label,
   userName,
   uploads,
+  toolbarSlot,
   onContentError,
   onLoadMutation,
 }: {
@@ -36,6 +39,8 @@ export function LiveSurface({
   userName: string
   /** The pasted and dropped files on their way into the text. */
   uploads: Uploads
+  /** Where the toolbar goes: the bar that stays in sight (`EditorBar`). */
+  toolbarSlot: HTMLElement | null
   /** The shared document holds what the schema does not allow (review M2 S1). */
   onContentError: () => void
   /** The editor changed the document it had just loaded before the person did anything
@@ -45,6 +50,19 @@ export function LiveSurface({
   const provider = connection?.provider ?? null
   const files = useDroppedFiles(pageId, uploads)
   const { t } = useTranslation()
+  // Read when the editor scrolls to its caret: the bar's height changes with its lines.
+  const slot = useRef(toolbarSlot)
+  useEffect(() => {
+    slot.current = toolbarSlot
+  })
+  const [clear] = useState(() => ({
+    get top() {
+      return coveredBy(slot.current) || 5
+    },
+    right: 5,
+    bottom: 5,
+    left: 5,
+  }))
   const hint = t('wiki.live.insert.formula.press')
   const [formulaOpen, setFormulaOpen] = useState(false)
   const editor = useEditor(
@@ -75,6 +93,8 @@ export function LiveSurface({
       editorProps: {
         handlePaste: files.handlePaste,
         handleDrop: files.handleDrop,
+        scrollThreshold: clear,
+        scrollMargin: clear,
         attributes: {
           'aria-label': label,
           'aria-multiline': 'true',
@@ -93,17 +113,21 @@ export function LiveSurface({
   if (!editor) return null
   return (
     <div className="wiki-editor rounded-lg border focus-within:ring-2 focus-within:ring-ring/50">
-      <Toolbar editor={editor} disabled={!editable}>
-        <LinkTool editor={editor} disabled={!editable} />
-        <FormulaTool
-          editor={editor}
-          disabled={!editable}
-          open={formulaOpen}
-          onOpenChange={setFormulaOpen}
-        />
-        <MediaTool kind="image" editor={editor} disabled={!editable} pageId={pageId} />
-        <MediaTool kind="file" editor={editor} disabled={!editable} pageId={pageId} />
-      </Toolbar>
+      {toolbarSlot &&
+        createPortal(
+          <Toolbar editor={editor} disabled={!editable}>
+            <LinkTool editor={editor} disabled={!editable} />
+            <FormulaTool
+              editor={editor}
+              disabled={!editable}
+              open={formulaOpen}
+              onOpenChange={setFormulaOpen}
+            />
+            <MediaTool kind="image" editor={editor} disabled={!editable} pageId={pageId} />
+            <MediaTool kind="file" editor={editor} disabled={!editable} pageId={pageId} />
+          </Toolbar>,
+          toolbarSlot,
+        )}
       <DroppedFilesNote files={files} />
       <EditorContent editor={editor} />
     </div>

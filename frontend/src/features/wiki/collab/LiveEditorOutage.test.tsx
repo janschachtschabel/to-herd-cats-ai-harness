@@ -35,7 +35,8 @@ async function editing() {
     'GET /api/spaces/:id': () => ({ ...space, my_role: server.role }),
   })
   const app = await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
-  await waitFor(() => expect(connections).toHaveLength(1))
+  // The first visit imports the editor (see `renderApp`).
+  await waitFor(() => expect(connections).toHaveLength(1), { timeout: 4_000 })
   const first = connections[0]!
   join(first)
   const savedElsewhere = () => {
