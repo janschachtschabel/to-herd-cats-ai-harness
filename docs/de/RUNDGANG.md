@@ -77,9 +77,9 @@ wo der Betrieb die optionale Umwandlung laufen lässt; die Suche findet sie dann
 ihren Wörtern ([Wiki](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
 „Bearbeiten“ öffnet den visuellen Editor, ganz ohne Markdown. Alle, die die Seite bearbeiten, sehen
-die Änderungen sofort, und sie werden von selbst gespeichert.
+die Änderungen sofort und wer gerade wo schreibt; gespeichert wird von selbst.
 
-![Der visuelle Editor auf der Seite „Urlaub“ mit Werkzeugleiste und dem Hinweis „Synchronisiert“](../images/tour/de/09-page-live-editing.webp)
+![Der visuelle Editor mit zwei Personen: eine Tabelle, in der Bens Cursor seinen Namen trägt, seine Initialen oben rechts und eine Formel](../images/tour/de/09-page-live-editing.webp)
 
 Neben jeder Seite steht ihre Diskussion, mit der Geschichte der Seite als
 Systemeinträgen.

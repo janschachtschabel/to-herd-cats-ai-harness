@@ -12,7 +12,8 @@ import { codeFromLog } from "../setup/setup-helpers.mjs";
 import { scriptStub, standardAssignment, stubConnection } from "../tests/ai-helpers.mjs";
 import { grant } from "../tests/agents-helpers.mjs";
 import { driveApp, driveStub, integrations } from "../tests/drive-helpers.mjs";
-import { call, signIn } from "../tests/helpers.mjs";
+import { call, publishedPage, signIn } from "../tests/helpers.mjs";
+import { clickInto, toEndOfBlock } from "../tests/live-typing-helpers.mjs";
 import { arrive, mailStub } from "../tests/mail-helpers.mjs";
 import { post } from "../tests/messaging-helpers.mjs";
 import { mcpSwitch } from "../tests/mcp-helpers.mjs";
@@ -53,6 +54,12 @@ const WORDS = {
     project: "project-crane",
     reading: /taking the minutes/,
     dmAsk: /about the budget/,
+    together: {
+      title: "Kick-off of Project Crane",
+      md: "We prepare the kick-off here together.\n\n## Agenda\n\n| Time | Topic | Who |\n| --- | --- | --- |\n| 09:00 | Welcome and goals | Anna |\n| 09:30 | Schedule and budget | Ben |\n| 10:30 | Open questions | Clara |\n\n## Budget\n\nThe hours of all tasks times their rate:\n\n```math\n\\text{Budget} = \\sum_{i=1}^{n} \\text{Hours}_i \\cdot \\text{Rate}_i\n```\n\n## To do\n\n- Book the room\n- Invite the customer\n",
+      cell: "Schedule and budget",
+      typed: ", first draft",
+    },
     partTime: /part-time too/,
     kickoff: "Prepare the kick-off",
     figures: "Collect the figures for the first quarter",
@@ -117,6 +124,12 @@ const WORDS = {
     project: "projekt-kranich",
     reading: /schreibe Protokoll/,
     dmAsk: /wegen des Budgets/,
+    together: {
+      title: "Kick-off Projekt Kranich",
+      md: "Hier bereiten wir den Kick-off gemeinsam vor.\n\n## Ablauf\n\n| Uhrzeit | Thema | Wer |\n| --- | --- | --- |\n| 09:00 | Begrüßung und Ziele | Anna |\n| 09:30 | Zeitplan und Budget | Ben |\n| 10:30 | Offene Fragen | Clara |\n\n## Budget\n\nDie Stunden aller Aufgaben mal ihrem Satz:\n\n```math\n\\text{Budget} = \\sum_{i=1}^{n} \\text{Stunden}_i \\cdot \\text{Satz}_i\n```\n\n## Zu tun\n\n- Raum buchen\n- Kundin einladen\n",
+      cell: "Zeitplan und Budget",
+      typed: ", erster Entwurf",
+    },
     partTime: /auch für Teilzeit/,
     kickoff: "Kick-off vorbereiten",
     figures: "Zahlen für das erste Quartal sammeln",
@@ -154,6 +167,7 @@ const WORDS = {
 }[LANG];
 
 const ANNA = "anna.nord@demo.example";
+const BEN = "ben.berg@demo.example";
 
 // The demo's calendar week begins next Monday (`app/demo/calendar.next_monday`).
 const DEMO_WEEK = (() => {
@@ -331,10 +345,32 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       url: leaveUrl,
       ready: (p) => expect(p.getByRole("heading", { name: WORDS.leave }).first()).toBeVisible(),
     });
+    // Two people in one document: Ben writes in the table while Anna looks on.
+    const together = await publishedPage(
+      anna.context,
+      space.id,
+      WORDS.together.title,
+      WORDS.together.md,
+    );
+    const togetherUrl = `${spaceUrl}/p/${together.path}?view=live`;
+    const ben = await person(browser, findings, "ben", { email: BEN, password });
+    await anna.page.goto(togetherUrl);
+    await expect(anna.page.locator(".ProseMirror td").first()).toBeVisible();
+    await ben.page.goto(togetherUrl);
+    const text = ben.page.locator(".ProseMirror");
+    await expect(text).toHaveAttribute("contenteditable", "true");
+    await clickInto(ben.page, text, WORDS.together.cell);
+    await toEndOfBlock(ben.page);
+    await ben.page.keyboard.type(WORDS.together.typed);
     await anna.shot("page-live-editing", {
-      url: `${leaveUrl}?view=live`,
-      ready: (p) => expect(p.locator(".ProseMirror").first()).toBeVisible(),
+      ready: async (p) => {
+        const cell = p.locator(".ProseMirror td", { hasText: WORDS.together.typed });
+        await expect(cell).toContainText("Ben Berg"); // his cursor carries his name
+        await expect(p.locator(".ProseMirror .katex").first()).toBeVisible();
+      },
+      full: false,
     });
+    await ben.context.close();
     await anna.shot("page-discussion", {
       url: `${leaveUrl}?discussion=true`,
       ready: (p) => expect(p.getByText(WORDS.partTime).first()).toBeVisible(),
