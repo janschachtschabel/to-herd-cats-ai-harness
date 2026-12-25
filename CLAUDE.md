@@ -31,13 +31,16 @@ output, closed for good; the backend and UI reviews and their fix waves done; cl
 Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
 **1.1.0**, released on 24 December 2026 (tag `v1.1.0` on `f1d3b02`, note
 `docs/RELEASE-1.1.0.md`, head `f9d5b3a7c1e4`, `tests/support/releases.V1_1_0`). The rest of
-M5, the audit of the whole app and people's profiles make **1.2.0**, prepared up to the
-tag: version 1.2.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+M5, the audit of the whole app and people's profiles make **1.2.0**, released on
+25 December 2026 (tag `v1.2.0` on `4495eff`, note `docs/RELEASE-1.2.0.md`, head
+`a4c6e8b0d2f7`, `tests/support/releases.V1_2_0`). The visual wiki editor with formulas, the
+wide layout, the search model installed by a button and the review of it all make
+**1.3.0**, prepared up to the tag: version 1.3.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` = `a4c6e8b0d2f7` (`tests/support/releases.V1_2_0`), release note
-`docs/RELEASE-1.2.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
-collects what comes after 1.2.0. Tests that judge a migration of M9b to M11 against
+`backend/alembic/RELEASED` still `a4c6e8b0d2f7` (no migration; `V1_3_0`), release note
+`docs/RELEASE-1.3.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.3.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -224,7 +227,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.2.0.md` the next, prepared up to
+the final package and the setup wizard; `docs/RELEASE-1.3.0.md` the newest, prepared up to
 the tag, which is Jan's: what lands before it goes into that note;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through

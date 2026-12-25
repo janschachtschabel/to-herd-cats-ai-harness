@@ -20,8 +20,8 @@
 # router serves everything. backup makes the backups into the volume backups; app
 # mounts it too, for the administration's page (Administration → Backups).
 # Every deploy pulls the image (pull_policy: always), so a redeploy brings the newest
-# image of HERD_IMAGE_TAG (empty: latest, the newest release; 1.2 holds to the newest
-# 1.2.x, 1.2.0 to exactly that one). Back up before updating (docs/DOCKER-SERVER.md,
+# image of HERD_IMAGE_TAG (empty: latest, the newest release; 1.3 holds to the newest
+# 1.3.x, 1.3.0 to exactly that one). Back up before updating (docs/DOCKER-SERVER.md,
 # "Updates").
 #
 # Ports, for servers without a Traefik: two optional services, started only

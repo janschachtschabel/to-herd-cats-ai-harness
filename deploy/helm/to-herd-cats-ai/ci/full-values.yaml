@@ -5,7 +5,7 @@
 # attachments in S3 with its egress, existing claims, Ingress with TLS, NetworkPolicy,
 # monitoring and tracing.
 image:
-  tag: "1.2.0"
+  tag: "1.3.0"
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 imagePullSecrets:
   - name: regcred

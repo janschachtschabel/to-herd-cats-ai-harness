@@ -184,7 +184,7 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   bekannten älteren. Deshalb müssen Migrationen mit der vorherigen Version verträglich
   sein: erst erweitern, frühestens eine Version später zurückbauen.
   `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.2.0
-  `a4c6e8b0d2f7`, mit 1.1.0 `f9d5b3a7c1e4`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
+  `a4c6e8b0d2f7`, mit 1.3.0 unverändert; mit 1.1.0 `f9d5b3a7c1e4`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
   `backend`) lehnt in jeder späteren Revision Löschen, Umbenennen und Typwechsel ab
   (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute`
   mit `DROP`/`RENAME`), außer die Revision erklärt `contract_of = "<Revision>"` und
@@ -556,9 +556,11 @@ Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](../RE
 wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Ihr Tag
-`v1.1.0` steht seit dem 24.12.2026 auf dem Commit `f1d3b02`. Die nächste ist **1.2.0**
-([`docs/RELEASE-1.2.0.md`](../RELEASE-1.2.0.md)): Versionen, Chart und `RELEASED`
-(`a4c6e8b0d2f7`) stehen darauf; den Tag `v1.2.0` setzt Jan auf den Commit von `main`, der
+`v1.1.0` steht seit dem 24.12.2026 auf dem Commit `f1d3b02`. Der von **1.2.0**
+([`docs/RELEASE-1.2.0.md`](../RELEASE-1.2.0.md)) steht seit dem 25.12.2026 auf `4495eff`.
+Die nächste ist **1.3.0** ([`docs/RELEASE-1.3.0.md`](../RELEASE-1.3.0.md)): Versionen und
+Chart stehen darauf, `RELEASED` bleibt `a4c6e8b0d2f7`, weil keine Migration dazukommt; den
+Tag `v1.3.0` setzt Jan auf den Commit von `main`, der
 sie trägt. Was danach dazukommt, sammelt
 [`docs/RELEASE-NEXT.md`](../RELEASE-NEXT.md).
 

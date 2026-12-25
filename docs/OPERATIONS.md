@@ -177,7 +177,7 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   is not ready without a revision or at a known older one. That is why migrations must be
   compatible with the previous version: expand first, contract one version later at the
   earliest. `backend/alembic/RELEASED` names the revision of the last release (since
-  1.2.0 `a4c6e8b0d2f7`, with 1.1.0 `f9d5b3a7c1e4`; set it to the head when tagging,
+  1.2.0 `a4c6e8b0d2f7`, unchanged with 1.3.0; with 1.1.0 `f9d5b3a7c1e4`; set it to the head when tagging,
   `release.yml` checks it). `scripts/check_migrations.py` (CI job `backend`) refuses
   dropping, renaming and type changes in every later revision (`drop_*`,
   `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute` with
@@ -531,9 +531,11 @@ a second one pushes it once its id is the same. Tag, version in `backend/pyproje
 2026 Jan decided that the tag comes only when the whole app is finished. The first
 published release is therefore **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German), final package decision 18):
-its tag `v1.1.0` has stood on the commit `f1d3b02` since 24 December 2026. The next is
-**1.2.0** ([`docs/RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German)): versions, chart and
-`RELEASED` (`a4c6e8b0d2f7`) are set to it; Jan sets the tag `v1.2.0` on the commit of `main`
+its tag `v1.1.0` has stood on the commit `f1d3b02` since 24 December 2026, that of
+**1.2.0** ([`docs/RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German)) on `4495eff` since
+25 December. The next is **1.3.0** ([`docs/RELEASE-1.3.0.md`](RELEASE-1.3.0.md) (German)):
+versions and chart are set to it, `RELEASED` stays `a4c6e8b0d2f7`, as it brings no
+migration; Jan sets the tag `v1.3.0` on the commit of `main`
 that carries them. What comes after it is collected in
 [`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md) (German).
 

@@ -5,3 +5,4 @@ and M11 names 1.0.0's head). `alembic/RELEASED` moves with each release; these d
 V1_0_0 = "9e4b6d2f8a17"  # the head at 1.0.0
 V1_1_0 = "f9d5b3a7c1e4"  # the head at 1.1.0 (the setup wizard's migration)
 V1_2_0 = "a4c6e8b0d2f7"  # the head at 1.2.0 (people's profiles and a space's files page)
+V1_3_0 = V1_2_0  # 1.3.0 brings no migration
