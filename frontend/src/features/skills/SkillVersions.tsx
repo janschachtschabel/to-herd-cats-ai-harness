@@ -41,7 +41,7 @@ export function SkillVersions({ skill, manage }: { skill: SkillDetail; manage: b
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium">{t('skills.versions.number', { number: v.number })}</p>
-                  <p className="text-muted-foreground">{v.description}</p>
+                  <p className="max-w-4xl text-muted-foreground">{v.description}</p>
                   <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <SkillAuthor author={v.author} />
                     {formatDateTime(v.created_at, i18n.language)}

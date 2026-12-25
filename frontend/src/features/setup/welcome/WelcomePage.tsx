@@ -34,7 +34,7 @@ export function WelcomePage({ me }: { me: Me }) {
           </Button>
         }
       />
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="card-grid gap-3">
         {cardsFor(me, data).map((card) => (
           <li key={card.name}>
             <WelcomeCard card={card} demo={data.demo} heading={heading} />

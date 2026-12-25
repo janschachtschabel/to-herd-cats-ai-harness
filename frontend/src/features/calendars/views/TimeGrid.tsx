@@ -104,7 +104,7 @@ export function TimeGrid({
           </ul>
         ))}
       </div>
-      <div ref={body} className="max-h-[36rem] overflow-y-auto">
+      <div ref={body} className="max-h-[max(36rem,calc(100dvh-22rem))] overflow-y-auto">
         <div className="relative grid" style={{ ...template, height: 24 * HOUR_PX }}>
           <div aria-hidden className="relative">
             {HOURS.map((hour) => (

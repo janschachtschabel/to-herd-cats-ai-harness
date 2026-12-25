@@ -24,17 +24,27 @@ export function IntegrationsPage() {
         title={t('drive.admin.pageTitle')}
         description={t('drive.admin.pageDescription')}
       />
-      {settings.isPending ? (
-        <LoadingState rows={3} />
-      ) : settings.isError ? (
-        <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
-      ) : (
-        <IntegrationSettingsForm settings={settings.data} mayDrive={mayDrive} mayMail={mayMail} />
-      )}
-      {mayDrive && <DriveApps />}
-      {mayDrive && <DriveAccountsOverview />}
-      {mayMail && <MailApps />}
-      {mayMail && <MailboxesOverview />}
+      <div className="section-grid">
+        {settings.isPending ? (
+          <LoadingState rows={3} />
+        ) : settings.isError ? (
+          <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+        ) : (
+          <IntegrationSettingsForm settings={settings.data} mayDrive={mayDrive} mayMail={mayMail} />
+        )}
+        {mayDrive && (
+          <div className="flex flex-col gap-6">
+            <DriveApps />
+            <DriveAccountsOverview />
+          </div>
+        )}
+        {mayMail && (
+          <div className="flex flex-col gap-6">
+            <MailApps />
+            <MailboxesOverview />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

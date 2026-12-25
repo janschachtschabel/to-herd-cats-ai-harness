@@ -164,7 +164,7 @@ function MonthCell({
       onFocus={(event) => {
         if (event.target === event.currentTarget) onFocus()
       }}
-      className="flex min-h-28 min-w-0 flex-col gap-0.5 border-r p-1 last:border-r-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+      className="flex min-h-[max(7rem,calc((100dvh-21rem)/6))] min-w-0 flex-col gap-0.5 border-r p-1 last:border-r-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
     >
       <span
         aria-hidden

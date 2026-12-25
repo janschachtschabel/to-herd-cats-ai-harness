@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
  *  colour keeps WCAG 2.2 AA contrast in both themes (`--muted-foreground`). */
 export function FieldHelp({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="text-xs text-muted-foreground">
+    <p id={id} className="max-w-4xl text-xs text-muted-foreground">
       {children}
     </p>
   )

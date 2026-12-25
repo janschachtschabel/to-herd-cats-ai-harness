@@ -71,8 +71,8 @@ export function PageView({ page }: { page: WikiPage }) {
       <div
         className={
           discussing
-            ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]'
-            : 'grid gap-8 lg:grid-cols-[minmax(0,1fr)_12rem]'
+            ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]'
+            : 'grid gap-8 lg:grid-cols-[minmax(0,1fr)_12rem] 2xl:grid-cols-[minmax(0,1fr)_16rem]'
         }
       >
         <div className="min-w-0">

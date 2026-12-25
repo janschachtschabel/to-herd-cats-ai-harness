@@ -129,7 +129,7 @@ function AutomationDetail({ automation }: { automation: Automation }) {
         {automation.instruction === null ? (
           <p className="text-sm text-muted-foreground">{t('automations.redacted.instruction')}</p>
         ) : (
-          <p className="rounded-lg border bg-muted/30 p-3 text-sm whitespace-pre-wrap">
+          <p className="max-w-4xl rounded-lg border bg-muted/30 p-3 text-sm whitespace-pre-wrap">
             {automation.instruction}
           </p>
         )}

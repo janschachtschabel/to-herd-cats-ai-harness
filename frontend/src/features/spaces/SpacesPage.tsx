@@ -81,7 +81,7 @@ export function SpacesPage() {
               <p className="mb-3 text-sm text-muted-foreground">
                 {t(`spaces.kinds.${group.kind}.hint`)}
               </p>
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <ul className="card-grid gap-2">
                 {group.spaces.map((space) => (
                   <SpaceRow key={space.id} space={space} own={isOwnPersonal(space, me?.user.id)} />
                 ))}

@@ -31,7 +31,7 @@ export function ConflictsPage() {
   }
   return (
     <PageFocus.Provider value={heading}>
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <PageHeader
           headingRef={heading}
           title={t('calendar.conflicts.title')}
@@ -50,17 +50,19 @@ export function ConflictsPage() {
           <EmptyState text={t('calendar.conflicts.empty')} />
         ) : (
           <>
-            {conflicts.items.map((conflict) => (
-              <ConflictCard
-                key={conflict.id}
-                conflict={conflict}
-                headingRef={(element) => {
-                  if (element) headings.current.set(conflict.id, element)
-                  else headings.current.delete(conflict.id)
-                }}
-                onDone={() => focusAfter(conflict.id)}
-              />
-            ))}
+            <div className="card-grid items-start gap-4 [--card-min:30rem]">
+              {conflicts.items.map((conflict) => (
+                <ConflictCard
+                  key={conflict.id}
+                  conflict={conflict}
+                  headingRef={(element) => {
+                    if (element) headings.current.set(conflict.id, element)
+                    else headings.current.delete(conflict.id)
+                  }}
+                  onDone={() => focusAfter(conflict.id)}
+                />
+              ))}
+            </div>
             <LoadMore
               hasMore={conflicts.hasMore}
               loading={conflicts.loadingMore}

@@ -21,7 +21,7 @@ export function MyTokensPage() {
   const [shown, setShown] = useState<CreatedToken | null>(null)
   const names = new Map(spaces.items.map((space) => [space.id, space.name]))
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title={t('tokens.title')}
         description={t('tokens.description')}

@@ -21,7 +21,7 @@ export function HelpRadio({
       />
       <span>
         <span className="font-medium">{label}</span>
-        <span id={`${id}-help`} className="block text-xs text-muted-foreground">
+        <span id={`${id}-help`} className="block max-w-4xl text-xs text-muted-foreground">
           {help}
         </span>
       </span>

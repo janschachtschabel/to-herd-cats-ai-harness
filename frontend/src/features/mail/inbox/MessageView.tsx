@@ -88,7 +88,7 @@ export function MessageView({
       </div>
       <SaveError error={reply.error} />
       {mail.text ? (
-        <div className="rounded-md border p-3 font-sans text-sm break-words whitespace-pre-wrap">
+        <div className="max-w-4xl rounded-md border p-3 font-sans text-sm break-words whitespace-pre-wrap">
           {mail.text}
         </div>
       ) : (

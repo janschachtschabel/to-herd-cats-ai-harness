@@ -20,7 +20,7 @@ export function HelpCheck({
       />
       <div>
         <label htmlFor={id}>{label}</label>
-        <p id={`${id}-help`} className="text-xs text-muted-foreground">
+        <p id={`${id}-help`} className="max-w-4xl text-xs text-muted-foreground">
           {help}
         </p>
       </div>

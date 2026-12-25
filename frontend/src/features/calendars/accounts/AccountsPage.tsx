@@ -40,7 +40,7 @@ export function AccountsPage({
   const heading = useRef<HTMLHeadingElement>(null)
   return (
     <PageFocus.Provider value={heading}>
-      <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <PageHeader
           headingRef={heading}
           title={t('calendar.accounts.title')}
@@ -75,14 +75,16 @@ export function AccountsPage({
                 <p className="text-sm text-muted-foreground">{t('calendar.accounts.syncOff')}</p>
               ))}
             {syncing && items.length === 0 && <EmptyState text={t('calendar.accounts.empty')} />}
-            {items.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                title={titles.get(account.id) ?? ''}
-                syncing={syncing}
-              />
-            ))}
+            <div className="card-grid items-start gap-4 [--card-min:30rem]">
+              {items.map((account) => (
+                <AccountCard
+                  key={account.id}
+                  account={account}
+                  title={titles.get(account.id) ?? ''}
+                  syncing={syncing}
+                />
+              ))}
+            </div>
           </>
         )}
         {syncing && <ConnectDialog open={connecting} onOpenChange={setConnecting} />}

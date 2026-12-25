@@ -22,34 +22,42 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
   const changeLocale = useChangeLocale()
   const languageId = useId()
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title={t('profile.title')} description={t('profile.description')} />
-      <Presentation />
-      <section className="flex flex-col gap-2">
-        <Label htmlFor={languageId}>{t('profile.language')}</Label>
-        <NativeSelect
-          id={languageId}
-          value={i18n.language}
-          onChange={(event) => changeLocale(event.target.value as Locale)}
-        >
-          {SUPPORTED_LOCALES.map((locale) => (
-            <option key={locale} value={locale}>
-              {t(`userMenu.locales.${locale}`)}
-            </option>
-          ))}
-        </NativeSelect>
-      </section>
-      <TimeZoneSection />
-      <section className="mt-8 border-t pt-6">
-        <PasswordForm />
-      </section>
-      <TotpSection />
-      <SessionsSection />
-      <LinkedAccounts linked={linked} linkError={linkError} />
-      <DriveAccounts />
-      <Mailboxes />
-      <TokensLink />
-      <MyUsage />
+      <div className="section-grid">
+        <div>
+          <Presentation />
+          <section className="flex flex-col gap-2">
+            <Label htmlFor={languageId}>{t('profile.language')}</Label>
+            <NativeSelect
+              id={languageId}
+              value={i18n.language}
+              onChange={(event) => changeLocale(event.target.value as Locale)}
+            >
+              {SUPPORTED_LOCALES.map((locale) => (
+                <option key={locale} value={locale}>
+                  {t(`userMenu.locales.${locale}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          </section>
+          <TimeZoneSection />
+        </div>
+        <div className="section-group">
+          <section className="mt-8 border-t pt-6">
+            <PasswordForm />
+          </section>
+          <TotpSection />
+          <SessionsSection />
+          <LinkedAccounts linked={linked} linkError={linkError} />
+        </div>
+        <div className="section-group">
+          <DriveAccounts />
+          <Mailboxes />
+          <TokensLink />
+          <MyUsage />
+        </div>
+      </div>
     </div>
   )
 }

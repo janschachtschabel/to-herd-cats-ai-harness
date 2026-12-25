@@ -49,7 +49,7 @@ export function AssignmentsPage() {
           </Link>
         </EmptyState>
       ) : (
-        <div className="flex max-w-3xl flex-col gap-8">
+        <div className="flex flex-col gap-8">
           {assignments.isError && (
             <ErrorState error={assignments.error} onRetry={() => void assignments.refetch()} />
           )}
@@ -94,31 +94,35 @@ function Edited({
   }
   const { overview } = current
   return (
-    <>
-      <DefaultAssignment
-        key={`default-${read.overview.version}`}
-        initial={read.overview.default}
-        version={version}
-        connections={connections}
-        onTouched={() => touch('default', true)}
-        onSaved={partSaved('default')}
-        onReload={onReload}
-      />
-      <GroupAssignments
-        key={`groups-${read.overview.version}`}
-        initial={read.groups}
-        version={version}
-        connections={connections}
-        onTouched={() => touch('groups', true)}
-        onSaved={partSaved('groups')}
-        onReload={onReload}
-      />
-      <UserAssignments connections={connections} />
-      <PersonalAgentsSwitch
-        overview={overview}
-        onSaved={overview.version === version ? saved : undefined}
-        onReload={onReload}
-      />
-    </>
+    <div className="section-grid">
+      <div className="flex flex-col gap-8">
+        <DefaultAssignment
+          key={`default-${read.overview.version}`}
+          initial={read.overview.default}
+          version={version}
+          connections={connections}
+          onTouched={() => touch('default', true)}
+          onSaved={partSaved('default')}
+          onReload={onReload}
+        />
+        <GroupAssignments
+          key={`groups-${read.overview.version}`}
+          initial={read.groups}
+          version={version}
+          connections={connections}
+          onTouched={() => touch('groups', true)}
+          onSaved={partSaved('groups')}
+          onReload={onReload}
+        />
+      </div>
+      <div className="flex flex-col gap-8">
+        <UserAssignments connections={connections} />
+        <PersonalAgentsSwitch
+          overview={overview}
+          onSaved={overview.version === version ? saved : undefined}
+          onReload={onReload}
+        />
+      </div>
+    </div>
   )
 }

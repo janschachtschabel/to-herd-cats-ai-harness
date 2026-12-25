@@ -21,10 +21,7 @@ export function CalendarApps() {
   const { apps } = useAdminCalendar()
   const [creating, setCreating] = useState(false)
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className="flex max-w-2xl flex-col gap-3 rounded-lg border p-4"
-    >
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id={`${id}-title`} className="text-base font-semibold">

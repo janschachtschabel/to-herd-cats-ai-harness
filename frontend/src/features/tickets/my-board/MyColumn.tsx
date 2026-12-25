@@ -37,7 +37,7 @@ export function MyColumn({
       ref={setNodeRef}
       aria-labelledby={headingId}
       className={cn(
-        'flex w-72 shrink-0 flex-col gap-2 rounded-lg bg-muted/50 p-2',
+        'flex min-w-64 max-w-lg md:min-w-48 flex-1 basis-0 flex-col gap-2 rounded-lg bg-muted/50 p-2',
         isOver && 'ring-2 ring-ring',
       )}
     >
