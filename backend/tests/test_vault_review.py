@@ -188,7 +188,8 @@ async def test_a_text_written_another_way_is_the_same(connected: Connected) -> N
     assert await same("---\nx: 1\ntags: [anders]\n---\n![[a.png]] #plan\n") is False
     assert await same("---\ntags: [projekt, plan]\nx: 2\n---\n![[a.png]] #plan\n") is False
     assert (
-        await same("---\ntags: [projekt, plan]\nx: 1\nno_ai: true\n---\n![[a.png]] #plan\n") is False
+        await same("---\ntags: [projekt, plan]\nx: 1\nno_ai: true\n---\n![[a.png]] #plan\n")
+        is False
     )
     assert await same("Text\n", version=99) == (409, "page.version_conflict")
 
