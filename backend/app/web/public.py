@@ -45,6 +45,7 @@ def body_limits(settings: Settings) -> list[RouteLimit]:
             settings.calendar_import_max_bytes,
         ),
         RouteLimit("PUT", re.compile(r"/api/auth/me/photo"), PHOTO_MAX_BYTES),
+        RouteLimit("PUT", re.compile(r"/api/obsidian/vault/files"), settings.attachment_max_bytes),
         RouteLimit("POST", re.compile(r"/api/backups/archives"), settings.backup_upload_max_bytes),
     ]
 

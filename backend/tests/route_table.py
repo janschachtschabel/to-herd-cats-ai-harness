@@ -92,6 +92,10 @@ ship without a decision on who may call it. Guards:
   Taking a mail over as a ticket or into a thread (task 14) is `session` too (another's
   mailbox 404 `mailbox.not_found`); a ticket's mail refs are guarded like the ticket
   (`test_mail_takeover.py`).
+- `vault`: a connected Obsidian vault's calls (spec 2026-12-25-obsidian): no session, the
+  connection's key as a bearer; anything else answers 401 `obsidian.key_invalid`
+  (`test_obsidian_vault_api.py`). One's own connections (`/api/obsidian/connections`) are
+  `session` (making one: `obsidian.connect`; another's 404).
 - `backup`: `backup.manage` (owners only); everyone else, admins included, gets 404
   `backup.not_found`, as for an unknown archive (plan M9 task 13).
 - `system`: `audit.read` (owners and admins); everyone else gets 404
@@ -156,6 +160,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/spaces/{space_id}/pages/by-path", "space"),
     ("GET", "/api/pages/{page_id}", "page"),
     ("PATCH", "/api/pages/{page_id}", "page"),
+    ("PUT", "/api/pages/{page_id}/properties", "page"),
     ("POST", "/api/pages/{page_id}/publish", "page"),
     ("PUT", "/api/pages/{page_id}/ai-lock", "page"),
     ("POST", "/api/pages/{page_id}/reviewed", "page"),
@@ -337,6 +342,19 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/calendar/feeds", "session"),
     ("DELETE", "/api/calendar/feeds/{feed_id}", "session"),
     ("GET", "/api/calendar/feeds/{feed_id}.ics", "feed"),
+    ("GET", "/api/obsidian/connections", "session"),
+    ("POST", "/api/obsidian/connections", "session"),
+    ("DELETE", "/api/obsidian/connections/{connection_id}", "session"),
+    ("GET", "/api/obsidian/vault", "vault"),
+    ("GET", "/api/obsidian/vault/entries", "vault"),
+    ("PUT", "/api/obsidian/vault/notes", "vault"),
+    ("GET", "/api/obsidian/vault/notes/{page_id}", "vault"),
+    ("POST", "/api/obsidian/vault/notes/{page_id}/move", "vault"),
+    ("DELETE", "/api/obsidian/vault/notes/{page_id}", "vault"),
+    ("PUT", "/api/obsidian/vault/files", "vault"),
+    ("GET", "/api/obsidian/vault/files/{file_id}", "vault"),
+    ("POST", "/api/obsidian/vault/files/{file_id}/move", "vault"),
+    ("DELETE", "/api/obsidian/vault/files/{file_id}", "vault"),
     ("GET", "/api/calendar/proposals", "session"),
     ("GET", "/api/calendar/proposals/{proposal_id}", "session"),
     ("POST", "/api/calendar/proposals/{proposal_id}/accept", "session"),
@@ -606,6 +624,7 @@ def concrete(
         "{calendar_id}": str(calendar_id or uuid7()),
         "{event_id}": str(event_id or uuid7()),
         "{feed_id}": str(uuid7()),
+        "{file_id}": str(uuid7()),
         "{subscription_id}": str(subscription_id or uuid7()),
         "{agent_id}": str(uuid7()),
         "{run_id}": str(uuid7()),
@@ -648,6 +667,7 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     },
     ("POST", "/api/spaces/{space_id}/pages"): {"title": "X"},
     ("PATCH", "/api/pages/{page_id}"): {"title": "X", "version": 1},
+    ("PUT", "/api/pages/{page_id}/properties"): {"properties": "", "version": 1},
     ("POST", "/api/pages/{page_id}/publish"): {"version": 1},
     ("PUT", "/api/pages/{page_id}/ai-lock"): {"no_ai": True, "version": 1},
     ("PUT", "/api/attachments/{attachment_id}/ai-lock"): {"no_ai": True, "version": 1},

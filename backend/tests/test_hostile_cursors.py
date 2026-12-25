@@ -140,6 +140,10 @@ MAIL_LISTS = {
     "/api/mailboxes/{mailbox_id}/drafts",
 }
 
+# A connected Obsidian vault's entries: read with the connection's key, no session
+# (`test_obsidian_vault_api.py`).
+VAULT_LISTS = {"/api/obsidian/vault/entries"}
+
 # Lists that need more than a cursor (besides the DM inspection's person).
 EXTRA: dict[str, dict[str, str]] = {
     "/api/drive/search": {"q": "x"},
@@ -210,6 +214,8 @@ async def test_hostile_cursors_answer_422_everywhere(
             continue  # test_hostile_cursors_on_an_accounts_lists
         if template in DRIVE_LISTS:
             continue  # test_drive_browse.test_hostile_cursors_on_drive_lists
+        if template in VAULT_LISTS:
+            continue  # test_obsidian_vault_api.test_hostile_cursors_on_the_entries
         if template in MAIL_LISTS:
             continue  # test_mail_inbox_cursors.test_hostile_cursors_on_mail_lists
         path = template

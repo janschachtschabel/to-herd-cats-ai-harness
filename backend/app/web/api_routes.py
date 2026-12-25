@@ -59,6 +59,8 @@ from app.modules.messaging import router_dms as messaging_dms
 from app.modules.messaging import router_live as messaging_live
 from app.modules.messaging import router_social as messaging_social
 from app.modules.oauth import router as oauth
+from app.modules.obsidian import connection_router as obsidian_connections
+from app.modules.obsidian import vault_router as obsidian_vault
 from app.modules.oidc import admin_router as oidc_admin
 from app.modules.oidc.router import router as oidc_router
 from app.modules.people.router import router as people_router
@@ -183,6 +185,10 @@ def api_router() -> APIRouter:
     api.include_router(calendar_feeds.feeds, dependencies=COUNTED)
     # A feed's fetch: HTTP Basic with the feed's token, no session (plan M10 task 8a).
     api.include_router(calendar_feeds.feed_fetch)
+    api.include_router(obsidian_connections.router, dependencies=COUNTED)
+    # The vault of a connected Obsidian: the connection's key, no session; its own limit
+    # per key counts instead of the person's writes (`obsidian/auth.py`).
+    api.include_router(obsidian_vault.router)
     api.include_router(calendar_availability.availability)
     api.include_router(calendar_subscriptions.space_subscriptions, dependencies=COUNTED)
     api.include_router(calendar_subscriptions.subscriptions, dependencies=COUNTED)

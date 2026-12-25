@@ -43,9 +43,10 @@ export function useSaveIntegrationSettings() {
 export interface Switches {
   drive_enabled: boolean
   mail_enabled: boolean
+  obsidian_enabled: boolean
 }
 
-const NAMES = ['drive_enabled', 'mail_enabled'] as const
+const NAMES = ['drive_enabled', 'mail_enabled', 'obsidian_enabled'] as const
 
 /** The switches the person touched that differ from the row as it stands now (after a
  *  409's reload, the fresh one), at `version`: a switch she left alone is never sent
@@ -67,6 +68,7 @@ export function shownSwitches(stored: Switches, touched: Partial<Switches>): Swi
   return {
     drive_enabled: touched.drive_enabled ?? stored.drive_enabled,
     mail_enabled: touched.mail_enabled ?? stored.mail_enabled,
+    obsidian_enabled: touched.obsidian_enabled ?? stored.obsidian_enabled,
   }
 }
 

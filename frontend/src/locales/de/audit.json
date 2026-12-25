@@ -163,6 +163,11 @@
         "deleted": "OAuth-App gelöscht",
         "updated": "OAuth-App geändert"
       },
+      "obsidian_connection": {
+        "created": "Obsidian-Vault verbunden",
+        "ended": "Obsidian-Verbindungen beendet",
+        "revoked": "Obsidian-Verbindung getrennt"
+      },
       "oidc_provider": {
         "created": "Anmeldeanbieter angelegt",
         "deleted": "Anmeldeanbieter gelöscht",
@@ -242,6 +247,7 @@
       "calendar": "Kalender",
       "drive": "Google Drive",
       "mail": "E-Mail",
+      "obsidian": "Obsidian",
       "operation": "Betrieb"
     },
     "filter": {

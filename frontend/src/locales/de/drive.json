@@ -233,6 +233,8 @@
       "driveHint": "Personen und Bereiche dürfen Google Drive verbinden: Personen in ihrem Profil (oben rechts unter dem eigenen Namen), Bereiche in den Bereichseinstellungen. Gelesen wird nur, nie geändert. Zuerst brauchst du eine Google-App für Drive (auf dieser Seite).",
       "mail": "E-Mail",
       "mailHint": "Personen und Bereiche dürfen Postfächer verbinden (IMAP oder Gmail), Mails lesen, beantworten und in Tickets übernehmen. Für Gmail brauchst du eine Google-App (auf dieser Seite). IMAP-Server auf anderen als den üblichen Ports gehen nur, wenn der Betrieb sie freigibt (HERD_MAIL_ALLOWED_HOSTS).",
+      "obsidian": "Obsidian",
+      "obsidianHint": "Personen dürfen einen Bereich mit einem Obsidian-Vault auf ihrem Gerät verbinden und laufend abgleichen, mit ihren eigenen Rechten. Jede Verbindung hat einen eigenen Schlüssel; beim Ausschalten enden alle Schlüssel endgültig, und die Notizen bleiben auf beiden Seiten.",
       "apps": {
         "title": "Google-Apps für Drive",
         "hint": "Über eine Google-App holen Personen und Bereiche ihre Zustimmung bei Google ein. Die App braucht nur Lesezugriff auf Drive.",

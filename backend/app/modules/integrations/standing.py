@@ -1,6 +1,7 @@
-"""Who holds `drive.connect` and `mail.connect` (plan M11 decision 4): every active
-person of the organisation but guests, while the organisation's switch for it is on.
-Derived, never stored on the person; the permission check (`core/access.py`) asks
+"""Who holds `drive.connect`, `mail.connect` (plan M11 decision 4) and
+`obsidian.connect`: every active person of the organisation but guests, while the
+organisation's switch for it is on. Derived, never stored on the
+person; the permission check (`core/access.py`) asks
 `holds_connect`, and a path that connects asks `may_connect` on what
 `IntegrationSettingRepository.standing_held` read with the switch held FOR SHARE."""
 

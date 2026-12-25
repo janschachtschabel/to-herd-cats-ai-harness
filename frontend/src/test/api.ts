@@ -195,6 +195,8 @@ export function makePage(overrides: Partial<WikiPage> = {}): WikiPage {
     path: 'handbuch',
     status: 'published',
     sort_order: 0,
+    properties: '',
+    property_list: null,
     content_md: '# Handbuch\n\nWillkommen.',
     tags: [],
     version: 1,

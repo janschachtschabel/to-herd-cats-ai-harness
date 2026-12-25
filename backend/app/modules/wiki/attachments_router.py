@@ -23,7 +23,7 @@ from app.modules.wiki.schemas import AiLockIn
 page_attachments = APIRouter(prefix="/pages/{page_id}/attachments", tags=["wiki"])
 attachments = APIRouter(prefix="/attachments", tags=["wiki"])
 
-_UPLOAD_BODY = {
+UPLOAD_BODY = {
     "requestBody": {
         "required": True,
         "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
@@ -51,7 +51,7 @@ def download_headers(attachment: Attachment, inline: bool) -> dict[str, str]:
     "",
     response_model=AttachmentOut,
     status_code=201,
-    openapi_extra=_UPLOAD_BODY,
+    openapi_extra=UPLOAD_BODY,
     dependencies=UPLOAD,
 )
 async def upload_attachment(

@@ -50,6 +50,7 @@ class Action(StrEnum):
     # (plan M11 decisions 3 to 5): admins; never anyone's content.
     DRIVE_MANAGE = "drive.manage"
     MAIL_MANAGE = "mail.manage"
+    OBSIDIAN_MANAGE = "obsidian.manage"  # the organisation's Obsidian switch: admins
     AI_USE = "ai.use"  # derived from the AI assignment, never from a role (DERIVED_ACTIONS)
     # Own personal agents (spec 8.1, plan M6 decision 13): derived, `ai.use` while the
     # organisation allows personal agents.
@@ -67,6 +68,7 @@ class Action(StrEnum):
     # active person but guests while the organisation's switch for it is on.
     DRIVE_CONNECT = "drive.connect"
     MAIL_CONNECT = "mail.connect"
+    OBSIDIAN_CONNECT = "obsidian.connect"  # an Obsidian vault with a space, likewise
 
 
 class SpaceRole(StrEnum):
@@ -166,6 +168,7 @@ DERIVED_ACTIONS: frozenset[Action] = frozenset(
         Action.CALENDAR_FEED,
         Action.DRIVE_CONNECT,
         Action.MAIL_CONNECT,
+        Action.OBSIDIAN_CONNECT,
     }
 )
 

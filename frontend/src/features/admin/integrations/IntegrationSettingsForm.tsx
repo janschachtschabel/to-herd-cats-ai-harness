@@ -13,19 +13,23 @@ import {
   type Switches,
 } from './queries'
 
-/** The two switches, both off by default because files and mail of others reach the
- *  system: Google Drive (`drive.manage`) and mailboxes (`mail.manage`); a switch whose
+/** The switches, all off by default because files, mail and notes of others reach the
+ *  system: Google Drive (`drive.manage`), mailboxes (`mail.manage`) and Obsidian vaults
+ *  (`obsidian.manage`); a switch whose
  *  right she lacks is shown, not changeable. Only the switches she touched are sent, at
  *  the version read; after a 409 the current version is loaded and her switches kept.
- *  Off, connections rest (they come back with the switch) and links keep their titles. */
+ *  Off, connections rest (they come back with the switch) and links keep their titles;
+ *  the keys of connected vaults end for good. */
 export function IntegrationSettingsForm({
   settings,
   mayDrive,
   mayMail,
+  mayObsidian,
 }: {
   settings: IntegrationSettings
   mayDrive: boolean
   mayMail: boolean
+  mayObsidian: boolean
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -77,6 +81,13 @@ export function IntegrationSettingsForm({
         onChange={toggle('mail_enabled')}
         label={t('drive.admin.mail')}
         help={t('drive.admin.mailHint')}
+      />
+      <HelpSwitch
+        checked={shown.obsidian_enabled}
+        disabled={!mayObsidian}
+        onChange={toggle('obsidian_enabled')}
+        label={t('drive.admin.obsidian')}
+        help={t('drive.admin.obsidianHint')}
       />
       <SaveError error={save.error} onReload={() => void reload()} />
       <div>
