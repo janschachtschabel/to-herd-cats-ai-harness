@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, can
+from app.core.errors import Conflict
 from app.core.pagination import (
     Page,
     PageParams,
@@ -18,6 +19,7 @@ from app.core.pagination import (
     invalid_cursor,
 )
 from app.modules.obsidian.auth import Resolved
+from app.modules.obsidian.repository import ConnectionRepository
 from app.modules.wiki.attachments import AttachmentService, attachment_not_found
 from app.modules.wiki.models import Attachment
 from app.modules.wiki.vault.tree import Entry, VaultTree
@@ -44,6 +46,9 @@ class ConnectedVault:
     async def state(self) -> str:
         return (await self._tree()).state()
 
+    async def restored(self) -> uuid.UUID | None:
+        return await ConnectionRepository(self.session).last_restore(self.actor.org_id)
+
     async def can_write(self) -> bool:
         return await can(self.session, self.actor, Action.PAGE_EDIT, self.space.id)
 
@@ -65,6 +70,16 @@ class ConnectedVault:
         text = await tree.note(page_id)
         digest = hashlib.sha256(text.encode()).hexdigest()
         return replace(tree.entry(page_id), sha256=digest), text
+
+    async def same(self, page_id: uuid.UUID, text: str, version: int) -> bool:
+        """Whether writing `text` would leave the note as it is."""
+        tree = await self._tree()
+        if page_id not in tree.pages:
+            raise page_not_found()
+        entry = tree.entry(page_id)
+        if entry.version != version:
+            raise Conflict(code="page.version_conflict", details={"current_version": entry.version})
+        return tree.same(page_id, text, await tree.note(page_id))
 
     async def file(self, file_id: uuid.UUID) -> tuple[Attachment, AsyncIterator[bytes]]:
         if file_id not in (await self._tree()).files:

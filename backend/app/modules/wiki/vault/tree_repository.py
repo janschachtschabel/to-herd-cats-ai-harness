@@ -4,12 +4,13 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, exists, select, update
+from sqlalchemy import ColumnElement, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
 from app.modules.tags.models import SubjectType, Tagging
 from app.modules.wiki.models import Attachment, Page, PageStatus, SpaceFilesPage
+from app.modules.wiki.vault import links
 from app.modules.wiki.visibility import PageReader
 
 
@@ -35,6 +36,12 @@ class FileRow:
     sha256: str
     version: int
     vault_path: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class Showing:
+    id: uuid.UUID
+    no_ai: bool
 
 
 class VaultRepository:
@@ -106,6 +113,23 @@ class VaultRepository:
                 SpaceFilesPage.org_id == self.org_id, SpaceFilesPage.space_id == self.space_id
             )
         )
+
+    async def showing(
+        self, file_ids: list[uuid.UUID], *, but: uuid.UUID
+    ) -> dict[uuid.UUID, Showing]:
+        """Of these files those that another page the actor sees shows, each with one such
+        page, a published one first."""
+        texts = [Page.content_md.contains(f"/api/attachments/{id_}") for id_ in file_ids]
+        rows = await self.session.execute(
+            select(Page.id, Page.no_ai, Page.content_md)
+            .where(self.seen, Page.space_id == self.space_id, Page.id != but, or_(*texts))
+            .order_by(Page.status != PageStatus.PUBLISHED, Page.id)
+        )
+        found: dict[uuid.UUID, Showing] = {}
+        for id_, no_ai, content in rows:
+            for file_id in links.linked(content) & set(file_ids):
+                found.setdefault(file_id, Showing(id_, no_ai))
+        return found
 
     async def hand_over(
         self, file_ids: Iterable[uuid.UUID], page_id: uuid.UUID, *, lock: bool

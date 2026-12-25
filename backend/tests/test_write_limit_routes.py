@@ -87,6 +87,7 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         # A connected Obsidian vault: its key's own limit counts every call (600 a minute,
         # `obsidian/auth.py`), as a vault's first sync is thousands of writes at once.
         ("PUT", "/api/obsidian/vault/notes"),
+        ("POST", "/api/obsidian/vault/notes/{page_id}/compare"),
         ("POST", "/api/obsidian/vault/notes/{page_id}/move"),
         ("DELETE", "/api/obsidian/vault/notes/{page_id}"),
         ("PUT", "/api/obsidian/vault/files"),

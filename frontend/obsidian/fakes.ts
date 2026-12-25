@@ -21,6 +21,8 @@ export class FakeRemote implements Remote {
   canWrite = true
   maxBytes = 1000
   log: string[] = []
+  restored: string | null = null
+  sameText = (mine: string, theirs: string) => mine === theirs
   /** Called before every call; what it throws is the answer. */
   before: (call: string) => void = () => {}
   private next = 1
@@ -78,6 +80,7 @@ export class FakeRemote implements Remote {
       space: { id: 'space', name: 'Team' },
       can_write: this.canWrite,
       state: this.state(),
+      restored: this.restored,
       max_file_bytes: this.maxBytes,
     }
   }
@@ -110,6 +113,11 @@ export class FakeRemote implements Remote {
     if (at) this.held(at)
     else if (this.at(path)) throw new ApiError(409, 'vault.path_taken')
     return { ...this.items.get(await this.put(path, data, kind))! }
+  }
+
+  async same(at: Ref, text: string) {
+    this.called('same')
+    return this.sameText(text, this.held(at).data as string)
   }
 
   async move(_kind: Kind, at: Ref, path: string) {
@@ -169,6 +177,18 @@ export class FakeLocal implements Local {
     if ((there ? await hashOf(there.data) : null) !== expected) return false
     this.put(path, data)
     return { mtime: this.files.get(path)!.mtime, size: this.size(data) }
+  }
+
+  spelled(path: string) {
+    const parts = path.split('/')
+    for (let n = 1; n < parts.length; n += 1) {
+      const folder = `${parts.slice(0, n).join('/')}/`
+      const there = [...this.files.keys()].filter((p) => key(p).startsWith(key(folder)))
+      if (there.length && !there.some((p) => p.startsWith(folder))) {
+        parts.splice(0, n, ...there[0]!.split('/').slice(0, n))
+      }
+    }
+    return parts.join('/')
   }
 
   async rename(from: string, to: string) {

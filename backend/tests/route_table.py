@@ -350,6 +350,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/obsidian/vault/entries", "vault"),
     ("PUT", "/api/obsidian/vault/notes", "vault"),
     ("GET", "/api/obsidian/vault/notes/{page_id}", "vault"),
+    ("POST", "/api/obsidian/vault/notes/{page_id}/compare", "vault"),
     ("POST", "/api/obsidian/vault/notes/{page_id}/move", "vault"),
     ("DELETE", "/api/obsidian/vault/notes/{page_id}", "vault"),
     ("PUT", "/api/obsidian/vault/files", "vault"),

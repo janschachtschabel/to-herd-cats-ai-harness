@@ -47,13 +47,17 @@ export async function sync(
   return new Run(remote, local, state, options).all()
 }
 
+/** Of one step: she may write notes and not delete them. */
+const NO_RIGHT = 'auth.permission_denied'
+const TAKEN = 'vault.path_taken'
+
 const isBlank = (data: Data) => typeof data === 'string' && data.trim() === ''
 
 /** Refusals that concern the one file, not the connection or the person. */
 const ownFault = (error: unknown): error is ApiError =>
   error instanceof ApiError &&
   [403, 413, 415, 422].includes(error.status) &&
-  !/^(auth|obsidian)\./.test(error.code)
+  (error.code === NO_RIGHT || !/^(auth|obsidian)\./.test(error.code))
 /** Somebody was faster: the next pass sees what it is now. */
 const outrun = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 404 || error.status === 409)
@@ -67,6 +71,8 @@ class Run {
   private files = new Map<string, LocalFile>()
   private taken = new Set<string>()
   private entries = new Map<string, Entry>()
+  /** Paths the app refused once as taken, by something this person may not even see. */
+  private readonly collided = new Set<string>()
   /** Something was done or was outrun: the pass is not the last. */
   private busy = false
   private readonly report: Report = {
@@ -89,6 +95,12 @@ class Run {
 
   async all(): Promise<Report> {
     this.info = await this.remote.vault()
+    if (this.info.restored !== (this.state.restored ?? null)) {
+      // The app went back to a backup: what both sides had says nothing any more, not even
+      // by its versions. They meet anew, by content, and nothing is deleted.
+      Object.assign(this.state, { known: [], seen: null, restored: this.info.restored })
+    }
+    if (this.info.state !== this.state.seen) this.forgive(TAKEN)
     const there = await this.look()
     if (this.info.state === this.state.seen && there && !(await this.changedHere())) {
       return this.told()
@@ -119,6 +131,12 @@ class Run {
     }
     this.report.readOnly.sort()
     return this.report
+  }
+
+  /** What was refused for this reason is tried again. */
+  private forgive(code: string) {
+    const { refused } = this.state
+    for (const path of Object.keys(refused)) if (refused[path]!.code === code) delete refused[path]
   }
 
   private save() {
@@ -206,8 +224,12 @@ class Run {
     try {
       await work()
     } catch (error) {
-      if (outrun(error)) this.busy = true
-      else if (ownFault(error)) this.refuse(path, error.code)
+      if (error instanceof ApiError && error.code === TAKEN && this.collided.has(path)) {
+        this.refuse(path, TAKEN) // the list was read again since, and shows nothing there
+      } else if (outrun(error)) {
+        if ((error as ApiError).code === TAKEN) this.collided.add(path)
+        this.busy = true
+      } else if (ownFault(error)) this.refuse(path, error.code)
       else {
         this.save()
         throw error
@@ -217,7 +239,9 @@ class Run {
 
   private refuse(path: string, code: string) {
     const file = this.files.get(path)
-    if (file) this.state.refused[path] = { mtime: file.mtime, size: file.size, code }
+    // A right may come back; what the file is stays until it changes.
+    if (file && code !== NO_RIGHT)
+      this.state.refused[path] = { mtime: file.mtime, size: file.size, code }
     else this.report.refused.push({ path, code })
   }
 
@@ -257,11 +281,20 @@ class Run {
     const all = known.length
     if (!(await this.agree('there', there, all, !folder))) return false
     if (!(await this.agree('here', here, all, this.entries.size === 0))) return false
-    const deepest = (a: Known, b: Known) => depth(b.at) - depth(a.at)
+    // Files before notes: the app hands the files of a deleted note on, as new versions.
+    const deepest = (a: Known, b: Known) =>
+      Number(a.kind === 'note') - Number(b.kind === 'note') || depth(b.at) - depth(a.at)
     for (const k of there.sort(deepest)) {
       await this.step(k.at, async () => {
-        this.forget(k) // refused or outrun: it comes back
-        await this.remote.remove(k.kind, { id: k.id, version: this.entries.get(k.id)!.version })
+        const at = { id: k.id, version: this.entries.get(k.id)!.version }
+        try {
+          await this.remote.remove(k.kind, at)
+        } catch (error) {
+          // Refused: it comes back. Outrun: the next pass looks whether its content changed.
+          if (ownFault(error)) this.forget(k)
+          throw error
+        }
+        this.forget(k)
         this.entries.delete(k.id)
         this.done('deleted')
       })
@@ -392,27 +425,32 @@ class Run {
   /** Changed on both sides. */
   private async settle(k: Known, entry: Entry): Promise<void> {
     const read = await this.remote.read(entry)
-    const stat = await this.beside(k.at, read.data)
-    if (!stat) return
+    const kept = await this.beside(k.at, read)
+    if (!kept) return
     this.agreed(k, read.entry)
-    Object.assign(k, { hash: await hashOf(read.data), ...stat })
+    Object.assign(k, { hash: await hashOf(kept.data), ...kept.stat })
   }
 
   /** A file here and one there with the same name that never met. */
   private async meet(file: LocalFile, entry: Entry): Promise<void> {
     await this.step(file.path, async () => {
       const read = await this.remote.read(entry)
-      const stat = await this.beside(file.path, read.data)
-      if (stat) await this.add(read.entry, file.path, read.data, stat)
+      const kept = await this.beside(file.path, read)
+      if (kept) await this.add(read.entry, file.path, kept.data, kept.stat)
     })
   }
 
-  /** Puts the app's content in place; ours goes into a copy beside it if it differs. */
-  private async beside(path: string, theirs: Data) {
+  /** Puts the app's content in place; ours goes into a copy beside it if it differs. Ours
+   *  stays when the app would only write it another way. Answers what lies there now. */
+  private async beside(path: string, read: { entry: Entry; data: Data }) {
+    const theirs = read.data
     const ours = await this.local.read(path)
     const hash = await hashOf(ours)
-    const file = this.files.get(path)!
-    if (hash === (await hashOf(theirs))) return { mtime: file.mtime, size: file.size }
+    const { mtime, size } = this.files.get(path)!
+    if (hash === (await hashOf(theirs))) return { data: ours, stat: { mtime, size } }
+    if (typeof ours === 'string' && (await this.remote.same(read.entry, ours))) {
+      return { data: ours, stat: { mtime, size } }
+    }
     this.busy = true
     const { now, word } = this.options
     const copy = free(conflictCopy(path, now(), word), (p) => this.taken.has(key(p)))
@@ -421,7 +459,7 @@ class Run {
     const stat = await this.local.write(path, theirs, hash)
     if (stat) this.report.conflicts.push(copy)
     else await this.local.trash(copy) // typed on meanwhile: the next pass copies that
-    return stat
+    return stat && { data: theirs, stat }
   }
 
   private async create(file: LocalFile): Promise<void> {
@@ -467,7 +505,10 @@ class Run {
 
   /** Where the app's path fits here; `own` is the file's own place now. */
   private async place(path: string, own?: string): Promise<string> {
-    return free(path, (p) => this.taken.has(key(p)) && (own === undefined || key(p) !== key(own)))
+    return free(
+      this.local.spelled(path),
+      (p) => this.taken.has(key(p)) && (own === undefined || key(p) !== key(own)),
+    )
   }
 
   private async add(entry: Entry, path: string, data: Data, stat: { mtime: number; size: number }) {

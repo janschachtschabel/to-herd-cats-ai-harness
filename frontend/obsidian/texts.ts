@@ -69,6 +69,8 @@ const de = {
     'vault.note_too_large': 'Notiz zu lang',
     'vault.note_invalid': 'Die Notiz enthält unlesbare Zeichen',
     'vault.path_invalid': 'Diesen Namen nimmt die App nicht an',
+    'vault.path_taken': 'In der App trägt schon etwas anderes diesen Namen',
+    'auth.permission_denied': 'Das erlaubt deine Rolle in diesem Bereich nicht',
   } as Record<string, string>,
   error: (code: string) => `Der Abgleich ist fehlgeschlagen (${code}).`,
 }
@@ -138,6 +140,8 @@ const en: typeof de = {
     'vault.note_too_large': 'note too long',
     'vault.note_invalid': 'the note holds unreadable characters',
     'vault.path_invalid': 'the app does not take this name',
+    'vault.path_taken': 'something else in the app has this name',
+    'auth.permission_denied': 'your role in this space does not allow it',
   },
   error: (code) => `The sync failed (${code}).`,
 }

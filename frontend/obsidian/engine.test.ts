@@ -268,11 +268,11 @@ describe('deletions', () => {
     await agreed('A.md', 'B.md', 'C.md')
     local.files.delete('A.md')
     remote.before = (call) => {
-      if (call.startsWith('remove')) throw new ApiError(403, 'access.denied')
+      if (call.startsWith('remove')) throw new ApiError(403, 'auth.permission_denied')
     }
     const report = await run()
     expect(local.text('A.md')).toBe('Text A.md')
-    expect(report.refused).toEqual([{ path: 'A.md', code: 'access.denied' }])
+    expect(report.refused).toEqual([{ path: 'A.md', code: 'auth.permission_denied' }])
   })
 })
 
@@ -327,5 +327,116 @@ describe('what does not go over', () => {
     await run()
     expect(local.trashed).toEqual([])
     expect(remote.paths()).toEqual(['Projekt/Plan.md'])
+  })
+})
+
+describe('what the review found', () => {
+  test('no right to delete one note: the others still go over', async () => {
+    await agreed('A.md', 'B.md')
+    local.files.delete('A.md')
+    local.put('B.md', 'neu')
+    remote.before = (call) => {
+      if (call.startsWith('remove')) throw new ApiError(403, 'auth.permission_denied')
+    }
+    const report = await run()
+    expect(remote.at('B.md')!.data).toBe('neu')
+    expect(report.refused).toEqual([{ path: 'A.md', code: 'auth.permission_denied' }])
+  })
+
+  test('a note and its picture deleted together both stay away', async () => {
+    await remote.put('P/N.md', '![[a.png]]')
+    await remote.put('P/a.png', bytes(1))
+    await run()
+    local.files.delete('P/N.md')
+    local.files.delete('P/a.png')
+    // The app hands the files of a deleted note on: their version rises.
+    remote.before = (call) => {
+      if (call === 'remove P/N.md' && remote.at('P/a.png')) remote.touch('P/a.png')
+    }
+    await run()
+    expect(local.paths()).toEqual([])
+    expect(remote.paths()).toEqual([])
+  })
+
+  test('a version that rises just before a deletion does not bring the file back', async () => {
+    await agreed('A.md', 'B.md')
+    local.files.delete('A.md')
+    let once = true
+    const remove = remote.remove.bind(remote)
+    remote.remove = async (kind, at) => {
+      if (once) remote.touch('A.md')
+      once = false
+      await remove(kind, at)
+    }
+    await run()
+    expect(remote.paths()).toEqual(['B.md'])
+    expect(local.paths()).toEqual(['B.md'])
+  })
+
+  test('a name the app holds for something unseen is said, and tried again after a change', async () => {
+    await agreed('B.md')
+    local.put('A.md', 'a')
+    remote.before = (call) => {
+      if (call === 'write A.md') throw new ApiError(409, 'vault.path_taken')
+    }
+    expect((await run()).refused).toEqual([{ path: 'A.md', code: 'vault.path_taken' }])
+    remote.log = []
+    expect((await run()).refused).toHaveLength(1)
+    expect(remote.log).toEqual(['vault'])
+    remote.before = () => {}
+    remote.touch('B.md')
+    expect((await run()).refused).toEqual([])
+    expect(remote.paths()).toEqual(['A.md', 'B.md'])
+  })
+
+  test('renamed here to a name another note took there: said, both texts stay', async () => {
+    await agreed('A.md')
+    renamed('A.md', 'B.md')
+    await remote.put('B.md', 'anders')
+    const report = await run()
+    expect(report.refused).toEqual([{ path: 'B.md', code: 'vault.path_taken' }])
+    expect(local.paths()).toEqual(['B 2.md', 'B.md'])
+    local.put('B.md', 'weiter')
+    await run()
+    expect(remote.at('A.md')!.data).toBe('weiter')
+  })
+
+  test('a text the app only writes another way is no conflict', async () => {
+    await remote.put('A.md', 'tags: [a]')
+    local.put('A.md', 'tags:  [a]')
+    remote.sameText = (a, b) => a.replace(/ +/g, ' ') === b.replace(/ +/g, ' ')
+    expect((await run()).conflicts).toEqual([])
+    expect(local.text('A.md')).toBe('tags:  [a]')
+    remote.log = []
+    await run()
+    expect(remote.log).toEqual(['vault'])
+  })
+
+  test('the app restored from a backup: nothing is deleted, no text is lost', async () => {
+    await agreed('A.md')
+    const backup = [...remote.items].map(([id, item]) => [id, { ...item }] as const)
+    local.put('Neu.md', 'von heute')
+    local.put('A.md', 'v2 hier')
+    await run()
+    remote.items = new Map(backup)
+    remote.restored = 'r1'
+    await remote.put('A.md', 'v2 dort') // the version is again the one we know
+    const report = await run()
+    expect(report.ask).not.toHaveBeenCalled()
+    expect(local.trashed).toEqual([])
+    expect(remote.at('Neu.md')!.data).toBe('von heute')
+    expect(local.text('A.md')).toBe('v2 dort')
+    expect(local.text(report.conflicts[0]!)).toBe('v2 hier')
+  })
+
+  test('a folder is spelled as it is here', async () => {
+    local.put('Projekt/A.md', 'a')
+    await run()
+    await remote.put('projekt/B.md', 'b')
+    await run()
+    expect(local.paths()).toEqual(['Projekt/A.md', 'Projekt/B.md'])
+    remote.log = []
+    await run()
+    expect(remote.log).toEqual(['vault'])
   })
 })

@@ -29,6 +29,13 @@ def stem_of(title: str) -> str:
     return f"{text}_" if _RESERVED.fullmatch(text) else text
 
 
+def titled(stem: str, title: str) -> bool:
+    """Whether the file `<stem>.md` may be the note of a page titled `title`: named so,
+    or numbered beside another page of that title."""
+    own, name = stem_of(title), stem_of(stem)
+    return name == own or re.fullmatch(re.escape(own) + r" [1-9]\d{0,3}", name) is not None
+
+
 def file_name(filename: str) -> str:
     """An attachment's name as a vault takes it, its extension kept."""
     stem, dot, extension = filename.rpartition(".")
@@ -36,8 +43,10 @@ def file_name(filename: str) -> str:
 
 
 def key(path: str) -> str:
-    """What two paths share when a file system may take them for the same."""
-    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).casefold())
+    """What two paths share when a file system may take them for the same. The plugin
+    reckons it too (`frontend/obsidian/paths.ts`): lower case, never `casefold`, which
+    JavaScript does not have and for which `Maße` is `Masse`."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).lower())
 
 
 def join(folder: str, name: str) -> str:

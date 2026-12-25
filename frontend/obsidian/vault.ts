@@ -4,7 +4,7 @@
 import { normalizePath, TFile, TFolder, type App } from 'obsidian'
 import { hashOf } from './hash'
 import type { Data, Local, LocalFile, Stat } from './model'
-import { folderOf, kindOf } from './paths'
+import { folderOf, key, kindOf } from './paths'
 
 export class VaultFolder implements Local {
   private readonly app: App
@@ -67,6 +67,20 @@ export class VaultFolder implements Local {
       await vault.modifyBinary(file, data)
     }
     return { mtime: file.stat.mtime, size: file.stat.size }
+  }
+
+  spelled(path: string): string {
+    let folder = this.app.vault.getFolderByPath(this.folder)
+    const parts = path.split('/')
+    for (let n = 0; n < parts.length - 1 && folder; n += 1) {
+      const named = (f: TFolder) => f.path.slice(f.path.lastIndexOf('/') + 1)
+      const there = folder.children.filter(
+        (f): f is TFolder => f instanceof TFolder && key(named(f)) === key(parts[n]!),
+      )
+      folder = there.find((f) => named(f) === parts[n]) ?? there[0] ?? null
+      if (folder) parts[n] = named(folder)
+    }
+    return parts.join('/')
   }
 
   async rename(from: string, to: string): Promise<void> {

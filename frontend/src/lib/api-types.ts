@@ -4833,6 +4833,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/obsidian/vault/notes/{page_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Vault Note
+         * @description Whether the text differs from the note's only in how the app writes it. Changes
+         *     nothing: for a note both sides have that never met.
+         */
+        post: operations["compare_vault_note_api_obsidian_vault_notes__page_id__compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/obsidian/vault/notes/{page_id}/move": {
         parameters: {
             query?: never;
@@ -16135,6 +16156,13 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VaultCompareIn */
+        VaultCompareIn: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+        };
         /** VaultEntriesOut */
         VaultEntriesOut: {
             /** Items */
@@ -16199,16 +16227,24 @@ export interface components {
         /**
          * VaultOut
          * @description `state` changes with anything in the vault. Without `can_write` the plugin only
-         *     fetches. `max_file_bytes`: larger files are refused.
+         *     fetches. `max_file_bytes`: larger files are refused. `restored` names the last backup
+         *     put back, if any: after another one versions may repeat, nothing read before counts.
          */
         VaultOut: {
             /** Can Write */
             can_write: boolean;
             /** Max File Bytes */
             max_file_bytes: number;
+            /** Restored */
+            restored: string | null;
             space: components["schemas"]["VaultSpaceOut"];
             /** State */
             state: string;
+        };
+        /** VaultSameOut */
+        VaultSameOut: {
+            /** Same */
+            same: boolean;
         };
         /** VaultSpaceOut */
         VaultSpaceOut: {
@@ -26759,6 +26795,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_vault_note_api_obsidian_vault_notes__page_id__compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultCompareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultSameOut"];
+                };
             };
             /** @description Validation Error */
             422: {

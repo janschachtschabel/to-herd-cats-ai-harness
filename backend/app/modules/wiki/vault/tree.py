@@ -9,7 +9,7 @@ vault only the folder shows. A file lies where the vault put it, one from the ap
 import hashlib
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import Literal, Self
 
@@ -21,7 +21,7 @@ from app.modules.tags.repository import tag_repository
 from app.modules.wiki import filetypes
 from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.vault import names, notes
-from app.modules.wiki.vault.links import FileRef, Files, to_vault
+from app.modules.wiki.vault.links import FileRef, Files, from_vault, to_vault
 from app.modules.wiki.vault.tree_repository import FileRow, PageRow, VaultRepository
 from app.modules.wiki.visibility import PageReader
 
@@ -171,12 +171,25 @@ class VaultTree:
         tags = await tag_repository(self.session, self.actor).tags_for(SubjectType.PAGE, [page_id])
         return self.render(page, [tag.name for tag in tags[page_id]])
 
+    def same(self, page_id: uuid.UUID, mine: str, theirs: str) -> bool:
+        """Whether `mine`, written down, would leave the page as its note `theirs` says it.
+        A lock only the page has does not count: no text takes one away."""
+        folder, stem = names.split(self.path[page_id])
+
+        def said(text: str) -> notes.Note:
+            note = notes.read_note(text, stem)
+            body = from_vault(note.body, self.links, folder)
+            return notes.said(note, to_vault(body, self.links, self._renamed, self._note_names))
+
+        one, other = said(mine), said(theirs)
+        return replace(one, no_ai=one.no_ai or other.no_ai) == other
+
     def render(self, page: Page, tags: list[str], *, locked: bool = False) -> str:
         """`page` is of this tree; `locked`: its whole space is closed to AI."""
         stem = names.leaf(self.path[page.id])
         inline = {tag.lower() for tag in notes.inline_tags(page.content_md)}
         spelled = [tag for tag in map(notes.vault_tag, tags) if tag]
-        shown = page.title != stem and names.stem_of(page.title) == stem
+        shown = page.title != stem and names.titled(stem, page.title)
         return notes.write_note(
             notes.Note(
                 title=page.title if shown else None,

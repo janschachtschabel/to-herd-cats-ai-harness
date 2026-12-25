@@ -41,11 +41,13 @@ class VaultSpaceOut(BaseModel):
 
 class VaultOut(BaseModel):
     """`state` changes with anything in the vault. Without `can_write` the plugin only
-    fetches. `max_file_bytes`: larger files are refused."""
+    fetches. `max_file_bytes`: larger files are refused. `restored` names the last backup
+    put back, if any: after another one versions may repeat, nothing read before counts."""
 
     space: VaultSpaceOut
     can_write: bool
     state: str
+    restored: uuid.UUID | None
     max_file_bytes: int
 
 
@@ -109,6 +111,17 @@ class VaultMoveIn(BaseModel):
     version: int
 
 
+class VaultCompareIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    version: int
+
+
+class VaultSameOut(BaseModel):
+    same: bool
+
+
 @router.get("", response_model=VaultOut)
 async def read_vault(vault: VaultDep) -> VaultOut:
     """Which space this key opens, whether it may write, and the vault's state."""
@@ -116,6 +129,7 @@ async def read_vault(vault: VaultDep) -> VaultOut:
         space=VaultSpaceOut(id=vault.space.id, name=vault.space.name),
         can_write=await vault.can_write(),
         state=await vault.state(),
+        restored=await vault.restored(),
         max_file_bytes=get_settings().attachment_max_bytes,
     )
 
@@ -147,6 +161,15 @@ async def read_vault_note(page_id: uuid.UUID, vault: VaultDep, response: Respons
     response.headers.update(NO_STORE)
     entry, text = await vault.note(page_id)
     return VaultNoteOut(entry=VaultEntryOut.model_validate(entry), text=text)
+
+
+@router.post("/notes/{page_id}/compare", response_model=VaultSameOut)
+async def compare_vault_note(
+    page_id: uuid.UUID, body: VaultCompareIn, vault: VaultDep
+) -> VaultSameOut:
+    """Whether the text differs from the note's only in how the app writes it. Changes
+    nothing: for a note both sides have that never met."""
+    return VaultSameOut(same=await vault.same(page_id, body.text, body.version))
 
 
 @router.post("/notes/{page_id}/move", response_model=VaultEntryOut)

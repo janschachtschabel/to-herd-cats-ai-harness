@@ -10,11 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor, member_space_ids
 from app.core.principal import SystemRole
+from app.modules.audit.models import AuditLog
 from app.modules.integrations.models import IntegrationSetting
 from app.modules.integrations.repository import IntegrationStanding
 from app.modules.obsidian.models import ObsidianConnection
 from app.modules.spaces.models import Space
 from app.modules.users.models import User
+
+RESTORED = "backup.restored"  # written by `ops/restore_after.py`
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +50,14 @@ class ConnectionRepository:
             return None
         standing = IntegrationStanding(bool(row[1]), SystemRole(row[2]), bool(row[3]))
         return Looked(row[0], standing)
+
+    async def last_restore(self, org_id: uuid.UUID) -> uuid.UUID | None:
+        """The newest entry of a backup put back: versions read before it say nothing."""
+        entry = AuditLog
+        stmt = select(entry.id).where(entry.org_id == org_id, entry.action == RESTORED)
+        stmt = stmt.order_by(entry.created_at.desc(), entry.id.desc()).limit(1)
+        found: uuid.UUID | None = await self.session.scalar(stmt)
+        return found
 
     async def touch(self, org_id: uuid.UUID, id_: uuid.UUID, minute: datetime) -> None:
         """`last_used_at` to `minute`, unless it is there already (or later)."""

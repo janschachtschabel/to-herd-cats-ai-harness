@@ -69,12 +69,13 @@ class NoteWrites(VaultWrites):
                 await self._merge(target, page_id)
         if names.leaf(here) != stem:
             page = await self.pages.readable(self.actor, page_id, lock=True)
-            await self._save(page, title=stem)
+            await self._save(page, title=stem[:MAX_TITLE_CHARS])
         await self._prune(tree, tree.pages[page_id].parent_id)
         return await self.entry(page_id)
 
     async def delete_note(self, page_id: uuid.UUID, version: int) -> None:
-        """Into the trash; its files stay in the vault, on the page for loose files."""
+        """Into the trash; its files stay in the vault, on the page for loose files. Those
+        of a draft would be seen there: they go to a note that shows them, else with it."""
         await require(self.session, self.actor, Action.PAGE_TRASH, self.space_id)
         tree = await self.open()
         row = self._note(tree, page_id, version)
@@ -86,6 +87,9 @@ class NoteWrites(VaultWrites):
         if files and row.status == PageStatus.PUBLISHED:
             loose = await SpaceFiles(self.session).page(self.actor, self.space_id)
             await self.rows.hand_over(files, loose.id, lock=row.no_ai)
+        elif files:
+            for id_, page in (await self.rows.showing(files, but=page_id)).items():
+                await self.rows.hand_over([id_], page.id, lock=row.no_ai or page.no_ai)
         await self.pages.trash(self.actor, page_id, version)
         await self._prune(tree, row.parent_id)
 
@@ -102,7 +106,13 @@ class NoteWrites(VaultWrites):
         keep = {"tags"} if unknown else set[str]()
         if note.draft and page and page.status == PageStatus.PUBLISHED:
             keep.add("status")
-        properties = notes.read_note(text, stem, keep=keep).properties
+        if note.title and names.stem_of(note.title) != names.stem_of(stem):
+            # Numbered: the title counts only beside another note that has the name.
+            beside = tree.page_at(names.join(folder, names.stem_of(note.title))) is not None
+            if note.title != page.title if page else not beside:
+                keep.add("title")
+        note = notes.read_note(text, stem, keep=keep)
+        properties = note.properties
         body = links.from_vault(note.body, tree.links, folder)
         if len(body) > MAX_CONTENT_CHARS or len(properties) > MAX_PROPERTIES_CHARS:
             raise ValidationFailed(code="vault.note_too_large")
@@ -167,14 +177,26 @@ class NoteWrites(VaultWrites):
         )
 
     async def _take_files(self, tree: VaultTree, page: Page) -> None:
-        """Loose files the note shows belong to it from now on."""
-        loose = [
-            id_
-            for id_ in links.linked(page.content_md)
-            if id_ in tree.files and tree.files[id_].page_id == tree.files_page
-        ]
-        if loose and page.id != tree.files_page:
-            await self.rows.hand_over(loose, page.id, lock=page.no_ai)
+        """Loose files the note shows belong to it from now on. A draft hides what it
+        holds: it takes none another note shows, and gives up what a published note shows."""
+        if page.id == tree.files_page:
+            return
+        published = page.status == PageStatus.PUBLISHED
+        shown = [tree.files[id_] for id_ in links.linked(page.content_md) if id_ in tree.files]
+        taken = [file.id for file in shown if file.page_id == tree.files_page]
+        if published:
+            taken += [
+                file.id
+                for file in shown
+                if file.vault_path is not None
+                and file.page_id != page.id
+                and tree.pages[file.page_id].status == PageStatus.DRAFT
+            ]
+        elif taken:
+            elsewhere = await self.rows.showing(taken, but=page.id)
+            taken = [id_ for id_ in taken if id_ not in elsewhere]
+        if taken:
+            await self.rows.hand_over(taken, page.id, lock=page.no_ai)
 
     # --- the tree ------------------------------------------------------------------
 
@@ -209,8 +231,10 @@ class NoteWrites(VaultWrites):
     async def _leave_folder(self, tree: VaultTree, page_id: uuid.UUID) -> None:
         """The page's folder stays without it: an empty page takes the pages below."""
         if below := tree.children.get(page_id):
-            title = names.leaf(tree.path[page_id])
-            folder = await self._create(tree.pages[page_id].parent_id, title)
+            title, page = names.leaf(tree.path[page_id]), tree.pages[page_id]
+            # A draft's title is seen by those alone who see drafts, a locked one's by no AI.
+            hidden = notes.Note(draft=page.status == PageStatus.DRAFT, no_ai=page.no_ai)
+            folder = await self._create(page.parent_id, title[:MAX_TITLE_CHARS], note=hidden)
             for child in below:
                 await self._place(child.id, folder.id)
 

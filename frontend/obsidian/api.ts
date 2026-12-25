@@ -108,6 +108,12 @@ export class Api implements Remote {
     return this.json('PUT', `${pathOf(kind)}?${query}`, data)
   }
 
+  async same(at: Ref, text: string): Promise<boolean> {
+    const body = JSON.stringify({ text, version: at.version })
+    const path = `${pathOf('note', at.id)}/compare`
+    return (await this.json<{ same: boolean }>('POST', path, body)).same === true
+  }
+
   move(kind: Kind, at: Ref, path: string): Promise<Entry> {
     const body = JSON.stringify({ path, version: at.version })
     return this.json('POST', `${pathOf(kind, at.id)}/move`, body)

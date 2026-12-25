@@ -102,3 +102,12 @@ test('what cannot be a connection is refused', async () => {
   store.connections[0]!.space = 'other'
   expect(await connect(store, api, { ...typed, folder: 'Team/Unter' })).toBe('folderTaken')
 })
+
+test('a folder that differs in upper and lower case alone is the one that is there', async () => {
+  await app.vault.createFolder('Team/Leer')
+  await remote.now.put('plan/Zwei.md', '2')
+  await remote.now.put('leer/Drei.md', '3')
+  await plugin.now()
+  expect(await text('Team/Plan/Zwei.md')).toBe('2')
+  expect(await text('Team/Leer/Drei.md')).toBe('3')
+})

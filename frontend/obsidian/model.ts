@@ -21,6 +21,8 @@ export interface VaultInfo {
   can_write: boolean
   /** Changes with anything in the space's notes and files. */
   state: string
+  /** The last backup put back, if any: versions may have begun again. */
+  restored: string | null
   max_file_bytes: number
 }
 
@@ -36,6 +38,8 @@ export interface Remote {
   read(entry: Entry): Promise<{ entry: Entry; data: Data }>
   /** New without `at`, else other content for the one that is there. */
   write(kind: Kind, path: string, data: Data, at?: Ref): Promise<Entry>
+  /** Whether this text for the note differs from the app's only in how it is written. */
+  same(at: Ref, text: string): Promise<boolean>
   move(kind: Kind, at: Ref, path: string): Promise<Entry>
   remove(kind: Kind, at: Ref): Promise<void>
 }
@@ -56,6 +60,9 @@ export interface Local {
   /** `expected`: the hash of what is there now, null for nothing. False, and nothing
    *  written, when somebody was faster. */
   write(path: string, data: Data, expected: string | null): Promise<Stat | false>
+  /** The path with the folders that are there spelled as they are here: `plan` and
+   *  `Plan` are one folder on many systems. */
+  spelled(path: string): string
   rename(from: string, to: string): Promise<void>
   /** Into the trash Obsidian is set to. */
   trash(path: string): Promise<void>
@@ -80,6 +87,8 @@ export interface Known {
 export interface State {
   /** The app's state when nothing was left to do. */
   seen: string | null
+  /** The app's `restored` when `known` was written. */
+  restored?: string | null
   known: Known[]
   /** What the app does not take, by path, until the file changes. */
   refused: Record<string, Stat & { code: string }>

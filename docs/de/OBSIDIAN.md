@@ -73,6 +73,13 @@ Was geschieht, wenn …
 - **… beide Seiten dieselbe Notiz geändert haben:** Nichts geht verloren. Der Text der App
   bleibt an seinem Platz, Ihrer liegt daneben als „Name (Konflikt 2026-12-25 1430)“. Diese
   Kopie bleibt auf Ihrem Gerät, bis Sie sie geklärt und gelöscht haben.
+- **… beide die Notiz schon vorher hatten:** Unterscheiden sich die Texte nur darin, wie
+  die Eigenschaften geschrieben sind (`tags: [a]` oder eine Liste), geschieht nichts.
+  Sonst ist es, als hätten beide sie geändert.
+- **… in der App schon etwas anderes so heißt**, vielleicht etwas, das Sie nicht sehen
+  dürfen: Das Plugin sagt es und versucht es wieder, sobald sich in der App etwas ändert.
+- **… in der App eine Sicherung eingespielt wurde:** Das Plugin bemerkt es und vergleicht
+  alles neu. Gelöscht wird nichts; Notizen von nach der Sicherung kommen wieder in die App.
 - **… Sie eine Notiz löschen:** Sie kommt in den Papierkorb der App. Eine in der App
   gelöschte Seite kommt in den Papierkorb, den Sie in Obsidian gewählt haben. **Bilder und
   andere Dateien haben in der App keinen Papierkorb:** Gelöscht ist dort gelöscht.

@@ -67,6 +67,12 @@ What happens when…
 - **…both sides changed the same note:** nothing is lost. The app's text stays in its place,
   yours lies beside it as "Name (conflict 2026-12-25 1430)". That copy stays on your device
   until you have sorted it out and deleted it.
+- **…both have a note from before:** if the two texts differ only in how properties are
+  written (`tags: [a]` or a list), nothing happens. Otherwise it is as if both changed it.
+- **…something in the app already has the name**, maybe something you may not see: the
+  plugin says so and tries again as soon as the app's side changes.
+- **…a backup was restored in the app:** the plugin notices and compares everything anew.
+  Nothing is deleted; notes made since the backup go to the app again.
 - **…you delete a note:** it goes to the app's trash. A page deleted in the app goes to the
   trash you chose in Obsidian. **Pictures and other files have no trash in the app:** deleted
   is deleted there.

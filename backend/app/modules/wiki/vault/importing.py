@@ -27,7 +27,7 @@ from app.modules.wiki import archive, filetypes
 from app.modules.wiki.attachments import AttachmentService, StoredAhead
 from app.modules.wiki.import_files import Unreadable, entry_chunks
 from app.modules.wiki.import_result import ImportResult
-from app.modules.wiki.models import Page, VersionSource
+from app.modules.wiki.models import Page, PageStatus, VersionSource
 from app.modules.wiki.siblings import Siblings
 from app.modules.wiki.space_files import SpaceFiles
 from app.modules.wiki.vault import links, marker, names, notes
@@ -43,6 +43,10 @@ class _File:
     info: zipfile.ZipInfo
     id: uuid.UUID
     stored: StoredAhead
+
+
+def _stem(path: str, items: dict[str, zipfile.ZipInfo | None]) -> str:
+    return path if items[path] is None else path[: -len(names.NOTE)]
 
 
 def _natural(path: str) -> list[tuple[bool, int, str]]:
@@ -122,8 +126,8 @@ class VaultImport(VaultWriter):
             key=lambda path: (
                 path.count("/"),
                 items[path] is None,
-                rank.get(names.key(path if items[path] is None else path[:-3]), len(rank)),
-                _natural(path),
+                rank.get(names.key(_stem(path, items)), len(rank)),
+                _natural(_stem(path, items)),  # "Notiz" before "Notiz 2"
             ),
         )
         pages: list[Page] = []
@@ -191,7 +195,8 @@ class VaultImport(VaultWriter):
             on = shown.get(file.id, [])
             if not on and loose is None:
                 loose = await SpaceFiles(self.session).page(self.actor, self.space_id)
-            home = on[0] if on else loose
+            # A draft would hide it from those who see it in another note.
+            home = min(on, key=lambda p: p.status != PageStatus.PUBLISHED) if on else loose
             assert home is not None
             no_ai = about.locks(path) or any(p.no_ai for p in on) or (self.doubt and not on)
             await AttachmentService(self.session).add_stored(

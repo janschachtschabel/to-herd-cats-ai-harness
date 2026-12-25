@@ -24494,6 +24494,25 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VaultCompareIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "version"
+        ],
+        "title": "VaultCompareIn",
+        "type": "object"
+      },
       "VaultEntriesOut": {
         "properties": {
           "items": {
@@ -24669,7 +24688,7 @@
         "type": "object"
       },
       "VaultOut": {
-        "description": "`state` changes with anything in the vault. Without `can_write` the plugin only\nfetches. `max_file_bytes`: larger files are refused.",
+        "description": "`state` changes with anything in the vault. Without `can_write` the plugin only\nfetches. `max_file_bytes`: larger files are refused. `restored` names the last backup\nput back, if any: after another one versions may repeat, nothing read before counts.",
         "properties": {
           "can_write": {
             "title": "Can Write",
@@ -24678,6 +24697,18 @@
           "max_file_bytes": {
             "title": "Max File Bytes",
             "type": "integer"
+          },
+          "restored": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored"
           },
           "space": {
             "$ref": "#/components/schemas/VaultSpaceOut"
@@ -24691,9 +24722,23 @@
           "space",
           "can_write",
           "state",
+          "restored",
           "max_file_bytes"
         ],
         "title": "VaultOut",
+        "type": "object"
+      },
+      "VaultSameOut": {
+        "properties": {
+          "same": {
+            "title": "Same",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "same"
+        ],
+        "title": "VaultSameOut",
         "type": "object"
       },
       "VaultSpaceOut": {
@@ -41707,6 +41752,60 @@
           }
         },
         "summary": "Read Vault Note",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/notes/{page_id}/compare": {
+      "post": {
+        "description": "Whether the text differs from the note's only in how the app writes it. Changes\nnothing: for a note both sides have that never met.",
+        "operationId": "compare_vault_note_api_obsidian_vault_notes__page_id__compare_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultCompareIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultSameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Vault Note",
         "tags": [
           "obsidian"
         ]

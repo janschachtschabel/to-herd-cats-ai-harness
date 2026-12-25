@@ -23,7 +23,8 @@ _LINK = re.compile(
     rf"(?<!\\)(!?){_LABEL}\((<[^<>\n]{{1,1500}}>|[^\s()<>]{{1,1500}})(?: \"([^\"\n]{{0,500}})\")?\)"
 )
 _OURS = re.compile(
-    rf"(?<!\\)(!?){_LABEL}\(/api/attachments/({_UUID})(#[^\s()\"]{{0,200}})?(?: \"({EMBED})\")?\)"
+    rf"(?<!\\)(!?){_LABEL}\(/api/attachments/({_UUID})(#[^\s()\"]{{0,200}})?"
+    r"(?: \"([^\"\n]{0,500})\")?\)"
 )
 _PAGE = re.compile(rf"(?<!\\)(?<!!){_LABEL}\(/go/page/({_UUID})\)")
 _ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
@@ -92,14 +93,15 @@ def from_vault(markdown: str, files: Files, folder: str) -> str:
         ref = files.find(unquote(path), folder) if "." in path else None
         if ref is None:
             return match[0]
-        return _ours(bool(match[1]), match[2], ref, f"{hash_}{part}")
+        return _ours(bool(match[1]), match[2], ref, f"{hash_}{part}", match[4] or "")
 
     return code.replace(code.replace(markdown, _LINK, link), _WIKI, wiki)
 
 
-def _ours(embedded: bool, label: str, ref: FileRef, fragment: str) -> str:
+def _ours(embedded: bool, label: str, ref: FileRef, fragment: str, title: str = "") -> str:
     shown = embedded and ref.image
-    title = f' "{EMBED}"' if embedded and not shown else ""
+    title = EMBED if embedded and not shown else title
+    title = f' "{title}"' if title else ""
     return f"{'!' if shown else ''}[{label}](/api/attachments/{ref.id}{fragment}{title})"
 
 
@@ -118,11 +120,12 @@ def to_vault(
         if found is None:
             return match[0]
         name, path = found
-        embedded = "!" if match[1] or match[5] else ""
+        embedded = "!" if match[1] or match[5] == EMBED else ""
         fragment = match[4] or ""
         label = _ESCAPE.sub(r"\1", match[2])
-        if re.search(r"[\[\]]", label):
-            return f"{embedded}[{match[2]}]({quote(path)}{fragment})"
+        title = f' "{match[5]}"' if match[5] and match[5] != EMBED else ""
+        if title or re.search(r"[\[\]]", label):  # what `[[…]]` cannot say
+            return f"{embedded}[{match[2]}]({quote(path)}{fragment}{title})"
         alias = "" if label == path.rpartition("/")[2] else label
         return f"{embedded}{_wiki(match, name + unquote(fragment), alias)}"
 
@@ -151,11 +154,13 @@ def to_vault(
 
 
 def _wiki(match: re.Match[str], target: str, alias: str) -> str:
-    """`[[target|alias]]` where `match` stands: in a table the pipe is escaped."""
+    """`[[target|alias]]` where `match` stands: in a table the pipe is escaped, but for a
+    link that is `[[…]]` already and has it plain."""
     text, near = match.string, 500  # bounded: a line may be the whole text
     before = text[max(0, match.start() - near) : match.start()].rpartition("\n")[2]
     after = text[match.end() : match.end() + near].partition("\n")[0]
-    pipe = "\\|" if "|" in _WIKI.sub("", before + after) else "|"
+    plain = match.re is _WIKI and "\\|" not in match[2]
+    pipe = "\\|" if not plain and "|" in _WIKI.sub("", before + after) else "|"
     return f"[[{target}{pipe if alias else ''}{alias.replace('|', pipe)}]]"
 
 

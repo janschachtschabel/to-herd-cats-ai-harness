@@ -4,16 +4,17 @@ body. What the app does not lead stays byte for byte, comments and broken YAML t
 import json
 import re
 from collections.abc import Iterator, Set
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import yaml
 
+from app.modules.wiki.models import MAX_PROPERTIES_CHARS
 from app.modules.wiki.vault import code
-from app.modules.wiki.vault.names import stem_of
+from app.modules.wiki.vault.names import titled
 
 _FENCE = "---"
 _KEY = re.compile(
-    r"""^(?:"([^"]+)"|'([^']+)'|([^\s#'"\-\[{:][^:#]*?|-[^\s:][^:#]*?))\s*:(?:\s|$)"""
+    r"""^(?:"([^"]+)"\s*|'([^']+)'\s*|([^\s#'"\-\[{:][^:#]*|-[^\s:][^:#]*)):(?:\s|$)"""
 )
 # Obsidian's own rule: what may stand in a tag, one character at least no digit.
 _NO_TAG = "\u2000-\u206f\u2e00-\u2e7f'!\"#$%&()*+,.:;<=>?@^`{|}~\\[\\]\\\\\\s"
@@ -24,7 +25,7 @@ _BRACKETS = re.compile(r"[\[\]{}]")
 # What a YAML escape can say and no database or answer takes.
 _UNSTORED = re.compile("[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]")
 _MAX_NESTING = 20
-_NESTED_BLOCKS = re.compile(r"(?m)^\s*(?:[-?]\s+){21}")
+_NESTED_BLOCKS = re.compile(r"(?m)^[ \t]*(?:[-?][ \t]+){21}")
 _YAML_WORDS = {"true", "false", "null", "yes", "no", "on", "off", "y", "n"}
 
 
@@ -50,8 +51,8 @@ def read_note(text: str, stem: str, *, keep: Set[str] = frozenset()) -> Note:
             rest.extend(lines)
         if name == "tags" and (found := _tags("\n".join(lines))) is not None:
             tags = found
-        elif name == "title" and (given := _word(lines)) and stem_of(given) == stem_of(stem):
-            title = given if given != stem else None
+        elif name == "title" and "title" not in keep and _is_title(lines, stem):
+            title = _word(lines)
         elif name == "status" and (_word(lines) or "").lower() == "draft":
             draft = True
         elif name == "no_ai":
@@ -59,6 +60,20 @@ def read_note(text: str, stem: str, *, keep: Set[str] = frozenset()) -> Note:
         elif name not in keep:
             rest.extend(lines)
     return Note(title, draft, no_ai, tags, "\n".join(rest).strip("\n"), body)
+
+
+def _is_title(lines: list[str], stem: str) -> bool:
+    """Whether the property says a page's title that the file name cannot; one that
+    repeats it is the person's own."""
+    given = _word(lines)
+    return given is not None and given != stem and titled(stem, given)
+
+
+def said(note: Note, body: str) -> Note:
+    """What a note says, however its writer put it down, to compare it: its tags in one
+    order, those in the text among them; `body` its text with links as the app writes them."""
+    tags = {vault_tag(tag).lower() for tag in (*note.tags, *inline_tags(body))}
+    return replace(note, tags=sorted(tags - {""}), body=body)
 
 
 def write_note(note: Note) -> str:
@@ -102,11 +117,11 @@ def listed(properties: str) -> list[tuple[str, list[str]]] | None:
     """The properties for reading, None when they are no YAML mapping."""
     try:
         data = _yaml(properties) if properties.strip() else {}
+        if not isinstance(data, dict):
+            return None
+        return [(_shown(name), _values(value)) for name, value in data.items()]
     except ValueError:
         return None
-    if not isinstance(data, dict):
-        return None
-    return [(_shown(name), _values(value)) for name, value in data.items()]
 
 
 def rest(front: str, led: Set[str]) -> str:
@@ -137,7 +152,10 @@ def _values(value: object) -> list[str]:
 
 def _yaml(text: str) -> object:
     """The YAML read safely; `ValueError` for what no person writes: aliases (a few bytes
-    can stand for gigabytes) and deep nesting (its reading grows with the square)."""
+    can stand for gigabytes), deep nesting (its reading grows with the square), and more
+    than a page keeps."""
+    if len(text) > MAX_PROPERTIES_CHARS:
+        raise ValueError("too long")
     depth = deepest = 0
     for char in _BRACKETS.findall(text):
         depth += 1 if char in "[{" else -1
@@ -148,7 +166,9 @@ def _yaml(text: str) -> object:
         if any(isinstance(e, yaml.AliasEvent) for e in yaml.parse(text, yaml.SafeLoader)):
             raise ValueError("an alias")
         return yaml.safe_load(text)
-    except (yaml.YAMLError, RecursionError, OverflowError) as error:
+    except (yaml.YAMLError, RecursionError, ArithmeticError, LookupError) as error:
+        raise ValueError("no YAML") from error
+    except (AttributeError, TypeError) as error:  # its readers of `!!bool x`, `!!timestamp x`
         raise ValueError("no YAML") from error
 
 
@@ -199,6 +219,7 @@ def _segments(front: str) -> Iterator[tuple[str | None, list[str]]]:
 def _loaded(text: str) -> object:
     try:
         data = _yaml(text)
+        str(data)  # a number may have more digits than Python writes
     except ValueError:
         return None
     return next(iter(data.values())) if isinstance(data, dict) and len(data) == 1 else None
