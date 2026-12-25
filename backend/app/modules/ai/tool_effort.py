@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 # The model's name after a router's prefix ("openai/gpt-6-luna").
-_ONLY_WITHOUT_REASONING = re.compile(r"(gpt-6-luna|gpt-6-sol|gpt-5\.6)(-|$)", re.IGNORECASE)
+_ONLY_WITHOUT_REASONING = re.compile(r"(gpt-6-luna|gpt-6-sol|gpt-5\.[56])(-|$)", re.IGNORECASE)
 
 
 def for_tools(model: str, extra_body: dict[str, Any]) -> dict[str, Any]:

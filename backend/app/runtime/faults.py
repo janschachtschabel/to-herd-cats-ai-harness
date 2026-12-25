@@ -41,7 +41,15 @@ _BY_STATUS = {
     429: Fault.RATE_LIMITED,
 }
 _JUDGED_BY_WORDS = frozenset({400, 404, 422})
-_TOO_LONG = ("context_length_exceeded", "context length", "context window", "maximum context")
+_TOO_LONG = (
+    "context_length_exceeded",
+    "context length",
+    "context window",
+    "context size",
+    "maximum context",
+    "prompt is too long",
+)
+_BAD_SCHEMA = "invalid_function_parameters"  # one tool's schema, not tools as such
 _NO = ("support", "requires", "not enabled", "not available")
 
 
@@ -60,7 +68,7 @@ def fault_of(status: int, body: object) -> Fault:
             return Fault.EFFORT_REFUSED
         if any(w in words for w in _TOO_LONG):
             return Fault.CONTEXT_TOO_LONG
-        if "tool" in words and any(w in words for w in _NO):
+        if "tool" in words and _BAD_SCHEMA not in words and any(w in words for w in _NO):
             return Fault.TOOLS_REFUSED
         if "model_not_found" in words:
             return Fault.NOT_FOUND
@@ -69,8 +77,8 @@ def fault_of(status: int, body: object) -> Fault:
 
 def _words(body: object) -> str:
     error: Any = body
-    if isinstance(error, dict) and "error" in error:
-        error = error["error"]
+    if isinstance(error, dict):
+        error = error.get("error", error.get("detail", error))
     if isinstance(error, dict):
         named = [error.get(name) for name in ("code", "type", "param", "message")]
         return "\n".join(v for v in named if isinstance(v, str)).lower()

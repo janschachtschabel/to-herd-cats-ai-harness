@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from pydantic_ai.exceptions import (
+    ModelAPIError,
     ModelConnectionError,
     ModelHTTPError,
     ModelTimeoutError,
@@ -191,6 +192,7 @@ async def test_a_failure_without_a_status_names_its_kind() -> None:
         (ModelTimeoutError("m", "secret address"), "timeout"),
         (blocked, "blocked"),
         (UnexpectedModelBehavior("secret answer"), "invalid_response"),
+        (ModelAPIError("m", "secret answer"), "invalid_response"),  # a body that is no JSON
     ):
         model, _ = _model([failure])
         outcome = await run_loop(wrap_model(model), _start(), "x", Host(), max_steps=3)

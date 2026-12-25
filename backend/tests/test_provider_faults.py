@@ -41,6 +41,21 @@ from tests.support.openai_stub import EFFORT_WITH_TOOLS
             Fault.CONTEXT_TOO_LONG,
         ),
         (413, None, Fault.CONTEXT_TOO_LONG),
+        (
+            400,
+            {"message": "the request exceeds the available context size", "code": 400},
+            Fault.CONTEXT_TOO_LONG,
+        ),
+        (400, {"message": "prompt is too long: 9000 tokens"}, Fault.CONTEXT_TOO_LONG),
+        (
+            400,
+            {
+                "message": "Invalid schema for function 'support__search'",
+                "param": "tools[3].function.parameters",
+                "code": "invalid_function_parameters",
+            },
+            Fault.REQUEST_REFUSED,
+        ),
         (400, {"message": "messages[2].tool_calls is invalid"}, Fault.REQUEST_REFUSED),
         (422, {"message": 7, "code": 400}, Fault.REQUEST_REFUSED),
         (500, {"message": "tools are not supported"}, Fault.PROVIDER_ERROR),
@@ -53,13 +68,19 @@ def test_faults(status: int, error: Any, fault: Fault) -> None:
     assert CheckStatus(fault.value)  # the connection check knows every one
 
 
+def test_a_detail_without_an_error_object_is_read_too() -> None:
+    assert fault_of(400, {"detail": "tools are not supported"}) == Fault.TOOLS_REFUSED
+    assert fault_of(422, {"detail": [{"msg": "tools"}]}) == Fault.REQUEST_REFUSED
+
+
 def test_odd_bodies_are_judged_by_the_status() -> None:
     for body in (None, "", [], 3, {"error": []}, {"error": {"message": None}}):
         assert fault_of(400, body) == Fault.REQUEST_REFUSED
 
 
 @pytest.mark.parametrize(
-    "model", ["gpt-6-luna", "GPT-6-Luna-2026-10-01", "openai/gpt-6-luna", "gpt-6-sol", "gpt-5.6"]
+    "model",
+    ["gpt-6-luna", "GPT-6-Luna-2026-10-01", "openai/gpt-6-luna", "gpt-6-sol", "gpt-5.6", "gpt-5.5"],
 )
 def test_models_that_take_tools_only_without_reasoning(model: str) -> None:
     assert for_tools(model, {"user": "x"}) == {"user": "x", "reasoning_effort": "none"}
@@ -68,5 +89,13 @@ def test_models_that_take_tools_only_without_reasoning(model: str) -> None:
 def test_what_was_chosen_and_other_models_stay_as_they_are() -> None:
     for body in ({"reasoning_effort": "low"}, {"reasoning": {"effort": "low"}}):
         assert for_tools("gpt-6-luna", body) == body
-    for model in ("gpt-6-astra", "gpt-6.1-sol", "gpt-5", "qwen3:8b", "route-chat-de", ""):
+    for model in (
+        "gpt-6-astra",
+        "gpt-6.1-sol",
+        "gpt-5",
+        "gpt-5.4",
+        "qwen3:8b",
+        "route-chat-de",
+        "",
+    ):
         assert for_tools(model, {}) == {}

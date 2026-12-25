@@ -33,7 +33,9 @@ describe('a run stopped by a failed model call', () => {
     expect(stopText(t, 'error', 'tools_refused')).toMatch(/kann nicht mit Werkzeugen arbeiten/)
     expect(stopText(t, 'provider_refused', 'unauthorized')).toMatch(/nimmt den Schlüssel/)
     await i18n.changeLanguage('en')
-    expect(stopText(t, 'error', 'effort_refused')).toMatch(/does not take the chosen reasoning/)
+    expect(stopText(t, 'error', 'effort_refused')).toMatch(
+      /does not work with tools at this reasoning effort/,
+    )
   })
 
   test('keeps the general sentence for a detail it does not know, or of another reason', () => {

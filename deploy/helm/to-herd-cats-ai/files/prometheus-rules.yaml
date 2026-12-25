@@ -145,7 +145,7 @@ groups:
           severity: warning
         annotations:
           summary: "Most agent runs of {{ $labels.namespace }}/{{ $labels.job }} fail ({{ $value | humanizePercentage }} in 15 minutes)"
-          description: "Runs stop with provider_refused or error. Test the agents' connections in the AI administration (unauthorized, payment_required, rate_limited, timeout, unreachable, blocked); look at the stop reasons in the run view and for runs.failed in the workers' logs. With networkPolicy.enabled the provider must be allowed in networkPolicy.aiEgress."
+          description: "Runs stop with provider_refused or error. Test the agents' connections in the AI administration (unauthorized, payment_required, rate_limited, tools_refused, effort_refused, timeout, unreachable, blocked); look at the stop reasons in the run view and for runs.failed in the workers' logs. With networkPolicy.enabled the provider must be allowed in networkPolicy.aiEgress."
       # Automations (plan M7). Every worker reads from the database how long the oldest due
       # term has waited to be fired (herd_automations_oldest_due_seconds). The due loop
       # looks every 5 seconds and fires up to 50 terms a pass, one transaction each, so a

@@ -256,9 +256,13 @@ async def _send(
 async def _error_body(response: httpx.Response) -> object:
     """An error's body, only for `fault_of` to choose a word by; None if unreadable."""
     try:
-        return json.loads(await _read_limited(response, MAX_ERROR_BYTES))
-    except (ValueError, RecursionError, httpx.HTTPError):
+        text = (await _read_limited(response, MAX_ERROR_BYTES)).decode("utf-8", "replace")
+    except (ValueError, httpx.HTTPError):
         return None
+    try:
+        return json.loads(text)
+    except (ValueError, RecursionError):
+        return text
 
 
 async def _read_limited(response: httpx.Response, limit: int = MAX_RESPONSE_BYTES) -> bytes:

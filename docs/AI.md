@@ -46,12 +46,14 @@ Agents are created afterwards under **Administration → Agents**
 | Reasoning effort | The provider's default |
 | Data location | External |
 
-Over chat completions, `gpt-6-luna`, `gpt-6-sol` and the `gpt-5.6` models call tools only
+Over chat completions, `gpt-6-luna`, `gpt-6-sol`, `gpt-5.6` and `gpt-5.5` call tools only
 with the reasoning effort `none`, although their own default is another. With "The
 provider's default" the app therefore sends `none` for them in every call with tools; you
 need not set anything, for connections made earlier either. An effort you choose yourself
 is always sent as chosen: with `low` to `high` these models refuse an agent's tools, and
-both the test and the agent's notice say so. Within the EU,
+both the test and the agent's notice say so. `gpt-6-astra`, `gpt-6.1-sol` and other models
+whose tools OpenAI offers only over its Responses API cannot run agents here, whatever the
+effort: choose one of the models above. Within the EU,
 the kind **OpenAI-compatible** takes any provider with the same interface at its https
 address, with the data location **EU** where it processes data in the EU only.
 
@@ -137,11 +139,17 @@ A connection describes a provider that speaks the OpenAI protocol:
   expects a header of its own has not been checked without access; until the answer,
   Bearer applies. The connection kind is optional; `openai_compatible` with the same
   address is the way out if the b-api speaks the OpenAI protocol with Bearer.
-- `POST /api/ai/connections/{id}/test` checks with a small call (a chat with 16 tokens
-  or an embedding) and answers with a state: `ok`, `unauthorized`,
+- `POST /api/ai/connections/{id}/test` checks with a small call and answers with a state
+  and `tools` (whether the model called a tool): a chat with one tool to call and at most
+  512 tokens; without a tool and with 16 tokens where `supports_tools` is off; or an
+  embedding. States: `ok`, `unauthorized`,
   `payment_required`, `forbidden`, `not_found`, `rate_limited`, `provider_error`,
   `redirect`, `timeout`, `unreachable`, `blocked`, `invalid_response`,
-  `secret_unavailable`, `no_model`. No retry, no text from the provider.
+  `secret_unavailable`, `no_model`, `tools_refused`, `effort_refused`,
+  `context_too_long`, `request_refused`, `no_tool_call`. Only after `request_refused` does
+  it ask once more, without the tool: if that works, it was the tool (`tools_refused`). No
+  text from the provider. A slow local model may need more than
+  `HERD_AI_CHECK_TIMEOUT_SECONDS`.
 - `POST /api/ai/connections/{id}/models` reads the provider's model list (`version`
   required); the default model stays first.
 - Deleting (`DELETE …?version=`) fails with 409 `ai.connection_in_use` while an

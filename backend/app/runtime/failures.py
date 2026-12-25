@@ -10,6 +10,7 @@ from typing import Literal
 import httpx2
 from openai import APIStatusError
 from pydantic_ai.exceptions import (
+    ModelAPIError,
     ModelConnectionError,
     ModelHTTPError,
     ModelTimeoutError,
@@ -60,7 +61,7 @@ def _fault(failure: Exception, status: int | None) -> Fault | None:
         return Fault.TIMEOUT
     if isinstance(failure, ModelConnectionError | httpx2.TransportError):
         return Fault.UNREACHABLE
-    if isinstance(failure, UnexpectedModelBehavior):
+    if isinstance(failure, UnexpectedModelBehavior | ModelAPIError):  # maybe no JSON
         return Fault.INVALID_RESPONSE
     return None
 

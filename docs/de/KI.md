@@ -45,13 +45,15 @@ Agenten legen Sie danach unter **Verwaltung → Agenten** an ([`AGENTEN.md`](AGE
 | Denkaufwand | Standard des Anbieters |
 | Datenort | Extern |
 
-Über Chat Completions rufen `gpt-6-luna`, `gpt-6-sol` und die Modelle `gpt-5.6` Werkzeuge
+Über Chat Completions rufen `gpt-6-luna`, `gpt-6-sol`, `gpt-5.6` und `gpt-5.5` Werkzeuge
 nur mit dem Denkaufwand `none` auf, obwohl ihr eigener Standard ein anderer ist. Bei
 „Standard des Anbieters“ schickt die App ihnen deshalb in jedem Aufruf mit Werkzeugen
 `none`; Sie müssen nichts einstellen, auch nicht bei früher angelegten Verbindungen. Ein
 selbst gewählter Denkaufwand geht immer so an den Anbieter, wie er gewählt ist: Mit `low`
 bis `high` lehnen diese Modelle die Werkzeuge eines Agenten ab, und der Test wie auch der
-Hinweis des Agenten sagen das. Innerhalb der EU nimmt die Art **OpenAI-kompatibel** jeden
+Hinweis des Agenten sagen das. `gpt-6-astra`, `gpt-6.1-sol` und andere Modelle, deren
+Werkzeuge OpenAI nur über die Responses API anbietet, können hier keine Agenten antreiben,
+gleich mit welchem Denkaufwand: Wählen Sie eines der oben genannten. Innerhalb der EU nimmt die Art **OpenAI-kompatibel** jeden
 Anbieter mit derselben Schnittstelle unter seiner https-Adresse, mit dem Datenort **EU**,
 wenn er Daten nur in der EU verarbeitet.
 
@@ -141,11 +143,17 @@ Eine Verbindung beschreibt einen Anbieter, der das OpenAI-Protokoll spricht:
   einen eigenen Kopf erwartet, ist ohne Zugang nicht geprüft; bis zur Antwort gilt
   Bearer. Die Verbindungsart ist optional; `openai_compatible` mit derselben Adresse
   ist der Ausweg, falls die b-api das OpenAI-Protokoll mit Bearer spricht.
-- `POST /api/ai/connections/{id}/test` prüft mit einem kleinen Aufruf (Chat mit 16 Token
-  oder ein Embedding) und antwortet mit einem Zustand: `ok`, `unauthorized`,
+- `POST /api/ai/connections/{id}/test` prüft mit einem kleinen Aufruf und antwortet mit
+  einem Zustand und `tools` (ob das Modell ein Werkzeug aufgerufen hat): ein Chat mit
+  einem Werkzeug und höchstens 512 Token; ohne Werkzeug und mit 16 Token, wo
+  `supports_tools` aus ist; oder ein Embedding. Zustände: `ok`, `unauthorized`,
   `payment_required`, `forbidden`, `not_found`, `rate_limited`, `provider_error`,
   `redirect`, `timeout`, `unreachable`, `blocked`, `invalid_response`,
-  `secret_unavailable`, `no_model`. Kein Wiederholen, kein Text des Anbieters.
+  `secret_unavailable`, `no_model`, `tools_refused`, `effort_refused`,
+  `context_too_long`, `request_refused`, `no_tool_call`. Nur nach `request_refused` fragt
+  er ein zweites Mal, ohne Werkzeug: Klappt das, lag es am Werkzeug (`tools_refused`).
+  Kein Text des Anbieters. Ein langsames lokales Modell braucht womöglich länger als
+  `HERD_AI_CHECK_TIMEOUT_SECONDS`.
 - `POST /api/ai/connections/{id}/models` liest die Modellliste des Anbieters
   (`version` nötig); das Standardmodell bleibt vorn.
 - Löschen (`DELETE …?version=`) scheitert mit 409 `ai.connection_in_use`, solange eine
