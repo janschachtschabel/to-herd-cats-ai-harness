@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -18,13 +19,14 @@ import {
   LoadMore,
   PageHeader,
 } from '@/features/shared/states'
+import { CreateTeamDialog } from '@/features/teams/CreateTeamDialog'
 import { GroupDialog } from './GroupDialog'
 import { useGroups } from './queries'
 
 export function GroupsPage() {
   const { t } = useTranslation()
   const groups = useGroups()
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState<'team' | 'group' | null>(null)
 
   return (
     <div>
@@ -32,10 +34,15 @@ export function GroupsPage() {
         title={t('groups.title')}
         description={t('groups.description')}
         actions={
-          <Button onClick={() => setCreating(true)}>
-            <Plus aria-hidden />
-            {t('groups.create.open')}
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setCreating('group')}>
+              {t('groups.create.open')}
+            </Button>
+            <Button onClick={() => setCreating('team')}>
+              <Plus aria-hidden />
+              {t('teams.create.open')}
+            </Button>
+          </>
         }
       />
       {groups.isPending ? (
@@ -63,6 +70,11 @@ export function GroupsPage() {
                   >
                     {group.name}
                   </Link>
+                  {group.is_team && (
+                    <Badge variant="secondary" className="ml-2">
+                      {t('teams.badge')}
+                    </Badge>
+                  )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">{group.description}</TableCell>
               </TableRow>
@@ -76,7 +88,8 @@ export function GroupsPage() {
         error={groups.moreError}
         onLoad={groups.loadMore}
       />
-      <GroupDialog open={creating} onOpenChange={setCreating} />
+      <GroupDialog open={creating === 'group'} onOpenChange={() => setCreating(null)} />
+      <CreateTeamDialog open={creating === 'team'} onOpenChange={() => setCreating(null)} />
     </div>
   )
 }

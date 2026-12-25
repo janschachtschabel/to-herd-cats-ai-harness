@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -13,6 +12,7 @@ import {
 import { AgentDmPicker } from '@/features/agents/AgentDmPicker'
 import { usesAi } from '@/features/ai/display'
 import { useMe } from '@/features/auth/queries'
+import { ChosenPeople } from '@/features/directory/ChosenPeople'
 import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
 import { principalKey } from '@/features/directory/queries'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
@@ -79,26 +79,12 @@ function DmForm({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {people.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label={t('messaging.dm.chosen')}>
-          {people.map((person) => (
-            <li
-              key={person.id}
-              className="inline-flex items-center gap-1 rounded-full border bg-muted px-2 py-0.5 text-sm"
-            >
-              {person.name}
-              <button
-                type="button"
-                className="rounded-full p-0.5 hover:bg-background"
-                aria-label={t('messaging.dm.removePerson', { name: person.name })}
-                onClick={() => setPeople((all) => all.filter((p) => p.id !== person.id))}
-              >
-                <X className="size-3" aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ChosenPeople
+        people={people}
+        label={t('messaging.dm.chosen')}
+        removeLabel={(name) => t('messaging.dm.removePerson', { name })}
+        onRemove={(id) => setPeople((all) => all.filter((p) => p.id !== id))}
+      />
       <Field
         label={t('messaging.dm.people')}
         hint={full ? t('messaging.dm.full', { count: MAX_OTHERS }) : undefined}

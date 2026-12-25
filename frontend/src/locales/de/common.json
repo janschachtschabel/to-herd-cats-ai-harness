@@ -84,7 +84,12 @@
       "kind_not_allowed": "Diese Art von Bereich lässt sich nicht anlegen.",
       "personal_members_fixed": "Die Mitglieder eines persönlichen Bereichs lassen sich nicht ändern.",
       "member_not_found": "Dieses Mitglied gibt es nicht.",
-      "version_conflict": "Jemand hat diesen Bereich inzwischen geändert."
+      "version_conflict": "Jemand hat diesen Bereich inzwischen geändert.",
+      "personal_no_team": "Ein persönlicher Bereich kann zu keinem Team gehören.",
+      "team_taken": "Dieser Bereich gehört inzwischen zu einem anderen Team."
+    },
+    "teams": {
+      "not_found": "Dieses Team gibt es nicht mehr."
     }
   },
   "notFound": {
@@ -127,7 +132,7 @@
       "operation": "Betrieb"
     },
     "users": "Personen",
-    "groups": "Gruppen",
+    "groups": "Teams und Gruppen",
     "tags": "Tags",
     "audit": "Protokoll"
   },
@@ -212,7 +217,10 @@
       "name": "Name",
       "icon": "Symbol",
       "description": "Beschreibung",
-      "iconHint": "Ein Emoji oder ein Zeichen, das vor dem Namen steht."
+      "iconHint": "Ein Emoji oder ein Zeichen, das vor dem Namen steht.",
+      "team": "Gehört zum Team",
+      "teamNone": "Kein Team",
+      "teamHint": "Der Bereich steht in der Übersicht bei diesem Team, und das Team wird als Autor Mitglied, wenn es noch keines ist. Nimmst du das Team weg, bleibt es Mitglied."
     },
     "create": {
       "open": "Bereich anlegen",
@@ -243,6 +251,7 @@
         "remove": {
           "title": "{{name}} aus dem Bereich entfernen?",
           "text": "{{name}} sieht den Bereich danach nicht mehr, außer er ist offen. Was {{name}} hier geschrieben hat, bleibt.",
+          "teamText": "Die Personen des Teams {{name}} sehen den Bereich danach nicht mehr, außer er ist offen oder sie sind selbst Mitglied. Der Bereich gehört dann auch nicht mehr zu diesem Team. Sein Inhalt bleibt.",
           "confirm": "Entfernen"
         },
         "giveAdmin": {
@@ -270,6 +279,12 @@
       "noReview": "keine",
       "reviewDays_one": "{{count}} Tag",
       "reviewDays_other": "{{count}} Tage"
+    },
+    "belongsTo": "Gehört zum Team {{team}}",
+    "ofTeam": "Bereiche dieses Teams.",
+    "noTeam": {
+      "title": "Ohne Team",
+      "hint": "Diese Bereiche gehören zu keinem Team."
     }
   },
   "users": {
@@ -322,10 +337,10 @@
     }
   },
   "groups": {
-    "title": "Gruppen",
-    "description": "Gruppen fassen Personen zusammen; sie können Mitglied von Bereichen sein.",
-    "empty": "Noch keine Gruppen.",
-    "back": "Alle Gruppen",
+    "title": "Teams und Gruppen",
+    "description": "Ein Team fasst Personen und ihre Bereiche zusammen, zum Beispiel IT oder Marketing. Eine Gruppe fasst nur Personen zusammen, um sie gemeinsam zu Bereichen hinzuzufügen.",
+    "empty": "Noch keine Teams und Gruppen.",
+    "back": "Alle Teams und Gruppen",
     "fields": {
       "name": "Name",
       "description": "Beschreibung"
@@ -351,6 +366,61 @@
       "choose": "Bitte wählen …",
       "addSubmit": "Hinzufügen",
       "morePeople": "Weitere Personen laden"
+    }
+  },
+  "teams": {
+    "badge": "Team",
+    "more": "Weitere Teams laden",
+    "gone": "Team gibt es nicht mehr",
+    "membersEmpty": "Dieses Team hat noch keine Personen.",
+    "edit": "Team bearbeiten",
+    "fallbackDescription": "Mitglieder und Bereiche dieses Teams.",
+    "isTeam": "Als Team führen",
+    "isTeamHelp": "Dem Team können Bereiche gehören, und es steht auf der Seite „Team“ bei seinen Personen. Ohne Haken bleibt eine einfache Gruppe: Ihre Bereiche gehören dann zu keinem Team, der Zugang der Personen bleibt.",
+    "create": {
+      "open": "Team anlegen",
+      "title": "Team anlegen",
+      "description": "Name, Personen und ein gemeinsamer Bereich in einem Schritt.",
+      "submit": "Team anlegen",
+      "nameHint": "Zum Beispiel „IT“ oder „Marketing“.",
+      "nameRequired": "Das Team braucht einen Namen.",
+      "descriptionHint": "Freiwillig. Wofür ist das Team da?",
+      "people": "Personen",
+      "peopleHint": "Tippe einen Namen, um jemanden hinzuzufügen. Später kannst du jederzeit weitere Personen aufnehmen.",
+      "chosen": "Ausgewählte Personen",
+      "full_one": "Mehr als {{count}} Person geht hier nicht auf einmal. Weitere fügst du auf der Seite des Teams hinzu.",
+      "full_other": "Mehr als {{count}} Personen gehen hier nicht auf einmal. Weitere fügst du auf der Seite des Teams hinzu."
+    },
+    "space": {
+      "title": "Bereich des Teams",
+      "new": "Neuen Bereich anlegen",
+      "newNamed": "Neuen Bereich „{{name}}“ anlegen",
+      "newHelp": "Für Wissen, Tickets, Kanäle und Termine des Teams. Nur das Team und du sind Mitglieder.",
+      "existing": "Vorhandenen Bereich nehmen",
+      "existingHelp": "Der Bereich gehört dann zum Team. Wer schon Mitglied ist, bleibt es.",
+      "none": "Noch keinen Bereich",
+      "noneHelp": "Du kannst dem Team später Bereiche geben.",
+      "which": "Welcher Bereich?",
+      "whichHint": "Du siehst hier Bereiche, die du verwaltest und die noch zu keinem Team gehören.",
+      "whichRequired": "Bitte einen Bereich auswählen.",
+      "noneFree": "Es gibt keinen Bereich, den du verwaltest und der noch zu keinem Team gehört.",
+      "role": "Was das Team dort darf",
+      "roleHint": "Gilt für alle Personen des Teams. Du kannst es später im Bereich unter „Mitglieder und Einstellungen“ ändern."
+    },
+    "roles": {
+      "viewer": "Leser: lesen und in Kanälen schreiben",
+      "editor": "Autor: auch Seiten, Tickets und Termine anlegen und bearbeiten",
+      "moderator": "Moderator: auch veröffentlichen, löschen und zuweisen",
+      "admin": "Verwalter: auch Mitglieder und Einstellungen ändern"
+    },
+    "spaces": {
+      "title": "Bereiche des Teams",
+      "hint": "Einen vorhandenen Bereich gibst du dem Team in den Einstellungen des Bereichs.",
+      "empty": "Diesem Team gehört noch kein Bereich."
+    },
+    "delete": {
+      "title": "Team löschen?",
+      "text": "Das Team „{{name}}“ wird gelöscht. Seine Personen verlieren den Zugang, den sie nur über das Team haben. Die Bereiche mit ihrem Inhalt bleiben und gehören dann zu keinem Team."
     }
   },
   "tags": {

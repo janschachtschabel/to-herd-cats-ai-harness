@@ -159,12 +159,17 @@ def snapshot(entity: object, fields: Iterable[str]) -> dict[str, Any]:
 
 
 def changes(before: dict[str, Any], entity: object) -> dict[str, dict[str, Any]]:
-    """`{field: {"from": old, "to": new}}` for every field of `before` that changed."""
+    """`{field: {"from": old, "to": new}}` for every field of `before` that changed;
+    ids as text."""
     return {
-        name: {"from": old, "to": getattr(entity, name)}
+        name: {"from": _plain(old), "to": _plain(getattr(entity, name))}
         for name, old in before.items()
         if getattr(entity, name) != old
     }
+
+
+def _plain(value: Any) -> Any:
+    return str(value) if isinstance(value, uuid.UUID) else value
 
 
 def _who(actor: Actor) -> dict[str, Any]:

@@ -8,6 +8,7 @@ import { SaveError } from '@/features/shared/forms'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { PersonAvatar } from './PersonAvatar'
 import { usePerson, useSeesPeople } from './queries'
+import { namesOf } from './teams'
 
 /** One person as the team sees them: picture, name, position and what they say about
  *  themselves (plain text, its line breaks kept). One's own leads to editing it. */
@@ -21,7 +22,7 @@ export function PersonPage({ personId }: { personId: string }) {
   if (person.isPending) return <LoadingState />
   if (person.isError)
     return <ErrorState error={person.error} onRetry={() => void person.refetch()} />
-  const { name, position, introduction, is_active: active } = person.data
+  const { name, position, introduction, teams, is_active: active } = person.data
   const own = personId === meId
   const write = () =>
     openDm.mutate([personId], {
@@ -40,6 +41,11 @@ export function PersonPage({ personId }: { personId: string }) {
         <div className="min-w-0 flex-1 basis-48">
           <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
           {position && <p className="mt-1 text-muted-foreground wrap-anywhere">{position}</p>}
+          {teams.length > 0 && (
+            <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">
+              {t('people.teams', { teams: namesOf(teams) })}
+            </p>
+          )}
           {!active && <p className="mt-1 text-sm text-muted-foreground">{t('people.left')}</p>}
         </div>
         {own ? (

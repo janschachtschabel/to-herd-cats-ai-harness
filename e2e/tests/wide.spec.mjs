@@ -16,6 +16,7 @@ test.beforeAll(async ({ browser }) => {
   await signIn(owner, OWNER);
   space = await call(owner, "POST", "/api/spaces", { name: "Breite Wand", kind: "team" });
   await ticket(owner, space.id, "Breite nutzen");
+  await call(owner, "POST", "/api/teams", { name: "Breites Team" });
   agent = (await aiBasics(owner)).hilda;
 });
 test.afterAll(async () => owner?.close());
@@ -50,6 +51,7 @@ const views = () => [
   ["/calendar?view=month", "[role=grid]"],
   ["/admin/integrations", "main form"],
   ["/admin/ai/index", "#index-model"],
+  ["/admin/groups", "main table a"],
   [`/admin/agents/${agent.id}`, "#agent-tasks"],
 ];
 

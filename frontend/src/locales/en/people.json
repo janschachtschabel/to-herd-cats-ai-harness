@@ -37,7 +37,10 @@
       "pictureSet": "Your new picture is saved.",
       "pictureGone": "Your picture is removed.",
       "notAPicture": "Your browser cannot open this file as a picture. Try a JPEG or PNG, for example."
-    }
+    },
+    "allTeams": "All teams",
+    "byTeam": "Filter by team",
+    "teams": "Teams: {{teams}}"
   },
   "errors": {
     "people": {

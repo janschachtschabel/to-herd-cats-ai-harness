@@ -21,6 +21,7 @@ from app.modules.groups.models import Group
 from app.modules.groups.repository import GroupRepository, NamedGroupMember
 from app.modules.groups.schemas import GroupCreate, GroupUpdate
 from app.modules.spaces.repository import SpaceRepository
+from app.modules.spaces.teams import SpaceTeams
 from app.modules.users.repository import UserRepository
 
 
@@ -35,9 +36,17 @@ class GroupService:
         await self.groups.lock_writes(actor.org_id)
         await self._ensure_name_free(actor.org_id, data.name)
         group = await self.groups.add(
-            Group(org_id=actor.org_id, name=data.name, description=data.description)
+            Group(
+                org_id=actor.org_id,
+                name=data.name,
+                description=data.description,
+                is_team=data.is_team,
+            )
         )
-        await self._audit(actor, "group.created", group, {"name": group.name})
+        details: dict[str, Any] = {"name": group.name}
+        if group.is_team:
+            details["is_team"] = True
+        await self._audit(actor, "group.created", group, details)
         return group
 
     async def get(self, actor: Actor, group_id: uuid.UUID) -> Group:
@@ -51,12 +60,16 @@ class GroupService:
         group = await self._current(actor, group_id)
         if group.version != version:
             raise Conflict(code="groups.version_conflict")
-        before = snapshot(group, ("name", "description"))
+        before = snapshot(group, ("name", "description", "is_team"))
         if data.name is not None and data.name != group.name:
             await self._ensure_name_free(actor.org_id, data.name)
             group.name = data.name
         if "description" in data.model_fields_set:
             group.description = data.description
+        if data.is_team is not None:
+            group.is_team = data.is_team
+            if not data.is_team:  # its memberships stay
+                await SpaceTeams(self.session).release(actor, group.id)
         group.version += 1
         await self.session.flush()
         if changed := changes(before, group):
@@ -68,6 +81,8 @@ class GroupService:
         memberships (no foreign key: `member_id` is polymorphic) are deleted here."""
         await require(self.session, actor, Action.GROUP_MANAGE)
         group = await self._current(actor, group_id)
+        # The spaces before their memberships, as everywhere (`spaces/teams.py`).
+        await SpaceTeams(self.session).release(actor, group.id)
         await SpaceRepository(self.session).delete_memberships_of(Principal.group(group.id))
         details = {"name": group.name}
         people = await self.groups.user_ids(group.id)
