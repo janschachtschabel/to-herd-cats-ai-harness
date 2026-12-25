@@ -71,7 +71,7 @@ describe('the semantic index in the AI administration', () => {
     await renderApp('/admin/ai/index')
     expect(
       await screen.findByText(
-        'Im Verzeichnis des Modells fehlen Dateien: Laden Sie es neu. Bis dahin arbeitet die Suche nur mit Volltext.',
+        'Im Verzeichnis des Modells fehlen Dateien: Lade es neu. Bis dahin arbeitet die Suche nur mit Volltext.',
       ),
     ).toBeInTheDocument()
     // Whether an index is ready is no reason here: that line would contradict (MC5-3).
@@ -125,7 +125,7 @@ describe('the semantic index in the AI administration', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Neu indexieren' }))
     expect(
       await within(dialog).findByText(
-        'Es wird bereits eine Generation aufgebaut; warten Sie, bis sie fertig ist.',
+        'Es wird bereits eine Generation aufgebaut; warte, bis sie fertig ist.',
       ),
     ).toBeInTheDocument()
   })

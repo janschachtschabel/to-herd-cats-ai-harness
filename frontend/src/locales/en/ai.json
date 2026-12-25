@@ -288,7 +288,11 @@
         "start": "Install model",
         "retry": "Try again",
         "cancel": "Cancel installation",
-        "help": "Downloads {{total}} from huggingface.co to this server. The app then needs more memory for good; {{memoryNeeded}} must be free.",
+        "help": "Downloads {{total}} from huggingface.co to this server. The app then needs more memory for good.",
+        "disk": "Disk space: {{diskNeeded}} needed, {{diskFree}} free",
+        "memory": "Memory: {{memoryNeeded}} needed, {{memoryFree}} free",
+        "loading": "The model is being loaded. Until it is ready, search works with full text alone.",
+        "loadAgain": "Load the model again",
         "confirmTitle": "Install the embedding model?",
         "confirmText": "The server downloads {{total}} from huggingface.co, once. None of your content is sent, and every file is checked. The index is then built by itself, which keeps the processor busy for a while. The app stays usable meanwhile.",
         "remove": "Remove model",
@@ -297,8 +301,8 @@
       },
       "obstacles": {
         "embedding_model": {
-          "memory_low": "Too little free memory: {{memoryNeeded}} are needed, {{memoryFree}} are free. Give the server more memory or end other programs, then reload this page.",
-          "disk_low": "Too little free disk space: {{diskNeeded}} are needed, {{diskFree}} are free.",
+          "memory_low": "Too little free memory. Give the server more memory or end other programs, then reload this page.",
+          "disk_low": "Too little free disk space. Make room on the server, then reload this page.",
           "not_writable": "The app cannot write to its data directory. Check the volume mounted at /data.",
           "runtime_missing": "This installation lacks the program that runs the model. The app's published image contains it."
         }
@@ -307,7 +311,8 @@
         "search": {
           "memory_low": "The model is installed but not in use right now: it needs {{memoryNeeded}} of free memory, {{memoryFree}} are free. The app tries again every five minutes; until then search works with full text alone.",
           "runtime_missing": "The model is here, but this installation lacks the program that runs it. Search works with full text alone.",
-          "model_unreadable": "The model is here but cannot be loaded. Remove it and install it again; until then search works with full text alone."
+          "model_unreadable": "The model is here but cannot be loaded. Remove it and install it again; until then search works with full text alone.",
+          "load_interrupted": "When the app last loaded the model, it was ended unexpectedly, probably for lack of memory. So that this does not happen again at every start, it no longer loads the model by itself; search works with full text alone. It needs {{memoryNeeded}} of free memory, {{memoryFree}} are free. Load the model again once enough is free, or remove it."
         },
         "other": "The model is here but cannot be used right now. Search works with full text alone."
       }

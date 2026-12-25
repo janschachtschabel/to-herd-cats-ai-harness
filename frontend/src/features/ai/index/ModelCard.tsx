@@ -6,19 +6,22 @@ import { SaveError } from '@/features/shared/forms'
 import type { Schemas } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { installed, sizes } from './progress'
-import { useCancelInstall, useInstallModel, useRemoveModel } from './queries'
+import { useCancelInstall, useInstallModel, useLoadModel, useRemoveModel } from './queries'
 
 type State = Schemas['EmbeddingIndexOut']
 
 /** The embedding model: whether this server holds it and, where the app may fetch it
  *  itself (`install.offered`: one process does everything, no HERD_MODEL_DIR), the
- *  button that installs it, how far that is, what keeps it from beginning, and the way
- *  to remove it. Elsewhere the operator puts it there, and the text says so. */
+ *  button that installs it with what it needs and the server has, how far that is, what
+ *  keeps it from beginning, the way to load it again after the app went down with it,
+ *  and the way to remove it. Elsewhere the operator puts it there, and the text says so. */
 export function ModelCard({ state }: { state: State }) {
   const { t, i18n } = useTranslation()
   const { install } = state
   const known = sizes(install, (bytes) => formatBytes(bytes, i18n.language))
-  const heading = useHeadingAfter(install.running)
+  const heading = useHeadingAfter(
+    `${install.running} ${install.load_problem === 'search.load_interrupted'}`,
+  )
   return (
     <section aria-labelledby="index-model" className="rounded-lg border p-4">
       <h2 id="index-model" ref={heading} tabIndex={-1} className="font-medium">
@@ -47,7 +50,11 @@ export function ModelCard({ state }: { state: State }) {
         </p>
       ) : state.model_present ? (
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-          {state.semantic ? t('ai.index.semantic') : t('ai.index.fullTextOnly')}
+          {install.loading
+            ? t('ai.index.install.loading')
+            : state.semantic
+              ? t('ai.index.semantic')
+              : t('ai.index.fullTextOnly')}
         </p>
       ) : null}
       {install.offered ? <Installing state={state} known={known} /> : null}
@@ -55,17 +62,18 @@ export function ModelCard({ state }: { state: State }) {
   )
 }
 
-/** The buttons differ while the model comes: when that begins or ends, the focus they
+/** The buttons differ while the model comes and until it is loaded again: when `now`,
+ *  which of these it is, changes, the focus they
  *  took with them goes to the card's heading (WCAG 2.4.3). */
-function useHeadingAfter(running: boolean) {
+function useHeadingAfter(now: string) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const before = useRef(running)
+  const before = useRef(now)
   useEffect(() => {
-    if (before.current === running) return
-    before.current = running
+    if (before.current === now) return
+    before.current = now
     const at = document.activeElement
     if (!at || at === document.body) heading.current?.focus({ preventScroll: true })
-  }, [running])
+  }, [now])
   return heading
 }
 
@@ -75,6 +83,7 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
   const start = useInstallModel()
   const cancel = useCancelInstall()
   const remove = useRemoveModel()
+  const again = useLoadModel()
   const [asking, setAsking] = useState<'install' | 'remove' | null>(null)
   // Begun, perhaps by somebody else: the question is answered, also once it ends.
   if (install.running && asking) setAsking(null)
@@ -124,8 +133,20 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
           <p className="max-w-3xl text-sm text-muted-foreground">
             {t('ai.index.install.help', known)}
           </p>
+          <ul className="text-sm text-muted-foreground">
+            <li>{t('ai.index.install.disk', known)}</li>
+            <li>{t('ai.index.install.memory', known)}</li>
+          </ul>
         </>
       )}
+      {install.load_problem === 'search.load_interrupted' ? (
+        <>
+          <SaveError error={again.error} />
+          <Button disabled={again.isPending} onClick={() => again.mutate()}>
+            {t('ai.index.install.loadAgain')}
+          </Button>
+        </>
+      ) : null}
       {state.model_present || install.installed ? (
         <Button variant="outline" onClick={() => ask('remove')}>
           {t('ai.index.install.remove')}
