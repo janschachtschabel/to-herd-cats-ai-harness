@@ -190,7 +190,7 @@ services:
       # the administration (AI, Semantic index), into the data directory. To fetch it by
       # command instead: `docker compose --profile embedding run --rm
       # fetch-embedding-model`, then HERD_MODEL_DIR=/models. The worker embeds
-      # HERD_INDEX_BATCH chunks at a time with half of the cores; the model took 997
+      # chunk by chunk with half of the cores (HERD_INDEX_BATCH between two checks); the model took 997
       # MiB of memory at its peak: give the container 2 GiB where you limit it.
       HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
       HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}

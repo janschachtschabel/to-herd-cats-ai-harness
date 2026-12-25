@@ -192,7 +192,8 @@ titles of personal calendars, no file names, no mail.
 
 ## 7. Files: PDF, Office and search by meaning
 
-Two parts are switched on by whoever runs the installation, not in the interface:
+Two parts are off at first. Whoever runs the installation switches on the first; the
+second you usually install in the interface:
 
 - **PDF, Word, Excel and PowerPoint** attachments become searchable text (with text
   recognition for scans) in an extra container, the role `convert`
@@ -258,6 +259,7 @@ Neither sends your content to an outside service: both run on your own server.
 | Agents and skills | Administration → Agents, Skills | administrators |
 | Calendar sync and feeds | Administration → Calendar settings | administrators |
 | Drive and mail | Administration → Integrations | administrators |
-| PDF/Office conversion, search by meaning | the installation's settings | operations |
+| Search by meaning | Administration → AI → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
+| PDF/Office conversion | the installation's settings | operations |
 | Backups, restore, demo data | Administration → Backup | owners |
 | Audit log, system | Administration → Audit log, System | administrators |

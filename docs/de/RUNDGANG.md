@@ -166,7 +166,7 @@ die du sehen darfst, und bietet die Suche in Drive an.
 
 ![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 
-Wo der Betrieb das lokale Suchmodell eingerichtet hat, findet die Suche auch nach der
+Wo das lokale Suchmodell installiert ist (Verwaltung → KI → Semantischer Index), findet die Suche auch nach der
 Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
 ([KI](KI.md#der-semantische-index)).
 

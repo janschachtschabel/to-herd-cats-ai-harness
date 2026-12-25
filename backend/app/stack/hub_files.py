@@ -20,7 +20,6 @@ import httpx
 from app.version import app_version
 
 BASE = "https://huggingface.co"
-CHUNK = 1024 * 1024
 STALE_SECONDS = 3600
 
 
@@ -107,7 +106,7 @@ def _download(
     with client.stream("GET", url) as answer, part.open("wb") as out:
         if answer.status_code != 200:
             raise FetchFailed(f"{want.path} answered {answer.status_code}")
-        for piece in answer.iter_bytes(CHUNK):
+        for piece in answer.iter_bytes():  # as they come: a cancel is heard at once
             size += len(piece)
             if size > want.size:
                 raise NotTheFile(f"{want.path} is larger than the commit says")

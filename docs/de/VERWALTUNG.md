@@ -203,7 +203,8 @@ persönlicher Termine, keine Dateinamen, keine E-Mails.
 
 ## 7. Dateien: PDF, Office und Suche nach Bedeutung
 
-Zwei Teile schaltet ein, wer die Installation betreibt, nicht die Oberfläche:
+Zwei Teile sind zunächst aus. Den ersten schaltet ein, wer die Installation betreibt;
+den zweiten installieren Sie in der Regel in der Oberfläche:
 
 - Anhänge aus **PDF, Word, Excel und PowerPoint** werden zu durchsuchbarem Text (mit
   Texterkennung für Scans), in einem zusätzlichen Container, der Rolle `convert`
@@ -275,6 +276,7 @@ Server.
 | Agenten und Skills | Verwaltung → Agenten, Skills | Administratoren |
 | Kalenderabgleich und Feeds | Verwaltung → Kalender-Einstellungen | Administratoren |
 | Drive und E-Mail | Verwaltung → Integrationen | Administratoren |
-| Umwandlung von PDF/Office, Suche nach Bedeutung | Einstellungen der Installation | Betrieb |
+| Suche nach Bedeutung | Verwaltung → KI → Semantischer Index (mit gesetztem `HERD_MODEL_DIR`: Einstellungen der Installation) | Administratoren |
+| Umwandlung von PDF/Office | Einstellungen der Installation | Betrieb |
 | Sicherungen, Wiederherstellen, Demo-Daten | Verwaltung → Sicherung | Eigentümer |
 | Protokoll, System | Verwaltung → Protokoll, System | Administratoren |

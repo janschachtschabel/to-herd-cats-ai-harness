@@ -29888,7 +29888,7 @@
     },
     "/api/ai/embedding-index/model": {
       "delete": {
-        "description": "Cancels a fetch that runs, else deletes the installed model; the index stays and\nis brought up to date once a model is there again.",
+        "description": "Deletes the installed model (409 `embedding_model.running` while one is fetched);\nthe index stays and is brought up to date once a model is there again.",
         "operationId": "remove_model_api_ai_embedding_index_model_delete",
         "responses": {
           "200": {
@@ -29923,6 +29923,28 @@
           }
         },
         "summary": "Install Model",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/embedding-index/model/cancel": {
+      "post": {
+        "description": "Ends a fetch that runs; one that ended meanwhile stays as it is, and the state\nsays so.",
+        "operationId": "cancel_install_api_ai_embedding_index_model_cancel_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cancel Install",
         "tags": [
           "ai"
         ]

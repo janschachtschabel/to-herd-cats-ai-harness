@@ -39,6 +39,7 @@ from app.stack import fetch_model, hub_files
 logger = logging.getLogger(__name__)
 
 RUNNING = "embedding_model.running"
+FAILED = "embedding_model.failed"
 PRESENT = "embedding_model.present"
 NOT_HERE = "embedding_model.not_here"
 DISK_ERROR = "embedding_model.disk_error"
@@ -170,14 +171,17 @@ class ModelInstall:
             raise Conflict(code=code)
         into = embedder.directory(settings)
         assert into is not None  # offered
-        self._thread = threading.Thread(
+        thread = threading.Thread(
             target=self._work, args=(into, stop), name="herd-model-install", daemon=True
         )
-        self._thread.start()
-
-    @property
-    def running(self) -> bool:
-        return self._run.running
+        try:
+            thread.start()
+        except RuntimeError:  # no further thread to be had
+            with self._lock:
+                self._run = _Run(error=FAILED)
+            logger.warning(FAILED, extra={"error": "thread"})
+            raise Conflict(code=FAILED) from None
+        self._thread = thread
 
     def cancel(self) -> bool:
         """Whether this call ends one that runs: at its next piece, `cancelling` until
@@ -229,7 +233,7 @@ class ModelInstall:
             into.mkdir(parents=True)
             with self._client() as client:
                 fetch_model.download(into, client, said=lambda _: came(0), came=came)
-            with self._lock:  # from here on a cancel comes too late, and is told so
+            with self._lock:  # from here on a cancel comes too late, and changes nothing
                 if stop.is_set():
                     raise _Cancelled
                 self._run = _Run()
@@ -256,7 +260,7 @@ def code_of(failure: Exception) -> str:
         case OSError():
             return DISK_ERROR
         case _:
-            return "embedding_model.failed"
+            return FAILED
 
 
 def _clear(into: Path) -> None:

@@ -51,6 +51,10 @@ export const useReindex = () =>
 export const useInstallModel = () =>
   useIndexMutation(async () => unwrap(await api.POST('/api/ai/embedding-index/model')))
 
-/** Cancels a fetch that runs, else deletes the installed model. */
+/** Ends a fetch that runs; one that ended meanwhile keeps its model. */
+export const useCancelInstall = () =>
+  useIndexMutation(async () => unwrap(await api.POST('/api/ai/embedding-index/model/cancel')))
+
+/** Deletes the installed model. */
 export const useRemoveModel = () =>
   useIndexMutation(async () => unwrap(await api.DELETE('/api/ai/embedding-index/model')))

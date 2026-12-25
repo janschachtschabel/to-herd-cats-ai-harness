@@ -32,7 +32,7 @@ describe('installing the model', () => {
         now = running
         return { status: 202, body: running }
       },
-      'DELETE /api/ai/embedding-index/model': () => {
+      'POST /api/ai/embedding-index/model/cancel': () => {
         now = missing
         return { body: missing }
       },
@@ -131,7 +131,7 @@ describe('installing the model', () => {
         now = state({ ...MISSING, install: install({ ...HERE, running: true }) })
         return apiError(409, 'embedding_model.running')
       },
-      'DELETE /api/ai/embedding-index/model': () => {
+      'POST /api/ai/embedding-index/model/cancel': () => {
         now = missing
         return { body: missing }
       },
@@ -148,7 +148,7 @@ describe('installing the model', () => {
     const missing = state({ ...MISSING, install: install(HERE) })
     let now = state({ ...MISSING, install: install({ ...HERE, running: true }) })
     await open(() => now, {
-      'DELETE /api/ai/embedding-index/model': () => {
+      'POST /api/ai/embedding-index/model/cancel': () => {
         now = missing
         return { body: missing }
       },

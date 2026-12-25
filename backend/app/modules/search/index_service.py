@@ -9,8 +9,9 @@ model builds one, one another model was building and a failed one are given up; 
 `embedding_index.model_missing` without the model here: a generation no worker could
 build). Audited `embedding_index.started` (ids and the generation).
 
-`install` and `remove` work through `model_install.py` (409 with its codes); `remove`
-cancels a fetch still running (a second one changes nothing). Audited
+`install`, `cancel` and `remove` work through `model_install.py` (409 with its codes);
+`cancel` ends a fetch still running and never touches a model that is there (it came too
+late then, and changes nothing). Audited
 `embedding_model.install_started`, `embedding_model.install_cancelled`
 and `embedding_model.removed`."""
 
@@ -61,16 +62,20 @@ class IndexService:
 
     async def install(self, actor: Actor) -> EmbeddingIndexOut:
         await require_ai(self.session, actor, Action.AI_MANAGE)
-        await asyncio.to_thread(model_install.installer().start, get_settings())
-        await self._audit(actor, "embedding_model.install_started")
+        async with self.session.begin_nested():  # noted first: no fetch runs unaudited
+            await self._audit(actor, "embedding_model.install_started")
+            await asyncio.to_thread(model_install.installer().start, get_settings())
+        return await self._state(actor)
+
+    async def cancel(self, actor: Actor) -> EmbeddingIndexOut:
+        await require_ai(self.session, actor, Action.AI_MANAGE)
+        if model_install.installer().cancel():
+            await self._audit(actor, "embedding_model.install_cancelled")
         return await self._state(actor)
 
     async def remove(self, actor: Actor) -> EmbeddingIndexOut:
         await require_ai(self.session, actor, Action.AI_MANAGE)
-        installer = model_install.installer()
-        if installer.cancel():
-            await self._audit(actor, "embedding_model.install_cancelled")
-        elif not installer.running and await asyncio.to_thread(installer.remove, get_settings()):
+        if await asyncio.to_thread(model_install.installer().remove, get_settings()):
             await self._audit(actor, "embedding_model.removed")
         return await self._state(actor)
 

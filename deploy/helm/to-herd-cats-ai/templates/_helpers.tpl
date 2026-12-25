@@ -466,7 +466,7 @@ Sicherung and System): its schedule and the retention, the CronJob's own values.
 # Attachments converted to Markdown (docs/WIKI.md): the conversion loop.
 {{ include "herd.convertEnv" . }}
 {{ include "herd.convertQueueEnv" . }}
-# The semantic index (docs/AI.md): the index loop embeds this many chunks at a time.
+# The semantic index (docs/AI.md): the index loop embeds this many chunks between two checks.
 - name: HERD_INDEX_BATCH
   value: {{ .Values.embedding.indexBatch | int64 | quote }}
 {{- with include "herd.embeddingEnv" . }}

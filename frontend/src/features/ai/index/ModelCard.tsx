@@ -6,7 +6,7 @@ import { SaveError } from '@/features/shared/forms'
 import type { Schemas } from '@/lib/api'
 import { formatBytes } from '@/lib/format'
 import { installed, sizes } from './progress'
-import { useInstallModel, useRemoveModel } from './queries'
+import { useCancelInstall, useInstallModel, useRemoveModel } from './queries'
 
 type State = Schemas['EmbeddingIndexOut']
 
@@ -73,6 +73,7 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
   const { t } = useTranslation()
   const { install } = state
   const start = useInstallModel()
+  const cancel = useCancelInstall()
   const remove = useRemoveModel()
   const [asking, setAsking] = useState<'install' | 'remove' | null>(null)
   // Begun, perhaps by somebody else: the question is answered, also once it ends.
@@ -89,11 +90,11 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
         <p className="text-sm">
           {t('ai.index.install.progress', { ...known, percent: installed(install) })}
         </p>
-        <SaveError error={remove.error} />
+        <SaveError error={cancel.error} />
         <Button
           variant="outline"
-          disabled={remove.isPending || install.cancelling}
-          onClick={() => remove.mutate()}
+          disabled={cancel.isPending || install.cancelling}
+          onClick={() => cancel.mutate()}
         >
           {t('ai.index.install.cancel')}
         </Button>

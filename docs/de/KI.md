@@ -380,7 +380,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   mit Volltext, und der Index wartet. Ohne den Knopfdruck wird nichts geladen. Ein
   abgebrochenes Laden hinterlässt nichts, was als Modell gilt. Protokolliert als
   `embedding_model.install_started`, `.install_cancelled` und `.removed`.
-- **Zu wenig Speicher:** Das installierte Modell wird nur geladen, solange 1,024 MiB
+- **Zu wenig Speicher:** Das installierte Modell wird nur geladen, solange 1.024 MiB
   frei sind (der Speicher des Servers und das Limit des Containers zählen beide). Sonst sagt es die
   Seite, die Suche geht nach Wörtern, und die App sieht alle 5 Minuten wieder nach; der
   Server läuft nicht an seine Grenze.
@@ -424,7 +424,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Zuweisung oder das Veröffentlichen bettet nichts ein: Jede Seite und jedes Ticket
   zählt die Fassungen ihres Textes für sich (`text_version`). Der Worker nimmt fällige
   Aufträge nacheinander, zuerst die der Generation in Gebrauch, bettet
-  `HERD_INDEX_BATCH` Stücke auf einmal ein und schreibt sie nur, wenn der Text noch der
+  ihre Stücke einzeln ein, prüft nach je `HERD_INDEX_BATCH`, ob er noch soll, und schreibt sie nur, wenn der Text noch der
   gelesene ist. Ändert er sich währenddessen, wird er nicht weiter eingebettet und ruht
   noch eine Minute; eine Quelle, die gerade gespeichert wird, kommt nach 5 Sekunden
   wieder. Scheitert das Einbetten oder Schreiben, wird der Auftrag nach 1 und nach 2
@@ -472,14 +472,15 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Kopie dem Indexieren und dem Suchen; wo API und Worker eigene Prozesse sind, lädt auch
   jeder API-Prozess eine, für die Suchanfragen der Personen. Limits: **2 GiB** für
   einen Worker, **2 GiB** für einen API-Pod, 2 GiB für einen Container der Rolle
-  `all`; das Chart lehnt `embedding.existingClaim` unter 1,5 und 1,5 GiB ab. Der
+  `all`; das Chart lehnt `embedding.existingClaim` ab, wenn API oder Worker weniger als 1,5 GiB haben. Der
   eigene Anteil des Prozesses ist gerechnet: Ein ganzer mit dem Modell wurde nicht
   gemessen. Ein Modell, das sich nicht laden lässt, wird alle 5 Minuten erneut versucht.
 - **Metriken und Alarm:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (die
   Stücke standen schon), `removed`, `changed`, `lost`, `retried`, `failed`
   (aufgegeben)), die Messwerte `herd_index_backlog` (auch, was eine fehlgeschlagene
   Generation aufgab) und `herd_index_lag_seconds`. Der Rückstand zählt nur
-  die Generation in Gebrauch, nie eine im Aufbau, und ist ohne `HERD_MODEL_DIR` 0;
+  die Generation in Gebrauch, nie eine im Aufbau, und ist 0, wo kein Modell
+  eingerichtet ist;
   `HerdIndexLagging` meldet sich, wenn er 15 Minuten lang über 30 Minuten liegt. Es wird
   kein Verbrauch gebucht: Das lokale Modell hat keine Verbindung und kostet je Aufruf
   nichts.

@@ -412,8 +412,8 @@ works as before, with full text alone.
   embed it over and over; a lock, a move or a changed policy is due at once. A status,
   an assignment or publishing a page embeds nothing: each page and ticket counts the
   versions of its text alone (`text_version`). The worker takes due jobs one after the
-  other, those of the generation in use first, embeds `HERD_INDEX_BATCH` chunks at a time
-  and writes them only if the text is still the one it read. A text that changes
+  other, those of the generation in use first, embeds their chunks one
+  by one, looks after every `HERD_INDEX_BATCH` whether it still should, and writes them only if the text is still the one it read. A text that changes
   meanwhile is embedded no further and rests another minute; a source somebody is just
   saving comes again after 5 seconds. A job whose embedding or writing fails is tried
   again after 1 and 2 minutes, then every hour; after 24 tries it is dropped (outcome
@@ -458,14 +458,15 @@ works as before, with full text alone.
   searching; where API and worker are processes of their own, each API process loads one
   too, for the questions people search with. Limits: **2 GiB** for a worker,
   **2 GiB** for an API pod, 2 GiB for a container of role `all`; the chart refuses
-  `embedding.existingClaim` below 1.5 and 1.5 GiB. The process's own share is
+  `embedding.existingClaim` where the API or the worker has less than 1.5 GiB. The process's own share is
   reckoned: a whole one with the model has not been measured. A model that does not load
   is tried again every 5 minutes.
 - **Metrics and alert:** `herd_index_jobs_total{outcome}` (`indexed`, `unchanged` (the
   chunks already stood), `removed`, `changed`, `lost`, `retried`, `failed` (given up)), the
   gauges `herd_index_backlog` (sources a failed generation gave up included) and
   `herd_index_lag_seconds`. The lag counts the generation in
-  use alone, never one being built, and is 0 without `HERD_MODEL_DIR`;
+  use alone, never one being built, and is 0 where no model is
+  set up;
   `HerdIndexLagging` fires when it has been above 30 minutes for 15 minutes. No usage is
   booked: the local model has no connection and costs nothing per call.
 - **There is no reranker.**

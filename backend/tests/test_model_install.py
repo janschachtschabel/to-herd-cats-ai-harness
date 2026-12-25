@@ -282,7 +282,7 @@ def test_a_removal_the_disk_refuses_is_told(
     monkeypatch.setattr(model_install, "_clear", refused)
     installer = _installer(_hub(FILES))
     assert _code(lambda: installer.remove(here)) == model_install.DISK_ERROR
-    assert not installer.running
+    assert not installer.view(here).running
 
 
 def test_the_download_takes_the_ways_out_of_the_app(
@@ -296,6 +296,23 @@ def test_the_download_takes_the_ways_out_of_the_app(
     assert [proxy for _, proxy in asked] == [None, "http://proxy.test:3128"]
 
 
+def test_no_thread_to_be_had_is_told_and_can_be_tried_again(
+    here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(_: threading.Thread) -> None:
+        raise RuntimeError("can't start new thread")
+
+    installer = _installer(_hub(FILES))
+    with monkeypatch.context() as patched:
+        patched.setattr(threading.Thread, "start", refused)
+        assert _code(lambda: installer.start(here)) == model_install.FAILED
+    view = installer.view(here)
+    assert not view.running and view.error == model_install.FAILED
+    installer.start(here)
+    installer.join()
+    assert installer.view(here).installed
+
+
 async def test_the_route_cancels_a_running_fetch(
     wiki: Wiki, here: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -303,8 +320,10 @@ async def test_the_route_cancels_a_running_fetch(
     installer = _installer(held)
     monkeypatch.setattr(model_install, "_INSTALLER", installer)
     assert (await wiki.admin.post(f"{URL}/model")).status_code == 202
+    r = await wiki.admin.delete(f"{URL}/model")
+    assert r.status_code == 409 and r.json()["error"]["code"] == model_install.RUNNING
     for _ in range(2):
-        r = await wiki.admin.delete(f"{URL}/model")
+        r = await wiki.admin.post(f"{URL}/model/cancel")
         assert r.status_code == 200 and r.json()["install"]["cancelling"] is True
     held.go.set()
     installer.join()
@@ -317,8 +336,8 @@ async def test_the_route_cancels_a_running_fetch(
 async def test_the_routes(wiki: Wiki, here: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
     installer = _installer(_hub(FILES))
     monkeypatch.setattr(model_install, "_INSTALLER", installer)
-    for method in ("POST", "DELETE"):
-        r = await wiki.moderator.request(method, f"{URL}/model")
+    for method, path in (("POST", "model"), ("POST", "model/cancel"), ("DELETE", "model")):
+        r = await wiki.moderator.request(method, f"{URL}/{path}")
         assert r.status_code == 404 and r.json()["error"]["code"] == "ai.not_found"
     r = await wiki.admin.post(f"{URL}/model")
     assert r.status_code == 202, r.text
@@ -327,6 +346,8 @@ async def test_the_routes(wiki: Wiki, here: Settings, monkeypatch: pytest.Monkey
     assert body["model_present"] is True and body["install"]["installed"] is True
     r = await wiki.admin.post(f"{URL}/model")
     assert r.status_code == 409 and r.json()["error"]["code"] == model_install.PRESENT
+    r = await wiki.admin.post(f"{URL}/model/cancel")  # too late: the model stays
+    assert r.status_code == 200 and r.json()["model_present"] is True
     r = await wiki.admin.delete(f"{URL}/model")
     assert r.status_code == 200 and r.json()["model_present"] is False
     for action in ("embedding_model.install_started", "embedding_model.removed"):

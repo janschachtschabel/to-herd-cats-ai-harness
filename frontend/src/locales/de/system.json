@@ -264,7 +264,7 @@
       },
       "HERD_INDEX_BATCH": {
         "label": "Stücke je Durchgang",
-        "help": "Wie viele Textstücke der Worker auf einmal einbettet, während er den semantischen Index aufbaut."
+        "help": "Wie viele Textstücke der Worker nacheinander einbettet, bevor er wieder prüft, ob er noch soll, während er den semantischen Index aufbaut."
       },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP-Aufrufe je Token und Minute",

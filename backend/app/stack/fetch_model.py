@@ -22,6 +22,7 @@ the index waits for a model (review M5 RA11-13).
 
 import json
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import TextIO
 
@@ -108,14 +109,20 @@ def download(
         said(want)
     manifest = {"model": model.REPOSITORY, "revision": model.REVISION, "sha256": hashes}
     write_manifest(into / model.MANIFEST, manifest)
+    _drop_former(into)
+    return hashes
+
+
+def _drop_former(into: Path) -> None:
     for former in model.FORMER:  # 1.2 GB nobody reads any more
         (into / former).unlink(missing_ok=True)
-    return hashes
 
 
 def fetch(into: Path, *, out: TextIO, client: httpx.Client, print_hashes: bool = False) -> int:
     say = sayer("fetch-embedding-model", out)
     if _done(into):
+        with suppress(OSError):  # an update that failed halfway left them
+            _drop_former(into)
         say(f"{model.NAME} is in {into} already")
         return 0
     try:

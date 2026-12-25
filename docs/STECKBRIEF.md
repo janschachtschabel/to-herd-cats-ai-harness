@@ -1799,6 +1799,9 @@ schaltet darum für diese eine Anweisung `enable_sort` und `jit` aus. Der erste 
 verfehlte das Planziel (127,3 ms dazu statt 91,4 ms). Nach dem Modulreview (MC5-4: höchstens
 drei Stücke je Quelle) lag p95 zusammen bei 98, 89 und 58 ms, recall@20 weiter bei 1,000.
 
+Das Modell selbst, volle Gewichte gegen 8 Bit, gemessen am 25.12.2026 im Workflow Models
+(4 vCPU, 166 Fragen, 901 Stücke, `variants.py` im Commit `de7d88e`):
+
 | | Volle Gewichte (1.2.0) | 8 Bit, je ein Text |
 | --- | --- | --- |
 | Datei | 1.226 MB | 311 MB |
@@ -1836,7 +1839,7 @@ daneben):
 | Indexieren: 321 Texte (166 Fragen, 155 Stücke), Stapel 8 | 107,1 s (davor 92,4 s), Spitze 2.828 MiB; mit PyTorch 119,5 s und 3.751 MiB |
 | ONNX gegen PyTorch | Kosinus im schlechtesten Fall 1,000000, Anfragen wie Stücke |
 
-Der Durchsatz des Workers ist daraus nur **gerechnet**: mindestens 155 Stücke in 107 s,
+Der Durchsatz des Workers mit den vollen Gewichten (1.2.0) ist daraus nur **gerechnet**: mindestens 155 Stücke in 107 s,
 also rund 1,4 Stücke je Sekunde (die kurzen Fragen sind mitgezählt, das
 Schreiben in die Datenbank nicht). 10.000 Stücke wären damit rund zwei Stunden.
 

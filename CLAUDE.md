@@ -3413,7 +3413,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     the review's `review-ra6.test.tsx`.
 - The semantic index (plan M5 rest Task 11, decisions 14–17, review RA11-1..16; Jan's
   model choice of 19.12.2026, no reranker; migration `d7f9b1c3e5a8` on `c4e6a8b0d2f5`;
-  settings `HERD_MODEL_DIR` (API and worker, empty = off) and `HERD_INDEX_BATCH` (8,
+  settings `HERD_MODEL_DIR` (API and worker; empty: only a model installed from the administration) and `HERD_INDEX_BATCH` (8,
   1–256, worker), `core/config_search.py`; `modules/search/{chunks,model,embedder,
   vector_type,chunk_models,generation_repository,source_repository,index_repository,
   indexer,index_metrics,gauges,index_schemas,index_service,index_router}.py`,
@@ -3464,7 +3464,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `embedding_model.*`), only in role `all` without `HERD_MODEL_DIR`: into
     `HERD_DATA_DIR/embedding-model` (`embedder.directory`), in a thread of the process, by
     `fetch_model.download` with every check of the command, through `HERD_AI_EGRESS_PROXY`.
-    Never fetched without the press. `obstacle` refuses first (`embedding_model.disk_low`,
+    Never fetched without the press; a cancel that comes too late changes nothing, `DELETE` is 409 while one runs. `obstacle` refuses first (`embedding_model.disk_low`,
     `.memory_low`, …); a cancel, a failure and a killed process (`tidy` at the start) leave
     nothing with a manifest. Such a model is loaded only while `embedder.LOAD_MEMORY` is
     free (`core/memory.available`, host and cgroup; `embedder.why_not` words it), looked at
@@ -3524,7 +3524,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     or not), the first generation (`indexer.first`), `settle` of every building one
     without an urgent or leased job (`generation_repository.OPEN`, given-up jobs not
     counted; texts at rest are worked in it once ready, RC11-1), then per job: read, chunks that stand at the text's
-    version left (`unchanged`), embed `HERD_INDEX_BATCH` chunks at a time in
+    version left (`unchanged`), embed one by one, `HERD_INDEX_BATCH` a batch, in
     `asyncio.to_thread` with the lease and the job's version looked at before each batch
     (an old text is embedded no further) and the lease renewed at half, write in one
     transaction. `IndexRepository.release(text_changed=)`: a changed text rests a minute,

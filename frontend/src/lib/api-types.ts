@@ -1498,10 +1498,31 @@ export interface paths {
         post: operations["install_model_api_ai_embedding_index_model_post"];
         /**
          * Remove Model
-         * @description Cancels a fetch that runs, else deletes the installed model; the index stays and
-         *     is brought up to date once a model is there again.
+         * @description Deletes the installed model (409 `embedding_model.running` while one is fetched);
+         *     the index stays and is brought up to date once a model is there again.
          */
         delete: operations["remove_model_api_ai_embedding_index_model_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/embedding-index/model/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Install
+         * @description Ends a fetch that runs; one that ended meanwhile stays as it is, and the state
+         *     says so.
+         */
+        post: operations["cancel_install_api_ai_embedding_index_model_cancel_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -19343,6 +19364,26 @@ export interface operations {
         };
     };
     remove_model_api_ai_embedding_index_model_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmbeddingIndexOut"];
+                };
+            };
+        };
+    };
+    cancel_install_api_ai_embedding_index_model_cancel_post: {
         parameters: {
             query?: never;
             header?: never;
