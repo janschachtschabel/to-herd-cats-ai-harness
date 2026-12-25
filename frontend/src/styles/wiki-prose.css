@@ -163,12 +163,16 @@
     padding: 0.2em; /* the gaps between its signs belong to it when pressed */
   }
   .wiki-prose {
-    overflow-x: clip;
-    overflow-clip-margin: 1.5rem; /* the space beside the text on a phone */
+    overflow-x: clip; /* `overflow-clip-margin` counts only where both axes clip */
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem; /* the focus frame of a link at the text's edge */
   }
   .wiki-editor {
     overflow-x: clip;
-    overflow-clip-margin: 1rem; /* another person's name beside their cursor */
+  }
+  .wiki-editor:has(.ProseMirror:focus) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   /* A scroll box cuts what lies above, below and left of it: room for those signs. */
   .formula-block[data-latex*='\\smash'] {

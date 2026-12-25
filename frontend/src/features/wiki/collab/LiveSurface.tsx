@@ -114,7 +114,7 @@ export function LiveSurface({
   }, [editor, editable])
   if (!editor) return null
   return (
-    <div className="wiki-editor rounded-lg border focus-within:ring-2 focus-within:ring-ring/50">
+    <div className="wiki-editor rounded-lg border">
       {toolbarSlot &&
         createPortal(
           <Toolbar editor={editor} disabled={!editable}>

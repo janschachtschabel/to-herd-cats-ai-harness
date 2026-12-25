@@ -51,6 +51,11 @@ for (const [name, viewport] of [
     expect(before.bar.height).toBeLessThan(viewport.width < 640 ? 100 : 130);
     expect(before.sideways).toBe(0);
     await expect(tab.getByRole("button", { name: "Fertig" })).toBeInViewport({ ratio: 1 });
+    // The focus frame goes around the whole box: the text's own would be cut at its sides.
+    const frames = await editor.evaluate((text) =>
+      [text, text.closest(".wiki-editor")].map((e) => getComputedStyle(e).outlineStyle),
+    );
+    expect(frames).toEqual(["none", "solid"]);
     // The connection's state is readable whole; the page's name gives way first.
     expect(await status.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
 
