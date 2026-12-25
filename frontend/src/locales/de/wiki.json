@@ -489,6 +489,7 @@
         "paste": "Trage Adresse und Schlüssel in den Einstellungen des Plugins ein."
       },
       "downloadPlugin": "Plugin herunterladen",
+      "help": "Anleitung: Obsidian und die App",
       "name": "Name der Verbindung",
       "nameHint": "Zum Beispiel „Laptop“, damit du die Verbindung später wiedererkennst.",
       "codeHint": "Der aktuelle Code aus deiner Authenticator-App.",

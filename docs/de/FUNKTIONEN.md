@@ -25,7 +25,9 @@ gleichzeitig; Tabellen, Links, Formeln, Bilder und Dateien kommen aus seiner Wer
 Seite kann ihre eigene Diskussion haben. Angehängte CSV-, HTML- und Textdateien werden zu
 lesbarem Text; mit der optionalen Umwandlung auch PDF-, Word-, Excel- und
 PowerPoint-Dateien und Scans (per OCR), so dass die Suche sie findet und eine Datei zur
-Seite werden kann. Mehr: [Wiki](WIKI.md).
+Seite werden kann. Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
+hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Mehr: [Wiki](WIKI.md),
+[Obsidian](OBSIDIAN.md).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 

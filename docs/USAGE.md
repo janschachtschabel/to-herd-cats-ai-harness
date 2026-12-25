@@ -51,7 +51,8 @@ once published, all readers of the space see it. Every save is a **version** tha
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
 another page. If you attach a text, Markdown, CSV or HTML file, it is converted to
 Markdown: the attachment list shows its state and offers a **Preview** and **Create as
-page**, and the search finds words from the file. More in [WIKI.md](WIKI.md#use), on the
+page**, and the search finds words from the file. Notes from **Obsidian** come in as they
+are, and a folder of your vault can stay in step with a space: [Obsidian](OBSIDIAN.md). More in [WIKI.md](WIKI.md#use), on the
 files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5-rest).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)

@@ -25,6 +25,7 @@ PAIRS = {
     "docs/BACKUP.md": "docs/de/SICHERUNG.md",
     "docs/SECURITY.md": "docs/de/SICHERHEIT.md",
     "docs/WIKI.md": "docs/de/WIKI.md",
+    "docs/OBSIDIAN.md": "docs/de/OBSIDIAN.md",
     "docs/MESSAGING.md": "docs/de/NACHRICHTEN.md",
     "docs/TICKETS.md": "docs/de/TICKETS.md",
     "docs/CALENDAR.md": "docs/de/KALENDER.md",

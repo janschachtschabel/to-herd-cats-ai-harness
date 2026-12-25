@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
+import { HelpLink } from '@/features/shared/help/HelpLink'
 import { useWiki } from '../../WikiContext'
 import { ConnectForm } from './ConnectForm'
 import { ConnectionList } from './ConnectionList'
@@ -96,6 +97,9 @@ function Steps() {
       </li>
       <li>{t('wiki.obsidian.steps.key')}</li>
       <li>{t('wiki.obsidian.steps.paste')}</li>
+      <li className="list-none text-muted-foreground">
+        <HelpLink doc="obsidian">{t('wiki.obsidian.help')}</HelpLink>
+      </li>
     </ol>
   )
 }

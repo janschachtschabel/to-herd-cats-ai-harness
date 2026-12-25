@@ -9,7 +9,7 @@ const de = {
   notConnected: 'Noch kein Bereich verbunden. Das geht in den Einstellungen des Plugins.',
   connected: 'Verbundene Bereiche',
   intro:
-    'Ein Ordner dieses Vaults und ein Bereich der App bleiben in beide Richtungen gleich. Den Schlüssel legst du in der App im Bereich unter „Import und Export“ mit „Mit Obsidian verbinden …“ an.',
+    'Ein Ordner dieses Vaults und ein Bereich der App bleiben in beide Richtungen gleich. Den Schlüssel legst du in der App im Bereich unter „Import/Export“ mit „Mit Obsidian verbinden …“ an.',
   add: 'Bereich verbinden',
   address: 'Adresse der App',
   addressHint: 'Zum Beispiel https://wissen.example.org',
@@ -81,7 +81,7 @@ const en: typeof de = {
   notConnected: 'No space connected yet. Do that in the plugin’s settings.',
   connected: 'Connected spaces',
   intro:
-    'A folder of this vault and a space of the app stay in step, both ways. Make the key in the app, in the space under “Import and export” with “Connect with Obsidian …”.',
+    'A folder of this vault and a space of the app stay in step, both ways. Make the key in the app, in the space under “Import/Export” with “Connect with Obsidian …”.',
   add: 'Connect a space',
   address: 'Address of the app',
   addressHint: 'For example https://wissen.example.org',
