@@ -90,7 +90,8 @@ export function CommandPalette({
       <DialogContent className="top-[15%] translate-y-0 gap-0 p-0 sm:max-w-xl">
         <DialogTitle className="sr-only">{t('search.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('search.description')}</DialogDescription>
-        <div className="flex items-center gap-2 border-b px-3">
+        {/* `pr-12`: the dialog's close button stands there, outside the field. */}
+        <div className="focus-bar flex items-center gap-2 border-b-2 pr-12 pl-3">
           <Search aria-hidden className="size-4 text-muted-foreground" />
           <input
             ref={input}
@@ -101,7 +102,7 @@ export function CommandPalette({
             aria-autocomplete="list"
             aria-label={t('search.input')}
             placeholder={t('search.placeholder')}
-            className="focus-inset h-12 min-w-0 flex-1 rounded-sm bg-transparent px-2 text-sm"
+            className="focus-bar-field h-12 min-w-0 flex-1 bg-transparent px-2 text-sm"
             value={text}
             onChange={(event) => {
               setText(event.target.value)

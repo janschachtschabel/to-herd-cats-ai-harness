@@ -157,8 +157,14 @@
     outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
   }
-  /* A field that fills its bar keeps its frame inside, or it lies over the edge. */
-  .focus-inset:focus-visible {
+  /* A field that fills its whole bar has no frame of its own: a frame would lie over the
+     bar's edge. Its bar shows the focus (`focus-bar`, the line below it in the ring's
+     colour); the transparent outline still shows where the system forces its colours. */
+  .focus-bar-field:focus-visible {
+    outline-color: transparent !important;
     outline-offset: -6px !important;
+  }
+  .focus-bar:has(.focus-bar-field:focus-visible) {
+    border-bottom-color: var(--ring);
   }
 }
