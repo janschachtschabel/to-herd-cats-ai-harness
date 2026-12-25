@@ -5,7 +5,8 @@ what its people may do in a space comes from the group's membership there. So a 
 belongs only to a team that is a member of it: placing one adds the membership, and a
 team that leaves the space no longer holds it.
 
-Lock order, on every path: the organisation's groups (`GroupRepository.lock_writes`),
+Lock order, on every path: the rights (`require`, which may write an administrator's
+access to the audit), the organisation's groups (`GroupRepository.lock_writes`),
 the space's row, its memberships."""
 
 import uuid
@@ -81,6 +82,13 @@ class SpaceTeams:
         if space.team_id == group_id:
             space.team_id = None
             await self._moved(actor, space, before=group_id)
+
+    async def release(self, actor: Actor, team_id: uuid.UUID) -> None:
+        """The team is one no longer, or goes: its spaces belong to none (its group
+        changes are locked)."""
+        gone = {"changes": {"team_id": {"from": str(team_id), "to": None}}}
+        for space_id in await self.spaces.release_team(actor.org_id, team_id):
+            await record(self.session, actor, "space.updated", "space", space_id, gone)
 
     async def _moved(self, actor: Actor, space: Space, *, before: uuid.UUID | None) -> None:
         space.version += 1

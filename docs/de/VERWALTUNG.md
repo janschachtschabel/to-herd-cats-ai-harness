@@ -31,7 +31,7 @@ Jede Person hat in der Installation eine Rolle:
 | Rolle | Was sie darf |
 |---|---|
 | **Eigentümer** | alles, auch Sicherungen, Wiederherstellen und die Demo-Daten; die erste Person ist Eigentümer |
-| **Administrator** | die Verwaltung außer den Sicherungen: Personen, Gruppen, Anmeldung, KI, Agenten, Kalender-Einstellungen, Integrationen, Protokoll |
+| **Administrator** | die Verwaltung außer den Sicherungen: Personen, Teams und Gruppen, Anmeldung, KI, Agenten, Kalender-Einstellungen, Integrationen, Protokoll |
 | **Mitglied** | arbeitet in den Bereichen, zu denen es gehört, und im eigenen persönlichen Bereich |
 | **Gast** | nur die Bereiche, in die er eingeladen ist; verbindet keine Kalender, kein Drive und keine Postfächer |
 
@@ -91,9 +91,28 @@ aufbewahren ([Zweiter Faktor](ANMELDUNG.md#zweiter-faktor-totp)).
   Gästen ([Ihr Profil](BENUTZUNG.md#ihr-profil)). Das Audit-Protokoll hält einen
   geänderten Namen vorher und nachher fest, beim Übrigen nur, dass es sich geändert hat.
 
-**Verwaltung → Gruppen** fasst Personen zusammen, etwa „Vertrieb“ oder „Betriebsrat“.
-Eine Gruppe kann mit einer Rolle Mitglied eines Bereichs sein, so bekommen neue
-Kolleginnen die richtigen Bereiche, indem sie einer Gruppe beitreten.
+**Verwaltung → Teams und Gruppen** fasst Personen zusammen.
+
+Ein **Team** ist ein Teil Ihrer Firma, etwa „IT“ oder „Marketing“. **„Team anlegen“**
+erledigt alles in einem Schritt: ein Name, die Personen und der Bereich, in dem sie
+gemeinsam arbeiten, mit allem, was ein Bereich hat (Seiten, Tickets, Kanäle, Kalender).
+Statt eines neuen Bereichs kann das Team auch einen vorhandenen nehmen oder vorerst keinen.
+Sie wählen außerdem, was die Personen des Teams dort dürfen.
+
+- Wer ins Team kommt, hat sofort Zugang zu seinen Bereichen; wer es verlässt, verliert ihn.
+  Beides geschieht auf der Seite des Teams.
+- Ein Team kann mehrere Bereiche haben. Seine Seite zeigt sie und legt weitere an; einem
+  vorhandenen Bereich geben Sie das Team in seinen **„Einstellungen“**.
+- Die Seite **„Bereiche“** und die Seitenleiste zeigen die Bereiche unter ihrem Team. Die
+  Seite **„Team“** zeigt, wer zu welchem Team gehört, und lässt sich auf eines eingrenzen.
+- Löschen Sie ein Team, bleiben seine Bereiche mit ihrem Inhalt. Wer nur über das Team
+  Zugang hatte, sieht sie nicht mehr.
+
+Eine **Gruppe** regelt nur den Zugang, etwa „Betriebsrat“ oder „Frühschicht“: Sie kann mit
+einer Rolle Mitglied eines Bereichs sein, aber nichts wird nach ihr geordnet, und die Seite
+„Team“ zeigt nicht, wer dazugehört. Den Namen einer Gruppe findet, wer Mitglieder in einen
+Bereich aufnehmen kann. Aus einer Gruppe wird ein Team und aus einem Team wieder eine
+Gruppe mit **„Als Team führen“** unter **„Bearbeiten“**; alle behalten ihren Zugang.
 
 ## 3. Anmeldung
 
@@ -280,7 +299,7 @@ Server.
 | Aufgabe | Wo | Wer |
 |---|---|---|
 | Personen anlegen, Selbstregistrierungen freigeben | Verwaltung → Personen | Administratoren |
-| Gruppen | Verwaltung → Gruppen | Administratoren |
+| Teams und Gruppen | Verwaltung → Teams und Gruppen | Administratoren |
 | Anmeldung über Google oder einen anderen Anbieter | Verwaltung → Anmeldung | Administratoren |
 | Bereich anlegen, Mitglieder, KI-Richtlinie | Seitenleiste „Bereiche“, „Mitglieder“ des Bereichs | alle / die Verwalter des Bereichs |
 | KI-Verbindung, Modelle, Budgets | Verwaltung → KI | Administratoren |

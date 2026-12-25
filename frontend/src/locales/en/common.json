@@ -206,7 +206,7 @@
       "icon": "Icon",
       "description": "Description",
       "iconHint": "An emoji or a character shown before the name.",
-      "team": "Team",
+      "team": "Belongs to team",
       "teamNone": "No team",
       "teamHint": "The overview shows the space with this team, and the team becomes a member as an author if it is none yet. If you take the team away, it stays a member."
     },
@@ -239,6 +239,7 @@
         "remove": {
           "title": "Remove {{name}} from the space?",
           "text": "{{name}} will no longer see the space unless it is open. What {{name}} wrote here stays.",
+          "teamText": "The people of the team {{name}} will no longer see the space unless it is open or they are members themselves. The space then no longer belongs to this team either. Its content stays.",
           "confirm": "Remove"
         },
         "giveAdmin": {
@@ -358,6 +359,8 @@
   "teams": {
     "badge": "Team",
     "more": "Load more teams",
+    "gone": "Team no longer exists",
+    "membersEmpty": "This team has no people yet.",
     "edit": "Edit team",
     "fallbackDescription": "Members and spaces of this team.",
     "isTeam": "Keep as a team",
@@ -380,7 +383,7 @@
       "title": "The team’s space",
       "new": "Create a new space",
       "newNamed": "Create a new space “{{name}}”",
-      "newHelp": "For the team’s knowledge, tickets, channels and events. Only the team and you see it.",
+      "newHelp": "For the team’s knowledge, tickets, channels and events. Only the team and you are members.",
       "existing": "Use an existing space",
       "existingHelp": "The space then belongs to the team. Everyone who is a member stays one.",
       "none": "No space yet",
@@ -390,7 +393,7 @@
       "whichRequired": "Please choose a space.",
       "noneFree": "There is no space that you manage and that belongs to no team yet.",
       "role": "What the team may do there",
-      "roleHint": "Holds for everyone in the team. You can change it later in the space’s settings."
+      "roleHint": "Holds for everyone in the team. You can change it later in the space under “Members and settings”."
     },
     "roles": {
       "viewer": "Reader: read, and write in channels",

@@ -26,6 +26,10 @@ pages and tickets, **Moderators** tidy up and publish, **Managers** add members.
 create a space through "Spaces" in the sidebar. More on the roles in
 [WIKI.md](WIKI.md#rights).
 
+If your organisation has **teams**, such as "IT" or "Marketing", the spaces stand under the
+team they belong to, and the page "Team" shows who is in which team. An administrator sets
+teams up ([People and groups](ADMINISTRATION.md#2-people-and-groups)).
+
 **"My space"** is the first of your spaces in the sidebar. It is there from your first
 day, for your own notes, pages and files. Nobody else in the team sees it. Administrators
 can find what is there (their search shows it, too) and open it; opening it is logged. To

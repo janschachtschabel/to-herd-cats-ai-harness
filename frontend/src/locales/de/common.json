@@ -206,7 +206,7 @@
       "icon": "Symbol",
       "description": "Beschreibung",
       "iconHint": "Ein Emoji oder ein Zeichen, das vor dem Namen steht.",
-      "team": "Team",
+      "team": "Gehört zum Team",
       "teamNone": "Kein Team",
       "teamHint": "Der Bereich steht in der Übersicht bei diesem Team, und das Team wird als Autor Mitglied, wenn es noch keines ist. Nimmst du das Team weg, bleibt es Mitglied."
     },
@@ -239,6 +239,7 @@
         "remove": {
           "title": "{{name}} aus dem Bereich entfernen?",
           "text": "{{name}} sieht den Bereich danach nicht mehr, außer er ist offen. Was {{name}} hier geschrieben hat, bleibt.",
+          "teamText": "Die Personen des Teams {{name}} sehen den Bereich danach nicht mehr, außer er ist offen oder sie sind selbst Mitglied. Der Bereich gehört dann auch nicht mehr zu diesem Team. Sein Inhalt bleibt.",
           "confirm": "Entfernen"
         },
         "giveAdmin": {
@@ -358,6 +359,8 @@
   "teams": {
     "badge": "Team",
     "more": "Weitere Teams laden",
+    "gone": "Team gibt es nicht mehr",
+    "membersEmpty": "Dieses Team hat noch keine Personen.",
     "edit": "Team bearbeiten",
     "fallbackDescription": "Mitglieder und Bereiche dieses Teams.",
     "isTeam": "Als Team führen",
@@ -380,7 +383,7 @@
       "title": "Bereich des Teams",
       "new": "Neuen Bereich anlegen",
       "newNamed": "Neuen Bereich „{{name}}“ anlegen",
-      "newHelp": "Für Wissen, Tickets, Kanäle und Termine des Teams. Nur das Team und du sehen ihn.",
+      "newHelp": "Für Wissen, Tickets, Kanäle und Termine des Teams. Nur das Team und du sind Mitglieder.",
       "existing": "Vorhandenen Bereich nehmen",
       "existingHelp": "Der Bereich gehört dann zum Team. Wer schon Mitglied ist, bleibt es.",
       "none": "Noch keinen Bereich",
@@ -390,7 +393,7 @@
       "whichRequired": "Bitte einen Bereich auswählen.",
       "noneFree": "Es gibt keinen Bereich, den du verwaltest und der noch zu keinem Team gehört.",
       "role": "Was das Team dort darf",
-      "roleHint": "Gilt für alle Personen des Teams. Du kannst es später in den Einstellungen des Bereichs ändern."
+      "roleHint": "Gilt für alle Personen des Teams. Du kannst es später im Bereich unter „Mitglieder und Einstellungen“ ändern."
     },
     "roles": {
       "viewer": "Leser: lesen und in Kanälen schreiben",

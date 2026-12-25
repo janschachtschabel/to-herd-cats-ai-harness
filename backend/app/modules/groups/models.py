@@ -27,8 +27,8 @@ class Group(UuidPk, OrgScoped, Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500))
     # A team of the organisation: spaces can belong to it (`Space.team_id`) and people
-    # see who is in it. A plain group is known to administrators and in the spaces it is
-    # a member of.
+    # see who is in it. Of a plain group others learn the name (the directory), never
+    # who is in it.
     is_team: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )

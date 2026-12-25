@@ -21,6 +21,7 @@ from app.modules.groups.models import Group
 from app.modules.groups.repository import GroupRepository, NamedGroupMember
 from app.modules.groups.schemas import GroupCreate, GroupUpdate
 from app.modules.spaces.repository import SpaceRepository
+from app.modules.spaces.teams import SpaceTeams
 from app.modules.users.repository import UserRepository
 
 
@@ -68,7 +69,7 @@ class GroupService:
         if data.is_team is not None:
             group.is_team = data.is_team
             if not data.is_team:  # its memberships stay
-                await SpaceRepository(self.session).release_team(actor.org_id, group.id)
+                await SpaceTeams(self.session).release(actor, group.id)
         group.version += 1
         await self.session.flush()
         if changed := changes(before, group):
@@ -80,10 +81,9 @@ class GroupService:
         memberships (no foreign key: `member_id` is polymorphic) are deleted here."""
         await require(self.session, actor, Action.GROUP_MANAGE)
         group = await self._current(actor, group_id)
-        spaces = SpaceRepository(self.session)
         # The spaces before their memberships, as everywhere (`spaces/teams.py`).
-        await spaces.release_team(actor.org_id, group.id)
-        await spaces.delete_memberships_of(Principal.group(group.id))
+        await SpaceTeams(self.session).release(actor, group.id)
+        await SpaceRepository(self.session).delete_memberships_of(Principal.group(group.id))
         details = {"name": group.name}
         people = await self.groups.user_ids(group.id)
         await self.groups.delete(group)

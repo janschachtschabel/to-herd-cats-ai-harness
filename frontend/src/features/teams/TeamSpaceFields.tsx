@@ -63,7 +63,9 @@ function ExistingSpace({ form }: { form: UseFormReturn<TeamValues> }) {
         <div className="flex flex-col gap-1.5">
           <NativeSelect
             {...props}
-            {...form.register('spaceId', { validate: (value) => value !== '' })}
+            {...form.register('spaceId', {
+              validate: (id) => free.some((space) => space.id === id),
+            })}
           >
             <option value="">{t('groups.members.choose')}</option>
             {free.map((space) => (

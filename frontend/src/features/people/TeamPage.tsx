@@ -27,6 +27,9 @@ export function TeamPage() {
   const [teamId, setTeamId] = useState<string | null>(null)
   const teams = useTeams()
   const people = usePeople(q, teamId)
+  // Away only once it is known that there are none: the choice asks for the teams itself,
+  // so hiding it while they load or after a failure would ask without end.
+  const noTeams = !teams.isPending && !teams.isError && teams.items.length === 0
   return (
     <div>
       <PageHeader
@@ -48,7 +51,7 @@ export function TeamPage() {
           aria-label={t('people.search')}
           placeholder={t('people.search')}
         />
-        {teams.items.length > 0 && (
+        {(!noTeams || teamId !== null) && (
           <div className="flex min-w-48 flex-col gap-1.5">
             <TeamSelect
               none={t('people.allTeams')}

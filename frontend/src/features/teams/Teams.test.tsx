@@ -72,14 +72,19 @@ describe('teams', () => {
   })
 
   test('a team takes a space there is: managed, shared and free ones only', async () => {
+    let taken = false
     const api = teamApi({
-      'GET /api/spaces': page([
-        makeSpace({ id: 'free', name: 'Technik' }),
-        makeSpace({ name: 'Vergeben', team: { id: 'x', name: 'Vertrieb' } }),
-        makeSpace({ name: 'Nur Autor', my_role: 'editor' }),
-        makeSpace({ name: 'Privat', kind: 'personal', owner_user_id: 'mia' }),
-      ]),
-      'POST /api/teams': apiError(409, 'spaces.team_taken'),
+      'GET /api/spaces': () =>
+        page([
+          makeSpace({ id: 'free', name: 'Technik', team: taken ? { id: 'x', name: 'V' } : null }),
+          makeSpace({ name: 'Vergeben', team: { id: 'x', name: 'Vertrieb' } }),
+          makeSpace({ name: 'Nur Autor', my_role: 'editor' }),
+          makeSpace({ name: 'Privat', kind: 'personal', owner_user_id: 'mia' }),
+        ]),
+      'POST /api/teams': () => {
+        taken = true
+        return apiError(409, 'spaces.team_taken')
+      },
     })
     const { user } = await renderApp('/admin/groups')
     await user.click(await screen.findByRole('button', { name: 'Team anlegen' }))
@@ -104,6 +109,23 @@ describe('teams', () => {
       space_id: 'free',
       role: 'viewer',
     })
+    // It is no longer on offer, and pressing again asks for another one.
+    await waitFor(() => expect(within(which).queryByRole('option', { name: 'Technik' })).toBeNull())
+    await user.click(within(dialog).getByRole('button', { name: 'Team anlegen' }))
+    expect(await within(dialog).findByText('Bitte einen Bereich auswählen.')).toBeInTheDocument()
+    expect(api.find('POST', '/api/teams')).toHaveLength(1)
+  })
+
+  test('a deleted team is not asked for again', async () => {
+    const api = teamApi({ [`DELETE /api/admin/groups/${ID}`]: { status: 204 } })
+    const { user, router } = await renderApp(`/admin/groups/${ID}`)
+    await user.click(await screen.findByRole('button', { name: 'Löschen' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Löschen' }),
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/groups'))
+    expect(api.find('GET', `/api/admin/groups/${ID}`)).toHaveLength(1)
+    expect(api.find('GET', `/api/admin/groups/${ID}/members`)).toHaveLength(1)
   })
 
   test("a team's page names its spaces and says what deleting it means", async () => {
@@ -124,7 +146,7 @@ describe('teams', () => {
     const { user } = await renderApp(`/admin/groups/${ID}`)
     await user.click(await screen.findByRole('button', { name: 'Bereich anlegen' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('combobox', { name: 'Team' })).toHaveValue(ID)
+    expect(within(dialog).getByRole('combobox', { name: 'Gehört zum Team' })).toHaveValue(ID)
     await user.type(within(dialog).getByLabelText('Name'), 'Netz')
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
     expect(await within(dialog).findByText('Dieses Team gibt es nicht mehr.')).toBeInTheDocument()
@@ -163,6 +185,34 @@ describe('teams', () => {
     await user.selectOptions(await screen.findByLabelText('Nach Team filtern'), 'IT')
     await waitFor(() =>
       expect(api.find('GET', '/api/people').at(-1)?.query.get('team_id')).toBe(ID),
+    )
+  })
+
+  test('teams that cannot be read are said beside the filter, asked for once', async () => {
+    const api = teamApi({
+      'GET /api/teams': apiError(500, 'internal.error'),
+      'GET /api/people': page([]),
+    })
+    await renderApp('/team')
+    expect(await screen.findByLabelText('Nach Team filtern')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    const asked = api.find('GET', '/api/teams').length
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(api.find('GET', '/api/teams')).toHaveLength(asked)
+  })
+
+  test('a team deleted while it filters the people says so and can be left', async () => {
+    let teams = [{ id: ID, name: 'IT' }]
+    const api = teamApi({ 'GET /api/teams': () => page(teams), 'GET /api/people': page([]) })
+    const { user, queryClient } = await renderApp('/team')
+    const filter = await screen.findByLabelText('Nach Team filtern')
+    await user.selectOptions(filter, 'IT')
+    teams = []
+    await queryClient.invalidateQueries({ queryKey: ['teams'] })
+    expect(await screen.findByRole('option', { name: 'Team gibt es nicht mehr' })).toBeVisible()
+    await user.selectOptions(filter, 'Alle Teams')
+    await waitFor(() =>
+      expect(api.find('GET', '/api/people').at(-1)?.query.get('team_id')).toBeNull(),
     )
   })
 })

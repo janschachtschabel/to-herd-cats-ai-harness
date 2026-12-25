@@ -58,7 +58,7 @@ export function GroupPage({ groupId }: { groupId: string }) {
         <h2 id="group-members-heading" className="mb-3 text-base font-semibold">
           {t('groups.members.title')}
         </h2>
-        <GroupMembers groupId={groupId} />
+        <GroupMembers groupId={groupId} isTeam={group.data.is_team} />
       </section>
       <GroupDialog open={editing} group={group.data} onOpenChange={setEditing} />
       <ConfirmDialog

@@ -8,16 +8,20 @@ const teamsQuery = pagedQuery([...teamKeys.all, 'list'], async (cursor) =>
   unwrap(await api.GET('/api/teams', { params: { query: { cursor, limit: 100 } } })),
 )
 
-/** The teams by name, to choose from. Asked only while `enabled` (`directory.read`). */
-export function useTeams(enabled = true) {
-  return usePaged({ ...teamsQuery, enabled })
+/** The teams by name, to choose from (`directory.read`). */
+export function useTeams() {
+  return usePaged(teamsQuery)
 }
 
 /** What names a team or follows from one, after a group or its people changed: the choice
- *  of teams, the spaces (their team, who is a member) and the people's teams. */
-export function invalidateTeams(queryClient: QueryClient) {
+ *  of teams, the spaces (their team, who is a member) and the people's teams. A deleted
+ *  group's own queries are not asked again while its page still stands. */
+export function invalidateTeams(queryClient: QueryClient, deleted?: string) {
   for (const queryKey of [teamKeys.all, ['admin', 'groups'], ['spaces'], ['people']]) {
-    void queryClient.invalidateQueries({ queryKey })
+    void queryClient.invalidateQueries({
+      queryKey,
+      predicate: (query) => deleted === undefined || !query.queryKey.includes(deleted),
+    })
   }
 }
 
@@ -27,6 +31,7 @@ export function useCreateTeam() {
   return useMutation({
     mutationFn: async (body: Schemas['TeamCreate']) =>
       unwrap(await api.POST('/api/teams', { body })),
-    onSuccess: () => invalidateTeams(queryClient),
+    // A refusal may mean that the space or a person offered is out of date.
+    onSettled: () => invalidateTeams(queryClient),
   })
 }

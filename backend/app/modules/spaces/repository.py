@@ -172,8 +172,8 @@ class SpaceRepository(BaseRepository[Space]):
         )
         return (await self.session.execute(stmt)).first() is not None
 
-    async def release_team(self, org_id: uuid.UUID, team_id: uuid.UUID) -> None:
-        """The team's spaces belong to none any more (locked in id order)."""
+    async def release_team(self, org_id: uuid.UUID, team_id: uuid.UUID) -> Sequence[uuid.UUID]:
+        """The team's spaces, which belong to none any more (locked in id order)."""
         held = (
             select(Space.id)
             .where(Space.org_id == org_id, Space.team_id == team_id)
@@ -187,6 +187,7 @@ class SpaceRepository(BaseRepository[Space]):
                 .where(Space.id.in_(ids))
                 .values(team_id=None, version=Space.version + 1)
             )
+        return ids
 
     async def remove_member(self, space_id: uuid.UUID, principal: Principal) -> bool:
         stmt = (

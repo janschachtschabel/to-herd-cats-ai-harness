@@ -73,7 +73,7 @@ export function useDeleteGroup() {
           params: { path: { group_id: groupId } },
         }),
       ),
-    onSuccess: () => invalidateTeams(queryClient),
+    onSuccess: (_, groupId) => invalidateTeams(queryClient, groupId),
   })
 }
 

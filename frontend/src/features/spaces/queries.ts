@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import { teamKeys } from '@/features/teams/queries'
 import { wikiKeys } from '@/features/wiki/queries'
 import { api, unwrap, type Schemas, type SpaceMember } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
@@ -80,6 +81,8 @@ export function useCreateSpace() {
       queryClient.setQueryData(spaceQuery(space.id).queryKey, space)
       invalidateSpaceLists(queryClient)
     },
+    // The team chosen may be gone: the choice shows who is left.
+    onError: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
   })
 }
 
@@ -106,6 +109,7 @@ export function useUpdateSpace(spaceId: string) {
         void queryClient.invalidateQueries({ queryKey: wikiKeys.all })
       }
     },
+    onError: () => queryClient.invalidateQueries({ queryKey: teamKeys.all }),
   })
 }
 

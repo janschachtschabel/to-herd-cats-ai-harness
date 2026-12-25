@@ -168,6 +168,23 @@ async def test_a_group_becomes_a_team_and_back(
     assert (await owner.patch(url, json={"is_team": None, "version": 3})).status_code == 422
 
 
+async def test_a_space_that_loses_its_team_says_so_in_its_own_audit(
+    owner: AsyncClient, session: AsyncSession
+) -> None:
+    ended = []
+    for name in ("IT", "Vertrieb"):
+        made = (await owner.post(TEAMS, json={"name": name})).json()
+        ended.append((made["team"]["id"], made["space"]["id"]))
+    await owner.patch(f"{GROUPS}/{ended[0][0]}", json={"is_team": False, "version": 1})
+    await owner.delete(f"{GROUPS}/{ended[1][0]}")
+    for team_id, space_id in ended:
+        stmt = select(AuditLog).where(
+            AuditLog.action == "space.updated", AuditLog.target_id == uuid.UUID(space_id)
+        )
+        row = (await session.scalars(stmt)).one()
+        assert row.details == {"changes": {"team_id": {"from": team_id, "to": None}}}
+
+
 async def test_deleting_a_team_keeps_its_space(owner: AsyncClient, session: AsyncSession) -> None:
     made = (await owner.post(TEAMS, json={"name": "IT"})).json()
     assert (await owner.delete(f"{GROUPS}/{made['team']['id']}")).status_code == 204

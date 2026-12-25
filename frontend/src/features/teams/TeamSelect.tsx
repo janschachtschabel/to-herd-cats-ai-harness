@@ -22,7 +22,10 @@ export function TeamSelect({
 }) {
   const { t } = useTranslation()
   const teams = useTeams()
-  const missing = current && !teams.items.some((team) => team.id === current.id)
+  const listed = (id: string) => teams.items.some((team) => team.id === id)
+  const missing = current && !listed(current.id)
+  // Chosen, then deleted by somebody: said, not silently shown as none.
+  const gone = value !== null && value !== current?.id && !listed(value)
   return (
     <>
       <NativeSelect
@@ -32,6 +35,9 @@ export function TeamSelect({
       >
         <option value="">{none}</option>
         {missing && <option value={current.id}>{current.name}</option>}
+        {gone && !teams.isPending && !teams.hasMore && (
+          <option value={value}>{t('teams.gone')}</option>
+        )}
         {teams.items.map((team) => (
           <option key={team.id} value={team.id}>
             {team.name}

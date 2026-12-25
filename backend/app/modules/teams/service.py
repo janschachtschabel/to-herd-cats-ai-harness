@@ -36,6 +36,12 @@ class TeamService:
 
     async def create(self, actor: Actor, data: TeamCreate) -> tuple[Group, Space | None]:
         """The maker of a new space manages it; an existing one takes `space.manage`."""
+        await require(self.session, actor, Action.GROUP_MANAGE)
+        if data.space_id is not None:
+            # Before the groups are locked, as every change of a space: an administrator's
+            # access writes its audit entry here, and two requests of theirs would wait
+            # for each other in a circle.
+            await require(self.session, actor, Action.SPACE_MANAGE, data.space_id)
         groups = GroupService(self.session)
         made = GroupCreate(name=data.name, description=data.description, is_team=True)
         team = await groups.create(actor, made)

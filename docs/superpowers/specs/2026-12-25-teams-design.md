@@ -41,7 +41,8 @@ ohne Administratoren zu sein.
   „Als Team führen“ macht aus einer Gruppe ein Team und zurück; zurück löst die Zuordnung
   ihrer Bereiche, Mitglieder und Rechte bleiben.
 - `/api/people` nennt je Person ihre Teams und filtert mit `team_id`. Einfache Gruppen
-  erscheinen dort nie, denn sie können vertraulich sein (z. B. „Betriebsrat“).
+  erscheinen dort nie, denn wer in einer ist, kann vertraulich sein (z. B. „Betriebsrat“; den Namen
+  jeder Gruppe nennt das Verzeichnis schon bisher).
 - Sperren, immer in dieser Reihenfolge: Gruppen der Organisation → Bereichszeile →
   Mitgliedschaft.
 

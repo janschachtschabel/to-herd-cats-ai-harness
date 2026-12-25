@@ -8,8 +8,9 @@ from collections.abc import Awaitable
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import Action, require
 from app.core.actor import Actor
-from app.core.errors import NotFound
+from app.core.errors import Conflict, NotFound
 from app.core.permissions import SpaceRole
 from app.core.principal import Principal, PrincipalType, SystemRole
 from app.modules.groups.models import Group
@@ -18,6 +19,8 @@ from app.modules.spaces.models import Space, SpaceKind
 from app.modules.spaces.repository import SpaceRepository
 from app.modules.spaces.schemas import SpaceUpdate
 from app.modules.spaces.service import SpaceService
+from app.modules.teams.schemas import TeamCreate
+from app.modules.teams.service import TeamService
 from app.modules.users.repository import UserRepository
 from tests.real_db import RealDb
 
@@ -81,3 +84,43 @@ async def test_deleting_a_team_waits_for_it_leaving_a_space(real_db: RealDb) -> 
         space = await s.get(Space, space_id)
         assert space is not None and (space.team_id, space.version) == (None, 2)
         assert await s.get(Group, team_id) is None
+
+
+async def test_a_team_removed_while_the_space_joins_it_does_not_keep_the_space(
+    real_db: RealDb,
+) -> None:
+    """The team is a member already, so joining writes no membership: only the space's row
+    makes the removal wait, and lets it see what it ends."""
+    actor, team_id, space_id = await _bench(real_db, joined=True)
+    factory = real_db.database.session_factory
+    async with factory() as s:
+        space = await s.get(Space, space_id)
+        assert space is not None
+        space.team_id = None
+        # The day's access entry stands already: nobody waits for that one.
+        await require(s, actor, Action.SPACE_MANAGE, space_id)
+        await s.commit()
+    async with factory() as joining, factory() as leaving:
+        await SpaceService(joining).update(actor, space_id, SpaceUpdate(team_id=team_id), 1)
+        service = SpaceService(leaving)
+        removal = service.remove_member(actor, space_id, PrincipalType.GROUP, team_id)
+        await _waits(joining, leaving, removal)
+    async with factory() as s:
+        space = await s.get(Space, space_id)
+        assert space is not None and space.team_id is None
+
+
+async def test_an_admin_making_a_team_and_changing_its_space_at_once(real_db: RealDb) -> None:
+    """Both write the administrator's access to the space first, the day's one entry: the
+    later request waits there, holding nothing the earlier one needs."""
+    actor, team_id, space_id = await _bench(real_db, joined=False)
+    factory = real_db.database.session_factory
+    async with factory() as changing, factory() as making:
+        await require(changing, actor, Action.SPACE_MANAGE, space_id)
+        data = TeamCreate(name="Vertrieb", space_id=space_id)
+        making_it = asyncio.create_task(TeamService(making).create(actor, data))
+        await asyncio.sleep(0.3)
+        await SpaceService(changing).update(actor, space_id, SpaceUpdate(team_id=team_id), 1)
+        await changing.commit()
+        with pytest.raises(Conflict, match="team_taken"):
+            await making_it

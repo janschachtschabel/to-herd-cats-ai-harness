@@ -14,6 +14,7 @@ const teamApi = (
   mockApi({
     'GET /api/auth/me': makeMe(permissions, { id: 'mia' }),
     'GET /api/spaces': page([]),
+    'GET /api/teams': page([]),
     'GET /api/people': page([
       BEN,
       { id: 'mia', name: 'Mia Muster', position: '', photo_tag: null, teams: [] },

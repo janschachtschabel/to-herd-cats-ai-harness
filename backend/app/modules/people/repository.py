@@ -55,8 +55,8 @@ class PeopleRepository:
     async def teams_of(
         self, org_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, list[Group]]:
-        """The teams each person is in, by name. Plain groups are left out: they are the
-        administrators' and may be confidential."""
+        """The teams each person is in, by name. Plain groups are left out: who is in one
+        is the administrators' to know and may be confidential."""
         stmt = (
             select(GroupMember.member_id, Group)
             .join(Group, Group.id == GroupMember.group_id)
