@@ -20,7 +20,8 @@ What changes compared with 1.0.0: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German
    subscription addresses and the access of connected calendars stay unreadable after a
    restore.
 3. For a copy off site, set `HERD_BACKUP_OFFSITE_REPOSITORY` and
-   `HERD_BACKUP_OFFSITE_PASSWORD` (restic, encrypted).
+   `HERD_BACKUP_OFFSITE_PASSWORD` (restic, encrypted), or connect a Google account in the
+   administration ([Copies in Google Drive](#copies-in-google-drive)).
 4. Watch the alerts `HerdBackupTooOld`, `HerdBackupFailing` and `HerdOffsiteBackupFailing`
    (Prometheus, chart).
 5. Restore: most simply **while running** with
@@ -462,6 +463,82 @@ repository and password, e.g. `RESTIC_COMPRESSION`). The database password, the 
 and AI keys never reach restic; the password is never in an argument list. restic's
 output is not logged, only the step and the exit status (`backup.offsite_failed`).
 
+## Copies in Google Drive
+
+In addition to the archives in the volume (and to restic, if operations set it up), the app
+can copy every new backup into a Google account by itself. The owner sets this up under
+**Administration → Backup**, "Copies in Google Drive"; no setting of the installation is
+needed, so it works in every stack, also in the root `docker-compose.yml`. Without a
+connected account nothing changes and nothing is sent.
+
+**What Google sees.** Files the app encrypted before sending them (AES-256-GCM), in a folder
+"To Herd Cats Backups": their names (with the time and the app's version) and their sizes,
+never their content. Only the **recovery key** opens them. The app asks Google for
+`drive.file` alone: it sees and changes only files it made itself, nothing else in the Drive.
+
+### Setting it up
+
+It takes about 15 minutes, once.
+
+1. At Google, follow [Setting up Google](GOOGLE.md) up to step 3: a project, the **Google
+   Drive API** enabled, the consent screen, a client of the type **Web application**. As
+   the scope add `https://www.googleapis.com/auth/drive.file`. Google does not count it as
+   sensitive, so no security assessment is needed. Set the audience to **Internal**, or
+   **External** and **In production**: in testing Google ends the access after seven days,
+   and the copies stop.
+2. In the app: **"Enter the Google app …"** with the client ID and the client secret. Then
+   **"Copy redirect address"** and add it at Google to the client's **Authorised redirect
+   URIs**.
+3. **"Connect Google"** and give consent at Google. The newest backup is copied right away.
+4. **"View key …"**: keep the recovery key outside this installation (password manager,
+   on paper), never in the same Google Drive, and press **"I have kept it"**. Until then
+   the page keeps reminding you.
+
+**Keep together, away from the server:** the recovery key, the client ID and client
+secret of the Google app, and `HERD_SECRET_KEY` ([Secrets and keys](#secrets-and-keys)).
+Google shows a copy only to the app that made it, so a new installation finds the copies
+only with the same client ID.
+
+### What then happens by itself
+
+- The worker looks for a new backup every 5 minutes and copies the newest good one. If
+  several were made meanwhile, only the newest goes. **"Copy now"** does not wait.
+- After every copy the oldest ones go: the newest 14 stay ("Copies kept", 1 to 90).
+  Cleared are only copies this installation made; those of another installation, and those
+  from before a restore into another one, stay until you delete them in Google Drive. Google
+  deletes cleared copies for good, not into the trash.
+- A broken line goes on where it broke. A restart of the worker begins the copy anew.
+- If a copy fails, the app tries again after 5 minutes, then less and less often, at most
+  every 6 hours. After the fifth failure in a row, or when Google refuses the access, every
+  owner is told in the activity, and the page names the reason. A full Drive is said, and
+  nothing is deleted to make room.
+- Maintenance mode pauses copying.
+
+**"Disconnect …"** ends the access and leaves the copies and the recovery key as they are.
+
+### Fetching a copy back
+
+- **In this installation:** "Fetch copies back" → **"Show copies"** → **"Fetch back"**. The
+  copy is decrypted, checked and then stands among the archives above, where you check and
+  restore it like any other. Fetching itself restores nothing.
+- **In a new installation, after losing the server:** set the installation up, best with
+  the old `HERD_SECRET_KEY`, enter **the same client ID and client secret**, add the new
+  redirect address at Google (it differs in every installation), connect the same Google
+  account, and fetch the copy back. The page asks for the old recovery key. After the
+  restore the page asks you to connect once more, so that two installations never clear
+  each other's copies.
+- **Without the Google app:** download the file (`….tar.enc`) in the browser from Google
+  Drive and decrypt it with the command line. The key is asked for and never on the command
+  line; no database is needed. Then upload the archive under Administration → Backup:
+
+  ```bash
+  python -m app.ops backup decrypt herd-….tar.enc --out herd-….tar
+  ```
+
+**If the recovery key can no longer be read here** (the page says so; `HERD_SECRET_KEY` is
+another one than before), put the old `HERD_SECRET_KEY` back or press **"Make a new key
+…"**. New copies then use the new key; the old ones still need the old one.
+
 ## Retention per table
 
 Every table has a rule in the catalogue `backend/app/core/retention.py`; a test
@@ -517,6 +594,8 @@ be scraped) and reports:
 | `herd_backup_last_bytes` | size of the last successful archive |
 | `herd_backup_offsite_last_success_timestamp_seconds` | last successful backup that reached the restic repository |
 | `herd_backup_offsite_last_failure_timestamp_seconds` | last successful backup whose offsite step failed |
+| `herd_backup_drive_last_success_timestamp_seconds` | the last copy that reached Google Drive (0: none yet) |
+| `herd_backup_drive_failing` | connections whose copies no longer get through (five failures in a row, or no access) |
 | `herd_backup_alert_after_seconds` | `HERD_BACKUP_ALERT_AFTER_HOURS` in seconds |
 
 Alerts (the chart's `files/prometheus-rules.yaml`, `metrics.prometheusRule.enabled`;
@@ -527,6 +606,7 @@ checked with `promtool test rules` and `scripts/check_alert_metrics.py`):
 | `HerdBackupTooOld` | the last successful backup is older than `HERD_BACKUP_ALERT_AFTER_HOURS` (`backup.alertAfterHours`, 26), for 10 minutes | critical |
 | `HerdBackupFailing` | the last backup failed (more recent than the last successful one); gone with the next successful one | warning |
 | `HerdOffsiteBackupFailing` | the last successful backup did not reach the restic repository | warning |
+| `HerdBackupDriveFailing` | the copies have not reached Google Drive for an hour after five failures in a row, or Google refuses the access | warning |
 | `HerdBackupNeverRan` | no successful backup for 26 hours since a worker has reported the metric (job missing, schedule does not fire) | critical |
 
 ## Operations: Compose and Helm

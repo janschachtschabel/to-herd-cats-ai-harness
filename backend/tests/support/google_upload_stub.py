@@ -11,8 +11,13 @@ session it no longer knows is 404. `drive.file`: every file here was made by the
 
 `script` holds answers given once before anything else, by kind of request (`begin`,
 `put`, `keep`, `list`, `get`, `media`, `delete`, `folder`): a status with a reason, or for `put`
-`"lost"`: the piece is taken, the answer is a 503. `refused` tokens are 401."""
+`"lost"`: the piece is taken, the answer is a 503. `refused` tokens are 401.
 
+As a process of its own (`python -m tests.support.google_upload_stub`, the browser tests)
+it is served over https for one name; `GET /_stub/log` tells the copies it holds (name,
+size, the first eight bytes) without a token, `POST /_stub/reset` empties it."""
+
+import argparse
 import hashlib
 import json
 import re
@@ -21,6 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+import uvicorn
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -198,9 +204,24 @@ def _app(state: UploadState) -> Starlette:
             found.digest = "0" * 64
         return JSONResponse(found.resource())
 
+    async def control(request: Request) -> Response:
+        if request.method == "POST":
+            state.reset()
+        copies = [
+            {
+                "name": c.name,
+                "size": len(c.content),
+                "begins": c.content[:8].decode("ascii", "replace"),
+            }
+            for c in state.copies()
+        ]
+        return JSONResponse({"copies": copies})
+
     base = "/drive/v3/files"
     return Starlette(
         routes=[
+            Route("/_stub/log", control, methods=["GET"]),
+            Route("/_stub/reset", control, methods=["POST"]),
             Route(base, files, methods=["GET", "POST"]),
             Route(base + "/{file_id}", one, methods=["GET", "PATCH", "DELETE"]),
             Route("/upload/drive/v3/files", begin, methods=["POST"]),
@@ -230,3 +251,25 @@ class UploadStub(HttpsStub):
     @property
     def origin(self) -> str:
         return f"https://drive.test:{self.port}"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--certfile", required=True)
+    parser.add_argument("--keyfile", required=True)
+    parser.add_argument("--name", default="localhost", help="the host name clients use")
+    args = parser.parse_args()
+    uvicorn.run(
+        _app(UploadState()),
+        host=args.host,
+        port=args.port,
+        log_level="warning",
+        ssl_certfile=args.certfile,
+        ssl_keyfile=args.keyfile,
+    )
+
+
+if __name__ == "__main__":
+    main()

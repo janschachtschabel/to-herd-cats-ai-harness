@@ -216,6 +216,95 @@
         "submit": "Load demo data",
         "starting": "Starting …"
       }
+    },
+    "drive": {
+      "title": "Copies in Google Drive",
+      "description": "In addition to the archives above, every new backup can be copied to a Google account by itself. It is encrypted here first; Google only sees files that nobody can open without the recovery key.",
+      "more": "Set it up step by step",
+      "consent": {
+        "connected": "Google is connected. The newest backup is copied in a moment.",
+        "denied": "Consent was not given at Google. Nothing new is connected.",
+        "failed": "The connection to Google was not made. Please connect again.",
+        "invalid": "This request had expired or was used already. Please connect again.",
+        "issuer_mismatch": "The answer did not come from Google. Nothing is connected.",
+        "other_account": "That was another Google account than before. Nothing new is connected."
+      },
+      "app": {
+        "title": "Google app",
+        "none": "For the connection Google asks for an app of your own (an OAuth client) in the Google Cloud Console. Create it there once and enter its client ID and client secret here.",
+        "open": "Enter the Google app …",
+        "dialogTitle": "Enter the Google app",
+        "dialogText": "Both are shown at the OAuth client in the Google Cloud Console. This page then shows the redirect address you have to enter there. Keep client ID and client secret together with the recovery key: a new installation finds the copies only with the same app.",
+        "clientIdLabel": "Client ID",
+        "secretLabel": "Client secret",
+        "required": "Please fill this in.",
+        "submit": "Enter",
+        "clientId": "Client ID: {{id}}",
+        "copy": "Copy redirect address",
+        "removeOpen": "Remove Google app …",
+        "removeTitle": "Remove the Google app?",
+        "removeText": "Client ID and client secret are deleted here. Copies in Google Drive stay there, but another app does not see them.",
+        "remove": "Remove"
+      },
+      "connection": {
+        "none": "No Google account is connected: nothing is copied.",
+        "waiting": "The access to Google is missing or no longer valid: nothing is copied until you connect again.",
+        "connect": "Connect Google",
+        "again": "Connect again",
+        "disconnectOpen": "Disconnect …",
+        "disconnectTitle": "Disconnect the Google account?",
+        "disconnectText": "New backups are then no longer copied. The copies in Google Drive and the recovery key stay.",
+        "disconnect": "Disconnect"
+      },
+      "state": {
+        "last": "Last copied: {{name}} on {{at}} ({{size}}).",
+        "never": "No backup has been copied yet.",
+        "copy": "Copying: {{done}} of {{total}}.",
+        "fetch": "Fetching back: {{done}} of {{total}}.",
+        "fetchWaits": "{{name}} is fetched back in a moment.",
+        "fetched": "{{name}} is fetched back and checked. It stands among the archives above and can be restored there.",
+        "failed": "Copying failed: {{reason}}",
+        "again": "Next attempt: {{at}}.",
+        "fetchFailed": "Fetching back failed: {{reason}}",
+        "unknown": "unknown reason ({{code}}).",
+        "copyNow": "Copy now",
+        "copyHint": "Copies the newest backup if its copy is missing. Otherwise this happens by itself after every backup."
+      },
+      "keep": {
+        "label": "Copies kept",
+        "hint": "So many copies of this installation stay in Google Drive; older ones are deleted there.",
+        "invalid": "Please enter a number from 1 to {{max}}."
+      },
+      "key": {
+        "title": "Recovery key",
+        "text": "Whoever has this key can open the copies. Keep it outside this installation, for example in a password manager or printed, never in the same Google Drive.",
+        "label": "Recovery key",
+        "notSaved": "Keep the recovery key somewhere else. If this installation is lost, nobody can open the copies without it.",
+        "saved": "The recovery key was confirmed as kept somewhere else on {{at}}.",
+        "show": "View key …",
+        "reveal": "Show key",
+        "copy": "Copy recovery key",
+        "confirm": "I have kept it",
+        "unreadable": "This installation can no longer read its recovery key, because HERD_SECRET_KEY is another one than then. New copies need a new key first.",
+        "renewOpen": "Make a new key …",
+        "renewTitle": "Make a new recovery key?",
+        "renewText": "New copies are encrypted with it. The copies made so far still open only with the old key: do not throw it away. If HERD_SECRET_KEY can be set back, that is the better way.",
+        "renew": "Make a new key"
+      },
+      "copies": {
+        "title": "Fetch copies back",
+        "text": "A copy fetched back is decrypted, checked and then stands among the archives above. Nothing is restored by that.",
+        "show": "Show copies",
+        "reload": "Reload list",
+        "empty": "There are no copies in Google Drive that this Google app has made.",
+        "otherKey": "encrypted with another key",
+        "fetch": "Fetch back",
+        "fetchWithKey": "Fetch back …",
+        "fetchLabel": "Fetch {{name}} back",
+        "keyTitle": "Fetch back with the key",
+        "keyText": "{{name}} was encrypted with another recovery key. Enter the key of that time.",
+        "keyHint": "Upper and lower case, spaces and dashes do not matter."
+      }
     }
   },
   "errors": {
@@ -242,6 +331,34 @@
       "running": "Demo data are being loaded right now.",
       "step_failed": "The app refused a step.",
       "worker_missing": "Is the worker running? It did not take up the backup before or write the entries, each within 60 seconds."
+    },
+    "backup_drive": {
+      "app_exists": "A Google app is entered already.",
+      "app_required": "A Google app has to be entered first.",
+      "not_connected": "No Google account is connected.",
+      "version_conflict": "Somebody else has changed this meanwhile.",
+      "key_unreadable": "The recovery key can no longer be read here.",
+      "key_readable": "The recovery key can be read; no new one is needed.",
+      "key_required": "This copy needs the recovery key it was encrypted with.",
+      "fetch_running": "A copy is being fetched back already.",
+      "copy_gone": "This copy is no longer in Google Drive.",
+      "no_directory": "There is no writable backup directory (HERD_BACKUP_DIR).",
+      "drive_full": "There is no space left in Google Drive. Nothing is deleted for it: make room or lower the number of copies kept.",
+      "upload_lost": "Google discarded the upload that had begun.",
+      "checksum": "Something else arrived at Google than was sent.",
+      "no_space": "There is not enough space in the backup directory.",
+      "copy_invalid": "The copy is not a valid backup archive.",
+      "disk": "The backup directory cannot be read or written.",
+      "failed": "An unexpected error; the worker's log says more.",
+      "restored": "A backup was restored into this installation. Connect Google again so that copying goes on."
+    },
+    "sealing": {
+      "key_invalid": "That is not a recovery key. Check it for typing mistakes.",
+      "key_wrong": "This key does not belong to this copy.",
+      "damaged": "The copy is damaged or was changed."
     }
+  },
+  "activity": {
+    "backupDrive": "The backups are no longer copied to Google Drive. Look at Backup in the administration."
   }
 }

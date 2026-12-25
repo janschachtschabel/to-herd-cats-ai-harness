@@ -8,6 +8,7 @@ import {
   CalendarSearch,
   Check,
   ClipboardCheck,
+  DatabaseBackup,
   FilePen,
   HardDrive,
   MailWarning,
@@ -70,6 +71,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   event_proposal: CalendarSearch,
   drive_reconnect: HardDrive,
   mail_paused: MailWarning,
+  backup_drive: DatabaseBackup,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -122,7 +124,8 @@ export function ActivityItem({
     entry.skill_proposal ||
     entry.proposal ||
     entry.automation ||
-    entry.account,
+    entry.account ||
+    entry.reason === 'backup_drive',
   )
 
   const go = () => {
@@ -140,6 +143,8 @@ export function ActivityItem({
       void navigate({ to: '/skill-proposals/$proposalId', params: { proposalId } })
     } else if (entry.reason === 'totp_locked') {
       void navigate({ to: '/profile' })
+    } else if (entry.reason === 'backup_drive') {
+      void navigate({ to: '/admin/backup' })
     } else if (entry.account) {
       void navigate({ to: '/admin/users', search: { filter: 'pending' } })
     } else if (entry.automation) {
@@ -175,6 +180,8 @@ export function ActivityItem({
             signupText(t, entry)
           ) : entry.reason === 'totp_locked' ? (
             t('activity.totpLocked')
+          ) : entry.reason === 'backup_drive' ? (
+            t('activity.backupDrive')
           ) : entry.reason === 'calendar_sync' ? (
             <SyncSentence entry={entry} />
           ) : entry.reason === 'drive_reconnect' ? (

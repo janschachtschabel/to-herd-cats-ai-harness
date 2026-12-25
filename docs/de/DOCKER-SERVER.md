@@ -338,8 +338,14 @@ Spalte `error` und `docker compose logs --tail 50 backup`.
 
 ### Sicherungen und Schlüssel außer Haus
 
-Die Archive liegen auf demselben Server. Geht der Server verloren, sind sie mit weg. Kopiere
-sie deshalb regelmäßig auf deinen eigenen Rechner, **immer beide Dateien** jeder
+Die Archive liegen auf demselben Server. Geht der Server verloren, sind sie mit weg.
+
+**Von selbst, nach Google Drive:** Verbinde unter Verwaltung → Sicherung, „Kopien in Google
+Drive“, ein Google-Konto; jede neue Sicherung wird dann verschlüsselt dorthin kopiert. Eine
+Variable in der `.env` braucht es nicht
+([Kopien in Google Drive](SICHERUNG.md#kopien-in-google-drive)).
+
+**Von Hand:** Kopiere sie regelmäßig auf deinen eigenen Rechner, **immer beide Dateien** jeder
 Sicherung (`.tar` und `.manifest.json`; ohne die Beschreibung lässt sich das Archiv
 nicht einspielen). Auf deinem Rechner (Linux, macOS oder Windows mit PowerShell), mit
 der IP-Adresse des Servers:

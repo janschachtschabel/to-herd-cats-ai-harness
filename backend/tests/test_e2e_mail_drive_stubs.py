@@ -15,9 +15,10 @@ import httpx
 import pytest
 
 from app.core import google_transport
+from app.modules.backup_drive import client, preset
 from app.modules.drive import identity, reaching
 from app.modules.drive.client import DRIVE_BASE
-from tests.support import e2e_clock, e2e_drive, mail_stub_process
+from tests.support import e2e_backup_drive, e2e_clock, e2e_drive, mail_stub_process
 from tests.support.google_drive_stub_process import Served
 from tests.support.openai_stub import self_signed
 
@@ -42,6 +43,21 @@ def test_install_refuses_plain_http() -> None:
         e2e_drive.install("http://localhost:24111/drive/v3")
 
 
+def test_the_backup_copies_go_to_the_stubs_and_back() -> None:
+    before = (client.BASE, preset.TOKEN_ENDPOINT, google_transport.RULES)
+    undo = e2e_backup_drive.install("https://localhost:24115 https://localhost:24106")
+    try:
+        assert client.UPLOAD_BASE == "https://localhost:24115/upload/drive/v3"
+        assert client.ORIGINS == ("https://localhost:24115",)
+        assert preset.TOKEN_ENDPOINT == "https://localhost:24106/token"
+        assert google_transport.RULES.private_hosts == frozenset({"localhost"})
+    finally:
+        undo()
+    assert (client.BASE, preset.TOKEN_ENDPOINT, google_transport.RULES) == before
+    with pytest.raises(SystemExit, match="https"):
+        e2e_backup_drive.install("http://localhost:1 https://localhost:2")
+
+
 def test_the_launcher_serves_drive_from_the_stub_only_when_named(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
@@ -51,6 +67,7 @@ def test_the_launcher_serves_drive_from_the_stub_only_when_named(
     monkeypatch.setenv("HERD_ENVIRONMENT", "development")
     monkeypatch.setenv(e2e_clock.CLOCK_FILE, str(tmp_path / "offset"))
     monkeypatch.setattr(e2e_clock, "install", lambda path: lambda: None)
+    monkeypatch.delenv(e2e_backup_drive.STUBS, raising=False)
     monkeypatch.delenv(e2e_drive.BASE, raising=False)
     e2e_clock.main()
     assert seen == []

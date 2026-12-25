@@ -1,7 +1,8 @@
 import { DatabaseBackup, FolderDown } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import type { Outcome } from '@/features/drive/accounts/outcome'
 import { SaveError } from '@/features/shared/forms'
 import {
   EmptyState,
@@ -13,6 +14,7 @@ import {
 import { ArchivesSection } from './ArchivesSection'
 import { BackupPlan } from './BackupPlan'
 import { CheckView } from './CheckView'
+import { DriveSection } from './drive/DriveSection'
 import { DemoSection } from './demo/DemoSection'
 import { useBackupRuns, useCheckArchive, useStartBackup } from './queries'
 import { ReplaceDialog } from './ReplaceDialog'
@@ -21,10 +23,21 @@ import { RunsTable } from './RunsTable'
 
 /** Backups of the whole installation (plan M9 task 13, `backup.manage`: owners only):
  *  the backups with "Jetzt sichern", the archives with download, upload and check, and
- *  restoring an archive in place of everything; the demo data below the archives. The lists
- *  follow `backup.changed`. */
-export function BackupPage() {
+ *  restoring an archive in place of everything; the copies in Google Drive and the demo
+ *  data below the archives. The lists follow `backup.changed`. `status`: how Google's
+ *  consent ended, kept on the page and taken out of the address once shown. */
+export function BackupPage({
+  status,
+  onStatusShown,
+}: {
+  status?: Outcome | undefined
+  onStatusShown?: () => void
+}) {
   const { t } = useTranslation()
+  const [outcome] = useState(status)
+  useEffect(() => {
+    if (status) onStatusShown?.()
+  }, [status, onStatusShown])
   const runs = useBackupRuns()
   const start = useStartBackup()
   const check = useCheckArchive()
@@ -85,6 +98,8 @@ export function BackupPage() {
       {check.data && !check.isPending && (
         <CheckView check={check.data} onReplace={() => setReplacing(check.data.archive_name)} />
       )}
+
+      <DriveSection outcome={outcome} />
 
       <DemoSection onReplace={setReplacing} />
 

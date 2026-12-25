@@ -484,6 +484,7 @@ Inventar (eigener Code verwendet nur diese Verfahren, alle aus erprobten Bibliot
 | ID-Token | RS256, ES256 prüfen | JWKS des Anbieters | `oidc/id_token.py` (PyJWT) |
 | Prüfsummen, Fingerabdrücke | SHA-256 | – | Anhänge, Sicherung, MCP-Werkzeuge |
 | Sicherung offsite | restic (AES-256, Poly1305) | `HERD_BACKUP_OFFSITE_PASSWORD` | `ops/offsite.py` |
+| Sicherungskopien in Google Drive | AES-256-GCM in Stücken von 1 MiB, jedes an seinen Platz und das Ende der Datei gebunden | ein Wiederherstellungsschlüssel aus 160 Zufallsbits, gespeichert als `enc:`; je Datei ein eigener Schlüssel per HKDF-SHA256 mit zufälligem Salz | `ops/sealing.py` (`cryptography`) |
 | Transport | TLS am Ingress (B1), https nach außen | – | `core/egress.py` |
 
 **Lebenszyklus von `HERD_SECRET_KEY`:** ein zufälliger Wert von mindestens 32 Zeichen
@@ -514,6 +515,7 @@ von einem Admin zurücksetzen).
 | API, Worker (Werkzeuge der Agenten) | Google Drive API, Gmail API | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`), keine Weiterleitungen | OAuth-Zugriffstoken der Verbindung, nur an die Ursprünge ihres Zugangs (`google.origin_refused` sonst, nichts gesendet) |
 | API, Worker (Eingang, Werkzeuge der Agenten) | IMAP- und SMTP-Server der Postfächer | TCP über `core/egress_tcp.py` (nie über den Proxy), TLS oder STARTTLS; nur Ports 993, 143, 465, 587 und öffentliche Adressen, außer für Hosts aus `HERD_MAIL_ALLOWED_HOSTS`; im Chart `mail.egress` | Benutzername und Passwort des Postfachs als `AUTH PLAIN`, nur im verschlüsselten Kanal |
 | App (Rolle `all`, nur nach „Modell installieren“), das Kommando `fetch-embedding-model` | huggingface.co und seine Dateiserver | https; die App über `HERD_AI_EGRESS_PROXY`, wo gesetzt; feste Adressen einer festgelegten Fassung, jede Datei an ihrem SHA-256 geprüft | keine; nichts aus der Installation wird gesendet |
+| Worker (Kopien), API (Kopien auflisten) | Google Drive API, nur für Sicherungskopien ([`SICHERUNG.md`](SICHERUNG.md#kopien-in-google-drive)) | https über `core/egress.py` (optional über `HERD_AI_EGRESS_PROXY`), keine Weiterleitungen | OAuth-Zugriffstoken der einen Verbindung (`drive.file`: nur Dateien, die die App angelegt hat), nur an Googles Ursprung; Inhalte gehen nur verschlüsselt hinaus |
 | Worker | restic-Repository | Protokoll des Repositorys | `HERD_BACKUP_OFFSITE_PASSWORD` und Zugangsdaten des Speichers |
 | alle Prozesse | OTLP-Collector (optional) | `OTEL_EXPORTER_OTLP_ENDPOINT` | nach Betrieb |
 
@@ -533,8 +535,8 @@ Prüfung.
 | Klasse | Beispiele | Schutz |
 |---|---|---|
 | Anmeldegeheimnisse | Passwörter, Sitzungs-, Zugangs-, Feed- und Collab-Token, internes Token, `HERD_SECRET_KEY` | Nur Hash gespeichert (argon2id bzw. SHA-256) oder nur in der Umgebung; nie in Protokollen, URLs, Fehlern oder dem Audit; Zugangs- und Feed-Token einmal angezeigt |
-| Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren; im Kalender die Adressen der Abos, CalDAV-App-Passwörter und Google-Token der Kalenderzugänge, Clientschlüssel der Google-Apps; seit M11 Passwörter der Postfächer und Google-Token für Drive und Gmail | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung; von einem Abo zeigt die App nur den Host, von einem Konto nie die Kennung (nur eine HMAC-Prüfsumme, `calendar_account.identity_digest`) |
-| Inhalte | Seiten, Nachrichten und DMs, Tickets, Anhänge, Läufe, Skills, Gedächtnis; seit M11 Mails (nie gespeichert, nur übernommene als Ticket oder Nachricht und Entwürfe) und Titel von Drive-Verweisen | Je Organisation, Rechte in SQL gefiltert; nie in Protokollen, Outbox, `NOTIFY` oder Metriken; an KI nur nach Richtlinie und `no_ai`; Admin-Einsicht in DMs nur auditiert; Sicherungen im Volume unverschlüsselt (Datenträger des Betriebs), offsite verschlüsselt |
+| Zugangsdaten Dritter | KI-Schlüssel, Client-Secrets, Token der Konnektoren; im Kalender die Adressen der Abos, CalDAV-App-Passwörter und Google-Token der Kalenderzugänge, Clientschlüssel der Google-Apps; seit M11 Passwörter der Postfächer und Google-Token für Drive und Gmail; das Google-Token der Sicherungskopien | `enc:` (Fernet) oder `env:`-Verweis; Klartext nur im Moment des Aufrufs und nur an den eingetragenen Ursprung; von einem Abo zeigt die App nur den Host, von einem Konto nie die Kennung (nur eine HMAC-Prüfsumme, `calendar_account.identity_digest`) |
+| Inhalte | Seiten, Nachrichten und DMs, Tickets, Anhänge, Läufe, Skills, Gedächtnis; seit M11 Mails (nie gespeichert, nur übernommene als Ticket oder Nachricht und Entwürfe) und Titel von Drive-Verweisen | Je Organisation, Rechte in SQL gefiltert; nie in Protokollen, Outbox, `NOTIFY` oder Metriken; an KI nur nach Richtlinie und `no_ai`; Admin-Einsicht in DMs nur auditiert; Sicherungen im Volume unverschlüsselt (Datenträger des Betriebs), offsite und in Google Drive verschlüsselt |
 | Personenbezogene Stammdaten | Name, E-Mail, Rollen, OIDC-Subjekt, Adressen im Audit | Je Organisation; Protokolle nennen nur IDs; Aufbewahrung nach dem Katalog `core/retention.py` |
 | Betriebsdaten | Protokolle, Metriken, Traces | Nur IDs, Codes, Zahlen, Routen-Vorlagen; Pfade mit `code`/`state` sind vom Tracing ausgenommen |
 

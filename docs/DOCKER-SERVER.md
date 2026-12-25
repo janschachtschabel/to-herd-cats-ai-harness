@@ -329,8 +329,13 @@ the reason is given by the column `error` and `docker compose logs --tail 50 bac
 
 ### Backups and keys off site
 
-The archives are on the same server. If the server is lost, they are gone with it. So copy
-them regularly to your own computer, **always both files** of each backup (`.tar` and
+The archives are on the same server. If the server is lost, they are gone with it.
+
+**By itself, into Google Drive:** under Administration → Backup, "Copies in Google Drive",
+connect a Google account; every new backup is then copied there, encrypted. It needs no
+variable in the `.env` ([Copies in Google Drive](BACKUP.md#copies-in-google-drive)).
+
+**By hand:** copy them regularly to your own computer, **always both files** of each backup (`.tar` and
 `.manifest.json`; without the description the archive cannot be restored). On your
 computer (Linux, macOS or Windows with PowerShell), with the server's IP address:
 

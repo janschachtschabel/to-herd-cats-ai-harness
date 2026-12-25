@@ -49,7 +49,7 @@ frischer Review je Teilpaket (Server, Oberfläche und Dokumente).
   backup decrypt DATEI --out ZIEL`, der Schlüssel über die Standardeingabe.
 - **Sichtbar:** Stand, Fortschritt, letzte Kopie, Fehler in Worten unter Verwaltung →
   Sicherung; Eigentümer bekommen eine Mitteilung, wenn der Zugang fehlt oder fünf Versuche
-  scheiterten. Zähler, Messwert und Alarm.
+  scheiterten. Messwerte und Alarm.
 - **Trennen:** Zugang widerrufen und vergessen; Kopien, Schlüssel und Einstellung bleiben.
 - Namen, Datei- und Ordner-Ids, Schlüssel nie in Logs, Metriken oder `NOTIFY`; im Audit nur
   Archivnamen (wie heute) und Zahlen.
@@ -64,22 +64,22 @@ frischer Review je Teilpaket (Server, Oberfläche und Dokumente).
 
 ## Aufgaben
 
-- [ ] 1. `app/ops/sealing.py`: `new_key() -> str`, `parse_key(text) -> bytes`
+- [x] 1. `app/ops/sealing.py`: `new_key() -> str`, `parse_key(text) -> bytes`
   (`KeyInvalid`), `key_id(key) -> bytes`, `Sealed(path_file, size, key, salt)` mit `size`
   und `read_at(offset, length)`, `Opener(key)` mit `feed(bytes) -> bytes` und `finish()`
   (`WrongKey`, `Damaged`); `backup decrypt` in `ops/cli_backup.py`. Tests
   `test_sealing.py`: Rundweg für 0, 1, 1 MiB, 1 MiB+1, 3 MiB; `read_at` an jeder Stelle
   gleich dem Ganzen; Abschneiden, Vertauschen, Kippen, falscher Schlüssel; CLI.
-- [ ] 2. Zweck `backup`: `Purpose`, `rules.py`, Migration (Prüfungen weiter, Tabelle
+- [x] 2. Zweck `backup`: `Purpose`, `rules.py`, Migration (Prüfungen weiter, Tabelle
   `backup_drive`, Mitteilungsgrund), `oauth/flow.py`, `purpose_hooks.py`, Aufbewahrung,
   Schlüsseltausch.
-- [ ] 3. Google-Seite: `google_transport`/`google_api` (Kopfzeilen senden und `Location`,
+- [x] 3. Google-Seite: `google_transport`/`google_api` (Kopfzeilen senden und `Location`,
   `Range` lesen), `modules/backup_drive/client.py` (Ordner, Hochladen, Liste, Löschen,
   Laden in Stücken), Stub `tests/support/google_upload_stub.py`.
-- [ ] 4. Dienst, Routen, Schemas, Audit, Ansagen (`backup.changed`), Mitteilung.
-- [ ] 5. Worker-Schleife `worker/backup_drive.py`: kopieren, aufräumen, zurückholen;
-  Zähler, Messwert, Alarm; privater Pfad.
-- [ ] 6. Review Server, Befunde beheben.
-- [ ] 7. Oberfläche `features/backup/drive/`, Texte de/en, Tests, e2e.
-- [ ] 8. Dokumente de/en (GOOGLE, BACKUP/SICHERUNG, SECURITY, Freigabenotiz), CLAUDE.md.
+- [x] 4. Dienst, Routen, Schemas, Audit, Ansagen (`backup.changed`), Mitteilung.
+- [x] 5. Worker-Schleife `worker/backup_drive.py`: kopieren, aufräumen, zurückholen;
+  Messwerte, Alarm; privater Pfad.
+- [x] 6. Review Server, Befunde beheben.
+- [x] 7. Oberfläche `features/backup/drive/`, Texte de/en, Tests, e2e.
+- [x] 8. Dokumente de/en (GOOGLE, BACKUP/SICHERUNG, SECURITY, Freigabenotiz), CLAUDE.md.
 - [ ] 9. Review Oberfläche und Dokumente, Befunde beheben, ganze Prüfung, PR.

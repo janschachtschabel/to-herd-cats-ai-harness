@@ -20,7 +20,8 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
    KI-Schlüssel und Client-Secrets, Abo-Adressen und die Zugänge verbundener Kalender
    nach einer Wiederherstellung unlesbar.
 3. Für eine Kopie außer Haus `HERD_BACKUP_OFFSITE_REPOSITORY` und
-   `HERD_BACKUP_OFFSITE_PASSWORD` setzen (restic, verschlüsselt).
+   `HERD_BACKUP_OFFSITE_PASSWORD` setzen (restic, verschlüsselt) oder in der Verwaltung ein
+   Google-Konto verbinden ([Kopien in Google Drive](#kopien-in-google-drive)).
 4. Alarme `HerdBackupTooOld`, `HerdBackupFailing` und `HerdOffsiteBackupFailing`
    beobachten (Prometheus, Chart).
 5. Wiederherstellen: am einfachsten **im laufenden Betrieb** mit
@@ -472,6 +473,92 @@ und KI-Schlüssel erreichen restic nie; das Passwort steht nie in einer Argument
 Ausgaben von restic werden nicht protokolliert, nur Schritt und Exit-Status
 (`backup.offsite_failed`).
 
+## Kopien in Google Drive
+
+Zusätzlich zu den Archiven im Volume (und zu restic, wenn der Betrieb es einrichtet) kann
+die App jede neue Sicherung von selbst in ein Google-Konto kopieren. Das richtet die
+Inhaberin oder der Inhaber unter **Verwaltung → Sicherung**, „Kopien in Google Drive“ ein;
+eine Einstellung der Installation braucht es nicht, es geht also in jedem Stack, auch mit
+der `docker-compose.yml` im Hauptverzeichnis. Ohne verbundenes Konto ändert sich nichts,
+und es wird nichts gesendet.
+
+**Was Google sieht.** Dateien, die die App vor dem Senden verschlüsselt hat (AES-256-GCM),
+in einem Ordner „To Herd Cats Backups“: ihre Namen (mit Zeitpunkt und Version der App) und
+ihre Größe, nie ihren Inhalt. Öffnen kann sie nur der **Wiederherstellungsschlüssel**. Die
+App bittet Google allein um `drive.file`: Sie sieht und ändert nur Dateien, die sie selbst
+angelegt hat, sonst nichts in dem Drive.
+
+### Einrichten
+
+Es dauert einmal rund 15 Minuten.
+
+1. Bei Google: Folge [Google einrichten](GOOGLE.md) bis Schritt 3: ein Projekt, darin die
+   **Google Drive API** aktiviert, der Zustimmungsbildschirm, ein Client vom Typ
+   **Webanwendung**. Als Bereich (Scope) füge `https://www.googleapis.com/auth/drive.file`
+   hinzu. Google zählt ihn nicht als sensibel, eine Sicherheitsprüfung ist also nicht nötig.
+   Stelle die Zielgruppe auf **Intern** oder auf **Extern** und **In Produktion**: Im Test
+   beendet Google den Zugriff nach sieben Tagen, und es wird nichts mehr kopiert.
+2. In der App: **„Google-App eintragen …“** mit Client-ID und Client-Secret. Danach
+   **„Weiterleitungsadresse kopieren“** und sie bei Google unter den **Autorisierten
+   Weiterleitungs-URIs** des Clients hinzufügen.
+3. **„Mit Google verbinden“** und bei Google zustimmen. Die neueste Sicherung wird sofort
+   kopiert.
+4. **„Schlüssel ansehen …“**: Bewahre den Wiederherstellungsschlüssel außerhalb dieser
+   Installation auf (Passwortmanager, Papier), nie in demselben Google Drive, und drücke
+   **„Ich habe ihn aufbewahrt“**. Bis dahin erinnert die Seite daran.
+
+**Zusammen aufbewahren, nicht auf dem Server:** den Wiederherstellungsschlüssel, Client-ID
+und Client-Secret der Google-App und `HERD_SECRET_KEY`
+([Geheimnisse und Schlüssel](#geheimnisse-und-schlüssel)). Google zeigt eine Kopie nur der
+App, die sie angelegt hat; eine neue Installation findet die Kopien also nur mit derselben
+Client-ID.
+
+### Was dann von selbst geschieht
+
+- Der Worker sieht alle 5 Minuten nach einer neuen Sicherung und kopiert die neueste
+  gelungene. Sind inzwischen mehrere entstanden, geht nur die neueste mit. **„Jetzt
+  kopieren“** wartet nicht.
+- Nach jeder Kopie gehen die ältesten: Die neuesten 14 bleiben („Aufbewahrte Kopien“, 1 bis
+  90). Aufgeräumt werden nur Kopien dieser Installation; die einer anderen und die von
+  vor dem Einspielen in eine andere bleiben, bis du sie in Google Drive löschst.
+  Aufgeräumte Kopien löscht Google endgültig, sie liegen nicht im Papierkorb.
+- Eine abgerissene Übertragung geht dort weiter, wo sie abriss. Ein Neustart des Workers
+  beginnt die Kopie von vorn.
+- Scheitert eine Kopie, versucht es die App nach 5 Minuten wieder, dann immer seltener,
+  mindestens alle 6 Stunden. Nach dem fünften Fehlschlag in Folge, oder wenn Google den
+  Zugriff ablehnt, steht es bei jeder Inhaberin und jedem Inhaber in der Aktivität, und die
+  Seite nennt den Grund. Ein volles Drive wird gemeldet; gelöscht wird dafür nichts.
+- Im Wartungsmodus ruht das Kopieren.
+
+**„Trennen …“** beendet den Zugriff und lässt die Kopien und den Wiederherstellungsschlüssel,
+wie sie sind.
+
+### Eine Kopie zurückholen
+
+- **In dieser Installation:** „Kopien zurückholen“ → **„Kopien anzeigen“** →
+  **„Zurückholen“**. Die Kopie wird entschlüsselt, geprüft und steht dann oben bei den
+  Archiven; dort prüfst und spielst du sie ein wie jedes andere. Das Zurückholen selbst
+  spielt nichts ein.
+- **In einer neuen Installation, wenn der Server verloren ist:** Richte sie ein, am besten
+  mit dem alten `HERD_SECRET_KEY`, trage **dieselbe Client-ID und dasselbe Client-Secret**
+  ein, ergänze bei Google die neue Weiterleitungsadresse (sie ist in jeder Installation
+  eine andere), verbinde dasselbe Google-Konto und hole die Kopie zurück. Die Seite fragt
+  nach dem Wiederherstellungsschlüssel von damals. Nach dem Einspielen bittet sie dich, noch
+  einmal zu verbinden, damit nie zwei Installationen einander die Kopien wegräumen.
+- **Ohne die Google-App:** Lade die Datei (`….tar.enc`) im Browser aus Google Drive
+  herunter und entschlüssle sie auf der Kommandozeile. Nach dem Schlüssel wird gefragt, er
+  steht nie in der Befehlszeile; eine Datenbank ist nicht nötig. Lade das Archiv danach
+  unter Verwaltung → Sicherung hoch:
+
+  ```bash
+  python -m app.ops backup decrypt herd-….tar.enc --out herd-….tar
+  ```
+
+**Lässt sich der Wiederherstellungsschlüssel hier nicht mehr lesen** (die Seite sagt es;
+`HERD_SECRET_KEY` ist ein anderer als damals), setze den alten `HERD_SECRET_KEY` zurück oder
+drücke **„Neuen Schlüssel erzeugen …“**. Neue Kopien nutzen dann den neuen Schlüssel, die
+bisherigen brauchen weiter den alten.
+
 ## Aufbewahrung je Tabelle
 
 Jede Tabelle hat eine Regel im Katalog `backend/app/core/retention.py`; ein Test
@@ -530,6 +617,8 @@ lässt sich nicht abfragen) und meldet:
 | `herd_backup_last_bytes` | Größe des letzten gelungenen Archivs |
 | `herd_backup_offsite_last_success_timestamp_seconds` | letzte gelungene Sicherung, die das restic-Repository erreichte |
 | `herd_backup_offsite_last_failure_timestamp_seconds` | letzte gelungene Sicherung, deren Offsite-Schritt scheiterte |
+| `herd_backup_drive_last_success_timestamp_seconds` | letzte Kopie, die Google Drive erreichte (0: noch keine) |
+| `herd_backup_drive_failing` | Verbindungen, deren Kopien nicht mehr durchkommen (fünf Fehlschläge in Folge oder kein Zugriff) |
 | `herd_backup_alert_after_seconds` | `HERD_BACKUP_ALERT_AFTER_HOURS` in Sekunden |
 
 Alarme (`files/prometheus-rules.yaml` des Charts, `metrics.prometheusRule.enabled`;
@@ -540,6 +629,7 @@ geprüft mit `promtool test rules` und `scripts/check_alert_metrics.py`):
 | `HerdBackupTooOld` | die letzte gelungene Sicherung ist älter als `HERD_BACKUP_ALERT_AFTER_HOURS` (`backup.alertAfterHours`, 26), 10 Minuten lang | critical |
 | `HerdBackupFailing` | die letzte Sicherung scheiterte (jünger als die letzte gelungene); weg mit der nächsten gelungenen | warning |
 | `HerdOffsiteBackupFailing` | die letzte gelungene Sicherung erreichte das restic-Repository nicht | warning |
+| `HerdBackupDriveFailing` | die Kopien erreichen Google Drive nach fünf Fehlschlägen in Folge seit einer Stunde nicht, oder Google lehnt den Zugriff ab | warning |
 | `HerdBackupNeverRan` | 26 Stunden lang keine gelungene Sicherung, seit ein Worker die Metrik meldet (Job fehlt, Zeitplan feuert nicht) | critical |
 
 ## Betrieb: Compose und Helm
