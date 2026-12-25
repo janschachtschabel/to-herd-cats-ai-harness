@@ -450,7 +450,9 @@
       "trust_email": "E-mail address counts as verified",
       "allow_signup": "Self-registration",
       "allowed_domains": "Allowed domains",
-      "password": "Password"
+      "password": "Password",
+      "is_team": "As a team",
+      "team_id": "Team"
     },
     "targets": {
       "access_token": "Access token",

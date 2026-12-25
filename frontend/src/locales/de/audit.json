@@ -450,7 +450,9 @@
       "trust_email": "E-Mail-Adresse gilt als geprüft",
       "allow_signup": "Selbst registrieren",
       "allowed_domains": "Erlaubte Domains",
-      "password": "Passwort"
+      "password": "Passwort",
+      "is_team": "Als Team",
+      "team_id": "Team"
     },
     "targets": {
       "access_token": "Zugangstoken",
