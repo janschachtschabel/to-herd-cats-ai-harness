@@ -260,6 +260,9 @@ einzelne Felder hinausgehen:
 | Abruf eines Kalender-Feeds | 5 falsche Token je Feed und Adresse und Minute, dann für diese Adresse gesperrt (401 wie jede Ablehnung) | `HERD_LOGIN_RATE_LIMIT_PER_MINUTE` |
 | Abruf eines Kalender-Feeds mit richtigem Token | 30 je Feed in 10 Minuten, sonst 429 mit `Retry-After`, ohne Körper | – |
 | Kalender-Feeds | 10 nicht widerrufene je Person, sonst 409 `calendar.feed_limit` | – |
+| Obsidian-Verbindungen | 10 nicht beendete je Person, sonst 409 `obsidian.connection_limit` | – |
+| Aufrufe mit einem Obsidian-Schlüssel | 600 je Schlüssel und Minute, sonst 429 `obsidian.limited` mit `Retry-After` (anstelle der Schreibgrenze: ein erster Abgleich sind Tausende Schreibzugriffe) | – |
+| Falsche Obsidian-Schlüssel | 30 je Adresse und Minute, dann 429 | `HERD_LOGIN_IP_RATE_LIMIT_PER_MINUTE` |
 | Falsches altes Passwort im Profil | wie Fehlversuche je Person | – |
 | OIDC-Starts und Rückrufe | 30 je Adresse und Minute | `HERD_OIDC_RATE_PER_MINUTE` |
 | Gleichzeitiges Passwort-Hashing | 2 je Prozess, 16 wartend, sonst 429 `server.busy` | `HERD_PASSWORD_HASH_CONCURRENCY`, `HERD_PASSWORD_HASH_QUEUE` |
@@ -284,8 +287,10 @@ in der Transaktion seines Schritts; Metrik `herd_rate_limited_total{area}`.
 
 Hochgeladen werden Anhänge (Wiki, Nachrichten, Tickets), Wiki-Importe (ZIP) und Skills
 (SKILL.md oder ZIP). Der Typ wird am Inhalt erkannt (Magic Bytes, Office-Formate an den
-ZIP-Einträgen, Text als gültiges UTF-8) und muss zur Endung passen; SVG und
-ausführbare Formate werden abgelehnt. HTML-Dateien (seit M5 Rest Task 2, Frage F-A,
+ZIP-Einträgen, Text als gültiges UTF-8) und muss zur Endung passen;
+ausführbare Formate werden abgelehnt. SVG (nur als `.svg`), Ton- und Filmdateien und
+Obsidians Canvas-Dateien gibt es nur zum Herunterladen, immer als
+`application/octet-stream`. HTML-Dateien (seit M5 Rest Task 2, Frage F-A,
 bestätigt von Jan am 18.12.2026) sind als Anhang erlaubt, aber nur zum Herunterladen: Der
 Text muss ein HTML-Dokument öffnen und `.html`/`.htm` heißen, und ausgeliefert wird er
 immer als `application/octet-stream` mit `Content-Disposition: attachment` (auch mit
@@ -352,6 +357,7 @@ Wege, auf denen sich jemand gegenüber der App ausweist (es gibt keine weiteren)
 | OIDC (Google, allgemeiner Anbieter) | Personen mit verknüpfter Identität | `/api/auth/oidc/<Schlüssel>/…`, [`ANMELDUNG.md`](ANMELDUNG.md) | Sitzungs-Cookie |
 | Zugangstoken `herd_pat_`/`herd_agt_` | Personen und externe Agenten | nur `/mcp`, [`MCP.md`](MCP.md) | `Authorization: Bearer` |
 | Feed-Token `herd_cal_` | Kalenderprogramme einer Person | nur `GET /api/calendar/feeds/<id>.ics`, [`KALENDER.md`](KALENDER.md#feeds-abruf-aus-anderen-kalenderprogrammen) | HTTP Basic (Token als Passwort) |
+| Obsidian-Schlüssel `herd_obs_` | Obsidian-Vault einer Person, für einen Bereich | nur `/api/obsidian/vault…`, [`OBSIDIAN.md`](OBSIDIAN.md) | `Authorization: Bearer` |
 | Collab-Berechtigung `herd_cg_` | der Collab-Prozess im Namen einer Person | nur `/internal/collab/*` | `Authorization: Bearer` |
 | Internes Token | Collab-Prozess, Proben | nur der interne Port | `X-Herd-Internal-Token` |
 
@@ -505,6 +511,7 @@ von einem Admin zurücksetzen).
 | Browser | Relay `/collab` → Collab-Prozess | wss (B1), im Cluster ws | Sitzungs-Cookie am Relay, dann Collab-Berechtigung |
 | MCP-Clients | `/mcp` | https (B1) | Zugangstoken |
 | Kalenderprogramme | Feed `GET /api/calendar/feeds/<id>.ics` | https (B1) | HTTP Basic: Benutzer die Feed-ID, Passwort das Feed-Token (`herd_cal_…`, nur sein SHA-256 gespeichert); Fehlversuche je Adresse und je Feed begrenzt wie die Anmeldung, danach 30 Abrufe je Feed in 10 Minuten (`calendars/feed_auth.py`) |
+| Obsidian-Plugin | `/api/obsidian/vault…` | https (B1); das Plugin warnt vor einer Adresse mit `http://` | Bearer-Schlüssel (`herd_obs_…`, 256 zufällige Bit, nur sein SHA-256 gespeichert) mit den Rechten seiner Person in diesem Moment, auf einen Bereich begrenzt (`obsidian/auth.py`); im Vault liegt er im lokalen Speicher des Geräts |
 | Collab-Prozess | API, interner Port 9090 (`/internal/collab/*`) | http im Cluster (J12 b, Abweichung) | internes Token (rotierbar, J12 c) und Collab-Berechtigung |
 | Prometheus, Kubelet | interner Port 9090 (`/metrics`, `/live`, `/ready`) | http im Cluster | keine; nur aus dem Cluster erreichbar (NetworkPolicy) |
 | API, Worker, Migration, Sicherung | PostgreSQL | TLS nach `HERD_DATABASE_SSLMODE` (empfohlen `verify-full`, CA aus `HERD_DATABASE_SSLROOTCERT`; J12 a) | Passwort (`HERD_DATABASE_PASSWORD_FILE`) |
@@ -622,7 +629,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V1.3 | V1.3.1 | L1 | HTML aus WYSIWYG-Editoren | erfüllt | Der Live-Editor kennt nur das Schema `collab/schema.mjs` (ProseMirror verwirft alles andere, auch eingefügtes HTML: `collab/tables.mjs`), gespeichert wird Markdown; angezeigt ohne rohes HTML (react-markdown ohne rehype-raw). HTML aus Mails und Drive-Dateien (seit M11) wird nie als HTML weitergegeben: `core/html_text.py` macht daraus Text oder maskiertes Markdown (Skripte, Stile, Formulare, Medien samt Inhalt verworfen, Links nur `https`, `http`, `mailto`, Knoten und Tiefe gezählt). `tests/test_html_text.py`, `tests/test_mail_hostile.py`. |
 | V1.3 | V1.3.2 | L1 | Kein eval | erfüllt | Kein `eval`/`new Function` (zod `jitless`, CSP ohne `unsafe-eval`: `web/spa.py`, `tests/test_spa.py::test_csp_starts_from_self_and_forbids_framing`). |
 | V1.3 | V1.3.3 | L2 | Daten für gefährliche Ziele bereinigen | erfüllt | Längen- und Musterprüfung aller Eingaben (Pydantic-Schemas), NUL-Sperre (`core/nul_guard.py`), Argumentlisten für Kindprozesse, Egress-Prüfung für URLs. |
-| V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG wird als Anhang abgelehnt (`modules/wiki/filetypes.py`, `_MARKUP`; `docs/WIKI.md` Anhänge); HTML ist seit M5 Rest Task 2 nur als Download erlaubt und wird nie als HTML ausgeliefert (`application/octet-stream`, `attachment`, `nosniff`, CSP `sandbox`; `filetypes.served_mime`). `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`, `tests/test_attachment_html.py`. |
+| V1.3 | V1.3.4 | L2 | SVG-Inhalte | erfüllt | SVG wird nur als Datei `.svg` und nur zum Herunterladen angenommen, nie als Bild ausgeliefert (`modules/wiki/filetypes.py`, `media.py`; `tests/test_vault_filetypes.py`); HTML ist seit M5 Rest Task 2 nur als Download erlaubt und wird nie als HTML ausgeliefert (`application/octet-stream`, `attachment`, `nosniff`, CSP `sandbox`; `filetypes.served_mime`). `tests/test_wiki_filetypes.py`, `tests/test_wiki_attachments.py`, `tests/test_attachment_html.py`. |
 | V1.3 | V1.3.5 | L2 | Markdown und andere Skriptsprachen | erfüllt | Markdown ohne rohes HTML und mit Link-Filter (`MarkdownContent.tsx`, `MessageMarkdown.tsx` und Tests); kein CSS/XSL/BBCode von Nutzern. |
 | V1.3 | V1.3.6 | L2 | SSRF | erfüllt | Jeder Aufruf nach außen (KI, MCP, OAuth, OIDC, Kalender-Abos, verknüpfte Kalender: Google und CalDAV) geht über `core/egress.py`: https, nur öffentliche Adressen (private nur per `HERD_MCP_ALLOWED_HOSTS`/`HERD_OIDC_ALLOWED_HOSTS`/`HERD_CALENDAR_ALLOWED_HOSTS`), Auflösung beim Verbinden geprüft, keine Weiterleitungen (Abos und CalDAV: höchstens drei, jede wie die erste geprüft; CalDAV-Zugangsdaten nur an die bestätigten Ursprünge, `caldav/hrefs.within`); Google (Kalender, Drive, Gmail) nur an die Ursprünge des Zugangs. IMAP und SMTP (seit M11) über `core/egress_tcp.py`: jede Adresse der Auflösung geprüft, genau die geprüfte gewählt, nur die Ports 993, 143, 465 und 587 und keine privaten Adressen, außer für einen in `HERD_MAIL_ALLOWED_HOSTS` gelisteten Host. Ausnahme: CalDAV darf einen in `HERD_CALENDAR_ALLOWED_HOSTS` gelisteten Host auch über `http` erreichen (siehe V12.3.1). `tests/test_egress_tcp.py::test_a_private_address_is_never_dialled`, `test_only_mail_ports_unless_the_host_is_allowed`, `tests/test_drive_client.py`, `tests/test_google_api.py`, `tests/test_egress.py`, `test_egress_allowance.py`, `test_mcp_egress.py`, `test_calendar_subscription_fetch.py`, `test_caldav_hrefs.py`, `test_caldav_discovery.py`, `test_caldav_provider.py`, `test_google_provider.py`. |
 | V1.3 | V1.3.7 | L2 | Template-Injektion | nicht anwendbar | Keine Template-Engine; Texte für Modelle werden als Daten gerahmt (`app/runtime/untrusted.py`), nicht als Vorlage ausgewertet. |
@@ -711,7 +718,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 |---|---|---|---|---|---|
 | V6.1 | V6.1.1 | L1 | Schutz gegen Raten dokumentiert | erfüllt | Abschnitt „Anmeldung“: Grenzen je Adresse und je Adresse+Konto, Ausgang ohne fremde Sperre, Einstellungen; Feed-Token je Feed und Adresse (Tabelle „Grenzen“). |
 | V6.1 | V6.1.2 | L2 | Liste kontextbezogener Wörter dokumentiert | erfüllt | Abschnitt „Anmeldung“, Passwortregeln. |
-| V6.1 | V6.1.3 | L2 | Alle Anmeldewege dokumentiert | erfüllt | Abschnitt „Anmeldung“ (Passwort mit optionalem TOTP, OIDC, Zugangstoken für `/mcp`, Feed-Token für den Abruf eines Kalender-Feeds, Collab-Berechtigung, internes Token); `docs/ANMELDUNG.md`, `docs/MCP.md`, `docs/KALENDER.md`. |
+| V6.1 | V6.1.3 | L2 | Alle Anmeldewege dokumentiert | erfüllt | Abschnitt „Anmeldung“ (Passwort mit optionalem TOTP, OIDC, Zugangstoken für `/mcp`, Feed-Token für den Abruf eines Kalender-Feeds, Schlüssel eines Obsidian-Vaults, Collab-Berechtigung, internes Token); `docs/ANMELDUNG.md`, `docs/MCP.md`, `docs/KALENDER.md`. |
 | V6.2 | V6.2.1 | L1 | Mindestens 8 Zeichen | erfüllt | Mindestens 10 (`core/password_rule.py`). `tests/test_users.py::test_create_validates_input`. |
 | V6.2 | V6.2.2 | L1 | Passwort änderbar | erfüllt | `POST /api/auth/me/password` und Profil (`users/profile.py`, `features/profile/PasswordForm.tsx`). `tests/test_profile.py`. |
 | V6.2 | V6.2.3 | L1 | Änderung braucht altes und neues Passwort | erfüllt | `PasswordChangeIn` verlangt beide; falsches altes 422 `auth.wrong_password`, Fehlversuche begrenzt. `tests/test_profile.py`. |
@@ -788,7 +795,7 @@ Abmelden überall), steht zusätzlich im Audit-Log der Organisation (Datenbank, 
 | V9.1 | V9.1.2 | L1 | Algorithmen-Allowlist | erfüllt | Nur RS256 und ES256, nie `none` oder HMAC. `tests/test_oidc_id_token.py::test_verify_id_token_refuses`. |
 | V9.1 | V9.1.3 | L1 | Schlüssel nur aus vertrauter Quelle | erfüllt | Schlüssel nur aus dem JWKS des eingetragenen Anbieters (gespeichert, über `core/egress.py`); `jku`/`x5u`/`jwk` im Kopf werden nie benutzt (`oidc/keys.py`). `tests/test_oidc_google_and_keys.py`. |
 | V9.2 | V9.2.1 | L1 | Gültigkeitszeitraum | erfüllt | `exp`, `iat`, `nbf` mit 60 s Spielraum. `tests/test_oidc_id_token.py::test_a_token_within_the_leeway_is_accepted`, `test_verify_id_token_refuses`. |
-| V9.2 | V9.2.2 | L2 | Richtiger Tokentyp | erfüllt | Nur ID-Token beweisen eine Anmeldung; Zugangstoken von Konnektoren werden nur an ihren Ursprung weitergereicht, nie zur Anmeldung genutzt; eigene Token sind Referenztoken mit Präfix (`herd_pat_`, `herd_agt_`, `herd_cg_`). |
+| V9.2 | V9.2.2 | L2 | Richtiger Tokentyp | erfüllt | Nur ID-Token beweisen eine Anmeldung; Zugangstoken von Konnektoren werden nur an ihren Ursprung weitergereicht, nie zur Anmeldung genutzt; eigene Token sind Referenztoken mit Präfix (`herd_pat_`, `herd_agt_`, `herd_cal_`, `herd_obs_`, `herd_cg_`). |
 | V9.2 | V9.2.3 | L2 | Zielgruppe | erfüllt | `aud` muss die Client-ID enthalten, bei mehreren `azp` gleich ihr. `tests/test_oidc_id_token.py`. |
 | V9.2 | V9.2.4 | L2 | Zielgruppe beim Ausstellen | nicht anwendbar | Die App stellt keine selbsttragenden Token aus. |
 

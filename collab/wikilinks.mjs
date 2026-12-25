@@ -32,15 +32,21 @@ function collect(node, markdown, out) {
     const start = node.position.start.offset;
     const source = markdown.slice(start, node.position.end.offset);
     for (const match of source.matchAll(WIKI_LINK)) {
-      const from = start + match.index;
-      out.push({ start: from, end: from + match[0].length, title: wikiTitle(match[1]) });
+      const at = start + match.index;
+      // `![[Titel]]` shows the page (Obsidian): the mark belongs to it, unless escaped.
+      const embed =
+        markdown[at - 1] === "!" &&
+        at > start &&
+        !/(?<!\\)(\\\\)*\\$/.test(source.slice(0, match.index - 1));
+      const from = embed ? at - 1 : at;
+      out.push({ start: from, end: at + match[0].length, title: wikiTitle(match[1]), embed });
     }
     return;
   }
   for (const child of node.children ?? []) collect(child, markdown, out);
 }
 
-/** The wiki links of the Markdown: `{ start, end, title }`, in order. */
+/** The wiki links of the Markdown: `{ start, end, title, embed }`, in order. */
 export function wikiLinks(markdown) {
   // Without `[[` there is no wiki link, and the parse is skipped: it is the costliest
   // step of reading a page (review M4-1 P13: micromark's emphasis resolution is
@@ -52,7 +58,7 @@ export function wikiLinks(markdown) {
   return out;
 }
 
-/** The Markdown with each wiki link replaced by `replace({ start, end, title })`. */
+/** The Markdown with each wiki link replaced by `replace({ start, end, title, embed })`. */
 export function replaceWikiLinks(markdown, replace) {
   let out = "";
   let last = 0;

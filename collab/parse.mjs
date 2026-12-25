@@ -11,6 +11,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { RAW_MARKDOWN, allowedUri } from "./schema.mjs";
+import { quoteBlocks } from "./callout.mjs";
 import { replaceWikiLinks } from "./wikilinks.mjs";
 
 // `[[Titel]]` while parsing: a link `[…]()` of the same length whose text is
@@ -48,7 +49,7 @@ function hideWikiLinks(markdown) {
 
 /** The editor's text for a wiki link: as written, without backslash escapes. */
 function wikiText(written) {
-  return `[[${written.slice(2, -2).replace(ESCAPE, "$1")}]]`;
+  return written.replace(ESCAPE, "$1");
 }
 
 /** A placeholder link (see HOLE). */
@@ -182,7 +183,7 @@ function block(node, source) {
     case "thematicBreak":
       return [{ type: "horizontalRule" }];
     case "blockquote": {
-      const content = blocks(node.children, source);
+      const content = blocks(quoteBlocks(node), source);
       return [{ type: "blockquote", content: content.length ? content : [paragraph([])] }];
     }
     case "list":

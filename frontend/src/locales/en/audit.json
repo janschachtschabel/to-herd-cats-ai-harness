@@ -34,6 +34,8 @@
         "ai_lock_set": "Attachment AI lock set",
         "conversion_retried": "Attachment conversion retried",
         "deleted": "Attachment deleted",
+        "renamed": "Attachment renamed",
+        "replaced": "Attachment content replaced",
         "taken_over": "Attachment made a page",
         "uploaded": "Attachment uploaded"
       },
@@ -168,6 +170,11 @@
         "deleted": "OAuth app deleted",
         "updated": "OAuth app changed"
       },
+      "obsidian_connection": {
+        "created": "Obsidian vault connected",
+        "ended": "Obsidian connections ended",
+        "revoked": "Obsidian connection removed"
+      },
       "oidc_provider": {
         "created": "Sign-in provider created",
         "deleted": "Sign-in provider deleted",
@@ -247,6 +254,7 @@
       "calendar": "Calendar",
       "drive": "Google Drive",
       "mail": "Mail",
+      "obsidian": "Obsidian",
       "operation": "Operation"
     },
     "filter": {

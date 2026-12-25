@@ -70,7 +70,11 @@ from app.modules.spaces.models import SpaceKind
 from app.modules.tokens.standing import holds_mcp_use
 
 # The derived connect rights and the organisation's switch each follows (plan M11).
-_CONNECT_SWITCHES = {Action.DRIVE_CONNECT: Switch.DRIVE, Action.MAIL_CONNECT: Switch.MAIL}
+_CONNECT_SWITCHES = {
+    Action.DRIVE_CONNECT: Switch.DRIVE,
+    Action.MAIL_CONNECT: Switch.MAIL,
+    Action.OBSIDIAN_CONNECT: Switch.OBSIDIAN,
+}
 
 # Spaces an admin may open without a membership, but not unnoticed.
 ADMIN_ACCESS_AUDITED_KINDS = frozenset({SpaceKind.TEAM, SpaceKind.PERSONAL})

@@ -166,15 +166,18 @@ async def test_html_disguised_as_png_is_rejected(wiki: Wiki) -> None:
     )
 
 
-async def test_svg_is_rejected(wiki: Wiki) -> None:
+async def test_svg_is_taken_as_a_file_named_so_alone(wiki: Wiki) -> None:
     page = await new_page(wiki.editor, wiki.space_id, "Bilder")
     svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
     for name, data in (
-        ("logo.svg", svg),
         ("logo.png", svg),
         ("logo.txt", b'<?xml version="1.0"?>\n' + svg),
     ):
         _error(await _upload(wiki.editor, page, name, data), 415, "attachment.type_not_allowed")
+    file = await _uploaded(wiki.editor, page, "logo.svg", svg)
+    r = await wiki.editor.get(f"/api/attachments/{file['id']}")
+    assert r.headers["content-type"] == "application/octet-stream"
+    assert r.headers["content-disposition"].startswith("attachment;")
 
 
 async def test_content_and_name_must_agree(wiki: Wiki) -> None:

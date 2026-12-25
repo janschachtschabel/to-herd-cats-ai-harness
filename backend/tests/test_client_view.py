@@ -25,6 +25,7 @@ ADMIN_SYSTEM = [
     "drive.manage",  # the organisation's integration switches and Drive apps (plan M11)
     "group.manage",
     "mail.manage",
+    "obsidian.manage",
     "page.purge",
     "skill.manage",
     "space.create",

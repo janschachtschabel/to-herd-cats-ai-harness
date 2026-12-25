@@ -84,6 +84,15 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         # write nothing; their own limit counts them (60 in 10 minutes, M10 task 5).
         ("POST", "/api/calendar/freebusy"),
         ("POST", "/api/calendar/free-slots"),
+        # A connected Obsidian vault: its key's own limit counts every call (600 a minute,
+        # `obsidian/auth.py`), as a vault's first sync is thousands of writes at once.
+        ("PUT", "/api/obsidian/vault/notes"),
+        ("POST", "/api/obsidian/vault/notes/{page_id}/compare"),
+        ("POST", "/api/obsidian/vault/notes/{page_id}/move"),
+        ("DELETE", "/api/obsidian/vault/notes/{page_id}"),
+        ("PUT", "/api/obsidian/vault/files"),
+        ("POST", "/api/obsidian/vault/files/{file_id}/move"),
+        ("DELETE", "/api/obsidian/vault/files/{file_id}"),
         # AI configuration (connections, assignments, budgets, connectors, MCP servers, OAuth
         # apps, access tokens, a new generation of the semantic index) and agents' setup:
         # configuration, not content.

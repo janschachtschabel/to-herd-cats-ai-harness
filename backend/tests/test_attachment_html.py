@@ -116,7 +116,7 @@ async def test_an_imported_archive_keeps_its_html_files_as_downloads(wiki: Wiki)
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr("seite.md", "# Seite\n")
         archive.writestr("_attachments/seite/bericht.html", PAGE)
-        archive.writestr("_attachments/seite/bild.svg", b"<svg/>")
+        archive.writestr("_attachments/seite/bild.png", b"<svg/>")
     r = await wiki.admin.post(
         f"/api/spaces/{wiki.space_id}/import",
         content=buffer.getvalue(),
@@ -124,7 +124,7 @@ async def test_an_imported_archive_keeps_its_html_files_as_downloads(wiki: Wiki)
     )
     assert r.status_code == 200, r.text
     assert r.json()["attachments"] == 1
-    assert [s["path"] for s in r.json()["skipped"]] == ["_attachments/seite/bild.svg"]
+    assert [s["path"] for s in r.json()["skipped"]] == ["_attachments/seite/bild.png"]
     page = (
         await wiki.admin.get(f"/api/spaces/{wiki.space_id}/pages/by-path", params={"path": "seite"})
     ).json()

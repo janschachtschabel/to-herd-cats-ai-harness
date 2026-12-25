@@ -10,7 +10,7 @@
   /* Text keeps a line one can read on any screen; tables, code and a picture on
      its own line may take the whole width. */
   :is(.wiki-prose, .wiki-editor .ProseMirror)
-    > :is(p:not(:has(> img:only-child)), ul, ol, blockquote, h1, h2, h3, h4) {
+    > :is(p:not(:has(> img:only-child)), ul, ol, blockquote, .callout, h1, h2, h3, h4) {
     max-width: 52rem;
   }
   .wiki-prose > :first-child,
@@ -147,6 +147,49 @@
     text-decoration: underline dashed;
     text-underline-offset: 2px;
   }
+  /* What Obsidian writes: callouts (`> [!note]`), `==marked==` text, embedded notes. */
+  .wiki-prose .callout {
+    --callout: var(--primary);
+    margin: 0.8em 0;
+    padding: 0.6em 1em;
+    border-left: 3px solid var(--callout);
+    border-radius: 6px;
+    background: color-mix(in oklab, var(--callout) 8%, transparent);
+  }
+  .wiki-prose .callout:is([data-callout='tip'], [data-callout='success']) {
+    --callout: var(--color-emerald-600);
+  }
+  .wiki-prose .callout:is([data-callout='question'], [data-callout='warning']) {
+    --callout: var(--color-amber-600);
+  }
+  .wiki-prose .callout:is([data-callout='failure'], [data-callout='danger'], [data-callout='bug']) {
+    --callout: var(--destructive);
+  }
+  .wiki-prose .callout:is([data-callout='quote'], [data-callout='example']) {
+    --callout: var(--muted-foreground);
+  }
+  .wiki-prose .callout > .callout-title {
+    margin: 0;
+    font-weight: 600;
+  }
+  .wiki-prose summary.callout-title {
+    cursor: pointer;
+  }
+  .wiki-prose .callout > :last-child {
+    margin-bottom: 0;
+  }
+  .wiki-prose mark {
+    padding: 0.05em 0.2em;
+    border-radius: 3px;
+    background: color-mix(in oklab, var(--color-amber-400) 40%, transparent);
+    color: inherit;
+  }
+  .wiki-prose .wiki-embed {
+    display: inline-block;
+    padding: 0.2em 0.6em;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
   /* Formulas: drawn by KaTeX, their source hidden in the editor while nobody is in it. */
   .formula-block {
     display: block;
@@ -232,7 +275,7 @@
     :is(.wiki-prose, .wiki-editor .ProseMirror) :is(h1, h2, h3, h4) {
       break-after: avoid;
     }
-    :is(.wiki-prose, .wiki-editor .ProseMirror) :is(tr, img) {
+    :is(.wiki-prose, .wiki-editor .ProseMirror) :is(tr, img, .callout) {
       break-inside: avoid;
     }
   }

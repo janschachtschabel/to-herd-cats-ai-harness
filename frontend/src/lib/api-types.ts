@@ -4820,6 +4820,255 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/obsidian/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Obsidian Connections
+         * @description My connected vaults, newest first (ended ones too, for a month).
+         */
+        get: operations["list_my_obsidian_connections_api_obsidian_connections_get"];
+        put?: never;
+        /**
+         * Connect Obsidian
+         * @description A key for one space (`obsidian.connect`; at most 10 not ended, 409
+         *     `obsidian.connection_limit`).
+         */
+        post: operations["connect_obsidian_api_obsidian_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Obsidian
+         * @description Ends one of my keys for good (idempotent).
+         */
+        delete: operations["disconnect_obsidian_api_obsidian_connections__connection_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/plugin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Obsidian Plugin
+         * @description The Obsidian plugin of this release as a ZIP to unpack into `.obsidian/plugins`.
+         */
+        get: operations["download_obsidian_plugin_api_obsidian_plugin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Vault
+         * @description Which space this key opens, whether it may write, and the vault's state.
+         */
+        get: operations["read_vault_api_obsidian_vault_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Vault Entries
+         * @description Every note and file, by path. Another `state` than the page before: begin again.
+         */
+        get: operations["list_vault_entries_api_obsidian_vault_entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write Vault File
+         * @description A file at its path, the raw bytes as the body (type by content, virus scan and
+         *     size limit as for every attachment).
+         */
+        put: operations["write_vault_file_api_obsidian_vault_files_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Vault File */
+        get: operations["read_vault_file_api_obsidian_vault_files__file_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Vault File
+         * @description For good, as everywhere in the app: attachments have no trash.
+         */
+        delete: operations["delete_vault_file_api_obsidian_vault_files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/files/{file_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Vault File */
+        post: operations["move_vault_file_api_obsidian_vault_files__file_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write Vault Note
+         * @description A note at its path; the folders above it become pages.
+         */
+        put: operations["write_vault_note_api_obsidian_vault_notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/notes/{page_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Vault Note
+         * @description The note as Markdown with its properties, links as the vault writes them.
+         */
+        get: operations["read_vault_note_api_obsidian_vault_notes__page_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Vault Note
+         * @description Into the app's trash.
+         */
+        delete: operations["delete_vault_note_api_obsidian_vault_notes__page_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/notes/{page_id}/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Vault Note
+         * @description Whether the text differs from the note's only in how the app writes it. Changes
+         *     nothing: for a note both sides have that never met.
+         */
+        post: operations["compare_vault_note_api_obsidian_vault_notes__page_id__compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/obsidian/vault/notes/{page_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Vault Note
+         * @description The note alone goes to another path; notes in its folder stay.
+         */
+        post: operations["move_vault_note_api_obsidian_vault_notes__page_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{page_id}": {
         parameters: {
             query?: never;
@@ -4950,6 +5199,26 @@ export interface paths {
         put?: never;
         /** Move Page */
         post: operations["move_page_api_pages__page_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/{page_id}/properties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Page Properties
+         * @description Replace the page's further properties (`page.edit`); bumps the page version.
+         */
+        put: operations["set_page_properties_api_pages__page_id__properties_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6015,7 +6284,8 @@ export interface paths {
         };
         /**
          * Export Space
-         * @description The pages the caller may read (drafts with `page.edit`) and their attachments.
+         * @description The pages the caller may read (drafts with `page.edit`) and their attachments, as
+         *     Markdown files by page path or as an Obsidian vault.
          */
         get: operations["export_space_api_spaces__space_id__export_get"];
         put?: never;
@@ -6077,8 +6347,9 @@ export interface paths {
         put?: never;
         /**
          * Import Space
-         * @description Pages from a Markdown ZIP (`space.manage`); 413 `import.too_large` over 2,000
-         *     entries or 200 MB unpacked, 422 `import.invalid_zip` for anything else.
+         * @description Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413
+         *     `import.too_large` over 2,000 entries or 200 MB unpacked, 422
+         *     `import.invalid_zip` for anything else.
          */
         post: operations["import_space_api_spaces__space_id__import_post"];
         delete?: never;
@@ -6896,7 +7167,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "drive.read" | "drive.moderate" | "mail.read" | "mail.send" | "mail.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "drive.manage" | "mail.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed" | "drive.connect" | "mail.connect";
+        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "drive.read" | "drive.moderate" | "mail.read" | "mail.send" | "mail.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "drive.manage" | "mail.manage" | "obsidian.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed" | "drive.connect" | "mail.connect" | "obsidian.connect";
         /**
          * ActivityAccount
          * @description The self-registered account a `signup` notification is about (plan M9 task 5b;
@@ -11167,14 +11438,18 @@ export interface components {
          * IntegrationSettingsIn
          * @description `drive_enabled`: whether people may connect Google Drive (`drive.connect`; set
          *     with `drive.manage`); `mail_enabled`: whether they may connect mailboxes
-         *     (`mail.connect`; set with `mail.manage`). Files and post of others reach the system
-         *     either way. A switch left out stays as it is (neither can be null).
+         *     (`mail.connect`; set with `mail.manage`); `obsidian_enabled`: whether they may connect
+         *     an Obsidian vault with a space (`obsidian.connect`; set with `obsidian.manage`). Files and
+         *     post of others reach the system either way. A switch left out stays as it is
+         *     (none can be null).
          */
         IntegrationSettingsIn: {
             /** Drive Enabled */
             drive_enabled?: boolean | null;
             /** Mail Enabled */
             mail_enabled?: boolean | null;
+            /** Obsidian Enabled */
+            obsidian_enabled?: boolean | null;
             /** Version */
             version: number;
         };
@@ -11184,6 +11459,8 @@ export interface components {
             drive_enabled: boolean;
             /** Mail Enabled */
             mail_enabled: boolean;
+            /** Obsidian Enabled */
+            obsidian_enabled: boolean;
             /** Version */
             version: number;
         };
@@ -12338,6 +12615,82 @@ export interface components {
             token_endpoint: string;
         };
         /**
+         * ObsidianConnectionCreatedOut
+         * @description `secret`: the key for the plugin's settings, shown this once and stored nowhere.
+         */
+        ObsidianConnectionCreatedOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Secret */
+            secret: string;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+        };
+        /**
+         * ObsidianConnectionIn
+         * @description `name`: what tells the device or vault apart in one's list. `second_factor_code`:
+         *     the current TOTP code, needed when one has TOTP on.
+         */
+        ObsidianConnectionIn: {
+            /** Name */
+            name: string;
+            /** Second Factor Code */
+            second_factor_code?: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+        };
+        /**
+         * ObsidianConnectionOut
+         * @description `last_used_at`: the minute of the last call with the key.
+         */
+        ObsidianConnectionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Name */
+            name: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+        };
+        /**
          * OccurrenceOut
          * @description One occurrence in the window. `recurrence_id`: for an occurrence of a series,
          *     the wall time it is named by (ISO 8601 without offset), which changing or deleting
@@ -12614,7 +12967,9 @@ export interface components {
          *     whenever open live-editing sessions of the page end. `tags`: tag ids, by name.
          *     `no_ai`: locked for AI (spec 11). `reviewed_at`: the last review (publishing or
          *     "mark as reviewed"; null for a draft); `review_due`: the space's review interval
-         *     has passed since (plan M7 decision 11).
+         *     has passed since (plan M7 decision 11). `properties`: the page's further properties
+         *     as an Obsidian note has them, YAML as written; `property_list`: the same to show, null
+         *     when they do not read as YAML.
          */
         PageOut: {
             /** Collab Generation */
@@ -12638,6 +12993,10 @@ export interface components {
             parent_id: string | null;
             /** Path */
             path: string;
+            /** Properties */
+            properties: string;
+            /** Property List */
+            property_list: components["schemas"]["PropertyOut"][] | null;
             /** Published At */
             published_at: string | null;
             /** Review Due */
@@ -13026,6 +13385,13 @@ export interface components {
         Page_MessageOut_: {
             /** Items */
             items: components["schemas"]["MessageOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[ObsidianConnectionOut] */
+        Page_ObsidianConnectionOut_: {
+            /** Items */
+            items: components["schemas"]["ObsidianConnectionOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -13499,6 +13865,24 @@ export interface components {
             time_zone?: string | null;
             /** Version */
             version: number;
+        };
+        /**
+         * PropertiesIn
+         * @description The page's further properties, YAML as an Obsidian note has it between its `---`
+         *     lines; kept as written even where it is no YAML. `version` as read (stale → 409).
+         */
+        PropertiesIn: {
+            /** Properties */
+            properties: string;
+            /** Version */
+            version: number;
+        };
+        /** PropertyOut */
+        PropertyOut: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: string[];
         };
         /**
          * ProposalAcceptIn
@@ -16137,6 +16521,106 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VaultCompareIn */
+        VaultCompareIn: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: number;
+        };
+        /** VaultEntriesOut */
+        VaultEntriesOut: {
+            /** Items */
+            items: components["schemas"]["VaultEntryOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** State */
+            state: string;
+        };
+        /**
+         * VaultEntryOut
+         * @description `sha256`: a file's, and a note's text as `GET /notes/{id}` gives it (null in the
+         *     list: a note's `version` may rise with the same text). `size`: a file's.
+         */
+        VaultEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "note" | "file";
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string | null;
+            /** Size */
+            size: number | null;
+            /** Version */
+            version: number;
+        };
+        /** VaultMoveIn */
+        VaultMoveIn: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * VaultNoteIn
+         * @description A new note, or other text for one.
+         */
+        VaultNoteIn: {
+            /** Id */
+            id?: string | null;
+            /** Path */
+            path: string;
+            /** Text */
+            text: string;
+            /** Version */
+            version?: number | null;
+        };
+        /** VaultNoteOut */
+        VaultNoteOut: {
+            entry: components["schemas"]["VaultEntryOut"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * VaultOut
+         * @description `state` changes with anything in the vault. Without `can_write` the plugin only
+         *     fetches. `max_file_bytes`: larger files are refused. `restored` names the last backup
+         *     put back, if any: after another one versions may repeat, nothing read before counts.
+         */
+        VaultOut: {
+            /** Can Write */
+            can_write: boolean;
+            /** Max File Bytes */
+            max_file_bytes: number;
+            /** Restored */
+            restored: string | null;
+            space: components["schemas"]["VaultSpaceOut"];
+            /** State */
+            state: string;
+        };
+        /** VaultSameOut */
+        VaultSameOut: {
+            /** Same */
+            same: boolean;
+        };
+        /** VaultSpaceOut */
+        VaultSpaceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * VersionAuthor
@@ -26639,6 +27123,469 @@ export interface operations {
             };
         };
     };
+    list_my_obsidian_connections_api_obsidian_connections_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ObsidianConnectionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_obsidian_api_obsidian_connections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObsidianConnectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObsidianConnectionCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_obsidian_api_obsidian_connections__connection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_obsidian_plugin_api_obsidian_plugin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+        };
+    };
+    read_vault_api_obsidian_vault_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultOut"];
+                };
+            };
+        };
+    };
+    list_vault_entries_api_obsidian_vault_entries_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultEntriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_vault_file_api_obsidian_vault_files_put: {
+        parameters: {
+            query: {
+                id?: string | null;
+                version?: number | null;
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_vault_file_api_obsidian_vault_files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_vault_file_api_obsidian_vault_files__file_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_vault_file_api_obsidian_vault_files__file_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_vault_note_api_obsidian_vault_notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultNoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_vault_note_api_obsidian_vault_notes__page_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultNoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_vault_note_api_obsidian_vault_notes__page_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_vault_note_api_obsidian_vault_notes__page_id__compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultCompareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultSameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_vault_note_api_obsidian_vault_notes__page_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_page_api_pages__page_id__get: {
         parameters: {
             query?: never;
@@ -26986,6 +27933,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PageMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_page_properties_api_pages__page_id__properties_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropertiesIn"];
             };
         };
         responses: {
@@ -29190,7 +30172,9 @@ export interface operations {
     };
     export_space_api_spaces__space_id__export_get: {
         parameters: {
-            query?: never;
+            query?: {
+                format?: "markdown" | "obsidian";
+            };
             header?: never;
             path: {
                 space_id: string;

@@ -212,6 +212,7 @@ holds every SVG inert (no script, foreignObject, event attribute, outside addres
 `@import`; Archify's and the font's licence notices in `<metadata>` and comments
 excepted) and each diagram shown with alternative text; a change of what a diagram
 draws is drawn again and its PNG looked at),
+`docs/OBSIDIAN.md` (vaults: import, export, the plugin, the switch),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/DOCKER-SERVER.md` (install on a
 server with Docker, through a hosting provider's Docker manager or the command line;
 it names no provider (Jan, 24 Dec 2026), the simplest path: `DOMAIN`, then the setup wizard with the code from
@@ -2872,6 +2873,27 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - Frontend `features/people` (`/team`, `/team/$personId`, `PersonAvatar`, `PersonName`),
     `features/profile/presentation`, `features/wiki/files` (`/spaces/$spaceId/files`);
     `peopleKeys.all` is in live's resync. Demo `app/demo/people.py`; e2e `people.spec.mjs`.
+- Obsidian (spec and plan `2026-12-25-obsidian*.md`, documents `OBSIDIAN.md`; migration
+  `c6e8a0b2d4f1`, no setting):
+  - `modules/wiki/vault/`: what a page is as a note and back, shared by import, export and
+    sync. `names.py` (page title → path; folded, NFC; " 2" for siblings), `tree.py` (a
+    space's paths; a blank page with children is a folder alone), `notes.py` (front matter:
+    only `tags`, `title`, `status: draft`, `no_ai` are the app's; every other property keeps
+    its bytes in `page.properties`), `links.py`/`code.py` (`[[…]]`, `![[…]]`, never inside
+    code), `marker.py` (`.obsidian/to-herd-cats.json`: locks and order). Import and sync only
+    ever lock for AI. `attachment.vault_path` is a file's place in the vault.
+  - `modules/obsidian`: connections (key `herd_obs_…`, SHA-256 only, shown once; ended with
+    the switch, the guest role, deactivation: `ending.py`), `auth.resolve` (Bearer → an actor
+    held to the one space; 600 calls a minute in place of the write limit), the vault's
+    routes and the plugin's ZIP. A closed space is 403 `obsidian.space_closed`, never an empty
+    list: the plugin deletes what a list no longer names.
+  - The plugin `frontend/obsidian/` (built by `npm run build` into `dist/obsidian`, no
+    dependency at run time): `engine.ts` holds the sync over the ports of `model.ts`
+    and never imports `obsidian` (tests with `fakes.ts`, `stub.mjs`). Nothing is deleted after a failed or partial list; a
+    conflict keeps both texts.
+  - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation
+    as text (`collab/callout.mjs`). e2e `obsidian.spec.mjs`; private path
+    `test_private_path_obsidian.py`.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,
@@ -4105,7 +4127,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `features/shared/MaintenancePage.tsx` (`onMaintenance` in `lib/api.ts`), which polls
   `GET /api/maintenance` and reloads `/` once a fresh answer says it ended.
 - Backup copies in Google Drive (plan `2026-12-25-backup-nach-google-drive.md`; migration
-  `c8d2f4a6b9e1` on `c8d2f6a1e4b9`, only widens; no setting, so the root
+  `c8d2f4a6b9e1` on `c6e8a0b2d4f1`, only widens; no setting, so the root
   `docker-compose.yml` needs no variable; docs `BACKUP.md` „Copies in Google Drive“,
   `GOOGLE.md`), beside the local archives and restic, never instead of them:
   - `ops/sealing.py` (`HERDBAK1`: AES-256-GCM in 1 MiB chunks, HKDF of the recovery key

@@ -35,6 +35,7 @@ from app.modules.drive import ending as drive_ending
 from app.modules.drive.models import PauseCode
 from app.modules.mail import ending as mail_ending
 from app.modules.mail.models import PauseCode as MailPause
+from app.modules.obsidian.ending import end_connections_of_person
 from app.modules.orgs.repository import OrganizationRepository
 from app.modules.spaces.service import SpaceService
 from app.modules.totp.repository import ChallengeRepository, TotpRepository
@@ -130,9 +131,9 @@ class UserService:
         if role_changes and user.system_role == SystemRole.GUEST:
             # a guest has no `calendar.feed`: her feeds end for good, after her row is
             # written, as on deactivation (module review M10a, B-4); nor `calendar.sync`
-            await end_feeds_of_person(
-                self.session, actor, user.id, self.clock.now(), reason=ROLE_GUEST
-            )
+            now = self.clock.now()
+            await end_feeds_of_person(self.session, actor, user.id, now, reason=ROLE_GUEST)
+            await end_connections_of_person(self.session, actor, user.id, now, reason=ROLE_GUEST)
             await standing.pause_of(self.session, actor, user.id)
         elif role_changes and before["system_role"] == SystemRole.GUEST:
             await standing.resume_of(self.session, actor, user.id, self.clock.now())
@@ -165,6 +166,7 @@ class UserService:
         # After her row is written: a feed made meanwhile (which holds her row FOR SHARE
         # until it commits) is ended too, or sees her inactive (`feeds.create`).
         await end_feeds_of_person(self.session, actor, user.id, self.clock.now())
+        await end_connections_of_person(self.session, actor, user.id, self.clock.now())
         await standing.pause_of(self.session, actor, user.id)  # kept, not synced
         await drive_ending.pause(self.session, actor, PauseCode.USER_DEACTIVATED, owner_id=user.id)
         await mail_ending.pause(self.session, actor, MailPause.USER_DEACTIVATED, owner_id=user.id)

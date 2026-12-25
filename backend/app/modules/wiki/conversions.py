@@ -64,6 +64,28 @@ class ConversionService:
             )
         )
 
+    async def renew(self, attachment: Attachment) -> None:
+        """The attachment has other content: what was converted of the old goes."""
+        row = await self.rows.get(attachment.id, lock=True)
+        if row is None:
+            return await self.enqueue(attachment)
+        lane = lane_of(attachment.mime)
+        if lane is None:
+            await self.session.delete(row)
+        else:
+            row.lane, row.markdown, row.search_chars, row.truncated = lane, None, 0, False
+            self._queue(row)
+        await self.session.flush()
+
+    def _queue(self, row: AttachmentConversion) -> None:
+        row.state = ConversionState.QUEUED
+        row.error_code = None
+        row.converted_at = None
+        row.attempts = 0
+        row.next_attempt_at = self.clock.now()
+        row.leased_until = None
+        row.version += 1
+
     async def markdown(self, actor: Actor, attachment_id: uuid.UUID) -> AttachmentConversion:
         """The row with its text (the preview): as the download reaches the file, 404
         like an unknown attachment otherwise; `attachment.not_convertible` without a
@@ -98,13 +120,7 @@ class ConversionService:
             raise Conflict(code="attachment.conversion_state", details={"state": row.state})
         if attachment.mime not in converted_types():  # nobody would take it (RA8-13)
             raise Conflict(code="attachment.conversion_off")
-        row.state = ConversionState.QUEUED
-        row.error_code = None
-        row.converted_at = None
-        row.attempts = 0
-        row.next_attempt_at = self.clock.now()
-        row.leased_until = None
-        row.version += 1
+        self._queue(row)
         await self.session.flush()
         details = {"page_id": str(page.id)}
         await record(self.session, actor, RETRIED, "attachment", attachment.id, details)

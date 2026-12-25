@@ -46,6 +46,15 @@ class PageTrash:
         await record(self.session, actor, "page.trashed", "page", page_id, {"pages": count})
         await page_event(self.session, actor, PAGE_TRASHED, locked)
 
+    async def drop_empty(self, actor: Actor, page: Page) -> None:
+        """An empty page without pages below it that only stood for a vault's folder, whose
+        last note went elsewhere (`vault/writing.py`): `page.edit` is enough, as it was to
+        make it. The caller holds the tree lock."""
+        await self.reader.require_in_space(actor, Action.PAGE_EDIT, page)
+        await self.reader.subtree(actor).trash_at_or_below(page.space_id, page.path, utcnow())
+        await record(self.session, actor, "page.trashed", "page", page.id, {"pages": 1})
+        await page_event(self.session, actor, PAGE_TRASHED, page)
+
     async def restore(self, actor: Actor, page_id: uuid.UUID) -> Page:
         """Back to its parent if that is outside the trash, else to the top level;
         409 `page.path_taken` if a page holds that path now, 409 `page.parent_draft`

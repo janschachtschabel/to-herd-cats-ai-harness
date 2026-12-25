@@ -17,6 +17,7 @@ export function IntegrationsPage() {
   const me = useMe()
   const mayDrive = me?.permissions.includes('drive.manage') ?? false
   const mayMail = me?.permissions.includes('mail.manage') ?? false
+  const mayObsidian = me?.permissions.includes('obsidian.manage') ?? false
   const settings = useIntegrationSettings()
   return (
     <div className="flex flex-col gap-6">
@@ -30,7 +31,12 @@ export function IntegrationsPage() {
         ) : settings.isError ? (
           <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
         ) : (
-          <IntegrationSettingsForm settings={settings.data} mayDrive={mayDrive} mayMail={mayMail} />
+          <IntegrationSettingsForm
+            settings={settings.data}
+            mayDrive={mayDrive}
+            mayMail={mayMail}
+            mayObsidian={mayObsidian}
+          />
         )}
         {mayDrive && (
           <div className="flex flex-col gap-6">

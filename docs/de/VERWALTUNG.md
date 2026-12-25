@@ -16,7 +16,7 @@ in der [Benutzung](BENUTZUNG.md).
 - [3. Anmeldung](#3-anmeldung)
 - [4. Bereiche](#4-bereiche)
 - [5. KI und Agenten](#5-ki-und-agenten)
-- [6. Kalender, Google Drive und E-Mail](#6-kalender-google-drive-und-e-mail)
+- [6. Kalender, Google Drive, E-Mail und Obsidian](#6-kalender-google-drive-e-mail-und-obsidian)
 - [7. Dateien: PDF, Office und Suche nach Bedeutung](#7-dateien-pdf-office-und-suche-nach-bedeutung)
 - [8. Sicherungen und Demo-Daten](#8-sicherungen-und-demo-daten)
 - [9. Den Überblick behalten](#9-den-überblick-behalten)
@@ -181,9 +181,9 @@ So sieht eine Freigabe für die Person aus, die den Agenten gefragt hat:
 
 ![Ein Agent fragt zuerst: die Freigabekarte im Gespräch mit „Freigeben“ und „Ablehnen“](../images/tour/de/46-agent-release.webp)
 
-## 6. Kalender, Google Drive und E-Mail
+## 6. Kalender, Google Drive, E-Mail und Obsidian
 
-Alle drei sind zu Beginn ausgeschaltet, weil mit ihnen Daten das Haus verlassen.
+Alle sind zu Beginn ausgeschaltet, weil mit ihnen Daten das Haus verlassen.
 
 - **Verwaltung → Kalender-Einstellungen**: „Eigene Kalender verbinden“ (Google Kalender
   und CalDAV-Server wie Nextcloud) und „Feeds für andere Kalender-Apps“. Für Google
@@ -193,6 +193,9 @@ Alle drei sind zu Beginn ausgeschaltet, weil mit ihnen Daten das Haus verlassen.
   Google-Apps für Drive und für Gmail und die Übersichten aller Verbindungen und Postfächer
   ([Drive](DRIVE.md#für-die-verwaltung), [E-Mail](MAIL.md#für-die-verwaltung)). Postfächer
   über IMAP und SMTP brauchen keine Google-App.
+- **„Obsidian“** auf derselben Seite: Personen dürfen einen Ordner ihres Obsidian-Vaults mit
+  einem Bereich verbinden. Ausschalten beendet jede Verbindung für immer; die Notizen bleiben
+  auf beiden Seiten ([Obsidian](OBSIDIAN.md#für-die-verwaltung)).
 
 Alle Google-Teile können sich ein Projekt und einen Client bei Google teilen; wie man ihn
 einrichtet und was Googles Prüfung für den Zugriff auf Drive und Gmail für Sie bedeutet,
@@ -280,7 +283,7 @@ Server.
 | KI-Verbindung, Modelle, Budgets | Verwaltung → KI | Administratoren |
 | Agenten und Skills | Verwaltung → Agenten, Skills | Administratoren |
 | Kalenderabgleich und Feeds | Verwaltung → Kalender-Einstellungen | Administratoren |
-| Drive und E-Mail | Verwaltung → Integrationen | Administratoren |
+| Drive, E-Mail und Obsidian | Verwaltung → Integrationen | Administratoren |
 | Suche nach Bedeutung | Verwaltung → KI → Semantischer Index (mit gesetztem `HERD_MODEL_DIR`: Einstellungen der Installation) | Administratoren |
 | Umwandlung von PDF/Office | Einstellungen der Installation | Betrieb |
 | Sicherungen, Wiederherstellen, Demo-Daten | Verwaltung → Sicherung | Eigentümer |

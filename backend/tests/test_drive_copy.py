@@ -203,8 +203,8 @@ async def test_a_file_over_the_attachment_cap_is_refused(
 @pytest.mark.parametrize(
     ("name", "mime", "content", "code"),
     [
-        ("Film.mp4", "video/mp4", b"\x00\x00\x00\x18ftypmp42", "attachment.type_not_allowed"),
-        ("Bild.svg", "image/svg+xml", b"<svg></svg>", "attachment.type_not_allowed"),
+        ("Setup.exe", "application/x-msdownload", b"MZ\x90\x00", "attachment.type_not_allowed"),
+        ("Bild.txt", "text/plain", b"<svg></svg>", "attachment.type_not_allowed"),
         ("Scan.pdf", PDF, b"\x89PNG\r\n\x1a\n....", "attachment.type_mismatch"),
     ],
 )

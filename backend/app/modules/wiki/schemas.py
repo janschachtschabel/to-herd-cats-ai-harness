@@ -7,11 +7,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from app.core.principal import PrincipalType
 from app.modules.wiki.models import (
     MAX_CONTENT_CHARS,
+    MAX_PROPERTIES_CHARS,
     MAX_SUMMARY_CHARS,
     MAX_TITLE_CHARS,
     Page,
     PageStatus,
 )
+from app.modules.wiki.vault import notes
 
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS)
@@ -25,12 +27,19 @@ class PrincipalRef(BaseModel):
     id: uuid.UUID
 
 
+class PropertyOut(BaseModel):
+    name: str
+    values: list[str]
+
+
 class PageOut(BaseModel):
     """`version` guards writes (send it back; stale → 409). `collab_generation` changes
     whenever open live-editing sessions of the page end. `tags`: tag ids, by name.
     `no_ai`: locked for AI (spec 11). `reviewed_at`: the last review (publishing or
     "mark as reviewed"; null for a draft); `review_due`: the space's review interval
-    has passed since (plan M7 decision 11)."""
+    has passed since (plan M7 decision 11). `properties`: the page's further properties
+    as an Obsidian note has them, YAML as written; `property_list`: the same to show, null
+    when they do not read as YAML."""
 
     id: uuid.UUID
     space_id: uuid.UUID
@@ -52,9 +61,12 @@ class PageOut(BaseModel):
     no_ai: bool
     reviewed_at: datetime | None
     review_due: bool
+    properties: str
+    property_list: list[PropertyOut] | None
 
     @classmethod
     def of(cls, page: Page, *, tags: list[uuid.UUID], review_due: bool) -> "PageOut":
+        listed = notes.listed(page.properties)
         return cls(
             id=page.id,
             space_id=page.space_id,
@@ -76,6 +88,10 @@ class PageOut(BaseModel):
             no_ai=page.no_ai,
             reviewed_at=page.reviewed_at,
             review_due=review_due,
+            properties=page.properties,
+            property_list=None
+            if listed is None
+            else [PropertyOut(name=name, values=values) for name, values in listed],
         )
 
 
@@ -142,6 +158,24 @@ class AiLockIn(BaseModel):
 
     no_ai: bool
     version: int
+
+
+class PropertiesIn(BaseModel):
+    """The page's further properties, YAML as an Obsidian note has it between its `---`
+    lines; kept as written even where it is no YAML. `version` as read (stale → 409)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    properties: Annotated[str, Field(max_length=MAX_PROPERTIES_CHARS)]
+    version: int
+
+    @field_validator("properties")
+    @classmethod
+    def _fits_a_note(cls, value: str) -> str:
+        value = value.replace("\r\n", "\n").strip("\n")
+        if "\x00" in value or notes.closes(value):
+            raise ValueError("a line of three dashes or a NUL cannot stand in the properties")
+        return value
 
 
 class ExpectedVersion(BaseModel):

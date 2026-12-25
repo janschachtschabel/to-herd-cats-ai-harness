@@ -80,7 +80,9 @@ export function MediaForm({
           type="file"
           className="sr-only"
           tabIndex={-1}
-          accept={kind === 'image' ? 'image/png,image/jpeg,image/gif,image/webp' : undefined}
+          accept={
+            kind === 'image' ? 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml' : undefined
+          }
           aria-label={t(`wiki.live.insert.${kind}.choose`)}
           onChange={(event) => {
             const file = event.target.files?.[0]

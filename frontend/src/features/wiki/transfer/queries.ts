@@ -7,6 +7,11 @@ export function spaceExportUrl(spaceId: string): string {
   return `/api/spaces/${encodeURIComponent(spaceId)}/export`
 }
 
+/** The space as a vault: notes in folders, files beside them. */
+export function vaultExportUrl(spaceId: string): string {
+  return `${spaceExportUrl(spaceId)}?format=obsidian`
+}
+
 export function pageExportUrl(pageId: string): string {
   return `/api/pages/${encodeURIComponent(pageId)}/export`
 }

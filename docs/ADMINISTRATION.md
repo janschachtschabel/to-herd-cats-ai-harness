@@ -15,7 +15,7 @@ app is in [Usage](USAGE.md).
 - [3. Signing in](#3-signing-in)
 - [4. Spaces](#4-spaces)
 - [5. AI and agents](#5-ai-and-agents)
-- [6. Calendars, Google Drive and mail](#6-calendars-google-drive-and-mail)
+- [6. Calendars, Google Drive, mail and Obsidian](#6-calendars-google-drive-mail-and-obsidian)
 - [7. Files: PDF, Office and search by meaning](#7-files-pdf-office-and-search-by-meaning)
 - [8. Backups and demo data](#8-backups-and-demo-data)
 - [9. Keeping an eye on things](#9-keeping-an-eye-on-things)
@@ -170,7 +170,7 @@ What a release looks like for the person who asked the agent:
 
 ![An agent asks first: the release card in the conversation with "Release" and "Reject"](images/tour/en/46-agent-release.webp)
 
-## 6. Calendars, Google Drive and mail
+## 6. Calendars, Google Drive, mail and Obsidian
 
 Each of these starts switched off, because data leaves the house with them.
 
@@ -181,6 +181,9 @@ Each of these starts switched off, because data leaves the house with them.
   apps for Drive and for Gmail, and the overviews of all connections and mailboxes
   ([Drive](DRIVE.md#for-the-administration), [Mail](MAIL.md#for-the-administration)).
   Mailboxes over IMAP and SMTP need no Google app.
+- **"Obsidian"** on the same page: lets people connect a folder of their Obsidian vault with
+  a space. Switching it off ends every connection for good; the notes stay on both sides
+  ([Obsidian](OBSIDIAN.md#for-the-administration)).
 
 All Google parts can share one project and one client at Google; how to set it up, and
 what Google's review of Drive and Gmail access means for you, is in
@@ -262,7 +265,7 @@ Neither sends your content to an outside service: both run on your own server.
 | AI connection, models, budgets | Administration → AI | administrators |
 | Agents and skills | Administration → Agents, Skills | administrators |
 | Calendar sync and feeds | Administration → Calendar settings | administrators |
-| Drive and mail | Administration → Integrations | administrators |
+| Drive, mail and Obsidian | Administration → Integrations | administrators |
 | Search by meaning | Administration → AI → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
 | PDF/Office conversion | the installation's settings | operations |
 | Backups, restore, demo data | Administration → Backup | owners |

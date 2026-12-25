@@ -121,15 +121,17 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   (the space's settings) only there. Name and colour can be changed; a deleted tag
   disappears from all pages.
 - **Attachments:** up to 25 MiB, recognised by their content: PNG, JPEG, GIF, WebP
-  (shown inline), PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (as a
-  download). Only valid UTF-8 without NUL counts as text. The rule for HTML: after at
+  (shown inline), PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP, and what a
+  vault may hold: SVG, Canvas, Base, MP3, M4A, OGG, WAV, FLAC, 3GP, MP4, MOV, WebM, MKV,
+  AVIF, BMP (all as a download). Only valid UTF-8 without NUL counts as text. The rule for HTML: after at
   most one BOM and white space the text begins with `<!doctype html`, `<html`, `<head`
   or `<body` (case ignored, the name ending in white space, `>` or `/`), and the file is
   called `.html` or `.htm`; under any other name that is a contradiction (415
   `attachment.type_mismatch`). If the text does not begin so but one of the marks
   `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head` or `<iframe` stands
   in its first 1,024 bytes after that, the file is refused (415
-  `attachment.type_not_allowed`) under any name; this keeps SVG out. An HTML file must
+  `attachment.type_not_allowed`); only an SVG picture named `.svg` is taken, for download
+  alone. An HTML file must
   therefore be a whole document in UTF-8: no XHTML with an `<?xml` preamble and no
   comment before the document (415 `attachment.type_not_allowed` when a mark stands in
   it or after it), no other encoding (UTF-16 or windows-1252, like the "web page"
@@ -187,6 +189,11 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   stores them, no database connection is held; the pages of an import then appear all
   at once or not at all. A file the archive cannot give is skipped as `unreadable`; if
   the storage cannot write (a full disk, say), the import fails.
+- **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
+  (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
+  ([OBSIDIAN.md](OBSIDIAN.md)).
+- **Properties:** a page can carry properties like a note's (`status: active`); they are
+  listed above the text and changed under "More actions" → "Properties …".
 - **The AI lock travels with the export:** a page locked for AI has `no_ai: true` in its
   front matter, and `_attachments/manifest.json` lists the ids of locked files under
   `no_ai`. In a space with the AI policy "none" every page and file counts as locked. An

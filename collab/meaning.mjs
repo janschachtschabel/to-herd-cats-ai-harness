@@ -9,6 +9,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 
+import { quoteBlocks } from "./callout.mjs";
 import { linkText, replaceWikiLinks } from "./wikilinks.mjs";
 
 const IGNORED = new Set(["position", "spread"]);
@@ -17,7 +18,8 @@ const IGNORED = new Set(["position", "spread"]);
 export function markWikiLinks(markdown) {
   return replaceWikiLinks(
     markdown,
-    ({ title }) => `[${linkText(title)}](wiki:${encodeURIComponent(title)})`,
+    ({ title, embed }) =>
+      `[${linkText(title)}](wiki${embed ? "-embed" : ""}:${encodeURIComponent(title)})`,
   );
 }
 
@@ -25,7 +27,7 @@ function normalize(node) {
   const out = {};
   for (const [key, value] of Object.entries(node)) {
     if (IGNORED.has(key) || value === null || value === undefined) continue;
-    if (key === "children") out.children = normalizeChildren(value);
+    if (key === "children") out.children = normalizeChildren(quoteBlocks(node));
     else if (key === "value" && node.type === "text") out.value = value.replace(/[ \t\r\n]+/g, " ");
     else if (key === "value" && node.type === "inlineCode") out.value = value.replace(/\n/g, " ");
     else if (key === "value" && (node.type === "html" || node.type === "code")) {

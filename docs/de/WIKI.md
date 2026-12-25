@@ -134,7 +134,9 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
   ein gelöschter Tag verschwindet von allen Seiten.
 - **Anhänge:** bis 25 MiB, erkannt am Inhalt: PNG, JPEG, GIF, WebP (inline angezeigt),
-  PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP (als Download). Als Text
+  PDF, TXT, Markdown, CSV, JSON, HTML, DOCX, XLSX, PPTX, ZIP und was ein Vault enthalten
+  kann: SVG, Canvas, Base, MP3, M4A, OGG, WAV, FLAC, 3GP, MP4, MOV, WebM, MKV, AVIF, BMP
+  (alle als Download). Als Text
   gilt nur gültiges UTF-8 ohne NUL. Die Regel für HTML: Der Text beginnt nach höchstens
   einem BOM und Leerraum mit `<!doctype html`, `<html`, `<head` oder `<body` (Groß- und
   Kleinschreibung gleich, der Name endet mit Leerraum, `>` oder `/`), und die Datei
@@ -142,7 +144,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   `attachment.type_mismatch`). Beginnt der Text nicht so, steht aber in den ersten
   1.024 Byte danach eine der Marken `<html`, `<svg`, `<script`, `<!doctype`, `<?xml`,
   `<body`, `<head` oder `<iframe`, wird die Datei abgelehnt (415
-  `attachment.type_not_allowed`), unter jedem Namen; so bleibt SVG draußen. Eine
+  `attachment.type_not_allowed`); nur ein SVG-Bild mit der Endung `.svg` wird angenommen,
+  allein zum Herunterladen. Eine
   HTML-Datei muss also ein ganzes Dokument in UTF-8 sein: kein XHTML mit
   `<?xml`-Vorspann und kein Kommentar vor dem Dokument (415
   `attachment.type_not_allowed`, wenn darin oder danach eine Marke steht), keine andere
@@ -205,6 +208,12 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   erscheinen danach alle auf einmal oder gar nicht. Eine Datei, die das Archiv nicht
   hergibt, wird als `unreadable` übersprungen; kann die Ablage nicht schreiben (etwa bei
   voller Platte), schlägt der Import fehl.
+- **Obsidian:** Das ZIP eines Obsidian-Vaults wird importiert, wie es ist, „Für Obsidian
+  exportieren (ZIP)“ gibt einen Bereich als Vault heraus, und ein Plugin hält einen Ordner
+  und einen Bereich gleich ([OBSIDIAN.md](OBSIDIAN.md)).
+- **Eigenschaften:** Eine Seite kann Eigenschaften tragen wie eine Notiz
+  (`status: aktiv`); sie stehen über dem Text und werden unter „Weitere Aktionen“ →
+  „Eigenschaften …“ geändert.
 - **Die KI-Sperre geht mit dem Export mit:** Eine für KI gesperrte Seite trägt
   `no_ai: true` im Front Matter, und `_attachments/manifest.json` nennt unter `no_ai` die
   IDs der gesperrten Dateien. In einem Bereich mit der KI-Richtlinie „keine“ gilt jede

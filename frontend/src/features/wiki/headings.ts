@@ -6,7 +6,9 @@ import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { gfm } from 'micromark-extension-gfm'
 import { remarkFormulas } from './formula/remarkFormulas'
+import { headingId } from './headingId'
 import { resolveWikiLinks } from './markdown'
+import { remarkObsidian } from './obsidian/remarkObsidian'
 
 /** A piece of a heading: words, or a formula to be drawn. */
 export type HeadingPart = string | { latex: string }
@@ -15,16 +17,6 @@ export interface Heading {
   level: 1 | 2 | 3
   parts: HeadingPart[]
   id: string
-}
-
-const UMLAUTS: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' }
-
-export function headingId(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[äöüß]/g, (c) => UMLAUTS[c] ?? c)
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
 }
 
 /** What the page shows of the node, in words and formulas (`remarkFormulas`' nodes). */
@@ -87,6 +79,7 @@ export function extractHeadings(markdown: string, lookup?: Map<string, string>):
     mdastExtensions: [gfmFromMarkdown()],
   })
   remarkFormulas()(tree)
+  remarkObsidian()(tree)
   remarkHeadingIds()(tree)
   return tree.children.filter(isShown).flatMap((node) => {
     const parts = partsOf(node)

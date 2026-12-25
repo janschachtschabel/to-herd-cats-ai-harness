@@ -109,7 +109,7 @@ const CASES = {
     doc(paragraph(text("Achtung!", "bold"), text("\u{1F600} ok"))),
     "**Achtung!**&#x1F600; ok",
   ],
-  "an exclamation mark before a wiki link": [doc(paragraph(text("![[Seite]]"))), "\\![[Seite]]"],
+  "an embed of Obsidian": [doc(paragraph(text("![[Seite]]"))), "![[Seite]]"],
   "a rule as the first thing in a list item": [
     doc({ type: "bulletList", content: [item(paragraph(), { type: "horizontalRule" })] }),
     "- ___",

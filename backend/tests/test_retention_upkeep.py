@@ -28,6 +28,7 @@ from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarColor
 from app.modules.connectors.models import AuthKind, Connector, ConnectorScope
 from app.modules.oauth.models import OAuthClient, OAuthFlow
+from app.modules.obsidian.models import ObsidianConnection
 from app.modules.oidc.models import OidcFlow, OidcProvider, ProviderKind
 from app.modules.orgs.models import Organization
 from app.modules.spaces.models import Space
@@ -196,12 +197,30 @@ async def _revoked_feed(session: AsyncSession, org: Organization, user: User, at
     )
 
 
+async def _revoked_vault(
+    session: AsyncSession, org: Organization, user: User, at: datetime
+) -> Base:
+    """A connected Obsidian vault revoked at `at`."""
+    space = Space(org_id=org.id, name=uuid.uuid4().hex, kind="team")
+    session.add(space)
+    await session.flush()
+    return ObsidianConnection(
+        org_id=org.id,
+        user_id=user.id,
+        space_id=space.id,
+        name="Laptop",
+        token_hash=secrets.token_bytes(32),
+        revoked_at=at,
+    )
+
+
 MAKERS: dict[str, Make] = {
     "calendar_sync_conflict": conflict,
     "calendar_remote_deletion": remote_deletion,
     "calendar_event_proposal": proposal,
     "calendar_event": _tombstone,
     "calendar_feed": _revoked_feed,
+    "obsidian_connection": _revoked_vault,
     "user_session": _login,
     "rate_limit_hit": _hit,
     "ai_rate_window": _window,

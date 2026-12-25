@@ -5,7 +5,7 @@ import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 
-const stored = { drive_enabled: false, mail_enabled: true, version: 3 }
+const stored = { drive_enabled: false, mail_enabled: true, obsidian_enabled: false, version: 3 }
 const team = makeSpace({ id: 'space-1', name: 'Vertrieb' })
 const app = {
   id: 'app-1',

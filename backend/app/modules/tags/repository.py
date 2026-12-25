@@ -86,6 +86,14 @@ class TagRepository:
         )
         return list((await self.session.scalars(stmt)).all())
 
+    async def all_in(self, space_id: uuid.UUID) -> list[Tag]:
+        """The system-wide tags, then the space's."""
+        stmt = select(Tag).where(
+            self._visible(), or_(Tag.space_id.is_(None), Tag.space_id == space_id)
+        )
+        found = (await self.session.scalars(stmt.order_by(Tag.id))).all()
+        return sorted(found, key=lambda tag: tag.space_id is not None)
+
     async def page(
         self,
         space_id: uuid.UUID | None,

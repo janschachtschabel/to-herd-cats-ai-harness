@@ -81,10 +81,16 @@ async def test_the_connect_rights_follow_the_switches_and_exclude_guests(
     assert (await owner.get(SETTINGS)).json() == {
         "drive_enabled": False,
         "mail_enabled": False,
+        "obsidian_enabled": False,
         "version": 1,
     }
     found = await switch_on(owner, drive=True, mail=None)
-    assert found == {"drive_enabled": True, "mail_enabled": False, "version": 2}
+    assert found == {
+        "drive_enabled": True,
+        "mail_enabled": False,
+        "obsidian_enabled": False,
+        "version": 2,
+    }
     assert "drive.connect" in await _permissions(member_client)
     assert "mail.connect" not in await _permissions(member_client)
     assert "drive.connect" not in await _permissions(guest_client)  # guests never
@@ -133,7 +139,7 @@ async def test_switching_off_needs_the_right_of_that_switch(
     # An owner without `mail.manage` sets the drive switch, never the mail one.
     without_mail = SYSTEM_ROLE_ACTIONS[SystemRole.OWNER] - {Action.MAIL_MANAGE}
     monkeypatch.setitem(SYSTEM_ROLE_ACTIONS, SystemRole.OWNER, without_mail)
-    assert (await owner.get(SETTINGS)).status_code == 200  # one of the two rights reads
+    assert (await owner.get(SETTINGS)).status_code == 200  # one of the rights reads
 
     async def put(body: dict[str, Any]) -> tuple[int, str | None]:
         r = await owner.put(SETTINGS, json=body)
@@ -144,9 +150,10 @@ async def test_switching_off_needs_the_right_of_that_switch(
     assert await put(both) == (403, "auth.permission_denied")  # all or nothing
     assert await put({"drive_enabled": False, "version": 2}) == (200, None)
     current = (await owner.get(SETTINGS)).json()
-    assert current == {"drive_enabled": False, "mail_enabled": True, "version": 3}
-    without_both = without_mail - {Action.DRIVE_MANAGE}
-    monkeypatch.setitem(SYSTEM_ROLE_ACTIONS, SystemRole.OWNER, without_both)
+    assert (current["drive_enabled"], current["mail_enabled"]) == (False, True)
+    assert current["version"] == 3
+    without_any = without_mail - {Action.DRIVE_MANAGE, Action.OBSIDIAN_MANAGE}
+    monkeypatch.setitem(SYSTEM_ROLE_ACTIONS, SystemRole.OWNER, without_any)
     assert (await owner.get(SETTINGS)).status_code == 403
 
 

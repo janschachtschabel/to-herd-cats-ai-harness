@@ -71,6 +71,7 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
         "Using the app|Die App benutzen",
         [
             Page("wiki", "docs/WIKI.md", "docs/de/WIKI.md"),
+            Page("obsidian", "docs/OBSIDIAN.md", "docs/de/OBSIDIAN.md"),
             Page("messaging", "docs/MESSAGING.md", "docs/de/NACHRICHTEN.md"),
             Page("tickets", "docs/TICKETS.md", "docs/de/TICKETS.md"),
             Page("calendar", "docs/CALENDAR.md", "docs/de/KALENDER.md"),

@@ -21,6 +21,8 @@ const NOT_ANSWERS = new Set([
   'attachment.ai_lock_set',
   'attachment.conversion_retried',
   'attachment.taken_over',
+  'attachment.renamed',
+  'attachment.replaced',
   // Log events of the conversion and its worker loop (`conversion/bounded.py`,
   // `conversion/leftovers.py`, `worker/conversion.py`, `worker/due.py`).
   'conversion.child_failed',

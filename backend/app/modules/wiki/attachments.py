@@ -20,7 +20,7 @@ import unicodedata
 import uuid
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -152,14 +152,17 @@ class AttachmentService:
         return await self.add_stored(actor, page_id, stored, admission=admission)
 
     async def store_ahead(
-        self, actor: Actor, filename: str, stream: AsyncIterator[bytes]
+        self, actor: Actor, filename: str, stream: AsyncIterator[bytes], *, scan: bool = False
     ) -> StoredAhead:
         """Store a file no row names yet: an import's entry (rights and the virus scan of
-        the whole archive are the import's). 415, 413 and 422 as for an upload; the
-        caller's transaction is committed."""
+        the whole archive are the import's) or a vault's file (`scan`; the rights are the
+        vault's). 415, 413 and 422 as for an upload; the caller's transaction is
+        committed."""
         name = clean_filename(filename)
         limit = get_settings().attachment_max_bytes
         with await spool(stream, limit, code="attachment.too_large") as body:
+            if scan:
+                await virus_scan.scan(get_settings(), body.chunks())
             return await self._store(actor, name, await _mime(body, name), body)
 
     async def add_stored(
@@ -170,6 +173,8 @@ class AttachmentService:
         *,
         admission: Admission | None = None,
         no_ai: bool = False,
+        vault_path: str | None = None,
+        attachment_id: uuid.UUID | None = None,
     ) -> Attachment:
         """The row of a file stored ahead, in the caller's transaction, judged by the
         rights as they are now; `no_ai`: locked for AI from the start, as an `admission`
@@ -180,6 +185,7 @@ class AttachmentService:
             no_ai = await admission.judge(page) or no_ai
         attachment = await self.repo(actor).add(
             Attachment(
+                id=attachment_id,
                 org_id=actor.org_id,
                 space_id=page.space_id,
                 page_id=page.id,
@@ -189,6 +195,7 @@ class AttachmentService:
                 sha256=stored.sha256,
                 storage_key=stored.key,
                 no_ai=no_ai,
+                vault_path=vault_path,
                 uploaded_by_type=actor.principal.type,
                 uploaded_by_id=actor.principal.id,
             )
@@ -267,11 +274,6 @@ class AttachmentService:
         (`core/storage_tombstones.py`, `attachment_files.blob_in_use`), so a backup's
         snapshot finds every file of its rows."""
         await bury(self.session, actor.org_id, (storage_key(actor.org_id, a.sha256) for a in gone))
-
-    async def _audit(
-        self, actor: Actor, action: str, attachment: Attachment, details: dict[str, Any]
-    ) -> None:
-        await record(self.session, actor, action, "attachment", attachment.id, details)
 
     async def _reachable(self, actor: Actor, attachment_id: uuid.UUID) -> tuple[Attachment, Page]:
         """The attachment and its page if the actor may read the page; otherwise the

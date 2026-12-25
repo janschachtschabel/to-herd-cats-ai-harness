@@ -11,8 +11,8 @@ Downgrade: the rows of the new values go first (the copies in Drive stay, and st
 readable with the saved recovery key).
 
 Revision ID: c8d2f4a6b9e1
-Revises: c8d2f6a1e4b9
-Create Date: 2027-05-07 09:00:00.000000
+Revises: c6e8a0b2d4f1
+Create Date: 2027-05-14 09:00:00.000000
 """
 
 from collections.abc import Sequence
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c8d2f4a6b9e1"
-down_revision: str | None = "c8d2f6a1e4b9"
+down_revision: str | None = "c6e8a0b2d4f1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 contract_of = "a4c6e8b0d2f7"

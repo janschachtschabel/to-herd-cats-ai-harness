@@ -127,6 +127,7 @@ class PageService:
         publish: bool = False,
         by: Authorship | None = None,
         no_ai: bool = False,
+        properties: str = "",
     ) -> Page:
         """A new draft at the end of its siblings. Its slug comes from `slug` if given
         (an imported file's name), else from the title; a sibling's slug gets a suffix.
@@ -169,6 +170,7 @@ class PageService:
                 path=child_path(parent_path, slug),
                 sort_order=sort_order,
                 content_md=content_md,
+                properties=properties,
                 no_ai=no_ai,
                 status=PageStatus.PUBLISHED if publish else PageStatus.DRAFT,
                 published_at=published_at,
@@ -232,6 +234,19 @@ class PageService:
                 coalesce_seconds=coalesce_seconds,
                 by=by,
             )
+        return page
+
+    async def set_properties(
+        self, actor: Actor, page_id: uuid.UUID, properties: str, version: int
+    ) -> Page:
+        """The page's further properties (`page.edit`); its text and live sessions stay."""
+        page = await self.readable(actor, page_id, lock=True)
+        await self.reader.require_in_space(actor, Action.PAGE_EDIT, page)
+        check_version(page, version)
+        if properties != page.properties:
+            page.properties = properties
+            touch(page, actor)
+            await self.session.flush()
         return page
 
     async def save_live(
