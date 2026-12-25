@@ -2943,6 +2943,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backups/drive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Backup Drive */
+        get: operations["get_backup_drive_api_backups_drive_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/app": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Backup Drive App
+         * @description The Google app the copies go through: register the callback it names at Google.
+         */
+        post: operations["create_backup_drive_app_api_backups_drive_app_post"];
+        /** Delete Backup Drive App */
+        delete: operations["delete_backup_drive_app_api_backups_drive_app_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Backup Drive
+         * @description Google's consent page; it returns to `/admin/backup?status=…`.
+         */
+        post: operations["connect_backup_drive_api_backups_drive_connect_post"];
+        /** Disconnect Backup Drive */
+        delete: operations["disconnect_backup_drive_api_backups_drive_connect_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drive Copies
+         * @description Asks Google: the copies in the folder, at most `client.MAX_COPIES`.
+         */
+        get: operations["list_drive_copies_api_backups_drive_copies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Backup To Drive */
+        post: operations["copy_backup_to_drive_api_backups_drive_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch Drive Copy
+         * @description A worker loads, decrypts and checks the copy; it then is one of the archives.
+         */
+        post: operations["fetch_drive_copy_api_backups_drive_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Backup Drive Key
+         * @description The recovery key, to write down. A POST, as it leaves an audit entry.
+         */
+        post: operations["show_backup_drive_key_api_backups_drive_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/key/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Backup Drive Key */
+        post: operations["confirm_backup_drive_key_api_backups_drive_key_saved_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backups/drive/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Backup Drive Settings */
+        put: operations["set_backup_drive_settings_api_backups_drive_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backups/restore": {
         parameters: {
             query?: never;
@@ -7455,6 +7625,37 @@ export interface components {
          */
         AiPolicy: "any" | "restricted" | "none";
         /**
+         * AppIn
+         * @description The client of the Google Cloud project; everything else is Google's own.
+         */
+        AppIn: {
+            /** Client Id */
+            client_id: string;
+            /**
+             * Client Secret
+             * Format: password
+             */
+            client_secret: string;
+        };
+        /**
+         * AppOut
+         * @description `callback_url`: what to register at Google as the redirect URI (None without a
+         *     usable HERD_PUBLIC_URL).
+         */
+        AppOut: {
+            /** Callback Url */
+            callback_url: string | null;
+            /** Client Id */
+            client_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * ApprovalDecide
          * @description `approve` or `reject`; `reason` goes to the model (as untrusted text) on a
          *     rejection; `version`: the approval's, as read.
@@ -8006,6 +8207,16 @@ export interface components {
             schedule?: (components["schemas"]["OnceIn"] | components["schemas"]["RecurringIn"] | components["schemas"]["HeartbeatIn"] | components["schemas"]["EventIn"]) | null;
             /** Version */
             version: number;
+        };
+        /**
+         * BackupDriveOut
+         * @description `problem`: why it cannot be set up here (a code), None when it can.
+         */
+        BackupDriveOut: {
+            app: components["schemas"]["AppOut"] | null;
+            copying: components["schemas"]["CopyingOut"] | null;
+            /** Problem */
+            problem: string | null;
         };
         /**
          * BackupRunOut
@@ -8802,6 +9013,11 @@ export interface components {
          * @enum {string}
          */
         ConnectorUse: "none" | "shared" | "personal";
+        /** ConsentOut */
+        ConsentOut: {
+            /** Authorization Url */
+            authorization_url: string;
+        };
         /**
          * ConversationKind
          * @enum {string}
@@ -8885,6 +9101,30 @@ export interface components {
          * @enum {string}
          */
         ConversionState: "queued" | "done" | "failed";
+        /** CopiesOut */
+        CopiesOut: {
+            /** Items */
+            items: components["schemas"]["CopyOut"][];
+        };
+        /**
+         * CopyOut
+         * @description `own_key`: this installation's recovery key opens it; else it must be typed.
+         */
+        CopyOut: {
+            /** Archive */
+            archive: string;
+            /** Bytes */
+            bytes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Own Key */
+            own_key: boolean;
+        };
         /**
          * CopyTargetIn
          * @description Where the copies of her events go (decision 15): a `two_way` link of this
@@ -8897,6 +9137,53 @@ export interface components {
         CopyTargetIn: {
             /** Link Id */
             link_id: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CopyingOut
+         * @description The connection and the last copy. `state`: `needs_reconnect` until the consent
+         *     and once Google refuses the access; `connected` False: no account, what was copied
+         *     stays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).
+         *     `last_code`, `fetch_code`: why the last copy or fetch failed. `key_readable` False:
+         *     HERD_SECRET_KEY is another one than when the key was made.
+         */
+        CopyingOut: {
+            /** Archive */
+            archive: string | null;
+            /** Connected */
+            connected: boolean;
+            /** Copied At */
+            copied_at: string | null;
+            /** Copied Bytes */
+            copied_bytes: number | null;
+            doing: components["schemas"]["Doing"] | null;
+            /** Done Bytes */
+            done_bytes: number;
+            /** Failures */
+            failures: number;
+            /** Fetch Code */
+            fetch_code: string | null;
+            /** Fetch Name */
+            fetch_name: string | null;
+            /** Keep */
+            keep: number;
+            /** Key Id */
+            key_id: string;
+            /** Key Readable */
+            key_readable: boolean;
+            /** Key Saved At */
+            key_saved_at: string | null;
+            /** Last Code */
+            last_code: string | null;
+            /**
+             * Next At
+             * Format: date-time
+             */
+            next_at: string;
+            state: components["schemas"]["DriveState"];
+            /** Total Bytes */
+            total_bytes: number;
             /** Version */
             version: number;
         };
@@ -9243,6 +9530,11 @@ export interface components {
              */
             type: "dm";
         };
+        /**
+         * Doing
+         * @enum {string}
+         */
+        Doing: "copy" | "fetch";
         /**
          * DraftChangeIn
          * @description Only the fields named change, at `version`; a failed draft becomes a draft.
@@ -9687,6 +9979,11 @@ export interface components {
             /** Authorization Url */
             authorization_url: string;
         };
+        /**
+         * DriveState
+         * @enum {string}
+         */
+        DriveState: "active" | "needs_reconnect";
         /**
          * DriveTakeOverIn
          * @description `space_id`: where the page is made (`page.create` there), below `parent_id`;
@@ -10218,6 +10515,16 @@ export interface components {
             last_used_at: string | null;
             /** Revoked At */
             revoked_at: string | null;
+        };
+        /**
+         * FetchIn
+         * @description `key`: the recovery key, needed for a copy another installation made.
+         */
+        FetchIn: {
+            /** Id */
+            id: string;
+            /** Key */
+            key?: string | null;
         };
         /**
          * FiguresOut
@@ -10818,6 +11125,11 @@ export interface components {
             mail_enabled: boolean;
             /** Version */
             version: number;
+        };
+        /** KeyOut */
+        KeyOut: {
+            /** Key */
+            key: string;
         };
         /**
          * Kind
@@ -11929,7 +12241,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect" | "mail_paused";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect" | "mail_paused" | "backup_drive";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -14033,6 +14345,13 @@ export interface components {
             shown: "value" | "set" | "unset" | "present" | "absent" | "elsewhere";
             /** Value */
             value: string | number | boolean | null;
+        };
+        /** SettingsIn */
+        SettingsIn: {
+            /** Keep */
+            keep: number;
+            /** Version */
+            version: number;
         };
         /** SetupCodeIn */
         SetupCodeIn: {
@@ -22214,6 +22533,283 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReplaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_backup_drive_api_backups_drive_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
+                };
+            };
+        };
+    };
+    create_backup_drive_app_api_backups_drive_app_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_backup_drive_app_api_backups_drive_app_delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_backup_drive_api_backups_drive_connect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentOut"];
+                };
+            };
+        };
+    };
+    disconnect_backup_drive_api_backups_drive_connect_delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_drive_copies_api_backups_drive_copies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopiesOut"];
+                };
+            };
+        };
+    };
+    copy_backup_to_drive_api_backups_drive_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
+                };
+            };
+        };
+    };
+    fetch_drive_copy_api_backups_drive_fetch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FetchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    show_backup_drive_key_api_backups_drive_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyOut"];
+                };
+            };
+        };
+    };
+    confirm_backup_drive_key_api_backups_drive_key_saved_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
+                };
+            };
+        };
+    };
+    set_backup_drive_settings_api_backups_drive_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
                 };
             };
             /** @description Validation Error */
