@@ -49,7 +49,7 @@ export function TokenList<T extends Token>({
   if (tokens.items.length === 0) return <EmptyState text={emptyText} />
   return (
     <>
-      <ul aria-label={label} className="flex flex-col gap-3">
+      <ul aria-label={label} className="card-grid gap-3 [--card-min:26rem]">
         {tokens.items.map((token) => (
           <li key={token.id}>
             <TokenRow

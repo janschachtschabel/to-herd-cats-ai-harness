@@ -10,7 +10,13 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Was neu ist
 
-Noch nichts.
+- **Die Oberfläche nutzt breite Bildschirme.** Der Inhalt war bisher auf 1024 Pixel
+  begrenzt; jetzt nimmt jede Ansicht die Breite des Fensters (bis 2560 Pixel). „Mein
+  Board“, das Board eines Bereichs und die Ansicht nach Person verteilen ihre Spalten auf
+  den Platz und passen bei Full HD, auch mit 125 % Skalierung, ganz ins Fenster. Karten
+  stehen in so vielen Spalten, wie Platz haben, Profil und Einstellungen in Abschnitten
+  nebeneinander, der Kalender nutzt auch die Höhe. Fließtext im Wiki und in Nachrichten
+  behält eine lesbare Zeilenlänge. Auf Handys bleibt alles wie bisher.
 
 ## Einstellungen
 

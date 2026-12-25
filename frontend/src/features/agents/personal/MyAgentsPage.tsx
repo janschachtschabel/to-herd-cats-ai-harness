@@ -54,7 +54,10 @@ export function MyAgentsPage() {
       ) : agents.items.length === 0 && !agents.hasMore ? (
         <EmptyState text={t('agents.personal.empty')} />
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2" aria-label={t('agents.personal.listLabel')}>
+        <ul
+          className="card-grid gap-3 [--card-min:26rem]"
+          aria-label={t('agents.personal.listLabel')}
+        >
           {agents.items.map((agent) => (
             <li key={agent.id}>
               <AgentCard

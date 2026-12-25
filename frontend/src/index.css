@@ -44,6 +44,31 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
+/* Cards of a list: as many columns as fit, each at least `--card-min` wide (20rem unless
+   the list says otherwise), one on a phone. */
+@utility card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 20rem)), 1fr));
+}
+
+/* A page's sections beside each other where the window has the room, each at least 28rem
+   wide; what a section gains or loses in height moves only its own column. */
+@utility section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 2rem;
+  align-items: start;
+}
+
+/* A column of sections parted by lines: none above its first. */
+@utility section-group {
+  & > :first-child {
+    margin-top: 0;
+    border-top-width: 0;
+    padding-top: 0;
+  }
+}
+
 /* Contrast (WCAG 2.2 AA): every foreground token reaches 4.5:1 on the surfaces it is
    used on (muted-foreground also on muted and sidebar); ring and borders of inputs
    reach 3:1 against the background. */

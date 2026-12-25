@@ -29,7 +29,7 @@ export function PersonPage({ personId }: { personId: string }) {
         void navigate({ to: '/c/$conversationId', params: { conversationId: dm.id } }),
     })
   return (
-    <div className="max-w-2xl">
+    <div>
       {seesOthers && (
         <Link to="/team" className="text-sm text-muted-foreground hover:underline">
           {t('people.back')}
@@ -61,7 +61,7 @@ export function PersonPage({ personId }: { personId: string }) {
       <SaveError error={openDm.error} />
       {active &&
         (introduction ? (
-          <p className="whitespace-pre-line wrap-anywhere">{introduction}</p>
+          <p className="max-w-3xl whitespace-pre-line wrap-anywhere">{introduction}</p>
         ) : (
           <p className="text-sm text-muted-foreground">
             {own ? t('people.noOwnIntroduction') : t('people.noIntroduction', { name })}

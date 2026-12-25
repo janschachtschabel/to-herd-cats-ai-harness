@@ -41,7 +41,10 @@ export function ThreadPanel({
   return (
     <aside
       aria-label={t('messaging.thread.title')}
-      className={cn('flex min-h-0 w-full flex-col', !inline && 'border-l pl-4 lg:w-96 lg:shrink-0')}
+      className={cn(
+        'flex min-h-0 w-full flex-col',
+        !inline && 'border-l pl-4 lg:w-96 lg:shrink-0 2xl:w-[32rem]',
+      )}
     >
       <header className="flex items-center justify-between gap-2 pb-2">
         <h2 className="text-sm font-semibold">{t('messaging.thread.title')}</h2>

@@ -23,34 +23,36 @@ export function BudgetsPage() {
         description={t('ai.budgets.description')}
       />
       <AiAdminTabs />
-      <div className="flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <p className="rounded-lg border bg-muted/40 p-3 text-sm">{t('ai.budgets.currencyNote')}</p>
         {budgets.isPending ? (
           <LoadingState rows={2} />
         ) : budgets.isError ? (
           <ErrorState error={budgets.error} onRetry={() => void budgets.refetch()} />
         ) : (
-          <>
-            {budgets.items.length === 0 ? (
-              <EmptyState text={t('ai.budgets.empty')} />
-            ) : (
-              <ul
-                aria-label={t('ai.budgets.listLabel')}
-                className="flex flex-col divide-y rounded-lg border"
-              >
-                {budgets.items.map((budget) => (
-                  <BudgetRow key={budget.id} budget={budget} />
-                ))}
-              </ul>
-            )}
-            <LoadMore
-              hasMore={budgets.hasMore}
-              loading={budgets.loadingMore}
-              error={budgets.moreError}
-              onLoad={budgets.loadMore}
-            />
+          <div className="section-grid">
+            <div>
+              {budgets.items.length === 0 ? (
+                <EmptyState text={t('ai.budgets.empty')} />
+              ) : (
+                <ul
+                  aria-label={t('ai.budgets.listLabel')}
+                  className="flex flex-col divide-y rounded-lg border"
+                >
+                  {budgets.items.map((budget) => (
+                    <BudgetRow key={budget.id} budget={budget} />
+                  ))}
+                </ul>
+              )}
+              <LoadMore
+                hasMore={budgets.hasMore}
+                loading={budgets.loadingMore}
+                error={budgets.moreError}
+                onLoad={budgets.loadMore}
+              />
+            </div>
             <NewBudget present={budgets.items} />
-          </>
+          </div>
         )}
       </div>
     </div>

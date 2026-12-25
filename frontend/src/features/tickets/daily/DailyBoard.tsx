@@ -63,9 +63,12 @@ export function DailyBoard({
         // `relative`: the cells' screen-reader counts (`sr-only`, absolute) stay inside
         // this scroll box instead of widening the page (375 px).
         <div className="relative -mx-1 overflow-x-auto px-1 pb-3">
-          <div className="flex w-max min-w-full flex-col gap-3">
+          <div
+            className="flex flex-col gap-3"
+            style={{ minWidth: `${daily.data.columns.length * 12.75}rem` }}
+          >
             <div
-              className="grid auto-cols-[16rem] grid-flow-col gap-3 text-xs text-muted-foreground"
+              className="grid auto-cols-fr grid-flow-col gap-3 text-xs text-muted-foreground"
               aria-hidden
             >
               {daily.data.columns.map((column) => (

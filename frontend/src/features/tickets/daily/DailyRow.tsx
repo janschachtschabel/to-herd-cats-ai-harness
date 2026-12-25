@@ -68,7 +68,7 @@ export function DailyRow({
           {t('tickets.daily.summary', { count, changed })}
         </span>
       </div>
-      <div className="grid auto-cols-[16rem] grid-flow-col gap-3">
+      <div className="grid auto-cols-fr grid-flow-col gap-3">
         {row.cells.map((cell) => (
           <DailyCell key={cell.status_id} cell={cell} person={name} row={row} context={context} />
         ))}

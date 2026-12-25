@@ -274,6 +274,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
   `ScrollableTable` (a tab stop only while wider than its box). An image of another
   origin is `wiki/PageImage`'s words with a link, never loaded (the CSP).
+- Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
+  cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
+  `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
+  `section-grid` with `section-group` columns (`src/index.css`); board columns share the
+  width (`flex-1 basis-0`, a minimum, never a fixed width). `e2e/tests/wide.spec.mjs` holds
+  views to 1536, 1920 and 2560 px (add a page there), `narrow.spec.mjs` to 390 px.
 - Messaging: outbox in `core/outbox.py` (`emit()` in the changing transaction, ids
   only), dispatcher and role `worker` in `app/worker/`, handlers per module
   (`modules/messaging/handlers.py`), live hub `modules/messaging/live.py` (asyncpg

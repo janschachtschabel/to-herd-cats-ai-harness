@@ -49,7 +49,7 @@ export function TeamPage() {
       ) : people.items.length === 0 ? (
         <EmptyState text={t('people.empty')} />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="card-grid gap-3">
           {people.items.map((person) => (
             <li key={person.id}>
               <Link

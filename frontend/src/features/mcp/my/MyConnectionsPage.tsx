@@ -24,7 +24,7 @@ export function MyConnectionsPage() {
     (connector) => connector.mcp_server_id === null || !listed.has(connector.mcp_server_id),
   )
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={t('mcp.my.title')} description={t('mcp.my.description')} />
       {pending ? (
         <LoadingState rows={2} />
@@ -41,7 +41,7 @@ export function MyConnectionsPage() {
           {servers.items.length === 0 ? (
             <EmptyState text={t('mcp.my.empty')} />
           ) : (
-            <ul className="flex flex-col gap-3" aria-label={t('mcp.my.listLabel')}>
+            <ul className="card-grid gap-3 [--card-min:26rem]" aria-label={t('mcp.my.listLabel')}>
               {servers.items.map((server) => (
                 <li key={server.id}>
                   <PersonalServerRow
@@ -66,7 +66,7 @@ export function MyConnectionsPage() {
                 </h2>
                 <p className="text-sm text-muted-foreground">{t('mcp.my.othersHint')}</p>
               </div>
-              <ul className="flex flex-col gap-3">
+              <ul className="card-grid gap-3 [--card-min:26rem]">
                 {others.map((connector) => (
                   <li key={connector.id}>
                     <ConnectorCard connector={connector} scope="personal" />
