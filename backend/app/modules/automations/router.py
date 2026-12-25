@@ -30,10 +30,13 @@ space_automations = APIRouter(prefix="/spaces", tags=["automations"])
 
 @automations.get("", response_model=Page[AutomationOut])
 async def my_automations(
-    params: Annotated[PageParams, Query()], actor: ActorDep, session: SessionDep
+    params: Annotated[PageParams, Query()],
+    actor: ActorDep,
+    session: SessionDep,
+    agent_id: uuid.UUID | None = None,
 ) -> Page[AutomationOut]:
-    """The caller's own automations, newest first."""
-    return _page(await AutomationService(session).mine(actor, params))
+    """The caller's own automations, newest first; `agent_id`: only that agent's."""
+    return _page(await AutomationService(session).mine(actor, params, agent_id))
 
 
 @agent_automations.get("/{agent_id}/automations", response_model=Page[AutomationOut])

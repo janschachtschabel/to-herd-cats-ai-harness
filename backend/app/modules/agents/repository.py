@@ -176,7 +176,8 @@ class AgentRepository:
 
     async def roles(self, agent_id: uuid.UUID) -> dict[uuid.UUID, SpaceRole]:
         """The agent's role in each space it may read: its memberships, and at least
-        `viewer` in the open spaces, as for a member (spec 5.3, 5.4)."""
+        `viewer` in the open spaces, as for a member (spec 5.3, 5.4), unless it is held
+        to its memberships (`reads_open_spaces` off). The one place that decides it."""
         member = (
             select(SpaceMember.space_id, SpaceMember.role)
             .join(Space, Space.id == SpaceMember.space_id)
@@ -187,8 +188,15 @@ class AgentRepository:
             )
         )
         roles = {sid: SpaceRole(role) for sid, role in await self.session.execute(member)}
-        open_spaces = select(Space.id).where(
-            Space.org_id == self.org_id, Space.kind == SpaceKind.OPEN
+        open_spaces = (
+            select(Space.id)
+            .join(Agent, Agent.org_id == Space.org_id)
+            .where(
+                Space.org_id == self.org_id,
+                Space.kind == SpaceKind.OPEN,
+                Agent.id == agent_id,
+                Agent.reads_open_spaces,
+            )
         )
         for sid in await self.session.scalars(open_spaces):
             roles[sid] = max(roles.get(sid, OPEN_SPACE_FLOOR), OPEN_SPACE_FLOOR)

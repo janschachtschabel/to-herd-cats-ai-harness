@@ -88,6 +88,9 @@ class EventType(StrEnum):
     TICKET_CREATED = "ticket.created"
     ATTACHMENT_UPLOADED = "attachment.uploaded"
     PAGE_REVIEW_DUE = "page.review_due"
+    PAGE_CHANGED = "page.changed"
+    CALENDAR_CHANGED = "calendar.changed"
+    MAIL_RECEIVED = "mail.received"
 
 
 class AutomationState(StrEnum):
@@ -165,6 +168,7 @@ class Automation(UuidPk, OrgScoped, Base):
             name="event",
         ),
         CheckConstraint(_in("event_type", EventType), name="event_type"),
+        CheckConstraint("watch_space_id IS NULL OR kind = 'event'", name="watch_space"),
         CheckConstraint(
             f"quiet_seconds BETWEEN {MIN_QUIET_SECONDS} AND {MAX_QUIET_SECONDS}",
             name="quiet_seconds",
@@ -222,6 +226,11 @@ class Automation(UuidPk, OrgScoped, Base):
     active_until: Mapped[time | None] = mapped_column(Time)
     # An event rule's (decisions 8 and 9).
     event_type: Mapped[EventType | None] = mapped_column(String(32))
+    # The space a rule listens to when it reports into its owner's DM with the agent;
+    # NULL: the space of its place.
+    watch_space_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("space.id", ondelete="CASCADE")
+    )
     quiet_seconds: Mapped[int | None] = mapped_column(Integer)
     quiet_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     filter_tag_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))

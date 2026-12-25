@@ -31,7 +31,7 @@ Runs and their journal (`run`, `run_event`): `run_models.py`;
 import uuid
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -112,6 +112,11 @@ class Agent(UuidPk, OrgScoped, Timestamps, Base):
     )
     level: Mapped[int] = mapped_column(
         Integer, nullable=False, default=DEFAULT_LEVEL, server_default=text(str(DEFAULT_LEVEL))
+    )
+    # Whether it reads every open space, or only the spaces it is a member of (Jan, 25 Dec
+    # 2026: "not every agent shall see everything"); `AgentRepository.roles`.
+    reads_open_spaces: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 

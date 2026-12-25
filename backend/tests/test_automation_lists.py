@@ -128,3 +128,11 @@ async def test_an_item_says_how_many_terms_in_a_row_could_not_fire(work: Work) -
     row.term_errors = 3
     await work.bench.session.flush()
     assert [a["term_errors"] for a in await items(alice, BASE)] == [3]
+
+
+async def test_mine_can_be_held_to_one_agent(work: Work) -> None:
+    alice = work.bench.people.alice
+    made = await make(alice, body(work, {"type": "dm"}, DAILY))
+    of_agent = await items(alice, f"{BASE}?agent_id={work.bench.agent.id}")
+    assert [a["id"] for a in of_agent] == [made["id"]]
+    assert await items(alice, f"{BASE}?agent_id={uuid.uuid4()}") == []

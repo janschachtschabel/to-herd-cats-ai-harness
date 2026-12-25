@@ -2698,7 +2698,7 @@ export interface paths {
         };
         /**
          * My Automations
-         * @description The caller's own automations, newest first.
+         * @description The caller's own automations, newest first; `agent_id`: only that agent's.
          */
         get: operations["my_automations_api_automations_get"];
         put?: never;
@@ -7143,6 +7143,11 @@ export interface components {
              * @default false
              */
             personal?: boolean;
+            /**
+             * Reads Open Spaces
+             * @default true
+             */
+            reads_open_spaces?: boolean;
             /** Responsible User Id */
             responsible_user_id?: string | null;
             /** @default draft */
@@ -7190,7 +7195,8 @@ export interface components {
          *     owner); `responsible_name`: the responsible person's name; `owner_user_id`: a
          *     personal agent's owner (null: the organisation's). `kind`: `external` for an
          *     agent that works from outside through `/mcp` (plan M8): no connection or model
-         *     (both null).
+         *     (both null). `reads_open_spaces`: it reads every open space; false: only the
+         *     spaces it is a member of.
          */
         AgentOut: {
             /** Connection Id */
@@ -7222,6 +7228,8 @@ export interface components {
             name: string;
             /** Owner User Id */
             owner_user_id: string | null;
+            /** Reads Open Spaces */
+            reads_open_spaces: boolean;
             /** Responsible Name */
             responsible_name: string | null;
             /**
@@ -7449,6 +7457,8 @@ export interface components {
             model?: string | null;
             /** Name */
             name?: string | null;
+            /** Reads Open Spaces */
+            reads_open_spaces?: boolean | null;
             /** Responsible User Id */
             responsible_user_id?: string | null;
             status?: components["schemas"]["AgentStatus"] | null;
@@ -10124,7 +10134,7 @@ export interface components {
          * @description What an event rule listens to (decision 8).
          * @enum {string}
          */
-        EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due";
+        EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due" | "page.changed" | "calendar.changed" | "mail.received";
         /**
          * EventUpdate
          * @description A change: `version` (the one read) and only the fields that change, named as
@@ -21718,6 +21728,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string | null;
+                agent_id?: string | null;
             };
             header?: never;
             path?: never;

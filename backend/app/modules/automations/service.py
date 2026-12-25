@@ -155,13 +155,17 @@ class AutomationService:
         await live.changed(self.session, automation, actor, place.space_id)
         return await self.get(actor, automation.id)
 
-    async def mine(self, actor: Actor, params: PageParams) -> Page[AutomationView]:
+    async def mine(
+        self, actor: Actor, params: PageParams, agent_id: uuid.UUID | None = None
+    ) -> Page[AutomationView]:
+        """Her own ones; with `agent_id` those of that agent (an unknown one: none)."""
         sight = await sight_of(self.session, actor)
         if not sight.sees:
             raise ai_not_found()
-        return await self._page(
-            actor, sight, Automation.owner_user_id == actor.principal.id, params
-        )
+        own = Automation.owner_user_id == actor.principal.id
+        if agent_id is not None:
+            own &= Automation.agent_id == agent_id
+        return await self._page(actor, sight, own, params)
 
     async def of_agent(
         self, actor: Actor, agent_id: uuid.UUID, params: PageParams
