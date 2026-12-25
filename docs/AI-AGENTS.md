@@ -811,7 +811,7 @@ Approved tools of external MCP servers ([`MCP.md`](MCP.md#external-mcp-servers))
 in the same list, after the catalog, with `external` (server ID and name, tool ID and
 name, `usable`, `left_out`). The list has no pages but a fixed upper bound: it is a
 document with the agent's version that `PUT` replaces as a whole, and pages would split
-that. Shown are the 38 tools of the catalog, the approved external tools (at most 200
+that. Shown are the 40 tools of the catalog, the approved external tools (at most 200
 per organisation, see [`MCP.md`](MCP.md#external-mcp-servers)) and tools with an entry (at
 most 100 per `PUT`); only these are read in SQL. Their name in the run and in the
 entries is `ext_<tool ID, all 32 hex characters>_<name>` (at most 64 characters, the ID

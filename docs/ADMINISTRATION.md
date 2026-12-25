@@ -152,7 +152,12 @@ To use AI:
    ([Who uses which model](AI.md#who-uses-which-model-apiaiassignments-aimanage)).
 3. **Budgets**: a limit per day for the organisation, a person or an agent
    ([Budgets](AI.md#budgets-apiaibudgets-aimanage)); **Usage** shows what was spent.
-4. **Administration → Agents**: "Create agent" asks for name, description and status;
+4. **Administration → AI chat**: switch on the chat everyone with a model may use without an
+   agent, and set per area whether it reads, changes after asking or changes right away
+   ([AI chat](CHAT.md#for-the-administration)). What AI must not see you lock there and then:
+   a space, a page with all below it, a file ([Keeping knowledge from
+   AI](CHAT.md#keeping-knowledge-from-ai)).
+5. **Administration → Agents**: "Create agent" asks for name, description and status;
    the agent's page then holds everything else: instructions, the **knowledge areas** it
    sees (also whether it reads the open spaces), its level of autonomy (read, propose,
    write) and tools, its skills, when it works, and the model ([Setting an agent
@@ -160,9 +165,9 @@ To use AI:
    spaces like a person, with a space role. Write tools that leave the house (sending mail,
    inviting outside people, calling an external server) always wait for a person's
    release ([Levels and tool grants](AI-AGENTS.md#levels-and-tool-grants)).
-5. **Administration → Skills**: instructions agents can use. **"From library …"** offers
+6. **Administration → Skills**: instructions agents can use. **"From library …"** offers
    40 ready-made skills (meeting notes, reviews, research and more) to adopt as they are.
-6. **MCP** (if you use it), in the AI pages of the administration: access for Claude Code,
+7. **MCP** (if you use it), in the AI pages of the administration: access for Claude Code,
    Codex and other clients, external servers whose tools agents may call, and connectors
    ([MCP](MCP.md)). A switch of its own, off at first, lets people [give AI members
    work](MCP.md#giving-ai-members-work) from such a client; this uses AI budget.

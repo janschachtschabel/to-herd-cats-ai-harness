@@ -325,8 +325,10 @@ applies from the next call, also in the middle of a run.
 
 Both are administration, not use: whoever manages or moderates the space sets the
 policy and the lock even without `ai.use` of their own (the interface then offers them
-too). Readers without AI see nothing of either.
+too). That a space is locked for AI is shown to all its readers. The short guide for
+people: [Keeping knowledge from AI](CHAT.md#keeping-knowledge-from-ai).
 
+- `POST /api/spaces` takes the same two fields, so a space can be locked from the start.
 - `PATCH /api/spaces/{id}` (`space.manage`, with `version`): `ai_policy` is `any`
   (default), `restricted` (only connections with a `data_location` in
   `allowed_locations`, at least one location) or `none` (AI does not see the space, no
@@ -334,7 +336,9 @@ too). Readers without AI see nothing of either.
   `restricted`.
 - `PUT /api/pages/{id}/ai-lock` and `PUT /api/attachments/{id}/ai-lock`
   (`page.moderate`, body `{"no_ai": true, "version": n}`): locks a page or file for AI.
-  A file on a locked page counts as locked as well.
+  A file on a locked page counts as locked as well. For a page, `"with_children": true`
+  sets or lifts the lock on every page below it too. A page made below a locked page, or
+  moved there, is locked from the start.
 - For a run that reads content from several spaces, the strictest of their policies
   applies (`app/modules/ai/policy.py`); what AI may read is filtered by `ai_space_ids`
   and `ai_readable` (`app/modules/ai/policy_filters.py`) in SQL, in the same query as
@@ -348,7 +352,7 @@ too). Readers without AI see nothing of either.
 
 ## Agents
 
-Agents use these connections: an agent has a chat connection and a model, acts on
+The [AI chat](CHAT.md) and agents use these connections: an agent has a chat connection and a model, acts on
 behalf of a person with `ai.use`, and its usage is booked to her. Before every model
 call the strictest AI policy of the spaces the run has read applies (`policy_blocked`);
 pages with `no_ai` it never reads or writes. Everything else (creating agents, levels

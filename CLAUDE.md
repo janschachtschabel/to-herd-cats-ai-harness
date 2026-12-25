@@ -142,7 +142,7 @@ Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (leve
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
-rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 40 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or

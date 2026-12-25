@@ -70,3 +70,19 @@ Für den Betrieb:
   ruht, und die Kopien bleiben in Google Drive.
 - Gegen nachgebildete Google-Dienste geprüft; die Probe mit einem echten Google-Konto steht
   aus.
+
+## KI-Chat für alle und auffindbare KI-Sperren
+
+- Neuer **KI-Chat** in der Seitenleiste für alle mit zugeordnetem Modell, ohne einen Agenten
+  anzulegen: Wissen, angefügte Dokumente, Tickets, Kalender, E-Mail, Google Drive, und er kann
+  die KI-Agenten fragen. Beliebig viele eigene Chats, umbenennen und löschen
+  ([`CHAT.md`](de/CHAT.md)).
+- Er ist nach dem Update **aus**: Verwaltung → KI-Chat. Dort steht je Gebiet, ob er liest,
+  nach Rückfrage ändert oder ohne; anfangs mit Rückfrage. Verbrauch und Budgets zählen für
+  die fragende Person.
+- KI-Sperren: beim Anlegen eines Bereichs wählbar, eine Seite auf Wunsch mit allem darunter;
+  neue und verschobene Seiten unter einer gesperrten sind gesperrt; gesperrte Bereiche tragen
+  ein Zeichen in der Liste und an ihren Seiten.
+- Die Suche eines Agenten zeigt nur noch Treffer, die er mit seinen Werkzeugen auch lesen darf.
+- Revision `e5a9c3f7b1d4` (nur erweiternd). Keine neue Einstellung. Den Chat erst einschalten,
+  wenn alle Prozesse die neue Version ausführen.

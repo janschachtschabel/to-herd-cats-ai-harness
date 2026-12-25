@@ -74,6 +74,9 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - **Jedes Sprachmodell mit dem OpenAI-Protokoll**: OpenAI, ein Anbieter in der EU oder
   ein Modell auf dem eigenen Rechner mit Ollama oder LM Studio. Die Verwaltung bestimmt,
   wer welches Modell nutzen darf; wer keine KI hat, arbeitet wie bisher.
+- **Ein KI-Chat für alle**: nach Wissen, Dokumenten, Tickets, Kalendern und E-Mails fragen,
+  ohne etwas einzurichten. Was er darf, ist je Gebiet einstellbar; Bereiche, Seiten und
+  Dateien lassen sich für KI sperren ([KI-Chat](docs/de/CHAT.md)).
 - **Agenten sind Mitglieder von Bereichen** wie Menschen: Sie erwähnen sie in einem
   Kanal, weisen ihnen ein Ticket zu oder übergeben ein Gespräch. Sie lesen und schreiben
   Seiten, Tickets, Nachrichten, Termine und Mail-Entwürfe, jeder Schritt in den Rechten
@@ -211,7 +214,8 @@ Die Dokumente gibt es auch als Website:
   [Obsidian](docs/de/OBSIDIAN.md),
   [Nachrichten](docs/de/NACHRICHTEN.md), [Tickets](docs/de/TICKETS.md),
   [Kalender](docs/de/KALENDER.md), [Google Drive](docs/de/DRIVE.md), [E-Mail](docs/de/MAIL.md),
-  [KI-Verbindungen](docs/de/KI.md), [Agenten und Automatisierungen](docs/de/AGENTEN.md),
+  [KI-Verbindungen](docs/de/KI.md), [KI-Chat](docs/de/CHAT.md),
+  [Agenten und Automatisierungen](docs/de/AGENTEN.md),
   [MCP](docs/de/MCP.md).
 - **Betreiben:** [Installation](docs/de/INSTALLATION.md),
   [ein Server mit Docker](docs/de/DOCKER-SERVER.md),

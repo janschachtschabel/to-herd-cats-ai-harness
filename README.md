@@ -70,6 +70,9 @@ desktop and on the phone.
 - **Any language model with the OpenAI protocol**: OpenAI, a provider in the EU, or a
   model on your own computer with Ollama or LM Studio. The administration decides who
   may use which model; people without AI keep working as before.
+- **An AI chat for everyone**: ask about the knowledge, documents, tickets, calendars and
+  mail without setting anything up. What it may do is set per area; spaces, pages and files
+  can be locked for AI ([AI chat](docs/CHAT.md)).
 - **Agents are members of spaces** like people: mention them in a channel, assign them
   a ticket or hand a conversation over. They read and write pages, tickets, messages,
   calendar events and mail drafts, each step within the rights of the person who asked.
@@ -197,7 +200,7 @@ The documents are also a website:
 - **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md), [Obsidian](docs/OBSIDIAN.md),
   [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md),
   [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),
-  [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).
+  [AI chat](docs/CHAT.md), [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).
 - **Running it:** [installation](docs/INSTALLATION.md), [a server with Docker](docs/DOCKER-SERVER.md),
   [setting up for a team](docs/ADMINISTRATION.md), [sign-in](docs/SIGN-IN.md),
   [Google](docs/GOOGLE.md), [configuration](docs/CONFIGURATION.md),
