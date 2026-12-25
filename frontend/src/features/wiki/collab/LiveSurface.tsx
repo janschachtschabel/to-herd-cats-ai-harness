@@ -94,12 +94,9 @@ export function LiveSurface({
       editorProps: {
         handlePaste: files.handlePaste,
         handleDrop: files.handleDrop,
-<<<<<<< HEAD
         scrollThreshold: clear,
         scrollMargin: clear,
-=======
         transformPastedHTML: pastedHtml,
->>>>>>> fix2
         attributes: {
           'aria-label': label,
           'aria-multiline': 'true',

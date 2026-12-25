@@ -47,7 +47,6 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Behoben
 
-<<<<<<< HEAD
 - **Semantischer Index, zu wenig Speicher:** Das Speicherlimit eines Containers zählt jetzt
   auch auf älteren Servern (cgroup v1, etwa RHEL 8 oder Ubuntu 20.04). Wird die App beim
   Laden des installierten Modells trotzdem beendet, lädt sie es beim nächsten Start nicht
@@ -87,7 +86,6 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 - Der Markdown-Editor passt auf ein Handy.
 - Eine Wiki-Seite wird vollständig gedruckt, ohne Seitenleiste, Seitenbaum und Knöpfe.
   Tickets, Drive-Links und Anhänge der Seite werden nicht mitgedruckt.
-=======
 - **Formeln halten keine Seite mehr auf.** Eine Formel mit eigenen Definitionen oder sehr
   tiefer Verschachtelung konnte den Tab einfrieren oder abstürzen lassen; sie steht jetzt
   als Quelltext da, ebenso alles, was auf einer Seite mit sehr vielen Formeln zu viel wird.
@@ -97,7 +95,6 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   werden Formeln wieder Formeln (bisher Zeichensalat), Links und Bilder der eigenen
   Installation behalten ihre kurze Adresse, und um Bilder im Text bleiben die Leerzeichen.
 - Zweimal schnell Enter im Formeldialog fügt die Formel nur noch einmal ein.
->>>>>>> fix2
 
 ## Einstellungen
 
