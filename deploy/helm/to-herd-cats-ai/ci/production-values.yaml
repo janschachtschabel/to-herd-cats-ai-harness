@@ -5,7 +5,7 @@
 # providers' egress, backups with an offsite copy, NetworkPolicy, ServiceMonitor,
 # PrometheusRule, tracing and a digest-pinned image.
 image:
-  tag: "1.2.0"
+  tag: "1.3.0"
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 imagePullSecrets:
   - name: regcred
