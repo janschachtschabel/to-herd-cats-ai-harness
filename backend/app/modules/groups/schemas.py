@@ -8,34 +8,40 @@ from app.modules.groups.repository import NamedGroupMember
 
 
 class GroupOut(BaseModel):
+    """`is_team`: a team of the organisation, which spaces can belong to."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     name: str
     description: str | None
+    is_team: bool
     version: int
 
 
 class GroupCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=500)
+    is_team: bool = False
 
 
 class GroupUpdate(BaseModel):
-    """Fields left out stay as they are; an explicit null clears the description. Any
+    """Fields left out stay as they are; an explicit null clears the description. Without
+    `is_team` its spaces belong to no team any more, and it stays a member of them. Any
     other field is refused (422)."""
 
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=500)
+    is_team: bool | None = None
 
-    @field_validator("name")
+    @field_validator("name", "is_team")
     @classmethod
-    def _name_is_not_cleared(cls, value: str | None) -> str:
-        # Runs only for a name the client sent: null is not a name.
+    def _not_cleared[T](cls, value: T | None) -> T:
+        # Runs only for a value the client sent: null is not a name.
         if value is None:
-            raise ValueError("name cannot be null")
+            raise ValueError("cannot be null")
         return value
 
 

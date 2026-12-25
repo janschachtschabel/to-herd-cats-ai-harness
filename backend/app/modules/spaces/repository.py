@@ -160,6 +160,34 @@ class SpaceRepository(BaseRepository[Space]):
         )
         return (await self.session.scalars(stmt)).one()
 
+    async def add_member(self, space_id: uuid.UUID, principal: Principal, role: SpaceRole) -> bool:
+        """A new membership; one that exists stays as it is (False)."""
+        stmt = (
+            insert(SpaceMember)
+            .values(
+                space_id=space_id, member_type=principal.type, member_id=principal.id, role=role
+            )
+            .on_conflict_do_nothing()
+            .returning(SpaceMember.member_id)
+        )
+        return (await self.session.execute(stmt)).first() is not None
+
+    async def release_team(self, org_id: uuid.UUID, team_id: uuid.UUID) -> None:
+        """The team's spaces belong to none any more (locked in id order)."""
+        held = (
+            select(Space.id)
+            .where(Space.org_id == org_id, Space.team_id == team_id)
+            .order_by(Space.id)
+            .with_for_update(key_share=True)
+        )
+        ids = (await self.session.scalars(held)).all()
+        if ids:
+            await self.session.execute(
+                update(Space)
+                .where(Space.id.in_(ids))
+                .values(team_id=None, version=Space.version + 1)
+            )
+
     async def remove_member(self, space_id: uuid.UUID, principal: Principal) -> bool:
         stmt = (
             delete(SpaceMember)

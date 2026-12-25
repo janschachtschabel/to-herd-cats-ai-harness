@@ -1,6 +1,15 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,7 +26,13 @@ class Group(UuidPk, OrgScoped, Base):
 
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500))
-    # Bumped by every change of name or description; a PATCH names the version it read.
+    # A team of the organisation: spaces can belong to it (`Space.team_id`) and people
+    # see who is in it. A plain group is known to administrators and in the spaces it is
+    # a member of.
+    is_team: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    # Bumped by every change of these fields; a PATCH names the version it read.
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
 
