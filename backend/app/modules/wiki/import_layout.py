@@ -18,6 +18,7 @@ from app.modules.wiki.models import MAX_DEPTH, MAX_TITLE_CHARS
 
 ATTACHMENTS = "_attachments"
 NO_AI = "no_ai"  # the front matter key of a page locked for AI
+LED = frozenset({"title", "status", "tags", NO_AI})  # the keys read here; the rest is kept
 SLUG_CHARS = 74
 _INDEX_NAMES = {"index", "readme"}
 _MARKDOWN = (".md", ".markdown")

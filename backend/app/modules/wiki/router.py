@@ -18,6 +18,7 @@ from app.modules.wiki.schemas import (
     PageMove,
     PageOut,
     PageUpdate,
+    PropertiesIn,
     TrashedPageOut,
     TreeNodeOut,
 )
@@ -129,6 +130,15 @@ async def set_page_tags(
         actor, SubjectType.PAGE, page_id, body.tag_ids, version=body.version
     )
     return await page_out(session, actor, await PageService(session).get(actor, page_id))
+
+
+@pages.put("/{page_id}/properties", response_model=PageOut)
+async def set_page_properties(
+    page_id: uuid.UUID, body: PropertiesIn, actor: ActorDep, session: SessionDep
+) -> PageOut:
+    """Replace the page's further properties (`page.edit`); bumps the page version."""
+    page = await PageService(session).set_properties(actor, page_id, body.properties, body.version)
+    return await page_out(session, actor, page)
 
 
 @pages.post("/{page_id}/trash", status_code=204)

@@ -24,6 +24,8 @@ export const AUDIT_ACTIONS = [
   'attachment.ai_lock_set',
   'attachment.conversion_retried',
   'attachment.deleted',
+  'attachment.renamed',
+  'attachment.replaced',
   'attachment.taken_over',
   'attachment.uploaded',
   'automation.created',
@@ -122,6 +124,9 @@ export const AUDIT_ACTIONS = [
   'oauth_client.created',
   'oauth_client.deleted',
   'oauth_client.updated',
+  'obsidian_connection.created',
+  'obsidian_connection.ended',
+  'obsidian_connection.revoked',
   'oidc_provider.created',
   'oidc_provider.deleted',
   'oidc_provider.updated',
@@ -222,6 +227,7 @@ export const AUDIT_AREAS: { key: string; prefixes: string[] }[] = [
   { key: 'calendar', prefixes: ['calendar', 'calendar_feed'] },
   { key: 'drive', prefixes: ['drive'] },
   { key: 'mail', prefixes: ['mail', 'integrations'] },
+  { key: 'obsidian', prefixes: ['obsidian_connection'] },
   { key: 'operation', prefixes: ['backup', 'maintenance', 'demo', 'setup'] },
 ]
 

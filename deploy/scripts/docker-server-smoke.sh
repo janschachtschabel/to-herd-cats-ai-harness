@@ -440,7 +440,7 @@ echo "later deploys ok: password file empty again, the owner still signs in"
 "${compose[@]}" exec -T app python -c \
   "import app.demo.build; from app.modules.skills.library import library; assert len(library().entries()) > 0" \
   || fail "the image lacks the demo's builders or the skill library"
-"${compose[@]}" exec -T app sh -c 'test -s /app/app/skill_library/NOTICE && test -s /app/app/skill_library/LICENSE && test -s /app/LICENSE && test -s /app/NOTICE && test -s /app/licenses/inter-OFL-1.1.txt' \
+"${compose[@]}" exec -T app sh -c 'test -s /app/app/skill_library/NOTICE && test -s /app/app/skill_library/LICENSE && test -s /app/LICENSE && test -s /app/NOTICE && test -s /app/licenses/inter-OFL-1.1.txt && test -s /app/static/obsidian/main.js' \
   || fail "the image lacks a LICENSE or NOTICE (its own, the skill library's or the font's)"
 demo="$(api "https://$domain:$port/api/admin/demo")"
 [[ "$(json 'd["fresh"], d["backup_possible"], d["load"]' "$demo" 2>/dev/null)" == "True True None" ]] \

@@ -158,7 +158,7 @@ done
 "${compose[@]}" exec -T "$node_a" python -c \
   "import importlib.util, app.demo.build, app.demo.runner; from app.modules.skills.library import library; assert library().entries(); assert importlib.util.find_spec('scripts') is None" \
   || fail "the image lacks the demo or the skill library, or carries scripts"
-"${compose[@]}" exec -T "$node_a" sh -c 'test -s /app/app/skill_library/NOTICE && test -s /app/app/skill_library/LICENSE && test -s /app/LICENSE && test -s /app/NOTICE && test -s /app/licenses/inter-OFL-1.1.txt' \
+"${compose[@]}" exec -T "$node_a" sh -c 'test -s /app/app/skill_library/NOTICE && test -s /app/app/skill_library/LICENSE && test -s /app/LICENSE && test -s /app/NOTICE && test -s /app/licenses/inter-OFL-1.1.txt && test -s /app/static/obsidian/main.js' \
   || fail "the image lacks a LICENSE or NOTICE (its own, the skill library's or the font's)"
 
 # Only the API nodes publish a port, and only 8080.

@@ -2,6 +2,7 @@
 limit is `HERD_IMPORT_MAX_BYTES` (`web/public.body_limits`)."""
 
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import Response, StreamingResponse
@@ -11,7 +12,8 @@ from app.core.downloads import content_disposition, file_chunks
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.auth.write_limits import UPLOAD
 from app.modules.wiki.export import PageExport
-from app.modules.wiki.transfer import ImportResult, PageImport
+from app.modules.wiki.import_result import ImportResult
+from app.modules.wiki.transfer import PageImport
 
 space_transfer = APIRouter(prefix="/spaces/{space_id}", tags=["wiki"])
 page_export = APIRouter(prefix="/pages/{page_id}", tags=["wiki"])
@@ -59,8 +61,9 @@ class ImportResultOut(BaseModel):
 async def import_space(
     space_id: uuid.UUID, request: Request, actor: ActorDep, session: SessionDep
 ) -> ImportResultOut:
-    """Pages from a Markdown ZIP (`space.manage`); 413 `import.too_large` over 2,000
-    entries or 200 MB unpacked, 422 `import.invalid_zip` for anything else."""
+    """Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413
+    `import.too_large` over 2,000 entries or 200 MB unpacked, 422
+    `import.invalid_zip` for anything else."""
     result = await PageImport(session).import_zip(actor, space_id, request.stream())
     return ImportResultOut.of(result)
 
@@ -71,10 +74,14 @@ async def import_space(
     responses={200: {"content": {"application/zip": {}}}},
 )
 async def export_space(
-    space_id: uuid.UUID, actor: ActorDep, session: SessionDep
+    space_id: uuid.UUID,
+    actor: ActorDep,
+    session: SessionDep,
+    format: Literal["markdown", "obsidian"] = "markdown",
 ) -> StreamingResponse:
-    """The pages the caller may read (drafts with `page.edit`) and their attachments."""
-    export = await PageExport(session).export_space(actor, space_id)
+    """The pages the caller may read (drafts with `page.edit`) and their attachments, as
+    Markdown files by page path or as an Obsidian vault."""
+    export = await PageExport(session).export_space(actor, space_id, vault=format == "obsidian")
     headers = {
         **_DOWNLOAD,
         "Content-Length": str(export.size),

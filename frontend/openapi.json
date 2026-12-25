@@ -359,13 +359,15 @@
           "calendar.manage",
           "drive.manage",
           "mail.manage",
+          "obsidian.manage",
           "ai.use",
           "agent.create_personal",
           "mcp.use",
           "calendar.sync",
           "calendar.feed",
           "drive.connect",
-          "mail.connect"
+          "mail.connect",
+          "obsidian.connect"
         ],
         "title": "Action",
         "type": "string"
@@ -10689,7 +10691,7 @@
       },
       "IntegrationSettingsIn": {
         "additionalProperties": false,
-        "description": "`drive_enabled`: whether people may connect Google Drive (`drive.connect`; set\nwith `drive.manage`); `mail_enabled`: whether they may connect mailboxes\n(`mail.connect`; set with `mail.manage`). Files and post of others reach the system\neither way. A switch left out stays as it is (neither can be null).",
+        "description": "`drive_enabled`: whether people may connect Google Drive (`drive.connect`; set\nwith `drive.manage`); `mail_enabled`: whether they may connect mailboxes\n(`mail.connect`; set with `mail.manage`); `obsidian_enabled`: whether they may connect\nan Obsidian vault with a space (`obsidian.connect`; set with `obsidian.manage`). Files and\npost of others reach the system either way. A switch left out stays as it is\n(none can be null).",
         "properties": {
           "drive_enabled": {
             "anyOf": [
@@ -10713,6 +10715,17 @@
             ],
             "title": "Mail Enabled"
           },
+          "obsidian_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obsidian Enabled"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -10734,6 +10747,10 @@
             "title": "Mail Enabled",
             "type": "boolean"
           },
+          "obsidian_enabled": {
+            "title": "Obsidian Enabled",
+            "type": "boolean"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -10742,6 +10759,7 @@
         "required": [
           "drive_enabled",
           "mail_enabled",
+          "obsidian_enabled",
           "version"
         ],
         "title": "IntegrationSettingsOut",
@@ -13788,6 +13806,172 @@
         "title": "OAuthSpec",
         "type": "object"
       },
+      "ObsidianConnectionCreatedOut": {
+        "description": "`secret`: the key for the plugin's settings, shown this once and stored nowhere.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "space_name": {
+            "title": "Space Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "space_id",
+          "space_name",
+          "name",
+          "created_at",
+          "last_used_at",
+          "revoked_at",
+          "secret"
+        ],
+        "title": "ObsidianConnectionCreatedOut",
+        "type": "object"
+      },
+      "ObsidianConnectionIn": {
+        "additionalProperties": false,
+        "description": "`name`: what tells the device or vault apart in one's list. `second_factor_code`:\nthe current TOTP code, needed when one has TOTP on.",
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "second_factor_code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Second Factor Code"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "space_id",
+          "name"
+        ],
+        "title": "ObsidianConnectionIn",
+        "type": "object"
+      },
+      "ObsidianConnectionOut": {
+        "description": "`last_used_at`: the minute of the last call with the key.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "space_name": {
+            "title": "Space Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "space_id",
+          "space_name",
+          "name",
+          "created_at",
+          "last_used_at",
+          "revoked_at"
+        ],
+        "title": "ObsidianConnectionOut",
+        "type": "object"
+      },
       "OccurrenceOut": {
         "description": "One occurrence in the window. `recurrence_id`: for an occurrence of a series,\nthe wall time it is named by (ISO 8601 without offset), which changing or deleting\njust this one takes back (task 3b); null for an event that is no series.\n`series_id`: for an override, which is listed as an event of its own, the series\nit belongs to (to change the whole series from it); null otherwise. `redacted`:\nthe caller sees only times and \"busy\" (`title`, `location` null).",
         "properties": {
@@ -14394,7 +14578,7 @@
         "type": "object"
       },
       "PageOut": {
-        "description": "`version` guards writes (send it back; stale \u2192 409). `collab_generation` changes\nwhenever open live-editing sessions of the page end. `tags`: tag ids, by name.\n`no_ai`: locked for AI (spec 11). `reviewed_at`: the last review (publishing or\n\"mark as reviewed\"; null for a draft); `review_due`: the space's review interval\nhas passed since (plan M7 decision 11).",
+        "description": "`version` guards writes (send it back; stale \u2192 409). `collab_generation` changes\nwhenever open live-editing sessions of the page end. `tags`: tag ids, by name.\n`no_ai`: locked for AI (spec 11). `reviewed_at`: the last review (publishing or\n\"mark as reviewed\"; null for a draft); `review_due`: the space's review interval\nhas passed since (plan M7 decision 11). `properties`: the page's further properties\nas an Obsidian note has them, YAML as written; `property_list`: the same to show, null\nwhen they do not read as YAML.",
         "properties": {
           "collab_generation": {
             "title": "Collab Generation",
@@ -14436,6 +14620,24 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "properties": {
+            "title": "Properties",
+            "type": "string"
+          },
+          "property_list": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PropertyOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Property List"
           },
           "published_at": {
             "anyOf": [
@@ -14526,7 +14728,9 @@
           "tags",
           "no_ai",
           "reviewed_at",
-          "review_due"
+          "review_due",
+          "properties",
+          "property_list"
         ],
         "title": "PageOut",
         "type": "object"
@@ -15912,6 +16116,33 @@
           "items"
         ],
         "title": "Page[MessageOut]",
+        "type": "object"
+      },
+      "Page_ObsidianConnectionOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ObsidianConnectionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ObsidianConnectionOut]",
         "type": "object"
       },
       "Page_OccurrenceOut_": {
@@ -17379,6 +17610,48 @@
           "version"
         ],
         "title": "ProfileUpdateIn",
+        "type": "object"
+      },
+      "PropertiesIn": {
+        "additionalProperties": false,
+        "description": "The page's further properties, YAML as an Obsidian note has it between its `---`\nlines; kept as written even where it is no YAML. `version` as read (stale \u2192 409).",
+        "properties": {
+          "properties": {
+            "maxLength": 20000,
+            "title": "Properties",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "properties",
+          "version"
+        ],
+        "title": "PropertiesIn",
+        "type": "object"
+      },
+      "PropertyOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "values"
+        ],
+        "title": "PropertyOut",
         "type": "object"
       },
       "ProposalAcceptIn": {
@@ -24236,6 +24509,272 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VaultCompareIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "text",
+          "version"
+        ],
+        "title": "VaultCompareIn",
+        "type": "object"
+      },
+      "VaultEntriesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VaultEntryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "state"
+        ],
+        "title": "VaultEntriesOut",
+        "type": "object"
+      },
+      "VaultEntryOut": {
+        "description": "`sha256`: a file's, and a note's text as `GET /notes/{id}` gives it (null in the\nlist: a note's `version` may rise with the same text). `size`: a file's.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "note",
+              "file"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "path",
+          "version",
+          "size",
+          "sha256"
+        ],
+        "title": "VaultEntryOut",
+        "type": "object"
+      },
+      "VaultMoveIn": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "version"
+        ],
+        "title": "VaultMoveIn",
+        "type": "object"
+      },
+      "VaultNoteIn": {
+        "additionalProperties": false,
+        "description": "A new note, or other text for one.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "path": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "path",
+          "text"
+        ],
+        "title": "VaultNoteIn",
+        "type": "object"
+      },
+      "VaultNoteOut": {
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/VaultEntryOut"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry",
+          "text"
+        ],
+        "title": "VaultNoteOut",
+        "type": "object"
+      },
+      "VaultOut": {
+        "description": "`state` changes with anything in the vault. Without `can_write` the plugin only\nfetches. `max_file_bytes`: larger files are refused. `restored` names the last backup\nput back, if any: after another one versions may repeat, nothing read before counts.",
+        "properties": {
+          "can_write": {
+            "title": "Can Write",
+            "type": "boolean"
+          },
+          "max_file_bytes": {
+            "title": "Max File Bytes",
+            "type": "integer"
+          },
+          "restored": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restored"
+          },
+          "space": {
+            "$ref": "#/components/schemas/VaultSpaceOut"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "space",
+          "can_write",
+          "state",
+          "restored",
+          "max_file_bytes"
+        ],
+        "title": "VaultOut",
+        "type": "object"
+      },
+      "VaultSameOut": {
+        "properties": {
+          "same": {
+            "title": "Same",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "same"
+        ],
+        "title": "VaultSameOut",
+        "type": "object"
+      },
+      "VaultSpaceOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "VaultSpaceOut",
         "type": "object"
       },
       "VersionAuthor": {
@@ -40642,6 +41181,707 @@
         ]
       }
     },
+    "/api/obsidian/connections": {
+      "get": {
+        "description": "My connected vaults, newest first (ended ones too, for a month).",
+        "operationId": "list_my_obsidian_connections_api_obsidian_connections_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ObsidianConnectionOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Obsidian Connections",
+        "tags": [
+          "obsidian"
+        ]
+      },
+      "post": {
+        "description": "A key for one space (`obsidian.connect`; at most 10 not ended, 409\n`obsidian.connection_limit`).",
+        "operationId": "connect_obsidian_api_obsidian_connections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObsidianConnectionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObsidianConnectionCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Obsidian",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/connections/{connection_id}": {
+      "delete": {
+        "description": "Ends one of my keys for good (idempotent).",
+        "operationId": "disconnect_obsidian_api_obsidian_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Obsidian",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/plugin": {
+      "get": {
+        "description": "The Obsidian plugin of this release as a ZIP to unpack into `.obsidian/plugins`.",
+        "operationId": "download_obsidian_plugin_api_obsidian_plugin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Obsidian Plugin",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault": {
+      "get": {
+        "description": "Which space this key opens, whether it may write, and the vault's state.",
+        "operationId": "read_vault_api_obsidian_vault_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Vault",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/entries": {
+      "get": {
+        "description": "Every note and file, by path. Another `state` than the page before: begin again.",
+        "operationId": "list_vault_entries_api_obsidian_vault_entries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultEntriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Vault Entries",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/files": {
+      "put": {
+        "description": "A file at its path, the raw bytes as the body (type by content, virus scan and\nsize limit as for every attachment).",
+        "operationId": "write_vault_file_api_obsidian_vault_files_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Vault File",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/files/{file_id}": {
+      "delete": {
+        "description": "For good, as everywhere in the app: attachments have no trash.",
+        "operationId": "delete_vault_file_api_obsidian_vault_files__file_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Vault File",
+        "tags": [
+          "obsidian"
+        ]
+      },
+      "get": {
+        "operationId": "read_vault_file_api_obsidian_vault_files__file_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Vault File",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/files/{file_id}/move": {
+      "post": {
+        "operationId": "move_vault_file_api_obsidian_vault_files__file_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move Vault File",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/notes": {
+      "put": {
+        "description": "A note at its path; the folders above it become pages.",
+        "operationId": "write_vault_note_api_obsidian_vault_notes_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultNoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Vault Note",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/notes/{page_id}": {
+      "delete": {
+        "description": "Into the app's trash.",
+        "operationId": "delete_vault_note_api_obsidian_vault_notes__page_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Vault Note",
+        "tags": [
+          "obsidian"
+        ]
+      },
+      "get": {
+        "description": "The note as Markdown with its properties, links as the vault writes them.",
+        "operationId": "read_vault_note_api_obsidian_vault_notes__page_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultNoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Vault Note",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/notes/{page_id}/compare": {
+      "post": {
+        "description": "Whether the text differs from the note's only in how the app writes it. Changes\nnothing: for a note both sides have that never met.",
+        "operationId": "compare_vault_note_api_obsidian_vault_notes__page_id__compare_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultCompareIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultSameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Vault Note",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/vault/notes/{page_id}/move": {
+      "post": {
+        "description": "The note alone goes to another path; notes in its folder stay.",
+        "operationId": "move_vault_note_api_obsidian_vault_notes__page_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultEntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Move Vault Note",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
     "/api/pages/{page_id}": {
       "delete": {
         "description": "Delete a page in the trash for good, with everything below it (system admins).",
@@ -41234,6 +42474,60 @@
           }
         },
         "summary": "Move Page",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
+    "/api/pages/{page_id}/properties": {
+      "put": {
+        "description": "Replace the page's further properties (`page.edit`); bumps the page version.",
+        "operationId": "set_page_properties_api_pages__page_id__properties_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertiesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Page Properties",
         "tags": [
           "wiki"
         ]
@@ -45302,7 +46596,7 @@
     },
     "/api/spaces/{space_id}/export": {
       "get": {
-        "description": "The pages the caller may read (drafts with `page.edit`) and their attachments.",
+        "description": "The pages the caller may read (drafts with `page.edit`) and their attachments, as\nMarkdown files by page path or as an Obsidian vault.",
         "operationId": "export_space_api_spaces__space_id__export_get",
         "parameters": [
           {
@@ -45312,6 +46606,20 @@
             "schema": {
               "format": "uuid",
               "title": "Space Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "markdown",
+              "enum": [
+                "markdown",
+                "obsidian"
+              ],
+              "title": "Format",
               "type": "string"
             }
           }
@@ -45469,7 +46777,7 @@
     },
     "/api/spaces/{space_id}/import": {
       "post": {
-        "description": "Pages from a Markdown ZIP (`space.manage`); 413 `import.too_large` over 2,000\nentries or 200 MB unpacked, 422 `import.invalid_zip` for anything else.",
+        "description": "Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413\n`import.too_large` over 2,000 entries or 200 MB unpacked, 422\n`import.invalid_zip` for anything else.",
         "operationId": "import_space_api_spaces__space_id__import_post",
         "parameters": [
           {

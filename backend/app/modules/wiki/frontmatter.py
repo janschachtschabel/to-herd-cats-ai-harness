@@ -17,10 +17,14 @@ _LINE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(.*)$")
 Meta = dict[str, str | list[str]]
 
 
-def serialise(meta: Mapping[str, str | list[str] | bool], body: str) -> str:
+def serialise(
+    meta: Mapping[str, str | list[str] | bool], body: str, *, properties: str = ""
+) -> str:
+    """`properties`: further lines of YAML, as they are."""
     lines = [FENCE]
     for key, value in meta.items():
         lines.append(f"{key}: {json.dumps(value, ensure_ascii=False)}")
+    lines += [properties] if properties else []
     lines.append(FENCE)
     return "\n".join(lines) + "\n" + body
 

@@ -256,7 +256,10 @@ function flank(list) {
 function tidy(list) {
   list.forEach((piece, i) => {
     if (piece.kind !== "text" || piece.char === null) return;
-    if (piece.out === "!" && list[i + 1]?.out.startsWith("[")) piece.out = "\\!";
+    const next = list[i + 1];
+    // `![[Titel]]`, an embed, is meant: the wiki link is one piece (`char` null).
+    const embeds = next?.kind === "text" && next.char === null;
+    if (piece.out === "!" && next?.out.startsWith("[") && !embeds) piece.out = "\\!";
     // `(` right after a wiki link's `]]` would make it a link.
     if (piece.out === "(" && lastChar(list[i - 1]) === "]") piece.out = "\\(";
     if (piece.out === "_") {

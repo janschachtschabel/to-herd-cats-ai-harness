@@ -5,7 +5,8 @@ import type { TreeNode } from '@/lib/api'
 import { makeSpace } from '@/test/api'
 import { renderWithRouter } from '@/test/withRouter'
 import { wikiAbilities } from '../../abilities'
-import { titleLookup, WikiContext } from '../../WikiContext'
+import { pageNames } from '../../obsidian/names'
+import { WikiContext } from '../../WikiContext'
 
 /** The editor's tools in a wiki holding `nodes`. */
 export function renderTools(children: ReactNode, nodes: TreeNode[] = []) {
@@ -17,7 +18,7 @@ export function renderTools(children: ReactNode, nodes: TreeNode[] = []) {
         me: null,
         abilities: wikiAbilities(space, null),
         nodes,
-        titles: titleLookup(nodes),
+        titles: pageNames(nodes),
         createPage: () => {},
         tagFilter: null,
         filterByTag: () => {},

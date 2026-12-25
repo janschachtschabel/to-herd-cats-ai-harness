@@ -61,10 +61,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <UserMenu />
             </div>
           </header>
+          {/* `relative`: a hidden text in it is placed here, never beyond the document's end,
+              which would let a jump to a page's part scroll the frame away. */}
           <main
             id="main"
             tabIndex={-1}
-            className="min-h-0 flex-1 overflow-y-auto focus:outline-none print:overflow-visible"
+            className="relative min-h-0 flex-1 overflow-y-auto focus:outline-none print:overflow-visible"
           >
             <div className="mx-auto w-full max-w-[160rem] px-6 py-8 print:max-w-none print:p-0">
               <LocaleError />

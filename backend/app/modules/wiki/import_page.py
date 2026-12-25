@@ -10,8 +10,9 @@ import zipfile
 from dataclasses import dataclass, field
 
 from app.modules.wiki import archive, frontmatter
-from app.modules.wiki.import_layout import locked, strings
-from app.modules.wiki.models import MAX_CONTENT_CHARS
+from app.modules.wiki.import_layout import LED, locked, strings
+from app.modules.wiki.models import MAX_CONTENT_CHARS, MAX_PROPERTIES_CHARS
+from app.modules.wiki.vault import notes
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class PageFile:
     refused: str | None = None  # the reason it is skipped for
     meta: frontmatter.Meta = field(default_factory=dict)
     body: str = ""
+    properties: str = ""  # what the front matter holds besides, as written
 
 
 async def read_page(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> PageFile:
@@ -43,4 +45,7 @@ async def read_page(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> PageFile:
         return PageFile(lock, "invalid_text")  # a NUL written as a JSON escape
     if len(body) > MAX_CONTENT_CHARS:
         return PageFile(lock, "too_large")
-    return PageFile(lock, None, meta, body)
+    properties = notes.rest(notes.front_of(text), LED)
+    if len(properties) > MAX_PROPERTIES_CHARS:
+        return PageFile(lock, "too_large")
+    return PageFile(lock, None, meta, body, properties)

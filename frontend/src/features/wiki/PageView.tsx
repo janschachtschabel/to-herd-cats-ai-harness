@@ -1,6 +1,6 @@
-import { useSearch } from '@tanstack/react-router'
+import { useLocation, useSearch } from '@tanstack/react-router'
 import { MessageSquare } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { MarkdownContent } from './MarkdownContent'
 import { extractHeadings } from './headings'
 import { PageActions } from './PageActions'
 import { Breadcrumbs, TableOfContents } from './PageNav'
+import { PropertyList } from './properties/PropertyList'
 import { ReviewDueNotice } from './review/ReviewDueNotice'
 import { PageTags } from './tags/PageTags'
 import { useWiki } from './WikiContext'
@@ -39,6 +40,11 @@ export function PageView({ page }: { page: WikiPage }) {
     [page.content_md, titles],
   )
   const search = useSearch({ strict: false })
+  const part = useLocation({ select: (location) => location.hash })
+  useEffect(() => {
+    // The page arrives after its address: only now is there something to scroll to.
+    if (part) document.getElementById(part)?.scrollIntoView()
+  }, [part, page.id])
   const [discussing, setDiscussing] = useState(search.discussion === true)
   return (
     <article aria-labelledby="page-title">
@@ -71,6 +77,7 @@ export function PageView({ page }: { page: WikiPage }) {
       </div>
       <MemoryNote page={page} />
       <ReviewDueNotice page={page} />
+      <PropertyList page={page} />
       <div
         className={
           discussing
