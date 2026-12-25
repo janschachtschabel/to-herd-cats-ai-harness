@@ -29,16 +29,17 @@ jobs:
   backend:
     runs-on: ubuntu-24.04
     # The suite (about 4,500 tests) needed 47 minutes on one database (run
-    # 45782874386), so it runs in four shards, each on its own service database:
-    # shard n takes every fourth test file (sorted by name) from the n-th on (three
-    # shards reached the limit at 1.1.0, run 50198013223). The
+    # 45782874386), so it runs in six shards, each on its own service database:
+    # shard n takes every sixth test file (sorted by name) from the n-th on (three
+    # shards reached the limit at 1.1.0, run 50198013223, four came within seconds of
+    # it at 1.3.0). The
     # static checks, the catalogue and pip-audit run in shard 0 alone. The limit
     # only catches a hang.
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
@@ -95,10 +96,10 @@ jobs:
       - name: Released migrations only expand (alembic/RELEASED)
         if: matrix.shard == 0
         run: uv run python -m scripts.check_migrations
-      - name: pytest, shard ${{ matrix.shard }} of 4
+      - name: pytest, shard ${{ matrix.shard }} of 6
         run: |
           files=$(find tests -maxdepth 1 -name 'test_*.py' | LC_ALL=C sort \
-            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 4 == shard')
+            | awk -v shard="${{ matrix.shard }}" '(NR - 1) % 6 == shard')
           test -n "$files"
           # shellcheck disable=SC2086
           uv run pytest -q --durations=20 $files
@@ -277,8 +278,15 @@ jobs:
   # (role all: API and collab process) on a scratch database, two browser contexts.
   e2e:
     runs-on: ubuntu-24.04
-    # the suite takes about 19 minutes, the setup wizard's own run a minute more
-    timeout-minutes: 30
+    # Two parts beside each other: `opening` opens every document of this repository in
+    # the live editor (10 to 15 minutes, more with each document), `rest` is every other
+    # test and the setup wizard's own run (about 13 minutes). The limit only catches a
+    # hang.
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [opening, rest]
     services:
       postgres:
         image: pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
@@ -328,13 +336,21 @@ jobs:
         working-directory: e2e
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
-      - run: npx playwright test
+      - if: matrix.part == 'opening'
+        run: npx playwright test --no-deps tests/live-opening.spec.mjs
+        working-directory: e2e
+        env:
+          HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
+          HERD_E2E_OPEN_TIMEOUT: "1800000"
+      - if: matrix.part == 'rest'
+        run: npx playwright test --grep-invert "opening a page in the live editor and leaving it changes nothing"
         working-directory: e2e
         env:
           HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
       # A fresh installation set up through the wizard (plan Einrichtungsassistent,
       # Task 6): its own config and scratch database, nobody in it at the start.
-      - run: npm run setup-wizard
+      - if: matrix.part == 'rest'
+        run: npm run setup-wizard
         working-directory: e2e
         env:
           HERD_E2E_ADMIN_URL: postgresql://herd:herd@localhost:5433/herd_test
