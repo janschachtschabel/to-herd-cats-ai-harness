@@ -1,11 +1,15 @@
 """One's chats with the AI chat: listing, naming, deleting, and that they are hers."""
 
-from sqlalchemy import func, select
+import uuid
+
+from sqlalchemy import func, select, update
 
 from app.demo.repository import DemoRepository
 from app.modules.agents.models import Agent
+from app.modules.agents.repository import AgentRepository
 from app.modules.agents.run_models import Run, StopReason
 from app.modules.ai.models import UsageRecord
+from app.modules.messaging.models import Conversation
 from tests.factories_assistant import CHATS, Chatting, chatting, open_chat, set_up
 
 __all__ = ["chatting"]
@@ -62,6 +66,16 @@ async def test_naming_a_chat_at_its_version(chatting: Chatting) -> None:
     assert r.status_code == 200 and r.json()["title"] == "Urlaub"
     r = await alice.patch(f"{CHATS}/{chatting.chat}", json=body)
     assert (r.status_code, r.json()["error"]["code"]) == (409, "assistant.chat_version_conflict")
+
+
+async def test_a_name_given_while_the_first_message_is_written_stays(chatting: Chatting) -> None:
+    session = chatting.bench.session
+    chat = await session.get_one(Conversation, uuid.UUID(chatting.chat))
+    assert chat.title is None  # as the message's request read it
+    named = update(Conversation).where(Conversation.id == chat.id).values(title="Urlaub", version=2)
+    await session.execute(named.execution_options(synchronize_session=False))
+    await AgentRepository(session, chat.org_id).title_chat(chat, "Hallo")
+    assert (chat.title, chat.version) == ("Urlaub", 2)
 
 
 async def test_a_deleted_chat_is_gone_and_its_usage_stays(chatting: Chatting) -> None:

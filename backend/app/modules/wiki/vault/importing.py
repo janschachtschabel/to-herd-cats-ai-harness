@@ -169,7 +169,7 @@ class VaultImport(VaultWriter):
             self.doubt = self.doubt or not text or notes.read_note(text, stem).no_ai
             return None
         self.result.created += there is not None  # an empty folder's page became the note
-        self.result.locked += page.no_ai
+        self.result.locked += there is not None and page.no_ai  # a new one: `_create`
         return page
 
     async def _create(
@@ -181,7 +181,9 @@ class VaultImport(VaultWriter):
         properties: str = "",
     ) -> Page:
         self.result.created += 1
-        return await super()._create(parent, title, body, note, properties)
+        page = await super()._create(parent, title, body, note, properties)
+        self.result.locked += page.no_ai  # its own lock, or that of the page above
+        return page
 
     async def _attach(
         self, files: dict[str, _File], pages: list[Page], about: marker.Marker

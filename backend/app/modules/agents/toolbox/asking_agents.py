@@ -225,11 +225,14 @@ async def _take_over(ctx: ToolContext, asked: Run) -> set[uuid.UUID] | None:
     """What the asked run read is read by this one too; the spaces it read. None, and
     nothing noted, where the chat may not read one of them (any more)."""
     org_id = ctx.run.org_id
+    journaled = ReadRepository(ctx.session, org_id)
     read = (await PastRunRepository(ctx.session, org_id).reads({asked.id}))[asked.id]
-    if read.spaces:
-        seen = await ReadRepository(ctx.session, org_id).still_visible(ctx.actor, read.spaces)
-        if seen != read.spaces:
-            return None
+    now = await journaled.now(read)
+    if now.blocked:  # locked for AI, trashed or gone since: it would end this run too
+        return None
+    spaces = read.spaces | now.spaces  # where a page moved to counts as well
+    if spaces and await journaled.still_visible(ctx.actor, spaces) != spaces:
+        return None
     for name in (field.name for field in fields(read)):
         setattr(ctx.reads, name, getattr(ctx.reads, name) | getattr(read, name))
     return read.spaces

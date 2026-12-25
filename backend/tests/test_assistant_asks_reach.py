@@ -121,3 +121,40 @@ async def test_a_run_that_ends_leaves_no_question(chatting: Chatting) -> None:
     r = await bench.people.alice.post(f"/api/runs/{run.id}/cancel")
     assert r.status_code < 300, r.text
     assert await _asks(bench) == 0
+
+
+async def test_agents_switched_off_meanwhile_leave_no_question_that_wakes(
+    chatting: Chatting,
+) -> None:
+    bench = chatting.bench
+    await chatting.ask("Frag Ava", _ask(chatting))
+    assert await chatting.run() is None
+    bench.stub.state.replies.append({"content": "Dreißig."})
+    assert await chatting.run() == StopReason.COMPLETED
+    await chatting.set(areas={"agents": "off"})
+    assert await chatting.settle() == 1
+    bench.stub.state.replies.append(call("ask_user", {"question": "Und?"}))
+    assert await chatting.run() is None
+    assert await _asks(bench) == 0
+    assert await chatting.settle() == 0
+
+
+async def test_an_answer_from_a_page_locked_since_is_kept_back_and_the_chat_goes_on(
+    chatting: Chatting, make_space: MakeSpace
+) -> None:
+    bench = chatting.bench
+    alice = bench.people.alice
+    space = await make_space(members=[(bench.people.users["alice"], SpaceRole.ADMIN)])
+    page = await publish(alice, await new_page(alice, space.id, "Geheim", content_md="Falke."))
+    await bench.join(space)
+    await chatting.ask("Frag Ava", _ask(chatting))
+    assert await chatting.run() is None
+    replies = bench.stub.state.replies
+    replies.extend([call("read_page", {"page_id": page["id"]}), {"content": "Falke."}])
+    assert await chatting.run() == StopReason.COMPLETED
+    lock = {"version": page["version"], "no_ai": True}
+    assert (await alice.put(f"/api/pages/{page['id']}/ai-lock", json=lock)).status_code == 200
+    assert await chatting.settle() == 1
+    replies.append({"content": "Weiter."})
+    assert await chatting.run() == StopReason.COMPLETED
+    assert "Falke" not in _told(chatting)

@@ -56,6 +56,7 @@ from dataclasses import replace
 from app.core import secrets
 from app.modules.agents import briefing, outside_mark, personal_mark, place, take_up
 from app.modules.agents.actor import Reads, allowed_actor
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.closing import PERSONAL_DETAIL, close
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.executor_repository import Claimed, RunSteps
@@ -184,6 +185,8 @@ class Executor:
             if tools:  # some models take them only without reasoning
                 target = replace(target, extra_body=for_tools(target.model, target.extra_body))
             known = {spec.name for spec in tools}
+            if "ask_agent" not in known:  # switched off since: no call comes back for an answer
+                await AskRepository(session, org).end(claimed.id)
             if any(
                 is_external(c.name) and c.name not in known
                 for step in journal.steps

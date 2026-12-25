@@ -66,8 +66,9 @@ class _Hooks:
         if agent is None:
             return None
         if conversation.chat and conversation.title is None:
-            conversation.title = chat_title(message.body_md)
-            conversation.version += 1  # a rename begun before is told (409)
+            await AgentRepository(session, actor.org_id).title_chat(
+                conversation, chat_title(message.body_md)
+            )
         if message.parent_id is not None:
             return RunStart(None, Refusal.THREAD_REPLY.value, agent.id)
         why = await refusal(session, actor, agent)

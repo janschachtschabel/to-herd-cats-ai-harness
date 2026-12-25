@@ -80,7 +80,7 @@ async def test_the_page_says_when_no_ai_reads_what_is_put_there(owner: AsyncClie
     url = f"/api/spaces/{space['id']}/files/page"
     made = (await owner.post(url)).json()
     assert made["no_ai"] is True  # the whole space is locked
-    body = {"version": space["version"], "ai_policy": "open"}
+    body = {"version": space["version"], "ai_policy": "any"}
     r = await owner.patch(f"/api/spaces/{space['id']}", json=body)
     assert r.status_code == 200, r.text
     assert (await owner.post(url)).json()["no_ai"] is False

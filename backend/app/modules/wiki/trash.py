@@ -60,16 +60,17 @@ class PageTrash:
         """Back to its parent if that is outside the trash, else to the top level;
         409 `page.path_taken` if a page holds that path now, 409 `page.parent_draft`
         if published pages would come back below a draft. Below a page locked for AI all
-        of it comes back locked (`ai_lock.py`)."""
+        of it comes back locked (`ai_lock.py`), also where that page is in the trash itself."""
         pages = self.reader.subtree(actor)
         page = await self._trashed(actor, pages, page_id)
         await self.reader.require_in_space(actor, Action.PAGE_TRASH, page)
         await pages.lock_tree(page.space_id)
         page = await self._trashed(actor, pages, page_id)  # as the writers before left it
         below = await pages.trashed_with(page)
-        parent = None
+        parent = former = None
         if page.parent_id is not None:
             parent = await pages.live_in_space(page.space_id, page.parent_id)
+            former = parent or await pages.trashed(page.parent_id)
         published = any(p.status == PageStatus.PUBLISHED for p in [page, *below])
         if parent is not None and parent.status != PageStatus.PUBLISHED and published:
             raise Conflict(code="page.parent_draft")
@@ -88,7 +89,7 @@ class PageTrash:
         touch(page, actor)
         await self.session.flush()
         await pages.restore_below([p.id for p in below], old_path, new_path)
-        if parent is not None and parent.no_ai:  # locked since, maybe with its branch
+        if former is not None and former.no_ai:  # locked since, maybe with its branch
             await AiLockService(self.session).set_branch(actor, page, True)
             await self.session.refresh(page)
         details = {"pages": 1 + len(below)}

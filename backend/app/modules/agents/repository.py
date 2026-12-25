@@ -4,7 +4,7 @@ memberships; every statement is scoped by the organisation."""
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import and_, delete, exists, false, func, or_, select
+from sqlalchemy import and_, delete, exists, false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import OPEN_SPACE_FLOOR, SpaceRole
@@ -13,7 +13,7 @@ from app.modules.agents.models import Agent, AgentKind, AgentStatus, AgentTool
 from app.modules.agents.run_models import Run
 from app.modules.ai.models import AiConnection
 from app.modules.calendars.attendee_models import CalendarEventAttendee
-from app.modules.messaging.models import ConversationParticipant
+from app.modules.messaging.models import Conversation, ConversationParticipant
 from app.modules.spaces.models import Space, SpaceKind, SpaceMember
 from app.modules.tokens.models import AccessToken
 from app.modules.users.models import User
@@ -284,3 +284,14 @@ class AgentRepository:
             )
         )
         return await self.session.scalar(stmt)
+
+    async def title_chat(self, chat: Conversation, title: str | None) -> None:
+        """The title a chat gets by itself; a name the person gave meanwhile stays."""
+        stmt = update(Conversation).where(
+            Conversation.org_id == self.org_id,
+            Conversation.id == chat.id,
+            Conversation.title.is_(None),
+        )
+        values = {"title": title, "version": Conversation.version + 1}
+        await self.session.execute(stmt.values(values).execution_options(synchronize_session=False))
+        await self.session.refresh(chat)

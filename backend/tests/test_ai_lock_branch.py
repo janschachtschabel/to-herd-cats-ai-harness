@@ -137,8 +137,9 @@ async def test_a_page_restored_below_a_page_locked_since_is_locked(
     [
         {"personal/neu.md": "# Neu\nx", "personal/neu/tief.md": "# Tief\ny"},
         {".obsidian/app.json": "{}", "Personal/Neu.md": "x", "Personal/Neu/Tief.md": "y"},
+        {".obsidian/app.json": "{}", "Personal/Ordner/Tief.md": "y"},
     ],
-    ids=["markdown", "vault"],
+    ids=["markdown", "vault", "vault-folder"],
 )
 async def test_what_is_imported_below_a_locked_page_is_locked_at_every_level(
     wiki: Wiki, files: dict[str, str]
@@ -158,3 +159,20 @@ async def test_what_is_imported_below_a_locked_page_is_locked_at_every_level(
     tree = (await wiki.admin.get(f"/api/spaces/{wiki.space_id}/pages/tree")).json()
     pages = tree if isinstance(tree, list) else tree["items"]
     assert len(pages) == 3 and all(await _locked(wiki.admin, *pages))
+
+
+async def _trash(client: AsyncClient, page: dict[str, Any]) -> None:
+    version = (await client.get(f"/api/pages/{page['id']}")).json()["version"]
+    r = await client.post(f"/api/pages/{page['id']}/trash", json={"version": version})
+    assert r.status_code < 300, r.text
+
+
+async def test_a_page_restored_without_its_locked_parent_stays_locked(
+    wiki: Wiki, branch: list[dict[str, Any]]
+) -> None:
+    top, middle, leaf, _ = branch
+    await _trash(wiki.admin, leaf)
+    assert (await _lock(wiki.admin, top, with_children=True)).status_code == 200
+    await _trash(wiki.admin, middle)
+    r = await wiki.admin.post(f"/api/pages/{leaf['id']}/restore")
+    assert r.status_code == 200 and r.json()["no_ai"] is True, r.text
