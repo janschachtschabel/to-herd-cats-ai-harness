@@ -90,6 +90,17 @@ describe('sidebar groups', () => {
     ])
   })
 
+  test('a space open to everyone shows at once, however many teams stand above it', async () => {
+    const spaces = Array.from({ length: 8 }, (_, n) =>
+      makeSpace({ name: `Projekt ${n}`, team: { id: 'team-a', name: 'Vertrieb' } }),
+    )
+    mockApi(shellRoutes(me, [...spaces, makeSpace({ kind: 'open', name: 'Allgemein' })]))
+    await renderApp('/activity')
+    await section('spaces').findByRole('link', { name: 'Projekt 0' })
+    expect(section('spaces').getByRole('link', { name: 'Allgemein' })).toBeInTheDocument()
+    expect(section('spaces').queryByRole('link', { name: 'Projekt 7' })).toBeNull()
+  })
+
   test('without a team the spaces are one list without subheadings', async () => {
     mockApi(shellRoutes(me, [makeSpace({ name: 'Projekt' })]))
     await renderApp('/activity')

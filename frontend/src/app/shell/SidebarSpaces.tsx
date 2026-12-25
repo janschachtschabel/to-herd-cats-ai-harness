@@ -19,6 +19,8 @@ export function SpacesSection() {
   const itemOf = (space: Space) => ({
     key: space.id,
     path: `/spaces/${space.id}`,
+    // Hers and those of everyone show even below many teams.
+    early: space.kind !== 'team',
     link: (
       <Link
         to="/spaces/$spaceId"
