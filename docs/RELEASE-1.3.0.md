@@ -94,6 +94,8 @@ dazugekommen ist.
 - **Aus einer Wiki-Seite kopiert, bleibt es dasselbe:** In den visuellen Editor eingefügt,
   behalten Links und Bilder der eigenen Installation ihre kurze Adresse, und um Bilder im
   Text bleiben die Leerzeichen.
+- Beim Verbinden eines CalDAV-Kontos steht der Tastaturfokus sofort im Benutzernamen; ein
+  gleich danach eingesetztes Passwort konnte sonst sichtbar in diesem Feld landen.
 
 ## Einstellungen
 
