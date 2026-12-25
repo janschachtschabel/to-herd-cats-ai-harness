@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import type { SpaceRole, WikiPage } from '@/lib/api'
 import { apiError, makeMe, makePage, makeSpace, mockApi, nodeOf, page } from '@/test/api'
 import { renderApp } from '@/test/render'
@@ -39,6 +39,11 @@ function wikiApi(role: SpaceRole, pages: WikiPage[] = [root, child, sibling], ex
     ...extra,
   })
 }
+
+vi.mock('./collab/connect', async (original) => ({
+  ...(await original<typeof import('./collab/connect')>()),
+  connectLive: (await import('./collab/fakeLive.test-helper')).fakeConnectLive,
+}))
 
 describe('wiki', () => {
   test('the tree nests the flat list and is operable by keyboard', async () => {
@@ -91,7 +96,14 @@ describe('wiki', () => {
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     const menu = await screen.findByRole('menu')
     // The history needs page.edit (review R16): viewers see the current page only.
-    for (const name of ['Versionen', 'Umbenennen', 'Verschieben', 'Tags', 'In den Papierkorb']) {
+    for (const name of [
+      'Als Markdown bearbeiten',
+      'Versionen',
+      'Umbenennen',
+      'Verschieben',
+      'Tags',
+      'In den Papierkorb',
+    ]) {
       expect(within(menu).queryByRole('menuitem', { name })).not.toBeInTheDocument()
     }
   })
@@ -112,7 +124,10 @@ describe('wiki', () => {
     wikiApi('editor', [root, draft])
     const { user } = await renderApp(`/spaces/${space.id}/p/start/urlaub`)
     await screen.findByRole('heading', { level: 2, name: 'Urlaub' })
-    expect(screen.getByRole('link', { name: 'Bearbeiten' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Bearbeiten' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('view=live'),
+    )
     expect(screen.getByRole('button', { name: 'Veröffentlichen' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Neue Seite' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Papierkorb' })).not.toBeInTheDocument()
@@ -120,6 +135,10 @@ describe('wiki', () => {
     const menu = await screen.findByRole('menu')
     expect(within(menu).getByRole('menuitem', { name: 'Verschieben' })).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'Versionen' })).toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: 'Als Markdown bearbeiten' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('view=edit'),
+    )
     expect(within(menu).queryByRole('menuitem', { name: 'In den Papierkorb' })).toBeNull()
   })
 
@@ -198,13 +217,14 @@ describe('wiki', () => {
     await user.selectOptions(within(dialog).getByLabelText('Übergeordnete Seite'), root.id)
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
     await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${space.id}/p/neu`))
-    expect(router.state.location.search).toEqual({ view: 'edit' })
+    expect(router.state.location.search).toEqual({ view: 'live' })
     expect(api.find('POST', `/api/spaces/${space.id}/pages`)[0]?.body).toEqual({
       title: 'Neu',
       parent_id: root.id,
       content_md: '',
     })
-    expect(await screen.findByRole('form', { name: 'Seite bearbeiten' })).toBeInTheDocument()
+    // The visual editor, not a field of Markdown (Jan, 25 Dec 2026).
+    expect(await screen.findByRole('toolbar', { name: 'Formatierung' })).toBeInTheDocument()
   })
 
   test('moving a page sends parent and position and follows the new path', async () => {

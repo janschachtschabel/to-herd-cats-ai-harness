@@ -91,6 +91,16 @@ describe('wiki editing', () => {
     await waitFor(() => expect(text).toHaveValue('fremd'))
   })
 
+  test('the Markdown editor leads back to the visual one', async () => {
+    const server = makePage({ space_id: space.id, content_md: 'alt' })
+    wikiApi('editor', () => server)
+    await renderApp(`/spaces/${space.id}/p/handbuch?view=edit`)
+    expect(await screen.findByRole('link', { name: 'Zum visuellen Editor' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('view=live'),
+    )
+  })
+
   test('leaving with unsaved changes asks first', async () => {
     const server = makePage({ space_id: space.id, content_md: 'alt' })
     wikiApi('editor', () => server)

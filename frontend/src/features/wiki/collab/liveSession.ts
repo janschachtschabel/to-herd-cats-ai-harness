@@ -27,6 +27,8 @@ export const MARKDOWN_STOPS: ReadonlySet<StopReason> = new Set([
   'invalid_content',
   'server_error',
   'busy',
+  'off',
+  'connection_limit',
 ])
 
 /** A server error (1011: the collab process or the relay failed on this page) this

@@ -71,3 +71,37 @@ test('the button is reached with the keyboard', async () => {
   await userEvent.keyboard('{Enter}')
   expect(jsonToMarkdown(e.getJSON())).toBe('Siehe README.md hier')
 })
+
+test('one step back and forward again', async () => {
+  const e = withLink()
+  render(<Toolbar editor={e} disabled={false} />)
+  e.commands.setTextSelection({ from: 1, to: 6 })
+  await userEvent.click(screen.getByRole('button', { name: 'Fett' }))
+  const bold = jsonToMarkdown(e.getJSON())
+  expect(bold).toContain('**Siehe**')
+  await userEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
+  expect(jsonToMarkdown(e.getJSON())).not.toContain('**')
+  await userEvent.click(screen.getByRole('button', { name: 'Wiederholen' }))
+  expect(jsonToMarkdown(e.getJSON())).toBe(bold)
+})
+
+test('every tool says its name on hover too', () => {
+  render(<Toolbar editor={withLink()} disabled={false} />)
+  for (const button of screen.getAllByRole('button')) {
+    expect(button).toHaveAttribute('title', button.getAttribute('aria-label'))
+  }
+})
+
+test('a table is inserted, then changed from the menu in its place', async () => {
+  const e = withLink()
+  e.commands.setTextSelection(3)
+  render(<Toolbar editor={e} disabled={false} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Tabelle einfügen' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Tabelle bearbeiten' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Spalte löschen' }))
+  expect(jsonToMarkdown(e.getJSON())).toContain('|  |  |\n| --- | --- |\n|  |  |\n|  |  |')
+  await userEvent.click(screen.getByRole('button', { name: 'Tabelle bearbeiten' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Tabelle löschen' }))
+  expect(jsonToMarkdown(e.getJSON())).not.toContain('|')
+  expect(screen.getByRole('button', { name: 'Tabelle einfügen' })).toBeInTheDocument()
+})

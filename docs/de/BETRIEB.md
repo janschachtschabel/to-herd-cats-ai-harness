@@ -273,8 +273,8 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Vielfaches ihres gespeicherten Umfangs (gemessen: 190.000 Zeichen Text rund 18 MB,
   5.000 Tabellenzellen rund 25 MB). Er lädt deshalb keine weitere Seite, wenn seine
   Schätzung der geladenen Dokumente `HERD_COLLAB_MEMORY_BUDGET_MB` (Standard 400)
-  überschritte; wer sie öffnet, liest „Der Live-Editor ist gerade ausgelastet“ (4507)
-  und kann neu laden oder den Markdown-Editor nehmen. Tabellen einer Seite haben live
+  überschritte; wer sie öffnet, liest „Der visuelle Editor ist gerade ausgelastet“
+  (4507) und kann neu laden oder den Markdown-Editor nehmen. Tabellen einer Seite haben live
   höchstens 5.000 Zellen. Jede Prüfung (Öffnen, Speichern) darf höchstens
   `HERD_COLLAB_CHECK_TIMEOUT_SECONDS` (10) dauern. Faustregel für das Speicherlimit:
   (130 MB + 250 MB je Prüf-Thread + Budget) / 0,8, mit den Standards 975 MB; Chart und

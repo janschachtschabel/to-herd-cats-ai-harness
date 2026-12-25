@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -108,6 +108,15 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
             )}
           </Field>
         </div>
+        <Button variant="ghost" asChild>
+          <Link
+            to="/spaces/$spaceId/p/$"
+            params={{ spaceId: space.id, _splat: base.path }}
+            search={{ view: 'live' }}
+          >
+            {t('wiki.editor.toVisual')}
+          </Link>
+        </Button>
         <Button type="button" variant="outline" onClick={() => void view()}>
           {t('actions.cancel')}
         </Button>
