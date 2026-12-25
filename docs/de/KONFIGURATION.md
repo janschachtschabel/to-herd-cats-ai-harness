@@ -279,14 +279,14 @@ Verbindungen zu KI-Anbietern und die Grenzen für Agenten; mehr in [KI.md](KI.md
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5; erlaubt 0 bis 100 | API | Wie viele persönliche Agenten eine Person höchstens anlegen kann. | ja | `ai.personalAgentsMax` | – |
 | `HERD_AI_AUTOMATIONS_MAX` | 20; erlaubt 0 bis 1000 | API | Wie viele Automationen ein Besitzer höchstens hat. | ja | `ai.automationsMax` | – |
 | `HERD_AI_APPROVAL_HOURS` | 72; erlaubt über 0 und höchstens 720 | Worker | Nach so vielen Stunden verfällt eine offene Freigabe-Anfrage eines Agenten. | ja | `ai.approvalHours` | – |
-| `HERD_MODEL_DIR` | leer | API, Worker | Verzeichnis des festgelegten Embedding-Modells für den semantischen Index (`python -m app.stack fetch-embedding-model` legt es dort ab). Der Worker indexiert damit, die API sucht damit nach Bedeutung (etwa 1,6 GiB Speicher je Prozess zusätzlich zum eigenen; planen Sie 3 GiB). Leer oder ohne Modell: kein semantischer Index, die Suche arbeitet nur mit Volltext. Das Abbild `convert` setzt es auf /models, wo Doclings Modelle unter `docling/` liegen. | ja | `embedding.existingClaim` (dann /models) | – |
-| `HERD_INDEX_BATCH` | 8; erlaubt 1 bis 256 | Worker | Wie viele Textstücke der Worker auf einmal einbettet, wenn er den semantischen Index aufbaut; mehr braucht mehr Speicher. | ja | `embedding.indexBatch` | – |
+| `HERD_MODEL_DIR` | leer | API, Worker | Verzeichnis des festgelegten Embedding-Modells für den semantischen Index (`python -m app.stack fetch-embedding-model` legt es dort ab). Der Worker indexiert damit, die API sucht damit nach Bedeutung (etwa 770 MiB Speicher je Prozess zusätzlich zum eigenen). Leer: Wo ein Prozess alles tut (Rolle `all`), wird das Modell in der Verwaltung installiert und liegt im Datenverzeichnis; sonst gibt es keinen semantischen Index, die Suche arbeitet nur mit Volltext. Das Abbild `convert` setzt es auf /models, wo Doclings Modelle unter `docling/` liegen. | ja | `embedding.existingClaim` (dann /models) | – |
+| `HERD_INDEX_BATCH` | 8; erlaubt 1 bis 256 | Worker | Wie viele Textstücke der Worker beim Aufbau des semantischen Index nacheinander einbettet, bevor er wieder prüft, ob er noch soll; mehr braucht nicht mehr Speicher. | ja | `embedding.indexBatch` | – |
 
 Der semantische Index (Seiten, Tickets und umgewandelte Dateien in Stücke geschnitten
 und mit einem lokalen Modell eingebettet, [KI.md](KI.md#der-semantische-index)) braucht
-die PostgreSQL-Erweiterung `vector` und das Modell in `HERD_MODEL_DIR`. Der Worker hält
-das Modell im Speicher: Geben Sie ihm ein Limit von 4 GiB (gemessen mit dem
-Standardstapel: in der Spitze 2.828 MiB).
+die PostgreSQL-Erweiterung `vector` und das Modell, in der Verwaltung installiert oder
+nach `HERD_MODEL_DIR` geholt. Der Worker hält es im Speicher: mit dem Standardstapel
+gemessen 997 MiB in der Spitze; geben Sie einem eigenen Worker ein Limit von 2 GiB.
 
 ## MCP
 

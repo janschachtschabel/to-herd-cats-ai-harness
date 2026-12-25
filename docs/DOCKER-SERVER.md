@@ -44,9 +44,9 @@ its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the release
 1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
 `HERD_IMAGE_TAG` (default `latest`) takes the newest release. What it contains is in
-[`RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German). The text from PDF and Office files and
-the search by meaning need their own services and more memory; this stack does not run
-them.
+[`RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German). The search by meaning is installed with a button in
+the app ("The search by meaning", below); the text from PDF and Office files needs a
+service of its own and more memory, which this stack does not run.
 
 ## Step by step
 
@@ -529,6 +529,17 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
   subscriptions report to their moderators and accounts to their people in the
   activity.
 
+## The search by meaning
+
+Out of the box the search finds words. To let it find what is meant as well, open
+**Administration → AI → Semantic index** and press **"Install model"**. The page first
+says what comes (about 330 MB from huggingface.co) and whether the server has the disk
+and the memory for it: about 1 GB of memory must be free. After that everything goes by
+itself: the app checks the files, keeps them in the volume `app-data` and builds the
+index in the background; nothing needs to be set, redeployed or restarted, and updates
+keep the model. The texts never leave the server. "Remove model" takes it away again.
+More: [AI.md](AI.md#the-semantic-index).
+
 ## Limits
 
 - A second copy of this stack on the same server would need other names for the Traefik
@@ -537,18 +548,12 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
   (`HERD_STORAGE=s3`, [`BACKUP.md`](BACKUP.md), "Attachments in S3"): its key would be
   a value in the `.env`, and the service `backup` has no way out. For that, take the
   reference under `deploy/compose/` (`compose.s3.yml`) or the chart.
-- **The search goes by words here** (full text over pages, tickets, messages and files).
-  The search by meaning ([AI.md](AI.md#the-semantic-index)) needs a model that is
-  fetched once and a setting that names its place, and this stack does without both; nor
-  is there anything to switch it on in the administration. Text, Markdown, CSV and HTML
-  attachments are turned into text here too, and the search finds their words. PDF and
-  Office attachments stay files to download, without text.
-- **What a bigger server would need** for them, under `deploy/compose/` or with the chart:
-  for the search by meaning about 4 GiB of memory for the service `app` alone (the peak
-  while indexing was measured at 2,828 MiB for the model, the rest is reckoned) and 1.2
-  GiB of disk; for PDF and Office about 5 GiB of memory more, an image of about 2 GB and
-  365 MiB of models. With both, PostgreSQL and the system: a server with 16 GB of memory
-  (reckoned, not tried on one).
+- **The search goes by words** (full text over pages, tickets, messages and files) until
+  you install the model for the search by meaning (above). Text, Markdown, CSV and HTML
+  attachments are turned into text here, and the search finds their words. PDF and Office
+  attachments stay files to download, without text; for those take `deploy/compose/` with
+  `compose.convert.yml` or the chart: about 5 GiB of memory more, an image of about 2 GB
+  and 365 MiB of models.
 - This stack does not offer changing the key `HERD_SECRET_KEY`: the tool for it
   (`scripts.rotate_secrets`, [OPERATIONS.md](OPERATIONS.md)) is not in the image, needs
   `HERD_SECRET_KEY_PREVIOUS` and a way to the database, and this stack has neither. If

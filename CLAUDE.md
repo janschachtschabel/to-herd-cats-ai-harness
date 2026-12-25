@@ -3437,8 +3437,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `restore-rehearsal.sh` (`with_vector`).
   - The model is fixed (`model.py`): `Snowflake/snowflake-arctic-embed-m-v2.0` at
     `REVISION` `95c27414…`, `DIMENSION` 768, CLS pooling, normalised, queries prefixed
-    `query: `, ≤ 1,024 tokens; `NAME` is repository@revision. It runs through ONNX Runtime
-    (`embedder.OnnxEmbedder`, `onnx/model.onnx`, tokenizers), the backend's optional
+    `query: `, ≤ 1,024 tokens, its weights the publisher's 8-bit file `onnx/model_int8.onnx` (Jan, 25
+    Dec 2026); `NAME` is repository@revision/int8, as the vectors of two forms of the
+    weights differ. `EARLIER` names what former releases built (1.2.0: full weights, file
+    `FORMER`): `indexer.replace` begins a new generation by itself, the search goes by words
+    until it is ready, the lag gauge counts an earlier ready generation unless it is being
+    replaced. Another form or revision: a new `NAME`, the old one into `EARLIER`. It runs
+    through ONNX Runtime
+    (`embedder.OnnxEmbedder`, `onnx/model_int8.onnx`, tokenizers), the backend's optional
     extra `embedding` (onnxruntime, tokenizers, numpy), imported lazily; the image
     carries it, with tokenizers' licence text at `/app/licenses/tokenizers-Apache-2.0.txt`
     (`backend/licenses/`). `embedder.problem(dir)` judges the directory by manifest
@@ -3446,12 +3452,24 @@ both languages. The interface review against unslop (CC BY 4.0) is
     model_incomplete`); `loaded(settings)` loads once per process under a lock, logs
     `search.runtime_missing`/`model_unreadable`, answers None and tries again after
     `RETRY_SECONDS` (300). Cores: `threads(role, cores)`, half of the process's cores for
-    indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; batches
-    hold texts of a like length (`by_length`). Memory (workflow `models.yml`,
-    `scripts/embedding_eval/compare_onnx.py`, run at the shipped batch; ONNX and PyTorch
-    vectors the same, 321 texts): 2,828 MiB peak at batch 8, so the worker's limit is 4 GiB and the
-    chart refuses `embedding.existingClaim` with a worker memory limit below 3.5Gi
+    indexing (cgroup limit counted), up to 4 for a query; no CPU memory arena; one
+    text at a time, however many `embed` is given (less memory, faster, and with 8 bits a
+    batch would move each text's vector: never batch it). Memory (workflow `models.yml`,
+    `scripts/embedding_eval/variants.py` at commit `de7d88e` for the forms, `query_times.py`): 997 MiB peak
+    while indexing, 770 MiB the model alone; worker limit 2 GiB, API 2 GiB;
+    the chart refuses `embedding.existingClaim` with a worker limit below 1.5Gi
     (`herd.bytes`).
+  - Installed from the administration (`modules/search/model_install.py`, Jan 25 Dec 2026):
+    `POST|DELETE /api/ai/embedding-index/model`, `POST …/model/cancel` (`ai.manage`; audited
+    `embedding_model.*`), only in role `all` without `HERD_MODEL_DIR`: into
+    `HERD_DATA_DIR/embedding-model` (`embedder.directory`), in a thread of the process, by
+    `fetch_model.download` with every check of the command, through `HERD_AI_EGRESS_PROXY`.
+    Never fetched without the press. `obstacle` refuses first (`embedding_model.disk_low`,
+    `.memory_low`, …); a cancel, a failure and a killed process (`tidy` at the start) leave
+    nothing with a manifest. Such a model is loaded only while `embedder.LOAD_MEMORY` is
+    free (`core/memory.available`, host and cgroup; `embedder.why_not` words it), looked at
+    again after `RETRY_SECONDS`. No new setting or volume in any stack. Frontend
+    `features/ai/index/ModelCard.tsx`; tests `test_model_install.py`.
   - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
     [--print-hashes]` fetches the revision's files from huggingface.co, each checked
     against the commit tree's LFS SHA-256 or git blob id and `fetch_model.PINNED`, into a
@@ -3572,8 +3590,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     so the caller's transaction stays usable (RA12-8). A ticket key, a
     quoted phrase or `-word` stays full text (`exact_input`). Agents' queries are embedded
     in the worker, by the model it holds for the index (no further copy); the API holds
-    one of its own, about 1.6 GiB (the chart refuses `embedding.existingClaim` with an
-    API memory limit below 2.5Gi; 3Gi recommended, RA12-3).
+    one of its own, about 770 MiB (the chart refuses `embedding.existingClaim` with an
+    API memory limit below 1.5Gi; 2Gi recommended, RA12-3).
   - Rights are never restated: `kinds.Kind.seen` is the statement each kind's full text
     search uses (ids and `text_version`), inside the one statement that ranks. Messages
     have words only; AI-locked content has no chunk and is found by words alone.
@@ -4408,7 +4426,7 @@ SMOKE_NODES=1 bash deploy/compose/smoke.sh              # compose.nodes.yml: api
 SMOKE_S3=1 bash deploy/compose/smoke.sh                 # compose.s3.yml (SeaweedFS): attachments in S3, restore, copy back
 SMOKE_CONVERT=1 bash deploy/compose/smoke.sh            # compose.convert.yml: a PDF, a scan and a DOCX become text (fetches
                                                         # the models from huggingface.co); docker build -f Dockerfile.convert
-SMOKE_CONVERT=1 SMOKE_EMBEDDING=1 bash deploy/compose/smoke.sh  # also the embedding model (1.2 GiB): a question in other
+SMOKE_CONVERT=1 SMOKE_EMBEDDING=1 bash deploy/compose/smoke.sh  # also the embedding model (330 MB): a question in other
                                                         # words finds the PDF; workflow Models only. Every mode finds a
                                                         # text file by its word and holds the index off without a model
 bash deploy/compose/load.sh                             # docker stats idle/warm/load + latency (Steckbrief)

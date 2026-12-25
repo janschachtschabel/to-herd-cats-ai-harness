@@ -33,7 +33,7 @@ from app.modules.search.near import Near
 # them above 0.2. At 0.26 4.2 % of the answers are lost and 12.3 % of the noise passes, at
 # 0.3 10.8 % and 6.2 % (`scripts/embedding_eval/query_times.py` prints and judges both).
 # Agents get the stricter one: every hit shown to a run counts among what it read.
-MIN_SIMILARITY = 0.26
+MIN_SIMILARITY = 0.24
 AGENT_SIMILARITY = 0.3
 
 

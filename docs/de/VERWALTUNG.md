@@ -210,13 +210,17 @@ Zwei Teile schaltet ein, wer die Installation betreibt, nicht die Oberfläche:
   ([PDF- und Office-Dateien](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Ohne
   ihn werden Text, Markdown, CSV und HTML trotzdem umgewandelt, PDF- und Office-Dateien
   bleiben einfache Downloads.
-- Die **Suche nach Bedeutung** braucht ein lokales Modell (etwa 1,2 GB), das der Worker
-  einmal holt. Mit ihm findet die Suche auch Seiten, Tickets und Dateien, die dasselbe mit
-  anderen Worten sagen ([Der semantische Index](KI.md#der-semantische-index)).
-  **Verwaltung → KI → Semantischer Index** zeigt, ob das Modell da ist und wie weit der
-  Index ist; „Neu indexieren“ baut einen neuen neben dem, der in Gebrauch ist.
+- Die **Suche nach Bedeutung** braucht ein lokales Modell (etwa 330 MB). Installieren
+  Sie es unter **Verwaltung → KI → Semantischer Index** mit „Modell installieren“: Die
+  Seite sagt vorher, was von huggingface.co geladen wird und ob der Server den Speicher
+  hat (etwa 1 GB frei), und zeigt den Fortschritt; der Index baut sich danach von
+  selbst auf. Mit ihm findet die Suche auch Seiten, Tickets und Dateien, die dasselbe mit
+  anderen Worten sagen ([Der semantische Index](KI.md#der-semantische-index)). Die Seite
+  zeigt auch, wie weit der Index ist; „Neu indexieren“ baut einen neuen neben dem, der in
+  Gebrauch ist. In einer Installation aus mehreren Prozessen holt der Betrieb das Modell,
+  und die Seite sagt es.
 
-Keiner der beiden schickt etwas an einen Dienst außerhalb: beide laufen auf Ihrem eigenen
+Keiner der beiden schickt Ihre Inhalte an einen Dienst außerhalb: beide laufen auf Ihrem eigenen
 Server.
 
 ## 8. Sicherungen und Demo-Daten

@@ -31,7 +31,7 @@
 #       scanned PDF and a DOCX become text through the role convert; then it ends,
 #       without the steps below. The first start fetches the models from huggingface.co)
 #   SMOKE_EMBEDDING=1 SMOKE_CONVERT=1 bash deploy/compose/smoke.sh   (besides, the embedding
-#       model, 1.2 GiB from huggingface.co: a question in other words finds the PDF)
+#       model, 330 MB from huggingface.co: a question in other words finds the PDF)
 set -euo pipefail
 cd "$(dirname "$0")"
 

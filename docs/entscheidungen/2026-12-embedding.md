@@ -101,6 +101,29 @@ MS-MARCO-Trainingsdaten ohnehin nicht in Frage (Entscheidung 14). Lupe ist nur a
 gemessen; die Messung seiner Wirkung wurde nach Jans Entscheidung nach 32 von 166 Fragen
 abgebrochen.
 
+## Nachtrag 25.12.2026: 8-Bit-Gewichte
+
+Jan hat am 25.12.2026 entschieden, dasselbe Modell mit 8-Bit-Gewichten zu nutzen, weil es
+deutlich weniger Speicher braucht. Gemessen mit denselben 166 Fragen und 901 Stücken auf
+einem Runner mit 4 vCPU (Workflow „Models“, `backend/scripts/embedding_eval/variants.py` im Commit `de7d88e`):
+
+| | Volle Gewichte (1.2.0) | 8 Bit, je ein Text |
+| --- | --- | --- |
+| Datei | 1.226 MB | 311 MB |
+| Speicher gehalten, nach dem Laden | 1.662 MiB | 780 MiB |
+| Spitze beim Laden | 2.037 MiB | 788 MiB |
+| Spitze bei zwei langen Fragen zugleich | 1.743 MiB | 860 MiB |
+| Spitze beim Indexieren | 2.941 MiB (Stapel von 8) | 997 MiB |
+| Frage in Vektor, p50/p95 | 28/34 ms | 11/14 ms |
+| 901 Stücke | 565 s (1,6 je s) | 198 s (4,6 je s) |
+| Recall@10 | 91,6 % | 89,8 % |
+| MRR | 0,702 | 0,687 |
+
+Die Speicherwerte gelten für den ganzen Messprozess, der ohne Modell 89 MiB belegt. Je ein
+Text statt acht auf einmal ist mit 8 Bit sparsamer (997 statt 2.024 MiB) und schneller
+(4,6 statt 2,9 Stücke je Sekunde). Recall und MRR gelten für die Suche allein nach
+Bedeutung; die App sucht zusätzlich nach Wörtern.
+
 ## Wie belastbar das ist
 
 - Die Trefferquoten hängen nicht von Last oder Kernen ab.

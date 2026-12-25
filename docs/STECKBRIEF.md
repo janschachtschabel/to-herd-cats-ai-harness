@@ -1053,7 +1053,7 @@ Vorschau und „Als Seite anlegen“ in der Anhangsliste. Keine neue Laufzeit-Ab
 | Dienst | Pflicht | Hinweis |
 |---|---|---|
 | PostgreSQL ≥ 16 | ja | Zustandsablage (Daten, Sitzungen, Ratenlimits, Sperren, Volltextindex, Yjs-Stände der Live-Bearbeitung). Compose und Chart nutzen `pgvector/pgvector:pg17` per Digest. Seit M5-Rest mit der Erweiterung `vector` im Schema `herd_vector` (auch ohne Modell, sonst bricht die Migration ab; 0.8 oder neuer empfohlen) |
-| Embedding-Modell (seit M5-Rest) | nein | `Snowflake/snowflake-arctic-embed-m-v2.0` in fester Fassung (Apache-2.0) in einem Volume (`HERD_MODEL_DIR`), einmal von huggingface.co geholt und an seinen Prüfsummen geprüft, nie im Image; API und Worker laden es und fragen nie nach außen. Ohne Modell sucht alles nach Wörtern |
+| Embedding-Modell (seit M5-Rest) | nein | `Snowflake/snowflake-arctic-embed-m-v2.0` in fester Fassung mit 8-Bit-Gewichten (Apache-2.0, rund 330 MB), in der Rolle `all` per Knopf in der Verwaltung installiert (Datenverzeichnis), sonst per Kommando in ein Volume (`HERD_MODEL_DIR`); von huggingface.co geholt und an seinen Prüfsummen geprüft, nie im Image. Danach fragt niemand mehr nach außen. Ohne Modell sucht alles nach Wörtern |
 | Rolle `convert` (seit M5-Rest) | nein | Text aus PDF, DOCX, XLSX und PPTX, auch gescannt (Docling, Tesseract), in einem eigenen Image und Prozess; braucht zwei Modelle (rund 365 MiB) in einem Volume, etwa 5 GiB Speicher und keinen Weg ins Netz. Ohne sie bleiben diese Dateien Anhänge ohne Text |
 | Volume für `/data` | ja (mit Anhängen) | Anhänge und temporäre Dateien von Upload, Import und Export. Compose: Volume `app-data`; Chart: PVC `<release>-data`, voreingestellt **ReadWriteMany** (alle API-Replikas schreiben); ohne RWX-Speicherklasse `api.replicas=1` und `persistence.accessModes={ReadWriteOnce}` |
 | Worker | für Live-Zustellung, Benachrichtigungen, Systemmeldungen | im selben Image (`HERD_ROLE=worker`, in `all` enthalten); nur Datenbank, keine eingehenden Anfragen außer 9090. Ohne Worker gehen keine Nachrichten verloren, aber nichts kommt live an, bis einer läuft |
@@ -1799,7 +1799,24 @@ schaltet darum für diese eine Anweisung `enable_sort` und `jit` aus. Der erste 
 verfehlte das Planziel (127,3 ms dazu statt 91,4 ms). Nach dem Modulreview (MC5-4: höchstens
 drei Stücke je Quelle) lag p95 zusammen bei 98, 89 und 58 ms, recall@20 weiter bei 1,000.
 
-Mit dem echten Modell (Workflow „Models“, 24.12.2026, Lauf 51495468484 auf `6a00632`,
+| | Volle Gewichte (1.2.0) | 8 Bit, je ein Text |
+| --- | --- | --- |
+| Datei | 1.226 MB | 311 MB |
+| Speicher gehalten, nach dem Laden | 1.662 MiB | 780 MiB |
+| Spitze beim Laden | 2.037 MiB | 788 MiB |
+| Spitze bei zwei langen Fragen zugleich | 1.743 MiB | 860 MiB |
+| Spitze beim Indexieren | 2.941 MiB (Stapel von 8) | 997 MiB |
+| Frage in Vektor, p50/p95 | 28/34 ms | 11/14 ms |
+| 901 Stücke | 565 s (1,6 je s) | 198 s (4,6 je s) |
+| Recall@10 | 91,6 % | 89,8 % |
+| MRR | 0,702 | 0,687 |
+
+Die Speicherwerte gelten für den ganzen Messprozess, der ohne Modell 89 MiB belegt. Je ein
+Text statt acht auf einmal ist mit 8 Bit sparsamer (997 statt 2.024 MiB) und schneller
+(4,6 statt 2,9 Stücke je Sekunde). Recall und MRR gelten für die Suche allein nach
+Bedeutung; die App sucht zusätzlich nach Wörtern.
+
+Mit den vollen Gewichten der Version 1.2.0 (Workflow „Models“, 24.12.2026, Lauf 51495468484 auf `6a00632`,
 4 vCPU, sonst frei; `backend/scripts/embedding_eval/query_times.py`; der Lauf davor,
 51486575247, lag bei den Zeiten höchstens 9 ms, beim Laden 0,3 s und beim Speicher 6 MiB
 daneben):
@@ -1823,9 +1840,9 @@ Der Durchsatz des Workers ist daraus nur **gerechnet**: mindestens 155 Stücke i
 also rund 1,4 Stücke je Sekunde (die kurzen Fragen sind mitgezählt, das
 Schreiben in die Datenbank nicht). 10.000 Stücke wären damit rund zwei Stunden.
 
-Eine API mit dem Modell braucht danach gerechnet 1.820 bis 1.960 MiB (240 bis 377 MiB
-eigener Bedarf), mit langen Anfragen mehr: Limit 3 GiB, das Chart lehnt unter 2,5 GiB
-ab. Der Worker braucht mit dem Modell ein Limit von 4 GiB.
+Mit den 8-Bit-Gewichten braucht eine API mit dem Modell gerechnet 770 MiB und ihren
+eigenen Bedarf (240 bis 377 MiB): Limit 2 GiB, das Chart lehnt unter 1,5 GiB ab. Ein
+eigener Worker bekommt 2 GiB.
 
 **Die Rolle `convert`, gemessen** mit den echten Modellen von Docling und mit Tesseract
 (Workflow „Models“, 24.12.2026, drei Läufe auf `5d20705`, `a29a8ee` und `942f5bc`, je

@@ -11,11 +11,11 @@ from pydantic_settings import BaseSettings
 
 class SearchSettings(BaseSettings):
     # The directory the embedding model was fetched into (`python -m app.stack
-    # fetch-embedding-model`), mounted read only; unset or empty: no model, the search
-    # stays full text (API and worker).
+    # fetch-embedding-model`), mounted read only; unset or empty: in role all the one the
+    # administration installs (`embedder.directory`), else none (API and worker).
     model_dir: Path | None = None
-    # Chunks embedded in one call of the model while indexing (worker). The model's memory
-    # grows with it: 2,828 MiB at the peak were measured with 8 (review M5 RA11-11).
+    # Chunks embedded, one after the other, between two looks at the job's lease and
+    # version while indexing (worker).
     index_batch: int = Field(default=8, ge=1, le=256)
 
     @field_validator("model_dir", mode="before")

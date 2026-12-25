@@ -21,7 +21,7 @@ api:
       cpu: 250m
       memory: 256Mi
     limits:
-      memory: 3Gi # the embedding model needs it (embedding.existingClaim below)
+      memory: 2Gi # the embedding model needs it (embedding.existingClaim below)
   forwardedAllowIps: 10.0.0.0/8
   env:
     HERD_LOG_LEVEL: INFO
@@ -33,7 +33,7 @@ worker:
     targetCPUUtilizationPercentage: 70
   resources:
     limits:
-      memory: 4Gi # the embedding model needs it (embedding.existingClaim below)
+      memory: 2Gi # the embedding model needs it (embedding.existingClaim below)
   env:
     HERD_LOG_LEVEL: INFO
 podDisruptionBudget:

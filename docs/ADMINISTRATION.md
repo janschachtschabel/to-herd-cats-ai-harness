@@ -199,13 +199,16 @@ Two parts are switched on by whoever runs the installation, not in the interface
   ([PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert)). Without it,
   text, Markdown, CSV and HTML files are still converted, and PDF and Office files stay
   plain downloads.
-- **Search by meaning** needs a local model (about 1.2 GB) that the worker fetches once.
-  With it, the search also finds pages, tickets and files that say the same in other words
-  ([The semantic index](AI.md#the-semantic-index)). **Administration → AI → Semantic
-  index** shows whether the model is there and how far the index is; "Rebuild index" builds
-  a new one beside the one in use.
+- **Search by meaning** needs a local model (about 330 MB). Install it under
+  **Administration → AI → Semantic index** with "Install model": the page says before what
+  is fetched from huggingface.co and whether the server has the memory (about 1 GB
+  free), and shows the progress; the index then builds itself. With it, the search also
+  finds pages, tickets and files that say the same in other words
+  ([The semantic index](AI.md#the-semantic-index)). The page also shows how far the index
+  is; "Rebuild index" builds a new one beside the one in use. In an installation of
+  several processes operations fetches the model instead, and the page says so.
 
-Neither sends anything to an outside service: both run on your own server.
+Neither sends your content to an outside service: both run on your own server.
 
 ## 8. Backups and demo data
 
