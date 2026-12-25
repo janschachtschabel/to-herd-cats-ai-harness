@@ -4,7 +4,7 @@
 
 Stand 18.11.2026 (M9, Task 9; Jans Antworten und die Planung der Lücken mit Task 11
 nachgetragen; der zweite Faktor mit M9b Task 16, die Lücken J7 bis J14 mit M9b
-Task 18). Geprüft wurde to-herd-cats-ai gegen den **OWASP
+Task 18). Geprüft wurde To Herd Cats gegen den **OWASP
 Application Security Verification Standard 5.0.0** (Mai 2025), Stufe 2 (L2). Jede
 Anforderung der Stufen 1 und 2 hat unten eine Zeile; die Stufe 3 ist nicht geprüft.
 
@@ -202,7 +202,7 @@ Zeilen als „nicht anwendbar“ mit Verweis hierher:
   Oberfläche auf https um, nicht für `/api` und `/mcp` (dort antwortet er auf http mit
   einem Fehler oder gar nicht), und steht in `HERD_FORWARDED_ALLOW_IPS`. Mit
   `HERD_PUBLIC_URL=https://…` verlangt der Produktionsstart `HERD_COOKIE_SECURE=true`.
-- **B2 – Eigener Hostname.** to-herd-cats-ai läuft unter einem eigenen Hostnamen, den
+- **B2 – Eigener Hostname.** To Herd Cats läuft unter einem eigenen Hostnamen, den
   keine andere Anwendung teilt (Oberfläche, API und Live-Bearbeitung sind ein Ursprung).
 - **B3 – Schutz der Protokolle.** Die App schreibt Protokolle nur nach stdout. Sammeln,
   Zugriffsschutz, Unveränderlichkeit und Aufbewahrung leistet die Log-Plattform des

@@ -1,4 +1,4 @@
-# to-herd-cats-ai with Docker Compose
+# To Herd Cats with Docker Compose
 
 The reference deployment: PostgreSQL (`db`) and the app (`app`, `HERD_ROLE=all`:
 migrate, then serve, with the worker and the live-editing process) in one container.

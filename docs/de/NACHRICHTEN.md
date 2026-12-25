@@ -127,7 +127,7 @@ gemeldet hat (`ticket_comment`, nicht zusätzlich zu einer Erwähnung oder Antwo
 „Öffnen“ springt zur Nachricht, „Erledigt“ nimmt einen Eintrag aus der offenen Liste,
 „Alle als gelesen markieren“ setzt den Zähler zurück. Eine Zuweisung zeigt, wer
 zugewiesen hat, und keinen Textausschnitt (sie verweist auf die Systemmeldung im
-Ticket-Thread). Der Zähler steht in der Seitenleiste und im Fenstertitel („(3) Herd“);
+Ticket-Thread). Der Zähler steht in der Seitenleiste und im Fenstertitel („(3) To Herd Cats“);
 über 99 zeigen Zähler „99+“. Einträge zu Gesprächen, die man nicht
 mehr sehen darf, oder zu gelöschten Nachrichten verschwinden. Mit Agenten (M6) kommen
 `approval` und `question` (Karten eines Laufs, die einen fragen) und `run_stopped`
