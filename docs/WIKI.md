@@ -170,7 +170,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   "Ablage") at the top of the tree becomes it instead. Beyond the uploads a person has per
   minute (`HERD_UPLOAD_RATE_PER_MINUTE`) the browser waits as long as the server says and
   goes on with the same file, here, in a page's attachments and for files put into the
-  visual editor.
+  visual editor. If someone else signs in meanwhile, in another tab too, a waiting file
+  is not sent any more.
 - **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
   all pages you may read, optionally only in the current space; with the semantic index
   also by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)). Drafts are found only
