@@ -7,7 +7,7 @@ the organisation's switch for it.
 Expand only: new columns with constant defaults (no rewrite).
 
 Revision ID: c6e8a0b2d4f1
-Revises: a4c6e8b0d2f7
+Revises: c8d2f6a1e4b9
 Create Date: 2027-05-13 09:00:00.000000
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c6e8a0b2d4f1"
-down_revision: str | None = "a4c6e8b0d2f7"
+down_revision: str | None = "c8d2f6a1e4b9"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

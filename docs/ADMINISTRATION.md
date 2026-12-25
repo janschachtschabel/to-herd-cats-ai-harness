@@ -161,7 +161,8 @@ To use AI:
    40 ready-made skills (meeting notes, reviews, research and more) to adopt as they are.
 6. **MCP** (if you use it), in the AI pages of the administration: access for Claude Code,
    Codex and other clients, external servers whose tools agents may call, and connectors
-   ([MCP](MCP.md)).
+   ([MCP](MCP.md)). A switch of its own, off at first, lets people [give AI members
+   work](MCP.md#giving-ai-members-work) from such a client; this uses AI budget.
 
 ![Administration → AI: a connection with its data location and its models](images/tour/en/36-ai-connections.webp)
 

@@ -4955,12 +4955,32 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     automatically (`RESERVED_NAMES`); add every new AI setting to Compose, the chart and
     `docs/AGENTEN.md`.
 - MCP (M8):
+  - Giving AI members work over `/mcp` (design `2026-12-25-agenten-ueber-mcp-design.md`;
+    migration `c8d2f6a1e4b9`: `mcp_setting.agents_enabled`, off, and `run.token_id`, set
+    from `outbox.writing_token()`): `mcp_tools/{asking,assigning,agent_runs,
+    run_answer}.py`, offered only to a personal write token (`TokenActor.commissions`,
+    judged at every call), `ask_agent` only without a limit to spaces (`everywhere`: its
+    run has all her rights). `ask_agent` holds the DM's row, refuses while a run is open
+    there (nothing sent) and posts her message (`MessageService.post(..., asks=True)`).
+    `get_agent_run` knows only runs of this very token; an answer leaves only by
+    `run_answer.may_leave`: everything behind it readable by the token's actor now, no
+    draft, nothing of Drive, no personal mark, else `IN_THE_APP`. Behind it
+    (`reads_behind`) stand its run and, over and over, the runs whose answers each was
+    given: journaled on the take-up's `mark` event as `runs` (`take_up.fact`; `[]`: none), so a
+    deleted answer still counts; without a note, or after `read_conversation`, every run
+    that wrote there before (`TokenRunRepository.earlier`); more than `MAX_RUNS` or a run
+    gone: kept in. Judged closed: a run that called a tool outside `run_answer.JUDGED`
+    keeps its answer in. A new catalog tool goes into `JUDGED` (only when its `Reads`
+    note all it brings) or `KEPT_IN` (`tests/test_run_answer_tools.py`); a new kind of
+    read (`Reads`) is judged there too. Questions and releases stay in the app. Tests
+    `tests/factories_commissioning.py`, `test_mcp_agent_{tools,tickets}.py`,
+    `test_private_path_mcp_agents.py`.
   - Tokens: only the SHA-256 of 256 random bits is stored (`herd_pat_`/`herd_agt_`); the
     clear text is shown once and never logged, audited, put in a URL or an error. Every
     failure answers the same 401 `token.invalid`; rights are resolved on every call.
   - `/mcp` answers like the REST API would for an unknown id: never drafts, `no_ai`
     content, spaces the policy for its data location excludes, or anything outside the
-    token's scope; no tool that needs a run or a release, no `assign_ticket`. A
+    token's scope; no tool that needs a run or a release (but the four below). A
     converted file (`read_attachment`, M5 rest Task 5) only as its page is read there.
     Calendars
     read only (decision 21: private busy, nothing she only attends, no `external`

@@ -1561,7 +1561,8 @@ export interface paths {
         get: operations["get_mcp_settings_api_ai_mcp_get"];
         /**
          * Set Mcp Settings
-         * @description The switch for `mcp.use` and the data location, with the version read (409).
+         * @description The switch for `mcp.use`, the data location and the switch for AI
+         *     members, with the version read (409).
          */
         put: operations["set_mcp_settings_api_ai_mcp_put"];
         post?: never;
@@ -11783,8 +11784,13 @@ export interface components {
             /** Tool */
             tool: string;
         };
-        /** McpSettingsIn */
+        /**
+         * McpSettingsIn
+         * @description `agents_enabled` left out stays as it is.
+         */
         McpSettingsIn: {
+            /** Agents Enabled */
+            agents_enabled?: boolean | null;
             data_location: components["schemas"]["DataLocation"];
             /** Enabled */
             enabled: boolean;
@@ -11795,8 +11801,11 @@ export interface components {
          * McpSettingsOut
          * @description `enabled`: whether every active person but guests holds `mcp.use`.
          *     `data_location`: what an MCP client counts as for the spaces' AI policy.
+         *     `agents_enabled`: whether personal write tokens may commission AI members.
          */
         McpSettingsOut: {
+            /** Agents Enabled */
+            agents_enabled: boolean;
             data_location: components["schemas"]["DataLocation"];
             /** Enabled */
             enabled: boolean;

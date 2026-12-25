@@ -98,7 +98,9 @@ Agenten. Mehr: [KI](KI.md), [Agenten](AGENTEN.md).
 
 Automationen geben einem Agenten eine Aufgabe einmal, nach Zeitplan oder wenn in einem
 Bereich etwas geschieht, im Rahmen eines Tagesbudgets. Über MCP arbeiten KI-Clients wie
-Claude Code oder Codex mit einem Zugangstoken, nie mit mehr Rechten als ihre Person.
+Claude Code oder Codex mit einem Zugangstoken, nie mit mehr Rechten als ihre Person;
+erlaubt es die Verwaltung, beauftragen sie auch die KI-Mitarbeiter der App und holen
+deren Antwort ab.
 Mehr: [Agenten](AGENTEN.md), [MCP](MCP.md).
 
 ![Die Automationen eines Bereichs: eine wöchentliche Erinnerung, von Hand pausiert, und eine tägliche Zusammenfassung](../images/tour/de/28-automations.webp)

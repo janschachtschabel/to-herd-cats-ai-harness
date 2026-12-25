@@ -104,16 +104,21 @@ class AdminTokenOut(TokenOut):
 
 class McpSettingsOut(BaseModel):
     """`enabled`: whether every active person but guests holds `mcp.use`.
-    `data_location`: what an MCP client counts as for the spaces' AI policy."""
+    `data_location`: what an MCP client counts as for the spaces' AI policy.
+    `agents_enabled`: whether personal write tokens may commission AI members."""
 
     enabled: bool
     data_location: DataLocation
+    agents_enabled: bool
     version: int
 
 
 class McpSettingsIn(BaseModel):
+    """`agents_enabled` left out stays as it is."""
+
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool
     data_location: DataLocation
+    agents_enabled: bool | None = None
     version: int

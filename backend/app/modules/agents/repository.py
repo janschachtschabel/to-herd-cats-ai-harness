@@ -4,7 +4,7 @@ memberships; every statement is scoped by the organisation."""
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import delete, exists, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import OPEN_SPACE_FLOOR, SpaceRole
@@ -50,6 +50,23 @@ class AgentRepository:
             stmt = stmt.where(Agent.owner_user_id == owner)
         if after is not None:
             stmt = stmt.where(Agent.id > after)
+        return list((await self.session.scalars(stmt)).all())
+
+    async def addressable(self, user_id: uuid.UUID, limit: int, *, personal: bool) -> list[Agent]:
+        """The active agents that run here and that the person may give work: the
+        organisation's and, with `personal`, her own; by name."""
+        owned = Agent.owner_user_id == user_id if personal else false()
+        stmt = (
+            select(Agent)
+            .where(
+                Agent.org_id == self.org_id,
+                Agent.kind == AgentKind.INTERNAL,
+                Agent.status == AgentStatus.ACTIVE,
+                or_(Agent.owner_user_id.is_(None), owned),
+            )
+            .order_by(func.lower(Agent.name), Agent.id)
+            .limit(limit)
+        )
         return list((await self.session.scalars(stmt)).all())
 
     async def count_owned(self, owner: uuid.UUID) -> int:
