@@ -10,7 +10,7 @@ betrieben wird. Die Regeln selbst stehen in der Spezifikation (Abschnitte 9, 10
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
-![Dieselbe Seite im visuellen Editor: eine Werkzeugleiste zum Formatieren, automatisch gespeichert und für alle sichtbar, die gleichzeitig bearbeiten](../images/tour/de/09-page-live-editing.webp)
+![Zwei Personen auf einer Seite im visuellen Editor: Ben schreibt in einer Tabellenzelle, sein Cursor mit Namen zeigt es Anna; unter der Tabelle eine Formel](../images/tour/de/09-page-live-editing.webp)
 
 ## Bedienung
 
