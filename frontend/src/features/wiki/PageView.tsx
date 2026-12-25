@@ -59,7 +59,7 @@ export function PageView({ page }: { page: WikiPage }) {
             <AgentWritten page={page} />
           </div>
         </div>
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 print:hidden">
           {!discussing && (
             <Button variant="outline" onClick={() => setDiscussing(true)}>
               <MessageSquare aria-hidden />
@@ -74,8 +74,8 @@ export function PageView({ page }: { page: WikiPage }) {
       <div
         className={
           discussing
-            ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]'
-            : 'grid gap-8 lg:grid-cols-[minmax(0,1fr)_12rem] 2xl:grid-cols-[minmax(0,1fr)_16rem]'
+            ? 'grid gap-6 print:block xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]'
+            : 'grid gap-8 print:block lg:grid-cols-[minmax(0,1fr)_12rem] 2xl:grid-cols-[minmax(0,1fr)_16rem]'
         }
       >
         <div className="min-w-0">
@@ -101,20 +101,22 @@ export function PageView({ page }: { page: WikiPage }) {
             />
           </Suspense>
         ) : (
-          <aside className="hidden lg:block">
+          <aside className="hidden lg:block print:hidden">
             <div className="sticky top-4">
               <TableOfContents headings={headings} />
             </div>
           </aside>
         )}
       </div>
-      <PageTickets page={page} editable={abilities.edit} />
-      <DriveLinks
-        target={pageTarget(page.id, space.id)}
-        role={space.my_role}
-        editable={abilities.edit}
-      />
-      <Attachments page={page} />
+      <div className="print:hidden">
+        <PageTickets page={page} editable={abilities.edit} />
+        <DriveLinks
+          target={pageTarget(page.id, space.id)}
+          role={space.my_role}
+          editable={abilities.edit}
+        />
+        <Attachments page={page} />
+      </div>
     </article>
   )
 }

@@ -78,7 +78,7 @@ function WikiFrame({ space }: { space: Space }) {
 
   return (
     <WikiContext.Provider value={wiki}>
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
+      <header className="mb-4 flex print:hidden flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
             <SpaceIcon space={space} className="size-5" />
@@ -115,7 +115,7 @@ function WikiFrame({ space }: { space: Space }) {
       </header>
       <SpaceTabs space={space} me={me} current={view} />
       {view === 'wiki' ? (
-        <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] print:block">
           <WikiTreePanel />
           <div className="min-w-0">
             <Outlet />
