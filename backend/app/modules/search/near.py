@@ -179,15 +179,20 @@ _ASKING: Counter[uuid.UUID] = Counter()  # places held or waited for, by person
 _WORKING: set[asyncio.Task[tuple[list[float] | None, str]]] = set()  # held until they end
 _THREADS = ThreadPoolExecutor(SLOTS, thread_name_prefix="herd-query")
 _LOADER = ThreadPoolExecutor(1, thread_name_prefix="herd-model")
-_loading: Future[Embedder | None] | None = None
+_loading: Future[None] | None = None
 _GATES: "WeakKeyDictionary[asyncio.AbstractEventLoop, SlotGate]" = WeakKeyDictionary()
 
 
-def _load(settings: Settings) -> Future[Embedder | None]:
+def _load(settings: Settings) -> Future[None]:
     global _loading
     if _loading is None or _loading.done():
-        _loading = _LOADER.submit(embedder.loaded, settings)
+        _loading = _LOADER.submit(_begin, settings)
     return _loading
+
+
+def _begin(settings: Settings) -> None:
+    """Answers nothing: a kept future would keep a removed model in memory."""
+    embedder.loaded(settings)
 
 
 def _gate() -> SlotGate:

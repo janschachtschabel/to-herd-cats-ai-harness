@@ -176,6 +176,7 @@ def wanted(settings: Settings) -> bool:
 
 # Why the last load of a directory gave no model (a code), for the administration.
 _WHY: dict[Path, str] = {}
+_OF_THE_FILES = {"search.model_missing", "search.model_unknown", "search.model_incomplete"}
 
 
 def _refused(directory: Path, code: str, error: str | None = None) -> Embedder | None:
@@ -243,9 +244,12 @@ def at_hand(settings: Settings) -> tuple[Embedder | None, bool]:
 
 
 def why_not(settings: Settings) -> str | None:
+    """Only while the files are usable: `problem` tells the rest, as it is now."""
     place = directory(settings)
     held, _ = at_hand(settings)
-    return None if place is None or held is not None else _WHY.get(place)
+    if place is None or held is not None or (why := _WHY.get(place)) in _OF_THE_FILES:
+        return None
+    return why
 
 
 def forget(directory: Path | None = None) -> None:

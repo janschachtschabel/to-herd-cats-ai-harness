@@ -11717,6 +11717,11 @@ export interface components {
             bytes_done: number;
             /** Bytes Total */
             bytes_total: number;
+            /**
+             * Cancelling
+             * @description cancelled, and about to end
+             */
+            cancelling: boolean;
             /** Disk Free */
             disk_free: number | null;
             /** Disk Needed */

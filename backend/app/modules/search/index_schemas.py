@@ -36,6 +36,7 @@ class ModelInstallOut(BaseModel):
     )
     installed: bool = Field(description="a model fetched this way is here, usable or not")
     running: bool
+    cancelling: bool = Field(description="cancelled, and about to end")
     bytes_done: int
     bytes_total: int
     error: str | None = Field(description="why the last one failed (`embedding_model.*`)")

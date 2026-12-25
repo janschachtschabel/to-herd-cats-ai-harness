@@ -2,18 +2,21 @@
 stand-in huggingface.co: the button's states, refusals and errors, the routes and that a
 process holds the model afterwards without a restart."""
 
+import gc
 import threading
+import weakref
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app.core import memory
 from app.core.config import Settings, get_settings
 from app.core.errors import Conflict
-from app.modules.search import embedder, model, model_install
-from app.stack import fetch_model
+from app.modules.search import embedder, model, model_install, near
+from app.stack import fetch_model, hub_files
 from tests.factories_wiki import Wiki
 from tests.support.fake_embedder import FakeEmbedder
 from tests.test_fetch_model import ONNX, SMALL, _hub
@@ -107,6 +110,7 @@ def test_one_at_a_time_and_a_cancel_leaves_nothing(here: Settings) -> None:
     assert _code(lambda: installer.start(here)) == model_install.RUNNING
     assert _code(lambda: installer.remove(here)) == model_install.RUNNING
     assert installer.cancel() is True
+    assert installer.view(here).cancelling and installer.cancel() is False  # told once
     held.go.set()
     installer.join()
     view = installer.view(here)
@@ -178,6 +182,136 @@ def test_too_little_memory_holds_only_the_installed_model_back(
     monkeypatch.setattr(here, "model_dir", _own(here))
     embedder.forget()
     assert embedder.loaded(here) is not None
+
+
+def test_a_removed_model_leaves_the_memory(here: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Loaded for a search (`near._load`), whose future is kept (review 25.12.2026, 1)."""
+    monkeypatch.setattr(embedder, "load", lambda directory, *, role: FakeEmbedder())
+    monkeypatch.setattr(near, "_loading", None)
+    installer = _installer(_hub(FILES))
+    installer.start(here)
+    installer.join()
+    near._load(here).result(10)
+    held = weakref.ref(embedder.at_hand(here)[0])
+    assert held() is not None
+    installer.remove(here)
+    gc.collect()
+    assert held() is None
+
+
+def test_a_cancel_never_waits_for_a_file_or_a_load(
+    here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It is called on the event loop; a removal waits while a model loads (review, 2)."""
+    removing, go = threading.Event(), threading.Event()
+
+    def clear(_: Path) -> None:
+        removing.set()
+        assert go.wait(10)
+
+    monkeypatch.setattr(model_install, "_clear", clear)
+    installer = _installer(_hub(FILES))
+    thread = threading.Thread(target=installer.remove, args=(here,))
+    thread.start()
+    assert removing.wait(10)
+    cancelled = threading.Thread(target=installer.cancel)
+    cancelled.start()
+    cancelled.join(5)
+    waited = cancelled.is_alive()
+    assert _code(lambda: installer.start(here)) == model_install.RUNNING
+    go.set()
+    thread.join(10)
+    assert not waited
+
+
+def test_what_a_killed_fetch_left_stands_in_nobodys_way(
+    here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    left = _own(here) / "onnx" / "model.onnx.1-ab.part"
+    left.parent.mkdir(parents=True)
+    left.write_bytes(b"x" * 1000)
+    needed = model.DOWNLOAD_BYTES + model_install.DISK_MARGIN
+    monkeypatch.setattr(model_install, "_disk_free", lambda _: needed - 1000)
+    assert _installer(_hub(FILES)).view(here).obstacle is None
+    monkeypatch.setattr(here, "role", "api")
+    model_install.tidy(here)
+    assert left.exists()  # not this process's to clear
+    monkeypatch.setattr(here, "role", "all")
+    model_install.tidy(here)
+    assert not _own(here).exists()
+    installer = _installer(_hub(FILES))
+    monkeypatch.setattr(model_install, "_disk_free", lambda _: needed)
+    installer.start(here)
+    installer.join()
+    model_install.tidy(here)
+    assert embedder.problem(_own(here)) is None  # a whole one stays
+
+
+def test_a_cancel_at_the_very_end_still_counts(
+    here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    whole = fetch_model.download
+    installer = _installer(_hub(FILES))
+
+    def download(*args: object, **kwargs: object) -> None:
+        whole(*args, **kwargs)  # type: ignore[arg-type]
+        assert installer.cancel() is True
+
+    monkeypatch.setattr(fetch_model, "download", download)
+    installer.start(here)
+    installer.join()
+    assert not installer.view(here).installed and not _own(here).exists()
+
+
+def test_a_directory_filled_later_is_not_told_as_broken(here: Settings, tmp_path: Path) -> None:
+    place = tmp_path / "models"
+    here.model_dir = place  # put back by the fixture's monkeypatch
+    assert embedder.loaded(here) is None
+    fetch_model.download(
+        place, httpx.Client(transport=_hub(FILES)), said=print, came=lambda _: None
+    )
+    assert _installer(_hub(FILES)).view(here).load_problem is None
+
+
+def test_a_removal_the_disk_refuses_is_told(
+    here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(_: Path) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(model_install, "_clear", refused)
+    installer = _installer(_hub(FILES))
+    assert _code(lambda: installer.remove(here)) == model_install.DISK_ERROR
+    assert not installer.running
+
+
+def test_the_download_takes_the_ways_out_of_the_app(
+    here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[float, str | None]] = []
+    monkeypatch.setattr(hub_files, "client", lambda s, proxy: asked.append((s, proxy)))
+    model_install._client()
+    monkeypatch.setattr(here, "ai_egress_proxy", SecretStr("http://proxy.test:3128"))
+    model_install._client()
+    assert [proxy for _, proxy in asked] == [None, "http://proxy.test:3128"]
+
+
+async def test_the_route_cancels_a_running_fetch(
+    wiki: Wiki, here: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = _Held()
+    installer = _installer(held)
+    monkeypatch.setattr(model_install, "_INSTALLER", installer)
+    assert (await wiki.admin.post(f"{URL}/model")).status_code == 202
+    for _ in range(2):
+        r = await wiki.admin.delete(f"{URL}/model")
+        assert r.status_code == 200 and r.json()["install"]["cancelling"] is True
+    held.go.set()
+    installer.join()
+    audit = await wiki.admin.get(
+        "/api/admin/audit", params={"action": "embedding_model.install_cancelled"}
+    )
+    assert len(audit.json()["items"]) == 1
 
 
 async def test_the_routes(wiki: Wiki, here: Settings, monkeypatch: pytest.MonkeyPatch) -> None:

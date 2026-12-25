@@ -282,6 +282,7 @@
       "install": {
         "missing": "Das Modell ist noch nicht installiert: Die Suche findet Wörter, aber noch nicht, was gemeint ist.",
         "running": "Das Modell wird heruntergeladen. Sie können die Seite verlassen; es geht im Hintergrund weiter.",
+        "cancelling": "Die Installation wird abgebrochen …",
         "progressLabel": "Fortschritt der Installation des Modells",
         "progress": "{{done}} von {{total}} ({{percent}} %)",
         "start": "Modell installieren",

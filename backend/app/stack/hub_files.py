@@ -122,8 +122,10 @@ def _download(
     return digest
 
 
-def client(seconds: float = 60.0) -> httpx.Client:
+def client(seconds: float = 60.0, proxy: str | None = None) -> httpx.Client:
+    """`proxy`: the way out; None: what the environment names, as ever."""
     return httpx.Client(
+        proxy=proxy,
         follow_redirects=True,  # resolve/ answers with a redirect to the CDN
         timeout=httpx.Timeout(seconds),
         headers={"User-Agent": f"to-herd-cats-ai/{app_version()}"},

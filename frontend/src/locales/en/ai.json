@@ -282,6 +282,7 @@
       "install": {
         "missing": "The model is not installed yet: search finds words, but not yet what is meant.",
         "running": "The model is being downloaded. You can leave this page; it goes on in the background.",
+        "cancelling": "Cancelling the installation …",
         "progressLabel": "Progress of the model's installation",
         "progress": "{{done}} of {{total}} ({{percent}} %)",
         "start": "Install model",

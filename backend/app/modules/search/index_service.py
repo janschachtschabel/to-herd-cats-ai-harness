@@ -10,8 +10,9 @@ model builds one, one another model was building and a failed one are given up; 
 build). Audited `embedding_index.started` (ids and the generation).
 
 `install` and `remove` work through `model_install.py` (409 with its codes); `remove`
-cancels a fetch still running. Audited `embedding_model.install_started`,
-`embedding_model.install_cancelled` and `embedding_model.removed`."""
+cancels a fetch still running (a second one changes nothing). Audited
+`embedding_model.install_started`, `embedding_model.install_cancelled`
+and `embedding_model.removed`."""
 
 import asyncio
 
@@ -69,7 +70,7 @@ class IndexService:
         installer = model_install.installer()
         if installer.cancel():
             await self._audit(actor, "embedding_model.install_cancelled")
-        elif await asyncio.to_thread(installer.remove, get_settings()):
+        elif not installer.running and await asyncio.to_thread(installer.remove, get_settings()):
             await self._audit(actor, "embedding_model.removed")
         return await self._state(actor)
 

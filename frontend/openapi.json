@@ -13231,6 +13231,11 @@
             "title": "Bytes Total",
             "type": "integer"
           },
+          "cancelling": {
+            "description": "cancelled, and about to end",
+            "title": "Cancelling",
+            "type": "boolean"
+          },
           "disk_free": {
             "anyOf": [
               {
@@ -13316,6 +13321,7 @@
           "offered",
           "installed",
           "running",
+          "cancelling",
           "bytes_done",
           "bytes_total",
           "error",

@@ -63,6 +63,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     await hub.start(get_database())
     await cache.start(get_database())
     cache.on_start.append(hub.close_all)
+    await asyncio.to_thread(model_install.tidy, get_settings())
     warming = asyncio.create_task(_warm_search())
     try:
         yield

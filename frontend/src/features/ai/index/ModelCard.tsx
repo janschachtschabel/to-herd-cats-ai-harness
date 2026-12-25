@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
@@ -18,9 +18,10 @@ export function ModelCard({ state }: { state: State }) {
   const { t, i18n } = useTranslation()
   const { install } = state
   const known = sizes(install, (bytes) => formatBytes(bytes, i18n.language))
+  const heading = useHeadingAfter(install.running)
   return (
     <section aria-labelledby="index-model" className="rounded-lg border p-4">
-      <h2 id="index-model" className="font-medium">
+      <h2 id="index-model" ref={heading} tabIndex={-1} className="font-medium">
         {t('ai.index.model')}
       </h2>
       <p className="mt-1 text-sm [overflow-wrap:anywhere]">
@@ -28,7 +29,7 @@ export function ModelCard({ state }: { state: State }) {
       </p>
       <p className="mt-2 text-sm" role="status">
         {install.running
-          ? t('ai.index.install.running')
+          ? t(install.cancelling ? 'ai.index.install.cancelling' : 'ai.index.install.running')
           : state.model_present
             ? t('ai.index.present')
             : install.offered && state.model_problem === 'search.model_missing'
@@ -54,12 +55,28 @@ export function ModelCard({ state }: { state: State }) {
   )
 }
 
+/** The buttons differ while the model comes: when that begins or ends, the focus they
+ *  took with them goes to the card's heading (WCAG 2.4.3). */
+function useHeadingAfter(running: boolean) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const before = useRef(running)
+  useEffect(() => {
+    if (before.current === running) return
+    before.current = running
+    const at = document.activeElement
+    if (!at || at === document.body) heading.current?.focus({ preventScroll: true })
+  }, [running])
+  return heading
+}
+
 function Installing({ state, known }: { state: State; known: Record<string, string> }) {
   const { t } = useTranslation()
   const { install } = state
   const start = useInstallModel()
   const remove = useRemoveModel()
   const [asking, setAsking] = useState<'install' | 'remove' | null>(null)
+  // Begun, perhaps by somebody else: the question is answered, also once it ends.
+  if (install.running && asking) setAsking(null)
   if (install.running)
     return (
       <div className="mt-3 flex flex-col items-start gap-2">
@@ -73,7 +90,11 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
           {t('ai.index.install.progress', { ...known, percent: installed(install) })}
         </p>
         <SaveError error={remove.error} />
-        <Button variant="outline" disabled={remove.isPending} onClick={() => remove.mutate()}>
+        <Button
+          variant="outline"
+          disabled={remove.isPending || install.cancelling}
+          onClick={() => remove.mutate()}
+        >
           {t('ai.index.install.cancel')}
         </Button>
       </div>
@@ -92,11 +113,7 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
         </p>
       ) : null}
       {obstacle ? <p className="text-sm">{t(`ai.index.obstacles.${obstacle}`, known)}</p> : null}
-      {state.model_present ? (
-        <Button variant="outline" onClick={() => ask('remove')}>
-          {t('ai.index.install.remove')}
-        </Button>
-      ) : (
+      {state.model_present ? null : (
         <>
           <Button disabled={obstacle !== null} onClick={() => ask('install')}>
             {install.error ? t('ai.index.install.retry') : t('ai.index.install.start')}
@@ -104,8 +121,13 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
           <p className="text-sm text-muted-foreground">{t('ai.index.install.help', known)}</p>
         </>
       )}
+      {state.model_present || install.installed ? (
+        <Button variant="outline" onClick={() => ask('remove')}>
+          {t('ai.index.install.remove')}
+        </Button>
+      ) : null}
       <ConfirmDialog
-        open={asking === 'install'}
+        open={asking === 'install' && !state.model_present}
         title={t('ai.index.install.confirmTitle')}
         text={t('ai.index.install.confirmText', known)}
         confirmLabel={t('ai.index.install.start')}
@@ -115,7 +137,7 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
         onOpenChange={(open) => (open ? null : setAsking(null))}
       />
       <ConfirmDialog
-        open={asking === 'remove'}
+        open={asking === 'remove' && (state.model_present || install.installed)}
         title={t('ai.index.install.removeTitle')}
         text={t('ai.index.install.removeText')}
         confirmLabel={t('ai.index.install.remove')}
