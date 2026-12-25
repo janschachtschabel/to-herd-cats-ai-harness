@@ -174,6 +174,7 @@ class AttachmentService:
         admission: Admission | None = None,
         no_ai: bool = False,
         vault_path: str | None = None,
+        attachment_id: uuid.UUID | None = None,
     ) -> Attachment:
         """The row of a file stored ahead, in the caller's transaction, judged by the
         rights as they are now; `no_ai`: locked for AI from the start, as an `admission`
@@ -184,6 +185,7 @@ class AttachmentService:
             no_ai = await admission.judge(page) or no_ai
         attachment = await self.repo(actor).add(
             Attachment(
+                id=attachment_id,
                 org_id=actor.org_id,
                 space_id=page.space_id,
                 page_id=page.id,

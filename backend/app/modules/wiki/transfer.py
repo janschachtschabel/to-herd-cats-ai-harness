@@ -1,4 +1,5 @@
-"""Importing a Markdown ZIP into a space (spec 9; `space.manage`).
+"""Importing a Markdown ZIP into a space (spec 9; `space.manage`). An Obsidian vault is
+told apart and read by its own rules (`vault/importing.py`); what follows is the other.
 
 Every `.md` file becomes a page at the path of its folders and name (`a/b.md` and
 `a/b/index.md` are both `a/b`), titled by front matter, first heading or file name.
@@ -24,7 +25,6 @@ import asyncio
 import uuid
 import zipfile
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,26 +44,15 @@ from app.modules.wiki.attachments import AttachmentService
 from app.modules.wiki.import_files import ImportFile, store_files
 from app.modules.wiki.import_layout import ArchiveFile, layout, page_title, title_of
 from app.modules.wiki.import_page import read_page
+from app.modules.wiki.import_result import ImportResult
 from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.models import VersionSource as Source
 from app.modules.wiki.service import PageService
 from app.modules.wiki.siblings import Siblings
+from app.modules.wiki.vault.entries import is_vault
+from app.modules.wiki.vault.importing import VaultImport
 
 _SESSION_SECONDS = 24 * 60 * 60  # the import's saves fold into each page's first version
-
-
-@dataclass(frozen=True, slots=True)
-class Skipped:
-    path: str  # the entry's name in the archive
-    reason: str
-
-
-@dataclass
-class ImportResult:
-    created: int = 0
-    attachments: int = 0
-    locked: int = 0  # of both, those locked for AI from the start
-    skipped: list[Skipped] = field(default_factory=list)
 
 
 class PageImport:
@@ -97,17 +86,11 @@ class PageImport:
             await require(self.session, actor, Action.SPACE_MANAGE, space_id)
             await self.session.commit()
             with await asyncio.to_thread(archive.open_archive, body.file) as zipped:
-                found = layout(zipped, self._skip)
-                files = await store_files(self.attachments, actor, zipped, found, self._skip)
-                # One operation in one transaction: rights as checked now, slugs and
-                # order per parent read once (thousands of pages, review M2 R19).
-                await require(self.session, actor, Action.SPACE_MANAGE, space_id)
-                with remembered_facts(self.session):
-                    for page in found.files:
-                        await self._page(zipped, page)
-                    for file in files:
-                        await self._attachment(file, found.manifest)
-                    await self._relink()
+                if await asyncio.to_thread(is_vault, zipped):
+                    vault = VaultImport(self.session, actor, space_id, session_key=self.session_key)
+                    self.result = await vault.run(zipped)
+                else:
+                    await self._import(zipped)
         details = {
             "created": self.result.created,
             "attachments": self.result.attachments,
@@ -117,19 +100,30 @@ class PageImport:
         await record(self.session, actor, "space.imported", "space", space_id, details)
         return self.result
 
-    def _skip(self, info: zipfile.ZipInfo, reason: str) -> None:
-        self.result.skipped.append(Skipped(info.filename, reason))
+    async def _import(self, zipped: zipfile.ZipFile) -> None:
+        skip = self.result.skip
+        found = layout(zipped, skip)
+        files = await store_files(self.attachments, self.actor, zipped, found, skip)
+        # One operation in one transaction: rights as checked now, slugs and
+        # order per parent read once (thousands of pages, review M2 R19).
+        await require(self.session, self.actor, Action.SPACE_MANAGE, self.space_id)
+        with remembered_facts(self.session):
+            for page in found.files:
+                await self._page(zipped, page)
+            for file in files:
+                await self._attachment(file, found.manifest)
+            await self._relink()
 
     async def _page(self, zipped: zipfile.ZipFile, file: ArchiveFile) -> None:
         path = "/".join(file.slugs)
         duplicate = path in self.made
         if not duplicate and await self.pages.repo(self.actor).by_path(self.space_id, path):
-            self._skip(file.info, "exists")
+            self.result.skip(file.info, "exists")
             return
         read = await read_page(zipped, file.info)
         refused = "duplicate" if duplicate else read.refused
         if refused is not None:
-            self._skip(file.info, refused)
+            self.result.skip(file.info, refused)
             if read.locked:
                 self.locks.add(path)
             return
@@ -214,7 +208,7 @@ class PageImport:
     async def _attachment(self, file: ImportFile, manifest: Manifest) -> None:
         page = self.made.get(file.page_path)
         if page is None:  # not made: skipped, or there already
-            self._skip(file.info, "no_page")
+            self.result.skip(file.info, "no_page")
             return
         no_ai = manifest.locks(file.entry) or file.page_path in self.locks
         attachment = await self.attachments.add_stored(

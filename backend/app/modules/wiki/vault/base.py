@@ -7,8 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, require
 from app.core.errors import Conflict, ValidationFailed
+from app.modules.wiki.models import VersionSource
 from app.modules.wiki.service import PageService
+from app.modules.wiki.siblings import Siblings
 from app.modules.wiki.vault import names
+from app.modules.wiki.vault.tags import NoteTags
 from app.modules.wiki.vault.tree import Entry, VaultTree
 from app.modules.wiki.vault.tree_repository import VaultRepository
 
@@ -41,6 +44,9 @@ class VaultWrites:
         self.session_key = session_key
         self.pages = PageService(session)
         self.rows = VaultRepository(session, actor, space_id)
+        self.tags = NoteTags(session, actor, space_id)
+        self.source = VersionSource.HUMAN
+        self.siblings: Siblings | None = None  # an import's, for many pages at once
 
     async def open(self) -> VaultTree:
         """The vault as it is, and nobody else changes its tree until the transaction ends."""

@@ -9,6 +9,7 @@ import re
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Self
 from urllib.parse import quote, unquote
 
 from app.modules.wiki.vault import code
@@ -40,11 +41,15 @@ class Files:
     """The files of a vault by path, found as Obsidian finds them."""
 
     def __init__(self, paths: Mapping[str, FileRef]) -> None:
+        self._paths = paths
         self._by_path = {key(path): ref for path, ref in paths.items()}
         self._by_name: dict[str, list[str]] = {}
         for path in sorted(paths, key=lambda p: (p.count("/"), p)):  # the nearest to the top
             self._by_name.setdefault(key(path.rpartition("/")[2]), []).append(path)
         self._path_of = {ref.id: path for path, ref in paths.items()}
+
+    def also(self, paths: Mapping[str, FileRef]) -> Self:
+        return type(self)({**self._paths, **paths})
 
     def spelled(self, file_id: uuid.UUID) -> tuple[str, str] | None:
         """(the shortest name that finds the file, its path)."""
@@ -140,6 +145,11 @@ def linked(markdown: str) -> set[uuid.UUID]:
     """The attachments the text of a page links."""
     where = code.Code(markdown)
     return {uuid.UUID(m[3]) for m in _OURS.finditer(markdown) if not where.holds(m.start())}
+
+
+def has_wiki_links(markdown: str) -> bool:
+    where = code.Code(markdown)
+    return any(not where.holds(match.start()) for match in _WIKI.finditer(markdown))
 
 
 def _in_table(match: re.Match[str]) -> bool:

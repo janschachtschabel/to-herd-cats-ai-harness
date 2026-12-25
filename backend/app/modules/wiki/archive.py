@@ -75,10 +75,22 @@ def open_archive(file: IO[bytes]) -> zipfile.ZipFile:
     except (zipfile.BadZipFile, OSError, ValueError, EOFError, NotImplementedError):
         raise invalid_zip() from None
     infos = archive.infolist()
+    for info in infos:
+        info.filename = _name(info)
     if len(infos) > MAX_ENTRIES or sum(i.file_size for i in infos) > MAX_UNPACKED_BYTES:
         archive.close()
         raise ArchiveTooLarge()
     return archive
+
+
+def _name(info: zipfile.ZipInfo) -> str:
+    """The entry's name; macOS writes UTF-8 without saying so, which reads as cp437."""
+    if info.flag_bits & 0x800:
+        return info.filename
+    try:
+        return info.filename.encode("cp437").decode("utf-8")
+    except UnicodeError:
+        return info.filename
 
 
 def segments(info: zipfile.ZipInfo) -> list[str] | None:

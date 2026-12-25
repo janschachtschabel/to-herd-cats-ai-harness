@@ -226,3 +226,10 @@ def test_long_text_is_read_in_linear_time() -> None:
     hostile = "`" * 50_000 + "[[" * 50_000 + "![" * 50_000 + "#" * 50_000 + "` ``" * 20_000
     assert links.from_vault(hostile, FILES, "") == hostile
     assert notes.inline_tags(hostile) == []
+
+
+def test_yaml_escapes_no_database_takes_are_left_out() -> None:
+    text = '---\ntitle: "a\\0 b"\ntags: ["x\\0y", "\\ud800z"]\nkey: "v\\0"\n---\n'
+    note = notes.read_note(text, "a b")
+    assert (note.tags, notes.listed(note.properties)) == (["xy", "z"], [("key", ["v"])])
+    assert note.title is None

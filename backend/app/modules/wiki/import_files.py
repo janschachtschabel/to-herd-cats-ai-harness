@@ -52,8 +52,8 @@ async def store_files(
             skip(info, "no_page")
             continue
         try:
-            stored = await attachments.store_ahead(actor, parts[-1], _entry(zipped, info))
-        except _Unreadable:
+            stored = await attachments.store_ahead(actor, parts[-1], entry_chunks(zipped, info))
+        except Unreadable:
             skip(info, "unreadable")
             continue
         except StorageUnavailable:
@@ -65,11 +65,11 @@ async def store_files(
     return files
 
 
-class _Unreadable(Exception):
+class Unreadable(Exception):
     """The archive's entry could not be read (never the store's or the spool's failure)."""
 
 
-async def _entry(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> AsyncIterator[bytes]:
+async def entry_chunks(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> AsyncIterator[bytes]:
     handle = await _reading(zipped.open, info)
     try:
         while chunk := await _reading(handle.read, 64 * 1024):
@@ -82,4 +82,4 @@ async def _reading[**P, T](read: Callable[P, T], *args: P.args, **kwargs: P.kwar
     try:
         return await asyncio.to_thread(read, *args, **kwargs)
     except archive.UNREADABLE as error:
-        raise _Unreadable from error
+        raise Unreadable from error

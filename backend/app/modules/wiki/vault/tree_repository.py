@@ -85,6 +85,20 @@ class VaultRepository:
         )
         return [FileRow(*row) for row in rows]
 
+    async def contents(self, page_ids: list[uuid.UUID]) -> list[Page]:
+        """Of these pages those the actor sees now."""
+        stmt = select(Page).where(self.seen, Page.space_id == self.space_id, Page.id.in_(page_ids))
+        return list(await self.session.scalars(stmt))
+
+    async def stored(self, file_ids: list[uuid.UUID]) -> list[tuple[uuid.UUID, str, bool]]:
+        """(id, storage key, whether locked for AI) of those files the actor sees now."""
+        rows = await self.session.execute(
+            select(Attachment.id, Attachment.storage_key, Attachment.no_ai)
+            .join(Page, Page.id == Attachment.page_id)
+            .where(self.seen, Attachment.space_id == self.space_id, Attachment.id.in_(file_ids))
+        )
+        return [(id_, key, no_ai) for id_, key, no_ai in rows]
+
     async def files_page(self) -> uuid.UUID | None:
         """The space's page for loose files (`space_files.py`)."""
         return await self.session.scalar(

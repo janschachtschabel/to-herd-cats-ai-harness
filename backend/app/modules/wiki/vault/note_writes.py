@@ -22,7 +22,6 @@ from app.modules.wiki.space_files import SpaceFiles
 from app.modules.wiki.trash import PageTrash
 from app.modules.wiki.vault import links, names, notes
 from app.modules.wiki.vault.base import VaultWrites, clean_path, path_changed, path_taken
-from app.modules.wiki.vault.tags import NoteTags
 from app.modules.wiki.vault.tree import Entry, VaultTree
 from app.modules.wiki.vault.tree_repository import PageRow
 from app.modules.wiki.visibility import page_not_found
@@ -96,10 +95,9 @@ class NoteWrites(VaultWrites):
         self, tree: VaultTree, folder: str, stem: str, text: str, page_id: uuid.UUID | None
     ) -> Page:
         page = await self.pages.readable(self.actor, page_id, lock=True) if page_id else None
-        tags = NoteTags(self.session, self.actor, self.space_id)
         note = notes.read_note(text, stem)
-        has = await tags.of(page) if page else []
-        wanted, unknown = await tags.wanted(note, has)
+        has = await self.tags.of(page) if page else []
+        wanted, unknown = await self.tags.wanted(note, has)
         # What the app cannot take over stays in the properties, as it was written.
         keep = {"tags"} if unknown else set[str]()
         if note.draft and page and page.status == PageStatus.PUBLISHED:
@@ -109,10 +107,11 @@ class NoteWrites(VaultWrites):
         if len(body) > MAX_CONTENT_CHARS or len(properties) > MAX_PROPERTIES_CHARS:
             raise ValidationFailed(code="vault.note_too_large")
         title = note.title if note.title and len(note.title) <= MAX_TITLE_CHARS else stem
+        title = title[:MAX_TITLE_CHARS]
         if page is None:
-            page = await self._create(
-                await self._folder(tree, folder), title, body, note, properties
-            )
+            parent = await self._folder(tree, folder)
+            page = await self._create(parent, title, body, note, properties)
+            tree.add_page(page)
             await TagService(self.session).set_on_new_page(self.actor, page, wanted)
             return page
         if names.stem_of(page.title) != names.stem_of(stem):
@@ -147,7 +146,9 @@ class NoteWrites(VaultWrites):
             parent,
             title,
             body,
+            source=self.source,
             session_key=self.session_key,
+            siblings=self.siblings,
             publish=not note.draft,
             no_ai=note.no_ai,
             properties=properties,
@@ -160,6 +161,7 @@ class NoteWrites(VaultWrites):
             title=title,
             content_md=content_md,
             version=page.version,
+            source=self.source,
             session_key=self.session_key,
             coalesce_seconds=FOLD_SECONDS,
         )
@@ -190,7 +192,12 @@ class NoteWrites(VaultWrites):
         path = ""
         for part in folder.split("/") if folder else []:
             path = names.join(path, names.stem_of(part))
-            parent = tree.page_at(path) or (await self._create(parent, part)).id
+            there = tree.page_at(path)
+            if there is None:
+                page = await self._create(parent, part[:MAX_TITLE_CHARS])
+                tree.add_page(page)
+                there = page.id
+            parent = there
         return parent
 
     async def _place(self, page_id: uuid.UUID, parent: uuid.UUID | None) -> None:

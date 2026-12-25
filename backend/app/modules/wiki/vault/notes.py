@@ -21,6 +21,8 @@ _TAG = re.compile(rf"(?:^|(?<=\s))#([^{_NO_TAG}]+)")
 _NO_TAG_RUN = re.compile(rf"[{_NO_TAG}]+")
 _PLAIN_TAG = re.compile(r"[^\W\d][\w/-]*")
 _BRACKETS = re.compile(r"[\[\]{}]")
+# What a YAML escape can say and no database or answer takes.
+_UNSTORED = re.compile("[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]")
 _MAX_NESTING = 20
 _NESTED_BLOCKS = re.compile(r"(?m)^\s*(?:[-?]\s+){21}")
 _YAML_WORDS = {"true", "false", "null", "yes", "no", "on", "off", "y", "n"}
@@ -154,8 +156,8 @@ def _shown(value: object) -> str:
     if isinstance(value, bool):
         return str(value).lower()
     if isinstance(value, dict | list):
-        return json.dumps(value, ensure_ascii=False, default=str, skipkeys=True)
-    return "" if value is None else str(value)
+        value = json.dumps(value, ensure_ascii=False, default=str, skipkeys=True)
+    return "" if value is None else _UNSTORED.sub("", str(value))
 
 
 def _split(text: str) -> tuple[str, str]:

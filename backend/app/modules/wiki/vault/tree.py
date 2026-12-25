@@ -77,12 +77,34 @@ class VaultTree:
         while todo:
             parent, folder = todo.pop()
             for page in self.children.get(parent, []):
-                stem = names.free(names.stem_of(page.title), self._page_at, folder, note=True)
-                path = names.join(folder, stem)
-                self.path[page.id] = path
-                self._page_at[names.key(path + names.NOTE)] = page.id
+                path = self._name(page.id, page.title, folder)
                 if page.id in self.children:
                     todo.append((page.id, path))
+
+    def _name(self, page_id: uuid.UUID, title: str, folder: str) -> str:
+        stem = names.free(names.stem_of(title), self._page_at, folder, note=True)
+        path = names.join(folder, stem)
+        self.path[page_id] = path
+        self._page_at[names.key(path + names.NOTE)] = page_id
+        return path
+
+    def add_page(self, page: Page) -> None:
+        """A page just made in this vault, where the notes after it find it."""
+        filled = bool(page.content_md or page.properties)
+        status = PageStatus(page.status)
+        row = PageRow(
+            page.id,
+            page.parent_id,
+            page.title,
+            status,
+            page.no_ai,
+            page.version,
+            page.sort_order,
+            filled,
+        )
+        self.pages[page.id] = row
+        self.children[page.parent_id].append(row)
+        self._name(page.id, page.title, self.path[page.parent_id] if page.parent_id else "")
 
     def _place_files(self, files: list[FileRow]) -> None:
         # Those with a place of their own first: a file from the app gives way.
@@ -126,6 +148,14 @@ class VaultTree:
         found += [self.entry(id_) for id_ in self.files]
         return sorted(found, key=lambda e: (e.kind == "file", e.path))
 
+    def order(self) -> list[str]:
+        """The paths of all pages, siblings in the order the app shows them."""
+        found: list[str] = []
+        for pages in self.children.values():
+            pages = sorted(pages, key=lambda page: (page.sort_order, page.id))
+            found += [self.path[page.id] for page in pages if page.id in self.path]
+        return found
+
     def state(self) -> str:
         """The same as long as `entries` are."""
         digest = hashlib.sha256()
@@ -141,8 +171,8 @@ class VaultTree:
         tags = await tag_repository(self.session, self.actor).tags_for(SubjectType.PAGE, [page_id])
         return self.render(page, [tag.name for tag in tags[page_id]])
 
-    def render(self, page: Page, tags: list[str]) -> str:
-        """`page` is of this tree."""
+    def render(self, page: Page, tags: list[str], *, locked: bool = False) -> str:
+        """`page` is of this tree; `locked`: its whole space is closed to AI."""
         stem = names.leaf(self.path[page.id])
         inline = {tag.lower() for tag in notes.inline_tags(page.content_md)}
         spelled = [tag for tag in map(notes.vault_tag, tags) if tag]
@@ -151,7 +181,7 @@ class VaultTree:
             notes.Note(
                 title=page.title if shown else None,
                 draft=page.status == PageStatus.DRAFT,
-                no_ai=page.no_ai,
+                no_ai=page.no_ai or locked,
                 tags=[tag for tag in dict.fromkeys(spelled) if tag.lower() not in inline],
                 properties=page.properties,
                 body=to_vault(page.content_md, self.links, self._renamed),

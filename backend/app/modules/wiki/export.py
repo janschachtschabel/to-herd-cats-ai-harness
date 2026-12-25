@@ -16,7 +16,6 @@ memory.
 import asyncio
 import uuid
 import zipfile
-from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import IO
 
@@ -25,16 +24,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor, require, sees_drafts
 from app.core.slug import slugify
 from app.core.spool import spooled_file
-from app.core.storage import Storage, StoredFileMissing, get_storage
+from app.core.storage import Storage, get_storage
 from app.modules.spaces.service import SpaceService
 from app.modules.tags.models import SubjectType, Tag
 from app.modules.tags.repository import tag_repository
 from app.modules.wiki import frontmatter
 from app.modules.wiki.attachment_links import MANIFEST, Manifest, manifest_json
 from app.modules.wiki.attachments_repository import AttachmentRepository
+from app.modules.wiki.export_files import copy_stored
 from app.modules.wiki.import_layout import ATTACHMENTS, LED, NO_AI
 from app.modules.wiki.models import Attachment, Page
 from app.modules.wiki.vault import notes
+from app.modules.wiki.vault.exporting import VaultExport
 from app.modules.wiki.visibility import PageReader
 
 BATCH = 100
@@ -85,15 +86,18 @@ class PageExport:
         tags = await tag_repository(self.session, actor).tags_for(SubjectType.PAGE, [page.id])
         return f"{page.slug}.md", page_markdown(page, tags.get(page.id, []), locked=locked)
 
-    async def export_space(self, actor: Actor, space_id: uuid.UUID) -> Export:
+    async def export_space(
+        self, actor: Actor, space_id: uuid.UUID, *, vault: bool = False
+    ) -> Export:
+        """`vault`: as an Obsidian vault (`vault/exporting.py`)."""
         space = await SpaceService(self.session).get(actor, space_id)
         file = spooled_file(_SPOOL_BYTES)
         try:
             with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as zipped:
-                manifest = Manifest()
-                await self._write(actor, space_id, zipped, manifest)
-                if manifest.listed:
-                    zipped.writestr(MANIFEST, manifest_json(manifest))
+                if vault:
+                    await VaultExport(self.session, actor, space_id, self.storage).write(zipped)
+                else:
+                    await self._write(actor, space_id, zipped)
             size = file.tell()
         except BaseException:
             file.close()
@@ -105,8 +109,8 @@ class PageExport:
         actor: Actor,
         space_id: uuid.UUID,
         zipped: zipfile.ZipFile,
-        manifest: Manifest,
     ) -> None:
+        manifest = Manifest()
         pages = self.reader.repo(actor)
         attachments = AttachmentRepository(self.session, self.reader.scope(actor))
         tags = tag_repository(self.session, actor)
@@ -123,32 +127,17 @@ class PageExport:
             closed = await pages.closed_to_ai(space_id)
             await self.session.commit()  # nothing is held while the store answers
             if not batch:
-                return
+                break
             for page in batch:
                 text = page_markdown(page, tagged.get(page.id, []), locked=closed or page.no_ai)
                 await asyncio.to_thread(zipped.writestr, f"{page.path}.md", text)
                 taken: set[str] = set()
                 for attachment in files.get(page.id, []):
                     name = f"{ATTACHMENTS}/{page.path}/{_archive_name(attachment.filename, taken)}"
-                    if await self._copy(attachment, name, zipped):
+                    if await copy_stored(self.storage, attachment.storage_key, name, zipped):
                         manifest.listed[name] = attachment.id
                         if closed or attachment.no_ai:
                             manifest.locked.add(attachment.id)
             after = (batch[-1].path, batch[-1].id)
-
-    async def _copy(self, attachment: Attachment, name: str, zipped: zipfile.ZipFile) -> bool:
-        try:
-            chunks = await self.storage.open(attachment.storage_key)
-        except StoredFileMissing:
-            return False  # gone from the storage: nothing to export
-        target = await asyncio.to_thread(zipped.open, name, "w")
-        try:
-            await _pump(chunks, target)
-        finally:
-            await asyncio.to_thread(target.close)
-        return True
-
-
-async def _pump(chunks: AsyncIterator[bytes], target: IO[bytes]) -> None:
-    async for chunk in chunks:
-        await asyncio.to_thread(target.write, chunk)
+        if manifest.listed:
+            zipped.writestr(MANIFEST, manifest_json(manifest))
