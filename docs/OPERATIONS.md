@@ -264,7 +264,7 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   stored size (measured: 190,000 characters of text about 18 MB, 5,000 table cells about
   25 MB). It therefore loads no further page if its estimate of the loaded documents
   would exceed `HERD_COLLAB_MEMORY_BUDGET_MB` (default 400); whoever opens it reads "The
-  live editor is busy right now" (4507) and can reload or use the Markdown editor.
+  visual editor is busy right now" (4507) and can reload or use the Markdown editor.
   Tables of a page have at most 5,000 cells live. Each check (opening, saving) may take
   at most `HERD_COLLAB_CHECK_TIMEOUT_SECONDS` (10). Rule of thumb for the memory limit:
   (130 MB + 250 MB per check thread + budget) / 0.8, with the defaults 975 MB; the chart

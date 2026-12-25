@@ -3,14 +3,14 @@
 [English](../WIKI.md) · **Deutsch**
 
 Das Wiki ist seit Meilenstein 2 in jedem Bereich vorhanden. Diese Seite beschreibt, wer
-was darf, wie die beiden Editoren zusammenspielen, wo die Markdown-Abbildung des
-Live-Editors Grenzen hat und wie die Live-Bearbeitung hinter einem Reverse Proxy
+was darf, wie der visuelle Editor und der Markdown-Editor zusammenspielen, wo die
+Markdown-Abbildung des visuellen Editors Grenzen hat und wie die Live-Bearbeitung hinter einem Reverse Proxy
 betrieben wird. Die Regeln selbst stehen in der Spezifikation (Abschnitte 9, 10
 „Tags“, 11 „Suche“).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
-![Dieselbe Seite im Live-Editor: eine Werkzeugleiste zum Formatieren, automatisch gespeichert und für alle sichtbar, die gleichzeitig bearbeiten](../images/tour/de/09-page-live-editing.webp)
+![Dieselbe Seite im visuellen Editor: eine Werkzeugleiste zum Formatieren, automatisch gespeichert und für alle sichtbar, die gleichzeitig bearbeiten](../images/tour/de/09-page-live-editing.webp)
 
 ## Bedienung
 
@@ -48,19 +48,33 @@ zählt sie nicht mit.
 
 ### Zwei Editoren
 
-- **Bearbeiten** öffnet den Markdown-Editor mit Vorschau daneben. Speichern mit
-  Strg+S, optional mit Änderungstext. Hat jemand anderes dazwischen gespeichert, fragt
-  ein Dialog: die eigene Fassung auf den aktuellen Stand setzen und erneut speichern,
-  oder verwerfen.
-- **Gemeinsam bearbeiten** öffnet den Live-Editor: Alle, die die Seite so geöffnet
-  haben, sehen die Änderungen der anderen sofort, dazu Namen und Cursor (Name und
+Niemand muss Markdown können: **Bearbeiten** und jede neue Seite öffnen den visuellen
+Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere Aktionen“ →
+**Als Markdown bearbeiten**.
+
+- **Der visuelle Editor** zeigt die Seite so, wie sie aussehen wird. Die Werkzeugleiste
+  hat Rückgängig und Wiederholen, fett, kursiv, Überschriften, Listen, Zitate und Code,
+  und sie fügt ein, was eine Seite braucht:
+  - **Tabelle:** „Tabelle einfügen“ legt eine mit Kopfzeile an; steht der Cursor in einer
+    Tabelle, fügt dieselbe Schaltfläche Zeilen und Spalten ein, entfernt sie oder löscht
+    die Tabelle.
+  - **Link:** auf eine Webadresse, eine E-Mail-Adresse oder eine Seite dieses Wikis, aus
+    einer Liste gewählt. Markierter Text wird zum Link; auf einem Link ändert die
+    Schaltfläche ihn.
+  - **Bild und Datei:** vom eigenen Computer oder aus den Anhängen der Seite. Ein Bild
+    erscheint im Text, jede andere Datei als Link. Ein Bild einfügen (Strg+V) oder
+    Dateien auf den Text ziehen tut dasselbe. Was du einfügst, wird ein Anhang der Seite.
+    **Fertig** wartet, bis jede Datei im Text angekommen ist. Bilder in einem aus Word
+    kopierten Text kommen nicht mit: füge sie einzeln ein. Ein Bild kann kein Link sein.
+- **Er ist ein gemeinsamer Editor** (dieses Dokument nennt ihn auch Live-Editor): Alle,
+  die die Seite so geöffnet haben, sehen die Änderungen der anderen sofort, dazu Namen und Cursor (Name und
   Farbe setzt der Server aus der Anmeldung; niemand kann sich als jemand anderes
   ausgeben oder den Eintrag eines anderen überschreiben). Gespeichert
   wird automatisch (höchstens alle 2 s, spätestens nach 10 s); die Statusanzeige zeigt
   „Synchronisiert“, „Speichert …“ oder „Getrennt“. **Fertig** speichert sofort und
   zeigt danach die Seite so, wie der Server sie hat; kann der Server das nicht
   bestätigen (z. B. API kurz weg), bleibt der Editor offen und sagt das. Leser bekommen
-  diese Schaltfläche nicht. Der Collab-Prozess bestätigt jeder Verbindung jeden
+  „Bearbeiten“ nicht. Der Collab-Prozess bestätigt jeder Verbindung jeden
   gespeicherten Stand; solange eine eigene Änderung nicht in einem bestätigten Stand
   steckt, wird beim Verlassen erst gespeichert: Wer innerhalb der App weitergeht (Link,
   Seitenbaum, Zurück), dessen Änderungen speichert der Editor sofort, und gefragt wird
@@ -71,6 +85,15 @@ zählt sie nicht mit.
   nicht bestätigt ist (was beim Server angekommen ist, speichert er beim Trennen
   trotzdem). Ohne eigene Änderung fragt nichts, auch nicht während „Verbindet …“ oder
   des ersten Abgleichs. „Fertig“ wartet auf die Bestätigung.
+- **Der Markdown-Editor** zeigt den Text als Markdown mit Vorschau daneben. Speichern mit
+  Strg+S, optional mit Änderungstext. Hat jemand anderes dazwischen gespeichert, fragt
+  ein Dialog: die eigene Fassung auf den aktuellen Stand setzen und erneut speichern,
+  oder verwerfen.
+- **Kann der visuelle Editor eine Seite nicht öffnen**, sagt er, warum, und bietet den
+  Markdown-Editor an: Die Seite enthält Markdown, das er nicht unverändert zurückschreiben
+  könnte, sie ist zu groß, oder die Live-Bearbeitung ist ausgeschaltet oder ausgelastet.
+  Kommt die Verbindung nicht innerhalb weniger Sekunden zustande, versucht er es weiter
+  und bietet solange den Markdown-Editor an.
 - **Generationen:** Speichern im Markdown-Editor, Wiederherstellen einer Version,
   Verschieben und Papierkorb beenden eine laufende Live-Sitzung. Die offenen
   Live-Editoren melden „Die Seite wurde außerhalb der Live-Sitzung geändert“, laden den
@@ -504,7 +527,8 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
 - **Links beim Tippen:** Zum Link wird beim Tippen oder Einfügen nur, was mit
   `http://`, `https://` oder `www.` beginnt, wie die Seitenansicht es verlinkt;
   Dateinamen und Wörter mit Punkt (`README.md`, `app.py`, `example.com`) bleiben Text.
-  Einen Link nimmt die Schaltfläche „Link entfernen“ der Werkzeugleiste wieder weg (der
+  Die Link-Schaltfläche der Werkzeugleiste verlinkt jeden Text und ergänzt bei einer
+  Adresse ohne `https://` dieses. Einen Link nimmt „Link entfernen“ daneben wieder weg (der
   Text bleibt); aus dem Text erreicht man sie mit Umschalt+Tab.
 - **Unverändert durchgereicht:** Was der Editor nicht darstellen kann (rohes HTML,
   Referenzlinks, Fußnoten, verlinkte Bilder und Ähnliches), erscheint dort als
@@ -652,7 +676,7 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   Tabellenzelle (etwas über dem Gemessenen; vor dem Laden aus dem gespeicherten Zustand
   oder 4 Bytes je Markdown-Zeichen + 100 je Zelle) und lädt keine weitere Seite, wenn
   die Summe `HERD_COLLAB_MEMORY_BUDGET_MB` (Standard 400) überschritte: Wer sie dann
-  öffnet, sieht „Der Live-Editor ist gerade ausgelastet … Versuche es gleich noch
+  öffnet, sieht „Der visuelle Editor ist gerade ausgelastet … Versuche es gleich noch
   einmal, oder bearbeite die Seite im Markdown-Editor“ (Close-Code 4507; der Browser
   verbindet sich nicht von selbst neu, „Neu laden“ und der Markdown-Editor werden
   angeboten; gespeichert wird nichts). Die erste Seite wird immer geladen. Verlässt die

@@ -254,6 +254,15 @@ both languages. The interface review against unslop (CC BY 4.0) is
   react-hook-form + zod (schemas derived from `openapi.json`), next-themes. Tooling:
   `npm`, `oxlint`, `prettier`, `vitest` + Testing Library. Wiki view: react-markdown +
   remark-gfm (never rehype-raw); live editor: Tiptap 3, Yjs, `@hocuspocus/provider`.
+  The visual (live) editor is the wiki's ordinary one (Jan, 25 Dec 2026): „Bearbeiten“
+  and a new page open `?view=live`; the Markdown editor is „Als Markdown bearbeiten“
+  (`?view=edit`) in „Weitere Aktionen“, and offered wherever the visual one cannot open a
+  page or finds no connection within `collab/unreachableAfter.ts`. Its toolbar inserts
+  tables, links, images and files (`wiki/collab/insert/`, also pasted and dropped ones);
+  every action of it calls `markInput(editor)` first, else the load guard drops the
+  change; no extension that may change the document is configured in the browser alone.
+  e2e `visual-editor.spec.mjs`; `docker-server-smoke.sh` opens a page live through
+  Traefik.
   Shared rules (audit 5): a form saves at the version its input was made at, never at
   the live query's current one (else another person's change is overwritten unseen);
   only after a 409 (`shared/forms.isConflict`) at the current one. A dialog of a row

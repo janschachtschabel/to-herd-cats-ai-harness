@@ -68,7 +68,7 @@
     },
     "actions": {
       "edit": "Bearbeiten",
-      "live": "Gemeinsam bearbeiten",
+      "editMarkdown": "Als Markdown bearbeiten",
       "publish": "Veröffentlichen",
       "more": "Weitere Aktionen",
       "versions": "Versionen",
@@ -112,6 +112,7 @@
       "showTagged": "Seiten mit dem Tag „{{name}}“"
     },
     "editor": {
+      "toVisual": "Zum visuellen Editor",
       "title": "Seite bearbeiten",
       "markdown": "Markdown",
       "hint": "Speichern mit Strg+S. Links auf andere Seiten: [[Titel]].",
@@ -271,7 +272,7 @@
           "address": "Ursache ist eine Adresse oder E-Mail-Adresse, die die Seite anders verlinken würde, als sie hier steht (etwa zwei mit + verbundene E-Mail-Adressen).",
           "list": "Ursache ist eine Liste, die Markdown als etwas anderes lesen würde (etwa leere verschachtelte Punkte, die als Trennlinie gelesen würden)."
         },
-        "reopen": "Der aktuelle Stand lässt sich so nicht als Markdown speichern: das Markdown ließe sich im Live-Editor nicht unverändert wieder öffnen.",
+        "reopen": "Der aktuelle Stand lässt sich so nicht als Markdown speichern: das Markdown ließe sich im visuellen Editor nicht unverändert wieder öffnen.",
         "structure": "Der aktuelle Stand lässt sich so nicht als Markdown speichern: sein Aufbau ist für den Editor ungültig.",
         "unknown": "Der aktuelle Stand lässt sich so nicht als Markdown speichern.",
         "timeout": "Der aktuelle Stand wurde nicht gespeichert: seine Prüfung hat zu lange gedauert. Die Seite ist zu aufwendig für die Live-Bearbeitung; bearbeitet sie im Markdown-Editor.",
@@ -283,11 +284,13 @@
         "rest": "Die letzten Änderungen bleiben ungespeichert, bis ihr ihn ändert; die Sitzung läuft weiter."
       },
       "leaveConfirm": {
+        "uploading": "Eine Datei wird noch hochgeladen oder wurde nicht angenommen und steht noch nicht im Text. Trotzdem verlassen? Im Text fehlt sie dann.",
         "unconfirmed": "Der Server hat das Speichern deiner letzten Änderungen noch nicht bestätigt. Trotzdem verlassen? Sie können dann verloren sein.",
         "unsent": "Deine letzten Änderungen sind noch nicht beim Server angekommen (die Verbindung ist unterbrochen). Trotzdem verlassen? Sie gehen dann verloren.",
         "unsaveable": "Der aktuelle Stand lässt sich nicht speichern (siehe Hinweis). Trotzdem verlassen? Die Änderungen seit der letzten Speicherung gehen dann verloren.",
         "lost": "Dein Text ist nicht gespeichert. Kopiere ihn vorher als Markdown. Trotzdem verlassen?"
       },
+      "unreachable": "Der Editor lässt sich gerade nicht erreichen und versucht es weiter. Wenn du nicht warten möchtest, bearbeite die Seite im Markdown-Editor.",
       "regenerated": "Die Seite wurde außerhalb der Live-Sitzung geändert (gespeichert, wiederhergestellt oder verschoben). Der aktuelle Stand ist geladen.",
       "copy": "Meinen Text als Markdown kopieren",
       "copied": "Kopiert",
@@ -305,15 +308,17 @@
         "forbidden": "Dir fehlt das Schreibrecht für diese Seite. Der Text ist schreibgeschützt.",
         "not_found": "Diese Seite ist nicht mehr sichtbar (verschoben, gelöscht oder Rechte geändert).",
         "too_large": "Die Seite ist zu groß oder zu aufwendig für die Live-Bearbeitung (höchstens {{cells}} Tabellenzellen und 200.000 Zeichen, und ihre Prüfung darf nicht zu lange dauern). Bearbeite sie im Markdown-Editor.",
-        "off": "Die Live-Bearbeitung ist auf diesem Server ausgeschaltet.",
+        "off": "Der visuelle Editor ist auf diesem Server ausgeschaltet. Du kannst die Seite im Markdown-Editor bearbeiten.",
         "invalid": "Die Live-Sitzung wurde beendet.",
-        "connection_limit": "Du hast zu viele Live-Verbindungen offen (höchstens 3 je Seite und 10 insgesamt je Anmeldung). Schließe andere Fenster mit dieser Seite und lade neu.",
-        "not_roundtrip_safe": "Diese Seite enthält Markdown, die der Live-Editor nicht unverändert bearbeiten kann. Damit nichts an ihrer Bedeutung verloren geht, bearbeite sie im Markdown-Editor.",
-        "invalid_content": "Der Live-Editor kann den gemeinsamen Stand dieser Seite nicht darstellen. Damit nichts verloren geht, wurde die Sitzung beendet, ohne etwas zu speichern. Bearbeite die Seite im Markdown-Editor.",
+        "connection_limit": "Du hast zu viele Live-Verbindungen offen (höchstens 3 je Seite und 10 insgesamt je Anmeldung). Schließe andere Fenster mit dieser Seite und lade neu. Oder bearbeite die Seite im Markdown-Editor.",
+        "not_roundtrip_safe": "Diese Seite enthält Markdown, die der visuelle Editor nicht unverändert bearbeiten kann. Damit nichts an ihrer Bedeutung verloren geht, bearbeite sie im Markdown-Editor.",
+        "invalid_content": "Der visuelle Editor kann den gemeinsamen Stand dieser Seite nicht darstellen. Damit nichts verloren geht, wurde die Sitzung beendet, ohne etwas zu speichern. Bearbeite die Seite im Markdown-Editor.",
         "server_error": "Die Live-Verbindung zu dieser Seite bricht beim Laden immer wieder mit einem Serverfehler ab. Bearbeite die Seite im Markdown-Editor oder versuche es später neu.",
-        "busy": "Der Live-Editor ist gerade ausgelastet: Es sind schon viele große Seiten live geöffnet. Versuche es gleich noch einmal (Neu laden), oder bearbeite die Seite im Markdown-Editor."
+        "busy": "Der visuelle Editor ist gerade ausgelastet: Es sind schon viele große Seiten live geöffnet. Versuche es gleich noch einmal (Neu laden), oder bearbeite die Seite im Markdown-Editor."
       },
       "tools": {
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
         "bold": "Fett",
         "italic": "Kursiv",
         "strike": "Durchgestrichen",
@@ -327,7 +332,65 @@
         "quote": "Zitat",
         "codeBlock": "Codeblock",
         "rule": "Trennlinie",
-        "unlink": "Link entfernen"
+        "unlink": "Link entfernen",
+        "link": "Link einfügen oder ändern",
+        "image": "Bild einfügen",
+        "file": "Datei einfügen",
+        "table": "Tabelle einfügen",
+        "editTable": "Tabelle bearbeiten"
+      },
+      "insert": {
+        "readOnly": "Der Text ist gerade schreibgeschützt. Eingefügt wird erst wieder, wenn die Verbindung steht.",
+        "submit": "Einfügen",
+        "uploading": "Wird hochgeladen …",
+        "table": {
+          "rowBefore": "Zeile darüber einfügen",
+          "rowAfter": "Zeile darunter einfügen",
+          "columnBefore": "Spalte links einfügen",
+          "columnAfter": "Spalte rechts einfügen",
+          "deleteRow": "Zeile löschen",
+          "deleteColumn": "Spalte löschen",
+          "deleteTable": "Tabelle löschen"
+        },
+        "link": {
+          "title": "Link einfügen",
+          "editTitle": "Link ändern",
+          "description": "Verlinke eine Webadresse, eine E-Mail-Adresse oder eine Seite dieses Wikis.",
+          "selection": "Der markierte Text wird zum Link.",
+          "target": "Wohin führt der Link?",
+          "web": "Webadresse oder E-Mail",
+          "page": "Seite in diesem Wiki",
+          "address": "Adresse",
+          "addressHint": "Zum Beispiel www.beispiel.de oder name@beispiel.de",
+          "addressInvalid": "Das ist keine gültige Webadresse oder E-Mail-Adresse.",
+          "pageLabel": "Seite",
+          "pageChoose": "Bitte wählen …",
+          "pageMissing": "Bitte wähle eine Seite.",
+          "text": "Text des Links (freiwillig)",
+          "textHint": "Leer: Die Adresse selbst steht im Text.",
+          "textHintPage": "Leer: Der Seitentitel steht im Text, im Editor als [[Titel]].",
+          "save": "Link speichern"
+        },
+        "image": {
+          "title": "Bild einfügen",
+          "description": "Lade ein Bild von deinem Computer hoch oder nimm eines, das schon an der Seite hängt. Du kannst Bilder auch direkt in den Text ziehen oder einfügen.",
+          "existing": "Oder ein Bild dieser Seite",
+          "choose": "Bild vom Computer wählen …",
+          "alt": "Beschreibung des Bildes",
+          "altHint": "Für Menschen, die das Bild nicht sehen können."
+        },
+        "file": {
+          "title": "Datei einfügen",
+          "description": "Lade eine Datei von deinem Computer hoch oder nimm eine, die schon an der Seite hängt. Im Text steht sie als Link.",
+          "existing": "Oder eine Datei dieser Seite",
+          "choose": "Datei vom Computer wählen …"
+        },
+        "noneChosen": "Keine ausgewählt",
+        "chosen": "Ausgewählt: {{name}}",
+        "missing": "Bitte wähle eine Datei aus.",
+        "listFailed": "Die Dateien dieser Seite konnten nicht geladen werden. Hochladen geht trotzdem.",
+        "dropped": "„{{name}}“ wird hochgeladen und dann eingefügt …",
+        "notInserted": "Hochgeladen, aber nicht eingefügt, weil der Text inzwischen schreibgeschützt ist. Du findest die Datei unter „Anhänge“ an der Seite."
       }
     },
     "memory": {

@@ -74,10 +74,10 @@ A PDF, Word, Excel or PowerPoint file becomes text too, scans included, where th
 operator runs the optional conversion; the search then finds it by its words
 ([Wiki](WIKI.md#pdf-and-office-files-the-role-convert)).
 
-"Edit together" opens the live editor. Everyone editing the page sees the changes at
-once, and they are saved on their own.
+"Edit" opens the visual editor, no Markdown needed. Everyone editing the page sees the
+changes at once, and they are saved on their own.
 
-![The live editor on the page "Leave" with its toolbar and the note "Synchronised"](images/tour/en/09-page-live-editing.webp)
+![The visual editor on the page "Leave" with its toolbar and the note "Synchronised"](images/tour/en/09-page-live-editing.webp)
 
 Each page has a discussion beside it, with the page's history as system entries.
 

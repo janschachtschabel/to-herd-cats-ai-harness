@@ -72,7 +72,7 @@ function NewPageForm({
         void navigate({
           to: '/spaces/$spaceId/p/$',
           params: { spaceId: space.id, _splat: page.path },
-          search: { view: 'edit' },
+          search: { view: 'live' },
         })
       },
     }),
