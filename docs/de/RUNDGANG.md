@@ -77,9 +77,9 @@ wo der Betrieb die optionale Umwandlung laufen lässt; die Suche findet sie dann
 ihren Wörtern ([Wiki](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
 „Bearbeiten“ öffnet den visuellen Editor, ganz ohne Markdown. Alle, die die Seite bearbeiten, sehen
-die Änderungen sofort, und sie werden von selbst gespeichert.
+die Änderungen sofort und wer gerade wo schreibt; gespeichert wird von selbst.
 
-![Der visuelle Editor auf der Seite „Urlaub“ mit Werkzeugleiste und dem Hinweis „Synchronisiert“](../images/tour/de/09-page-live-editing.webp)
+![Der visuelle Editor mit zwei Personen: eine Tabelle, in der Bens Cursor seinen Namen trägt, seine Initialen oben rechts und eine Formel](../images/tour/de/09-page-live-editing.webp)
 
 Neben jeder Seite steht ihre Diskussion, mit der Geschichte der Seite als
 Systemeinträgen.
@@ -169,6 +169,8 @@ die du sehen darfst, und bietet die Suche in Drive an.
 Wo das lokale Suchmodell installiert ist (Verwaltung → KI → Semantischer Index), findet die Suche auch nach der
 Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
 ([KI](KI.md#der-semantische-index)).
+
+![Verwaltung → KI → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
 
 Die Drive-Suche sucht in den Drive-Ordnern, die an Bereichen hängen, die du lesen darfst.
 Eine gefundene Datei lässt sich als Seite übernehmen oder als Anhang an eine Seite

@@ -75,9 +75,9 @@ operator runs the optional conversion; the search then finds it by its words
 ([Wiki](WIKI.md#pdf-and-office-files-the-role-convert)).
 
 "Edit" opens the visual editor, no Markdown needed. Everyone editing the page sees the
-changes at once, and they are saved on their own.
+changes at once, with the name of who writes where, and they are saved on their own.
 
-![The visual editor on the page "Leave" with its toolbar and the note "Synchronised"](images/tour/en/09-page-live-editing.webp)
+![The visual editor with two people in it: a table in which Ben's cursor carries his name, his initials at the top, and a formula](images/tour/en/09-page-live-editing.webp)
 
 Each page has a discussion beside it, with the page's history as system entries.
 
@@ -163,6 +163,8 @@ see, and offers to search Drive.
 
 Where the local search model is installed (Administration → AI → Semantic index), the search also finds by meaning:
 a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).
+
+![Administration → AI → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
 
 The Drive search looks into the Drive folders attached to spaces you may read. A file
 found there can be taken over as a page or copied to a page as an attachment
