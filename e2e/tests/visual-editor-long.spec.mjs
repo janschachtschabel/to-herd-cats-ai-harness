@@ -58,6 +58,28 @@ for (const [name, viewport] of [
     await expect(editor.locator("strong")).toHaveText("Fett");
     expect((await places(tab)).scroll).toBe(before.scroll);
 
+    // A dialog of the bar, closed again, and going into the bar by keyboard leave the text
+    // where it is.
+    for (const tool of ["Link einfügen oder ändern", "Formel einfügen oder ändern"]) {
+      const button = tab.getByRole("toolbar").getByRole("button", { name: tool });
+      await button.scrollIntoViewIfNeeded(); // on a phone the tools are one row to scroll
+      await newLineAtEnd(tab, editor);
+      const { scroll } = await places(tab);
+      // With the mouse itself: `click()` scrolls first, as no person does.
+      const { x, y, width, height } = await button.boundingBox();
+      await tab.mouse.click(x + width / 2, y + height / 2);
+      await expect(tab.getByRole("dialog")).toBeVisible();
+      await tab.keyboard.press("Escape");
+      await expect(tab.getByRole("dialog")).toBeHidden();
+      await expect(tab.locator("[data-editor-bar] :focus, .ProseMirror:focus")).toHaveCount(1);
+      expect((await places(tab)).scroll, tool).toBe(scroll);
+      for (let i = 0; i < 3; i++) {
+        await tab.keyboard.press("Shift+Tab");
+        await expect(tab.locator("[data-editor-bar] :focus")).toHaveCount(1);
+        expect((await places(tab)).scroll, `Shift+Tab ${i}`).toBe(scroll);
+      }
+    }
+
     // Upwards by the keyboard: the line written in is never under the bar.
     await clickInto(tab, editor, "Absatz 80 der Seite.");
     for (let i = 79; i > 40; i--) {
