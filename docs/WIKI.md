@@ -144,7 +144,9 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   attachment`, also with `?inline=1`), text as `text/…; charset=utf-8`, everything with
   `nosniff` and a CSP with `sandbox`. An upload sends the event
   `attachment.uploaded` (ids only; since M7, for agents' event rules,
-  [`AI-AGENTS.md`](AI-AGENTS.md)); an import sends none. Identical content is stored
+  [`AI-AGENTS.md`](AI-AGENTS.md)); an import sends none. A published page that gets a new
+  version, is restored or is published sends `page.changed` (ids only, for the same
+  rules). Identical content is stored
   only once. When the last attachment of a content is deleted (also when a page is
   deleted for good), the file stays for another 48 hours (a tombstone,
   `storage_tombstone`); after that the worker removes it unless it is used again. This

@@ -21,6 +21,8 @@ const NOT_ANSWERS = new Set([
   'mail.moderate',
   'mail.manage',
   'mail.connect',
+  // What a task may wait for (`automations/models.EventType`).
+  'mail.received',
   // Audit actions.
   'mail.connected',
   'mail.disconnected',

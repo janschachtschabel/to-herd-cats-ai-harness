@@ -186,7 +186,10 @@ most 4,000 characters together).
 Under **My agents** you create your own agents (if the organisation allows it, at most
 `HERD_AI_PERSONAL_AGENTS_MAX`, default 5). A personal agent uses your own model, works at
 most at level 2, is a member only of your own personal space and reachable only for its
-owner (direct message, mention, assignment); everybody else does not see it. Admins see
+owner (direct message, mention, assignment); everybody else does not see it. It is set up
+on a page of its own like every agent ([Setting an agent up](#setting-an-agent-up));
+under **Knowledge areas** you choose whether it also reads the organisation's open
+spaces. Admins see
 it in the administration, with an entry in the audit log.
 
 ### External agents (since M8)
@@ -221,11 +224,12 @@ There are four kinds:
 | Once | once at a point in time |
 | Recurring | on a schedule (cron) in a time zone, such as weekdays at 9 o'clock; at most every 15 minutes |
 | Heartbeat | every 15 to 1,440 minutes within active hours (weekdays, from–to, time zone) it goes through a checklist |
-| Event rule | when something happens in the space: a page published, a ticket created (optionally only with a tag or a kind), an attachment uploaded, a page's review due |
+| On changes (event rule) | when something happens in a space: a page changed or published, mail received in the team mailbox, an event in the space's calendar created or changed, a ticket created (optionally only with a tag or a kind), an attachment uploaded, a page's review due |
 
 **My automations** (sidebar) lists one's own with the next term and the last run; a
 space's **Automations** tab shows those at its channels and tickets, as far as one sees
-them; the administration shows them per agent. The view of an automation names the next
+them; an agent's page shows its own under **When the agent works**, with "New
+automation" right there. The view of an automation names the next
 terms (in its time zone) and the **log** of every term: started (with a link to the
 run), silent (`HEARTBEAT_OK`) or skipped with a reason.
 
@@ -243,11 +247,22 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   report". Everything else goes to the place. As long as a heartbeat has delivered
   nothing yet, the place does not show "is working …" either: its progress goes live
   only to the owner (her run view follows it).
-- **Event rules** are created only by those who manage a space, at a channel or ticket
-  of that space. The agent learns only the kind and identifier of the object and reads
+- **Event rules** have two forms. At a channel or ticket of a space only those who manage
+  that space create them. In your **own direct message** with the agent you may watch any
+  space that you and the agent both read: you name the space, the reports come to you
+  alone, and the runs count on your budget. The agent learns only the kind and identifier of the object and reads
   it itself, with the owner's rights at the place: whoever triggered the event gains
   nothing, and about an object the run may not read (a draft, a page locked for AI) it
-  learns nothing. **Quiet time** (default 5 minutes, at least 1): after a run the rule
+  learns nothing. **Collecting:** a page or an event is often saved several
+  times in a row. Rules for changed pages and calendar events therefore wait first: the
+  run starts one quiet time after the first change (the form suggests 30 minutes) and
+  gets everything that happened until then. **What starts nothing:** drafts, imports, the
+  memory pages of agents, private events and deleted events. **Mail:** only the
+  [intake of a team mailbox](MAIL.md) counts, once it has made a ticket or a reply from a
+  mail; the agent reads the ticket, and because its text comes from outside, everything
+  it writes waits for your release. A **personal mailbox** never triggers anything, so
+  that its content does not leave it unnoticed; for that, make a recurring automation in
+  your own direct message with the agent. **Quiet time** (default 5 minutes, at least 1): after a run the rule
   starts again at the earliest after the quiet time; what happens in between the next
   run gets as a count, not one by one. **Depth:** if agents trigger further rules with
   their runs, the chain ends at depth 3 (handovers count too); a rule never reacts to
@@ -265,7 +280,8 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   the event.
 - **Paused:** by hand, or by the system: when the owner may no longer carry out the
   automation (no longer active, no AI any more, no longer reaches agent or place; for an
-  event rule also when she no longer manages the space) or when three runs in a row did
+  event rule also when she no longer manages the space or, in her direct message, she or
+  the agent no longer reads the watched space) or when three runs in a row did
   not finish. Whoever is affected gets an activity (the agent's responsible person and
   those who manage the space, or for failures the owner). Rights never move silently:
   whoever could create the automation herself can **take it over** and becomes the
@@ -314,6 +330,27 @@ activity and search, the inspection of direct messages.
 
 ## Administration
 
+### Setting an agent up
+
+"Create agent" (Administration → **Agents**, or **My agents** for one of your own) asks
+only for name, description and status. The rest is on the agent's page, which opens right
+after; each section is saved by itself:
+
+1. **Name and status**, with a note on what is still missing.
+2. **Instructions**: what the agent is to do and how it answers.
+3. **Knowledge areas**: the spaces the agent sees, each with "reads" or "reads and
+   writes", and the switch **Read all open spaces**. Switched off, the agent sees only the
+   spaces listed, also of the open ones. It is on for agents that existed before. An
+   agent never sees more than the person asking it. You assign spaces whose members you
+   manage.
+4. **Autonomy level and tools**.
+5. **Skills**: assign existing ones or take some from the library; what you adopt here is
+   assigned to the agent at once.
+6. **When the agent works**: its automations (once, recurring, heartbeat, on
+   changes). A draft cannot have any; activate the agent first. Without an automation it
+   works when someone writes to it, mentions it or gives it a ticket.
+7. **Model and limits**.
+
 ### Creating agents (`agent.manage`)
 
 Administration → **Agents** (owners and admins). `GET/POST /api/agents`,
@@ -322,7 +359,9 @@ introduction, instructions (at most 20,000 characters), connection and model (a 
 connection that offers the model; 422 `ai.connection_not_chat`, `ai.model_unknown`,
 `agent.connection_and_model`), responsible person (active, no guest; 422
 `agent.responsible_invalid`), status `draft|active|paused`, limits `max_steps` (1–25)
-and `max_runtime_seconds` (10–600), level. Changes with `version` (409
+and `max_runtime_seconds` (10–600), level, `reads_open_spaces` (default `true`; `false`:
+only the spaces it is a member of, for runs, skills, tickets and its MCP tokens alike,
+`AgentRepository.roles`). Changes with `version` (409
 `agent.version_conflict`), audit without the text of the instructions. An agent that has
 already spoken or run is not deleted (409 `agent.in_use`) but paused. Answers name
 `responsible_name` and `owner_user_id` (for personal agents). An agent is added to a
@@ -1135,10 +1174,10 @@ Whoever reads the place only with an admin right reads it in full and is noted
 
 | Action | who |
 |---|---|
-| create | whoever has `ai.use`, reaches the agent and may write at the place; in the channel and on the ticket the agent must be a member of the space; event rules only whoever manages the space; personal agents only their owner, in her direct message or her personal space |
+| create | whoever has `ai.use`, reaches the agent and may write at the place; in the channel and on the ticket the agent must be a member of the space; event rules only whoever manages the space, or in her own direct message whoever reads the watched space (the agent must read it too); personal agents only their owner, in her direct message or her personal space |
 | change, run now | only the owner (whoever changes is responsible for the task), as long as she could create the automation herself |
 | pause, resume, delete | the owner, those who manage the space of its place, `agent.manage` |
-| take over | whoever sees it and could create it herself (an event rule therefore only whoever manages the space) |
+| take over | whoever sees it and could create it herself (an event rule at a channel or ticket therefore only whoever manages the space) |
 | view, log | whoever sees it |
 
 Whoever sees it but may not take the action (such as the agent's responsible person)
@@ -1588,9 +1627,14 @@ heartbeat's term does not write the system entry `automation.started` on firing;
 the run does, when it has something to deliver (answer, card, the notice of its end).
 
 **Event rule.** An outbox handler (`automation_events`) passes every event of the kinds
-`page.published`, `ticket.created`, `attachment.uploaded` (an upload through the route;
-an import sends none) and `page.review_due` to the active rules of its kind in the
-event's space, each rule locked in a fixed order:
+`page.published`, `page.changed` (a new version, a restored one or a publication of a
+published page; a draft, an import and a save folded into the version before send none),
+`ticket.created`, `mail.received` (the intake made a ticket or a reply; the payload holds
+only the ticket's id), `calendar_event.created` and `.updated` (as `calendar.changed`),
+`attachment.uploaded` (an upload through the route; an import sends none) and
+`page.review_due` to the active rules of its kind that listen to the event's space (the
+space of the place, or `watch_space_id` of a rule in a direct message), each rule locked
+in a fixed order:
 
 1. An event that its own run caused on an object that run was about starts nothing.
 2. The filters (`ticket.created`: tag, kind) are read on the ticket as it is at
@@ -1611,7 +1655,8 @@ event's space, each rule locked in a fixed order:
    with the greatest depth, and the run learns kind, count and the IDs of the newest 20
    objects (`<untrusted source="event">`, a ticket with its key), never who caused it.
    Otherwise the handler fires the term at once (with all still waiting). Every term
-   begins a new quiet time; without waiting events a rule has no term and is never done.
+   begins a new quiet time. Rules for `page.changed` and `calendar.changed` always wait
+   (`event_rules.COLLECTED`): due one quiet time after the first event. Without waiting events a rule has no term and is never done.
    A paused rule misses what happens during its pause; events that were already waiting
    it keeps.
 7. **Release in the run:** in the run of an event rule every level-3 tool whose grant
@@ -1696,11 +1741,12 @@ names, never with the task text (`automation.created`, `automation.updated`,
 Errors on creating and changing (422): `automation.in_the_past`,
 `automation.invalid_cron`, `automation.invalid_time_zone`, `automation.too_frequent`
 (two of the next five terms closer than 15 minutes), `automation.invalid_interval`,
-`automation.invalid_hours`, `automation.invalid_place` (event rule in a direct
-message), `automation.agent_not_member` (the agent is not a member of the place's
-space), `automation.invalid_filter` (a filter other than for `ticket.created`, a tag
+`automation.invalid_hours`, `automation.invalid_place` (an event rule in a direct
+message without `watch_space_id`, or one elsewhere with it), `automation.agent_not_member`
+(the agent is not a member of the place's space or does not read the watched one), `automation.invalid_filter` (a filter other than for `ticket.created`, a tag
 neither of the space nor system-wide); 403 `automation.not_allowed`; an unknown or
-unreachable agent 404 `agent.not_found`, an unreadable channel 404
+unreachable agent 404 `agent.not_found`, an unreadable watched space 404
+`space.not_found`, an unreadable channel 404
 `conversation.not_found`, an unreadable ticket 404 `ticket.not_found`.
 
 ### Runs in detail
@@ -2419,6 +2465,11 @@ follows an older one. All migrations only expand, but:
   API pods before starting the new ones).
 - A worker of the previous release does not work off runs it does not know (waiting
   ones, ticket runs); it should not keep running beside new workers.
+- After 1.3.0, setting agents up (migration `d3b7f1a5c9e2`): `agent.reads_open_spaces`
+  (default on), `automation.watch_space_id`, three more event kinds. A process of the
+  previous release still reads the open spaces for an agent whose switch is off, passes
+  none of the new events on and cannot list a rule of a new kind. Switch open spaces off
+  and make such rules only once every process runs the new release.
 - M8, personal mark (migration `5b7d9f1a3c6e`): the event kind `mark` (only the check
   widened). The journal replay of a worker of the previous release skips it; the run
   view of an API pod of the previous release fails on a run with `mark` (500) until it

@@ -49,6 +49,7 @@ export function makeAutomation(overrides: Partial<Automation> = {}): Automation 
     quiet_seconds: null,
     filter_tag_id: null,
     filter_ticket_kind: null,
+    watch_space: null,
     last_run: null,
     upcoming: ['2026-11-16T08:00:00Z', '2026-11-17T08:00:00Z'],
     abilities: ALL_ABILITIES,

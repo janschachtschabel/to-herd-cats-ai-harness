@@ -159,7 +159,9 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   `text/…; charset=utf-8`, alles mit `nosniff` und einer CSP mit `sandbox`. Ein Upload
   sendet das Ereignis
   `attachment.uploaded` (nur IDs; seit M7, für Ereignis-Regeln von Agenten,
-  [`AGENTEN.md`](AGENTEN.md)); ein Import sendet keines. Gleiche Inhalte liegen nur
+  [`AGENTEN.md`](AGENTEN.md)); ein Import sendet keines. Eine veröffentlichte Seite, die
+  eine neue Fassung bekommt, wiederhergestellt oder veröffentlicht wird, sendet
+  `page.changed` (nur IDs, für dieselben Regeln). Gleiche Inhalte liegen nur
   einmal in der Ablage. Wird der letzte Anhang eines Inhalts gelöscht (auch mit dem
   endgültigen Löschen einer Seite), bleibt die Datei noch 48 Stunden liegen (ein
   Grabstein, `storage_tombstone`); danach entfernt sie der Worker, wenn sie nicht

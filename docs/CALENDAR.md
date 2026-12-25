@@ -672,6 +672,9 @@ The names of the entries are in the reference part under
   invitation waits for the consent of the person who asked.
 - **Protecting one's own events:** An agent reads a person's own events only in her
   direct message alone with it.
+- **Working on changes:** An automation "On changes" can start an agent when an event in
+  a space's calendar is new or changed. Private events and deletions start nothing
+  ([`AI-AGENTS.md`](AI-AGENTS.md)).
 - **AI policy:** A space's AI policy applies to its calendars too.
 - **Access tokens:** Programs from outside that work with an access token can read
   calendars but write nothing. They see private events only as busy, linked calendars

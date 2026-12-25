@@ -71,11 +71,15 @@ test("the admin sets up AI and an agent; a person asks it and gets an answer mar
   await admin.getByRole("button", { name: "Agent anlegen" }).click();
   const form = admin.getByRole("dialog");
   await form.getByLabel("Name", { exact: true }).fill("Hilda");
-  await form.getByLabel("Kurzvorstellung").fill("Hilda beantwortet Fragen.");
-  await form.getByLabel("Anweisungen").fill("Antworte kurz und auf Deutsch.");
-  await form.getByLabel("Status").selectOption("active");
+  await form.getByLabel("Beschreibung").fill("Hilda beantwortet Fragen.");
   await form.getByRole("button", { name: "Anlegen" }).click();
-  await expect(admin.getByRole("article", { name: "Hilda" }).getByText("Aktiv")).toBeVisible();
+  // Everything else is set on the agent's page.
+  const told = admin.getByRole("region", { name: "Anweisungen" });
+  await told.getByLabel("Anweisungen").fill("Antworte kurz und auf Deutsch.");
+  await told.getByRole("button", { name: "Anweisungen speichern" }).click();
+  await expect(admin.getByRole("link", { name: "Es fehlen Anweisungen." })).toHaveCount(0);
+  await admin.getByRole("button", { name: "Aktivieren" }).click();
+  await expect(admin.getByText(/^Aktiv: Der Agent antwortet/)).toBeVisible();
 
   // Dora (AI through the standard) opens a direct message with Hilda from the dialog.
   await scriptStub(anna.request, { delay: 1.5, replies: [{ content: "Es gibt 30 Tage Urlaub." }] });

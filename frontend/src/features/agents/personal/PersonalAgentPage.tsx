@@ -6,13 +6,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { AgentLevelForm } from '../admin/AgentLevelForm'
-import { AgentSpacesList } from '../admin/AgentSpacesList'
 import { AgentToolsForm } from '../admin/AgentToolsForm'
 import { useAgent, useAgentTools } from '../adminQueries'
 import { agentKeys } from '../keys'
+import { AgentSetup } from '../setup/AgentSetup'
+import { EditBasics } from '../setup/EditBasics'
 
-/** One of my agents: its level (the API caps it: personal agents at most 2), the
- *  grant of each tool, where it works (my personal space), and its runs. */
+/** One of my agents: everything it is made of (`setup/AgentSetup`), its level capped by
+ *  the API (personal agents at most 2), and its runs. */
 export function PersonalAgentPage({ agentId }: { agentId: string }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -21,6 +22,24 @@ export function PersonalAgentPage({ agentId }: { agentId: string }) {
   const reload = () => void queryClient.invalidateQueries({ queryKey: agentKeys.detail(agentId) })
   if (agent.isPending) return <LoadingState />
   if (agent.isError) return <ErrorState error={agent.error} onRetry={() => void agent.refetch()} />
+
+  const levelAndTools = tools.isPending ? (
+    <LoadingState />
+  ) : tools.isError ? (
+    <ErrorState error={tools.error} onRetry={() => void tools.refetch()} />
+  ) : (
+    <>
+      <AgentLevelForm
+        agentId={agentId}
+        level={tools.data.level}
+        maxLevel={tools.data.max_level}
+        version={tools.data.version}
+        onReload={reload}
+        withheldNote={t('agents.personal.levelCap')}
+      />
+      <AgentToolsForm shown={tools.data} onReload={reload} />
+    </>
+  )
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -28,6 +47,7 @@ export function PersonalAgentPage({ agentId }: { agentId: string }) {
         description={agent.data.intro || undefined}
         actions={
           <>
+            <EditBasics agent={agent.data} />
             <Button variant="outline" asChild>
               <Link to="/agents/$agentId/runs" params={{ agentId }}>
                 <Activity aria-hidden />
@@ -48,24 +68,7 @@ export function PersonalAgentPage({ agentId }: { agentId: string }) {
           <Badge variant="outline">{t('agents.level.badge', { level: agent.data.level })}</Badge>
         </div>
       </PageHeader>
-      {tools.isPending ? (
-        <LoadingState />
-      ) : tools.isError ? (
-        <ErrorState error={tools.error} onRetry={() => void tools.refetch()} />
-      ) : (
-        <>
-          <AgentLevelForm
-            agentId={agentId}
-            level={tools.data.level}
-            maxLevel={tools.data.max_level}
-            version={tools.data.version}
-            onReload={reload}
-            withheldNote={t('agents.personal.levelCap')}
-          />
-          <AgentToolsForm shown={tools.data} onReload={reload} />
-        </>
-      )}
-      <AgentSpacesList agentId={agentId} />
+      <AgentSetup agent={agent.data} tools={levelAndTools} />
     </div>
   )
 }

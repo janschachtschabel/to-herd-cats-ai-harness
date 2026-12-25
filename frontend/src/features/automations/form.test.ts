@@ -18,7 +18,7 @@ describe('the automation form', () => {
   })
 
   test('each kind becomes its schedule', () => {
-    const base = newValues({ zone: 'Europe/Berlin', agent: AGENT })
+    const base = newValues({ zone: 'Europe/Berlin', agent: AGENT, placeType: 'channel' })
     expect(
       scheduleOf({ ...base, kind: 'once', onceDate: '2026-11-20', onceTime: '14:30' }),
     ).toEqual({ kind: 'once', at: '2026-11-20T13:30:00.000Z' })
@@ -61,6 +61,7 @@ describe('the automation form', () => {
         ...base,
         kind: 'event',
         eventType: 'page.published',
+        quietMinutes: '5',
         tagId: 't-1',
         ticketKind: 'bug',
       }),

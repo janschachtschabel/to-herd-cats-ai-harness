@@ -5,7 +5,6 @@ import { EditUserDialog } from '@/features/admin/users/EditUserDialog'
 import { useUsers } from '@/features/admin/users/queries'
 import { AgentDialog } from '@/features/agents/AgentDialog'
 import { ExternalAgentDialog } from '@/features/agents/external/ExternalAgentDialog'
-import { PersonalAgentDialog } from '@/features/agents/personal/PersonalAgentDialog'
 import { ConnectionDialog } from '@/features/ai/connections/ConnectionDialog'
 import { GoogleAppEditDialog } from '@/features/calendars/admin/GoogleAppEditDialog'
 import { useAdminCalendar } from '@/features/calendars/admin/appsQueries'
@@ -164,9 +163,9 @@ export const cases = [
   define({
     name: 'agent',
     row: agent,
-    theirs: { model: 'gpt-6-sol' },
-    named: 'Modell',
-    form: (row) => <AgentDialog open agent={row} connections={[connection]} onOpenChange={noop} />,
+    theirs: { intro: 'Kurz.' },
+    named: 'Beschreibung',
+    form: (row) => <AgentDialog open agent={row} onOpenChange={noop} />,
     label: 'Name',
     mine: { name: 'Neu' },
     patch: `/api/agents/${agent.id}`,
@@ -178,17 +177,6 @@ export const cases = [
     theirs: { status: 'paused' },
     named: 'Status',
     form: (row) => <ExternalAgentDialog open agent={row} onOpenChange={noop} />,
-    label: 'Name',
-    mine: { name: 'Neu' },
-    patch: `/api/agents/${agent.id}`,
-    read: `/api/agents/${agent.id}`,
-  }),
-  define({
-    name: 'personal agent',
-    row: agent,
-    theirs: { instructions: 'Kurz.' },
-    named: 'Anweisungen',
-    form: (row) => <PersonalAgentDialog open agent={row} onOpenChange={noop} />,
     label: 'Name',
     mine: { name: 'Neu' },
     patch: `/api/agents/${agent.id}`,

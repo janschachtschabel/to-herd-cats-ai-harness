@@ -8,7 +8,8 @@ import type { Me, Space } from '@/lib/api'
  *  - `list`: "my automations" and a space's list (`ai.use`, or `agent.manage` who sees
  *    them all); in a space only with a role there (or `agent.manage`).
  *  - `create`: `ai.use` (in a space: with a role there; posting is the viewer's right).
- *  - `event`: event rules, only for who manages the space (`space.manage` = admin). */
+ *  - `event`: event rules that report into the space, only for who manages it
+ *    (`space.manage` = admin); one into my own DM is anyone's who may `create`. */
 export interface AutomationAbilities {
   list: boolean
   create: boolean

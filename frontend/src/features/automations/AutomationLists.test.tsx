@@ -180,7 +180,7 @@ describe('the automations of a space', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Ansichten des Bereichs' })
     await user.click(within(tabs).getByRole('link', { name: 'Aufgaben' }))
     const list = await screen.findByRole('list', { name: 'Aufgaben' })
-    expect(within(list).getByText('Ereignis-Regel')).toBeInTheDocument()
+    expect(within(list).getByText('Bei Änderungen')).toBeInTheDocument()
     expect(within(list).getByText('Bei: Ticket angelegt')).toBeInTheDocument()
     expect(within(list).getByText('bei jedem passenden Ereignis')).toBeInTheDocument()
     expect(within(list).getByText(/Gehört Jan Jansen/)).toBeInTheDocument()

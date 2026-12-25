@@ -332,10 +332,14 @@
     "create": {
       "open": "Create agent",
       "title": "Create agent",
-      "submit": "Create"
+      "submit": "Create",
+      "hint": "Only the basics here. You set instructions, knowledge areas, tools, skills and automations on the agent’s page afterwards.",
+      "preset": "It starts with the model {{model}} through {{connection}}; you can change that afterwards.",
+      "noModel": "An AI connection with a model is missing. Set one up under “AI” first."
     },
     "edit": {
-      "title": "Edit {{name}}"
+      "title": "Edit {{name}}",
+      "hint": "You set everything else on the agent’s page."
     },
     "card": {
       "model": "Model {{model}} via {{connection}}",
@@ -348,10 +352,10 @@
     },
     "fields": {
       "name": "Name",
-      "intro": "Introduction",
-      "introHint": "Everyone with AI sees it in the profile and the direct message.",
+      "intro": "Description",
+      "introHint": "What the agent is for. Everyone with AI sees it in the profile and the direct message.",
       "instructions": "Instructions",
-      "instructionsHint": "{{count}} of {{max}} characters. Only administrators see them.",
+      "instructionsHint": "{{count}} of {{max}} characters. Only those who manage agents see them.",
       "model": "Model",
       "modelRequired": "Please choose a connection and a model.",
       "responsible": "Responsible person",
@@ -359,9 +363,12 @@
       "responsibleRequired": "Please choose a person.",
       "currentResponsible": "(current person)",
       "status": "Status",
-      "statusHint": "Only active agents answer.",
+      "statusHint": "Draft: not in use yet. Active: answers and does its automations. Paused: rests.",
       "maxSteps": "Maximum steps",
-      "maxRuntime": "Maximum seconds"
+      "maxRuntime": "Maximum seconds",
+      "modelHint": "The model the agent thinks and answers with. You set up connections under “AI”.",
+      "maxStepsHint": "How many steps (model calls) one run may take, at most 25.",
+      "maxRuntimeHint": "A run ends after this long, at most 600."
     },
     "badge": {
       "short": "AI",

@@ -152,8 +152,11 @@ To use AI:
    ([Who uses which model](AI.md#who-uses-which-model-apiaiassignments-aimanage)).
 3. **Budgets**: a limit per day for the organisation, a person or an agent
    ([Budgets](AI.md#budgets-apiaibudgets-aimanage)); **Usage** shows what was spent.
-4. **Administration → Agents**: "Create agent", with a name, an instruction, a model, a
-   level of autonomy (read, propose, write) and its tools. An agent becomes a member of
+4. **Administration → Agents**: "Create agent" asks for name, description and status;
+   the agent's page then holds everything else: instructions, the **knowledge areas** it
+   sees (also whether it reads the open spaces), its level of autonomy (read, propose,
+   write) and tools, its skills, when it works, and the model ([Setting an agent
+   up](AI-AGENTS.md#setting-an-agent-up)). An agent becomes a member of
    spaces like a person, with a space role. Write tools that leave the house (sending mail,
    inviting outside people, calling an external server) always wait for a person's
    release ([Levels and tool grants](AI-AGENTS.md#levels-and-tool-grants)).

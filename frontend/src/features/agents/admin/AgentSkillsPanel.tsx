@@ -1,34 +1,63 @@
 import { Link } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { Library, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SaveError } from '@/features/shared/forms'
+import { hasPermission, useMe } from '@/features/auth/queries'
 import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
-import { useAgentSkills, useSetAgentSkills } from '../adminQueries'
+import { LibraryDialog } from '@/features/skills/library/LibraryDialog'
+import { useAgentSkills, useAgentSpaces, useSetAgentSkills } from '../adminQueries'
 import { unavailableReason } from '../levels'
+import type { Agent } from '../queries'
+import { SetupSection } from '../setup/SetupSection'
 import { AssignSkillsDialog } from './AssignSkillsDialog'
 
 /** The agent's skills: in a run it sees each one's name and description and loads
- *  the text when it needs it. One it cannot use now says why. */
-export function AgentSkillsPanel({ agentId, onReload }: { agentId: string; onReload: () => void }) {
+ *  the text when it needs it. One it cannot use now says why. Skills adopted from the
+ *  shipped library here are the agent's at once: they go to the organisation, those of a
+ *  personal agent to its owner's own space. */
+export function AgentSkillsPanel({ agent, onReload }: { agent: Agent; onReload: () => void }) {
   const { t } = useTranslation()
+  const me = useMe()
+  const agentId = agent.id
+  const spaces = useAgentSpaces(agentId)
   const skills = useAgentSkills(agentId)
   const save = useSetAgentSkills(agentId)
   const [assigning, setAssigning] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
+  const own = agent.owner_user_id === me?.user.id
+  const home = own ? (spaces.items.find((space) => space.kind === 'personal')?.id ?? null) : null
+  const adopts = agent.owner_user_id ? home !== null : hasPermission(me, 'skill.manage')
+  const assignAdopted = (adopted: string[]) => {
+    if (!skills.data || adopted.length === 0) return
+    const held = skills.data.skills.map((skill) => skill.id)
+    save.mutate({
+      skill_ids: [...new Set([...held, ...adopted])],
+      version: skills.data.version,
+    })
+  }
 
   return (
-    <section aria-labelledby="agent-skills" className="flex flex-col gap-3 rounded-lg border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="agent-skills" className="text-base font-semibold">
-          {t('agents.skills.title')}
-        </h2>
-        <Button size="sm" variant="outline" onClick={() => setAssigning(true)}>
-          {t('agents.skills.assign')}
-        </Button>
-      </div>
-      <p className="text-sm text-muted-foreground">{t('agents.skills.hint')}</p>
+    <SetupSection
+      id="agent-skills"
+      title={t('agents.skills.title')}
+      hint={t('agents.skills.hint')}
+      actions={
+        <>
+          <Button size="sm" variant="outline" onClick={() => setAssigning(true)}>
+            {t('agents.skills.assign')}
+          </Button>
+          {adopts && (
+            <Button size="sm" variant="outline" onClick={() => setBrowsing(true)}>
+              <Library aria-hidden />
+              {t('skills.library.open')}
+            </Button>
+          )}
+        </>
+      }
+    >
       {skills.isPending ? (
         <LoadingState rows={2} />
       ) : skills.isError ? (
@@ -81,6 +110,21 @@ export function AgentSkillsPanel({ agentId, onReload }: { agentId: string; onRel
           onOpenChange={setAssigning}
         />
       )}
-    </section>
+      {skills.data && adopts && (
+        <LibraryDialog
+          open={browsing}
+          spaceId={home}
+          after={
+            save.isError ? (
+              <SaveError error={save.error} />
+            ) : (
+              t('agents.skills.adopted', { name: agent.name })
+            )
+          }
+          onAdopted={assignAdopted}
+          onOpenChange={setBrowsing}
+        />
+      )}
+    </SetupSection>
   )
 }

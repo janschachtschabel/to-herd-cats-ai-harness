@@ -3,17 +3,20 @@
 // readable. Only a real browser's layout can say so (narrow.spec.mjs holds the phone).
 import { expect, test } from "@playwright/test";
 import { OWNER, call, publishedPage, signIn, pageUrl } from "./helpers.mjs";
+import { aiBasics } from "./ai-helpers.mjs";
 import { ticket } from "./tickets-helpers.mjs";
 
 const FULL_HD = { width: 1920, height: 1080 };
 let owner;
 let space;
+let agent;
 
 test.beforeAll(async ({ browser }) => {
   owner = await browser.newContext({ viewport: FULL_HD });
   await signIn(owner, OWNER);
   space = await call(owner, "POST", "/api/spaces", { name: "Breite Wand", kind: "team" });
   await ticket(owner, space.id, "Breite nutzen");
+  agent = (await aiBasics(owner)).hilda;
 });
 test.afterAll(async () => owner?.close());
 
@@ -47,6 +50,7 @@ const views = () => [
   ["/calendar?view=month", "[role=grid]"],
   ["/admin/integrations", "main form"],
   ["/admin/ai/index", "#index-model"],
+  [`/admin/agents/${agent.id}`, "#agent-tasks"],
 ];
 
 // 1536 is Full HD at the 125 % scaling many laptops come with.

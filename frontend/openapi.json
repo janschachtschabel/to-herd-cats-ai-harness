@@ -1358,6 +1358,11 @@
             "title": "Personal",
             "type": "boolean"
           },
+          "reads_open_spaces": {
+            "default": true,
+            "title": "Reads Open Spaces",
+            "type": "boolean"
+          },
           "responsible_user_id": {
             "anyOf": [
               {
@@ -1431,7 +1436,7 @@
         "type": "string"
       },
       "AgentOut": {
-        "description": "An agent as those who manage it see it (`agent.manage`; a personal agent's\nowner); `responsible_name`: the responsible person's name; `owner_user_id`: a\npersonal agent's owner (null: the organisation's). `kind`: `external` for an\nagent that works from outside through `/mcp` (plan M8): no connection or model\n(both null).",
+        "description": "An agent as those who manage it see it (`agent.manage`; a personal agent's\nowner); `responsible_name`: the responsible person's name; `owner_user_id`: a\npersonal agent's owner (null: the organisation's). `kind`: `external` for an\nagent that works from outside through `/mcp` (plan M8): no connection or model\n(both null). `reads_open_spaces`: it reads every open space; false: only the\nspaces it is a member of.",
         "properties": {
           "connection_id": {
             "anyOf": [
@@ -1505,6 +1510,10 @@
             ],
             "title": "Owner User Id"
           },
+          "reads_open_spaces": {
+            "title": "Reads Open Spaces",
+            "type": "boolean"
+          },
           "responsible_name": {
             "anyOf": [
               {
@@ -1549,6 +1558,7 @@
           "max_steps",
           "max_runtime_seconds",
           "level",
+          "reads_open_spaces",
           "version",
           "created_at",
           "updated_at"
@@ -2052,6 +2062,17 @@
               }
             ],
             "title": "Name"
+          },
+          "reads_open_spaces": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reads Open Spaces"
           },
           "responsible_user_id": {
             "anyOf": [
@@ -3575,6 +3596,16 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "watch_space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3600,6 +3631,7 @@
           "quiet_seconds",
           "filter_tag_id",
           "filter_ticket_kind",
+          "watch_space",
           "last_run",
           "upcoming",
           "abilities"
@@ -8857,6 +8889,18 @@
             "minimum": 60.0,
             "title": "Quiet Seconds",
             "type": "integer"
+          },
+          "watch_space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Space Id"
           }
         },
         "required": [
@@ -9381,7 +9425,10 @@
           "page.published",
           "ticket.created",
           "attachment.uploaded",
-          "page.review_due"
+          "page.review_due",
+          "page.changed",
+          "calendar.changed",
+          "mail.received"
         ],
         "title": "EventType",
         "type": "string"
@@ -34580,7 +34627,7 @@
     },
     "/api/automations": {
       "get": {
-        "description": "The caller's own automations, newest first.",
+        "description": "The caller's own automations, newest first; `agent_id`: only that agent's.",
         "operationId": "my_automations_api_automations_get",
         "parameters": [
           {
@@ -34609,6 +34656,23 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Id"
             }
           }
         ],

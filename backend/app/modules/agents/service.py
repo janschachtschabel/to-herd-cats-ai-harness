@@ -68,6 +68,7 @@ _FIELDS = (
     "max_steps",
     "max_runtime_seconds",
     "level",
+    "reads_open_spaces",
 )
 
 
@@ -153,6 +154,7 @@ class AgentService:
                 max_steps=data.max_steps,
                 max_runtime_seconds=data.max_runtime_seconds,
                 level=data.level,
+                reads_open_spaces=data.reads_open_spaces,
             )
         )
         if owner is not None:
@@ -184,6 +186,7 @@ class AgentService:
                 max_steps=data.max_steps,
                 max_runtime_seconds=data.max_runtime_seconds,
                 level=data.level,
+                reads_open_spaces=data.reads_open_spaces,
             )
         )
         details = {**snapshot(agent, _FIELDS), "instructions_chars": len(agent.instructions)}

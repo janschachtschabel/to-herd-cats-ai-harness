@@ -21,6 +21,7 @@ export function makeExternalAgent(overrides: Partial<Agent> = {}): Agent {
     status: 'active',
     max_steps: 25,
     max_runtime_seconds: 600,
+    reads_open_spaces: true,
     level: 2,
     version: 3,
     created_at: '2026-11-13T08:00:00Z',

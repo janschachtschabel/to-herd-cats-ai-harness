@@ -17,9 +17,13 @@ is not among `PAGE_EVENTS`; automations' event rules subscribe to it (plan M7 ta
 attachment; payload `attachment_id`, `page_id`); for automations' event rules, on no
 timeline.
 
-Content changes emit nothing: they are too many, and the versions show them. Payloads
-hold ids and numbers, never titles, paths or content. Subject: the page; space: its
-space.
+`page.changed`: a published page has other content than before, for automations' event
+rules alone (on no timeline): a new version (`VersionService.record`; a live session
+folds its saves into one version a minute, which is told once), a page published or
+made published. Drafts and imports emit none.
+
+No other content change emits anything: the versions show them. Payloads hold ids and
+numbers, never titles, paths or content. Subject: the page; space: its space.
 
 An import emits no events (only its audit entry `space.imported`): thousands of pages
 stay one transaction of a bounded number of statements per page (review M2 R19), and
@@ -42,6 +46,7 @@ PAGE_TRASHED = "page.trashed"
 PAGE_RESTORED = "page.restored"
 PAGE_VERSION_RESTORED = "page.version_restored"
 PAGE_REVIEW_DUE = "page.review_due"
+PAGE_CHANGED = "page.changed"
 ATTACHMENT_UPLOADED = "attachment.uploaded"
 
 PAGE_EVENTS = (

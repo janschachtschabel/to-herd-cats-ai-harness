@@ -9,9 +9,10 @@
       "empty": "Du hast noch keine Aufgabe angelegt."
     },
     "agent": {
-      "title": "Aufgaben",
-      "description": "Die Aufgaben, die dieser Agent für Menschen der Organisation erledigt.",
-      "empty": "Dieser Agent hat keine Aufgaben."
+      "title": "Wann der Agent aktiv wird",
+      "description": "Er antwortet immer, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan, als regelmäßiger Blick auf das Wichtige oder wenn sich Seiten, Termine, E-Mails oder Tickets ändern.",
+      "empty": "Noch keine Aufgaben. Der Agent arbeitet nur, wenn ihn jemand fragt.",
+      "draft": "Aufgaben kann ein Agent erst übernehmen, wenn er aktiv ist."
     },
     "space": {
       "tab": "Aufgaben",
@@ -37,13 +38,13 @@
       "once": "Einmalig",
       "recurring": "Wiederkehrend",
       "heartbeat": "Heartbeat",
-      "event": "Ereignis-Regel"
+      "event": "Bei Änderungen"
     },
     "kindHints": {
       "once": "Einmal zu einem Zeitpunkt.",
       "recurring": "Nach einem Zeitplan, etwa jeden Werktag um 9 Uhr.",
       "heartbeat": "In festen Abständen innerhalb aktiver Stunden eine Checkliste durchgehen.",
-      "event": "Wenn im Bereich etwas geschieht, etwa ein Ticket angelegt wird."
+      "event": "Wenn sich in einem Wissensbereich etwas ändert: Seiten, Termine, E-Mails, Tickets."
     },
     "states": {
       "active": "Aktiv",
@@ -103,6 +104,9 @@
       "7": "So"
     },
     "events": {
+      "page_changed": "Seite geändert oder neu",
+      "calendar_changed": "Kalendertermin neu oder geändert",
+      "mail_received": "Neue E-Mail im Team-Postfach",
       "page_published": "Seite veröffentlicht",
       "ticket_created": "Ticket angelegt",
       "attachment_uploaded": "Anhang hochgeladen",
@@ -140,7 +144,8 @@
       "due": "Termin",
       "notFound": "Diese Aufgabe gibt es nicht, oder du darfst sie nicht sehen.",
       "termErrors_one": "Der letzte Termin ließ sich nicht auslösen; das System versucht es später erneut.",
-      "termErrors_other": "Die letzten {{count}} Termine ließen sich nicht auslösen; das System versucht es später erneut."
+      "termErrors_other": "Die letzten {{count}} Termine ließen sich nicht auslösen; das System versucht es später erneut.",
+      "watch": "Achtet auf {{space}}"
     },
     "actions": {
       "label": "Aktionen",
@@ -234,8 +239,23 @@
         "once": "Bitte Datum und Uhrzeit angeben.",
         "interval": "Zwischen {{min}} und {{max}} Minuten.",
         "days": "Mindestens einen Wochentag wählen.",
-        "quiet": "Zwischen {{min}} und {{max}} Minuten."
-      }
+        "quiet": "Zwischen {{min}} und {{max}} Minuten.",
+        "watch": "Bitte einen Wissensbereich wählen."
+      },
+      "watch": "Wissensbereich, auf den der Agent achtet",
+      "watchHint": "Du und der Agent müssen den Bereich lesen können. Welche Bereiche der Agent sieht, steht auf seiner Seite.",
+      "watchNone": "Bereich wählen …",
+      "watchRights": "Das Ergebnis geht nur an dich, in deine Direktnachricht mit dem Agenten. Jeder Lauf zählt auf dein KI-Budget.",
+      "collectHint": "So lange sammelt der Agent Änderungen, dann startet ein Lauf für alle zusammen. Eine längere Zeit spart KI-Kosten."
+    },
+    "eventHints": {
+      "page_changed": "Eine veröffentlichte Seite ist neu oder hat einen neuen Inhalt. Entwürfe und Importe zählen nicht.",
+      "page_published": "Eine Seite wird veröffentlicht. Spätere Änderungen zählen nicht.",
+      "calendar_changed": "Ein Termin in einem Kalender des Bereichs kommt hinzu oder ändert sich. Private Termine zählen nie.",
+      "mail_received": "Der Eingang eines Team-Postfachs hat aus einer E-Mail ein Ticket oder eine Antwort im Ticket gemacht. Persönliche Postfächer lösen nichts aus.",
+      "ticket_created": "Im Bereich wird ein Ticket angelegt.",
+      "attachment_uploaded": "An eine Seite des Bereichs wird eine Datei gehängt.",
+      "page_review_due": "Die Prüffrist einer Seite ist abgelaufen."
     }
   },
   "errors": {
@@ -249,8 +269,8 @@
       "not_runnable": "Eine Ereignis-Regel läuft nur auf ein Ereignis hin.",
       "limit": "Du hast schon so viele Aufgaben, wie erlaubt sind. Lösche eine, bevor du eine neue anlegst.",
       "kind_immutable": "Die Art einer Aufgabe lässt sich nicht ändern.",
-      "invalid_place": "An diesem Ort geht das nicht: Ereignis-Regeln brauchen einen Kanal oder ein Ticket eines Bereichs.",
-      "agent_not_member": "Der Agent ist kein Mitglied des Bereichs dieses Orts.",
+      "invalid_place": "An diesem Ort geht das nicht: Eine Aufgabe bei Änderungen braucht einen Kanal oder ein Ticket des Bereichs, oder deine Direktnachricht mit einem gewählten Wissensbereich.",
+      "agent_not_member": "Der Agent kann diesen Bereich nicht lesen. Nimm ihn auf der Seite des Agenten unter „Wissensbereiche“ auf.",
       "invalid_filter": "Dieser Filter passt nicht: Schlagwort und Art gibt es nur bei „Ticket angelegt“, und das Schlagwort muss zum Bereich gehören.",
       "in_the_past": "Dieser Zeitpunkt liegt in der Vergangenheit.",
       "too_frequent": "Zu häufig: Zwischen zwei Terminen müssen mindestens 15 Minuten liegen.",

@@ -19,7 +19,11 @@ import { renderWithRouter } from '@/test/withRouter'
 // Audit 9, the unproved notes about dialogs.
 
 test('a new agent gets the first model, also when the connections are read late', async () => {
-  mockApi({ 'GET /api/auth/me': makeMe(['agent.manage', 'ai.manage']) })
+  const me = makeMe(['agent.manage', 'ai.manage'])
+  const api = mockApi({
+    'GET /api/auth/me': me,
+    'POST /api/agents': apiError(403, 'permission.denied'),
+  })
   const stub = {
     id: 'c-1',
     name: 'Stub',
@@ -34,15 +38,18 @@ test('a new agent gets the first model, also when the connections are read late'
     />,
   )
   await user.type(await screen.findByLabelText('Name'), 'Hilda')
+  expect(screen.getByRole('button', { name: 'Anlegen' })).toBeDisabled() // no model yet
   arrives([stub])
-  expect(await screen.findByLabelText('Modell')).toHaveValue('m-1')
-  expect(screen.getByLabelText('Verbindung')).toHaveValue('c-1')
+  expect(await screen.findByText(/m-1/)).toBeInTheDocument()
   expect(screen.getByLabelText('Name')).toHaveValue('Hilda')
-
-  // A choice made by hand is not taken back by the next read.
-  await user.selectOptions(screen.getByLabelText('Modell'), 'm-2')
-  arrives([{ ...stub }])
-  expect(screen.getByLabelText('Modell')).toHaveValue('m-2')
+  await user.click(screen.getByRole('button', { name: 'Anlegen' }))
+  await waitFor(() =>
+    expect(api.find('POST', '/api/agents')[0]?.body).toMatchObject({
+      name: 'Hilda',
+      connection_id: 'c-1',
+      model: 'm-1',
+    }),
+  )
 })
 
 test('a calendar that cannot be loaded again keeps the conflict and can be saved', async () => {

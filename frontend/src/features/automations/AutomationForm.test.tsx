@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
-import { apiError, makeEntry, makeMe, makeSpace, makeTag, mockApi, page } from '@/test/api'
+import { apiError, makeEntry, makeMe, mockApi, page } from '@/test/api'
 import { HILDA_AGENT, makeAutomation } from '@/test/automations'
-import { makeConversation, shellRoutes } from '@/test/messaging'
+import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 
 vi.mock('@/features/automations/zoned', async (original) => ({
@@ -143,68 +143,6 @@ describe('making an automation', () => {
         time_zone: 'Europe/Berlin',
       },
     })
-  })
-
-  test('an event rule only in a space I manage: hints, filters and quiet time', async () => {
-    const space = makeSpace({ id: 's-1', name: 'Support', my_role: 'admin' })
-    const channel = makeConversation({
-      id: 'c-1',
-      kind: 'channel',
-      name: 'eingang',
-      space_id: 's-1',
-    })
-    const bug = makeTag({ id: 't-bug', name: 'dringend', space_id: 's-1' })
-    const api = formApi({
-      'GET /api/spaces': page([space]),
-      'GET /api/spaces/s-1': space,
-      'GET /api/spaces/:id/pages/tree': page([]),
-      'GET /api/spaces/s-1/automations': page([]),
-      'GET /api/channels': page([channel]),
-      'GET /api/tags': page([bug]),
-    })
-    const { user, dialog } = await openForm('/spaces/s-1/automations')
-    await pickHilda(user, dialog)
-    await user.type(within(dialog).getByRole('textbox', { name: 'Auftrag' }), 'Ordne ein.')
-    await user.click(within(dialog).getByRole('radio', { name: /Ereignis-Regel/ }))
-    expect(within(dialog).queryByRole('radio', { name: /Direktnachricht/ })).toBeNull()
-    expect(
-      within(dialog).getByText(/handelt mit deinen Rechten am Ort der Regel/),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByText(/nur, was ein Betrachter des Bereichs sieht/),
-    ).toBeInTheDocument()
-    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Kanal' }), 'c-1')
-    await user.selectOptions(
-      within(dialog).getByRole('combobox', { name: 'Nur Tickets mit Schlagwort' }),
-      't-bug',
-    )
-    await user.selectOptions(
-      within(dialog).getByRole('combobox', { name: 'Nur Tickets der Art' }),
-      'bug',
-    )
-    const quiet = within(dialog).getByRole('spinbutton', { name: 'Ruhezeit in Minuten' })
-    await user.clear(quiet)
-    await user.type(quiet, '10')
-    await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
-    await waitFor(() => expect(api.find('POST', '/api/automations')).toHaveLength(1))
-    expect(api.find('POST', '/api/automations')[0]?.body).toEqual({
-      agent_id: HILDA_AGENT.id,
-      place: { type: 'channel', conversation_id: 'c-1' },
-      instruction: 'Ordne ein.',
-      schedule: {
-        kind: 'event',
-        event_type: 'ticket.created',
-        quiet_seconds: 600,
-        filter_tag_id: 't-bug',
-        filter_ticket_kind: 'bug',
-      },
-    })
-  })
-
-  test('outside a space I manage there is no event rule to make', async () => {
-    formApi()
-    const { dialog } = await openForm()
-    expect(within(dialog).queryByRole('radio', { name: /Ereignis-Regel/ })).toBeNull()
   })
 })
 

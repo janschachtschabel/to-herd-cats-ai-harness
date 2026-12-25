@@ -1,7 +1,7 @@
-import { components } from '../../../openapi.json'
 import type { Schemas } from '@/lib/api'
 import i18n from '@/lib/i18n'
 import { bodySchema } from '@/lib/schemas'
+import { defaultQuiet, eventErrors, eventSchedule, QUIET } from './eventForm'
 import type { Automation, ScheduleIn } from './queries'
 import { cronOf, DEFAULT_PRESET, presetOf, type Preset } from './schedule'
 import { isoToZoned, isZone, knownZone, zonedToIso } from './zoned'
@@ -37,15 +37,23 @@ export interface AutomationValues {
   tagId: string
   ticketKind: TicketKind | ''
   quietMinutes: string
+  /** The space an event rule in the DM listens to ('' : none chosen). */
+  watchSpaceId: string
 }
 
 export type Field =
-  'agent' | 'place' | 'instruction' | 'once' | 'cron' | 'zone' | 'interval' | 'days' | 'quiet'
+  | 'agent'
+  | 'place'
+  | 'instruction'
+  | 'once'
+  | 'cron'
+  | 'zone'
+  | 'interval'
+  | 'days'
+  | 'quiet'
+  | 'watch'
 export type FieldErrors = Partial<Record<Field, string>>
 
-const QUIET = components.schemas.EventIn.properties.quiet_seconds
-export const QUIET_MINUTES = { min: QUIET.minimum / 60, max: QUIET.maximum / 60 }
-export const DEFAULT_QUIET_MINUTES = QUIET.default / 60
 /** The heartbeat's interval in minutes (the API's term rules, `automation.invalid_interval`). */
 export const INTERVAL_MINUTES = { min: 15, max: 1440 }
 export const OFFICE_DAYS = [1, 2, 3, 4, 5]
@@ -55,11 +63,13 @@ export function newValues({
   agent,
   placeType = 'dm',
   conversationId = '',
+  watchSpaceId = '',
 }: {
   zone: string
   agent: AutomationValues['agent']
   placeType?: PlaceType
   conversationId?: string
+  watchSpaceId?: string
 }): AutomationValues {
   return {
     agent,
@@ -76,10 +86,11 @@ export function newValues({
     days: OFFICE_DAYS,
     from: '09:00',
     until: '17:00',
-    eventType: 'ticket.created',
+    eventType: 'page.changed',
     tagId: '',
     ticketKind: '',
-    quietMinutes: String(DEFAULT_QUIET_MINUTES),
+    quietMinutes: defaultQuiet('page.changed'),
+    watchSpaceId,
   }
 }
 
@@ -111,6 +122,7 @@ export function valuesOf(automation: Automation, readerZone: string): Automation
     tagId: automation.filter_tag_id ?? '',
     ticketKind: automation.filter_ticket_kind ?? '',
     quietMinutes: String((automation.quiet_seconds ?? QUIET.default) / 60),
+    watchSpaceId: automation.watch_space?.id ?? '',
   }
 }
 
@@ -144,17 +156,8 @@ export function scheduleOf(values: AutomationValues): ScheduleIn | null {
         time_zone: values.zone,
       }
     }
-    case 'event': {
-      const filters = values.eventType === 'ticket.created'
-      return {
-        kind: 'event',
-        event_type: values.eventType,
-        quiet_seconds:
-          Math.round(Number(values.quietMinutes.replace(',', '.')) * 60) || QUIET.default,
-        filter_tag_id: filters && values.tagId ? values.tagId : null,
-        filter_ticket_kind: filters && values.ticketKind ? values.ticketKind : null,
-      }
-    }
+    case 'event':
+      return eventSchedule(values)
   }
 }
 
@@ -259,13 +262,7 @@ function scheduleErrors(values: AutomationValues, t: typeof i18n.t): FieldErrors
     }
     if (!values.days.length) errors.days = t('automations.form.errors.days')
   }
-  if (values.kind === 'event') {
-    const quiet = Number(values.quietMinutes.replace(',', '.'))
-    if (!(quiet >= QUIET_MINUTES.min && quiet <= QUIET_MINUTES.max)) {
-      errors.quiet = t('automations.form.errors.quiet', QUIET_MINUTES)
-    }
-    return errors
-  }
+  if (values.kind === 'event') return eventErrors(values, t)
   const schedule = scheduleOf(values)
   if (schedule) {
     const result = bodySchema(SCHEMAS[values.kind]).safeParse(schedule)

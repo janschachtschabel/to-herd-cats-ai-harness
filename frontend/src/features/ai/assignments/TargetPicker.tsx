@@ -17,12 +17,15 @@ export function TargetPicker({
   onChange,
   noneLabel,
   label,
+  describedBy,
 }: {
   connections: readonly Connection[]
   value: Target | null
   onChange: (target: Target | null) => void
   noneLabel?: string
   label: string
+  /** The id of the text that explains the choice. */
+  describedBy?: string
 }) {
   const { t } = useTranslation()
   const connectionId = useId()
@@ -42,6 +45,7 @@ export function TargetPicker({
         <Label htmlFor={connectionId}>{t('ai.assignments.connection')}</Label>
         <NativeSelect
           id={connectionId}
+          aria-describedby={describedBy}
           value={value?.connection_id ?? ''}
           onChange={(event) => pickConnection(event.target.value)}
         >
@@ -59,6 +63,7 @@ export function TargetPicker({
         <Label htmlFor={modelId}>{t('ai.assignments.model')}</Label>
         <NativeSelect
           id={modelId}
+          aria-describedby={describedBy}
           value={value?.model ?? ''}
           disabled={!current}
           onChange={(event) =>

@@ -27,7 +27,7 @@ from app.modules.automations.manage_repository import Row
 from app.modules.automations.models import AutomationKind, AutomationState
 from app.modules.automations.standing import may_own, owner_may_run
 
-Key = tuple[uuid.UUID, uuid.UUID, AutomationKind]
+Key = tuple[uuid.UUID, uuid.UUID, AutomationKind, uuid.UUID | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +65,12 @@ class AbilityReader:
         key = (automation.owner_user_id, _key(row))
         if key not in self._running:
             self._running[key] = await owner_may_run(
-                self.session, automation.owner_user_id, row.agent, row.place, automation.kind
+                self.session,
+                automation.owner_user_id,
+                row.agent,
+                row.place,
+                automation.kind,
+                automation.watch_space_id,
             )
         return self._running[key]
 
@@ -73,11 +78,17 @@ class AbilityReader:
         key = _key(row)
         if key not in self._owning:
             self._owning[key] = await may_own(
-                self.session, self.actor, row.agent, row.place, row.automation.kind
+                self.session,
+                self.actor,
+                row.agent,
+                row.place,
+                row.automation.kind,
+                row.automation.watch_space_id,
             )
         return self._owning[key]
 
 
 def _key(row: Row) -> Key:
-    """What `may_own` depends on besides the person: the agent, the place, the kind."""
-    return (row.agent.id, row.place.id, row.automation.kind)
+    """What `may_own` depends on besides the person: the agent, the place, the
+    kind and the space an event rule listens to."""
+    return (row.agent.id, row.place.id, row.automation.kind, row.automation.watch_space_id)

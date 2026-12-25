@@ -25,6 +25,7 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
     status: 'active',
     max_steps: 25,
     max_runtime_seconds: 600,
+    reads_open_spaces: true,
     level: 2,
     version: 3,
     created_at: '2026-11-13T08:00:00Z',
@@ -67,7 +68,6 @@ describe('my agents', () => {
     expect(api.find('POST', '/api/agents')[0]!.body).toEqual({
       name: 'Leselampe',
       intro: '',
-      instructions: '',
       status: 'active',
       personal: true,
     })
@@ -127,7 +127,7 @@ describe('my agents', () => {
   })
 
   test("an agent's own page caps the level at 2 and says why", async () => {
-    routes(['ai.use', 'agent.create_personal'], [], {
+    const api = routes(['ai.use', 'agent.create_personal'], [], {
       'GET /api/agents/:id': makeAgent(),
       'GET /api/agents/:id/tools': {
         agent_id: OWN,
@@ -147,6 +147,8 @@ describe('my agents', () => {
       within(levels).getByText('Persönliche Agenten arbeiten höchstens auf Stufe 2.'),
     ).toBeInTheDocument()
     expect(await screen.findByText('Mia (persönlich)')).toBeInTheDocument()
+    // Its tasks are my own ones with it.
+    expect(api.find('GET', '/api/automations')[0]?.query.get('agent_id')).toBe(OWN)
   })
 })
 

@@ -143,7 +143,10 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   minutes, and if it fails five times in a row (with the defaults after a little over
   an hour), it stops and tells the moderators; "Check" or "Connect again" resumes it.
   If the mailbox gets another IMAP server, port or user name, the intake reads there
-  only what arrives from then on, as after switching it on.
+  only what arrives from then on, as after switching it on. An agent can start working
+  when the intake has taken in a mail (automation "On changes", event `mail.received`
+  with the ticket's id only, [`AI-AGENTS.md`](AI-AGENTS.md)); a personal mailbox never
+  starts one.
   A mail that cannot be read or written three times is skipped; if the server is
   disturbed, that does not count against the mail.
 - **Limits when sending**: at most 10 mails per mailbox in ten minutes and 200

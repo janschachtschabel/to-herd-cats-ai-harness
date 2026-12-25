@@ -93,6 +93,13 @@ async def write(
     )
 
 
+async def is_memory(session: AsyncSession, page: Page) -> bool:
+    """An agent's memory page, or a page of the folder agents' memory lies in."""
+    if page.path.split("/")[0] == FOLDER[0]:
+        return True
+    return await MemoryRepository(session, page.org_id).is_memory(page.id)
+
+
 async def _make(
     session: AsyncSession,
     actor: Actor,

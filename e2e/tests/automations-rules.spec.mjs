@@ -105,6 +105,37 @@ test("a published page starts a run in the channel; the quiet time folds the nex
   expect(request.text).not.toContain("Kommas.");
 });
 
+test("on its page an agent is told to watch a space; changes there are collected into one report", async () => {
+  const page = await openLive(anna, `/admin/agents/${kai.id}`);
+  await page.getByRole("button", { name: "Neue Aufgabe" }).click();
+  const dialog = page.getByRole("dialog", { name: "Neue Aufgabe" });
+  await dialog.getByRole("textbox", { name: "Auftrag" }).fill("Sag mir, was sich geändert hat.");
+  await dialog.getByRole("radio", { name: /Bei Änderungen/ }).check();
+  await dialog
+    .getByRole("combobox", { name: "Wissensbereich, auf den der Agent achtet" })
+    .selectOption({ label: "Redaktion" });
+  await expect(dialog.getByRole("combobox", { name: "Ereignis" })).toHaveValue("page.changed");
+  const answer = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/api/automations"),
+  );
+  await dialog.getByRole("button", { name: "Anlegen" }).click();
+  const rule = await (await answer).json();
+  made.push(rule.id);
+
+  // Two pages change: neither starts a run by itself.
+  await scriptStub(anna.request, { replies: [{ content: "Zwei Seiten sind neu." }] });
+  await publishedPage(ben, space.id, "Tonfall", "Freundlich.\n");
+  await publishedPage(ben, space.id, "Bildrechte", "Immer nennen.\n");
+  await waitingEvents(rule.id, 2);
+  expect(await firings(anna, rule.id)).toHaveLength(0);
+  await dueNow(anna, rule.id);
+  const [term] = await loggedTerms(anna, rule.id, 1);
+  expect(term.outcome).toBe("started");
+  await doneRun(anna, term.run_id);
+  const dm = await openLive(anna, `/c/${rule.place.conversation_id}`);
+  await expect(message(dm, "Kai", "Zwei Seiten sind neu.")).toBeVisible();
+});
+
 test("a chain of rules stops at depth 3", async () => {
   const kette = await channel(anna, space.id, "kette");
   const rule = await makeAutomation(anna, {

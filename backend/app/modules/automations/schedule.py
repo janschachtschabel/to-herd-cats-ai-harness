@@ -38,6 +38,7 @@ COLUMNS = (
     "quiet_seconds",
     "filter_tag_id",
     "filter_ticket_kind",
+    "watch_space_id",
 )
 
 
@@ -95,6 +96,7 @@ def _plan(schedule: Schedule, now: datetime) -> Planned:
         "quiet_seconds": schedule.quiet_seconds,
         "filter_tag_id": schedule.filter_tag_id,
         "filter_ticket_kind": schedule.filter_ticket_kind,
+        "watch_space_id": schedule.watch_space_id,
     }
     return Planned(AutomationKind.EVENT, columns, [])
 

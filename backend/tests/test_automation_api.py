@@ -17,11 +17,15 @@ from app.core.permissions import SpaceRole
 from app.core.principal import Principal
 from app.modules.audit.models import AuditLog
 from app.modules.automations import service
+from app.modules.automations.event_models import AutomationEvent
 from app.modules.automations.models import Automation
 from app.modules.messaging.models import Conversation
+from app.modules.spaces.models import SpaceKind
 from app.modules.spaces.repository import SpaceRepository
+from tests.factories_spaces import MakeSpace
 from tests.factories_writing import Work
 from tests.support.clock import SettableClock
+from tests.test_automation_events import take_in
 from tests.test_personal_agents import created as personal_agent
 from tests.test_personal_agents import switch
 
@@ -157,6 +161,46 @@ async def test_an_event_rule_is_for_who_manages_the_space(work: Work) -> None:
     refused(
         await alice.post(BASE, json=body(work, place, filtered)), 422, "automation.invalid_filter"
     )
+
+
+async def test_a_rule_in_the_dm_names_a_space_both_read(work: Work, make_space: MakeSpace) -> None:
+    """No managing needed: it tells her alone. A space she does not read answers like an
+    unknown id, an admin's power never counts."""
+    alice, admin, dm = work.bench.people.alice, work.admin, {"type": "dm"}
+    rule = {"kind": "event", "event_type": "page.changed", "watch_space_id": str(work.space.id)}
+    made = await make(alice, body(work, dm, rule))
+    assert made["watch_space"] == {"id": str(work.space.id), "name": "Werkstatt"}
+    assert (made["abilities"]["edit"], made["place"]["type"]) == (True, "dm")
+    channel_id = await channel(work)
+    await manage(work)
+    place = {"type": "channel", "conversation_id": channel_id}
+    refused(await alice.post(BASE, json=body(work, place, rule)), 422, "automation.invalid_place")
+    unread = {**rule, "watch_space_id": str(work.private.id)}  # the agent does not read it
+    refused(await alice.post(BASE, json=body(work, dm, unread)), 422, "automation.agent_not_member")
+    foreign = await make_space(SpaceKind.TEAM, name="Fremd")
+    for client in (alice, admin):
+        for space_id in (foreign.id, uuid.uuid4()):
+            r = await client.post(
+                BASE, json=body(work, dm, {**rule, "watch_space_id": str(space_id)})
+            )
+            refused(r, 404, "space.not_found")
+
+
+async def test_what_waited_goes_when_a_rule_listens_elsewhere(work: Work) -> None:
+    alice, session = work.bench.people.alice, work.bench.session
+    rule = {"kind": "event", "event_type": "page.changed", "watch_space_id": str(work.space.id)}
+    made = await make(alice, body(work, {"type": "dm"}, rule))
+    await work.page()
+    await take_in(work.bench, "page.changed", NOW)
+    waiting = select(AutomationEvent).where(AutomationEvent.firing_id.is_(None))
+    assert len((await session.scalars(waiting)).all()) == 1
+    r = await alice.patch(
+        f"{BASE}/{made['id']}",
+        json={"schedule": {**rule, "event_type": "calendar.changed"}, "version": made["version"]},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["next_due_at"] is None
+    assert (await session.scalars(waiting)).all() == []
 
 
 async def test_a_tag_filter_names_a_tag_of_the_space_or_a_system_tag(work: Work) -> None:

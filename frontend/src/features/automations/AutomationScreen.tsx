@@ -195,6 +195,8 @@ function EventDetails({ automation }: { automation: Automation }) {
   const minutes = Math.round((automation.quiet_seconds ?? 0) / 60)
   return (
     <span className="text-muted-foreground">
+      {automation.watch_space &&
+        `${t('automations.detail.watch', { space: automation.watch_space.name ?? t('automations.place.unnamed') })} · `}
       {t('automations.detail.quiet', { count: minutes })}
       {automation.filter_ticket_kind &&
         ` · ${t('automations.detail.filterKind', { kind: t(`tickets.kinds.${automation.filter_ticket_kind}`) })}`}

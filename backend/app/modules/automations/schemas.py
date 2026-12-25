@@ -61,6 +61,9 @@ class EventIn(_In):
     quiet_seconds: Annotated[int, Field(ge=60, le=86_400)] = DEFAULT_QUIET_SECONDS
     filter_tag_id: uuid.UUID | None = None  # `ticket.created` only
     filter_ticket_kind: TicketKind | None = None  # `ticket.created` only
+    # The space it listens to: required where it reports into the owner's DM with the
+    # agent, refused elsewhere (422 `automation.invalid_place`; there its place's).
+    watch_space_id: uuid.UUID | None = None
 
 
 ScheduleIn = Annotated[OnceIn | RecurringIn | HeartbeatIn | EventIn, Field(discriminator="kind")]
@@ -178,6 +181,7 @@ class AutomationOut(BaseModel):
     quiet_seconds: int | None
     filter_tag_id: uuid.UUID | None
     filter_ticket_kind: TicketKind | None
+    watch_space: NamedOut | None  # an event rule's in a DM: the space it listens to
     last_run: LastRunOut | None
     upcoming: list[datetime]
     abilities: AbilitiesOut

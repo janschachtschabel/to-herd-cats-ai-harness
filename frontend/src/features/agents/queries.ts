@@ -51,6 +51,8 @@ export function useUpdateAgent(agentId: string) {
       ),
     onSuccess: (agent) => {
       queryClient.setQueryData(agentQuery(agentId).queryKey, agent)
+      // Its tools and skills save at the agent's version too.
+      void queryClient.invalidateQueries({ queryKey: agentKeys.detail(agentId) })
       void queryClient.invalidateQueries({ queryKey: agentKeys.list })
       void queryClient.invalidateQueries({ queryKey: agentKeys.profile(agentId) })
     },

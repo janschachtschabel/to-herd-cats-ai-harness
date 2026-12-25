@@ -67,6 +67,7 @@ class AgentCreate(BaseModel):
     max_steps: Steps = MAX_STEPS
     max_runtime_seconds: Runtime = MAX_RUNTIME_SECONDS
     level: Level = DEFAULT_LEVEL
+    reads_open_spaces: bool = True
 
 
 class AgentUpdate(BaseModel):
@@ -87,6 +88,7 @@ class AgentUpdate(BaseModel):
     max_steps: Steps | None = None
     max_runtime_seconds: Runtime | None = None
     level: Level | None = None
+    reads_open_spaces: bool | None = None
     version: int
 
 
@@ -95,7 +97,8 @@ class AgentOut(BaseModel):
     owner); `responsible_name`: the responsible person's name; `owner_user_id`: a
     personal agent's owner (null: the organisation's). `kind`: `external` for an
     agent that works from outside through `/mcp` (plan M8): no connection or model
-    (both null)."""
+    (both null). `reads_open_spaces`: it reads every open space; false: only the
+    spaces it is a member of."""
 
     id: uuid.UUID
     name: str
@@ -111,6 +114,7 @@ class AgentOut(BaseModel):
     max_steps: int
     max_runtime_seconds: int
     level: int
+    reads_open_spaces: bool
     version: int
     created_at: datetime
     updated_at: datetime
@@ -132,6 +136,7 @@ class AgentOut(BaseModel):
             max_steps=agent.max_steps,
             max_runtime_seconds=agent.max_runtime_seconds,
             level=agent.level,
+            reads_open_spaces=agent.reads_open_spaces,
             version=agent.version,
             created_at=agent.created_at,
             updated_at=agent.updated_at,

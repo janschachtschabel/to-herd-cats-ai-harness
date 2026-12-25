@@ -16,16 +16,22 @@ import { useAdoptSkills, useLibrary, type LibraryAdoption } from './queries'
 
 /** The shipped skill library against a target (a space, or the organisation:
  *  `spaceId` null): pick skills and adopt them as ordinary skills of the target. Nothing
- *  is assigned to an agent, and a name the target holds is never overwritten. */
+ *  is assigned to an agent by itself, and a name the target holds is never overwritten.
+ *  `onAdopted`: the opener assigns what was adopted (an agent's page), and `after` says
+ *  so in place of the hint that nobody has them yet. */
 export function LibraryDialog({
   open,
   spaceId,
   where,
+  after,
+  onAdopted,
   onOpenChange,
 }: {
   open: boolean
   spaceId: string | null
   where?: ReactNode
+  after?: ReactNode
+  onAdopted?: (skillIds: string[]) => void
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
@@ -41,6 +47,8 @@ export function LibraryDialog({
             key={spaceId ?? 'org'}
             spaceId={spaceId}
             where={where}
+            after={after}
+            onAdopted={onAdopted}
             onDone={() => onOpenChange(false)}
           />
         )}
@@ -52,10 +60,14 @@ export function LibraryDialog({
 function Library({
   spaceId,
   where,
+  after,
+  onAdopted,
   onDone,
 }: {
   spaceId: string | null
   where?: ReactNode
+  after?: ReactNode
+  onAdopted?: ((skillIds: string[]) => void) | undefined
   onDone: () => void
 }) {
   const { t } = useTranslation()
@@ -71,7 +83,7 @@ function Library({
       return next
     })
 
-  if (adopt.data) return <Result result={adopt.data} onDone={onDone} />
+  if (adopt.data) return <Result result={adopt.data} after={after} onDone={onDone} />
   if (previewing)
     return <LibraryPreview name={previewing} spaceId={spaceId} onBack={() => setPreviewing(null)} />
   return (
@@ -94,7 +106,11 @@ function Library({
         <Button
           type="button"
           disabled={selected.size === 0 || adopt.isPending}
-          onClick={() => adopt.mutate([...selected])}
+          onClick={() =>
+            adopt.mutate([...selected], {
+              onSuccess: (made) => onAdopted?.(made.adopted.map((a) => a.skill_id)),
+            })
+          }
         >
           {t('skills.library.adopt', { count: selected.size })}
         </Button>
@@ -103,7 +119,15 @@ function Library({
   )
 }
 
-function Result({ result, onDone }: { result: LibraryAdoption; onDone: () => void }) {
+function Result({
+  result,
+  after,
+  onDone,
+}: {
+  result: LibraryAdoption
+  after?: ReactNode
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -135,7 +159,7 @@ function Result({ result, onDone }: { result: LibraryAdoption; onDone: () => voi
             </ul>
           </>
         )}
-        <p className="text-muted-foreground">{t('skills.library.assignHint')}</p>
+        <div className="text-muted-foreground">{after ?? t('skills.library.assignHint')}</div>
       </div>
       <FormActions>
         <Button onClick={onDone}>{t('actions.close')}</Button>

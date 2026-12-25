@@ -20,6 +20,7 @@ export const automationKeys = {
   lists: ['automations', 'list'] as const,
   mine: ['automations', 'list', 'mine'] as const,
   agent: (agentId: string) => ['automations', 'list', 'agent', agentId] as const,
+  mineOf: (agentId: string) => ['automations', 'list', 'mine', agentId] as const,
   space: (spaceId: string) => ['automations', 'list', 'space', spaceId] as const,
   details: ['automations', 'detail'] as const,
   detail: (id: string) => ['automations', 'detail', id] as const,
@@ -46,6 +47,19 @@ export function useAgentAutomations(agentId: string) {
       unwrap(
         await api.GET('/api/agents/{agent_id}/automations', {
           params: { path: { agent_id: agentId }, query: { cursor, limit: LIMIT } },
+        }),
+      ),
+    ),
+  )
+}
+
+/** My own automations of one agent (`ai.use`; the page of a personal agent). */
+export function useMyAgentAutomations(agentId: string) {
+  return usePaged(
+    pagedQuery(automationKeys.mineOf(agentId), async (cursor) =>
+      unwrap(
+        await api.GET('/api/automations', {
+          params: { query: { agent_id: agentId, cursor, limit: LIMIT } },
         }),
       ),
     ),

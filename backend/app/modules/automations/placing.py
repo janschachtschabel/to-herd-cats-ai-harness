@@ -11,8 +11,10 @@ there. The same rules hold when its owner changes it (`service.update`).
   `automation.agent_not_member`; a personal agent is one only of its owner's personal
   space). Then `standing.may_own`: the person may post there, and for an event rule
   manage the space (`space.manage`) (403 `automation.not_allowed`).
-- An event rule needs a channel or a ticket's thread (422 `automation.invalid_place`);
-  a tag filter names a system tag or one of that space (422
+- An event rule in the DM names the space it listens to, one anywhere else none (422
+  `automation.invalid_place`); the person reads that space as anyone does (404
+  `space.not_found`), and so does the agent (422 `automation.agent_not_member`).
+- A tag filter names a system tag or one of the space listened to (422
   `automation.invalid_filter`).
 """
 
@@ -21,14 +23,14 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
-from app.core.errors import Forbidden, ValidationFailed
+from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.modules.agents.models import Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.automations.manage_repository import ManageRepository
 from app.modules.automations.models import AutomationKind
 from app.modules.automations.schedule import Planned
 from app.modules.automations.schemas import ChannelPlaceIn, DmPlaceIn, TicketPlaceIn
-from app.modules.automations.standing import may_own
+from app.modules.automations.standing import may_own, person_reads
 from app.modules.messaging.dms import DmService
 from app.modules.messaging.models import Conversation, ConversationKind
 from app.modules.messaging.visibility import ConversationReader, conversation_not_found
@@ -61,19 +63,26 @@ async def check(
 ) -> None:
     """The person may own an automation of this kind of the agent at the place."""
     in_space = place.kind != ConversationKind.DM
-    if planned.kind == AutomationKind.EVENT and not in_space:
+    watched: uuid.UUID | None = planned.columns["watch_space_id"]
+    if planned.kind == AutomationKind.EVENT and in_space == (watched is not None):
         raise ValidationFailed(code="automation.invalid_place")
+    if watched is not None:
+        if not await person_reads(session, actor, watched):
+            raise NotFound(code="space.not_found")
+        if watched not in await AgentRepository(session, actor.org_id).roles(agent.id):
+            raise ValidationFailed(code="automation.agent_not_member")
     if in_space:
         assert place.space_id is not None
         members = await AgentRepository(session, actor.org_id).member_space_ids(agent.id)
         if place.space_id not in members:
             raise ValidationFailed(code="automation.agent_not_member")
-    if not await may_own(session, actor, agent, place, planned.kind):
+    if not await may_own(session, actor, agent, place, planned.kind, watched):
         raise Forbidden(code="automation.not_allowed")
     if planned.kind != AutomationKind.EVENT:
         return
-    assert place.space_id is not None
+    listens_to = watched or place.space_id
+    assert listens_to is not None
     tag_id: uuid.UUID | None = planned.columns["filter_tag_id"]
     repo = ManageRepository(session, actor.org_id)
-    if tag_id is not None and not await repo.tag_fits(tag_id, place.space_id):
+    if tag_id is not None and not await repo.tag_fits(tag_id, listens_to):
         raise ValidationFailed(code="automation.invalid_filter")

@@ -88,7 +88,12 @@ async def fire(
     agent = await AgentRepository(session, automation.org_id).get(automation.agent_id)
     assert agent is not None  # the automation goes with its agent
     if agent.status == AgentStatus.ACTIVE and not await owner_may_run(
-        session, automation.owner_user_id, agent, place, automation.kind
+        session,
+        automation.owner_user_id,
+        agent,
+        place,
+        automation.kind,
+        automation.watch_space_id,
     ):
         await pausing.pause(session, automation, PausedReason.OWNER)
         return Fired(automation.id, due_at, None, None, PausedReason.OWNER)
@@ -118,7 +123,7 @@ async def _start(
     target = await run_target(session, org, agent)
     assert target is not None  # agent_refusal checked it
     connection = await session.get(AiConnection, target.connection_id)
-    if await place_closed(session, place, connection):
+    if await place_closed(session, place, connection, automation.watch_space_id):
         return FiringOutcome.SKIPPED_POLICY, None
     priced = has_price(connection, target.model)
     owner = automation.owner_user_id
