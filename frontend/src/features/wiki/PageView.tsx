@@ -15,7 +15,7 @@ import { PageProposalsHint } from '@/features/proposals/PageProposalsHint'
 import { AgentWritten, MemoryNote } from './AgentWritten'
 import { Attachments } from './attachments/Attachments'
 import { MarkdownContent } from './MarkdownContent'
-import { extractHeadings } from './markdown'
+import { extractHeadings } from './headings'
 import { PageActions } from './PageActions'
 import { Breadcrumbs, TableOfContents } from './PageNav'
 import { ReviewDueNotice } from './review/ReviewDueNotice'
@@ -34,7 +34,10 @@ const PageDiscussion = lazy(() =>
 export function PageView({ page }: { page: WikiPage }) {
   const { t, i18n } = useTranslation()
   const { space, titles, abilities, createPage } = useWiki()
-  const headings = useMemo(() => extractHeadings(page.content_md), [page.content_md])
+  const headings = useMemo(
+    () => extractHeadings(page.content_md, titles),
+    [page.content_md, titles],
+  )
   const search = useSearch({ strict: false })
   const [discussing, setDiscussing] = useState(search.discussion === true)
   return (
