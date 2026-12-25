@@ -549,7 +549,7 @@ groups:
       # database how long the longest waiting job of an index in use has been due
       # (herd_index_lag_seconds; one being embedded is not waiting, one of a generation
       # being built is no lag). A worker whose model does not load claims nothing, so the
-      # lag grows. Without HERD_MODEL_DIR and in maintenance it reads 0.
+      # lag grows. Where no model is set up and in maintenance it reads 0.
       - alert: HerdIndexLagging
         expr: |
           max by (namespace, job) (herd_index_lag_seconds) > 1800

@@ -43,8 +43,8 @@ contains is in its note: [RELEASE-1.2.0.md](RELEASE-1.2.0.md) and
 [RELEASE-1.1.0.md](RELEASE-1.1.0.md), the first one published (both German). Two things in
 1.2.0 are off until you switch them on, because they need more memory: the text from PDF
 and Office files, which has its own image `to-herd-cats-ai-convert`
-([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), and the search by meaning, which
-fetches its model separately ([AI.md](AI.md#the-semantic-index)).
+([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), and the search by meaning, whose
+model you install in the administration ([AI.md](AI.md#the-semantic-index)).
 
 ## Trying it on your own computer
 
@@ -89,8 +89,9 @@ the image and its build.
 
 To stop it: `docker compose down` (the data stays in the volumes); to start again: `docker
 compose up -d --wait`; to throw everything away: `docker compose down -v`. Text from PDF
-and Office files needs `compose.convert.yml` and the search by meaning its model
-([The Compose reference variant](#the-compose-reference-variant)). This trial serves
+and Office files needs `compose.convert.yml`
+([The Compose reference variant](#the-compose-reference-variant)); the search by meaning is
+switched on in the app, under Administration → AI → Semantic index. This trial serves
 plain HTTP on `127.0.0.1` only; for others to use it, take one of the ways above.
 
 ## Requirements
@@ -501,10 +502,11 @@ offsite copies of the backups with restic, attachments in S3 (`compose.s3.yml`),
 API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) and text
 from PDF and Office attachments, scans included (`compose.convert.yml`; about 5 GiB of
 memory more, [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). The search by
-meaning is there too once its model is fetched: `docker compose --profile embedding run
---rm fetch-embedding-model`, then `HERD_MODEL_DIR=/models` in `.env` and `docker compose
-up -d --wait` (about 4 GiB of memory for the app, 1.2 GiB of disk;
-[AI.md](AI.md#the-semantic-index)).
+meaning is installed in the app (Administration → AI → Semantic index; about 1 GB of
+free memory, 330 MB of disk). With `compose.nodes.yml`, or without a way to
+huggingface.co from the app, fetch its model by command instead: `docker compose
+--profile embedding run --rm fetch-embedding-model`, then `HERD_MODEL_DIR=/models` in
+`.env` and `docker compose up -d --wait` ([AI.md](AI.md#the-semantic-index)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git

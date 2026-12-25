@@ -80,8 +80,8 @@ def test_ra11_12_the_embedder_runs_on_the_installed_onnx_runtime(tmp_path: Path)
     loaded = embedder.load(tmp_path)
     assert loaded is not None
     short, long = loaded.embed(["a", "a a a"], query=False)
-    # ids + mask: [5, 1, 1] and [5, 5, 5], normalised
-    assert short == pytest.approx([5 / 27**0.5, 1 / 27**0.5, 1 / 27**0.5])
+    # ids + mask: [5] and [5, 5, 5], normalised; each text alone, none padded
+    assert short == pytest.approx([1.0])
     assert long == pytest.approx([1 / 3**0.5] * 3)
     (query,) = loaded.embed(["a"], query=True)
     assert query == pytest.approx([6 / 61**0.5, 5 / 61**0.5])

@@ -1,5 +1,6 @@
 """`GET|POST /api/ai/embedding-index` (plan M5 rest task 11): the semantic index's state
-and a new generation, for `ai.manage` (else 404)."""
+and a new generation; `POST|DELETE …/model`: the model installed and removed,
+`POST …/model/cancel`: a running installation ended. For `ai.manage` (else 404)."""
 
 from fastapi import APIRouter
 
@@ -21,3 +22,24 @@ async def reindex(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut:
     the old one (409 `embedding_index.building`, `embedding_index.busy`,
     `embedding_index.model_missing`)."""
     return await IndexService(session).start(actor)
+
+
+@embedding_index.post("/model", response_model=EmbeddingIndexOut, status_code=202)
+async def install_model(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut:
+    """Fetches the model from huggingface.co in the background (409 `embedding_model.*`
+    says what keeps it from beginning); `install` of the state tells how far it is."""
+    return await IndexService(session).install(actor)
+
+
+@embedding_index.post("/model/cancel", response_model=EmbeddingIndexOut)
+async def cancel_install(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut:
+    """Ends a fetch that runs; one that ended meanwhile stays as it is, and the state
+    says so."""
+    return await IndexService(session).cancel(actor)
+
+
+@embedding_index.delete("/model", response_model=EmbeddingIndexOut)
+async def remove_model(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut:
+    """Deletes the installed model (409 `embedding_model.running` while one is fetched);
+    the index stays and is brought up to date once a model is there again."""
+    return await IndexService(session).remove(actor)

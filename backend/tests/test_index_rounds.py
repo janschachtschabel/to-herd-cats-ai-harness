@@ -247,3 +247,34 @@ async def test_in_maintenance_a_round_does_nothing(wiki: Wiki, indexing: Indexin
     await new_page(wiki.editor, wiki.space_id, "Urlaub", content_md="a")
     assert await indexing.loop(paused=lambda: True).round() is False
     assert await indexing.generations(wiki.space.org_id) == []
+
+
+async def test_an_index_of_an_earlier_releases_model_is_replaced_by_itself(
+    wiki: Wiki, indexing: Indexing
+) -> None:
+    """1.2.0 embedded with the full weights; the 8-bit ones make other vectors, so theirs
+    never share a generation, and nobody has to press anything after the update."""
+    page = await new_page(wiki.editor, wiki.space_id, "Urlaub", content_md="a")
+    indexing.model = FakeEmbedder(name=model.EARLIER[0])
+    await indexing.run()
+    org = wiki.space.org_id
+    assert [g.model for g in await indexing.generations(org)] == [model.EARLIER[0]]
+    indexing.model = FakeEmbedder()
+    await indexing.run()
+    (now,) = await indexing.generations(org)
+    assert (now.model, now.generation, now.state) == (model.NAME, 2, "ready")
+    assert await indexing.chunks(page["id"])
+    await indexing.run()
+    assert len(await indexing.generations(org)) == 1  # once
+
+
+async def test_an_index_of_a_model_nobody_knows_is_left_alone(
+    wiki: Wiki, indexing: Indexing
+) -> None:
+    """Such as a later release's, in use beside this process while it rolls out."""
+    await new_page(wiki.editor, wiki.space_id, "Urlaub", content_md="a")
+    indexing.model = FakeEmbedder(name="later/model@1")
+    await indexing.run()
+    indexing.model = FakeEmbedder()
+    await indexing.run()
+    assert [g.model for g in await indexing.generations(wiki.space.org_id)] == ["later/model@1"]

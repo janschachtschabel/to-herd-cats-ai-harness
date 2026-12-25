@@ -4,7 +4,7 @@ states, counts and the model's name; never a chunk's text."""
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class GenerationOut(BaseModel):
@@ -25,15 +25,42 @@ class GenerationOut(BaseModel):
     ready_at: datetime | None
 
 
+class ModelInstallOut(BaseModel):
+    """Installing the model from the administration (`model_install.py`)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    offered: bool = Field(
+        description="this installation can: one process does everything and no HERD_MODEL_DIR "
+        "names a place the operator fills"
+    )
+    installed: bool = Field(description="a model fetched this way is here, usable or not")
+    running: bool
+    cancelling: bool = Field(description="cancelled, and about to end")
+    bytes_done: int
+    bytes_total: int
+    error: str | None = Field(description="why the last one failed (`embedding_model.*`)")
+    obstacle: str | None = Field(description="why it cannot begin now (`embedding_model.*`)")
+    load_problem: str | None = Field(
+        description="the model is here but this process does not hold it: search.memory_low, "
+        "search.runtime_missing, search.model_unreadable, …"
+    )
+    disk_needed: int
+    disk_free: int | None
+    memory_needed: int
+    memory_free: int | None
+
+
 class EmbeddingIndexOut(BaseModel):
     model: str = Field(description="the fixed model and its revision")
-    model_present: bool = Field(description="HERD_MODEL_DIR holds that model (this process)")
+    model_present: bool = Field(description="this process finds that model on its disk")
     model_problem: str | None = Field(
         description="why not: search.model_missing, search.model_unknown, search.model_incomplete"
     )
     semantic: bool = Field(
         description="search uses the index: the model and a ready generation of it are here"
     )
+    install: ModelInstallOut
     generations: list[GenerationOut] = Field(
         description="at most two: ready, and building or failed"
     )

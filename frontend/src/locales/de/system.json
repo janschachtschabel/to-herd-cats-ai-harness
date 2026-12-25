@@ -260,11 +260,11 @@
       },
       "HERD_MODEL_DIR": {
         "label": "Verzeichnis des Embedding-Modells",
-        "help": "Wo das Modell des semantischen Index liegt. Leer oder ohne Modell: Die Suche arbeitet nur mit Volltext."
+        "help": "Wo das Modell des semantischen Index liegt. Leer: Das Modell wird unter KI, Semantischer Index installiert, wo ein Prozess alles tut."
       },
       "HERD_INDEX_BATCH": {
         "label": "Stücke je Durchgang",
-        "help": "Wie viele Textstücke der Worker auf einmal einbettet, während er den semantischen Index aufbaut."
+        "help": "Wie viele Textstücke der Worker nacheinander einbettet, bevor er wieder prüft, ob er noch soll, während er den semantischen Index aufbaut."
       },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP-Aufrufe je Token und Minute",

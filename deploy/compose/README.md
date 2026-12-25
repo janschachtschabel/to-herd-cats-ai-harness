@@ -249,7 +249,7 @@ convert it and finds it by a word of its text, and checks that the image holds t
 of the embedding model but the index stays off without the model. `SMOKE_CONVERT=1` adds
 `compose.convert.yml` (its image `to-herd-cats-ai-convert:<tag>` built beforehand): a PDF,
 a scanned PDF and a DOCX become text and are found by a word. With `SMOKE_EMBEDDING=1`
-besides, it fetches the embedding model (about 1.2 GiB from huggingface.co) and asks a
+besides, it fetches the embedding model (about 330 MB from huggingface.co) and asks a
 question in other words than the PDF's; both run in the workflow "Models"
 (`.github/actions/convert-image`), not in every CI run. `SMOKE_S3=1` runs it on
 `compose.s3.yml` (project `to-herd-cats-ai-smoke-s3`, role `all` only): the attachment
@@ -369,8 +369,8 @@ compose files.
 | `HERD_CONVERT_DOCLING_SECONDS` | no | `300` | Seconds one PDF or Office file may take, 30 to 3600; a longer one is given up (`convert`). Raise it for long or scanned PDFs |
 | `HERD_CONVERT_DOCLING_MEMORY_MB` | no | `4096` | Address space of the child process that converts one file, in MiB, 2048 to 32768 (`convert`); raise `mem_limit` in `compose.convert.yml` (5g) with it: at least 512 MiB more |
 | `HERD_CONVERT_OCR` | no | `true` | Read PDF pages without text (scans) with Tesseract, German and English, on this machine (`convert`) |
-| `HERD_MODEL_DIR` | no | empty | Directory of the pinned embedding model for the semantic index (`app`; API and worker): `/models`, the volume `models`, once `docker compose --profile embedding run --rm fetch-embedding-model` has filled it. Empty: search is full text alone. Indexing took 2,828 MiB of memory at its peak: plan 4 GiB for the worker, and 3 GiB for each API node, which searches with it |
-| `HERD_INDEX_BATCH` | no | `8` | Chunks the worker embeds at a time while it builds the semantic index, 1 to 256; more needs more memory (`app`, worker) |
+| `HERD_MODEL_DIR` | no | empty | Directory of the pinned embedding model for the semantic index (`app`; API and worker): `/models`, the volume `models`, once `docker compose --profile embedding run --rm fetch-embedding-model` has filled it. Empty: the model is installed in the administration (AI, Semantic index; not with `compose.nodes.yml`). The model took 997 MiB of memory at its peak while indexing: plan 2 GiB for a worker of its own, and 2 GiB for each API node, which searches with it |
+| `HERD_INDEX_BATCH` | no | `8` | Chunks the worker embeds before it looks again whether it still should, while it builds the semantic index, 1 to 256 (`app`, worker) |
 | `HERD_BACKUP_OFFSITE_REPOSITORY`, `HERD_BACKUP_OFFSITE_PASSWORD` | no | empty | restic repository and its password, in `backup.env` (`backup`); empty: no offsite copy |
 | `HERD_STORAGE` | no | `local` | Where attachments live: `local` (the volume `app-data`) or `s3` (`app`, API nodes, `worker`, `backup`; `compose.s3.yml` sets it) |
 | `HERD_S3_ENDPOINT` | with `s3` | empty | The store's address, `scheme://host[:port]` without a path; requests are path-style and pass the egress guard with this host as the one private target (`compose.s3.yml`: `http://s3:8333`) |

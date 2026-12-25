@@ -68,12 +68,14 @@ class _Session:
 
     def __init__(self, *_: object, **__: object) -> None:
         self.fed: dict[str, Any] = {}
+        self.runs: list[Any] = []
 
     def get_inputs(self) -> list[SimpleNamespace]:
         return [SimpleNamespace(name="input_ids"), SimpleNamespace(name="attention_mask")]
 
     def run(self, _: None, feed: dict[str, Any]) -> list[Any]:
         self.fed = feed
+        self.runs.append(feed["input_ids"].tolist())
         numpy = pytest.importorskip("numpy")
         rows, length = feed["input_ids"].shape
         hidden = numpy.zeros((rows, length, 4), dtype=numpy.float32)
@@ -81,7 +83,7 @@ class _Session:
         return [hidden]
 
 
-def test_the_real_tokenizer_library_cuts_and_pads(tmp_path: Path) -> None:
+def test_the_real_tokenizer_library_cuts_and_each_text_runs_alone(tmp_path: Path) -> None:
     """The tokenizer library itself, not a stand-in: a release that renames its calls
     fails here (1.0 did, and only the real model noticed)."""
     tokenizers = pytest.importorskip("tokenizers")
@@ -109,8 +111,11 @@ def test_the_real_tokenizer_library_cuts_and_pads(tmp_path: Path) -> None:
     )
     found = embedder.OnnxEmbedder(directory, runtime, tokenizers, pytest.importorskip("numpy"))
     assert found.embed(["a", "a a a"], query=False) == [[0.0, 1.0, 0.0, 0.0]] * 2
-    assert session.fed["input_ids"].tolist() == [[4, 1, 1], [4, 4, 4]]
-    assert session.fed["attention_mask"].tolist() == [[1, 0, 0], [1, 1, 1]]
+    # one after the other, never padded beside a longer one: less memory, and a text's
+    # vector does not depend on its neighbours
+    assert session.runs == [[[4]], [[4, 4, 4]]]
+    assert session.fed["attention_mask"].tolist() == [[1, 1, 1]]
+    assert found.embed([], query=False) == []
     found.embed(["a"], query=True)
     assert session.fed["input_ids"].tolist() == [[5, 4]]
     found.embed(["a " * 2_000], query=False)
@@ -138,7 +143,6 @@ def test_the_arena_is_off_and_the_threads_are_bounded(tmp_path: Path) -> None:
     tokenizers = SimpleNamespace(
         Tokenizer=SimpleNamespace(from_file=lambda _: tokenizer),
         Truncation=lambda **_: None,
-        Padding=lambda **_: None,
     )
     embedder.OnnxEmbedder(_directory(tmp_path), stand_in, tokenizers, None, intra_op=3)
     assert seen == [options]
@@ -168,12 +172,6 @@ def test_a_containers_quota_counts(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     for text, expected in (("max 100000", 16), ("400000 100000", 4), ("50000 100000", 1)):
         quota.write_text(text + "\n")
         assert embedder.cores() == expected
-
-
-def test_batches_hold_texts_of_a_like_length() -> None:
-    texts = ["a" * n for n in (5, 100, 1, 90, 7)]
-    assert embedder.by_length(texts, 2) == [[1, 3], [4, 0], [2]]
-    assert embedder.by_length([], 2) == []
 
 
 def test_a_failed_load_is_tried_again_later_and_a_model_is_kept(

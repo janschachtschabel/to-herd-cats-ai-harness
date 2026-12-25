@@ -5,13 +5,15 @@ import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { AiAdminTabs } from '../AiAdminTabs'
 import { GenerationRow } from './GenerationRow'
+import { ModelCard } from './ModelCard'
 import { ordered } from './progress'
 import { useEmbeddingIndex, useReindex } from './queries'
 
 /** The semantic index (`ai.manage`, plan M5 rest task 11): whether this server holds the
  *  fixed embedding model, the generations with their progress, and „Neu indexieren“,
  *  which builds a new generation beside the ready one (search keeps using the ready one
- *  until the new one is done). Without the model, search is full text alone. */
+ *  until the new one is done). Without the model, search is full text alone; `ModelCard`
+ *  installs it. */
 export function EmbeddingIndexPage() {
   const { t } = useTranslation()
   const index = useEmbeddingIndex()
@@ -33,26 +35,7 @@ export function EmbeddingIndexPage() {
           <ErrorState error={index.error} onRetry={() => void index.refetch()} />
         ) : (
           <>
-            <section aria-labelledby="index-model" className="rounded-lg border p-4">
-              <h2 id="index-model" className="font-medium">
-                {t('ai.index.model')}
-              </h2>
-              <p className="mt-1 text-sm [overflow-wrap:anywhere]">
-                <code>{state.model}</code>
-              </p>
-              <p className="mt-2 text-sm" role="status">
-                {state.model_present
-                  ? t('ai.index.present')
-                  : t(`ai.index.problems.${state.model_problem ?? 'search.model_missing'}`, {
-                      defaultValue: t('ai.index.problems.search.model_missing'),
-                    })}
-              </p>
-              {state.model_present ? (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {state.semantic ? t('ai.index.semantic') : t('ai.index.fullTextOnly')}
-                </p>
-              ) : null}
-            </section>
+            <ModelCard state={state} />
             {state.generations.length === 0 ? (
               <p className="rounded-lg border bg-muted/40 p-3 text-sm">{t('ai.index.none')}</p>
             ) : (

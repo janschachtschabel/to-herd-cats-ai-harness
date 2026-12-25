@@ -192,20 +192,24 @@ titles of personal calendars, no file names, no mail.
 
 ## 7. Files: PDF, Office and search by meaning
 
-Two parts are switched on by whoever runs the installation, not in the interface:
+Two parts are off at first. Whoever runs the installation switches on the first; the
+second you usually install in the interface:
 
 - **PDF, Word, Excel and PowerPoint** attachments become searchable text (with text
   recognition for scans) in an extra container, the role `convert`
   ([PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert)). Without it,
   text, Markdown, CSV and HTML files are still converted, and PDF and Office files stay
   plain downloads.
-- **Search by meaning** needs a local model (about 1.2 GB) that the worker fetches once.
-  With it, the search also finds pages, tickets and files that say the same in other words
-  ([The semantic index](AI.md#the-semantic-index)). **Administration → AI → Semantic
-  index** shows whether the model is there and how far the index is; "Rebuild index" builds
-  a new one beside the one in use.
+- **Search by meaning** needs a local model (about 330 MB). Install it under
+  **Administration → AI → Semantic index** with "Install model": the page says before what
+  is fetched from huggingface.co and whether the server has the memory (about 1 GB
+  free), and shows the progress; the index then builds itself. With it, the search also
+  finds pages, tickets and files that say the same in other words
+  ([The semantic index](AI.md#the-semantic-index)). The page also shows how far the index
+  is; "Rebuild index" builds a new one beside the one in use. In an installation of
+  several processes operations fetches the model instead, and the page says so.
 
-Neither sends anything to an outside service: both run on your own server.
+Neither sends your content to an outside service: both run on your own server.
 
 ## 8. Backups and demo data
 
@@ -255,6 +259,7 @@ Neither sends anything to an outside service: both run on your own server.
 | Agents and skills | Administration → Agents, Skills | administrators |
 | Calendar sync and feeds | Administration → Calendar settings | administrators |
 | Drive and mail | Administration → Integrations | administrators |
-| PDF/Office conversion, search by meaning | the installation's settings | operations |
+| Search by meaning | Administration → AI → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
+| PDF/Office conversion | the installation's settings | operations |
 | Backups, restore, demo data | Administration → Backup | owners |
 | Audit log, system | Administration → Audit log, System | administrators |

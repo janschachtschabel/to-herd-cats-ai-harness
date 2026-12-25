@@ -118,6 +118,11 @@
       "embedding_index": {
         "started": "New generation of the semantic index started"
       },
+      "embedding_model": {
+        "install_started": "Installation of the embedding model started",
+        "install_cancelled": "Installation of the embedding model cancelled",
+        "removed": "Embedding model removed"
+      },
       "integrations": {
         "settings_set": "Integrations switched"
       },

@@ -34,14 +34,30 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 - Die App zeigt überall ihren vollen Namen „To Herd Cats“ statt des Arbeitsnamens „Herd“:
   Anmeldung, Einrichtung, Seitenleiste und Fenstertitel, dazu die Dokumente. Technische
   Namen (`HERD_…`, Datenbank, Volumes, Abbild, Chart, Dienst-ID) bleiben, wie sie sind.
+- **Die Suche nach Bedeutung per Knopf:** Verwaltung → KI → Semantischer Index hat den
+  Knopf „Modell installieren“, wo ein Container alles tut (`docker-compose.yml` in der
+  Wurzel, `deploy/compose/compose.yml`). Die Seite sagt vorher, was von huggingface.co
+  geladen wird (rund 330 MB) und ob Platte und Speicher reichen, zeigt den Fortschritt,
+  lässt abbrechen und entfernen. Keine Einstellung, kein Volume, kein Neustart; der Index
+  baut sich danach von selbst auf ([`KI.md`](de/KI.md#der-semantische-index)).
+- **Weniger Speicher:** Das Modell läuft mit seinen 8-Bit-Gewichten. In der Spitze sind es
+  rund 1,0 statt 2,9 GB, die Datei hat 311 statt 1.226 MB, und der Index baut sich etwa
+  dreimal so schnell auf. Dafür findet die Suche nach Bedeutung geringfügig weniger (die
+  Antwort unter den ersten zehn: 89,8 statt 91,6 %).
 
 ## Einstellungen
 
-Keine neuen.
+Keine neuen. Im Chart genügen mit `embedding.existingClaim` jetzt 2 GiB für den Worker
+und 2 GiB für die API (je mindestens 1,5 GiB).
 
 ## Hinweise zum Update
 
-Keine.
+- Der Stack in der Wurzel braucht nichts: Nach dem Update steht der Knopf in der Verwaltung.
+- Wer die Suche nach Bedeutung schon mit `HERD_MODEL_DIR` nutzt, holt das Modell nach dem
+  Update einmal neu: `docker compose --profile embedding run --rm fetch-embedding-model`
+  (im Chart tut es `embedding.fetch` von selbst; einen selbst gefüllten Claim füllen Sie
+  neu). Bis dahin und bis der neue Index steht, sucht die App nach Wörtern; der Alarm
+  `HerdIndexLagging` erinnert daran. Die alten Vektoren werden nie mit neuen gemischt.
 
 ## Bekannte Grenzen
 

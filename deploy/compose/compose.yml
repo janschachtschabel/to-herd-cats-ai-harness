@@ -186,13 +186,12 @@ services:
       # Queue PDF, DOCX, XLSX and PPTX files too. compose.convert.yml sets it and starts
       # the role convert that converts them; without that role they would only wait.
       HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
-      # The semantic index (docs/AI.md): the pinned embedding model's directory, empty
-      # = off (full-text search only). Fetch it once with
-      # `docker compose --profile embedding run --rm fetch-embedding-model`, then set
-      # HERD_MODEL_DIR=/models. The worker embeds HERD_INDEX_BATCH chunks at a time
-      # with half of the cores; indexing took 2,828 MiB of memory at its peak (batch 8),
-      # and the same process searches with the model: give the container 4 GiB where you
-      # limit it.
+      # The semantic index (docs/AI.md): empty = the model is installed with a button in
+      # the administration (AI, Semantic index), into the data directory. To fetch it by
+      # command instead: `docker compose --profile embedding run --rm
+      # fetch-embedding-model`, then HERD_MODEL_DIR=/models. The worker embeds
+      # chunk by chunk with half of the cores (HERD_INDEX_BATCH between two checks); the model took 997
+      # MiB of memory at its peak: give the container 2 GiB where you limit it.
       HERD_MODEL_DIR: ${HERD_MODEL_DIR:-}
       HERD_INDEX_BATCH: ${HERD_INDEX_BATCH:-8}
       # E-mail (docs/MAIL.md): mail servers in your own network or on other ports than

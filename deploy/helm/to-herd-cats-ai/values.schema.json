@@ -266,7 +266,7 @@
       "properties": {
         "existingClaim": {"type": "string", "description": "A claim holding the embedding model, mounted read-only at /models (HERD_MODEL_DIR, API and worker); empty: no semantic index"},
         "fetch": {"type": "boolean", "description": "The worker's init container fetches the pinned model into embedding.existingClaim"},
-        "indexBatch": {"type": "integer", "minimum": 1, "maximum": 256, "description": "HERD_INDEX_BATCH (worker): chunks embedded at a time"}
+        "indexBatch": {"type": "integer", "minimum": 1, "maximum": 256, "description": "HERD_INDEX_BATCH (worker): chunks embedded between two looks at the job"}
       },
       "required": ["existingClaim", "fetch", "indexBatch"]
     },

@@ -78,8 +78,8 @@ wird nur von Hand erneut gesendet.
 Der semantische Index (M5, [KI.md](KI.md#der-semantische-index)) gehört als Daten dazu:
 seine Generationen (`embedding_index`), die Stücke mit ihren Vektoren (`search_chunk`)
 und die wartenden Aufträge (`index_job`). Das Modell selbst liegt in seinem eigenen
-Verzeichnis (`HERD_MODEL_DIR`) und ist nicht im Archiv; wo es fehlt, wird es neu
-geladen. Auch die Erweiterung `vector` (im Schema `herd_vector`) ist nicht im Archiv:
+Verzeichnis (`HERD_MODEL_DIR`, sonst `HERD_DATA_DIR/embedding-model`) und ist nicht im
+Archiv; wo es fehlt, installieren Sie es neu. Auch die Erweiterung `vector` (im Schema `herd_vector`) ist nicht im Archiv:
 Die Zieldatenbank muss sie vor dem Einspielen haben (`restore.vector_missing`, unten),
 und `python -m app.stack db-owner` legt sie an; ein Ersetzen behält sie, weil der Tausch
 nur das Schema `public` ersetzt.

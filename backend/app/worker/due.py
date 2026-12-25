@@ -39,6 +39,7 @@ from app.modules.calendars.gauges import (
 from app.modules.drive.gauges import drive_gauges, update_drive_gauges
 from app.modules.mail.gauges import mail_gauges, mail_lag_held, update_mail_gauges
 from app.modules.maintenance.cache import in_maintenance
+from app.modules.search import embedder
 from app.modules.search.gauges import index_gauges, index_lag_held, update_index_gauges
 from app.modules.wiki.conversion_gauges import (
     conversion_gauges,
@@ -277,7 +278,7 @@ class DueLoop(DueCleanup):
             index_lag_held()
             return
         async with self.database.session_factory() as session:
-            semantic = get_settings().model_dir is not None
+            semantic = embedder.wanted(get_settings())
             await update_index_gauges(session, now, semantic=semantic)
 
 

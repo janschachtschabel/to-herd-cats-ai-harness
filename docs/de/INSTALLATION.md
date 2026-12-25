@@ -46,7 +46,8 @@ enthält, steht in ihrer Notiz: [RELEASE-1.2.0.md](../RELEASE-1.2.0.md) und
 aus, bis Sie sie einschalten, weil sie mehr Speicher brauchen: der Text aus PDF- und
 Office-Dateien, der ein eigenes Abbild hat, `to-herd-cats-ai-convert`
 ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)), und die Suche nach
-Bedeutung, die ihr Modell gesondert holt ([KI.md](KI.md#der-semantische-index)).
+Bedeutung, deren Modell Sie in der Verwaltung installieren
+([KI.md](KI.md#der-semantische-index)).
 
 ## Auf dem eigenen Rechner ausprobieren
 
@@ -93,8 +94,9 @@ unter Windows und macOS, Docker Engine unter Linux), git, 4 GB freien Arbeitsspe
 
 Anhalten: `docker compose down` (die Daten bleiben in den Volumes); wieder starten:
 `docker compose up -d --wait`; alles wegwerfen: `docker compose down -v`. Text aus PDF-
-und Office-Dateien braucht `compose.convert.yml` und die Suche nach Bedeutung ihr Modell
-([Die Compose-Referenz](#die-compose-referenz)). Dieser Versuch bedient einfaches HTTP nur
+und Office-Dateien braucht `compose.convert.yml` ([Die Compose-Referenz](#die-compose-referenz));
+die Suche nach Bedeutung schalten Sie in der App ein, unter Verwaltung → KI → Semantischer
+Index. Dieser Versuch bedient einfaches HTTP nur
 auf `127.0.0.1`; damit andere ihn nutzen, nehmen Sie einen der Wege oben.
 
 ## Voraussetzungen
@@ -517,11 +519,12 @@ auch für den eigenen Server) und [SICHERUNG.md](SICHERUNG.md).
 Kopien der Sicherungen außer Haus mit restic, Anhänge in S3 (`compose.s3.yml`), mehrere
 API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`) und Text
 aus PDF- und Office-Anhängen, auch gescannten (`compose.convert.yml`; etwa 5 GiB Speicher
-mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Auch die Suche nach
-Bedeutung gibt es hier, sobald ihr Modell geholt ist: `docker compose --profile embedding
-run --rm fetch-embedding-model`, dann `HERD_MODEL_DIR=/models` in die `.env` und `docker
-compose up -d --wait` (etwa 4 GiB Speicher für die App, 1,2 GiB Platte;
-[KI.md](KI.md#der-semantische-index)).
+mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Die Suche nach
+Bedeutung installieren Sie in der App (Verwaltung → KI → Semantischer Index; etwa 1 GB
+freier Speicher, 330 MB Platte). Mit `compose.nodes.yml` oder ohne Weg von der App zu
+huggingface.co holen Sie das Modell stattdessen mit einem Kommando: `docker compose
+--profile embedding run --rm fetch-embedding-model`, dann `HERD_MODEL_DIR=/models` in die
+`.env` und `docker compose up -d --wait` ([KI.md](KI.md#der-semantische-index)).
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git

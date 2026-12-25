@@ -161,7 +161,7 @@ see, and offers to search Drive.
 
 ![The search palette with the results for "Crane": the epic, a ticket and the offer to search Drive](images/tour/en/25-search.webp)
 
-Where the operator installed the local search model, the search also finds by meaning:
+Where the local search model is installed (Administration → AI → Semantic index), the search also finds by meaning:
 a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).
 
 The Drive search looks into the Drive folders attached to spaces you may read. A file

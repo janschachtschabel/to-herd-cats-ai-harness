@@ -25,6 +25,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.modules.search.chunk_models import (
     MAX_ATTEMPTS,
@@ -84,14 +85,31 @@ class IndexRepository:
         )
         return int(found or 0)
 
-    async def oldest_due(self, now: datetime, model: str) -> datetime | None:
+    async def oldest_due(
+        self, now: datetime, model: str, earlier: tuple[str, ...] = ()
+    ) -> datetime | None:
         """The due time of the longest waiting job no lease holds of the generations in
-        use that `model` built (every organisation): one being built is no lag."""
+        use that `model` built (every organisation): one being built is no lag. One of an
+        `earlier` model counts too while nothing of `model` is being built in its place:
+        nobody works it any more."""
+        other = aliased(EmbeddingIndex)
+        replacing = exists().where(
+            other.org_id == EmbeddingIndex.org_id,
+            other.model == model,
+            other.state == IndexState.BUILDING,
+        )
+        left = IndexJob.index_id.in_(
+            select(EmbeddingIndex.id).where(
+                EmbeddingIndex.model.in_(earlier),
+                EmbeddingIndex.state == IndexState.READY,
+                ~replacing,
+            )
+        )
         return await self.session.scalar(
             select(func.min(IndexJob.due_at)).where(
                 IndexJob.due_at <= now,
                 (IndexJob.leased_until.is_(None)) | (IndexJob.leased_until <= now),
-                of_model(model, IndexState.READY),
+                of_model(model, IndexState.READY) | left,
             )
         )
 

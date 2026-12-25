@@ -275,13 +275,14 @@ Connections to AI providers and the limits for agents; more in [AI.md](AI.md) an
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5; allowed 0 to 100 | API | How many personal agents a person can create at most. | yes | `ai.personalAgentsMax` | – |
 | `HERD_AI_AUTOMATIONS_MAX` | 20; allowed 0 to 1000 | API | How many automations an owner has at most. | yes | `ai.automationsMax` | – |
 | `HERD_AI_APPROVAL_HOURS` | 72; allowed above 0 and at most 720 | Worker | After this many hours an agent's open request for release expires. | yes | `ai.approvalHours` | – |
-| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). The worker indexes with it, the API searches by meaning with it (about 1.6 GiB of memory per process beside its own; plan 3 GiB). Empty or without the model: no semantic index, search is full text alone. The convert image sets it to /models, where Docling's models lie under `docling/`. | yes | `embedding.existingClaim` (then /models) | – |
-| `HERD_INDEX_BATCH` | 8; allowed 1 to 256 | Worker | How many chunks of text the worker embeds at a time when it builds the semantic index; more needs more memory. | yes | `embedding.indexBatch` | – |
+| `HERD_MODEL_DIR` | empty | API, Worker | Directory of the pinned embedding model for the semantic index (`python -m app.stack fetch-embedding-model` puts it there). The worker indexes with it, the API searches by meaning with it (about 770 MiB of memory per process beside its own). Empty: where one process does everything (role `all`), the model is installed in the administration and lies in the data directory; elsewhere there is no semantic index, search is full text alone. The convert image sets it to /models, where Docling's models lie under `docling/`. | yes | `embedding.existingClaim` (then /models) | – |
+| `HERD_INDEX_BATCH` | 8; allowed 1 to 256 | Worker | How many chunks of text the worker embeds one after the other before it looks again whether it still should, when it builds the semantic index; it needs no more memory with more. | yes | `embedding.indexBatch` | – |
 
 The semantic index (pages, tickets and converted files cut into chunks and embedded
 with a local model, [AI.md](AI.md#the-semantic-index)) needs the PostgreSQL extension
-`vector` and the model in `HERD_MODEL_DIR`. The worker holds the model in memory: give
-it a limit of 4 GiB (measured at the default batch: 2,828 MiB at the peak).
+`vector` and the model, installed in the administration or fetched into
+`HERD_MODEL_DIR`. The worker holds it in memory: 997 MiB at the peak, measured at the
+default batch; give a worker of its own a limit of 2 GiB.
 
 ## MCP
 
