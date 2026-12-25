@@ -30,3 +30,22 @@ schreiben“ sehen die Werkzeuge; eine Antwort, die auf etwas beruht, das das To
 lesen dürfte, bleibt in der App. Beschreibung:
 [`MCP.md`](de/MCP.md#ki-mitarbeiter-beauftragen). Migration `c8d2f6a1e4b9`
 (`mcp_setting.agents_enabled`, `run.token_id`), nur erweiternd.
+
+## Agenten einrichten und auf Änderungen reagieren lassen
+
+- „Agent anlegen“ fragt nur noch Name, Beschreibung und Status. Anweisungen,
+  Wissensbereiche, Werkzeuge, Skills, Aufgaben und Modell stehen auf der Seite des Agenten,
+  auch bei eigenen Agenten ([`AGENTEN.md`](de/AGENTEN.md#einen-agenten-einrichten)).
+- **Wissensbereiche je Agent**: Der neue Schalter „Alle offenen Bereiche lesen“ lässt sich
+  ausschalten; dann sieht der Agent nur die ihm zugeordneten Bereiche. Für vorhandene
+  Agenten ändert sich nichts (an).
+- Aus der Skill-Bibliothek auf der Agentenseite Übernommenes ist dem Agenten sofort
+  zugewiesen.
+- **Neue Auslöser** für Aufgaben: geänderte Seiten, Termine in Bereichskalendern und neue
+  E-Mails im Teampostfach, auch als Bericht in die eigene Direktnachricht mit dem Agenten.
+  Änderungen an Seiten und Terminen werden gesammelt; Tagesbudgets und die Grenze der
+  Kettentiefe gelten unverändert. Persönliche Postfächer lösen nie etwas aus.
+- Revision `d3b7f1a5c9e2` (nur erweiternd: `agent.reads_open_spaces`,
+  `automation.watch_space_id`, weitere Ereignisarten). Keine neue Einstellung. Aufgaben mit
+  den neuen Auslösern und den ausgeschalteten Schalter erst verwenden, wenn alle Prozesse
+  die neue Version ausführen: Ein Prozess der vorigen Version kennt beides nicht.

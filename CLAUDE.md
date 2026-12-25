@@ -379,6 +379,18 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (`step_host._book`); `GET /api/approvals` is empty without `ai.use` or `agent.manage`
   (audit AU4-1..3, AU2-3). The worker's run loop is `app/worker/runs.py` (claims with
   `SKIP LOCKED` and a lease, renewed every third).
+- Setting agents up (design `2026-12-25-agenten-einrichten-design.md`; migration
+  `d3b7f1a5c9e2`): the create dialog asks name, description and status only; everything
+  else is a section of the agent's page (`features/agents/setup/`, the same for
+  organisation, personal and external agents), each saved at the version it was opened at.
+  `agent.reads_open_spaces` off: open spaces only as a member; asked in
+  `AgentRepository.roles` alone, never restated. Event rules also hear `page.changed`
+  (`wiki/events.py`: published pages only, no import), `calendar.changed` (from
+  `calendar_event.created|updated`; never private ones) and `mail.received` (the intake,
+  the ticket's id only; a personal mailbox never triggers anything, J3). A rule stands in
+  its owner's DM only with `watch_space_id`, elsewhere only without. `COLLECTED` kinds
+  always wait a quiet time. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
+  `event_repository` and the form's `eventForm.ts`.
 - Automations (`modules/automations`): terms and schedules (`term.py`, `terms.py`,
   `schedule.py`, `heartbeat_terms.py`), firing one term (`firing.py`, `runs.py`),
   heartbeats, event rules (`event_rules.py`, handler in `handlers.py`), pausing and

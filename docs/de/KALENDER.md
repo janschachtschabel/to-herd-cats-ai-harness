@@ -708,6 +708,9 @@ Die Namen der Einträge stehen im Nachschlageteil unter
   Einladung wartet auf die Zustimmung der fragenden Person.
 - **Schutz der eigenen Termine:** Die eigenen Termine einer Person liest ein Agent
   nur in ihrer Direktnachricht allein mit ihm.
+- **Auf Änderungen reagieren:** Eine Aufgabe „Bei Änderungen“ kann einen Agenten starten,
+  wenn ein Termin im Kalender eines Bereichs neu ist oder sich ändert. Private Termine und
+  Löschungen lösen nichts aus ([`AGENTEN.md`](AGENTEN.md)).
 - **KI-Richtlinie:** Die KI-Richtlinie eines Bereichs gilt auch für seine Kalender.
 - **Zugangstoken:** Programme von außen, die mit einem Zugangstoken arbeiten, können
   Kalender lesen, aber nichts schreiben. Private Termine sehen sie nur als belegt,

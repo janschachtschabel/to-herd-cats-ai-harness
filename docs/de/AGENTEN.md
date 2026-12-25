@@ -198,7 +198,9 @@ höchstens `HERD_AI_PERSONAL_AGENTS_MAX`, Standard 5). Ein persönlicher Agent n
 eigene Modell, arbeitet höchstens auf Stufe 2, ist nur Mitglied im eigenen persönlichen
 Bereich und nur für seine Eigentümerin erreichbar (Direktnachricht, Erwähnung,
 Zuweisung); alle anderen sehen ihn nicht. Admins sehen ihn in der Verwaltung, mit
-Vermerk im Audit.
+Vermerk im Audit. Eingerichtet wird er wie jeder Agent auf seiner eigenen Seite
+([Einen Agenten einrichten](#einen-agenten-einrichten)); unter **Wissensbereiche** legt
+man fest, ob er auch die offenen Bereiche der Organisation liest.
 
 ### Externe Agenten (seit M8)
 
@@ -234,11 +236,12 @@ anspricht. Es gibt vier Arten:
 | Einmalig | einmal zu einem Zeitpunkt |
 | Wiederkehrend | nach einem Zeitplan (Cron) in einer Zeitzone, etwa werktags um 9 Uhr; höchstens alle 15 Minuten |
 | Heartbeat | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
-| Ereignis-Regel | wenn im Bereich etwas geschieht: eine Seite veröffentlicht, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
+| Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
 
 **Meine Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
 Lauf; der Reiter **Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
-soweit man sie sieht; die Verwaltung zeigt sie je Agent. Die Ansicht einer Aufgabe nennt
+soweit man sie sieht; die Seite eines Agenten zeigt seine unter **Wann der Agent aktiv
+wird**, mit „Neue Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt
 die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: gestartet
 (mit Link zum Lauf), still (`HEARTBEAT_OK`) oder übersprungen mit Grund.
 
@@ -256,11 +259,24 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   vermerkt „nichts zu melden“. Alles andere kommt an den Ort. Solange ein Heartbeat
   noch nichts zugestellt hat, zeigt der Ort auch kein „arbeitet …“: Sein Fortschritt
   geht live nur an die Eigentümerin (ihre Laufansicht folgt ihm).
-- **Ereignis-Regeln** legen nur die Verwaltenden eines Bereichs an, an einem Kanal oder
-  Ticket dieses Bereichs. Der Agent erfährt nur Art und Kennung des Objekts und liest es
+- **Ereignis-Regeln** gibt es in zwei Formen. An einem Kanal oder Ticket eines Bereichs
+  legen sie nur dessen Verwaltende an. In der **eigenen Direktnachricht** mit dem Agenten
+  darf man auf jeden Bereich achten lassen, den man selbst und der Agent lesen: Man nennt
+  den Bereich, die Berichte kommen nur zu einem selbst, und die Läufe gehen auf das eigene
+  Budget. Der Agent erfährt nur Art und Kennung des Objekts und liest es
   selbst, mit den Rechten der Eigentümerin am Ort: Wer das Ereignis ausgelöst hat,
   gewinnt nichts, und über ein Objekt, das der Lauf nicht lesen dürfte (ein Entwurf,
-  eine für KI gesperrte Seite), erfährt er nichts. **Ruhezeit** (Standard 5 Minuten,
+  eine für KI gesperrte Seite), erfährt er nichts. **Sammeln:** Eine Seite oder ein Termin wird oft mehrmals
+  hintereinander gespeichert. Regeln für geänderte Seiten und Termine warten deshalb
+  zuerst: Der Lauf beginnt eine Ruhezeit nach der ersten Änderung (das Formular schlägt
+  30 Minuten vor) und bekommt alles, was bis dahin geschah. **Was nichts auslöst:**
+  Entwürfe, Importe, die Gedächtnisseiten von Agenten, private und gelöschte Termine.
+  **E-Mail:** Es zählt nur der [Eingang eines Teampostfachs](MAIL.md), sobald er aus einer
+  Mail ein Ticket oder eine Antwort gemacht hat; der Agent liest das Ticket, und weil
+  dessen Text von außen kommt, wartet alles, was er schreibt, auf deine Freigabe. Ein
+  **persönliches Postfach** löst nie etwas aus, damit sein Inhalt es nicht unbemerkt
+  verlässt; dafür legt man eine wiederkehrende Aufgabe in der eigenen Direktnachricht mit
+  dem Agenten an. **Ruhezeit** (Standard 5 Minuten,
   mindestens 1): Nach einem Lauf startet die Regel frühestens nach der Ruhezeit
   wieder; was dazwischen geschieht, bekommt der nächste Lauf als Anzahl, nicht einzeln.
   **Tiefe:** Lösen Agenten mit ihren Läufen weitere Regeln aus, endet die Kette bei
@@ -279,7 +295,8 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   Ereignis ausgelöst hat.
 - **Angehalten:** von Hand, oder vom System: wenn die Eigentümerin die Aufgabe nicht mehr
   ausführen darf (nicht mehr aktiv, keine KI mehr, erreicht Agent oder Ort nicht mehr;
-  bei einer Ereignis-Regel auch, wenn sie den Bereich nicht mehr verwaltet) oder wenn drei Läufe in Folge nicht zu Ende kamen. Wer betroffen ist, bekommt eine
+  bei einer Ereignis-Regel auch, wenn sie den Bereich nicht mehr verwaltet oder, in ihrer
+  Direktnachricht, sie oder der Agent den beobachteten Bereich nicht mehr liest) oder wenn drei Läufe in Folge nicht zu Ende kamen. Wer betroffen ist, bekommt eine
   Aktivität (die verantwortliche Person des Agenten und die Verwaltenden des Bereichs
   bzw. bei Fehlschlägen die Eigentümerin). Rechte wandern nie still: Wer die Aufgabe
   selbst anlegen dürfte, kann sie **übernehmen** und wird Eigentümerin. Ein noch offener
@@ -333,6 +350,27 @@ Rückfragekarten, Einträge in Aktivität und Suche, die Einsicht in Direktnachr
 
 ## Verwaltung
 
+### Einen Agenten einrichten
+
+„Agent anlegen“ (Verwaltung → **Agenten**, für eigene unter **Meine Agenten**) fragt nur
+Name, Beschreibung und Status. Alles andere steht auf der Seite des Agenten, die sich
+danach öffnet; jeder Abschnitt wird für sich gespeichert:
+
+1. **Name und Status**, mit einem Hinweis, was noch fehlt.
+2. **Anweisungen**: was der Agent tun soll und wie er antwortet.
+3. **Wissensbereiche**: die Bereiche, die der Agent sieht, je mit „liest“ oder „liest und
+   schreibt“, und der Schalter **Alle offenen Bereiche lesen**. Ausgeschaltet sieht der
+   Agent nur die aufgeführten Bereiche, auch von den offenen. Für schon vorhandene Agenten
+   ist er an. Ein Agent sieht nie mehr als die Person, die ihn fragt. Zuordnen kann man
+   Bereiche, deren Mitglieder man verwaltet.
+4. **Autonomiestufe und Werkzeuge**.
+5. **Skills**: vorhandene zuweisen oder aus der Bibliothek übernehmen; was man hier
+   übernimmt, ist dem Agenten sofort zugewiesen.
+6. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, Heartbeat, bei
+   Änderungen). Ein Entwurf kann keine haben; erst den Agenten aktivieren. Ohne Aufgabe
+   arbeitet er, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt.
+7. **Modell und Grenzen**.
+
 ### Agenten anlegen (`agent.manage`)
 
 Verwaltung → **Agenten** (Owner und Admins). `GET/POST /api/agents`,
@@ -341,7 +379,9 @@ Kurzvorstellung, Anweisungen (höchstens 20.000 Zeichen), Verbindung und Modell 
 Chat-Verbindung, die das Modell anbietet; 422 `ai.connection_not_chat`,
 `ai.model_unknown`, `agent.connection_and_model`), verantwortliche Person (aktiv, kein
 Gast; 422 `agent.responsible_invalid`), Status `draft|active|paused`, Grenzen
-`max_steps` (1–25) und `max_runtime_seconds` (10–600), Stufe. Änderungen mit `version`
+`max_steps` (1–25) und `max_runtime_seconds` (10–600), Stufe, `reads_open_spaces`
+(Standard `true`; `false`: nur die Bereiche, in denen er Mitglied ist, für Läufe, Skills,
+Tickets und seine MCP-Token gleichermaßen, `AgentRepository.roles`). Änderungen mit `version`
 (409 `agent.version_conflict`), Audit ohne den Text der Anweisungen. Wer schon
 gesprochen hat oder gelaufen ist, wird nicht gelöscht (409 `agent.in_use`), sondern
 pausiert. Antworten nennen `responsible_name` und `owner_user_id` (bei persönlichen
@@ -1213,10 +1253,10 @@ liest ihn ganz und wird vermerkt (`space.admin_access`, wie beim Lesen des Berei
 
 | Aktion | wer |
 |---|---|
-| anlegen | wer `ai.use` hat, den Agenten erreicht und am Ort schreiben darf; im Kanal und am Ticket muss der Agent Mitglied des Bereichs sein; Ereignis-Regeln nur, wer den Bereich verwaltet; persönliche Agenten nur ihre Eigentümerin, in ihrer Direktnachricht oder ihrem persönlichen Bereich |
+| anlegen | wer `ai.use` hat, den Agenten erreicht und am Ort schreiben darf; im Kanal und am Ticket muss der Agent Mitglied des Bereichs sein; Ereignis-Regeln nur, wer den Bereich verwaltet, oder in der eigenen Direktnachricht, wer den beobachteten Bereich liest (der Agent muss ihn auch lesen); persönliche Agenten nur ihre Eigentümerin, in ihrer Direktnachricht oder ihrem persönlichen Bereich |
 | ändern, jetzt ausführen | nur die Eigentümerin (wer ändert, verantwortet den Auftrag), solange sie die Aufgabe selbst anlegen dürfte |
 | anhalten, fortsetzen, löschen | die Eigentümerin, die Verwaltenden des Bereichs ihres Ortes, `agent.manage` |
-| übernehmen | wer sie sieht und sie selbst anlegen dürfte (eine Ereignis-Regel also nur, wer den Bereich verwaltet) |
+| übernehmen | wer sie sieht und sie selbst anlegen dürfte (eine Ereignis-Regel an Kanal oder Ticket also nur, wer den Bereich verwaltet) |
 | ansehen, Protokoll | wer sie sieht |
 
 Wer sie sieht, aber die Aktion nicht darf (etwa die verantwortliche Person des Agenten),
@@ -1697,9 +1737,15 @@ Systemeintrag `automation.started` nicht beim Feuern, sondern erst der Lauf, wen
 etwas zuzustellen hat (Antwort, Karte, den Hinweis seines Endes).
 
 **Ereignis-Regel.** Ein Outbox-Handler (`automation_events`) gibt jedes Ereignis der Arten
-`page.published`, `ticket.created`, `attachment.uploaded` (ein Upload über die Route;
-ein Import sendet keines) und `page.review_due` an die aktiven Regeln seiner Art im
-Bereich des Ereignisses, je Regel gesperrt in fester Reihenfolge:
+`page.published`, `page.changed` (eine neue Fassung, eine wiederhergestellte oder die
+Veröffentlichung einer veröffentlichten Seite; ein Entwurf, ein Import und ein Speichern,
+das in der Fassung davor aufgeht, senden keines), `ticket.created`, `mail.received` (der
+Eingang machte ein Ticket oder eine Antwort; die Nutzlast hält nur die ID des Tickets),
+`calendar_event.created` und `.updated` (als `calendar.changed`), `attachment.uploaded`
+(ein Upload über die Route; ein Import sendet keines) und `page.review_due` an die aktiven
+Regeln seiner Art, die auf den Bereich des Ereignisses achten (der Bereich des Ortes, oder
+`watch_space_id` einer Regel in einer Direktnachricht), je Regel gesperrt in fester
+Reihenfolge:
 
 1. Ein Ereignis, das ihr eigener Lauf an einem Objekt verursacht hat, um das es in
    diesem Lauf ging, startet nichts.
@@ -1722,8 +1768,9 @@ Bereich des Ereignisses, je Regel gesperrt in fester Reihenfolge:
    **einen** Termin, mit der größten Tiefe, und der Lauf erfährt Art, Anzahl und die
    IDs der neuesten 20 Objekte (`<untrusted source="event">`, ein Ticket mit
    Schlüssel), nie, wer es verursacht hat. Sonst feuert der Handler den Termin sofort
-   (mit allen noch wartenden). Jeder Termin beginnt eine neue Ruhezeit; ohne wartende
-   Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
+   (mit allen noch wartenden). Jeder Termin beginnt eine neue Ruhezeit. Regeln für
+   `page.changed` und `calendar.changed` warten immer (`event_rules.COLLECTED`): fällig eine
+   Ruhezeit nach dem ersten Ereignis. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
    verpasst, was in ihrer Pause geschieht; Ereignisse, die schon warteten, behält sie.
 7. **Freigabe im Lauf:** Im Lauf einer Ereignis-Regel wird jedes Werkzeug der Stufe 3,
    dessen Erlaubnis `allow` ist, wie `confirm` behandelt (`toolbox/policy.watched`,
@@ -1810,11 +1857,13 @@ IDs, Arten und Feldnamen, nie mit dem Auftragstext (`automation.created`,
 Fehler beim Anlegen und Ändern (422): `automation.in_the_past`, `automation.invalid_cron`,
 `automation.invalid_time_zone`, `automation.too_frequent` (zwei der nächsten fünf
 Termine näher als 15 Minuten), `automation.invalid_interval`, `automation.invalid_hours`,
-`automation.invalid_place` (Ereignis-Regel in einer Direktnachricht),
-`automation.agent_not_member` (der Agent ist nicht Mitglied des Bereichs des Ortes),
+`automation.invalid_place` (Ereignis-Regel in einer Direktnachricht ohne `watch_space_id`
+oder anderswo mit), `automation.agent_not_member` (der Agent ist nicht Mitglied des
+Bereichs des Ortes oder liest den beobachteten nicht),
 `automation.invalid_filter` (Filter außer bei `ticket.created`, ein Tag weder des
 Bereichs noch systemweit); 403 `automation.not_allowed`; ein unbekannter oder nicht
-erreichbarer Agent 404 `agent.not_found`, ein nicht lesbarer Kanal 404
+erreichbarer Agent 404 `agent.not_found`, ein nicht lesbarer beobachteter Bereich 404
+`space.not_found`, ein nicht lesbarer Kanal 404
 `conversation.not_found`, ein nicht lesbares Ticket 404 `ticket.not_found`.
 
 ### Läufe im Einzelnen
@@ -2583,6 +2632,12 @@ ein älteres folgt. Alle Migrationen sind nur erweiternd, aber:
   durchziehen (oder alte API-Pods vor dem Start der neuen beenden).
 - Ein Worker des vorigen Releases arbeitet keine Läufe ab, die er nicht kennt (wartende,
   Ticket-Läufe); er sollte nicht neben neuen Workern weiterlaufen.
+- Nach 1.3.0, Agenten einrichten (Migration `d3b7f1a5c9e2`): `agent.reads_open_spaces`
+  (Standard an), `automation.watch_space_id`, drei weitere Ereignisarten. Ein Prozess der
+  vorigen Freigabe liest für einen Agenten mit ausgeschaltetem Schalter weiter die offenen
+  Bereiche, gibt keines der neuen Ereignisse weiter und kann eine Regel einer neuen Art
+  nicht auflisten. Offene Bereiche erst ausschalten und solche Regeln erst anlegen, wenn
+  jeder Prozess die neue Freigabe ausführt.
 - M8, persönliche Marke (Migration `5b7d9f1a3c6e`): die Ereignisart `mark` (nur die
   Prüfung erweitert). Die Wiedergabe des Journals eines Workers des vorigen Releases
   übergeht sie; die Laufansicht eines API-Pods des vorigen Releases scheitert an einem

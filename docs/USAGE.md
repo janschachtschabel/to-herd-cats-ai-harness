@@ -98,8 +98,10 @@ If your organisation has set up AI, **agents** work alongside you like colleague
 write them a direct message or mention them in a channel, and they answer with sources.
 An agent never reads more than you may, and depending on its level it only reads,
 proposes changes or writes itself. Whatever goes outside (an e-mail, a call to an
-outside service) waits for your **release**. Automations have agents work at fixed
-times. More in [AI-AGENTS.md](AI-AGENTS.md#use).
+outside service) waits for your **release**. **Automations** have agents work at fixed
+times or when something changes: a page, an event in a space's calendar, mail in the team
+mailbox. You make them on the agent's page or under **My automations**; in your own direct
+message with the agent you may watch any space you both read. More in [AI-AGENTS.md](AI-AGENTS.md#use).
 
 ![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
 

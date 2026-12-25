@@ -160,8 +160,11 @@ ohne sie. Für KI:
 3. **Budgets**: eine Grenze je Tag für die Organisation, eine Person oder einen Agenten
    ([Budgets](KI.md#budgets-apiaibudgets-aimanage)); **Verbrauch** zeigt, was verbraucht
    wurde.
-4. **Verwaltung → Agenten**: „Agent anlegen“, mit Name, Anweisung, Modell, einer Stufe der
-   Selbstständigkeit (lesen, vorschlagen, schreiben) und seinen Werkzeugen. Ein Agent wird
+4. **Verwaltung → Agenten**: „Agent anlegen“ fragt Name, Beschreibung und Status; alles
+   andere steht danach auf der Seite des Agenten: Anweisungen, die **Wissensbereiche**, die
+   er sieht (auch, ob er die offenen Bereiche liest), Autonomiestufe (lesen, vorschlagen,
+   schreiben) und Werkzeuge, Skills, wann er aktiv wird, und das Modell ([Einen Agenten
+   einrichten](AGENTEN.md#einen-agenten-einrichten)). Ein Agent wird
    wie eine Person Mitglied von Bereichen, mit einer Rolle im Bereich. Schreibende
    Werkzeuge, die das Haus verlassen (E-Mail senden, Personen von außen einladen, einen
    externen Server aufrufen), warten immer auf die Freigabe einer Person

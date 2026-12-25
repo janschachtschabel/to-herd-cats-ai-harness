@@ -152,7 +152,10 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   gut einer Stunde), hält er an und sagt es der Moderation; „Prüfen“ oder „Neu
   verbinden“ setzt ihn fort. Bekommt das Postfach einen anderen IMAP-Server, Port oder
   Benutzernamen, liest der Eingang dort nur, was ab dann ankommt, wie nach dem
-  Einschalten.
+  Einschalten. Ein Agent kann
+  loslegen, sobald der Eingang eine Mail übernommen hat (Aufgabe „Bei Änderungen“,
+  Ereignis `mail.received` nur mit der ID des Tickets, [`AGENTEN.md`](AGENTEN.md)); ein
+  persönliches Postfach löst nie etwas aus.
   Eine Mail, die sich dreimal nicht lesen oder schreiben lässt, wird übersprungen;
   ist der Server gestört, zählt das nicht gegen die Mail.
 - **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
