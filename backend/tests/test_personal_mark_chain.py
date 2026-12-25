@@ -130,7 +130,9 @@ async def test_the_chain_holds_over_several_runs_in_her_dm(ext: Ext, work: Work)
     assert not any(m["personal"] for m in asked)  # her own words are hers to share
     marks = await _marks(ext)  # one per run that the history marked, none for the first
     assert len(marks) == 4 and len({m.run_id for m in marks}) == 4
-    assert marks[0].content == {"read": {"personal": True}, "source": "conversation"}
+    told = dict(marks[0].content)
+    assert len(told.pop("runs")) == 1  # whose answer it was given: the first run's
+    assert told == {"read": {"personal": True}, "source": "conversation"}
 
 
 async def test_a_resume_after_a_question_keeps_the_mark(ext: Ext, work: Work) -> None:

@@ -68,6 +68,7 @@ async def test_a_page_read_in_one_run_does_not_reach_an_external_call_in_the_nex
 ) -> None:
     space, name = await _read_in_run_one(ext, make_space)
     bench = ext.bench
+    first = await _latest_run(ext)
     bench.stub.state.replies.extend([call(name, q=SECRET), {"content": "Erledigt."}])
     await bench.say("Such danach im Tracker")
     assert await bench.run_next() == StopReason.COMPLETED
@@ -76,7 +77,11 @@ async def test_a_page_read_in_one_run_does_not_reach_an_external_call_in_the_nex
     run = await _latest_run(ext)
     events = await _events_of(ext, run)
     (mark,) = [e for e in events if e.kind == EventKind.MARK]
-    assert mark.content == {"read": {"own_spaces": [str(space.id)]}, "source": "conversation"}
+    assert mark.content == {
+        "read": {"own_spaces": [str(space.id)]},
+        "source": "conversation",
+        "runs": [str(first.id)],  # whose answer it was given
+    }
     reads = replay(events).reads  # restored after a lost worker
     assert reads.own_spaces == {space.id} and space.id not in reads.spaces
     assert not reads.personal
