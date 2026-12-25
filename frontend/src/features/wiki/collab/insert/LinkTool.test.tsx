@@ -80,3 +80,14 @@ test('when the text turns read-only meanwhile nothing is inserted, and the dialo
   expect(screen.getByRole('dialog')).toBeInTheDocument()
   view.unmount()
 })
+
+test('a relative address nobody touched stays as it is', async () => {
+  editor = await boundEditor(paragraph(text('Siehe Handbuch')))
+  at(editor, 'Handbuch', true)
+  editor.commands.setLink({ href: 'README.md' })
+  at(editor, 'Hand')
+  await open()
+  await userEvent.click(screen.getByLabelText('Adresse'))
+  await userEvent.keyboard('{Enter}')
+  expect(markdownOf(editor)).toContain('[Handbuch](README.md)')
+})

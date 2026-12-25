@@ -7,6 +7,7 @@ import type { LiveConnection } from './connect'
 import { DroppedFilesNote } from './insert/DroppedFilesNote'
 import { LinkTool } from './insert/LinkTool'
 import { MediaTool } from './insert/MediaTool'
+import type { Uploads } from './insert/uploads'
 import { useDroppedFiles } from './insert/useDroppedFiles'
 import { Toolbar } from './Toolbar'
 
@@ -20,6 +21,7 @@ export function LiveSurface({
   editable,
   label,
   userName,
+  uploads,
   onContentError,
   onLoadMutation,
 }: {
@@ -29,6 +31,8 @@ export function LiveSurface({
   editable: boolean
   label: string
   userName: string
+  /** The pasted and dropped files on their way into the text. */
+  uploads: Uploads
   /** The shared document holds what the schema does not allow (review M2 S1). */
   onContentError: () => void
   /** The editor changed the document it had just loaded before the person did anything
@@ -36,7 +40,7 @@ export function LiveSurface({
   onLoadMutation: () => void
 }) {
   const provider = connection?.provider ?? null
-  const files = useDroppedFiles(pageId)
+  const files = useDroppedFiles(pageId, uploads)
   const editor = useEditor(
     {
       extensions: [

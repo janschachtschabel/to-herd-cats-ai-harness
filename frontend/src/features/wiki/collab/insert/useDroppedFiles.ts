@@ -4,16 +4,17 @@ import { useMemo, useRef, useState } from 'react'
 import { useUploadAttachment } from '../../attachments/queries'
 import { filesOf } from './droppedFiles'
 import { insertAttachment, placeOf } from './media'
+import type { Uploads } from './uploads'
 
 /** Pictures and files pasted or dropped into the text: attached to the page one after
- *  the other, each then shown (or linked) where it was dropped. */
-export function useDroppedFiles(pageId: string) {
+ *  the other, each then shown (or linked) where it was dropped. `uploads` tells the
+ *  editor around the text what is still on its way. */
+export function useDroppedFiles(pageId: string, uploads: Uploads) {
   const upload = useUploadAttachment(pageId).mutateAsync
   const editor = useRef<Editor | null>(null)
   const [uploading, setUploading] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [left, setLeft] = useState(false)
-  const queue = useRef<Promise<void>>(Promise.resolve())
 
   const handlers = useMemo(() => {
     function take(files: File[], pos: number): boolean {
@@ -22,22 +23,23 @@ export function useDroppedFiles(pageId: string) {
       let place = placeOf(target, pos)
       setError(null)
       setLeft(false)
-      queue.current = files.reduce(
-        (before, file) =>
-          before.then(async () => {
-            setUploading(file.name)
-            try {
-              const attachment = await upload(file)
-              const end = insertAttachment(target, attachment, { at: place() ?? undefined })
-              if (end === null) setLeft(true)
-              else place = placeOf(target, end) // the next file stands behind this one
-            } catch (reason) {
-              setError(reason)
-            }
-          }),
-        queue.current,
+      files.forEach((file, index) =>
+        uploads.add(async () => {
+          setUploading(file.name)
+          try {
+            const attachment = await upload(file)
+            const end = insertAttachment(target, attachment, { at: place() ?? undefined })
+            if (end === null) setLeft(true)
+            else place = placeOf(target, end) // the next file stands behind this one
+            return end !== null
+          } catch (reason) {
+            setError(reason)
+            return false
+          } finally {
+            if (index === files.length - 1) setUploading(null)
+          }
+        }),
       )
-      queue.current = queue.current.then(() => setUploading(null))
       return true
     }
     return {
@@ -53,6 +55,6 @@ export function useDroppedFiles(pageId: string) {
         return taken
       },
     }
-  }, [upload])
+  }, [upload, uploads])
   return { ...handlers, uploading, error, left }
 }

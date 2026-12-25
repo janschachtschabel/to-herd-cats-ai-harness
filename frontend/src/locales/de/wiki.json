@@ -284,6 +284,7 @@
         "rest": "Die letzten Änderungen bleiben ungespeichert, bis ihr ihn ändert; die Sitzung läuft weiter."
       },
       "leaveConfirm": {
+        "uploading": "Eine Datei wird noch hochgeladen oder wurde nicht angenommen und steht noch nicht im Text. Trotzdem verlassen? Im Text fehlt sie dann.",
         "unconfirmed": "Der Server hat das Speichern deiner letzten Änderungen noch nicht bestätigt. Trotzdem verlassen? Sie können dann verloren sein.",
         "unsent": "Deine letzten Änderungen sind noch nicht beim Server angekommen (die Verbindung ist unterbrochen). Trotzdem verlassen? Sie gehen dann verloren.",
         "unsaveable": "Der aktuelle Stand lässt sich nicht speichern (siehe Hinweis). Trotzdem verlassen? Die Änderungen seit der letzten Speicherung gehen dann verloren.",

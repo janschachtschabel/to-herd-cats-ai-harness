@@ -10,8 +10,13 @@ const EMAIL = /^[^\s@/:]+@[^\s@/:]+$/
 export function webAddress(typed: string): string | null {
   const value = typed.trim()
   if (!value || /\s/.test(value)) return null
-  if (/^[/#]/.test(value)) return value
+  if (/^(?:#|\/(?!\/))/.test(value)) return value
   if (EMAIL.test(value)) return `mailto:${value}`
-  const address = SCHEME.test(value) && !HOST_AND_PORT.test(value) ? value : `https://${value}`
-  return allowedUri(address) && URL.canParse(address) ? address : null
+  const complete = SCHEME.test(value) && !HOST_AND_PORT.test(value)
+  // A word alone is no address yet, unless it names a port or this computer.
+  const host = value.split(/[/?#]/, 1)[0]!
+  if (!complete && !/.\../.test(host) && !/^localhost$|:\d+$/i.test(host)) return null
+  const address = complete ? value : `https://${value}`
+  if (!allowedUri(address) || !URL.canParse(address)) return null
+  return new URL(address).href.toLowerCase() === 'mailto:' ? null : address
 }

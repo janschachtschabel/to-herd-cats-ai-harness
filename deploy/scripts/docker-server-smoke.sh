@@ -367,7 +367,9 @@ code="$(collab_handshake "https://$domain")"
 [[ $code == 101 ]] || fail "the collab WebSocket with the right Origin answered $code"
 code="$(collab_handshake "https://elsewhere.example.net")"
 [[ $code == 403 ]] || fail "the collab WebSocket with a foreign Origin answered $code"
-space="$(json '[s["id"] for s in d["items"] if s["kind"] == "open"][0]' \
+# In the owner's personal space: a page anywhere else ends the fresh installation that
+# the demo data below is loaded into.
+space="$(json '[s["id"] for s in d["items"] if s["kind"] == "personal"][0]' \
   "$(api "https://$domain:$port/api/spaces")")"
 page="$(api -X POST "https://$domain:$port/api/spaces/$space/pages" \
   --data '{"title": "Live", "content_md": "Hallo."}')"

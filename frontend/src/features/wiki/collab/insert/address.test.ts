@@ -16,4 +16,9 @@ test.each([
   ['JavaScript:alert(1)', null],
   ['data:text/html,x', null],
   ['https://', null],
+  ['//example.org', null],
+  ['mailto:', null],
+  ['Handbuch', null],
+  ['http://intranet/x', 'http://intranet/x'],
+  ['localhost', 'https://localhost'],
 ])('%s becomes %s', (typed, address) => expect(webAddress(typed)).toBe(address))

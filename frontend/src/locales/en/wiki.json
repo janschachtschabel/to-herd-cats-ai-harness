@@ -284,6 +284,7 @@
         "rest": "The latest changes stay unsaved until it is changed; the session goes on."
       },
       "leaveConfirm": {
+        "uploading": "A file is still being uploaded or was refused, and is not in the text yet. Leave anyway? The text will be without it.",
         "unconfirmed": "The server has not yet confirmed that your latest changes are saved. Leave anyway? They may be lost.",
         "unsent": "Your latest changes have not reached the server yet (the connection is interrupted). Leave anyway? They will be lost.",
         "unsaveable": "The current state cannot be saved (see the notice). Leave anyway? The changes since the last save will be lost.",

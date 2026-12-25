@@ -11,6 +11,7 @@ import { useLeaveGuard } from '../editor/useLeaveGuard'
 import { useFetchLatestPage, useRefreshPage } from '../queries'
 import { useWiki } from '../WikiContext'
 import type { Connect } from './connect'
+import { Uploads } from './insert/uploads'
 import { LiveSurface } from './LiveSurface'
 import { Presence } from './Presence'
 import { UnsaveableNotice } from './UnsaveableNotice'
@@ -25,6 +26,9 @@ const STATUS_STYLE = {
   offline: 'bg-destructive/10 text-destructive',
 } as const
 
+/** How long leaving within the app waits for a file on its way before it asks. */
+const UPLOAD_WAIT_MS = 10_000
+
 /** "Bearbeiten": the visual editor on the page's live session, the people
  *  in it and the connection state. When the session ends for good the text stays
  *  read-only and can be copied as Markdown. */
@@ -34,6 +38,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   const fetchLatest = useFetchLatestPage()
   const live = useLiveSession(page, () => fetchLatest(page), connect)
   const [copied, setCopied] = useState(false)
+  const [uploads] = useState(() => new Uploads())
   const [finishing, setFinishing] = useState(false)
   const [notSaved, setNotSaved] = useState(false)
   const navigate = useNavigate()
@@ -61,33 +66,40 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   const unsaved = unsavedWork(leaveState)
   // "Fertig" leaves once the server confirmed everything is stored, before this renders
   // again: the guard reads the latest answer when leaving.
-  const leave = useRef({ unsaved, confirmed: false })
+  const leave = useRef({ unsaved, confirmed: false, filesMissing: false })
   useEffect(() => {
     leave.current.unsaved = unsaved
   })
   // Leaving within the app saves first and asks only if that is not confirmed; the
   // question says why (review M2 U9).
   const reason = useRef('')
+  const ongoing = useRef(true)
+  const filesAtStake = () => ongoing.current && (uploads.busy || leave.current.filesMissing)
   useEffect(() => {
     reason.current = leaveReason(leaveState)
+    ongoing.current = live.stopped === null
   })
   useLeaveGuard(
-    () => leave.current.unsaved && !leave.current.confirmed,
-    () => t(`wiki.live.leaveConfirm.${reason.current}`),
+    () => (leave.current.unsaved || filesAtStake()) && !leave.current.confirmed,
+    () => t(`wiki.live.leaveConfirm.${filesAtStake() ? 'uploading' : reason.current}`),
     async () => {
       if (live.stopped !== null) return // nothing more reaches the server
       setFinishing(true)
+      const files = await uploads.settled(UPLOAD_WAIT_MS)
+      leave.current.filesMissing = !files
       const saved = await live.finish()
       setFinishing(false)
-      if (saved) leave.current.confirmed = true
+      if (saved && files) leave.current.confirmed = true
     },
   )
 
   async function done() {
     setFinishing(true)
-    const saved = await live.finish()
+    // A refused file is told above the text: who reads that decides, and presses again.
+    const files = await uploads.settled()
+    const saved = files && (await live.finish())
     setFinishing(false)
-    setNotSaved(!saved)
+    setNotSaved(files && !saved)
     if (saved) {
       leave.current.confirmed = true
       // The page view then shows the stored text at once, not the old one first (T15).
@@ -146,6 +158,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
         connection={live.connection}
         editable={editable}
         label={t('wiki.live.label', { title: page.title })}
+        uploads={uploads}
         userName={me?.user.name ?? ''}
         onContentError={() => live.refuse('invalid_content')}
         onLoadMutation={live.loadMutation}

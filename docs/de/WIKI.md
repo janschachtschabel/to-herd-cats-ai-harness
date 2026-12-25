@@ -64,6 +64,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   - **Bild und Datei:** vom eigenen Computer oder aus den Anhängen der Seite. Ein Bild
     erscheint im Text, jede andere Datei als Link. Ein Bild einfügen (Strg+V) oder
     Dateien auf den Text ziehen tut dasselbe. Was du einfügst, wird ein Anhang der Seite.
+    **Fertig** wartet, bis jede Datei im Text angekommen ist. Bilder in einem aus Word
+    kopierten Text kommen nicht mit: füge sie einzeln ein. Ein Bild kann kein Link sein.
 - **Er ist ein gemeinsamer Editor** (dieses Dokument nennt ihn auch Live-Editor): Alle,
   die die Seite so geöffnet haben, sehen die Änderungen der anderen sofort, dazu Namen und Cursor (Name und
   Farbe setzt der Server aus der Anmeldung; niemand kann sich als jemand anderes

@@ -5,16 +5,17 @@ import { useTranslation } from 'react-i18next'
 import { ToolButton } from '../ToolButton'
 import { InsertDialog } from './InsertDialog'
 import { LinkForm } from './LinkForm'
+import { canLink } from './linkCommands'
 
 /** Links the selected text, inserts a link, or changes the one at the caret. */
 export function LinkTool({ editor, disabled }: { editor: Editor; disabled: boolean }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const { inLink, inCode } = useEditorState({
+  const { inLink, refused } = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
       inLink: current.isActive('link'),
-      inCode: current.isActive('codeBlock') || current.isActive('code'),
+      refused: current.isActive('codeBlock') || current.isActive('code') || !canLink(current),
     }),
   })
   return (
@@ -23,7 +24,7 @@ export function LinkTool({ editor, disabled }: { editor: Editor; disabled: boole
         label={t('wiki.live.tools.link')}
         icon={Link}
         pressed={inLink}
-        disabled={disabled || inCode}
+        disabled={disabled || refused}
         onClick={() => setOpen(true)}
       />
       <InsertDialog

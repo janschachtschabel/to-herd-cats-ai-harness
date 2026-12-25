@@ -47,12 +47,13 @@ export function LinkForm({
   const [pageId, setPageId] = useState(opened.page ?? '')
   const [label, setLabel] = useState('')
   const [tried, setTried] = useState(false)
+  // What a page brought along (a relative address) is kept while nobody changes it.
+  const href = opened.href && address === opened.href ? opened.href : webAddress(address)
   const asksText = opened.href === null && !opened.selected
 
   function submit() {
     setTried(true)
     if (target === 'web') {
-      const href = webAddress(address)
       if (href && setLink(editor, href, label.trim() || address.trim())) onDone()
       return
     }
@@ -99,9 +100,7 @@ export function LinkForm({
         <Field
           label={t('wiki.live.insert.link.address')}
           hint={t('wiki.live.insert.link.addressHint')}
-          error={
-            tried && !webAddress(address) ? t('wiki.live.insert.link.addressInvalid') : undefined
-          }
+          error={tried && !href ? t('wiki.live.insert.link.addressInvalid') : undefined}
         >
           {(props) => (
             <Input

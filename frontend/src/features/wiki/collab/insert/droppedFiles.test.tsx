@@ -8,6 +8,7 @@ import { apiError, makeAttachment, mockApi } from '@/test/api'
 import { filesOf } from './droppedFiles'
 import { at, boundEditor, markdownOf, paragraph, text } from './testEditor.test-helper'
 import { sendable } from './tools.test-helper'
+import { Uploads } from './uploads'
 import { useDroppedFiles } from './useDroppedFiles'
 
 let editor: Editor | null = null
@@ -31,6 +32,15 @@ describe('what a paste is about', () => {
     ])
   })
 
+  test('a file copied in a file manager is the file, though its name comes as text', async () => {
+    const [one, two] = [await png('Foto 1.png'), await png('b.png')]
+    expect(filesOf(transfer([one], { 'text/plain': 'Foto 1.png' }))).toEqual([one])
+    expect(filesOf(transfer([one, two], { 'text/plain': 'Foto 1.png\r\nb.png' }))).toEqual([
+      one,
+      two,
+    ])
+  })
+
   test('text that brings a picture of itself along stays text', async () => {
     const file = await png('image.png')
     expect(filesOf(transfer([file], { 'text/html': '<table><td>1</td></table>' }))).toEqual([])
@@ -44,7 +54,7 @@ function hook(target: Editor) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
-  const view = renderHook(() => useDroppedFiles('page-1'), { wrapper })
+  const view = renderHook(() => useDroppedFiles('page-1', new Uploads()), { wrapper })
   view.result.current.attach(target)
   return view.result
 }

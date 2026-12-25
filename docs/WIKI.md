@@ -58,6 +58,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   - **Image and file:** from your computer or from the page's attachments. An image shows
     in the text, any other file as a link. Pasting a picture (Ctrl+V) or dropping files
     on the text does the same. What you insert becomes an attachment of the page.
+    **Done** waits until every file has arrived in the text. Pictures inside text copied
+    from Word do not come along: insert them on their own. A picture cannot be a link.
 - **It is a shared editor** (this document also calls it the live editor): everyone who
   has the page open this way sees the others' changes at once, along with names and
   cursors (the server sets name and colour from the sign-in; nobody can pose as someone else or overwrite someone
