@@ -3607,9 +3607,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     The vector is bound once in an uncorrelated subquery. Never compare a chunk with the
     row's `version`.
   - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
-    a kind and list; below `hybrid.MIN_SIMILARITY` 0.26 (agents: `AGENT_SIMILARITY` 0.3;
-    measured on 24.12.2026: 4.2 % of the answers lost and 12.3 % noise let through, 10.8 %
-    and 6.2 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
+    a kind and list; below `hybrid.MIN_SIMILARITY` 0.24 (agents: `AGENT_SIMILARITY` 0.3;
+    measured with 8 bits on 25.12.2026: 4.8 % of the answers lost and 19.1 % noise let through,
+    11.4 % and 4.9 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
     cursor (`cursor.Shown`) names its generation and
     a 4-byte mark of every hit shown, ≤ 800: the next page is the best of what was not
     shown, never a place in the ranking (RA12-2). It never goes on as full text nor in

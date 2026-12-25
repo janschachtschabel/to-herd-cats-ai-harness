@@ -1813,11 +1813,16 @@ Das Modell selbst, volle Gewichte gegen 8 Bit, gemessen am 25.12.2026 im Workflo
 | 901 Stücke | 565 s (1,6 je s) | 198 s (4,6 je s) |
 | Recall@10 | 91,6 % | 89,8 % |
 | MRR | 0,702 | 0,687 |
+| Schwelle für Personen | 0,26: 4,2 % der Antworten verloren, 12,3 % Rauschen | 0,24: 4,8 % verloren, 19,1 % Rauschen |
+| Schwelle für Agenten, 0,30 | 10,8 % verloren, 6,2 % Rauschen | 11,4 % verloren, 4,9 % Rauschen |
+| Kosinus zu den vollen Gewichten | – | im schlechtesten Fall 0,933, im Mittel 0,950 (Stücke) |
 
 Die Speicherwerte gelten für den ganzen Messprozess, der ohne Modell 89 MiB belegt. Je ein
 Text statt acht auf einmal ist mit 8 Bit sparsamer (997 statt 2.024 MiB) und schneller
 (4,6 statt 2,9 Stücke je Sekunde). Recall und MRR gelten für die Suche allein nach
-Bedeutung; die App sucht zusätzlich nach Wörtern.
+Bedeutung; die App sucht zusätzlich nach Wörtern. Die Schwelle der Personen sank von
+0,26 auf 0,24, weil 8 Bit bei 0,26 6,6 % der Antworten verlieren (Ziel höchstens 5 %;
+Workflow „Models“ auf `bb93494`).
 
 Mit den vollen Gewichten der Version 1.2.0 (Workflow „Models“, 24.12.2026, Lauf 51495468484 auf `6a00632`,
 4 vCPU, sonst frei; `backend/scripts/embedding_eval/query_times.py`; der Lauf davor,

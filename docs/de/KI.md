@@ -499,12 +499,12 @@ Einzuschalten ist nichts.
   ihrem besten Stück. Höchstens drei Stücke einer Seite, eines Tickets oder einer Datei
   belegen einen Platz unter den 200, damit wenige lange Dokumente die anderen nicht
   verdrängen. Ein Treffer nach Wörtern zitiert sie wie bisher; einer nur nach
-  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,26 zur
+  Bedeutung zitiert das Stück, das nahe lag. Ein Stück mit einem Kosinus unter 0,24 zur
   Anfrage (für Agenten 0,3) ist kein Treffer. Das hält die meisten Texte ohne Bezug
   draußen, nicht alle: Ein Treffer nach Bedeutung liegt der Anfrage nahe, passt aber nicht
   sicher, und in einem großen Bestand wird eine Suche ohne Treffer selten. Gemessen an 166
-  Fragen mit dem echten Modell: 0,26 verliert 4,2 % der Antworten und lässt 12,3 % der
-  Texte einer anderen Frage durch, 0,3 verliert 10,8 % und lässt 6,2 % durch; ein Agent
+  Fragen mit dem echten Modell: 0,24 verliert 4,8 % der Antworten und lässt 19,1 % der
+  Texte einer anderen Frage durch, 0,3 verliert 11,4 % und lässt 4,9 % durch; ein Agent
   liest, was er bekommt, darum für ihn die strengere. Nach diesen Kandidaten endet die
   Liste, spätestens nach 800 Treffern.
 - **Die Rechte sind die des Volltextes**, in der Anweisung, die die Stücke ordnet:

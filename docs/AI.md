@@ -482,12 +482,12 @@ is meant; messages by their words alone. Nothing has to be switched on.
   order by their ranks (reciprocal rank fusion, `Σ 1/(60 + rank)`), a source with its best
   chunk. At most three chunks of one page, ticket or file take a place among the 200, so a
   few long documents do not crowd the others out. A hit found by its words quotes them as before; one found by its meaning alone
-  quotes the chunk that was near. A chunk whose cosine with the query is below 0.26 (for
+  quotes the chunk that was near. A chunk whose cosine with the query is below 0.24 (for
   agents 0.3) is no hit. That keeps most unrelated texts out, not all: a hit by meaning is
   near the query, not certainly an answer to it, and in a large stock a search that finds
-  nothing becomes rare. Measured on 166 questions with the real model: 0.26 loses 4.2 % of
-  the answers and lets 12.3 % of another question's texts through, 0.3 loses 10.8 % and
-  lets 6.2 % through; an agent reads what it is given, so it gets the stricter one. A list
+  nothing becomes rare. Measured on 166 questions with the real model: 0.24 loses 4.8 % of
+  the answers and lets 19.1 % of another question's texts through, 0.3 loses 11.4 % and
+  lets 4.9 % through; an agent reads what it is given, so it gets the stricter one. A list
   ends after these candidates, at 800 hits at the latest.
 - **Rights are the full text's own**, in the statement that ranks the chunks: spaces,
   drafts, trash, tags, an agent's read scope, the AI policy and AI locks. What is
