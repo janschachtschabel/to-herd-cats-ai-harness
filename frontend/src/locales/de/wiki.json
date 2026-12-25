@@ -227,9 +227,10 @@
     "transfer": {
       "menu": "Import/Export",
       "export": "Bereich exportieren (ZIP)",
+      "exportObsidian": "Für Obsidian exportieren (ZIP)",
       "import": "Markdown importieren …",
       "importTitle": "Markdown importieren",
-      "importDescription": "Ein ZIP mit Markdown-Dateien (Ordner werden zu Unterseiten, Anhänge unter _attachments/). Vorhandene Seiten bleiben unverändert.",
+      "importDescription": "Ein ZIP mit Markdown-Dateien oder ein ganzer Obsidian-Vault. Ordner werden zu Unterseiten, Bilder und andere Dateien zu Anhängen. Vorhandene Seiten bleiben unverändert.",
       "file": "ZIP-Datei",
       "importSubmit": "Importieren",
       "importing": "Importiert …",
@@ -469,6 +470,52 @@
     "own": {
       "intro": "Dein eigener Platz für Notizen, Wissen und Dateien. Andere im Team sehen ihn nicht. Die Verwaltung kann finden und öffnen, was hier liegt; das Öffnen wird protokolliert.",
       "empty": "Hier ist noch nichts. Fang mit einer Seite an oder lege Dateien ab."
+    },
+    "properties": {
+      "title": "Eigenschaften",
+      "action": "Eigenschaften …",
+      "label": "Eigenschaften als YAML",
+      "hint": "Eine Eigenschaft je Zeile, zum Beispiel „status: aktiv“. Tags, Titel und Freigabe stehen hier nicht: Sie gehören zur Seite.",
+      "none": "leer"
+    },
+    "obsidian": {
+      "menu": "Mit Obsidian verbinden …",
+      "title": "Mit Obsidian verbinden",
+      "description": "Ein Ordner in deinem Obsidian-Vault und dieser Bereich bleiben in beide Richtungen gleich, solange Obsidian geöffnet ist.",
+      "readOnly": "Du darfst diesen Bereich nur lesen: Änderungen in Obsidian bleiben in deinem Vault.",
+      "steps": {
+        "download": "Lade das Plugin herunter und entpacke es in den Ordner „.obsidian/plugins“ deines Vaults. Danach schaltest du es in Obsidian unter „Community-Plugins“ ein.",
+        "key": "Lege unten einen Schlüssel an, je Gerät oder Vault einen eigenen.",
+        "paste": "Trage Adresse und Schlüssel in den Einstellungen des Plugins ein."
+      },
+      "downloadPlugin": "Plugin herunterladen",
+      "name": "Name der Verbindung",
+      "nameHint": "Zum Beispiel „Laptop“, damit du die Verbindung später wiedererkennst.",
+      "codeHint": "Der aktuelle Code aus deiner Authenticator-App.",
+      "create": "Schlüssel anlegen",
+      "secret": {
+        "title": "Deine neue Verbindung",
+        "warning": "Der Schlüssel erscheint nur dieses eine Mal. Wer ihn hat, liest und ändert diesen Bereich mit deinen Rechten.",
+        "address": "Adresse der App",
+        "copyAddress": "Adresse kopieren",
+        "key": "Schlüssel",
+        "copyKey": "Schlüssel kopieren",
+        "done": "Fertig",
+        "leaveTitle": "Schlüssel übernommen?",
+        "leaveText": "Der Schlüssel lässt sich danach nicht mehr anzeigen. Falls du ihn noch nicht eingetragen hast, brauchst du einen neuen.",
+        "leave": "Trotzdem schließen"
+      },
+      "list": "Deine Verbindungen",
+      "empty": "Noch keine Verbindung.",
+      "space": "Bereich",
+      "created": "Angelegt",
+      "lastUsed": "Zuletzt benutzt",
+      "never": "noch nie",
+      "ended": "beendet",
+      "end": "Beenden",
+      "endNamed": "„{{name}}“ beenden",
+      "endTitle": "Verbindung beenden?",
+      "endText": "„{{name}}“ gleicht danach nicht mehr ab. Das lässt sich nicht zurücknehmen; die Notizen bleiben auf beiden Seiten."
     }
   },
   "errors": {
@@ -523,6 +570,21 @@
       "unavailable": "Die Ablage der Dateien war nicht erreichbar.",
       "error": "Bei der Umwandlung ist ein unerwarteter Fehler aufgetreten.",
       "other": "Die Umwandlung ist fehlgeschlagen."
+    },
+    "obsidian": {
+      "connection_limit": "Du hast schon zehn Verbindungen. Beende zuerst eine.",
+      "connection_not_found": "Diese Verbindung gibt es nicht (mehr).",
+      "key_invalid": "Der Schlüssel gilt nicht (mehr).",
+      "limited": "Zu viele Anfragen. Der Abgleich versucht es gleich wieder.",
+      "plugin_missing": "Diese Installation bringt das Obsidian-Plugin nicht mit.",
+      "space_closed": "Zu diesem Bereich hast du keinen Zugang (mehr)."
+    },
+    "vault": {
+      "note_invalid": "Die Notiz ist kein gültiger UTF-8-Text.",
+      "note_too_large": "Die Notiz ist zu lang für eine Seite.",
+      "path_changed": "Die Datei wurde inzwischen verschoben oder umbenannt.",
+      "path_invalid": "Dieser Name oder Ordner geht in der App nicht.",
+      "path_taken": "Dort gibt es schon eine Datei mit diesem Namen."
     }
   }
 }

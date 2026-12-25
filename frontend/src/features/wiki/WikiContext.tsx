@@ -9,7 +9,7 @@ export interface Wiki {
   me: Me | null
   abilities: WikiAbilities
   nodes: TreeNode[]
-  /** Lower-case page title → path, for `[[wiki links]]`. */
+  /** Every name of a page → path, for `[[wiki links]]` (`obsidian/names.pageNames`). */
   titles: Map<string, string>
   /** Opens the new-page dialog (optionally with a title and a parent). */
   createPage: (initial?: { title?: string; parentId?: string | null }) => void
@@ -27,8 +27,4 @@ export function useWiki(): Wiki {
   const wiki = useContext(WikiContext)
   if (!wiki) throw new Error('useWiki outside of a space wiki')
   return wiki
-}
-
-export function titleLookup(nodes: readonly TreeNode[]): Map<string, string> {
-  return new Map(nodes.map((n) => [n.title.trim().toLowerCase(), n.path]))
 }

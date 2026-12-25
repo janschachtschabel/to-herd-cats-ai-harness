@@ -10,6 +10,7 @@ import { remarkFormulas } from './formula/remarkFormulas'
 import { InLink } from './inLink'
 import { remarkHeadingIds } from './headings'
 import { resolveWikiLinks, safeUrl } from './markdown'
+import { remarkObsidian } from './obsidian/remarkObsidian'
 import { PageImage } from './PageImage'
 
 const WIKI = 'wiki:'
@@ -72,14 +73,22 @@ function MissingLink({
 
 function pageComponents(spaceId: string, localImagesOnly: boolean): Components {
   return {
-    a: ({ href, children }) => {
+    a: ({ href, title, children }) => {
+      const embed = title === 'embed' ? 'wiki-embed' : undefined
       if (!href) return <span>{children}</span>
       if (href.startsWith(WIKI)) {
-        const path = decoded(href.slice(WIKI.length))
+        const [page = '', part] = href.slice(WIKI.length).split('#')
+        const path = decoded(page)
+        const hash = part === undefined ? undefined : (decoded(part) ?? undefined)
         // A malformed address leads nowhere: shown like a link to a missing page.
         if (path === null) return <MissingLink title={href}>{children}</MissingLink>
         return (
-          <Link to="/spaces/$spaceId/p/$" params={{ spaceId, _splat: path }}>
+          <Link
+            to="/spaces/$spaceId/p/$"
+            params={{ spaceId, _splat: path }}
+            hash={hash}
+            className={embed}
+          >
             <InLink.Provider value>{children}</InLink.Provider>
           </Link>
         )
@@ -95,7 +104,11 @@ function pageComponents(spaceId: string, localImagesOnly: boolean): Components {
       }
       const external = /^(https?:|mailto:)/i.test(href)
       return (
-        <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+        <a
+          href={href}
+          className={embed}
+          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >
           <InLink.Provider value>{children}</InLink.Provider>
         </a>
       )
@@ -118,7 +131,7 @@ interface Props {
   /** The space `[[wiki links]]` are resolved in. */
   spaceId: string
   markdown: string
-  /** Lower-case page title → page path. */
+  /** Every name of a page → its path (`obsidian/names.pageNames`). */
   lookup?: Map<string, string>
   /** Offered on a link to a page that does not exist (only to people who may create). */
   onCreateMissing?: (title: string) => void
@@ -150,7 +163,12 @@ export function MarkdownContent({
     <div className="wiki-prose">
       <CreateMissing.Provider value={onCreateMissing}>
         <ReactMarkdown
-          remarkPlugins={[remarkGfm, remarkFormulas, ...(headingIds ? [remarkHeadingIds] : [])]}
+          remarkPlugins={[
+            remarkGfm,
+            remarkFormulas,
+            [remarkObsidian, { names: lookup }],
+            ...(headingIds ? [remarkHeadingIds] : []),
+          ]}
           urlTransform={urlTransform}
           components={components}
         >

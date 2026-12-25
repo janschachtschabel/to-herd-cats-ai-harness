@@ -4,6 +4,7 @@
 // reads it back as the same canonical form; a save checks exactly that
 // (`readback.mjs`). Plain ESM; the browser's live editor uses it too (copying text
 // that could not be saved).
+import { calloutText } from "./callout.mjs";
 import { canonical } from "./canonical.mjs";
 import { writeInline } from "./inline.mjs";
 import { listEnds } from "./parse.mjs";
@@ -96,6 +97,8 @@ function list(block, marker) {
     else first = `${marker} `;
     const indent = " ".repeat(family === "ordered" ? first.length : 2);
     let text = blocks(item.content, tight ? "\n" : "\n\n");
+    // A task of another state (`- [/] halb`), as Obsidian's themes know them.
+    if (item.type === "listItem") text = text.replace(/^\\\[([^\s\\\]xX])\\\](?= )/, "[$1]");
     // `- ---` would be a rule of its own, not a list item holding one.
     if (item.content[0]?.type === "horizontalRule") text = `___${text.slice(3)}`;
     return prefixLines(text, first, indent);
@@ -114,7 +117,7 @@ function blockText(block, marker) {
     case "horizontalRule":
       return "---";
     case "blockquote":
-      return prefixLines(blocks(block.content), "> ", "> ").replace(/^$/gm, ">");
+      return prefixLines(calloutText(blocks(block.content)), "> ", "> ").replace(/^$/gm, ">");
     case "bulletList":
     case "taskList":
     case "orderedList":

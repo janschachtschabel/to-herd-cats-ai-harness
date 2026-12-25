@@ -25,6 +25,7 @@ _LINK = re.compile(
 _OURS = re.compile(
     rf"(?<!\\)(!?){_LABEL}\(/api/attachments/({_UUID})(#[^\s()\"]{{0,200}})?(?: \"({EMBED})\")?\)"
 )
+_PAGE = re.compile(rf"(?<!\\)(?<!!){_LABEL}\(/go/page/({_UUID})\)")
 _ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
 _SCHEME = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*:")
 _PIPE = re.compile(r"\\?\|")
@@ -102,9 +103,15 @@ def _ours(embedded: bool, label: str, ref: FileRef, fragment: str) -> str:
     return f"{'!' if shown else ''}[{label}](/api/attachments/{ref.id}{fragment}{title})"
 
 
-def to_vault(markdown: str, files: Files, renamed: Mapping[str, str] | None = None) -> str:
+def to_vault(
+    markdown: str,
+    files: Files,
+    renamed: Mapping[str, str] | None = None,
+    pages: Mapping[uuid.UUID, str] | None = None,
+) -> str:
     """The text of a page as the vault's note; `renamed`: titles (by `names.key`) of pages
-    whose file has another name."""
+    whose file has another name; `pages`: the name that finds each page's note, for the
+    links the visual editor writes (`/go/page/<id>`)."""
 
     def ours(match: re.Match[str]) -> str:
         found = files.spelled(uuid.UUID(match[3]))
@@ -116,24 +123,40 @@ def to_vault(markdown: str, files: Files, renamed: Mapping[str, str] | None = No
         label = _ESCAPE.sub(r"\1", match[2])
         if re.search(r"[\[\]]", label):
             return f"{embedded}[{match[2]}]({quote(path)}{fragment})"
-        pipe = "\\|" if _in_table(match) else "|"
-        filename = path.rpartition("/")[2]
-        alias = "" if label in ("", filename) else pipe + label.replace("|", pipe)
-        return f"{embedded}[[{name}{unquote(fragment)}{alias}]]"
+        alias = "" if label == path.rpartition("/")[2] else label
+        return f"{embedded}{_wiki(match, name + unquote(fragment), alias)}"
 
-    def page(match: re.Match[str]) -> str:
-        target, *rest = _PIPE.split(match[2])
+    def by_id(match: re.Match[str]) -> str:
+        name = (pages or {}).get(uuid.UUID(match[2]))
+        if name is None:
+            return match[0]
+        label = _ESCAPE.sub(r"\1", match[1])
+        if re.search(r"[\[\]]", label):
+            return f"[{match[1]}]({quote(name)}.md)"
+        return _wiki(match, name, "" if label == name else label)
+
+    def by_title(match: re.Match[str]) -> str:
+        # Escapes are the live editor's: inside `[[…]]` Obsidian reads them as written.
+        target, *rest = (_ESCAPE.sub(r"\1", part) for part in _PIPE.split(match[2]))
         title, hash_, part = target.partition("#")
         stem = (renamed or {}).get(key(title.strip()))
         if stem is None:
-            return match[0]
-        pipe = "\\|" if _in_table(match) else "|"
-        label = pipe.join(rest) if rest else title.strip()
-        return f"{match[1]}[[{stem}{hash_}{part}{pipe}{label}]]"
+            return f"{match[1]}{_wiki(match, target, '|'.join(rest))}"
+        return f"{match[1]}{_wiki(match, stem + hash_ + part, '|'.join(rest) or title.strip())}"
 
-    if renamed:
-        markdown = code.replace(markdown, _WIKI, page)
+    markdown = code.replace(markdown, _WIKI, by_title)
+    if pages:
+        markdown = code.replace(markdown, _PAGE, by_id)
     return code.replace(markdown, _OURS, ours)
+
+
+def _wiki(match: re.Match[str], target: str, alias: str) -> str:
+    """`[[target|alias]]` where `match` stands: in a table the pipe is escaped."""
+    text, near = match.string, 500  # bounded: a line may be the whole text
+    before = text[max(0, match.start() - near) : match.start()].rpartition("\n")[2]
+    after = text[match.end() : match.end() + near].partition("\n")[0]
+    pipe = "\\|" if "|" in _WIKI.sub("", before + after) else "|"
+    return f"[[{target}{pipe if alias else ''}{alias.replace('|', pipe)}]]"
 
 
 def named(markdown: str, files: Files, folder: str) -> set[uuid.UUID]:
@@ -150,11 +173,6 @@ def linked(markdown: str) -> set[uuid.UUID]:
 def has_wiki_links(markdown: str) -> bool:
     where = code.Code(markdown)
     return any(not where.holds(match.start()) for match in _WIKI.finditer(markdown))
-
-
-def _in_table(match: re.Match[str]) -> bool:
-    line = match.string[match.string.rfind("\n", 0, match.start()) + 1 : match.start()]
-    return line.lstrip(" \t>").startswith("|")
 
 
 def _joined(folder: str, target: str) -> str | None:

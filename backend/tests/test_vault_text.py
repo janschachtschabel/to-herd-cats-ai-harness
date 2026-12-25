@@ -217,6 +217,31 @@ def test_a_page_whose_file_is_named_otherwise_is_linked_by_the_file() -> None:
     assert links.to_vault("`[[Was ist das?]]`", FILES, renamed) == "`[[Was ist das?]]`"
 
 
+def test_wiki_links_lose_what_the_live_editor_escapes() -> None:
+    app = "[[Seite\\|Ein Alias]] [[\\_index#Teil \\*]] ![[A\\_b]]"
+    assert links.to_vault(app, FILES) == "[[Seite|Ein Alias]] [[_index#Teil *]] ![[A_b]]"
+    table = "| a | b |\n|---|---|\n| [[Seite\\|Alias]] | [[x\\_y]] |"
+    assert links.to_vault(table, FILES) == table.replace("x\\_y", "x_y")
+    bare = "a | b\n---|---\nx | [[Seite\\|Alias]] und [[y\\|z]]"
+    assert links.to_vault(bare, FILES) == bare
+    assert links.to_vault("`[[a\\_b]]`", FILES) == "`[[a\\_b]]`"
+
+
+def test_links_to_pages_by_id_become_links_to_their_notes() -> None:
+    pages = {IMAGE: "Projekte/Plan", PDF: "Kranich"}
+    one, two = f"/go/page/{IMAGE}", f"/go/page/{PDF}"
+    assert links.to_vault(f"[der Plan]({one})", FILES, pages=pages) == "[[Projekte/Plan|der Plan]]"
+    assert links.to_vault(f"[Plan]({one})", FILES, pages=pages) == "[[Projekte/Plan|Plan]]"
+    assert links.to_vault(f"[Kranich]({two})", FILES, pages=pages) == "[[Kranich]]"
+    assert links.to_vault(f"[a \\[b\\]]({one})", FILES, pages=pages) == (
+        "[a \\[b\\]](Projekte/Plan.md)"
+    )
+    row = f"| [so]({one}) |"
+    assert links.to_vault(row, FILES, pages=pages) == "| [[Projekte/Plan\\|so]] |"
+    for other in (f"[x](/go/page/{uuid.uuid4()})", f"`[x]({one})`", f"![x]({one})"):
+        assert links.to_vault(other, FILES, pages=pages) == other
+
+
 def test_the_files_a_note_names() -> None:
     text = "![[Foto 1.png]] `[[a.pdf]]`"
     assert links.named(text, FILES, "") == {IMAGE}

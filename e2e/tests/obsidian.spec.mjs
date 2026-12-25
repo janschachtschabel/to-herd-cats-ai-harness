@@ -80,6 +80,50 @@ test("a folder of the vault becomes pages, with files and properties", async () 
   expect(again).toMatchObject({ uploaded: 0, downloaded: 0, conflicts: [], refused: [] });
 });
 
+test("the page shows what Obsidian shows", async () => {
+  const plan = await page("Plan");
+  const tab = await anna.newPage();
+  await tab.goto(`/spaces/${space.id}/p/${plan.path}#ziel`);
+  const box = tab.locator(".wiki-prose .callout");
+  await expect(box).toContainText("Merke");
+  await expect(box).toHaveCSS("border-left-width", "3px");
+  await expect(tab.getByRole("group", { name: "Eigenschaften" })).toContainText("offen");
+  await expect(tab.locator(".wiki-prose img")).toHaveAttribute("width", "120");
+  if (process.env.HERD_E2E_SHOTS)
+    await tab.screenshot({ path: `${process.env.HERD_E2E_SHOTS}/page.png` });
+  await tab.getByRole("link", { name: "die Ideen" }).click();
+  await expect(tab.getByRole("heading", { name: "Ideen", level: 2 })).toBeVisible();
+  await tab.close();
+});
+
+test("the key made in the dialog connects a vault", async () => {
+  const tab = await anna.newPage();
+  await tab.setViewportSize({ width: 390, height: 844 });
+  await tab.goto(`/spaces/${space.id}`);
+  await tab.getByRole("button", { name: "Import/Export" }).click();
+  await tab.getByRole("menuitem", { name: "Mit Obsidian verbinden …" }).click();
+  const dialog = tab.getByRole("dialog", { name: "Mit Obsidian verbinden" });
+  await dialog.getByLabel("Name der Verbindung").fill("Tablet");
+  if (process.env.HERD_E2E_SHOTS)
+    await tab.screenshot({ path: `${process.env.HERD_E2E_SHOTS}/dialog.png` });
+  await dialog.getByRole("button", { name: "Schlüssel anlegen" }).click();
+  const typed = await dialog.getByLabel("Schlüssel", { exact: true }).inputValue();
+  const tablet = new Vault();
+  try {
+    await tablet.connect(await dialog.getByLabel("Adresse der App").inputValue(), typed, "");
+    expect(tablet.paths()).toContain("Vault Nord/Projekt/Plan.md");
+  } finally {
+    tablet.close();
+  }
+  await dialog.getByRole("button", { name: "Fertig" }).click();
+  await dialog.getByRole("button", { name: "„Tablet“ beenden" }).click();
+  const asked = tab.getByRole("dialog", { name: "Verbindung beenden?" });
+  await asked.getByRole("button", { name: "Beenden" }).click();
+  await expect(dialog.getByRole("article", { name: "Tablet" })).toContainText("beendet");
+  expect(await tab.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await tab.close();
+});
+
 test("a second vault gets the same notes, files and properties", async () => {
   phone = new Vault();
   await phone.connect(address, await key("Telefon"), "Arbeit/Nord");

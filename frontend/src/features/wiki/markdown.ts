@@ -1,15 +1,15 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/wiki/markdown-utils.ts
 import { linkText, replaceWikiLinks } from '@collab/wikilinks.mjs'
+import { readPageLink } from './obsidian/links'
 
-/** `[[Title]]` → a link to the page of that title (`wiki:<path>`), or to
- *  `wiki-missing:<title>` when no page has it. Found in the page's text only, never in
- *  code, HTML or a link (one rule with the live editor, collab/wikilinks.mjs). */
+/** `[[Title]]`, `[[Title#Part|words]]` → a link to that page (`wiki:<path>#<part>`), or to
+ *  `wiki-missing:<title>` when no page has the name. Found in the page's text only, never
+ *  in code, HTML or a link (one rule with the live editor, collab/wikilinks.mjs). A page
+ *  embedded by `![[Title]]` is linked too: `"embed"` is the link's title. */
 export function resolveWikiLinks(markdown: string, lookup: Map<string, string>): string {
-  return replaceWikiLinks(markdown, ({ title }) => {
-    const path = lookup.get(title.toLowerCase())
-    return path
-      ? `[${linkText(title)}](wiki:${encodeURIComponent(path)})`
-      : `[${linkText(title)}](wiki-missing:${encodeURIComponent(title)})`
+  return replaceWikiLinks(markdown, ({ title, embed }) => {
+    const { words, href } = readPageLink(title, lookup)
+    return `[${linkText(words)}](${href}${embed ? ' "embed"' : ''})`
   })
 }
 

@@ -7,6 +7,7 @@ import {
   FilePlus,
   FolderInput,
   History,
+  ListTree,
   MoreHorizontal,
   Pencil,
   Send,
@@ -28,6 +29,7 @@ import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import type { WikiPage } from '@/lib/api'
 import { canPublish } from './abilities'
 import { MovePageDialog } from './MovePageDialog'
+import { PropertiesDialog } from './properties/PropertiesDialog'
 import { usePublishPage } from './queries'
 import { RenamePageDialog } from './RenamePageDialog'
 import { pageExportUrl } from './transfer/queries'
@@ -35,7 +37,7 @@ import { useTrashPage } from './trash/queries'
 import { useWiki } from './WikiContext'
 import { WikiError } from './WikiError'
 
-type Open = 'rename' | 'move' | 'trash' | 'aiLock' | null
+type Open = 'rename' | 'properties' | 'move' | 'trash' | 'aiLock' | null
 
 /** What one may do with the page; each action shown only with the right for it. */
 export function PageActions({ page }: { page: WikiPage }) {
@@ -109,6 +111,10 @@ export function PageActions({ page }: { page: WikiPage }) {
                   <TextCursorInput aria-hidden />
                   {t('wiki.actions.rename')}
                 </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setOpen('properties')}>
+                  <ListTree aria-hidden />
+                  {t('wiki.properties.action')}
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setOpen('move')}>
                   <FolderInput aria-hidden />
                   {t('wiki.actions.move')}
@@ -143,6 +149,7 @@ export function PageActions({ page }: { page: WikiPage }) {
       {abilities.edit && (
         <>
           <RenamePageDialog page={page} open={open === 'rename'} onOpenChange={close} />
+          <PropertiesDialog page={page} open={open === 'properties'} onOpenChange={close} />
           <MovePageDialog page={page} open={open === 'move'} onOpenChange={close} />
         </>
       )}

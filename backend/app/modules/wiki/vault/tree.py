@@ -184,9 +184,21 @@ class VaultTree:
                 no_ai=page.no_ai or locked,
                 tags=[tag for tag in dict.fromkeys(spelled) if tag.lower() not in inline],
                 properties=page.properties,
-                body=to_vault(page.content_md, self.links, self._renamed),
+                body=to_vault(page.content_md, self.links, self._renamed, self._note_names),
             )
         )
+
+    @cached_property
+    def _note_names(self) -> dict[uuid.UUID, str]:
+        """The shortest name that finds each page's note."""
+        count: dict[str, int] = defaultdict(int)
+        for path in self.path.values():
+            count[names.key(names.leaf(path))] += 1
+        leaves = {id_: names.leaf(path) for id_, path in self.path.items()}
+        return {
+            id_: leaf if count[names.key(leaf)] == 1 else self.path[id_]
+            for id_, leaf in leaves.items()
+        }
 
     @cached_property
     def _renamed(self) -> dict[str, str]:

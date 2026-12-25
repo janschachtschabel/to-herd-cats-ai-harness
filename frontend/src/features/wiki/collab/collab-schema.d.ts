@@ -14,11 +14,24 @@ declare module '@collab/serialize.mjs' {
   export function jsonToMarkdown(json: JSONContent): string
 }
 
+declare module '@collab/callout.mjs' {
+  import type { Blockquote } from 'mdast'
+  export interface CalloutMark {
+    kind: string
+    fold: '' | '+' | '-'
+    length: number
+  }
+  export function calloutOf(node: Blockquote): CalloutMark | null
+  export function quoteBlocks(node: Blockquote): Blockquote['children']
+}
+
 declare module '@collab/wikilinks.mjs' {
   export interface WikiLink {
     start: number
     end: number
     title: string
+    /** `![[Title]]`: the page itself is meant to stand there. */
+    embed: boolean
   }
   export function wikiLinks(markdown: string): WikiLink[]
   export function replaceWikiLinks(markdown: string, replace: (link: WikiLink) => string): string
