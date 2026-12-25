@@ -147,13 +147,17 @@
   .formula-source {
     display: none;
   }
-  code:has(> .formula-source) {
+  .wiki-editor .ProseMirror code:has(> .formula-source) {
     background: none;
     padding: 0;
   }
   .formula-live {
+    display: inline-block; /* the gaps between its signs are pressed too */
     cursor: pointer;
     border-radius: 4px;
+  }
+  .formula-live.formula-block {
+    display: block;
   }
   .formula-live:hover {
     background: var(--muted);

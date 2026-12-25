@@ -64,6 +64,12 @@ test("a formula is inserted, seen by both, changed, deleted and read on the page
   await press("Formel speichern");
   await expect(other.editor.locator(".formula-block .katex-html")).toBeVisible();
 
+  // The one in the text is pressed as well; nothing of its source shows before it.
+  await expect(editor.locator("p code")).toHaveCSS("padding-left", "0px");
+  await editor.locator("p .formula").click();
+  await expect(dialog.getByLabel("Formel", { exact: true })).toHaveValue("A = \\pi r^{2}");
+  await press("Abbrechen");
+
   // Behind the text's end: a third one, taken off again with one key.
   await newLineAtEnd(tab, editor);
   await tool.click();
