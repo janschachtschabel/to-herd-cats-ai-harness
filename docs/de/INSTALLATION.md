@@ -39,12 +39,14 @@ eine leere neue ein ([SICHERUNG.md](SICHERUNG.md#wiederherstellen-in-eine-leere-
 Der Schlüssel `HERD_SECRET_KEY` muss dabei mit umziehen, sonst sind gespeicherte
 Zugangsdaten nicht mehr lesbar.
 
-Das Abbild erschien zuerst mit der Freigabe 1.1.0 (Tag `v1.1.0`, 24.12.2026):
-`ghcr.io/janschachtschabel/to-herd-cats-ai:1.1.0`, auch als `1.1` und `latest`. Was es
-enthält, steht in [RELEASE-1.1.0.md](../RELEASE-1.1.0.md). Den Text aus PDF- und
-Office-Dateien und die Suche nach Bedeutung enthält es noch nicht: Bis zur nächsten
-Freigabe kommen sie nur mit einem aus `main` gebauten Abbild, so wie die Compose-Referenz
-und der Versuch unten es bauen ([RELEASE-NEXT.md](../RELEASE-NEXT.md)).
+Jede Freigabe veröffentlicht das Abbild `ghcr.io/janschachtschabel/to-herd-cats-ai` unter
+ihrer Nummer, 1.2.0 als `1.2.0` und `1.2`, und die neueste als `latest`. Was eine Freigabe
+enthält, steht in ihrer Notiz: [RELEASE-1.2.0.md](../RELEASE-1.2.0.md) und
+[RELEASE-1.1.0.md](../RELEASE-1.1.0.md), die erste veröffentlichte. Zwei Dinge in 1.2.0 sind
+aus, bis Sie sie einschalten, weil sie mehr Speicher brauchen: der Text aus PDF- und
+Office-Dateien, der ein eigenes Abbild hat, `to-herd-cats-ai-convert`
+([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)), und die Suche nach
+Bedeutung, die ihr Modell gesondert holt ([KI.md](KI.md#der-semantische-index)).
 
 ## Auf dem eigenen Rechner ausprobieren
 
@@ -451,10 +453,10 @@ App migriert die Datenbank beim Start selbst.
 **Eine Version festhalten.** In der `.env` eintragen und neu bereitstellen:
 
 ```
-HERD_IMAGE_TAG=1.1
+HERD_IMAGE_TAG=1.2
 ```
 
-`1.1` folgt jeder `1.1.x`, `1.1.0` bleibt genau dort. Für eine neuere Version den Wert
+`1.2` folgt jeder `1.2.x`, `1.2.0` bleibt genau dort. Für eine neuere Version den Wert
 ändern und neu bereitstellen.
 
 **Zurück.** Migrationen sind von einer Freigabe zur nächsten nur erweiternd; ein

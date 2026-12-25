@@ -1,6 +1,8 @@
 # Steckbrief to-herd-cats-ai
 
-Stand: Version 1.1.0 (18.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+Stand: Version 1.2.0 (25.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+[`RELEASE-1.2.0.md`](RELEASE-1.2.0.md)): durchsuchbare Anhänge, die Suche nach Bedeutung,
+Profile fürs Team und die Dateien eines Bereichs auf 1.1.0 (veröffentlicht am 24.12.2026,
 [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md)): die Einrichtung im Browser (18.12.2026) und das
 Schlusspaket (Demo-Daten aus der Verwaltung, Skill-Bibliothek, Hilfe und Systemseite,
 Architektur, Rundgang) auf M11 (Google Drive und E-Mail; gebaut nach Version 1.0.0,
@@ -11,7 +13,7 @@ volles Chart, ASVS-Prüfung, Lasttest) und M9b (Einspielen im Betrieb und in der
 Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die ASVS-Lücken J7–J14, Docker-Server-Stack),
 auf Meilenstein 8 (Öffnung: MCP), M7 (Automatisierung), M6 (Agenten als Mitarbeiter) und
 M5 (KI-Grundlage), 19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste
-veröffentlichte ist 1.1.0, was danach kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
+veröffentlichte ist 1.1.0, was nach 1.2.0 kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
 Steckbrief wird mit jedem Meilenstein aktualisiert (Spezifikation 12.7). Die Messwerte aus
 M2 (Image, Compose, `docker stats`) bleiben stehen. Ohne Docker, an Prozessen auf der
 Maschine, sind gemessen: die Nachrichten aus M3, die Tickets aus M4, die Sprints und

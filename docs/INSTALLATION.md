@@ -37,12 +37,14 @@ You can change ways later: back up the old installation and restore the archive 
 an empty new one ([BACKUP.md](BACKUP.md)). The key `HERD_SECRET_KEY` must move with
 it, or stored credentials can no longer be read.
 
-The image was first published with the release 1.1.0 (tag `v1.1.0`, 24 December 2026):
-`ghcr.io/janschachtschabel/to-herd-cats-ai:1.1.0`, also as `1.1` and `latest`. What it
-contains is in [RELEASE-1.1.0.md](RELEASE-1.1.0.md) (German). It does not yet hold the
-text from PDF and Office files and the search by meaning: until the next release they
-come only with an image built from `main`, the way the Compose reference and the trial
-below build it ([RELEASE-NEXT.md](RELEASE-NEXT.md), German).
+Every release publishes the image `ghcr.io/janschachtschabel/to-herd-cats-ai` under its
+number, for 1.2.0 as `1.2.0` and `1.2`, and the newest as `latest`. What a release
+contains is in its note: [RELEASE-1.2.0.md](RELEASE-1.2.0.md) and
+[RELEASE-1.1.0.md](RELEASE-1.1.0.md), the first one published (both German). Two things in
+1.2.0 are off until you switch them on, because they need more memory: the text from PDF
+and Office files, which has its own image `to-herd-cats-ai-convert`
+([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), and the search by meaning, which
+fetches its model separately ([AI.md](AI.md#the-semantic-index)).
 
 ## Trying it on your own computer
 
@@ -436,10 +438,10 @@ the database at its start by itself.
 **Pin a version.** Enter it in `.env` and deploy again:
 
 ```
-HERD_IMAGE_TAG=1.1
+HERD_IMAGE_TAG=1.2
 ```
 
-`1.1` follows every `1.1.x`, `1.1.0` stays exactly there. For a newer
+`1.2` follows every `1.2.x`, `1.2.0` stays exactly there. For a newer
 version, change the value and deploy again.
 
 **Going back.** Migrations are only expanding from one release to the next, so a

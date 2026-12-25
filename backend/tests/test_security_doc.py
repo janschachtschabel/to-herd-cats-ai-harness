@@ -88,10 +88,10 @@ def test_both_languages_hold_the_same_requirements_with_the_same_status() -> Non
     assert {number: words[status] for number, status in german.items()} == english
 
 
-def test_the_prepared_release_note_names_the_same_counts() -> None:
-    """`docs/RELEASE-1.1.0.md` (German) repeats the summary (review G5-4)."""
+def test_the_newest_release_note_names_the_same_counts() -> None:
+    """`docs/RELEASE-1.2.0.md` (German) repeats the summary (review G5-4)."""
     counts = Counter(row[3].strip() for row in _rows(GERMAN.doc))
-    note = (DOCS / "RELEASE-1.1.0.md").read_text(encoding="utf-8")
+    note = (DOCS / "RELEASE-1.2.0.md").read_text(encoding="utf-8")
     said = " ".join(note.split())
     sentence = (
         f"ASVS 5.0: {counts['erfüllt']} erfüllt, {counts['nicht anwendbar']} nicht "

@@ -11,7 +11,7 @@ rest came after 1.1.0, below),
 `2026-11-14-m6-agenten-als-mitarbeiter.md`, `2026-11-14-m7-automatisierung.md`,
 `2026-11-15-m8-oeffnung.md`) and M9a (`2026-11-15-m9-produktion.md`, Tasks 1–11 and 5b)
 are built and made the never-tagged 1.0.0 (head `9e4b6d2f8a17`, release note
-`docs/RELEASE-1.0.0.md`; Jan tags only when the whole app is finished, and the one tag is
+`docs/RELEASE-1.0.0.md`; Jan tags only when the whole app is finished, and the first tag is
 `v1.1.0`, final package decision 18); M9b (Tasks 12 to 19, closed by Task 17: docs, Steckbrief, spec,
 demo `docs/demo/m9.md`), M10, the calendar (Tasks 1–24, `2026-11-18-m10-kalender.md`,
 demo `docs/demo/m10.md`; the M10a, M10b and M10c module reviews and the whole-M10 review,
@@ -27,14 +27,15 @@ and re-checks; closed by Task 14) and the setup wizard (`2026-12-18-einrichtungs
 Tasks 1–7: a fresh installation set up in the browser with a code from the start's
 output, closed for good; the backend and UI reviews and their fix waves done; closed by
 Task 7: docs, spec 12.8, Steckbrief, both release notes) are built after it and make
-**1.1.0**, prepared up to
-the tag: version 1.1.0 (pyproject, chart `version`/`appVersion`, the three
-`package.json`, the Dockerfile's `ARG VERSION`, the root `docker-compose.yml`'s default image tag `latest`),
-`backend/alembic/RELEASED` = `f9d5b3a7c1e4` (1.1.0's head, the wizard's migration;
-`tests/support/releases.V1_1_0` names it too), release note
-`docs/RELEASE-1.1.0.md` (its end: the tag names the commit `f1d3b02` of `main`, the last with 1.1.0's
-head; `main` went on with the rest of M5); nobody but Jan tags or pushes. `docs/RELEASE-NEXT.md`
-collects what comes after 1.1.0. Tests that judge a migration of M9b to M11 against
+**1.1.0**, released on 24 December 2026 (tag `v1.1.0` on `f1d3b02`, note
+`docs/RELEASE-1.1.0.md`, head `f9d5b3a7c1e4`, `tests/support/releases.V1_1_0`). The rest of
+M5, the audit of the whole app and people's profiles make **1.2.0**, prepared up to the
+tag: version 1.2.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
+`openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
+`backend/alembic/RELEASED` = `a4c6e8b0d2f7` (`tests/support/releases.V1_2_0`), release note
+`docs/RELEASE-1.2.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.2.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -221,9 +222,9 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard, prepared up to the tag: versions, `RELEASED`
-(`f9d5b3a7c1e4`) and the chart are 1.1.0,
-the tag is Jan's; what lands before the tag goes into both notes).
+the final package and the setup wizard; `docs/RELEASE-1.2.0.md` the next, prepared up to
+the tag, which is Jan's: what lands before it goes into that note;
+`tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
@@ -3587,7 +3588,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
     row's `version`.
   - `fusion.fused`: RRF (`1/(60 + rank)`), ranks over all kinds at once, ≤ 200 candidates
     a kind and list; below `hybrid.MIN_SIMILARITY` 0.26 (agents: `AGENT_SIMILARITY` 0.3;
-    measured on 24.12.2026: 4.2 % of the answers lost and 16.0 % noise let through, 10.8 %
+    measured on 24.12.2026: 4.2 % of the answers lost and 12.3 % noise let through, 10.8 %
     and 6.2 %; the workflow prints and judges both, RA12-4) a chunk is no hit. A combined
     cursor (`cursor.Shown`) names its generation and
     a 4-byte mark of every hit shown, ≤ 800: the next page is the best of what was not

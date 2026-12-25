@@ -44,10 +44,10 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 
 Das Image `ghcr.io/janschachtschabel/to-herd-cats-ai` ist seit der Freigabe 1.1.0
 veröffentlicht (Tag `v1.1.0`, 24.12.2026; siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates));
-`HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was 1.1.0 enthält, steht in
-[`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md). Der Text aus PDF- und Office-Dateien und die
-Suche nach Bedeutung kamen danach und brauchen eigene Dienste, die dieser Stack nicht
-betreibt.
+`HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was sie enthält, steht in
+[`RELEASE-1.2.0.md`](../RELEASE-1.2.0.md). Der Text aus PDF- und Office-Dateien und die
+Suche nach Bedeutung brauchen eigene Dienste und mehr Speicher; dieser Stack betreibt sie
+nicht.
 
 ## Schritt für Schritt
 
@@ -214,7 +214,7 @@ Variable (siehe [den zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env))
 | `COMPOSE_PROFILES` | Nur für einen Server **ohne** Traefik: `caddy` (eigenes HTTPS) oder `port` (die App als HTTP für deinen eigenen Proxy), siehe [Ports](#ports-ohne-traefik-auf-dem-server). Compose liest diese Zeile selbst. | keiner: Traefik bedient die App, kein Port wird veröffentlicht |
 | `HTTP_PORT`, `HTTPS_PORT` | Mit `caddy`: die Ports des Servers für HTTP (leitet auf HTTPS um) und HTTPS. | `80`, `443` |
 | `APP_BIND`, `APP_PORT` | Mit `port`: Adresse und Port, auf denen die App als HTTP erreichbar ist. | `127.0.0.1`, `8080` |
-| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): leer `latest`, die neueste Freigabe (jede Bereitstellung holt sie neu); `1.1` folgt jeder `1.1.x`, `1.1.3` bleibt genau dort. | `latest` |
+| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): leer `latest`, die neueste Freigabe (jede Bereitstellung holt sie neu); `1.2` folgt jeder `1.2.x`, `1.2.3` bleibt genau dort. | `latest` |
 | `HERD_BACKUP_SCHEDULE` | Wann gesichert wird, Cron mit fünf Feldern in UTC. | `30 2 * * *` (täglich 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | Wie viele Sicherungen bleiben (die neueste je Tag, Woche, Monat). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | Wie groß ein Archiv sein darf, das ein Inhaber unter Verwaltung → Sicherung hochlädt (Bytes). | 2147483648 (2 GiB) |
@@ -295,8 +295,8 @@ am belegten Port.
 2. Mit leerem `HERD_IMAGE_TAG` (Standard `latest`): in der Verwaltung beim Projekt neu
    bereitstellen (oder im Ordner des Projekts `docker compose up -d`).
    Jede Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste
-   Freigabe. Wer eine Version festhalten will, trägt sie ein: `1.1` holt nur noch
-   `1.1.x`, `1.1.0` bleibt genau dort; für eine neuere den Wert ändern und neu
+   Freigabe. Wer eine Version festhalten will, trägt sie ein: `1.2` holt nur noch
+   `1.2.x`, `1.2.0` bleibt genau dort; für eine neuere den Wert ändern und neu
    bereitstellen. Ist die Registry (GHCR) gerade nicht erreichbar, schlägt die
    Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
    versuchen.
