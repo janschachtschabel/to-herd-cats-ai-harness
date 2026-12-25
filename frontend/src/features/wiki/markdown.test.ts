@@ -1,20 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { extractHeadings, headingId, resolveWikiLinks, safeUrl } from './markdown'
+import { resolveWikiLinks, safeUrl } from './markdown'
 
 describe('markdown helpers', () => {
-  test('heading ids are readable and stable', () => {
-    expect(headingId('Über uns & Kontakt')).toBe('ueber-uns-kontakt')
-  })
-
-  test('headings outside code fences, in order', () => {
-    const md = '# Eins\n```\n# kein\n```\n## Zwei ##\ntext\n### Drei'
-    expect(extractHeadings(md).map((h) => [h.level, h.text])).toEqual([
-      [1, 'Eins'],
-      [2, 'Zwei'],
-      [3, 'Drei'],
-    ])
-  })
-
   test('wiki links resolve by title, unknown ones are marked missing', () => {
     const lookup = new Map([['handbuch', 'team/handbuch']])
     expect(resolveWikiLinks('Siehe [[Handbuch]] und [[Neu]].', lookup)).toBe(

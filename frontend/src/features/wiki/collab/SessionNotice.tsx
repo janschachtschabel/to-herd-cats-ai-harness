@@ -26,19 +26,20 @@ export function SessionNotice({
   lost: string | null
   /** Still no connection after a while (`useUnreachable`). */
   unreachable: boolean
-  onCopied: (copied: boolean) => void
+  /** The text now on the clipboard, or null when copying failed. */
+  onCopied: (text: string | null) => void
 }) {
   const { t, i18n } = useTranslation()
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
   const [byHand, setByHand] = useState(false)
   const { stopped } = live
-  if (!stopped && !live.regenerated && !unreachable) return null
+  if (!stopped && !live.regenerated && !unreachable && !lost) return null
 
   async function copy() {
     if (!lost) return
     const ok = await copyText(lost)
-    setCopied(ok)
-    onCopied(ok)
+    setCopied(ok ? lost : null)
+    onCopied(ok ? lost : null)
     setByHand(!ok)
   }
 
@@ -55,11 +56,12 @@ export function SessionNotice({
           </p>
         )}
         {unreachable && <p>{t('wiki.live.unreachable')}</p>}
+        {lost && <p>{t('wiki.live.lostText')}</p>}
         <div className="flex flex-wrap gap-2">
           {lost && (
             <Button size="sm" variant="outline" onClick={() => void copy()}>
               <Copy aria-hidden />
-              {copied ? t('wiki.live.copied') : t('wiki.live.copy')}
+              {copied === lost ? t('wiki.live.copied') : t('wiki.live.copy')}
             </Button>
           )}
           {stopped && !FINAL_STOPS.has(stopped) && (

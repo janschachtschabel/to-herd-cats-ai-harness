@@ -1,6 +1,7 @@
 """`GET|POST /api/ai/embedding-index` (plan M5 rest task 11): the semantic index's state
 and a new generation; `POST|DELETE …/model`: the model installed and removed,
-`POST …/model/cancel`: a running installation ended. For `ai.manage` (else 404)."""
+`POST …/model/cancel`: a running installation ended; `POST …/model/load`: a model that
+did not load tried again. For `ai.manage` (else 404)."""
 
 from fastapi import APIRouter
 
@@ -36,6 +37,14 @@ async def cancel_install(actor: ActorDep, session: SessionDep) -> EmbeddingIndex
     """Ends a fetch that runs; one that ended meanwhile stays as it is, and the state
     says so."""
     return await IndexService(session).cancel(actor)
+
+
+@embedding_index.post("/model/load", response_model=EmbeddingIndexOut)
+async def load_model(actor: ActorDep, session: SessionDep) -> EmbeddingIndexOut:
+    """Has the installed model loaded again after it failed or took the app down
+    (`install.load_problem`); the worker does it within seconds, `install.loading` until
+    then."""
+    return await IndexService(session).load(actor)
 
 
 @embedding_index.delete("/model", response_model=EmbeddingIndexOut)

@@ -96,8 +96,9 @@ neue lassen sich gleich dort ablegen.
 
 ![Die Dateien von Team Nord mit Seite, Größe und Datum](../images/tour/de/53-space-files.webp)
 
-Jede Person hat einen eigenen Bereich für Notizen und Dateien. Nur sie und die
-Administratoren können ihn sehen.
+Jede Person hat einen eigenen Bereich für Notizen und Dateien. Andere im Team sehen ihn
+nicht; Administratoren können finden und öffnen, was dort liegt, und das Öffnen wird
+protokolliert.
 
 ![Annas eigener Bereich mit dem Hinweis, wofür er da ist und wer ihn sieht](../images/tour/de/54-own-space.webp)
 

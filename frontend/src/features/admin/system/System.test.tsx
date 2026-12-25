@@ -23,7 +23,7 @@ function shownNames(): string[] {
 }
 
 const info: Schemas['SystemInfoOut'] = {
-  version: '1.2.0',
+  version: '1.3.0',
   groups: [
     {
       key: 'security',
@@ -109,7 +109,7 @@ describe('the system page', () => {
       'GET /api/auth/me': makeMe(['audit.read']),
       'GET /api/spaces': page([]),
       'GET /api/admin/system': {
-        version: '1.2.0',
+        version: '1.3.0',
         groups: [
           {
             key: 'backup',

@@ -17,6 +17,7 @@ const NOT_ANSWERS = new Set([
   // The audit actions of the model's installation, and its log events.
   'embedding_model.install_started',
   'embedding_model.install_cancelled',
+  'embedding_model.load_retried',
   'embedding_model.removed',
   'embedding_model.installed',
   'embedding_model.cancelled',
@@ -25,6 +26,8 @@ const NOT_ANSWERS = new Set([
   // Log events of the embedder (`search/embedder.py`); why a load failed is worded on
   // the page (`ai.index.loadProblems`, below).
   'search.model_loaded',
+  'search.load_unmarked',
+  'search.load_interrupted',
   'search.memory_low',
   'search.model_unreadable',
   'search.runtime_missing',
@@ -62,7 +65,7 @@ describe('semantic index error texts', () => {
 
   test.each(['de', 'en'])('what keeps the model away is worded with its numbers in %s', (lng) => {
     const keys = [
-      ...['memory_low', 'runtime_missing', 'model_unreadable'].map(
+      ...['memory_low', 'runtime_missing', 'model_unreadable', 'load_interrupted'].map(
         (c) => `loadProblems.search.${c}`,
       ),
       ...['memory_low', 'disk_low', 'not_writable', 'runtime_missing'].map(

@@ -40,7 +40,7 @@ export function PageTags({ page }: { page: WikiPage }) {
           </li>
         ))}
         {abilities.edit && (
-          <li>
+          <li className="print:hidden">
             <Button
               type="button"
               size="sm"

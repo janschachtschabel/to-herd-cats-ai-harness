@@ -14,7 +14,9 @@ function initials(name: string): string {
 export function Presence({ peers }: { peers: Peer[] }) {
   const { t } = useTranslation()
   if (peers.length === 0)
-    return <p className="text-xs text-muted-foreground">{t('wiki.live.alone')}</p>
+    // Where the bar has little room the page's name and state come first: nobody shown
+    // says the same.
+    return <p className="hidden text-xs text-muted-foreground xl:block">{t('wiki.live.alone')}</p>
   return (
     <ul aria-label={t('wiki.live.present')} className="flex items-center -space-x-1.5">
       {peers.map((peer) => (

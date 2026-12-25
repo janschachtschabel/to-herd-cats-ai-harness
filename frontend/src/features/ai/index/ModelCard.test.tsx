@@ -61,8 +61,38 @@ describe('installing the model', () => {
         }),
       }),
     )
-    expect(await screen.findByText(/Gebraucht werden 1,5 GB, frei sind 512 MB/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Zu wenig freier Arbeitsspeicher\./)).toBeInTheDocument()
+    expect(screen.getByText('Arbeitsspeicher: 1,5 GB nötig, 512 MB frei')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Modell installieren' })).toBeDisabled()
+  })
+
+  test('what it needs and what the server has is said also when there is enough', async () => {
+    await open(state({ ...MISSING, install: install(HERE) }))
+    expect(await screen.findByText('Speicherplatz: 512 MB nötig, 20 GB frei')).toBeInTheDocument()
+    expect(screen.getByText('Arbeitsspeicher: 1,5 GB nötig, 8 GB frei')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Modell installieren' })).toBeEnabled()
+  })
+
+  test('a load that took the app down is said and can be tried again or removed', async () => {
+    const here = { offered: true, installed: true, obstacle: 'embedding_model.present' }
+    const loading = state({ semantic: false, install: install({ ...here, loading: true }) })
+    let now = state({
+      semantic: false,
+      install: install({ ...here, load_problem: 'search.load_interrupted' }),
+    })
+    const api = await open(() => now, {
+      'POST /api/ai/embedding-index/model/load': () => {
+        now = loading
+        return { body: loading }
+      },
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('unerwartet beendet')
+    expect(screen.getByRole('button', { name: 'Modell entfernen' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Modell noch einmal laden' }))
+    expect(await screen.findByText(/^Das Modell wird geladen\./)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Embedding-Modell' })).toHaveFocus()
+    expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(1)
   })
 
   test('a failed download is said and can be tried again', async () => {
@@ -117,6 +147,8 @@ describe('installing the model', () => {
   test('the page asks again while something moves', () => {
     expect(pollDelay(state())).toBe(false)
     expect(pollDelay(state({ install: install({ running: true }) }))).toBe(2_000)
+    // Installed again: the index of before is ready, the model not loaded yet.
+    expect(pollDelay(state({ install: install({ loading: true }) }))).toBe(2_000)
     expect(pollDelay(state({ generations: [] }))).toBe(5_000)
     expect(pollDelay(state(MISSING))).toBe(false)
     const held = install({ load_problem: 'search.memory_low' })

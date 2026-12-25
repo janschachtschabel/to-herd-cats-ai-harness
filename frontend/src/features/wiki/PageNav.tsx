@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { WikiPage } from '@/lib/api'
-import type { Heading } from './markdown'
+import { Formula } from './formula/Formula'
+import type { Heading } from './headings'
 import { ancestorsOf } from './tree'
 import { useWiki } from './WikiContext'
 
@@ -43,7 +44,7 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
       <h3 id="toc-heading" className="mb-2 font-semibold">
         {t('wiki.page.toc')}
       </h3>
-      <ul className="flex flex-col gap-1">
+      <ul className="-mx-1 flex flex-col gap-1 overflow-x-clip px-1">
         {headings.map((heading, i) => (
           <li
             key={`${heading.id}-${i}`}
@@ -53,7 +54,9 @@ export function TableOfContents({ headings }: { headings: Heading[] }) {
               href={`#${heading.id}`}
               className="text-muted-foreground hover:text-foreground hover:underline"
             >
-              {heading.text}
+              {heading.parts.map((part, at) =>
+                typeof part === 'string' ? part : <Formula key={at} latex={part.latex} />,
+              )}
             </a>
           </li>
         ))}

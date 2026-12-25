@@ -38,10 +38,10 @@ an empty new one ([BACKUP.md](BACKUP.md)). The key `HERD_SECRET_KEY` must move w
 it, or stored credentials can no longer be read.
 
 Every release publishes the image `ghcr.io/janschachtschabel/to-herd-cats-ai` under its
-number, for 1.2.0 as `1.2.0` and `1.2`, and the newest as `latest`. What a release
-contains is in its note: [RELEASE-1.2.0.md](RELEASE-1.2.0.md) and
+number, for 1.3.0 as `1.3.0` and `1.3`, and the newest as `latest`. What a release
+contains is in its note: [RELEASE-1.3.0.md](RELEASE-1.3.0.md) and
 [RELEASE-1.1.0.md](RELEASE-1.1.0.md), the first one published (both German). Two things in
-1.2.0 are off until you switch them on, because they need more memory: the text from PDF
+1.3.0 are off until you switch them on, because they need more memory: the text from PDF
 and Office files, which has its own image `to-herd-cats-ai-convert`
 ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), and the search by meaning, whose
 model you install in the administration ([AI.md](AI.md#the-semantic-index)).
@@ -439,10 +439,10 @@ the database at its start by itself.
 **Pin a version.** Enter it in `.env` and deploy again:
 
 ```
-HERD_IMAGE_TAG=1.2
+HERD_IMAGE_TAG=1.3
 ```
 
-`1.2` follows every `1.2.x`, `1.2.0` stays exactly there. For a newer
+`1.3` follows every `1.3.x`, `1.3.0` stays exactly there. For a newer
 version, change the value and deploy again.
 
 **Going back.** Migrations are only expanding from one release to the next, so a

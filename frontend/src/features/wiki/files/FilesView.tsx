@@ -2,21 +2,20 @@ import { Link } from '@tanstack/react-router'
 import { Upload } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
-import { errorMessage } from '@/lib/errors'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { PageOptions } from '../PageParentSelect'
 import { buildTree, flattenTree, isMemory } from '../tree'
 import { useWiki } from '../WikiContext'
-import { WikiError } from '../WikiError'
-import { useDropFiles, useSpaceFiles } from './queries'
+import { DropStatus } from './DropStatus'
+import { useDrop } from './dropping'
+import { useSpaceFiles } from './queries'
 
 /** The files of all the space's pages in one list, each with its page; new ones are
  *  put here: on a page one chooses, else on the space's page for files. */
@@ -26,7 +25,9 @@ export function FilesView() {
   const [text, setText] = useState('')
   const q = useDebouncedValue(text.trim())
   const files = useSpaceFiles(space.id, q)
-  const drop = useDropFiles(space.id)
+  const { drop, start, stop, dismiss } = useDrop(space.id)
+  const running = drop?.running === true
+  const dropButton = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const pages = useMemo(
     () => flattenTree(buildTree(nodes)).filter(({ node }) => !isMemory(node)),
@@ -53,7 +54,7 @@ export function FilesView() {
                 id="files-page"
                 className="max-w-64"
                 value={page ? page.id : ''}
-                disabled={drop.isPending}
+                disabled={running}
                 onChange={(event) => setPageId(event.target.value)}
               >
                 <option value="">{t('wiki.files.loosePage')}</option>
@@ -70,40 +71,18 @@ export function FilesView() {
               onChange={(event) => {
                 const chosen = [...(event.target.files ?? [])]
                 if (chosen.length > 0)
-                  drop.mutate({
-                    files: chosen,
-                    chosen: page && { page_id: page.id, title: page.title },
-                  })
+                  start(chosen, page && { page_id: page.id, title: page.title })
                 event.target.value = ''
               }}
             />
-            <Button disabled={drop.isPending} onClick={() => input.current?.click()}>
+            <Button ref={dropButton} disabled={running} onClick={() => input.current?.click()}>
               <Upload aria-hidden />
-              {drop.isPending ? t('wiki.files.dropping') : t('wiki.files.drop')}
+              {running ? t('wiki.files.dropping') : t('wiki.files.drop')}
             </Button>
           </div>
         )}
       </div>
-      <div role="status" className="text-sm not-empty:mb-4">
-        {drop.isSuccess &&
-          drop.data.count > 0 &&
-          t('wiki.files.dropped', { count: drop.data.count, page: drop.data.page.title })}
-      </div>
-      <WikiError error={drop.error} />
-      {drop.isSuccess && drop.data.refused.length > 0 && (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>
-            <p className="font-medium text-destructive">{t('wiki.files.refused')}</p>
-            <ul className="list-disc pl-5">
-              {drop.data.refused.map(({ name, error }, index) => (
-                <li key={index} className="wrap-anywhere">
-                  {name}: {errorMessage(t, error)}
-                </li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
+      {drop && <DropStatus drop={drop} onStop={stop} onDismiss={dismiss} dropButton={dropButton} />}
       <Input
         type="search"
         className="mb-4 max-w-sm"

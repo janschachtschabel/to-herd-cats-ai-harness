@@ -146,7 +146,8 @@ export function Toolbar({
     <div
       role="toolbar"
       aria-label={t('wiki.live.toolbar')}
-      className="flex flex-wrap gap-0.5 border-b p-1"
+      // One line that scrolls sideways on a phone, so the bar leaves the text its room.
+      className="flex gap-0.5 overflow-x-auto p-1 [scrollbar-width:thin] sm:flex-wrap sm:overflow-visible"
     >
       {HISTORY.map((tool) => (
         <ToolButton

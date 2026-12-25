@@ -151,8 +151,9 @@
     cursor: pointer;
   }
   /* One visible focus indicator for every interactive element, whatever the
-     component's own outline utilities say. */
-  :focus-visible {
+     component's own outline utilities say. The visual editor's text has it around its
+     box (`wiki-prose.css`): the box clips what its text paints sideways. */
+  :focus-visible:not(.ProseMirror) {
     outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
   }

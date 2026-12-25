@@ -468,6 +468,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/ai/embedding-index", "ai"),
     ("POST", "/api/ai/embedding-index/model", "ai"),
     ("POST", "/api/ai/embedding-index/model/cancel", "ai"),
+    ("POST", "/api/ai/embedding-index/model/load", "ai"),
     ("DELETE", "/api/ai/embedding-index/model", "ai"),
     ("GET", "/api/ai/budgets", "ai"),
     ("GET", "/api/ai/budgets/agents", "ai"),

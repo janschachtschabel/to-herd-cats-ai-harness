@@ -13665,8 +13665,13 @@
                 "type": "null"
               }
             ],
-            "description": "the model is here but this process does not hold it: search.memory_low, search.runtime_missing, search.model_unreadable, \u2026",
+            "description": "the model is here but this process does not hold it: search.memory_low, search.runtime_missing, search.model_unreadable, search.load_interrupted (the app ended while it loaded the model and does not try again by itself), \u2026",
             "title": "Load Problem"
+          },
+          "loading": {
+            "description": "installed here, and this process has not tried to the end to load it yet",
+            "title": "Loading",
+            "type": "boolean"
           },
           "memory_free": {
             "anyOf": [
@@ -13715,6 +13720,7 @@
           "error",
           "obstacle",
           "load_problem",
+          "loading",
           "disk_needed",
           "disk_free",
           "memory_needed",
@@ -24948,7 +24954,7 @@
   },
   "info": {
     "title": "to-herd-cats-ai",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -30355,6 +30361,28 @@
           }
         },
         "summary": "Cancel Install",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/ai/embedding-index/model/load": {
+      "post": {
+        "description": "Has the installed model loaded again after it failed or took the app down\n(`install.load_problem`); the worker does it within seconds, `install.loading` until\nthen.",
+        "operationId": "load_model_api_ai_embedding_index_model_load_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Load Model",
         "tags": [
           "ai"
         ]

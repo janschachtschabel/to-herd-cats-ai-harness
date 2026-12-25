@@ -34,8 +34,8 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
   const fetchLatest = useFetchLatestPage()
   const dirty = title !== base.title || content !== base.content_md
   useLeaveGuard(dirty && !busy, t('wiki.editor.leaveConfirm'))
-  const view = () =>
-    navigate({ to: '/spaces/$spaceId/p/$', params: { spaceId: space.id, _splat: base.path } })
+  const view = (path = base.path) =>
+    navigate({ to: '/spaces/$spaceId/p/$', params: { spaceId: space.id, _splat: path } })
 
   function save(event?: FormEvent) {
     event?.preventDefault()
@@ -51,7 +51,7 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
       {
         onSuccess: (saved) => {
           setBase(saved)
-          void view()
+          void view(saved.path) // moved meanwhile, maybe
         },
         onError: (error) => {
           setBusy(false)
@@ -136,7 +136,7 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
           update.error instanceof ApiError && update.error.isVersionConflict ? null : update.error
         }
       />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Field label={t('wiki.editor.markdown')} hint={t('wiki.editor.hint')}>
           {(props) => (
             <Textarea
@@ -150,7 +150,7 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
         </Field>
         <section
           aria-label={t('wiki.editor.preview')}
-          className="min-h-[28rem] rounded-lg border p-4"
+          className="min-h-[28rem] overflow-x-auto rounded-lg border p-4"
         >
           <MarkdownContent spaceId={space.id} markdown={content} lookup={titles} />
         </section>

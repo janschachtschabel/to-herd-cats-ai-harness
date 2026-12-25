@@ -88,7 +88,7 @@ export function MailPage({
       {header}
       <div className="mb-4 flex flex-wrap items-end gap-3">
         {readable.length > 1 && (
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex max-w-80 min-w-0 flex-col gap-1 text-sm">
             {t('mail.page.mailbox')}
             <NativeSelect value={box.id} onChange={(e) => onNavigate({ mailbox: e.target.value })}>
               {readable.map((one) => (
