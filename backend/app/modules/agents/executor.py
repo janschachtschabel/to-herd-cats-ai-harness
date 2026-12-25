@@ -143,7 +143,7 @@ class Executor:
             actor = await allowed_actor(session, org, user, agent, journal.reads, conversation)
             if actor is None:
                 return Outcome("rights_revoked")
-            uses = await run_target(session, org, agent)  # a personal agent: its owner's now
+            uses = await run_target(session, org, agent, user)  # may be a person's, as now
             assert uses is not None  # agent_refusal checked it
             connection = await steps.connection(uses.connection_id)
             assert connection is not None  # agent_refusal checked it

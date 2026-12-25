@@ -7,6 +7,8 @@
 - External tools (`ToolSpec.explicit`) are offered only to an agent with an entry for
   each: without one they are `block`; with one, the stricter of the entry and what
   the level allows (an external read tool is level 2, a write tool level 4).
+  `ASSISTANT_ONLY` tools are explicit too, and only the AI chat's agent can have an
+  entry for them (`grants.py`).
 - Entries per agent and tool (`agent_tool`) can only tighten: the effective grant is
   the stricter of the default and the entry. An entry can never open a tool the level
   blocks, nor a tool the catalog does not list (those are never offered at all).
@@ -33,6 +35,7 @@ from app.core.access import Actor
 from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 
 __all__ = [
+    "ASSISTANT_ONLY",
     "FREE_LEVEL",
     "Effect",
     "Grant",
@@ -43,6 +46,8 @@ __all__ = [
     "watched",
 ]
 
+# The assistant's own tools (`toolbox/asking_agents.py`): no other agent has them.
+ASSISTANT_ONLY = frozenset({"list_agents", "ask_agent"})
 FREE_LEVEL = 2  # up to this level anyone who may change the agent sets it
 UNWATCHED_LEVEL = 3  # from this level a tool writes directly (spec 8.2)
 

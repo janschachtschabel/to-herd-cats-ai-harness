@@ -52,17 +52,32 @@ class Target:
     model: str
 
 
-async def run_target(session: AsyncSession, org_id: uuid.UUID, agent: Agent) -> Target | None:
+async def run_target(
+    session: AsyncSession, org_id: uuid.UUID, agent: Agent, asker: uuid.UUID | None = None
+) -> Target | None:
     """The connection and model a run of the agent uses now: an organisation agent's
     own; a personal agent's owner's effective assignment (None: the owner has no AI;
-    an external agent, which has none)."""
+    an external agent, which has none); the assistant's `asker`'s, as she stands now."""
     if agent.external:
         return None
+    if agent.assistant:
+        found = await effective_assignment(session, org_id, asker) if asker is not None else None
+        return Target(found.connection_id, found.model) if found is not None else None
     if agent.owner_user_id is None:
         assert agent.connection_id is not None and agent.model is not None  # internal
         return Target(agent.connection_id, agent.model)
     found = await effective_assignment(session, org_id, agent.owner_user_id)
     return Target(found.connection_id, found.model) if found is not None else None
+
+
+async def queued_for(
+    session: AsyncSession, org_id: uuid.UUID, agent: Agent, asker: uuid.UUID
+) -> uuid.UUID | None:
+    """The connection to note on a run (`Run.connection_id`): only the assistant's."""
+    if not agent.assistant:
+        return None
+    target = await run_target(session, org_id, agent, asker)
+    return target.connection_id if target is not None else None
 
 
 def agent_not_found() -> NotFound:
@@ -77,6 +92,8 @@ async def visible_agent(session: AsyncSession, actor: Actor, agent_id: uuid.UUID
     agent = await AgentRepository(session, actor.org_id).get(agent_id)
     if agent is None or agent.status == AgentStatus.DRAFT or not owned_by(agent, actor):
         raise agent_not_found()
+    if agent.assistant:  # reached through its chats alone (`modules/assistant`)
+        raise agent_not_found()
     return agent
 
 
@@ -86,13 +103,15 @@ def owned_by(agent: Agent, actor: Actor) -> bool:
     return agent.owner_user_id in (None, actor.principal.id)
 
 
-async def agent_refusal(session: AsyncSession, org_id: uuid.UUID, agent: Agent) -> Refusal | None:
+async def agent_refusal(
+    session: AsyncSession, org_id: uuid.UUID, agent: Agent, asker: uuid.UUID | None = None
+) -> Refusal | None:
     """Why the agent may not run now (None: it may). A personal agent also needs its
     owner's AI and the organisation's switch; its connection is the owner's. An
     external agent never runs here (plan M8 decision 11)."""
     if agent.external:
         return Refusal.EXTERNAL
-    target = await run_target(session, org_id, agent)
+    target = await run_target(session, org_id, agent, asker)
     if target is None:
         return Refusal.AI_UNAVAILABLE
     if agent.owner_user_id is not None and not await personal_agents_allowed(session, org_id):
@@ -104,7 +123,7 @@ async def agent_refusal(session: AsyncSession, org_id: uuid.UUID, agent: Agent) 
         return Refusal.AGENT_DRAFT
     if standing.status == AgentStatus.PAUSED:
         return Refusal.AGENT_PAUSED
-    if not standing.responsible_active:
+    if not (standing.responsible_active or agent.assistant):  # nobody's but the organisation's
         return Refusal.RESPONSIBLE_INACTIVE
     if not (standing.connection_enabled and standing.connection_chat and standing.model_listed):
         return Refusal.CONNECTION_UNAVAILABLE
@@ -117,4 +136,4 @@ async def refusal(session: AsyncSession, actor: Actor, agent: Agent) -> Refusal 
         return Refusal.AI_UNAVAILABLE
     if not owned_by(agent, actor):
         return Refusal.NOT_FOUND
-    return await agent_refusal(session, actor.org_id, agent)
+    return await agent_refusal(session, actor.org_id, agent, actor.principal.id)

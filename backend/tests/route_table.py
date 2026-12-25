@@ -42,6 +42,9 @@ ship without a decision on who may call it. Guards:
   `ai.not_found`.
 - `skill`: `ai.use` or `skill.manage` (and `space.read` for a space's skill); everyone
   else gets 404 `skill.not_found`, as for an unknown id (plan M6 task 9).
+- `assistant`: the AI chat (`ai.use`, no guest) and its administration
+  (`agent.manage`); everyone else gets 404 `assistant.not_found`. Another person's chat
+  answers 404 `assistant.chat_not_found` (`test_assistant_chats.py`).
 - `proposal`: a page editor in the proposal's space (or its author); everyone else
   gets 404 `proposal.not_found`, as for an unknown id (plan M6).
 - `skill_proposal`: who may decide it (`skill.manage`; a space's: `page.moderate`
@@ -522,6 +525,13 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/approvals/{approval_id}/decide", "approval"),
     ("GET", "/api/questions/{question_id}", "question"),
     ("POST", "/api/questions/{question_id}/answer", "question"),
+    ("GET", "/api/assistant", "assistant"),
+    ("GET", "/api/assistant/chats", "assistant"),
+    ("POST", "/api/assistant/chats", "assistant"),
+    ("PATCH", "/api/assistant/chats/{chat_id}", "assistant"),
+    ("DELETE", "/api/assistant/chats/{chat_id}", "assistant"),
+    ("GET", "/api/admin/assistant", "assistant"),
+    ("PUT", "/api/admin/assistant", "assistant"),
     ("GET", "/api/skills", "skill"),
     ("POST", "/api/skills", "skill"),
     ("GET", "/api/skills/{skill_id}", "skill"),
@@ -644,6 +654,7 @@ def concrete(
         "{file_id}": str(uuid7()),
         "{subscription_id}": str(subscription_id or uuid7()),
         "{agent_id}": str(uuid7()),
+        "{chat_id}": str(uuid7()),
         "{run_id}": str(uuid7()),
         "{approval_id}": str(uuid7()),
         "{question_id}": str(uuid7()),
@@ -863,6 +874,13 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/agents/{agent_id}"): {"name": "X", "version": 1},
     ("PUT", "/api/agents/{agent_id}/tools"): {"tools": [], "version": 1},
     ("PUT", "/api/agents/{agent_id}/skills"): {"skill_ids": [], "version": 1},
+    ("PATCH", "/api/assistant/chats/{chat_id}"): {"title": "X", "version": 1},
+    ("PUT", "/api/admin/assistant"): {
+        "enabled": True,
+        "name": "X",
+        "instructions": "",
+        "version": 0,
+    },
     ("POST", "/api/skills"): {"name": "x", "description": "d", "content": "c"},
     ("PATCH", "/api/skills/{skill_id}"): {"name": "x", "version": 1},
     ("POST", "/api/skills/{skill_id}/archive"): {"version": 1},

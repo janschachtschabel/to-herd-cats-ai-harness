@@ -28,6 +28,7 @@ class RunRepository:
         user_id: uuid.UUID,
         conversation_id: uuid.UUID,
         message_id: uuid.UUID,
+        connection_id: uuid.UUID | None = None,
     ) -> uuid.UUID:
         """A queued run for the conversation: a new one, or the one already waiting
         (it will see this message too, since it reads the conversation when it starts).
@@ -35,7 +36,9 @@ class RunRepository:
         that a worker takes between our insert and our look is no longer waiting, and
         the next round queues a new one."""
         while True:
-            found = await self._enqueue_once(agent_id, user_id, conversation_id, message_id)
+            found = await self._enqueue_once(
+                agent_id, user_id, conversation_id, message_id, connection_id
+            )
             if found is not None:
                 return found
 
@@ -45,6 +48,7 @@ class RunRepository:
         user_id: uuid.UUID,
         conversation_id: uuid.UUID,
         message_id: uuid.UUID,
+        connection_id: uuid.UUID | None,
     ) -> uuid.UUID | None:
         stmt = (
             insert(Run)
@@ -59,6 +63,7 @@ class RunRepository:
                 steps=0,
                 created_at=utcnow(),
                 token_id=writing_token(),
+                connection_id=connection_id,
             )
             .on_conflict_do_nothing(index_elements=[LANE, Run.agent_id], index_where=QUEUED)
             .returning(Run.id)

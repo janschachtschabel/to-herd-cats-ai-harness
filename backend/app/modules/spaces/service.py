@@ -26,6 +26,7 @@ from app.core.principal import Principal, PrincipalType
 from app.modules.agents.models import AgentStatus
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.standing import owned_by
+from app.modules.ai.models import AiPolicy, DataLocation
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.groups.repository import GroupRepository
 from app.modules.spaces.models import Space, SpaceKind
@@ -51,13 +52,27 @@ class SpaceService:
         name: str,
         description: str | None = None,
         icon: str | None = None,
+        *,
+        ai_policy: AiPolicy = AiPolicy.ANY,
+        allowed_locations: Sequence[DataLocation] = (),
     ) -> Space:
+        """`ai_policy` with its `allowed_locations` (checked by `SpaceCreate`) holds from
+        the space's first moment."""
         if kind == SpaceKind.PERSONAL:
             raise ValidationFailed(code="spaces.kind_not_allowed")
         await require(self.session, actor, Action.SPACE_CREATE)
-        space = await self._insert(actor.org_id, kind, name, description=description, icon=icon)
+        space = await self._insert(
+            actor.org_id,
+            kind,
+            name,
+            description=description,
+            icon=icon,
+            ai_policy=ai_policy,
+            allowed_locations=allowed_locations,
+        )
         await self.spaces.set_member(space.id, actor.principal, SpaceRole.ADMIN)
-        await self._audit(actor, "space.created", space.id, {"kind": kind, "name": name})
+        details = {"kind": kind, "name": name, "ai_policy": ai_policy}
+        await self._audit(actor, "space.created", space.id, details)
         return space
 
     async def create_personal(self, user: User) -> Space:
@@ -255,6 +270,8 @@ class SpaceService:
         description: str | None = None,
         icon: str | None = None,
         owner: uuid.UUID | None = None,
+        ai_policy: AiPolicy = AiPolicy.ANY,
+        allowed_locations: Sequence[DataLocation] = (),
     ) -> Space:
         space = Space(
             org_id=org_id,
@@ -263,6 +280,8 @@ class SpaceService:
             description=description,
             icon=icon,
             owner_user_id=owner,
+            ai_policy=ai_policy,
+            allowed_locations=list(allowed_locations),
         )
         return await self.spaces.add(space)
 

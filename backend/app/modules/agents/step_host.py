@@ -287,6 +287,7 @@ class RunHost:
             c.chain_depth,
             own_automation=c.automation_id is not None and not self.run.event_rule,
             event_rule=self.run.event_rule,
+            offered=frozenset(self.tools),
         )
 
     def next_seq(self) -> int:

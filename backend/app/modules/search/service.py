@@ -30,7 +30,7 @@ words.
 """
 
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Iterable, Sequence
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -113,16 +113,18 @@ class SearchService:
         location: DataLocation,
         limit: int,
         near: Near | None = None,
+        without: Collection[HitType] = (),
     ) -> list[AiHit]:
         """For an agent's `search` tool (spec 7.3, 11): pages, tickets and converted
         files, best first, only in spaces whose policy lets a connection at `location`
         receive them, and no page or file locked for AI (nor a file on a locked page);
         all in the statements that apply the rights, so nothing else shows up, not
-        even as a title or a snippet."""
+        even as a title or a snippet. `without`: kinds the agent may not read."""
+        types = tuple(kind for kind in AI_TYPES if kind not in without)
         q = query_of(q)
         if not q:
             return []
-        asked = kinds(self.session, actor, q, AI_TYPES, ai=location)
+        asked = kinds(self.session, actor, q, types, ai=location)
         if near is not None:
             hybrid = Hybrid(self.session, actor, q, near, floor=AGENT_SIMILARITY)
             items, _ = await hybrid.page(asked, None, limit)

@@ -69,6 +69,23 @@ class SubtreeRepository(PageRepository):
         )
         return len((await self.session.execute(stmt)).all())
 
+    async def set_ai_lock(self, space_id: uuid.UUID, path: str, no_ai: bool) -> int:
+        """Lock (or unlock) the live page at `path` and every live descendant for AI; how
+        many pages that changed."""
+        stmt = (
+            update(Page)
+            .where(
+                self._live(),
+                Page.space_id == space_id,
+                _at_or_below(path),
+                Page.no_ai.is_not(no_ai),
+            )
+            .values(no_ai=no_ai, version=Page.version + 1)
+            .returning(Page.id)
+            .execution_options(synchronize_session=False)
+        )
+        return len((await self.session.execute(stmt)).all())
+
     async def trashed(self, page_id: uuid.UUID) -> Page | None:
         stmt = (
             select(Page)

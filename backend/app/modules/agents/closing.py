@@ -33,7 +33,7 @@ from app.modules.agents.notices import announce, notice, notify
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import EventKind, Run, StopReason
 from app.modules.agents.run_repository import RunRepository
-from app.modules.agents.standing import refusal
+from app.modules.agents.standing import queued_for, refusal
 from app.modules.automations import runs as automation_runs
 from app.modules.messaging import threads
 from app.modules.messaging.models import MAX_BODY_CHARS, Message
@@ -145,6 +145,7 @@ async def _follow_up(session: AsyncSession, steps: RunSteps, run: Run) -> None:
     person = await run_actor(session, run.org_id, run.user_id, run.agent_id)
     if agent is None or person is None or await refusal(session, person, agent) is not None:
         return
+    uses = await queued_for(session, run.org_id, agent, run.user_id)
     await RunRepository(session, run.org_id).enqueue(
-        run.agent_id, run.user_id, run.conversation_id, message_id
+        run.agent_id, run.user_id, run.conversation_id, message_id, uses
     )

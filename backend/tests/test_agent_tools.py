@@ -106,7 +106,8 @@ async def test_the_tools_of_an_agent(bench: Bench) -> None:
     body = shown.json()
     assert (body["level"], body["version"]) == (2, bench.agent.version)
     tools = {t["name"]: t for t in body["tools"]}
-    assert set(tools) == set(CATALOG)
+    # The tools of the built-in chat alone (`explicit`) are nobody else's to give.
+    assert set(tools) == {name for name, spec in CATALOG.items() if not spec.explicit}
     assert tools["search"] == {
         "name": "search",
         "level": 1,
@@ -199,7 +200,7 @@ async def test_a_run_offers_only_what_is_allowed(bench: Bench) -> None:
     assert await bench.run_next() == StopReason.COMPLETED
     offered = [t["function"]["name"] for t in bench.stub.state.log[0].body.get("tools", [])]
     level = bench.agent.level  # level 2: the reading tools and the proposing/ticket ones
-    expected = [n for n, s in CATALOG.items() if s.level <= level]
+    expected = [n for n, s in CATALOG.items() if s.level <= level and not s.explicit]
     assert offered == [n for n in expected if n != "read_page"]
     assert "search" in offered  # `confirm` is offered; its call waits for a release
     tool_events = await bench.session.scalars(

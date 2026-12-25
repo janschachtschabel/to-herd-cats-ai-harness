@@ -198,7 +198,7 @@ async def test_space_changes_are_audited(member_client: AsyncClient, session) ->
         ("space.created", space["id"]),
         ("space.updated", space["id"]),
     ]
-    assert rows[0].details == {"kind": "team", "name": "Apfel"}
+    assert rows[0].details == {"kind": "team", "name": "Apfel", "ai_policy": "any"}
     assert rows[1].details == {"changes": {"description": {"from": None, "to": "Obst"}}}
 
 

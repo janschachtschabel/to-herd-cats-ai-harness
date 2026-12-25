@@ -13,6 +13,7 @@ class Siblings:
     `create` reads them each time."""
 
     def __init__(self) -> None:
+        self.made: set[uuid.UUID] = set()  # the pages created with it
         self._locked: set[uuid.UUID] = set()
         self._parents: dict[uuid.UUID, Page | None] = {}
         self._slugs: dict[uuid.UUID | None, set[str]] = {}

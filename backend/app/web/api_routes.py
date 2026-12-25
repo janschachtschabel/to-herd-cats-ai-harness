@@ -13,6 +13,7 @@ from app.modules.ai import assignment_router as ai_assignments
 from app.modules.ai import budget_router as ai_budgets
 from app.modules.ai import router as ai
 from app.modules.ai import usage_router as ai_usage
+from app.modules.assistant import router as assistant
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.deps import csrf_guard
 from app.modules.auth.photo_router import router as own_photo_router
@@ -154,6 +155,8 @@ def api_router() -> APIRouter:
     api.include_router(calendars.space_calendars, dependencies=COUNTED)
     api.include_router(calendars.calendar_settings)
     api.include_router(integrations.integration_settings)
+    api.include_router(assistant.assistant, dependencies=COUNTED)
+    api.include_router(assistant.assistant_settings)
     api.include_router(drive_accounts.accounts, dependencies=COUNTED)
     api.include_router(drive_accounts.space_account, dependencies=COUNTED)
     api.include_router(drive_admin.admin, dependencies=COUNTED)

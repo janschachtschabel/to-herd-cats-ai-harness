@@ -44,7 +44,13 @@ async def list_spaces(
 async def create_space(body: SpaceCreate, actor: ActorDep, session: SessionDep) -> SpaceOut:
     service = SpaceService(session)
     space = await service.create(
-        actor, body.kind, body.name, description=body.description, icon=body.icon
+        actor,
+        body.kind,
+        body.name,
+        description=body.description,
+        icon=body.icon,
+        ai_policy=body.ai_policy,
+        allowed_locations=body.allowed_locations,
     )
     return await _out(service, actor, space)
 

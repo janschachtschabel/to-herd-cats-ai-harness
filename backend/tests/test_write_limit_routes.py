@@ -80,6 +80,8 @@ EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/api/admin/calendar-settings"),
         # The organisation's Drive and mail switches: a setting likewise (M11).
         ("PUT", "/api/admin/integration-settings"),
+        # What the AI chat may do: a setting likewise.
+        ("PUT", "/api/admin/assistant"),
         # Free/busy and the free-slot search: reads with a body (the people asked for) that
         # write nothing; their own limit counts them (60 in 10 minutes, M10 task 5).
         ("POST", "/api/calendar/freebusy"),

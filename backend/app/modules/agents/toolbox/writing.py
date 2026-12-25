@@ -56,6 +56,7 @@ from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.modules.agents.actor import Reads
 from app.modules.agents.personal_mark import ReleaseFirst
 from app.modules.agents.read_repository import ReadRepository
+from app.modules.agents.repository import AgentRepository
 from app.modules.agents.scope import PlaceKind, organisation_audience, place_of, space_audience
 from app.modules.agents.toolbox.base import NOT_FOUND, CallContext, ToolContext, WriteContext
 from app.modules.ai.models import AiPolicy
@@ -202,7 +203,14 @@ async def spaces_read(ctx: CallContext) -> set[uuid.UUID]:
 
 async def _within_limit(ctx: CallContext) -> bool:
     writer = ctx.by.principal if isinstance(ctx, WriteContext) else ctx.actor.principal
+    if isinstance(ctx, ToolContext) and await _is_assistant(ctx):
+        writer = ctx.actor.principal  # one agent for everybody: each person her own count
     return await write_limit.admit_within(ctx.session, get_settings(), writer)
+
+
+async def _is_assistant(ctx: ToolContext) -> bool:
+    assistant = await AgentRepository(ctx.session, ctx.run.org_id).assistant()
+    return assistant is not None and assistant.id == ctx.run.agent_id
 
 
 def refused(source: str, code: str, attrs: dict[str, str] | None = None) -> ToolResult:

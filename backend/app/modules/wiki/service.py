@@ -138,7 +138,9 @@ class PageService:
         `publish`, it is published at once if its parent is (or it has none): its
         creator may publish an own draft, as `publish` allows. `by`: written for an
         agent (`authorship.py`), which becomes the page's creator. `no_ai`: locked for AI
-        from its first moment (a Drive file taken over that is locked, plan M11 task 6)."""
+        from its first moment (a Drive file taken over that is locked, plan M11 task 6);
+        below a page locked for AI it always is (`ai_lock.py`), except below one the same
+        import made: there the archive says which pages are locked."""
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
         pages = self.repo(actor)
         siblings = siblings or Siblings()
@@ -151,6 +153,7 @@ class PageService:
             if depth_of(parent.path) >= MAX_DEPTH:
                 raise ValidationFailed(code="page.too_deep")
             parent_path = parent.path
+            no_ai = no_ai or (parent.no_ai and parent.id not in siblings.made)
             publish = publish and parent.status == PageStatus.PUBLISHED
         taken = await siblings.slugs(pages, space_id, parent_id)
         slug = (
@@ -184,6 +187,7 @@ class PageService:
         await VersionService(self.session).record(
             page, actor, source, session_key=session_key, first=True, by=by
         )
+        siblings.made.add(page.id)
         details = {"space_id": str(space_id), "path": page.path}
         await record(self.session, actor, "page.created", "page", page.id, details)
         timeline = source != VersionSource.IMPORT  # an import emits no events

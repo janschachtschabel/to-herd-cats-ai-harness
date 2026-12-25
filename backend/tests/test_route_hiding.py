@@ -56,6 +56,7 @@ async def test_agent_and_run_routes_do_not_exist_for_people_without_the_right(
         "backup": "backup.not_found",
         "system": "system.not_found",
         "setup": "setup.not_found",
+        "assistant": "assistant.not_found",
     }
     for client in (member_client, guest_client):
         for method, template, guard in ROUTES:

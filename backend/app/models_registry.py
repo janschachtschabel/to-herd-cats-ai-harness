@@ -6,6 +6,7 @@ from app.core.ratelimit import RateLimitHit
 from app.core.storage_tombstone_repository import StorageTombstone
 from app.demo.models import DemoLoad
 from app.modules.agents.approvals.models import Approval, RunQuestion
+from app.modules.agents.ask_models import RunAsk
 from app.modules.agents.memory_models import AgentMemory
 from app.modules.agents.models import Agent, AgentTool
 from app.modules.agents.run_control_models import RateWindow, RunCancelRequest
@@ -122,6 +123,7 @@ __all__ = [
     "UserAssignment",
     "RateWindow",
     "Run",
+    "RunAsk",
     "RunCancelRequest",
     "RunEvent",
     "RunQuestion",

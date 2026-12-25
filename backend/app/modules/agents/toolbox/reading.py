@@ -33,6 +33,7 @@ from app.modules.agents.toolbox.base import NOT_FOUND, CallContext, Units
 from app.modules.agents.toolbox.shown import shown, within
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.search import near
+from app.modules.search.fusion import HitType
 from app.modules.search.service import AiHit, SearchHit, SearchService
 from app.modules.spaces.models import Space
 from app.modules.tickets.base import readable, view_of
@@ -71,10 +72,20 @@ async def query_vector(
     return await near.prepare(units, org_id, args.query, asker=asker)
 
 
+# Hits of a kind are found only by whoever may open them (pages: the search itself).
+_READ_BY: dict[HitType, str] = {"ticket": "read_ticket", "file": "read_attachment"}
+
+
 async def search(ctx: CallContext, args: SearchArgs) -> ToolResult:
     vector = ctx.ahead if isinstance(ctx.ahead, near.Near) else None
+    without = {kind for kind, tool in _READ_BY.items() if not ctx.offers(tool)}
     hits = await SearchService(ctx.session).for_ai(
-        ctx.actor, args.query, location=ctx.location, limit=SEARCH_HITS, near=vector
+        ctx.actor,
+        args.query,
+        location=ctx.location,
+        limit=SEARCH_HITS,
+        near=vector,
+        without=without,
     )
     lines: list[str] = []
     shown_hits: list[AiHit] = []

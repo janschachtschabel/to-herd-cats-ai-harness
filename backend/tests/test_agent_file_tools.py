@@ -45,8 +45,8 @@ def _args(attachment: dict[str, Any], part: int = 1) -> file_tools.ReadAttachmen
     return file_tools.ReadAttachmentArgs(attachment_id=attachment["id"], part=part)
 
 
-async def test_the_catalog_has_38_tools_and_read_attachment_reads() -> None:
-    assert len(CATALOG) == 38
+async def test_the_catalog_has_40_tools_and_read_attachment_reads() -> None:
+    assert len(CATALOG) == 40
     spec = CATALOG["read_attachment"]
     assert (spec.level, spec.effect) == (1, Effect.READ)
     assert spec.run is file_tools.read_attachment

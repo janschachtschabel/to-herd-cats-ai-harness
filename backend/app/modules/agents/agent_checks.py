@@ -7,8 +7,9 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can
-from app.core.errors import Forbidden, ValidationFailed
+from app.core.errors import Conflict, Forbidden, ValidationFailed
 from app.core.principal import SystemRole
+from app.modules.agents.models import Agent
 from app.modules.agents.standing import agent_not_found
 from app.modules.agents.toolbox.policy import may_grant_level
 from app.modules.ai.effective import CHAT_PURPOSES
@@ -21,6 +22,13 @@ def external_invalid() -> ValidationFailed:
         "An external agent has no connection or model, is nobody's own and has level 2 at most",
         code="agent.external_invalid",
     )
+
+
+def not_built_in(agent: Agent) -> None:
+    """The assistant is set up on its own page (`modules/assistant/setup.py`), only its
+    tools and skills like any agent's; it is never deleted."""
+    if agent.assistant:
+        raise Conflict(code="agent.built_in")
 
 
 async def require_agents(session: AsyncSession, actor: Actor) -> None:

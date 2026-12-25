@@ -14,10 +14,10 @@ returns the winner's conversation.
 
 import hashlib
 import uuid
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -109,7 +109,18 @@ class DmService:
         if await repo.active_people(people) != people:
             raise participants_invalid()
         agents = [agent_id] if agent_id is not None else []
-        key = dm_key(people, agents)
+        return await self.make(actor, dm_key(people, agents), people, agents, {})
+
+    async def make(
+        self,
+        actor: Actor,
+        key: str,
+        people: Collection[uuid.UUID],
+        agents: Sequence[uuid.UUID],
+        fields: dict[str, Any],
+    ) -> Opened:
+        """The DM with that key, made if it is new. Callers have checked who takes part."""
+        repo = self.repo(actor)
         conversation = await repo.insert(
             {
                 "dm_key": key,
@@ -117,6 +128,7 @@ class DmService:
                 "created_by_id": actor.principal.id,
                 "created_at": utcnow(),
                 "version": 1,
+                **fields,
             }
         )
         if conversation is None:
@@ -139,9 +151,10 @@ class DmService:
             conversation, True, (await repo.participants([conversation.id]))[conversation.id]
         )
 
-    async def list(self, actor: Actor, params: PageParams) -> Page[DmEntry]:
-        """The actor's DMs, the most recently active first."""
+    async def list(self, actor: Actor, params: PageParams, *, chats: bool = False) -> Page[DmEntry]:
+        """The actor's DMs, the most recently active first; with `chats` instead her
+        chats with the assistant (`modules/assistant`), which are in no other list."""
         after = decode_id_pair_cursor(params.cursor) if params.cursor else None
         repo = self.repo(actor)
-        rows = await repo.page(after, params.limit + 1)
+        rows = await repo.page(after, params.limit + 1, chats=chats)
         return await entry_page(rows, params.limit, repo.participants)
