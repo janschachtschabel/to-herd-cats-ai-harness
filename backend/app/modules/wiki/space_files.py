@@ -8,7 +8,10 @@ choosing one (Jan, 24 Dec 2026: „infos und ablagen“).
 - The page for loose files (`space_files_page`, one a space) is made when it is first
   asked for (`page.create`), published at once at the top of the tree, so everyone who
   reads the space sees its files. It is a page like any other: renamed or moved it stays
-  the one; trashed or deleted, the next file makes a new one."""
+  the one; trashed or deleted, the next file makes a new one.
+- A space that has such a page already (made by hand or imported: published, at the top,
+  titled like one of `TITLES`) gets no second one: that page becomes the one, if the
+  actor may edit it."""
 
 import uuid
 from collections.abc import Mapping
@@ -17,7 +20,7 @@ from typing import NamedTuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
-from app.core.access import Action, Actor, require
+from app.core.access import Action, Actor, can, require
 from app.core.pagination import PageParams, decode_id_cursor, id_page
 from app.modules.users.repository import UserRepository
 from app.modules.wiki.models import Attachment, Page, PageStatus
@@ -50,15 +53,21 @@ class SpaceFiles:
         return id_page([SpaceFile(*row) for row in rows], params.limit, lambda f: f.attachment.id)
 
     async def page(self, actor: Actor, space_id: uuid.UUID) -> Page:
-        """The space's page for loose files, made now if there is none."""
+        """The space's page for loose files; if there is none, one titled so is taken, else
+        one is made now."""
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
         await self.reader.repo(actor).lock_tree(space_id)  # two at once make one page
         page = await self.files.live_page(actor.org_id, space_id)
         if page is not None and page.status == PageStatus.PUBLISHED:
             return page
         locale = await UserRepository(self.session).locale_of(actor.org_id, actor.principal.id)
-        page = await PageService(self.session).create(
-            actor, space_id, None, TITLES.get(locale, TITLES["de"]), publish=True
-        )
+        title = TITLES.get(locale, TITLES["de"])
+        page = None
+        if await can(self.session, actor, Action.PAGE_EDIT, space_id):
+            page = await self.files.top_page(actor.org_id, space_id, title, TITLES.values())
+        if page is None:
+            page = await PageService(self.session).create(
+                actor, space_id, None, title, publish=True
+            )
         await self.files.set_page(actor.org_id, space_id, page.id)
         return page
