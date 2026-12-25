@@ -3,6 +3,7 @@ import {
   Bot,
   BotOff,
   Download,
+  FileCode,
   FilePlus,
   FolderInput,
   History,
@@ -11,7 +12,6 @@ import {
   Send,
   TextCursorInput,
   Trash2,
-  Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -54,20 +54,12 @@ export function PageActions({ page }: { page: WikiPage }) {
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
         {abilities.edit && (
-          <>
-            <Button variant="outline" asChild>
-              <Link to="/spaces/$spaceId/p/$" params={params} search={{ view: 'edit' }}>
-                <Pencil aria-hidden />
-                {t('wiki.actions.edit')}
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/spaces/$spaceId/p/$" params={params} search={{ view: 'live' }}>
-                <Users aria-hidden />
-                {t('wiki.actions.live')}
-              </Link>
-            </Button>
-          </>
+          <Button variant="outline" asChild>
+            <Link to="/spaces/$spaceId/p/$" params={params} search={{ view: 'live' }}>
+              <Pencil aria-hidden />
+              {t('wiki.actions.edit')}
+            </Link>
+          </Button>
         )}
         {canPublish(abilities, page, me) && (
           <Button onClick={() => publish.mutate()} disabled={publish.isPending}>
@@ -83,12 +75,20 @@ export function PageActions({ page }: { page: WikiPage }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {abilities.edit && (
-              <DropdownMenuItem asChild>
-                <Link to="/spaces/$spaceId/p/$" params={params} search={{ view: 'versions' }}>
-                  <History aria-hidden />
-                  {t('wiki.actions.versions')}
-                </Link>
-              </DropdownMenuItem>
+              <>
+                <DropdownMenuItem asChild>
+                  <Link to="/spaces/$spaceId/p/$" params={params} search={{ view: 'edit' }}>
+                    <FileCode aria-hidden />
+                    {t('wiki.actions.editMarkdown')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/spaces/$spaceId/p/$" params={params} search={{ view: 'versions' }}>
+                    <History aria-hidden />
+                    {t('wiki.actions.versions')}
+                  </Link>
+                </DropdownMenuItem>
+              </>
             )}
             <DropdownMenuItem asChild>
               <a href={pageExportUrl(page.id)} download>

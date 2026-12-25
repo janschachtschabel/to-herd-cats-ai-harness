@@ -68,7 +68,7 @@
     },
     "actions": {
       "edit": "Edit",
-      "live": "Edit together",
+      "editMarkdown": "Edit as Markdown",
       "publish": "Publish",
       "more": "More actions",
       "versions": "Versions",
@@ -112,6 +112,7 @@
       "showTagged": "Pages tagged “{{name}}”"
     },
     "editor": {
+      "toVisual": "To the visual editor",
       "title": "Edit page",
       "markdown": "Markdown",
       "hint": "Save with Ctrl+S. Links to other pages: [[Title]].",
@@ -271,7 +272,7 @@
           "address": "The cause is an address or e-mail address the page would link differently from how it stands here (for example two e-mail addresses joined by +).",
           "list": "The cause is a list Markdown would read as something else (for example empty nested items read as a rule)."
         },
-        "reopen": "The current state cannot be saved as Markdown like this: the live editor could not open the Markdown again unchanged.",
+        "reopen": "The current state cannot be saved as Markdown like this: the visual editor could not open the Markdown again unchanged.",
         "structure": "The current state cannot be saved as Markdown like this: its structure is not valid for the editor.",
         "unknown": "The current state cannot be saved as Markdown like this.",
         "timeout": "The current state was not saved: checking it took too long. The page is too heavy for live editing; edit it in the Markdown editor.",
@@ -288,6 +289,7 @@
         "unsaveable": "The current state cannot be saved (see the notice). Leave anyway? The changes since the last save will be lost.",
         "lost": "Your text is not saved. Copy it as Markdown first. Leave anyway?"
       },
+      "unreachable": "The editor cannot be reached right now and keeps trying. If you would rather not wait, edit the page in the Markdown editor.",
       "regenerated": "The page was changed outside the live session (saved, restored or moved). The current version is loaded.",
       "copy": "Copy my text as Markdown",
       "copied": "Copied",
@@ -305,15 +307,17 @@
         "forbidden": "You may not edit this page. The text is read-only.",
         "not_found": "This page is no longer visible (moved, deleted or rights changed).",
         "too_large": "The page is too large or too heavy for live editing (at most {{cells}} table cells and 200,000 characters, and checking it must not take too long). Edit it in the Markdown editor.",
-        "off": "Live editing is turned off on this server.",
+        "off": "The visual editor is turned off on this server. You can edit the page in the Markdown editor.",
         "invalid": "The live session has ended.",
-        "connection_limit": "You have too many live connections open (at most 3 per page and 10 in all per sign-in). Close other windows with this page and reload.",
-        "not_roundtrip_safe": "This page contains Markdown that the live editor cannot edit without changing it. To keep its meaning intact, edit it in the Markdown editor.",
-        "invalid_content": "The live editor cannot show the shared state of this page. So that nothing is lost, the session was ended without saving anything. Edit the page in the Markdown editor.",
+        "connection_limit": "You have too many live connections open (at most 3 per page and 10 in all per sign-in). Close other windows with this page and reload. Or edit the page in the Markdown editor.",
+        "not_roundtrip_safe": "This page contains Markdown that the visual editor cannot edit without changing it. To keep its meaning intact, edit it in the Markdown editor.",
+        "invalid_content": "The visual editor cannot show the shared state of this page. So that nothing is lost, the session was ended without saving anything. Edit the page in the Markdown editor.",
         "server_error": "The live connection to this page keeps failing with a server error while loading. Edit the page in the Markdown editor or try again later.",
-        "busy": "The live editor is busy right now: many large pages are open live already. Try again shortly (Reload), or edit the page in the Markdown editor."
+        "busy": "The visual editor is busy right now: many large pages are open live already. Try again shortly (Reload), or edit the page in the Markdown editor."
       },
       "tools": {
+        "undo": "Undo",
+        "redo": "Redo",
         "bold": "Bold",
         "italic": "Italic",
         "strike": "Strikethrough",
@@ -327,7 +331,65 @@
         "quote": "Quote",
         "codeBlock": "Code block",
         "rule": "Divider",
-        "unlink": "Remove link"
+        "unlink": "Remove link",
+        "link": "Insert or change link",
+        "image": "Insert image",
+        "file": "Insert file",
+        "table": "Insert table",
+        "editTable": "Edit table"
+      },
+      "insert": {
+        "readOnly": "The text is read-only right now. Inserting works again once the connection is back.",
+        "submit": "Insert",
+        "uploading": "Uploading …",
+        "table": {
+          "rowBefore": "Insert row above",
+          "rowAfter": "Insert row below",
+          "columnBefore": "Insert column to the left",
+          "columnAfter": "Insert column to the right",
+          "deleteRow": "Delete row",
+          "deleteColumn": "Delete column",
+          "deleteTable": "Delete table"
+        },
+        "link": {
+          "title": "Insert link",
+          "editTitle": "Change link",
+          "description": "Link a web address, an e-mail address or a page of this wiki.",
+          "selection": "The selected text becomes the link.",
+          "target": "Where does the link lead?",
+          "web": "Web address or e-mail",
+          "page": "Page in this wiki",
+          "address": "Address",
+          "addressHint": "For example www.example.com or name@example.com",
+          "addressInvalid": "This is not a valid web address or e-mail address.",
+          "pageLabel": "Page",
+          "pageChoose": "Please choose …",
+          "pageMissing": "Please choose a page.",
+          "text": "Link text (optional)",
+          "textHint": "Empty: the address itself stands in the text.",
+          "textHintPage": "Empty: the page's title stands in the text, in the editor as [[Title]].",
+          "save": "Save link"
+        },
+        "image": {
+          "title": "Insert image",
+          "description": "Upload an image from your computer or take one already attached to the page. You can also drag or paste images straight into the text.",
+          "existing": "Or an image of this page",
+          "choose": "Choose an image from your computer …",
+          "alt": "Description of the image",
+          "altHint": "For people who cannot see the image."
+        },
+        "file": {
+          "title": "Insert file",
+          "description": "Upload a file from your computer or take one already attached to the page. It stands in the text as a link.",
+          "existing": "Or a file of this page",
+          "choose": "Choose a file from your computer …"
+        },
+        "noneChosen": "None chosen",
+        "chosen": "Chosen: {{name}}",
+        "missing": "Please choose a file.",
+        "listFailed": "The files of this page could not be loaded. Uploading still works.",
+        "dropped": "“{{name}}” is being uploaded and then inserted …",
+        "notInserted": "Uploaded, but not inserted, because the text has become read-only. You find the file under “Attachments” on the page."
       }
     },
     "memory": {

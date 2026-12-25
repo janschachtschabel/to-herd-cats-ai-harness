@@ -4,12 +4,17 @@ import { useEffect } from 'react'
 import type * as Y from 'yjs'
 import { FIELD, liveExtensions } from '@collab/editor.mjs'
 import type { LiveConnection } from './connect'
+import { DroppedFilesNote } from './insert/DroppedFilesNote'
+import { LinkTool } from './insert/LinkTool'
+import { MediaTool } from './insert/MediaTool'
+import { useDroppedFiles } from './insert/useDroppedFiles'
 import { Toolbar } from './Toolbar'
 
 /** The visual editor on the page's Y.Doc, with the collab process's own editor (so what
  *  is typed here is exactly what the server can write as Markdown, and the server knows
  *  what this editor does on loading) and the other people's cursors. */
 export function LiveSurface({
+  pageId,
   doc,
   connection,
   editable,
@@ -18,6 +23,7 @@ export function LiveSurface({
   onContentError,
   onLoadMutation,
 }: {
+  pageId: string
   doc: Y.Doc
   connection: LiveConnection | null
   editable: boolean
@@ -30,6 +36,7 @@ export function LiveSurface({
   onLoadMutation: () => void
 }) {
   const provider = connection?.provider ?? null
+  const files = useDroppedFiles(pageId)
   const editor = useEditor(
     {
       extensions: [
@@ -55,6 +62,8 @@ export function LiveSurface({
         disableCollaboration()
       },
       editorProps: {
+        handlePaste: files.handlePaste,
+        handleDrop: files.handleDrop,
         attributes: {
           'aria-label': label,
           'aria-multiline': 'true',
@@ -65,13 +74,20 @@ export function LiveSurface({
     },
     [doc, provider],
   )
+  const { attach } = files
+  useEffect(() => attach(editor), [attach, editor])
   useEffect(() => {
     editor?.setEditable(editable)
   }, [editor, editable])
   if (!editor) return null
   return (
     <div className="wiki-editor rounded-lg border focus-within:ring-2 focus-within:ring-ring/50">
-      <Toolbar editor={editor} disabled={!editable} />
+      <Toolbar editor={editor} disabled={!editable}>
+        <LinkTool editor={editor} disabled={!editable} />
+        <MediaTool kind="image" editor={editor} disabled={!editable} pageId={pageId} />
+        <MediaTool kind="file" editor={editor} disabled={!editable} pageId={pageId} />
+      </Toolbar>
+      <DroppedFilesNote files={files} />
       <EditorContent editor={editor} />
     </div>
   )

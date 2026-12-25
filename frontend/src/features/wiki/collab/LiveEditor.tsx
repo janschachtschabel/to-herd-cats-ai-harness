@@ -1,13 +1,10 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { Check, Copy } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MAX_TABLE_CELLS } from '@collab/cells.mjs'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import type { WikiPage } from '@/lib/api'
-import { copyText } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import { leaveReason, unsavedWork, type LeaveState } from './leaveRisk'
 import { useLeaveGuard } from '../editor/useLeaveGuard'
@@ -17,8 +14,9 @@ import type { Connect } from './connect'
 import { LiveSurface } from './LiveSurface'
 import { Presence } from './Presence'
 import { UnsaveableNotice } from './UnsaveableNotice'
-import { FINAL_STOPS, MARKDOWN_STOPS } from './liveSession'
+import { SessionNotice } from './SessionNotice'
 import { useLiveSession } from './useLiveSession'
+import { useUnreachable } from './useUnreachable'
 
 const STATUS_STYLE = {
   connecting: 'bg-muted text-muted-foreground',
@@ -27,16 +25,15 @@ const STATUS_STYLE = {
   offline: 'bg-destructive/10 text-destructive',
 } as const
 
-/** "Gemeinsam bearbeiten": the visual editor on the page's live session, the people
+/** "Bearbeiten": the visual editor on the page's live session, the people
  *  in it and the connection state. When the session ends for good the text stays
  *  read-only and can be copied as Markdown. */
 export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connect }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { space, me } = useWiki()
   const fetchLatest = useFetchLatestPage()
   const live = useLiveSession(page, () => fetchLatest(page), connect)
   const [copied, setCopied] = useState(false)
-  const [byHand, setByHand] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [notSaved, setNotSaved] = useState(false)
   const navigate = useNavigate()
@@ -48,6 +45,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   })
   useEffect(() => () => refreshPage(latest.current), [refreshPage])
   const editable = live.stopped === null && live.status !== 'connecting'
+  const unreachable = useUnreachable(live.stopped === null && live.status === 'connecting')
   const lost = live.lost && live.lost !== page.content_md.trim() ? live.lost : null
   // Unsaved while a change made here is not acknowledged as stored (review M2 T5), never
   // for the sync handshake of an untouched page (M4-1 P15). Once stopped, nothing more
@@ -101,13 +99,6 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     }
   }
 
-  async function copy() {
-    if (!lost) return
-    const ok = await copyText(lost)
-    setCopied(ok)
-    setByHand(!ok)
-  }
-
   return (
     <section aria-labelledby="live-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,46 +132,16 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
       {live.unrepresentable && !live.stopped && (
         <UnsaveableNotice notice={live.unrepresentable} doc={live.doc} />
       )}
-      {(live.stopped || live.regenerated) && (
-        <Alert variant={live.stopped ? 'destructive' : 'default'}>
-          <AlertDescription className="flex flex-col gap-2 text-foreground">
-            <p>
-              {live.stopped
-                ? t(`wiki.live.stop.${live.stopped}`, {
-                    cells: MAX_TABLE_CELLS.toLocaleString(i18n.language),
-                  })
-                : t('wiki.live.regenerated')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {lost && (
-                <Button size="sm" variant="outline" onClick={() => void copy()}>
-                  <Copy aria-hidden />
-                  {copied ? t('wiki.live.copied') : t('wiki.live.copy')}
-                </Button>
-              )}
-              {live.stopped && !FINAL_STOPS.has(live.stopped) && (
-                <Button size="sm" variant="outline" onClick={live.retry}>
-                  {t('wiki.live.reload')}
-                </Button>
-              )}
-              {live.stopped && MARKDOWN_STOPS.has(live.stopped) && (
-                <Button size="sm" variant="outline" asChild>
-                  <Link
-                    to="/spaces/$spaceId/p/$"
-                    params={{ spaceId: space.id, _splat: page.path }}
-                    search={{ view: 'edit' }}
-                  >
-                    {t('wiki.live.markdownEditor')}
-                  </Link>
-                </Button>
-              )}
-            </div>
-            {lost && byHand && <CopyByHand text={lost} />}
-          </AlertDescription>
-        </Alert>
-      )}
+      <SessionNotice
+        page={page}
+        live={live}
+        lost={lost}
+        unreachable={unreachable}
+        onCopied={setCopied}
+      />
       <LiveSurface
         key={live.doc.guid}
+        pageId={page.id}
         doc={live.doc}
         connection={live.connection}
         editable={editable}
@@ -191,16 +152,5 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
       />
       <p className="text-xs text-muted-foreground">{t('wiki.live.hint')}</p>
     </section>
-  )
-}
-
-/** The text to select and copy when the browser gives no clipboard (AU5-10). */
-function CopyByHand({ text }: { text: string }) {
-  const { t } = useTranslation()
-  return (
-    <label className="flex flex-col gap-1">
-      {t('states.copyFailed')}
-      <Textarea readOnly rows={8} value={text} onFocus={(event) => event.target.select()} />
-    </label>
   )
 }

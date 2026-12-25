@@ -69,7 +69,7 @@ describe('live editor', () => {
     // Too large, or too heavy to check in time (review M4-1 P13).
     [4413, 'zu groß oder zu aufwendig für die Live-Bearbeitung'],
     // The collab process holds its memory budget (review M4-1 P12).
-    [4507, 'Der Live-Editor ist gerade ausgelastet'],
+    [4507, 'Der visuelle Editor ist gerade ausgelastet'],
   ])('%i stops reconnecting and leaves the text read-only', async (code, message) => {
     const current = makePage({ space_id: space.id, content_md: 'alt' })
     liveApi('editor', () => current)
@@ -114,36 +114,6 @@ describe('live editor', () => {
     expect(screen.queryByText('Kopiert')).toBeNull()
   })
 
-  test('a server error on every attempt ends "Verbindet …" with the Markdown editor (U3)', async () => {
-    const current = makePage({ space_id: space.id, content_md: 'alt' })
-    liveApi('editor', () => current)
-    await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
-    await waitFor(() => expect(connections).toHaveLength(1))
-    act(() => connections[0]!.handlers.onClose(1011))
-    act(() => connections[0]!.handlers.onClose(1011))
-    expect(screen.getByRole('status')).toHaveTextContent('Verbindet …')
-    expect(connections[0]!.destroyed).toBe(false) // the provider tries again
-    act(() => connections[0]!.handlers.onClose(1011))
-    expect(await screen.findByText(/immer wieder mit einem Serverfehler ab/)).toBeInTheDocument()
-    expect(connections[0]!.destroyed).toBe(true)
-    expect(screen.getByRole('link', { name: 'Im Markdown-Editor bearbeiten' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Neu laden' })).toBeInTheDocument()
-  })
-
-  test('a server error after a sync is retried as before', async () => {
-    const current = makePage({ space_id: space.id, content_md: 'alt' })
-    liveApi('editor', () => current)
-    await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
-    await waitFor(() => expect(connections).toHaveLength(1))
-    act(() => connections[0]!.handlers.onClose(1011))
-    act(() => connections[0]!.handlers.onClose(1011))
-    join(connections[0]!) // got in: the count starts again
-    act(() => connections[0]!.handlers.onClose(1011))
-    act(() => connections[0]!.handlers.onClose(1011))
-    expect(connections[0]!.destroyed).toBe(false)
-    expect(screen.queryByText(/immer wieder mit einem Serverfehler ab/)).not.toBeInTheDocument()
-  })
-
   test('4422: a page the live editor would change is offered in the Markdown editor', async () => {
     const current = makePage({ space_id: space.id, content_md: '- a\n\n* b' })
     liveApi('editor', () => current)
@@ -155,7 +125,7 @@ describe('live editor', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     act(() => connections[0]!.handlers.onClose(4422))
     expect(
-      await screen.findByText(/die der Live-Editor nicht unverändert bearbeiten kann/),
+      await screen.findByText(/die der visuelle Editor nicht unverändert bearbeiten kann/),
     ).toBeInTheDocument()
     expect(connections[0]!.destroyed).toBe(true)
     expect(screen.queryByRole('button', { name: 'Neu laden' })).not.toBeInTheDocument()
@@ -289,7 +259,7 @@ describe('live editor', () => {
     liveApi('viewer', () => current)
     await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
     expect(await screen.findByText('Nur lesen.')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Gemeinsam bearbeiten' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Bearbeiten' })).not.toBeInTheDocument()
     expect(connections).toHaveLength(0)
   })
 })
