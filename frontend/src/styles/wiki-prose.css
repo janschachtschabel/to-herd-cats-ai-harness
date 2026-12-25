@@ -7,9 +7,10 @@
     overflow-wrap: anywhere;
     color: var(--foreground);
   }
-  /* Text keeps a line one can read on any screen; tables, code and pictures may take
-     the whole width. */
-  :is(.wiki-prose, .wiki-editor .ProseMirror) > :is(p, ul, ol, blockquote, h1, h2, h3, h4) {
+  /* Text keeps a line one can read on any screen; tables, code and a picture on
+     its own line may take the whole width. */
+  :is(.wiki-prose, .wiki-editor .ProseMirror)
+    > :is(p:not(:has(> img:only-child)), ul, ol, blockquote, h1, h2, h3, h4) {
     max-width: 52rem;
   }
   .wiki-prose > :first-child,

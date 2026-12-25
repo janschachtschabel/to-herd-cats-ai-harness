@@ -116,7 +116,7 @@ function DailyCell({
           <span aria-hidden className={cn('size-2 rounded-full', CATEGORY_DOT[status.category])} />
         )}
         <span className="truncate">{status?.name}</span>
-        <span className="ml-auto flex items-center gap-2 text-muted-foreground tabular-nums">
+        <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground tabular-nums">
           {cell.changed > 0 && (
             <span className="text-amber-800 dark:text-amber-300">
               {t('tickets.daily.cellChanged', { count: cell.changed })}

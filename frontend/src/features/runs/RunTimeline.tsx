@@ -81,7 +81,7 @@ function ModelStep({ item }: { item: Extract<TimelineItem, { kind: 'model' }> })
       {e.redacted ? (
         <Hidden />
       ) : (
-        item.text && <p className="mt-1 text-sm whitespace-pre-wrap">{item.text}</p>
+        item.text && <p className="mt-1 max-w-4xl text-sm whitespace-pre-wrap">{item.text}</p>
       )}
       {item.calls.length > 0 && (
         <p className="mt-1 text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -64,8 +65,8 @@ export function DailyBoard({
         // this scroll box instead of widening the page (375 px).
         <div className="relative -mx-1 overflow-x-auto px-1 pb-3">
           <div
-            className="flex flex-col gap-3"
-            style={{ minWidth: `${daily.data.columns.length * 12.75}rem` }}
+            className="flex min-w-[calc(var(--columns)*16.75rem)] flex-col gap-3 xl:min-w-[calc(var(--columns)*12.75rem)]"
+            style={{ '--columns': daily.data.columns.length } as CSSProperties}
           >
             <div
               className="grid auto-cols-fr grid-flow-col gap-3 text-xs text-muted-foreground"
