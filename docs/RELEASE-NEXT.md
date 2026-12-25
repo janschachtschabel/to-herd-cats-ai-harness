@@ -10,7 +10,14 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Was neu ist
 
-Noch nichts.
+- **Das Wiki ohne Markdown.** „Bearbeiten“ und neue Seiten öffnen jetzt den visuellen
+  Editor, in dem mehrere gleichzeitig schreiben; bisher lag er hinter „Gemeinsam
+  bearbeiten“. Seine Werkzeugleiste fügt Tabellen (mit Zeilen und Spalten), Links (auch
+  auf Seiten des Wikis), Bilder und Dateien ein und hat Rückgängig und Wiederholen;
+  Bilder lassen sich einfügen, Dateien hineinziehen. Der Markdown-Editor bleibt unter
+  „Weitere Aktionen“ → „Als Markdown bearbeiten“, und der visuelle Editor bietet ihn an,
+  wo er eine Seite nicht öffnen kann oder nicht erreichbar ist
+  ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
 
 ## Einstellungen
 

@@ -38,7 +38,7 @@ test("two people edit one page live; Fertig shows the saved text", async () => {
 
   const a = await anna.newPage();
   await a.goto(pageUrl(space, doc));
-  await a.getByRole("link", { name: "Gemeinsam bearbeiten" }).click();
+  await a.getByRole("link", { name: "Bearbeiten" }).click();
   const b = await ben.newPage();
   await b.goto(pageUrl(space, doc, "live"));
 
@@ -94,7 +94,7 @@ test("a page the live editor would change is not opened (4422)", async () => {
   const a = await anna.newPage();
   await a.goto(pageUrl(space, doc, "live"));
   await expect(
-    a.getByText("enthält Markdown, die der Live-Editor nicht unverändert"),
+    a.getByText("enthält Markdown, die der visuelle Editor nicht unverändert"),
   ).toBeVisible();
   await expect(surface(a, "Roh")).not.toHaveAttribute("contenteditable", "true");
   await a.getByRole("link", { name: "Im Markdown-Editor bearbeiten" }).click();

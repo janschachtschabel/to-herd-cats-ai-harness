@@ -124,6 +124,56 @@ collab_handshake() {
     "https://$domain:$port/collab/00000000-0000-4000-8000-000000000000?generation=1" || true
 }
 
+# A person edits the page $1 (generation $2) live through Traefik: the relay's WebSocket
+# opens with the owner's cookie and the collab process answers "authenticated" and then
+# sends the document (what the visual editor waits for before it lets anybody type). Run
+# with the app image's Python in the host's network: the runner's has no WebSocket client.
+collab_opens() {
+  docker run --rm -i --network host --entrypoint python \
+    -e COOKIE="$(awk '$6 ~ /herd_session$/ {print $6 "=" $7}' "$work/jar")" \
+    -e DOMAIN="$domain" -e PORT="$port" -e PAGE="$1" -e GENERATION="$2" \
+    "$(docker inspect -f '{{.Image}}' "$("${compose[@]}" ps -q app)")" - <<'PY'
+import os
+import socket
+import ssl
+
+from websockets.sync.client import connect
+
+
+def varstring(text: str) -> bytes:
+    data = text.encode()
+    return bytes([len(data)]) + data  # lengths below 128: one varuint byte
+
+
+page, domain = os.environ["PAGE"], os.environ["DOMAIN"]
+tls = ssl.create_default_context()  # Traefik's own certificate: nobody vouches for it here
+tls.check_hostname = False
+tls.verify_mode = ssl.CERT_NONE
+name = varstring(f"page:{page}")
+with connect(
+    f"wss://{domain}:{os.environ['PORT']}/collab/{page}?generation={os.environ['GENERATION']}",
+    sock=socket.create_connection(("127.0.0.1", int(os.environ["PORT"])), timeout=10),
+    ssl=tls,
+    origin=f"https://{domain}",
+    additional_headers={"Cookie": os.environ["COOKIE"]},
+) as ws:
+    # Hocuspocus: document name, message type 2 (auth), 0 (token), the token.
+    ws.send(name + bytes([2, 0]) + varstring("session-cookie"))
+    # Then type 0 (sync), 0 (step 1) with an empty state vector: everything, please.
+    ws.send(name + bytes([0, 0, 1, 0]))
+    seen = set()
+    while seen != {"authenticated", "document"}:
+        reply = ws.recv(timeout=10)
+        assert isinstance(reply, bytes)
+        rest = reply[len(name) :]
+        assert rest[:2] != bytes([2, 1]), "permission denied"
+        if rest[:2] == bytes([2, 2]):
+            seen.add("authenticated")
+        elif rest[:2] == bytes([0, 1]):  # sync step 2: the document
+            seen.add("document")
+PY
+}
+
 login() {
   curl -sk --resolve "$domain:$port:127.0.0.1" -o /dev/null -D "$work/headers" -c "$work/jar" \
     -w '%{http_code}' \
@@ -317,7 +367,13 @@ code="$(collab_handshake "https://$domain")"
 [[ $code == 101 ]] || fail "the collab WebSocket with the right Origin answered $code"
 code="$(collab_handshake "https://elsewhere.example.net")"
 [[ $code == 403 ]] || fail "the collab WebSocket with a foreign Origin answered $code"
-echo "live events (SSE) and live editing (WebSocket 101/403) pass Traefik"
+space="$(json '[s["id"] for s in d["items"] if s["kind"] == "open"][0]' \
+  "$(api "https://$domain:$port/api/spaces")")"
+page="$(api -X POST "https://$domain:$port/api/spaces/$space/pages" \
+  --data '{"title": "Live", "content_md": "Hallo."}')"
+collab_opens "$(json 'd["id"]' "$page")" "$(json 'd["collab_generation"]' "$page")" \
+  || fail "a page does not open for live editing through Traefik"
+echo "live events (SSE) and live editing (WebSocket 101/403, a page opened) pass Traefik"
 
 # The backup service: healthy, and a backup now lands in its volume.
 wait_healthy backup
