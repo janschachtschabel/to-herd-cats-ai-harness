@@ -146,6 +146,8 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/people", "session"),
     ("GET", "/api/people/{person_id}", "session"),
     ("GET", "/api/people/{person_id}/photo", "session"),
+    ("GET", "/api/teams", "session"),
+    ("POST", "/api/teams", "session"),  # group.manage
     ("GET", "/api/spaces", "session"),
     ("POST", "/api/spaces", "session"),
     ("GET", "/api/spaces/{space_id}", "space"),

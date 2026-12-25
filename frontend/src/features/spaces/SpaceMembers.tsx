@@ -19,7 +19,7 @@ import { AddMemberForm } from './AddMemberForm'
 import { SPACE_ROLES } from './display'
 import { MemberQuestionDialog } from './MemberQuestionDialog'
 import { type MemberQuestion, roleQuestion } from './memberQuestions'
-import { useRemoveSpaceMember, useSetSpaceMember, useSpaceMembers } from './queries'
+import { useRemoveSpaceMember, useSetSpaceMember, useSpace, useSpaceMembers } from './queries'
 
 function MemberName({ member }: { member: SpaceMember }) {
   const { t } = useTranslation()
@@ -39,6 +39,7 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
   const members = useSpaceMembers(spaceId)
   const setMember = useSetSpaceMember(spaceId)
   const remove = useRemoveSpaceMember(spaceId)
+  const space = useSpace(spaceId)
   const me = useMe()
   const rolesHint = useId()
   const [question, setQuestion] = useState<MemberQuestion | null>(null)
@@ -134,6 +135,7 @@ export function SpaceMembers({ spaceId, editable }: { spaceId: string; editable:
       {!question && <SaveError error={setMember.error ?? remove.error} />}
       <MemberQuestionDialog
         question={question}
+        teamId={space.data?.team?.id}
         pending={setMember.isPending || remove.isPending}
         error={question?.kind === 'remove' ? remove.error : setMember.error}
         onConfirm={answer}

@@ -33,6 +33,10 @@ veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du au
 Seite „Alle Bereiche“ an (Seitenleiste, am Ende von „Bereiche“). Mehr zu den Rollen in
 [WIKI.md](WIKI.md#rechte).
 
+Hat deine Organisation **Teams**, etwa „IT“ oder „Marketing“, stehen die Bereiche unter dem
+Team, zu dem sie gehören, und die Seite „Team“ zeigt, wer in welchem Team ist. Teams legt
+die Administration an ([Personen und Gruppen](VERWALTUNG.md#2-personen-und-gruppen)).
+
 **„Mein Bereich“** steht in der Seitenleiste zuoberst unter deinen Bereichen. Es gibt ihn
 vom ersten Tag an, für deine eigenen Notizen, Seiten und Dateien. Andere im Team sehen ihn
 nicht. Administratoren können finden, was dort liegt (auch ihre Suche zeigt es), und es

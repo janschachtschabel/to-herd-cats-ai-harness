@@ -21,7 +21,7 @@ import {
 } from '@/features/shared/states'
 import { useAddGroupMember, useGroupMembers, useRemoveGroupMember } from './queries'
 
-export function GroupMembers({ groupId }: { groupId: string }) {
+export function GroupMembers({ groupId, isTeam }: { groupId: string; isTeam: boolean }) {
   const { t } = useTranslation()
   const members = useGroupMembers(groupId)
   const users = useUsers()
@@ -45,7 +45,7 @@ export function GroupMembers({ groupId }: { groupId: string }) {
   return (
     <div className="flex flex-col gap-4">
       {members.items.length === 0 ? (
-        <EmptyState text={t('groups.members.empty')} />
+        <EmptyState text={t(isTeam ? 'teams.membersEmpty' : 'groups.members.empty')} />
       ) : (
         <Table>
           <TableHeader>

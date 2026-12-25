@@ -1,7 +1,8 @@
 import uuid
+from collections.abc import Collection
 from typing import NamedTuple
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, literal, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.principal import Principal, PrincipalType
@@ -41,6 +42,21 @@ class GroupRepository(BaseRepository[Group]):
         if after is not None:
             stmt = stmt.where(Group.id > after)
         return list((await self.session.scalars(stmt)).all())
+
+    async def named(self, org_id: uuid.UUID, ids: Collection[uuid.UUID]) -> list[Group]:
+        stmt = select(Group).where(Group.org_id == org_id, Group.id.in_(ids))
+        return list((await self.session.scalars(stmt)).all())
+
+    async def teams(
+        self, org_id: uuid.UUID, after: tuple[str, uuid.UUID] | None, limit: int
+    ) -> list[tuple[Group, str]]:
+        """The organisation's teams by name, each with the sort key."""
+        key = func.lower(Group.name)
+        stmt = select(Group, key).where(Group.org_id == org_id, Group.is_team)
+        if after is not None:
+            stmt = stmt.where(tuple_(key, Group.id) > tuple_(literal(after[0]), after[1]))
+        rows = await self.session.execute(stmt.order_by(key, Group.id).limit(limit))
+        return [(group, name) for group, name in rows]
 
     async def member_page(
         self, group_id: uuid.UUID, after: uuid.UUID | None, limit: int

@@ -20,7 +20,7 @@ async def test_the_team_reads_an_introduction(
     await change(member_client, name="Mia", position="Einkauf", introduction="Hallo\nTeam")
     await put_photo(member_client)
     found = (await owner.get(PEOPLE, params={"q": "EINK"})).json()["items"]
-    assert [set(p) for p in found] == [{"id", "name", "position", "photo_tag"}]
+    assert [set(p) for p in found] == [{"id", "name", "position", "photo_tag", "teams"}]
     r = await owner.get(f"{PEOPLE}/{member.id}")
     tag = found[0]["photo_tag"]
     assert r.json() == {
@@ -28,6 +28,7 @@ async def test_the_team_reads_an_introduction(
         "name": "Mia",
         "position": "Einkauf",
         "photo_tag": tag,
+        "teams": [],
         "introduction": "Hallo\nTeam",
         "is_active": True,
     }

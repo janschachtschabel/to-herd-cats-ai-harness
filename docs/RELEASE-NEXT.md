@@ -50,6 +50,18 @@ lesen dürfte, bleibt in der App. Beschreibung:
   den neuen Auslösern und den ausgeschalteten Schalter erst verwenden, wenn alle Prozesse
   die neue Version ausführen: Ein Prozess der vorigen Version kennt beides nicht.
 
+## Teams
+
+- „Team anlegen“ unter Verwaltung → Teams und Gruppen macht in einem Schritt ein Team mit
+  seinen Personen und seinem Bereich, neu oder vorhanden
+  ([`VERWALTUNG.md`](de/VERWALTUNG.md#2-personen-und-gruppen)).
+- Bereiche stehen in der Übersicht und in der Seitenleiste unter ihrem Team; die Seite
+  „Team“ zeigt die Teams jeder Person und lässt sich nach einem filtern.
+- Ein Team ist eine Gruppe mit einem Haken, Rechte ändern sich nicht: Vorhandene Gruppen
+  bleiben einfache Gruppen, bis jemand „Als Team führen“ ankreuzt.
+- Revision `f3a5c7e9b1d4` (nur erweiternd: `user_group.is_team`, `space.team_id`). Keine
+  neue Einstellung.
+
 ## Sicherungen zusätzlich nach Google Drive
 
 Unter Verwaltung → Sicherung verbindet die Inhaberin oder

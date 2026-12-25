@@ -3,11 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.core.actor import Actor
 from app.core.pagination import Page, PageParams
 from app.modules.auth.deps import ActorDep, SessionDep
 from app.modules.auth.write_limits import COUNTED
-from app.modules.spaces.models import Space
 from app.modules.spaces.schemas import (
     MemberType,
     SpaceCreate,
@@ -17,6 +15,7 @@ from app.modules.spaces.schemas import (
     SpaceUpdateIn,
 )
 from app.modules.spaces.service import SpaceService
+from app.modules.spaces.view import space_out, spaces_out
 
 router = APIRouter(prefix="/spaces", tags=["spaces"])
 
@@ -29,39 +28,40 @@ async def list_spaces(
     include_others_personal: Annotated[
         bool, Query(description="false: leave out other people's personal spaces")
     ] = True,
+    team_id: Annotated[uuid.UUID | None, Query(description="only this team's spaces")] = None,
 ) -> Page[SpaceOut]:
-    service = SpaceService(session)
-    page = await service.list_visible(
-        actor, params, include_others_personal=include_others_personal
+    page = await SpaceService(session).list_visible(
+        actor, params, include_others_personal=include_others_personal, team_id=team_id
     )
-    roles = await service.my_roles(actor, page.items)
-    return Page[SpaceOut](
-        items=[SpaceOut.of(s, roles[s.id]) for s in page.items], next_cursor=page.next_cursor
-    )
+    items = await spaces_out(session, actor, page.items)
+    return Page[SpaceOut](items=items, next_cursor=page.next_cursor)
 
 
 @router.post("", response_model=SpaceOut, status_code=201, dependencies=COUNTED)
 async def create_space(body: SpaceCreate, actor: ActorDep, session: SessionDep) -> SpaceOut:
-    service = SpaceService(session)
-    space = await service.create(
-        actor, body.kind, body.name, description=body.description, icon=body.icon
+    space = await SpaceService(session).create(
+        actor,
+        body.kind,
+        body.name,
+        description=body.description,
+        icon=body.icon,
+        team_id=body.team_id,
     )
-    return await _out(service, actor, space)
+    return await space_out(session, actor, space)
 
 
 @router.get("/{space_id}", response_model=SpaceOut)
 async def get_space(space_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> SpaceOut:
-    service = SpaceService(session)
-    return await _out(service, actor, await service.get(actor, space_id))
+    space = await SpaceService(session).get(actor, space_id)
+    return await space_out(session, actor, space)
 
 
 @router.patch("/{space_id}", response_model=SpaceOut)
 async def update_space(
     space_id: uuid.UUID, body: SpaceUpdateIn, actor: ActorDep, session: SessionDep
 ) -> SpaceOut:
-    service = SpaceService(session)
-    space = await service.update(actor, space_id, body, body.version)
-    return await _out(service, actor, space)
+    space = await SpaceService(session).update(actor, space_id, body, body.version)
+    return await space_out(session, actor, space)
 
 
 @router.get("/{space_id}/members", response_model=Page[SpaceMemberOut])
@@ -97,8 +97,3 @@ async def remove_space_member(
     session: SessionDep,
 ) -> None:
     await SpaceService(session).remove_member(actor, space_id, member_type, member_id)
-
-
-async def _out(service: SpaceService, actor: Actor, space: Space) -> SpaceOut:
-    roles = await service.my_roles(actor, [space])
-    return SpaceOut.of(space, roles[space.id])

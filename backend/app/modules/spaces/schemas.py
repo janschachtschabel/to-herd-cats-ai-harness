@@ -16,12 +16,18 @@ from app.modules.spaces.models import (
 from app.modules.spaces.repository import NamedMember
 
 
+class TeamRef(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class SpaceOut(BaseModel):
     """`my_role` is the caller's role there, for display (system admins: `admin`).
     `ai_policy`/`allowed_locations`: what AI may receive of the space (spec 7.3).
     `agent_write_policy`: whether agents propose page changes (`propose`) or may write
     pages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not
-    reviewed for that many days are due for review (null: off; plan M7 decision 11)."""
+    reviewed for that many days are due for review (null: off; plan M7 decision 11).
+    `team`: the team the space belongs to, a member of it too (null: none)."""
 
     id: uuid.UUID
     kind: SpaceKind
@@ -35,9 +41,10 @@ class SpaceOut(BaseModel):
     allowed_locations: list[DataLocation]
     agent_write_policy: AgentWritePolicy
     review_interval_days: int | None
+    team: TeamRef | None
 
     @classmethod
-    def of(cls, space: Space, my_role: SpaceRole | None) -> "SpaceOut":
+    def of(cls, space: Space, my_role: SpaceRole | None, team: TeamRef | None) -> "SpaceOut":
         return cls(
             id=space.id,
             kind=space.kind,
@@ -51,23 +58,28 @@ class SpaceOut(BaseModel):
             allowed_locations=[DataLocation(loc) for loc in space.allowed_locations],
             agent_write_policy=space.agent_write_policy,
             review_interval_days=space.review_interval_days,
+            team=team,
         )
 
 
 class SpaceCreate(BaseModel):
-    """`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed)."""
+    """`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).
+    `team_id`: the team it belongs to, which becomes a member that may edit."""
 
     kind: SpaceKind
     name: str = Field(min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=1000)
     icon: str | None = Field(default=None, max_length=32)
+    team_id: uuid.UUID | None = None
 
 
 class SpaceUpdate(BaseModel):
     """Fields left out stay as they are; null clears description or icon. The kind of a
     space never changes, so it is not a field (sending it is 422). `allowed_locations`
     comes only with `ai_policy`: at least one for `restricted`, none otherwise (422).
-    `review_interval_days`: 7 to 730 days, null turns the review off."""
+    `review_interval_days`: 7 to 730 days, null turns the review off.
+    `team_id`: the team it belongs to, a member from then on (null: none; the team stays
+    a member)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -78,6 +90,7 @@ class SpaceUpdate(BaseModel):
     allowed_locations: list[DataLocation] | None = Field(default=None, max_length=3)
     agent_write_policy: AgentWritePolicy | None = None
     review_interval_days: int | None = Field(default=None, ge=MIN_REVIEW_DAYS, le=MAX_REVIEW_DAYS)
+    team_id: uuid.UUID | None = None
 
     @field_validator("name", "ai_policy", "agent_write_policy")
     @classmethod

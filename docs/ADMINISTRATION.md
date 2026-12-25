@@ -30,7 +30,7 @@ Every person has one role in the installation:
 | Role | What it may |
 |---|---|
 | **Owner** | everything, also backups, restoring and the demo data; the first person is the owner |
-| **Administrator** | the administration except backups: people, groups, sign-in, AI, agents, calendar settings, integrations, audit log |
+| **Administrator** | the administration except backups: people, teams and groups, sign-in, AI, agents, calendar settings, integrations, audit log |
 | **Member** | works in the spaces they belong to and in their own personal space |
 | **Guest** | only the spaces they are invited to; connects no calendars, Drive or mailboxes |
 
@@ -89,9 +89,27 @@ settings**, set up the second factor (an authenticator app) and keep the recover
   but guests ([Your profile](USAGE.md#your-profile)). The audit log notes a changed name
   before and after; of the rest only that it changed.
 
-**Administration → Groups** brings people together, such as "Sales" or "Works council".
-A group can be a member of a space with one role, so new colleagues get the right spaces by
-joining one group.
+**Administration → Teams and groups** brings people together.
+
+A **team** is a part of your company, such as "IT" or "Marketing". **"Create team"** does it
+in one step: a name, the people, and the space they work in together, with everything a
+space has (pages, tickets, channels, calendar). Instead of a new space the team can take one
+that exists already, or none for now. You also choose what the team's people may do there.
+
+- Whoever joins the team gets its spaces at once; whoever leaves it loses them. You do both
+  on the team's page.
+- A team can have several spaces. Its page lists them and creates further ones; for an
+  existing space, choose the team in the space's **"Settings"**.
+- The page **"Spaces"** and the sidebar show the spaces under their team. The page
+  **"Team"** shows who belongs to which team and can be narrowed to one.
+- If you delete a team, its spaces stay with everything in them. People who had access only
+  through the team no longer see them.
+
+A **group** does the same for access alone, such as "Works council" or "Early shift": it can
+be a member of a space with one role, but nothing is ordered by it, and the page "Team" does
+not show who is in it. A group's name can be found by everybody who may add members to a
+space. A group becomes a team, and a team a group again, with **"Keep as a team"** in
+**"Edit"**; everybody keeps their access.
 
 ## 3. Signing in
 
@@ -264,7 +282,7 @@ Neither sends your content to an outside service: both run on your own server.
 | Task | Where | Who |
 |---|---|---|
 | Add people, approve self-registrations | Administration → People | administrators |
-| Groups | Administration → Groups | administrators |
+| Teams and groups | Administration → Teams and groups | administrators |
 | Sign-in through Google or another provider | Administration → Sign-in | administrators |
 | Create a space, add members, AI policy | "All spaces" in the sidebar, the space's "Members" | everyone / the space's managers |
 | AI connection, models, budgets | Administration → AI | administrators |

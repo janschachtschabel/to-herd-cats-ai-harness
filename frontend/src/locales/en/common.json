@@ -84,7 +84,12 @@
       "kind_not_allowed": "This kind of space cannot be created.",
       "personal_members_fixed": "The members of a personal space cannot be changed.",
       "member_not_found": "This member does not exist.",
-      "version_conflict": "Someone changed this space in the meantime."
+      "version_conflict": "Someone changed this space in the meantime.",
+      "personal_no_team": "A personal space cannot belong to a team.",
+      "team_taken": "This space belongs to another team by now."
+    },
+    "teams": {
+      "not_found": "This team no longer exists."
     }
   },
   "notFound": {
@@ -127,7 +132,7 @@
       "operation": "Operation"
     },
     "users": "People",
-    "groups": "Groups",
+    "groups": "Teams and groups",
     "tags": "Tags",
     "audit": "Audit log"
   },
@@ -212,7 +217,10 @@
       "name": "Name",
       "icon": "Icon",
       "description": "Description",
-      "iconHint": "An emoji or a character shown before the name."
+      "iconHint": "An emoji or a character shown before the name.",
+      "team": "Belongs to team",
+      "teamNone": "No team",
+      "teamHint": "The overview shows the space with this team, and the team becomes a member as an author if it is none yet. If you take the team away, it stays a member."
     },
     "create": {
       "open": "Create space",
@@ -243,6 +251,7 @@
         "remove": {
           "title": "Remove {{name}} from the space?",
           "text": "{{name}} will no longer see the space unless it is open. What {{name}} wrote here stays.",
+          "teamText": "The people of the team {{name}} will no longer see the space unless it is open or they are members themselves. The space then no longer belongs to this team either. Its content stays.",
           "confirm": "Remove"
         },
         "giveAdmin": {
@@ -270,6 +279,12 @@
       "noReview": "none",
       "reviewDays_one": "{{count}} day",
       "reviewDays_other": "{{count}} days"
+    },
+    "belongsTo": "Belongs to the team {{team}}",
+    "ofTeam": "This team’s spaces.",
+    "noTeam": {
+      "title": "Without a team",
+      "hint": "These spaces belong to no team."
     }
   },
   "users": {
@@ -322,10 +337,10 @@
     }
   },
   "groups": {
-    "title": "Groups",
-    "description": "Groups bring people together; they can be members of spaces.",
-    "empty": "No groups yet.",
-    "back": "All groups",
+    "title": "Teams and groups",
+    "description": "A team brings people and their spaces together, for example IT or Marketing. A group only brings people together, so that you can add them to spaces at once.",
+    "empty": "No teams or groups yet.",
+    "back": "All teams and groups",
     "fields": {
       "name": "Name",
       "description": "Description"
@@ -351,6 +366,61 @@
       "choose": "Please choose …",
       "addSubmit": "Add",
       "morePeople": "Load more people"
+    }
+  },
+  "teams": {
+    "badge": "Team",
+    "more": "Load more teams",
+    "gone": "Team no longer exists",
+    "membersEmpty": "This team has no people yet.",
+    "edit": "Edit team",
+    "fallbackDescription": "Members and spaces of this team.",
+    "isTeam": "Keep as a team",
+    "isTeamHelp": "Spaces can belong to the team, and the “Team” page shows it with its people. Without the tick it is a plain group: its spaces then belong to no team, and its people keep their access.",
+    "create": {
+      "open": "Create team",
+      "title": "Create team",
+      "description": "Name, people and a shared space in one step.",
+      "submit": "Create team",
+      "nameHint": "For example “IT” or “Marketing”.",
+      "nameRequired": "The team needs a name.",
+      "descriptionHint": "Optional. What is the team for?",
+      "people": "People",
+      "peopleHint": "Type a name to add someone. You can add more people at any time.",
+      "chosen": "Chosen people",
+      "full_one": "No more than {{count}} person at once here. Add others on the team’s page.",
+      "full_other": "No more than {{count}} people at once here. Add others on the team’s page."
+    },
+    "space": {
+      "title": "The team’s space",
+      "new": "Create a new space",
+      "newNamed": "Create a new space “{{name}}”",
+      "newHelp": "For the team’s knowledge, tickets, channels and events. Only the team and you are members.",
+      "existing": "Use an existing space",
+      "existingHelp": "The space then belongs to the team. Everyone who is a member stays one.",
+      "none": "No space yet",
+      "noneHelp": "You can give the team spaces later.",
+      "which": "Which space?",
+      "whichHint": "You see the spaces you manage that belong to no team yet.",
+      "whichRequired": "Please choose a space.",
+      "noneFree": "There is no space that you manage and that belongs to no team yet.",
+      "role": "What the team may do there",
+      "roleHint": "Holds for everyone in the team. You can change it later in the space under “Members and settings”."
+    },
+    "roles": {
+      "viewer": "Reader: read, and write in channels",
+      "editor": "Author: also create and edit pages, tickets and events",
+      "moderator": "Moderator: also publish, delete and assign",
+      "admin": "Manager: also change members and settings"
+    },
+    "spaces": {
+      "title": "The team’s spaces",
+      "hint": "You give an existing space to the team in the space’s settings.",
+      "empty": "No space belongs to this team yet."
+    },
+    "delete": {
+      "title": "Delete team?",
+      "text": "The team “{{name}}” is deleted. Its people lose the access they have only through the team. The spaces and what they hold stay and then belong to no team."
     }
   },
   "tags": {
