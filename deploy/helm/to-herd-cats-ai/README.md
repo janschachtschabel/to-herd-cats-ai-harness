@@ -1,4 +1,4 @@
-# Helm chart to-herd-cats-ai
+# Helm chart for To Herd Cats
 
 **English** · [Deutsch](README.de.md)
 

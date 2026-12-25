@@ -121,7 +121,7 @@ discussion of a ticket you work on or reported (`ticket_comment`, not in additio
 mention or reply). "Open" jumps to the message, "Done" takes an entry out of the open
 list, "Mark all as read" resets the counter. An assignment shows who assigned it and no
 text excerpt (it points to the system message in the ticket thread). The counter is in
-the sidebar and in the window title ("(3) Herd"); above 99, counters show "99+".
+the sidebar and in the window title ("(3) To Herd Cats"); above 99, counters show "99+".
 Entries about conversations you may no longer see, or about deleted messages,
 disappear. With agents (M6) come `approval` and `question` (cards of a run that ask
 you) and `run_stopped` (a run of your own agent on a ticket did not finish or did not

@@ -1,4 +1,4 @@
-to-herd-cats-ai {{ .Chart.AppVersion }} is installed as {{ include "herd.fullname" . }}.
+To Herd Cats {{ .Chart.AppVersion }} is installed as {{ include "herd.fullname" . }}.
 
 Public port 8080: service {{ include "herd.fullname" . }}{{ if .Values.ingress.enabled }} (Ingress: {{ range .Values.ingress.hosts }}{{ .host }} {{ end }}){{ end }}.
 Internal port 9090 (/health, /ready, /metrics): service {{ include "herd.fullname" . }}-internal (API pods) and {{ include "herd.fullname" . }}-worker (worker pods).

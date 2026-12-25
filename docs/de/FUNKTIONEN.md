@@ -2,7 +2,7 @@
 
 [English](../FEATURES.md) · **Deutsch**
 
-to-herd-cats-ai ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
+To Herd Cats ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
 Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
 Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
 aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 54 Bilder, die

@@ -269,7 +269,7 @@ Zustimmungsbildschirm beschreibt [Google einrichten](GOOGLE.md).
 1. In der Google Cloud Console ein Projekt wählen, den OAuth-Zustimmungsbildschirm
    einrichten (für eine Workspace-Organisation „Intern“) und unter „Anmeldedaten“ eine
    **OAuth-Client-ID** vom Typ **Webanwendung** anlegen.
-2. In to-herd-cats-ai unter **Verwaltung → Anmeldung → Google hinzufügen** Client-ID
+2. In To Herd Cats unter **Verwaltung → Anmeldung → Google hinzufügen** Client-ID
    und Client-Secret aus Google eintragen (oder das Secret als Umgebungsvariable
    `HERD_OIDC_…` nennen), optional Selbstregistrierung und Domains setzen, ohne
    „Eingeschaltet“ speichern.

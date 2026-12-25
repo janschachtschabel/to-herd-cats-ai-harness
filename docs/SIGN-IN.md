@@ -268,7 +268,7 @@ consent screen included, is in [Setting up Google](GOOGLE.md).
 1. In the Google Cloud Console choose a project, set up the OAuth consent screen
    (for a Workspace organisation "Internal") and under "Credentials" create an
    **OAuth client ID** of the type **Web application**.
-2. In to-herd-cats-ai, under **Administration → Sign-in → Add Google**, enter the client ID
+2. In To Herd Cats, under **Administration → Sign-in → Add Google**, enter the client ID
    and client secret from Google (or name the secret as an environment variable
    `HERD_OIDC_…`), optionally set self-registration and domains, and save without
    "On".
