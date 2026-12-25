@@ -21,6 +21,9 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - **Anhänge werden durchsuchbarer Text**: Text, Markdown, CSV und HTML immer; PDF, Word,
   Excel und PowerPoint, auch Scans, mit dem optionalen Umwandlungsdienst auf Ihrem
   eigenen Server. Aus einer umgewandelten Datei wird auf Wunsch eine eigene Seite.
+- **Arbeitet mit Obsidian zusammen**: einen ganzen Vault hereinholen, einen Bereich als
+  Vault mitnehmen oder einen Ordner Ihres Vaults und einen Bereich in beide Richtungen
+  gleich halten, mit dem mitgelieferten Plugin.
 - **Import und Export** ganzer Bereiche als Markdown; Erinnerungen für Seiten, die aktuell
   bleiben sollen.
 
@@ -205,6 +208,7 @@ Die Dokumente gibt es auch als Website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness/de/](https://janschachtschabel.github.io/to-herd-cats-ai-harness/de/).
 
 - **Benutzen:** [die App benutzen](docs/de/BENUTZUNG.md), [Wiki](docs/de/WIKI.md),
+  [Obsidian](docs/de/OBSIDIAN.md),
   [Nachrichten](docs/de/NACHRICHTEN.md), [Tickets](docs/de/TICKETS.md),
   [Kalender](docs/de/KALENDER.md), [Google Drive](docs/de/DRIVE.md), [E-Mail](docs/de/MAIL.md),
   [KI-Verbindungen](docs/de/KI.md), [Agenten und Automatisierungen](docs/de/AGENTEN.md),

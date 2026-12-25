@@ -20,6 +20,8 @@ desktop and on the phone.
 - **Attachments become searchable text**: text, Markdown, CSV and HTML always; PDF,
   Word, Excel and PowerPoint, scans included, with the optional conversion service on
   your own server. A converted file can become a page of its own.
+- **Works with Obsidian**: bring a whole vault in, take a space along as a vault, or keep a
+  folder of your vault and a space in step, both ways, with the plugin that comes with it.
 - **Import and export** of whole spaces as Markdown; review reminders for pages that
   should stay up to date.
 
@@ -192,7 +194,7 @@ The whole setup for a team, area by area with pictures: [Setting up for a team](
 The documents are also a website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
 
-- **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md),
+- **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md), [Obsidian](docs/OBSIDIAN.md),
   [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md),
   [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),
   [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).

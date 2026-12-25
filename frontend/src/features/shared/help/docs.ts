@@ -23,6 +23,7 @@ export const DOCS = {
   calendar: { en: 'docs/CALENDAR.md', de: 'docs/de/KALENDER.md' },
   drive: { en: 'docs/DRIVE.md', de: 'docs/de/DRIVE.md' },
   mail: { en: 'docs/MAIL.md', de: 'docs/de/MAIL.md' },
+  obsidian: { en: 'docs/OBSIDIAN.md', de: 'docs/de/OBSIDIAN.md' },
   signIn: { en: 'docs/SIGN-IN.md', de: 'docs/de/ANMELDUNG.md' },
   dockerServer: { en: 'docs/DOCKER-SERVER.md', de: 'docs/de/DOCKER-SERVER.md' },
   usage: { en: 'docs/USAGE.md', de: 'docs/de/BENUTZUNG.md' },

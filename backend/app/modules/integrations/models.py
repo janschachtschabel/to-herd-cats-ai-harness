@@ -1,6 +1,7 @@
 """The organisation's integration switches (plan M11 decision 5): `drive_enabled` gives
 `drive.connect`, `mail_enabled` gives `mail.connect` to every active person but guests
-(`standing.py`). Both are off by default, so an update opens nothing: whether post and
+(`standing.py`), and so does `obsidian_enabled` with `obsidian.connect` (spec
+2026-12-25-obsidian). All are off by default, so an update opens nothing: whether post and
 files of others reach the system is the organisation's decision. Without a row: off."""
 
 import uuid
@@ -18,6 +19,7 @@ class Switch(StrEnum):
 
     DRIVE = "drive"
     MAIL = "mail"
+    OBSIDIAN = "obsidian"
 
     @property
     def column(self) -> str:
@@ -34,6 +36,9 @@ class IntegrationSetting(Base):
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     mail_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    obsidian_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

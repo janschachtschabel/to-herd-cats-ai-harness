@@ -34,6 +34,15 @@ class AiLockService:
             await record(self.session, actor, "page.ai_lock_set", "page", page.id, {"no_ai": no_ai})
         return page
 
+    async def lock_page(self, actor: Actor, page: Page) -> None:
+        """The lock an editor's note asks for (`no_ai: true`, `vault/writing.py`): locking
+        hides, so `page.edit` is enough; lifting stays with moderators. The caller has
+        checked the right and holds the row."""
+        page.no_ai = True
+        touch(page, actor)
+        await self.session.flush()
+        await record(self.session, actor, "page.ai_lock_set", "page", page.id, {"no_ai": True})
+
     async def set_attachment(
         self, actor: Actor, attachment_id: uuid.UUID, no_ai: bool, version: int
     ) -> Attachment:

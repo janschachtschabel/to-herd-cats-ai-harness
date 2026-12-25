@@ -227,9 +227,10 @@
     "transfer": {
       "menu": "Import/Export",
       "export": "Export space (ZIP)",
+      "exportObsidian": "Export for Obsidian (ZIP)",
       "import": "Import Markdown …",
       "importTitle": "Import Markdown",
-      "importDescription": "A ZIP of Markdown files (folders become subpages, attachments under _attachments/). Existing pages stay unchanged.",
+      "importDescription": "A ZIP of Markdown files or a whole Obsidian vault. Folders become subpages, pictures and other files become attachments. Existing pages stay as they are.",
       "file": "ZIP file",
       "importSubmit": "Import",
       "importing": "Importing …",
@@ -469,6 +470,53 @@
     "own": {
       "intro": "Your own place for notes, knowledge and files. Nobody else in the team sees it. Administrators can find and open what is here; opening it is logged.",
       "empty": "Nothing here yet. Start with a page or add files."
+    },
+    "properties": {
+      "title": "Properties",
+      "action": "Properties …",
+      "label": "Properties as YAML",
+      "hint": "One property per line, for example “status: active”. Tags, title and publishing are not here: they belong to the page.",
+      "none": "empty"
+    },
+    "obsidian": {
+      "menu": "Connect Obsidian …",
+      "title": "Connect Obsidian",
+      "description": "A folder of your Obsidian vault and this space stay the same in both directions while Obsidian is open.",
+      "readOnly": "You may only read this space: changes made in Obsidian stay in your vault.",
+      "steps": {
+        "download": "Download the plugin and unpack it into the folder “.obsidian/plugins” of your vault. Then switch it on in Obsidian under “Community plugins”.",
+        "key": "Make a key below, one for each device or vault.",
+        "paste": "Enter the address and the key in the plugin’s settings."
+      },
+      "downloadPlugin": "Download the plugin",
+      "help": "Guide: Obsidian and the app",
+      "name": "Name of the connection",
+      "nameHint": "For example “Laptop”, so that you recognise it later.",
+      "codeHint": "The current code from your authenticator app.",
+      "create": "Make a key",
+      "secret": {
+        "title": "Your new connection",
+        "warning": "The key is shown this once only. Whoever has it reads and changes this space with your rights.",
+        "address": "Address of the app",
+        "copyAddress": "Copy address",
+        "key": "Key",
+        "copyKey": "Copy key",
+        "done": "Done",
+        "leaveTitle": "Have you copied the key?",
+        "leaveText": "The key cannot be shown again. If you have not entered it yet, you will need a new one.",
+        "leave": "Close anyway"
+      },
+      "list": "Your connections",
+      "empty": "No connection yet.",
+      "space": "Space",
+      "created": "Made",
+      "lastUsed": "Last used",
+      "never": "never",
+      "ended": "ended",
+      "end": "End",
+      "endNamed": "End “{{name}}”",
+      "endTitle": "End this connection?",
+      "endText": "“{{name}}” will no longer sync. This cannot be undone; the notes stay on both sides."
     }
   },
   "errors": {
@@ -523,6 +571,21 @@
       "unavailable": "The file storage could not be reached.",
       "error": "An unexpected error stopped the conversion.",
       "other": "The conversion failed."
+    },
+    "obsidian": {
+      "connection_limit": "You already have ten connections. End one first.",
+      "connection_not_found": "This connection does not exist (any more).",
+      "key_invalid": "The key is not valid (any more).",
+      "limited": "Too many requests. The sync tries again shortly.",
+      "plugin_missing": "This installation does not include the Obsidian plugin.",
+      "space_closed": "You have no access to this space (any more)."
+    },
+    "vault": {
+      "note_invalid": "The note is not valid UTF-8 text.",
+      "note_too_large": "The note is too long for a page.",
+      "path_changed": "The file was moved or renamed meanwhile.",
+      "path_invalid": "This name or folder does not work in the app.",
+      "path_taken": "There is already a file with this name."
     }
   }
 }

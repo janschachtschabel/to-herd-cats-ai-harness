@@ -23,8 +23,7 @@ from app.modules.wiki.schemas import AiLockIn
 page_attachments = APIRouter(prefix="/pages/{page_id}/attachments", tags=["wiki"])
 attachments = APIRouter(prefix="/attachments", tags=["wiki"])
 
-_INLINE_MIMES = {t.mime for t in (filetypes.PNG, filetypes.JPEG, filetypes.GIF, filetypes.WEBP)}
-_UPLOAD_BODY = {
+UPLOAD_BODY = {
     "requestBody": {
         "required": True,
         "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
@@ -35,7 +34,7 @@ _UPLOAD_BODY = {
 def download_headers(attachment: Attachment, inline: bool) -> dict[str, str]:
     """Only raster images may be shown in the page; everything else, HTML included, is
     a download that nothing in the browser runs or sniffs."""
-    shown = inline and attachment.mime in _INLINE_MIMES
+    shown = inline and filetypes.is_picture(attachment.mime)
     return {
         "Content-Length": str(attachment.size),
         "Content-Disposition": content_disposition(
@@ -52,7 +51,7 @@ def download_headers(attachment: Attachment, inline: bool) -> dict[str, str]:
     "",
     response_model=AttachmentOut,
     status_code=201,
-    openapi_extra=_UPLOAD_BODY,
+    openapi_extra=UPLOAD_BODY,
     dependencies=UPLOAD,
 )
 async def upload_attachment(

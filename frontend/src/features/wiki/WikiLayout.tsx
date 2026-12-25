@@ -15,7 +15,8 @@ import { NewPageDialog } from './NewPageDialog'
 import { useTree } from './queries'
 import { type SpaceView, SpaceTabs } from './SpaceTabs'
 import { SpaceTransferMenu } from './transfer/SpaceTransferMenu'
-import { titleLookup, WikiContext, type Wiki } from './WikiContext'
+import { pageNames } from './obsidian/names'
+import { WikiContext, type Wiki } from './WikiContext'
 import { WikiTreePanel } from './WikiTreePanel'
 
 /** The views with an address of their own; every other one is the wiki's. */
@@ -59,7 +60,7 @@ function WikiFrame({ space }: { space: Space }) {
       me,
       abilities: wikiAbilities(space, me),
       nodes,
-      titles: titleLookup(nodes),
+      titles: pageNames(nodes),
       createPage: (initial) => setCreating(initial ?? {}),
       tagFilter,
       filterByTag: setTagFilter,

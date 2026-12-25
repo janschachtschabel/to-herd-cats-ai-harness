@@ -1,4 +1,4 @@
-import { ArrowDownUp, Download, Upload } from 'lucide-react'
+import { ArrowDownUp, Download, RefreshCw, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -8,15 +8,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { ConnectDialog } from '../obsidian/connect/ConnectDialog'
 import { useWiki } from '../WikiContext'
 import { ImportDialog } from './ImportDialog'
-import { spaceExportUrl } from './queries'
+import { spaceExportUrl, vaultExportUrl } from './queries'
 
-/** Export the space as a ZIP of Markdown (everyone who reads it); import (space.manage). */
+/** Export the space as a ZIP of Markdown or for Obsidian (everyone who reads it);
+ *  import (space.manage); a vault connected to it (`obsidian.connect`). */
 export function SpaceTransferMenu() {
   const { t } = useTranslation()
-  const { space, abilities } = useWiki()
+  const { space, abilities, me } = useWiki()
   const [importing, setImporting] = useState(false)
+  const [connecting, setConnecting] = useState(false)
+  const connects = me?.permissions.includes('obsidian.connect') ?? false
   return (
     <>
       <DropdownMenu>
@@ -33,6 +37,18 @@ export function SpaceTransferMenu() {
               {t('wiki.transfer.export')}
             </a>
           </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={vaultExportUrl(space.id)} download>
+              <Download aria-hidden />
+              {t('wiki.transfer.exportObsidian')}
+            </a>
+          </DropdownMenuItem>
+          {connects && (
+            <DropdownMenuItem onSelect={() => setConnecting(true)}>
+              <RefreshCw aria-hidden />
+              {t('wiki.obsidian.menu')}
+            </DropdownMenuItem>
+          )}
           {abilities.manage && (
             <DropdownMenuItem onSelect={() => setImporting(true)}>
               <Upload aria-hidden />
@@ -41,6 +57,7 @@ export function SpaceTransferMenu() {
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {connects && <ConnectDialog open={connecting} onOpenChange={setConnecting} />}
       {abilities.manage && <ImportDialog open={importing} onOpenChange={setImporting} />}
     </>
   )

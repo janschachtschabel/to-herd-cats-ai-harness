@@ -1,5 +1,6 @@
-"""What an uploaded file is, decided by its content (spec 9: no SVG; HTML only as a
-download, plan M5 rest decision 3, F-A confirmed by Jan on 18 Dec 2026).
+"""What an uploaded file is, decided by its content (HTML and SVG only as downloads, plan
+M5 rest decision 3 and spec 2026-12-25-obsidian; recordings, films, canvases: what a
+vault holds, `media.py`).
 
 Binary formats by their magic bytes; Office files and ZIP by the archive's entries;
 text when it is all valid UTF-8 without NUL. Of a text, the first `_MARKUP_WINDOW`
@@ -8,8 +9,9 @@ text when it is all valid UTF-8 without NUL. Of a text, the first `_MARKUP_WINDO
 HTML when they begin with `<!doctype` + white space + `html`, `<html`, `<head` or
 `<body`, the name ended by white space, `>` or `/`; else refused when any of the eight
 `_MARKUP` markers (`<html`, `<svg`, `<script`, `<!doctype`, `<?xml`, `<body`, `<head`,
-`<iframe`) appears anywhere in them (so SVG, XHTML with its `<?xml` prolog and a
-document behind a comment or a fragment are refused); else TXT, Markdown, CSV or JSON
+`<iframe`) appears anywhere in them (so XHTML with its `<?xml` prolog and a
+document behind a comment or a fragment are refused; SVG is taken as a file named
+`.svg` alone); else TXT, Markdown, CSV or JSON
 by the extension. This is no content filter: markup that opens no document, or comes
 after the window, is stored as text; the protection is the serving (`served_mime`:
 HTML never as HTML, text with `charset=utf-8`; every download `attachment`, `nosniff`,
@@ -19,23 +21,16 @@ PNG named `seite.html` or a fragment (text) named `.html`.
 """
 
 import re
-from dataclasses import dataclass
 from typing import IO
 
 from app.core.errors import AppError
-from app.modules.wiki import archive
+from app.modules.wiki import archive, media
+from app.modules.wiki.media import FileType
 
 
 class UnsupportedType(AppError):
     status_code = 415
     code = "attachment.type_not_allowed"
-
-
-@dataclass(frozen=True, slots=True)
-class FileType:
-    mime: str
-    extensions: frozenset[str]
-    inline: bool = False  # raster images may be shown in the page
 
 
 def _t(mime: str, *extensions: str, inline: bool = False) -> FileType:
@@ -56,7 +51,10 @@ MARKDOWN = _t("text/markdown", "md", "markdown")
 CSV = _t("text/csv", "csv")
 JSON = _t("application/json", "json")
 HTML = _t("text/html", "html", "htm")
-TEXT_TYPES = (TEXT, MARKDOWN, CSV, JSON)
+SVG = _t("image/svg+xml", "svg")
+CANVAS = _t("application/vnd.obsidian.canvas", "canvas")
+BASE = _t("application/vnd.obsidian.base", "base")
+TEXT_TYPES = (TEXT, MARKDOWN, CSV, JSON, CANVAS, BASE)
 # What a download may name as its type; anything else goes out as bytes to save
 # (HTML included: opened from the app's origin it could run).
 _SERVED_AS_IS = frozenset(t.mime for t in (PNG, JPEG, GIF, WEBP, PDF, ZIP, DOCX, XLSX, PPTX, JSON))
@@ -69,6 +67,14 @@ _MARKUP = (b"<html", b"<svg", b"<script", b"<!doctype", b"<?xml", b"<body", b"<h
 _MARKUP_WINDOW = 1024
 # The opening of an HTML document, its name ended (`<header>` is no `<head`).
 _HTML_START = re.compile(rb"(?:<!doctype\s+html|<html|<head|<body)[\s>/]")
+
+
+_PICTURES = frozenset(t.mime for t in (PNG, JPEG, GIF, WEBP))
+
+
+def is_picture(mime: str) -> bool:
+    """Whether a page shows the file itself."""
+    return mime in _PICTURES
 
 
 def extension_of(filename: str) -> str:
@@ -91,7 +97,9 @@ def detect(head: bytes, is_text: bool, file: IO[bytes], filename: str) -> FileTy
     if head[:4] in _ZIP_MAGIC:  # an archive, or nothing allowed (never text)
         found = _archive(file)
     else:
-        found = _binary(head) or (_text(head, filename) if is_text else None)
+        found = _binary(head, extension_of(filename)) or (
+            _text(head, filename) if is_text else None
+        )
     if found is None:
         raise UnsupportedType()
     if extension_of(filename) not in found.extensions:
@@ -99,7 +107,7 @@ def detect(head: bytes, is_text: bool, file: IO[bytes], filename: str) -> FileTy
     return found
 
 
-def _binary(head: bytes) -> FileType | None:
+def _binary(head: bytes, ext: str) -> FileType | None:
     if head.startswith(b"\x89PNG\r\n\x1a\n"):
         return PNG
     if head.startswith(b"\xff\xd8\xff"):
@@ -110,7 +118,7 @@ def _binary(head: bytes) -> FileType | None:
         return WEBP
     if head.startswith(b"%PDF-"):
         return PDF
-    return None
+    return media.detect(head, ext)
 
 
 def _archive(file: IO[bytes]) -> FileType | None:
@@ -137,7 +145,9 @@ def _text(head: bytes, filename: str) -> FileType | None:
     start = head.removeprefix(b"\xef\xbb\xbf").lstrip()[:_MARKUP_WINDOW].lower()
     if _HTML_START.match(start):
         return HTML
+    ext = extension_of(filename)
+    if ext == "svg" and b"<svg" in head.lower():
+        return SVG
     if any(marker in start for marker in _MARKUP):
         return None
-    ext = extension_of(filename)
     return next((t for t in TEXT_TYPES if ext in t.extensions), TEXT)

@@ -5,7 +5,7 @@ import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 import type { Permission } from '@/lib/api'
 
-const stored = { drive_enabled: false, mail_enabled: false, version: 3 }
+const stored = { drive_enabled: false, mail_enabled: false, obsidian_enabled: false, version: 3 }
 
 function api(permissions: Permission[], extra: Record<string, unknown> = {}) {
   return mockApi({
@@ -50,12 +50,29 @@ describe('the integration switches', () => {
     expect(within(switches).getByRole('button', { name: 'Speichern' })).toBeDisabled()
   })
 
+  test('the Obsidian switch is its own, with its own right', async () => {
+    const mocked = api(['mail.manage', 'obsidian.manage'], {
+      'PUT /api/admin/integration-settings': { ...stored, obsidian_enabled: true, version: 4 },
+    })
+    const { user } = await renderApp('/admin/integrations')
+    const switches = await form()
+    await user.click(within(switches).getByRole('checkbox', { name: /Obsidian/ }))
+    await user.click(within(switches).getByRole('button', { name: 'Speichern' }))
+    await waitFor(() =>
+      expect(mocked.find('PUT', '/api/admin/integration-settings')[0]?.body).toEqual({
+        version: 3,
+        obsidian_enabled: true,
+      }),
+    )
+  })
+
   test('the mail switch alone: Drive is shown, not changeable, and its apps are not asked', async () => {
     const mocked = api(['mail.manage'])
     await renderApp('/admin/integrations')
     const switches = await form()
     expect(within(switches).getByRole('checkbox', { name: /Google Drive/ })).toBeDisabled()
     expect(within(switches).getByRole('checkbox', { name: /E-Mail/ })).toBeEnabled()
+    expect(within(switches).getByRole('checkbox', { name: /Obsidian/ })).toBeDisabled()
     expect(mocked.find('GET', '/api/admin/drive/oauth-clients')).toHaveLength(0)
   })
 

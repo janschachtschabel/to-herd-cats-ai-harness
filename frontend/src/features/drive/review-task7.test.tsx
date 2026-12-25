@@ -38,7 +38,12 @@ describe('review M11 task 7', () => {
   })
 
   test('R7-2: after a conflict is reloaded, a switch someone else set can be set back', async () => {
-    const stored = { drive_enabled: false, mail_enabled: false, version: 3 }
+    const stored = {
+      drive_enabled: false,
+      mail_enabled: false,
+      obsidian_enabled: false,
+      version: 3,
+    }
     let round = 0
     mockApi({
       ...shellRoutes(makeMe(['drive.manage', 'mail.manage'])),
