@@ -10,7 +10,8 @@ Seit M8 öffnet sich das System in beide Richtungen (Plan
   mehr Rechten als die Person und nur in den Bereichen des Tokens
   ([Der Endpunkt `/mcp`](#der-endpunkt-mcp)). [Externe Agenten](#externe-agenten) sind
   Teammitglieder, die von außen mit einem Agenten-Token Tickets abholen und bis „Zur
-  Prüfung“ bringen.
+  Prüfung“ bringen. Erlaubt es die Verwaltung, [beauftragt eine Person auch die eigenen
+  KI-Mitarbeiter](#ki-mitarbeiter-beauftragen) des Systems aus ihrem Client.
 - **Nach innen, als MCP-Client:** Die eigenen Agenten rufen Werkzeuge
   [externer MCP-Server](#externe-mcp-server) auf, jedes einzeln freigegeben, mit
   gespeicherten Zugängen ([Konnektoren](#konnektoren), auch
@@ -85,8 +86,10 @@ nie lesbar, auch nicht für Bearbeitende des Bereichs.
 
 Personen mit `ai.manage` (alle anderen: 404 `ai.not_found`):
 
-- `GET /api/ai/mcp`, `PUT /api/ai/mcp` (`enabled`, `data_location`, `version`;
-  409 `mcp.settings_version_conflict` bei veralteter Version).
+- `GET /api/ai/mcp`, `PUT /api/ai/mcp` (`enabled`, `data_location`, `agents_enabled`,
+  `version`; ohne `agents_enabled` bleibt es, wie es ist; 409
+  `mcp.settings_version_conflict` bei veralteter Version). `agents_enabled` ist der
+  Schalter für [KI-Mitarbeiter beauftragen](#ki-mitarbeiter-beauftragen), ab Werk aus.
 - `GET /api/ai/mcp/tokens` (seitenweise): alle Token der Organisation, nur Metadaten
   und wem sie gehören.
 - `DELETE /api/ai/mcp/tokens/{id}`: widerruft jedes Token der Organisation (Audit
@@ -248,9 +251,47 @@ Zusätzlich mit einem `write`-Token:
 
 Nicht über `/mcp`: Werkzeuge, die einen Lauf brauchen (Rückfrage, Ergebnis, Gedächtnis,
 Skills, frühere Läufe, das Gespräch des Laufs), Werkzeuge mit Freigabe,
-`assign_ticket` (eine Übergabe startet Läufe von Agenten), `find_free_time` und jedes
-Schreiben in Kalender (siehe unten). Ein unbekannter Werkzeugname ist ein
+`find_free_time` und jedes Schreiben in Kalender (siehe unten). `assign_ticket` gehört
+zu den Werkzeugen des nächsten Abschnitts. Ein unbekannter Werkzeugname ist ein
 Protokollfehler (`-32602`).
+
+### KI-Mitarbeiter beauftragen
+
+Mit dem Schalter **„KI-Mitarbeiter über Token beauftragen“** (Verwaltung → KI →
+MCP-Zugang, ab Werk aus) gibt eine Person den eigenen Agenten des Systems aus ihrem
+KI-Client Arbeit. Diese Werkzeuge sieht nur ein **persönliches `write`-Token**, nie ein
+`read`-Token und nie das eines externen Agenten:
+
+| Werkzeug | Was es tut |
+|---|---|
+| `list_agents` | die Agenten, die sie fragen darf: Name, Vorstellung, ID |
+| `ask_agent` | gibt einem Agenten einen Auftrag; er kommt als ihre Nachricht in ihren Direktnachrichten mit dem Agenten an, mit dem Namen des Tokens gekennzeichnet, und ein Lauf beginnt. Nur mit einem Token **ohne Einschränkung auf Bereiche**, denn der Lauf arbeitet mit allen ihren Rechten |
+| `assign_ticket` | weist ein Ticket einer Person oder einem Agenten zu, mit Begründung als Kommentar; es gilt das Recht der App (`ticket.assign`, Moderierende). Ein Agent beginnt seinen Lauf am Ticket |
+| `get_agent_run` | wie es um einen Lauf steht, den **dieses Token** begonnen hat, und seine Antwort, sobald er fertig ist |
+
+So läuft ein Auftrag, zum Beispiel in Claude Code: „Bitte den Agenten Ava, die
+Protokolle der letzten drei Besprechungen zusammenzufassen, und hole die Antwort, wenn
+sie da ist.“ Der Client ruft `list_agents`, `ask_agent` und nach einer Weile
+`get_agent_run` auf. Das ganze Gespräch steht auch in der App.
+
+- **Ein Auftrag nach dem anderen.** Solange der Agent in den Direktnachrichten noch
+  arbeitet oder dort auf eine Antwort wartet, lehnt `ask_agent` ab und schickt nichts.
+- **Rückfragen und Freigaben beantwortet nur die App.** `get_agent_run` sagt, dass der
+  Agent wartet; ein Client kann weder antworten noch etwas freigeben.
+- **Budget.** Jeder Lauf zählt für die Person, als hätte sie in der App gefragt: gegen
+  ihr Budget, das des Agenten und das der Organisation ([`AGENTEN.md`](AGENTEN.md)).
+- **Nicht jede Antwort geht hinaus.** Der Agent arbeitet mit den Rechten der Person und
+  liest womöglich mehr als das Token. `get_agent_run` gibt eine Antwort deshalb nur
+  heraus, wenn das Token alles, worauf sie beruht, **jetzt** selbst lesen dürfte: kein
+  Entwurf, keine für KI gesperrte Seite, kein Bereich außerhalb des Tokens oder einer,
+  der den [Datenort des Endpunkts](#datenort-des-endpunkts) ausschließt, nichts aus
+  Drive, ihrem Postfach, ihrem eigenen Kalender oder ihren eigenen Konnektoren; frühere
+  Antworten, die der Agent dabei vor sich hatte, zählen mit. Sonst sagt es, dass die
+  Antwort nur in der App steht.
+- **Ausschalten** nimmt die Werkzeuge sofort weg, auch schon verbundenen Clients.
+  Begonnene Läufe gehen weiter und sind in der App zu sehen.
+- Was es von hier aus nicht gibt: Ein Client legt keine Termine an. Ein Agent kann auf
+  Bitte einen vorschlagen, den die Person in der App annimmt.
 
 ### Kalender, nur lesend
 
@@ -1284,12 +1325,15 @@ Er **sieht nicht**:
   Bereiche, deren Richtlinie den Datenort ausschließt. Alles davon antwortet wie eine
   unbekannte ID („Nothing found (or not readable).“), auch in Suche und Listen;
 - Nachrichten, Kanäle, Direktnachrichten und Threads (es gibt kein lesendes Werkzeug
-  dafür), Läufe der Agenten, ihr Journal, Gedächtnis und Skills, Freigaben,
+  dafür), Läufe der Agenten außer denen, die das Token selbst begonnen hat
+  ([KI-Mitarbeiter beauftragen](#ki-mitarbeiter-beauftragen); von ihnen nur Stand und
+  Antwort), ihr Journal, Gedächtnis und Skills, Freigaben,
   Rückfragen, Audit, Personen- und Gruppenverwaltung, Konnektoren, Geheimnisse und
   externe MCP-Server: `/mcp` bietet nur die Werkzeuge oben;
 - Termine, die die Person nur als Eingeladene sieht, gespiegelte Kalender (`external`),
   Belegt-Zeiten (`find_free_time`); Kalender schreibt er nie;
-- Werkzeuge, die im System eine Freigabe verlangen, und `assign_ticket`;
+- Werkzeuge, die im System eine Freigabe verlangen; ohne den Schalter für
+  KI-Mitarbeiter auch `assign_ticket`;
 - interne Einzelheiten: Fehler kommen als feste Codes und Wörter, nie mit Stack,
   SQL oder den Werten ungültiger Argumente.
 
