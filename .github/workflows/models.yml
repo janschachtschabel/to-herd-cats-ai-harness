@@ -21,7 +21,6 @@ on:
       - backend/app/stack/fetch_model.py
       - backend/scripts/embedding_eval/compare_onnx.py
       - backend/scripts/embedding_eval/query_times.py
-      - backend/scripts/embedding_eval/variants.py
       - backend/tests/test_embedder.py
       - backend/tests/test_embedder_model.py
       - backend/tests/test_embedder_runtime.py
@@ -108,50 +107,6 @@ jobs:
           "$VIRTUAL_ENV/bin/python" -m scripts.embedding_eval.compare_onnx torch - "$RUNNER_TEMP/torch.json"
       - name: The same vectors
         run: uv run --no-sync python -m scripts.embedding_eval.compare_onnx judge "$RUNNER_TEMP/onnx.json" "$RUNNER_TEMP/torch.json"
-
-  # Which precision of the model the app should run: every ONNX file of the revision
-  # against the full one, in quality, memory and time (scripts/embedding_eval/variants.py).
-  variants:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0 # the corpus is read at a fixed revision
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          version: ${{ env.UV_VERSION }}
-          python-version: ${{ env.PYTHON_VERSION }}
-          enable-cache: true
-      - run: uv sync --locked --extra embedding
-      - name: The files of the revision
-        run: uv run --no-sync python -m scripts.embedding_eval.variants fetch "$RUNNER_TEMP/variants"
-      - name: Memory, a process per setting
-        run: |
-          for file in "$RUNNER_TEMP"/variants/onnx/*.onnx; do
-            name="onnx/$(basename "$file")"
-            for setting in "8 plain" "4 plain" "2 plain" "1 plain" "1 lean"; do
-              # shellcheck disable=SC2086 # two words: batch and options
-              uv run --no-sync python -m scripts.embedding_eval.variants \
-                memory "$RUNNER_TEMP/variants" "$name" $setting || echo "$name $setting: failed"
-            done
-          done
-      - name: Quality and time
-        run: |
-          python="uv run --no-sync python -m scripts.embedding_eval.variants"
-          $python quality "$RUNNER_TEMP/variants" onnx/model.onnx 8 "$RUNNER_TEMP/full.json"
-          for file in "$RUNNER_TEMP"/variants/onnx/model_*.onnx; do
-            name="$(basename "$file" .onnx)"
-            for batch in 1 8; do
-              $python quality "$RUNNER_TEMP/variants" "onnx/$name.onnx" "$batch" \
-                "$RUNNER_TEMP/other-$name-$batch.json" || echo "$name $batch: failed"
-            done
-          done
-      - name: Against the full model
-        run: uv run --no-sync python -m scripts.embedding_eval.variants judge "$RUNNER_TEMP/full.json" "$RUNNER_TEMP"/other-*.json
 
   # The role convert (plan M5 rest, task 8): its image built and real files converted with
   # it, step by step in .github/actions/convert-image, which a release runs too.

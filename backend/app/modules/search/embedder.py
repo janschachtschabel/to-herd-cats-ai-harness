@@ -14,12 +14,13 @@ search stays full text. Task 10 measured the model through PyTorch; the workflow
 „Models“ compares its ONNX export with that (`scripts/embedding_eval/compare_onnx.py`)
 and runs `tests/test_embedder_model.py` against the fetched files.
 
-Memory and cores (review M5 RA11-10, RA11-11): `by_length(texts, size)` gives the
-batches, texts of a like length together, so little is padding; the runtime keeps no
-arena for the largest batch it ever saw; `threads(role, cores)`: indexing takes at
-most half of the cores this process may use (`cores()`: its affinity and its cgroup's
-quota), a query in the API up to four, a process that does both (role `all`) at most
-half and at most four.
+Memory and cores (review M5 RA11-10, RA11-11): the model runs on one text at a time,
+however many `embed` is given. Measured on 25 December 2026: eight long texts at once
+take a gigabyte more and longer, and in 8 bits a text's vector would depend on its
+neighbours (the runtime scales a whole batch by one range). The runtime keeps no arena.
+`threads(role, cores)`: indexing takes at most half of the cores this process may use
+(`cores()`: its affinity and its cgroup's quota), a query in the API up to four, a
+process that does both (role `all`) at most half and at most four.
 
 `directory(settings)`: where the model lies: `HERD_MODEL_DIR`, which the operator fills,
 else, in a process that does everything (role `all`), `OWN` below the data directory,
@@ -55,7 +56,7 @@ RETRY_SECONDS = 300.0
 QUERY_THREADS = 4
 OWN = "embedding-model"
 MIB = 1024 * 1024
-LOAD_MEMORY = 1536 * MIB
+LOAD_MEMORY = 1024 * MIB  # measured: 910 at the peak, two long questions or indexing
 CPU_MAX = Path("/sys/fs/cgroup/cpu.max")
 
 
@@ -67,12 +68,6 @@ class Embedder(Protocol):
     def dimension(self) -> int: ...
 
     def embed(self, texts: list[str], *, query: bool) -> list[list[float]]: ...
-
-
-def by_length(texts: list[str], size: int) -> list[list[int]]:
-    """The texts' places in batches of at most `size`, the longest first."""
-    order = sorted(range(len(texts)), key=lambda i: len(texts[i]), reverse=True)
-    return [order[at : at + size] for at in range(0, len(order), size)]
 
 
 def cores() -> int:
@@ -107,10 +102,6 @@ class OnnxEmbedder:
         editable = tokenizers.Tokenizer.from_file(str(directory / model.TOKENIZER))
         editable.truncation = tokenizers.Truncation(max_length=model.MAX_TOKENS)
         self._tokenizer = editable.compile()
-        pad = self._tokenizer.token_to_id(model.PADDING)
-        if pad is None:
-            raise ValueError("the tokenizer has no padding token")
-        self._padding = tokenizers.Padding(pad_id=pad, pad_token=model.PADDING)
         pooling = json.loads((directory / model.POOLING).read_text(encoding="utf-8"))
         self._cls = bool(pooling.get("pooling_mode_cls_token"))
 
@@ -123,26 +114,23 @@ class OnnxEmbedder:
         return model.DIMENSION
 
     def embed(self, texts: list[str], *, query: bool) -> list[list[float]]:
-        if not texts:
-            return []
-        np = self._np
         prefix = model.QUERY_PREFIX if query else model.DOCUMENT_PREFIX
-        encoded = self._tokenizer.encode_batch([prefix + t for t in texts], padding=self._padding)
-        ids = np.array([e.ids for e in encoded], dtype=np.int64)
-        mask = np.array([e.attention_mask for e in encoded], dtype=np.int64)
+        return [self._vector(prefix + text) for text in texts]
+
+    def _vector(self, text: str) -> list[float]:
+        np = self._np
+        encoded = self._tokenizer.encode(text)
+        ids = np.array([encoded.ids], dtype=np.int64)
+        mask = np.array([encoded.attention_mask], dtype=np.int64)
         feed = {"input_ids": ids, "attention_mask": mask}
         if "token_type_ids" in self._inputs:
             feed["token_type_ids"] = np.zeros_like(ids)
         hidden = self._session.run(None, {k: v for k, v in feed.items() if k in self._inputs})[0]
         if hidden.ndim == 2:  # the export pooled already
-            pooled = hidden
-        elif self._cls:
-            pooled = hidden[:, 0]
+            pooled = hidden[0]
         else:
-            weights = mask[..., None].astype(hidden.dtype)
-            pooled = (hidden * weights).sum(axis=1) / np.maximum(weights.sum(axis=1), 1e-9)
-        norms = np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
-        return [[float(x) for x in row] for row in pooled / norms]
+            pooled = hidden[0, 0] if self._cls else hidden[0].mean(axis=0)
+        return [float(x) for x in pooled / max(float(np.linalg.norm(pooled)), 1e-12)]
 
 
 def problem(directory: Path | None) -> str | None:

@@ -45,7 +45,7 @@ SOURCE = Source(model.REPOSITORY, model.REVISION)
 # SHA-256 of each file at `model.REVISION`, recorded after a checked fetch
 # (`--print-hashes`, workflow Models, 22 December 2026).
 PINNED: dict[str, str] = {
-    "onnx/model.onnx": "c0c53d7f49a2db60761b92b7bbf5be87a7b3cf5d92dbbd7f1b5028bd5a40aa39",
+    "onnx/model_int8.onnx": "03d923bb1850ebdccb068e2f3abd8aa43fe81c50d07d037ef103fe3d0fb78e3b",
     "tokenizer.json": "f1cc44ad7faaeec47241864835473fd5403f2da94673f3f764a77ebcb0a803ec",
     "1_Pooling/config.json": "2b1d283d4e7e9a64eef827933051d26478d271766eb234c76012f9012cd97907",
     "config.json": "2e0b386e7a826903b06c301f8d4dde2ac6279f7ccd3ea11f3911019a1ee0bc05",

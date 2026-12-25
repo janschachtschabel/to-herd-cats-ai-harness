@@ -16,10 +16,9 @@ RA11-9), and settles again:
    (`SourceRepository.read`: text, its version, eligibility by decision 15); chunks
    that stand at that version (a move, a policy that still allows the model) are left;
 2. with no transaction: the text cut (`chunks.split`) and embedded in batches of
-   `HERD_INDEX_BATCH`, texts of a like length together (`embedder.by_length`), in
-   `asyncio.to_thread`; before each batch the lease is looked at and, half run out,
-   renewed (gone: `lost`), and the job's version (the text is old: `changed`): nothing
-   is embedded any more;
+   `HERD_INDEX_BATCH` in `asyncio.to_thread`; before each batch the lease is looked at
+   and, half run out, renewed (gone: `lost`), and the job's version (the text is old:
+   `changed`): nothing is embedded any more;
 3. one transaction, while not in maintenance (`_settled`): the generation, the source's
    rows and the job held (`index_repository.py` says how), the source judged again, the
    chunks replaced, the job deleted. Anything changed or busy: `changed`, due again: a
@@ -39,6 +38,7 @@ import logging
 from collections.abc import Callable
 from contextlib import suppress
 from datetime import timedelta
+from itertools import batched
 
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -215,14 +215,10 @@ class IndexLoop(RoundLoop):
         return outcome or await self._release(claimed, job if pieces is not None else None)
 
     async def _embed(self, model: Embedder, job: Claimed, texts: list[str]) -> list[list[float]]:
-        vectors: list[list[float]] = [[] for _ in texts]
-        for batch in embedder.by_length(texts, self.settings().index_batch):
+        vectors: list[list[float]] = []
+        for part in batched(texts, self.settings().index_batch, strict=False):
             await self._hold_lease(job)
-            part = [texts[i] for i in batch]
-            for i, vector in zip(
-                batch, await asyncio.to_thread(model.embed, part, query=False), strict=True
-            ):
-                vectors[i] = vector
+            vectors += await asyncio.to_thread(model.embed, list(part), query=False)
         return vectors
 
     async def _hold_lease(self, job: Claimed) -> None:

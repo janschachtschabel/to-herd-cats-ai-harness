@@ -3,7 +3,7 @@
 Konzept: [`2026-12-25-embedding-modell-aus-der-app-design.md`](../specs/2026-12-25-embedding-modell-aus-der-app-design.md).
 Keine Migration, keine neue Einstellung. Jede Aufgabe mit Test zuerst.
 
-1. **Messen** (Workflow „Models“, Job `variants`, `scripts/embedding_eval/variants.py`):
+1. **Messen** (Workflow „Models“, Job `variants`, `scripts/embedding_eval/variants.py`, beide nur im Commit `de7d88e`):
    die 8-Bit-Dateien der festen Revision gegen fp32: Trefferqualität deutsch, Spitze des
    Speichers beim Indexieren und Suchen je Prozess, Tempo; Stapelgröße und Einstellungen
    der Laufzeit.
