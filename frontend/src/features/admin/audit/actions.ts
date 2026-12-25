@@ -42,6 +42,7 @@ export const AUDIT_ACTIONS = [
   'backup.drive_keep_set',
   'backup.drive_key_saved',
   'backup.drive_key_shown',
+  'backup.drive_key_renewed',
   'backup.requested',
   'backup.restore_failed',
   'backup.restore_requested',

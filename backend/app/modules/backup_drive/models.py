@@ -6,6 +6,8 @@
   its recovery key stay when the connection goes, so copies made before stay readable.
 - The recovery key: `key_ref` (`enc:`), `key_id` (names the key, never reveals it; each
   copy carries it) and `key_saved_at` (when an owner said it is written down).
+- `source_id`: which installation this is, in the marks of its copies. A restored one
+  gets its own (`restored.py`), so it never clears the running one's.
 - The last copy: `archive` (its name), `archive_at` (when that backup was made: anything
   newer is to be copied), `copied_at`, `copied_bytes`.
 - What the worker is at: `doing` with `done_bytes` of `total_bytes`. A `fetch` is asked
@@ -17,6 +19,7 @@
 Never here or in a log: the key itself, a token, the account's address.
 """
 
+import secrets
 import uuid
 from datetime import datetime
 from enum import StrEnum
@@ -55,6 +58,10 @@ class Doing(StrEnum):
     FETCH = "fetch"
 
 
+def new_source() -> str:
+    return secrets.token_hex(8)
+
+
 def _one_of(column: str, values: type[StrEnum]) -> CheckConstraint:
     return CheckConstraint(f"{column} IN ({', '.join(repr(v.value) for v in values)})", column)
 
@@ -87,6 +94,7 @@ class BackupDrive(UuidPk, OrgScoped, Base):
     keep: Mapped[int] = mapped_column(Integer, nullable=False, default=KEEP_DEFAULT)
     key_ref: Mapped[str] = mapped_column(Text, nullable=False)
     key_id: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(16), nullable=False, default=new_source)
     key_saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     archive: Mapped[str | None] = mapped_column(String(MAX_ARCHIVE_CHARS))
     archive_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

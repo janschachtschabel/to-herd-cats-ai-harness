@@ -1,5 +1,5 @@
-"""Proofs of the server review of the backup copies in Google Drive (RG-…): each test
-states what should hold and fails while the finding stands."""
+"""What the first review of the backup copies in Google Drive found (RG-1 to RG-12), each
+as a test of what holds since."""
 
 import asyncio
 import os
@@ -17,9 +17,11 @@ from app.core.config import get_settings
 from app.modules.ai.secret_rotation import rotate_secrets
 from app.modules.backup_drive import consent as backup_consent
 from app.modules.backup_drive.models import BackupDrive
+from app.modules.backup_drive.restored import settle
 from app.modules.backups import archives
 from app.modules.connectors.models import Connector
 from app.ops import sealing
+from app.ops.replace_steps import drive_source
 from app.worker.backup_drive import BackupDriveLoop
 from tests.factories_backup_drive import (
     DRIVE,
@@ -33,7 +35,6 @@ from tests.factories_backup_drive import (
     public_url,
 )
 from tests.real_db import waiting_for_locks
-from tests.support.google_upload_stub import Stored
 
 __all__ = [
     "_copies_stub",
@@ -71,6 +72,19 @@ async def test_a_damaged_copy_that_could_not_be_deleted_never_counts(bench: Benc
     assert not damaged, f"damaged copy kept, good one there: {good + '.enc' in str(left)}"
 
 
+async def test_an_upload_nobody_found_good_goes_before_the_next(bench: Bench) -> None:
+    await bench.connect()
+    await bench.archive(1)
+    bench.google.state.script["keep"] += [(400, "badRequest")]
+    await bench.work()
+    state = bench.google.state
+    assert not state.copies() and (await bench.copying())["last_code"] == "google.http_400"
+    [left] = [f.id for f in state.files.values() if f.marks["herdBackup"] == "sending"]
+    await bench.work()
+    [copy] = state.copies()
+    assert left not in state.files and copy.id != left
+
+
 async def test_one_press_under_a_wrong_secret_key_keeps_the_recovery_key(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -84,7 +98,7 @@ async def test_one_press_under_a_wrong_secret_key_keeps_the_recovery_key(
     right = get_settings().secret_key
     monkeypatch.setattr(get_settings(), "secret_key", SecretStr("e" * 48))
     r = await bench.owner.post(f"{DRIVE}/connect")
-    assert r.status_code == 200, r.text  # Google's page: she turns back there
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "backup_drive.key_unreadable")
     monkeypatch.setattr(get_settings(), "secret_key", right)
     now = await bench.copying()
     assert copy.marks["key"] == before["key_id"]
@@ -95,7 +109,7 @@ async def test_a_restored_clone_never_clears_the_running_installations_copies(
     bench: Bench,
 ) -> None:
     """A rehearsal restored with the same HERD_SECRET_KEY has the same row: same key,
-    same access. Its copies push the running installation's out."""
+    same access. It waits for its owner, and its copies never push the others out."""
     await bench.connect()
     await _keep(bench, 2)
     await bench.archive(1)
@@ -106,11 +120,55 @@ async def test_a_restored_clone_never_clears_the_running_installations_copies(
     # The clone: this row out of the archive, an empty backup directory, its own backups.
     for path in bench.directory.iterdir():
         path.unlink()
-    for hour in (3, 4):
+    was = await bench.row()
+    async with bench.db.database.session_factory() as session, session.begin():
+        await settle(session, was.org_id, None)
+    now = await bench.copying()
+    assert (now["state"], now["last_code"]) == ("needs_reconnect", "backup_drive.restored")
+    await bench.archive(3)
+    await bench.work()
+    assert len(bench.google.state.copies()) == 2  # nothing of its own accord
+    assert await bench.consent() == "connected"
+    for hour in (4, 5, 6):
         await bench.archive(hour)
         await bench.work()
     left = {copy.id for copy in bench.google.state.copies()}
     assert production <= left
+    assert len(left) == 4  # and two of its own
+
+
+async def test_the_same_installation_taken_back_goes_on(bench: Bench) -> None:
+    await bench.connect()
+    was = await bench.row()
+    async with bench.db.database.engine.connect() as conn:
+        running = await drive_source(conn)
+    assert running == was.source_id
+    async with bench.db.database.session_factory() as session, session.begin():
+        await session.execute(
+            update(BackupDrive).values(doing="copy", fetch_id="f1", fetch_name="a.tar")
+        )
+        await settle(session, was.org_id, running)
+    now = await bench.row()
+    assert (now.state, now.source_id) == ("active", was.source_id)
+    assert (now.doing, now.fetch_id, now.fetch_name) == (None, None, None)
+
+
+async def test_a_new_recovery_key_only_in_place_of_one_nobody_can_read(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await bench.connect()
+    before = await bench.copying()
+    asked = {"version": before["version"]}
+    r = await bench.owner.post(f"{DRIVE}/key/new", json=asked)
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "backup_drive.key_readable")
+    monkeypatch.setattr(get_settings(), "secret_key", SecretStr("e" * 48))
+    r = await bench.owner.post(f"{DRIVE}/key/new", json={"version": before["version"] - 1})
+    assert r.json()["error"]["code"] == "backup_drive.version_conflict"
+    r = await bench.owner.post(f"{DRIVE}/key/new", json=asked)
+    assert r.status_code == 200, r.text
+    now = r.json()["copying"]
+    assert now["key_readable"] and now["key_id"] != before["key_id"]
+    assert now["key_saved_at"] is None
 
 
 async def test_a_refusal_from_before_the_new_consent_does_not_undo_it(bench: Bench) -> None:
@@ -244,14 +302,15 @@ async def test_a_refused_access_writes_nothing_in_maintenance(bench: Bench) -> N
 
 
 async def test_backups_dated_ahead_do_not_stop_the_copies_silently(bench: Bench) -> None:
-    """One backup made while the clock ran a year ahead."""
+    """One backup made while the clock ran a year ahead: it waits for its day."""
     await bench.connect()
     await bench.archive(24 * 365)
     await bench.work()
-    await bench.archive(1)
+    name = await bench.archive(1)
     await bench.work()
     now: dict[str, Any] = await bench.copying()
-    assert len(bench.google.state.copies()) == 2 or now["last_code"] is not None
+    [copy] = bench.google.state.copies()
+    assert (copy.name, now["last_code"]) == (name + ".enc", None)
 
 
 def test_decrypt_writes_where_hard_links_are_not_possible(

@@ -552,6 +552,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/backups/drive/copies", "backup"),
     ("POST", "/api/backups/drive/fetch", "backup"),
     ("POST", "/api/backups/drive/key", "backup"),
+    ("POST", "/api/backups/drive/key/new", "backup"),
     ("POST", "/api/backups/drive/key/saved", "backup"),
     ("GET", "/api/admin/demo", "backup"),
     ("POST", "/api/admin/demo", "backup"),

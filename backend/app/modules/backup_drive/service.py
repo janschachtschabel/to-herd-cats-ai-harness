@@ -4,8 +4,10 @@ Drive); every method needs `backup.manage`, judged by the router before a body i
 
 - One app (`oauth_client` of purpose `backup`) and one connection per organisation.
   `connect` makes the row with its recovery key and starts Google's consent; pressed
-  again it asks for the consent anew (another account is fine). A key this installation
-  can still read is kept, so the copies there stay readable.
+  again it asks for the consent anew (another account is fine). The recovery key is
+  kept. One this installation cannot read (another HERD_SECRET_KEY) stops `connect`
+  until an owner asks for a new one (`renew_key`): with the right HERD_SECRET_KEY back
+  the old one would still open the copies.
 - `disconnect` revokes and forgets the access; the row, its key and the copies stay.
 - `copies`, `fetch` ask Google, with no transaction open. A copy whose key is not ours
   needs the recovery key typed; a wrong one is refused here, before anything is loaded.
@@ -23,14 +25,15 @@ from app.core import secrets
 from app.core.access import Actor
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import Settings
-from app.core.errors import AppError, Conflict, NotFound, ValidationFailed
+from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.google_transport import GoogleError, NotAuthorized
 from app.modules.audit.recorder import record
 from app.modules.backup_drive import keys, notices
-from app.modules.backup_drive.access import access_of
-from app.modules.backup_drive.client import GONE, CopiesClient, Copy
+from app.modules.backup_drive.access import GoogleFailed, access_of
+from app.modules.backup_drive.client import GONE, CopiesClient
 from app.modules.backup_drive.models import BackupDrive, DriveState
 from app.modules.backup_drive.preset import client_create
+from app.modules.backup_drive.remote import Copy
 from app.modules.backup_drive.repository import BackupDriveRepository
 from app.modules.backup_drive.schemas import AppIn
 from app.modules.backups.live import tell_managers
@@ -47,13 +50,6 @@ from app.ops import sealing
 
 CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
 ORIGIN = "https://www.googleapis.com"
-
-
-class GoogleFailed(AppError):
-    """Google refused or failed (its code, never its words)."""
-
-    status_code = 502
-    code = "google.unavailable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,14 +111,18 @@ class BackupDriveAdmin:
         problem = self._problem(app)
         if problem is not None:
             raise ValidationFailed(code=problem)
+        drive = await self.repo.get(actor.org_id)
+        if drive is not None and drive.connector_id is not None:
+            # The connector before the row, as the end of a consent locks them.
+            connectors = shared_of(self.session, actor.org_id, Purpose.BACKUP)
+            await connectors.get(drive.connector_id, lock=True)
         drive = await self.repo.get(actor.org_id, lock=True)
         if drive is None:
             drive = BackupDrive(org_id=actor.org_id, next_at=CLOCK.now())
             keys.give_new(drive)
             await self.repo.add(drive)
         elif keys.text_of(drive.key_ref) is None:
-            keys.give_new(drive)
-            drive.version += 1
+            raise Conflict(code="backup_drive.key_unreadable")
         if drive.connector_id is None:
             connector = await purposes.create_shared(
                 self.session,
@@ -193,6 +193,17 @@ class BackupDriveAdmin:
         await record(self.session, actor, "backup.drive_key_shown", "backup_drive", drive.id)
         return text
 
+    async def renew_key(self, actor: Actor, version: int) -> View:
+        """Only in place of one that cannot be read here."""
+        drive = await self._locked(actor, version)
+        if keys.text_of(drive.key_ref) is not None:
+            raise Conflict(code="backup_drive.key_readable")
+        keys.give_new(drive)
+        drive.version += 1
+        await self.session.flush()
+        await self._changed(actor, "backup.drive_key_renewed")
+        return await self.view(actor)
+
     async def key_saved(self, actor: Actor) -> View:
         drive = await self._found(actor, lock=True)
         if drive.key_saved_at is None:
@@ -203,12 +214,12 @@ class BackupDriveAdmin:
         return await self.view(actor)
 
     async def copies(self, actor: Actor) -> list[tuple[Copy, bool]]:
-        """What lies in the folder, newest first, and whether our key opens it."""
+        """The copies there, newest first, and whether our key opens it."""
         drive = await self._active(actor)
-        own, known = drive.key_id if keys.text_of(drive.key_ref) else None, drive.folder_id
+        own = drive.key_id if keys.text_of(drive.key_ref) else None
 
         async def ask(client: CopiesClient) -> list[Copy]:
-            return await client.copies(await client.folder(known))
+            return await client.copies()
 
         return [(copy, copy.key_id == own) for copy in await self._ask(drive, ask)]
 
@@ -247,7 +258,7 @@ class BackupDriveAdmin:
 
     async def _ask[T](self, drive: BackupDrive, ask: Callable[[CopiesClient], Awaitable[T]]) -> T:
         """Google asked with no transaction open; a refused access is told."""
-        org_id, connector_id = drive.org_id, drive.connector_id
+        org_id, connector_id, version = drive.org_id, drive.connector_id, drive.version
         try:
             access = await access_of(self.session, drive)
             if access is None:
@@ -255,7 +266,7 @@ class BackupDriveAdmin:
             await self.between()
             return await ask(CopiesClient(access))
         except NotAuthorized as refused:
-            await notices.refused(self.session, org_id, connector_id, refused.code)
+            await notices.refused(self.session, org_id, connector_id, refused.code, version)
             await self.between()
             raise GoogleFailed(code=refused.code) from None
         except GoogleError as failure:

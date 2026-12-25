@@ -20,6 +20,7 @@ from app.modules.backup_drive.schemas import (
     FetchIn,
     KeyOut,
     SettingsIn,
+    VersionIn,
 )
 from app.modules.backup_drive.service import BackupDriveAdmin, View
 from app.modules.backups.guard import require_backup_manage
@@ -138,6 +139,14 @@ async def show_backup_drive_key(actor: ActorDep, admin: AdminDep, response: Resp
     """The recovery key, to write down. A POST, as it leaves an audit entry."""
     response.headers["Cache-Control"] = "no-store"
     return KeyOut(key=await admin.show_key(actor))
+
+
+@router.post("/key/new", response_model=BackupDriveOut)
+async def renew_backup_drive_key(
+    body: VersionIn, actor: ActorDep, admin: AdminDep
+) -> BackupDriveOut:
+    """In place of a key this installation cannot read; else 409."""
+    return _out(await admin.renew_key(actor, body.version))
 
 
 @router.post("/key/saved", response_model=BackupDriveOut)

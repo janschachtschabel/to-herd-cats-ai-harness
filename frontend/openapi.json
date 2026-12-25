@@ -35124,6 +35124,48 @@
         ]
       }
     },
+    "/api/backups/drive/key/new": {
+      "post": {
+        "description": "In place of a key this installation cannot read; else 409.",
+        "operationId": "renew_backup_drive_key_api_backups_drive_key_new_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renew Backup Drive Key",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
     "/api/backups/drive/key/saved": {
       "post": {
         "operationId": "confirm_backup_drive_key_api_backups_drive_key_saved_post",

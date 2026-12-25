@@ -10,6 +10,7 @@ import getpass
 import os
 import sys
 from pathlib import Path
+from secrets import token_hex
 from typing import Any
 
 from app.core.clock import Clock
@@ -41,7 +42,9 @@ async def _decrypt(args: argparse.Namespace, settings: Settings, clock: Clock) -
 
 
 def decrypt(source: Path, target: Path, key: bytes) -> None:
-    part = target.with_name(f".{target.name}.part")
+    if target.exists():
+        raise FileExistsError(target)
+    part = target.with_name(f".{target.name}.{token_hex(4)}.part")
     with source.open("rb") as sealed:
         fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
@@ -52,6 +55,17 @@ def decrypt(source: Path, target: Path, key: bytes) -> None:
                 out.write(opener.finish())
                 out.flush()
                 os.fsync(out.fileno())
-            os.link(part, target)  # unlike a rename, never over a file that is there
+            _place(part, target)
         finally:
             part.unlink(missing_ok=True)
+
+
+def _place(part: Path, target: Path) -> None:
+    """Never over a file that is there; without a hard link, which a USB stick or a
+    network share may not know."""
+    os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    try:
+        os.replace(part, target)
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise

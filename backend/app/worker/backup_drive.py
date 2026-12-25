@@ -35,6 +35,7 @@ from app.modules.backup_drive.fetching import fetch
 from app.modules.backup_drive.models import BackupDrive
 from app.modules.backup_drive.repository import BackupDriveRepository
 from app.modules.backup_drive.working import LEASE, Failed, Lost, Work
+from app.modules.backups.archives import remove
 from app.modules.backups.place import backup_possible
 from app.modules.calendars.lease_repository import claim
 from app.modules.maintenance.cache import in_maintenance
@@ -82,15 +83,15 @@ class BackupDriveLoop(RoundLoop):
             if drive is None or drive.leased_until != lease or drive.connector_id is None:
                 return
             session.expunge(drive)
-            org_id, connector_id = drive.org_id, drive.connector_id
+            org_id, connector_id, version = drive.org_id, drive.connector_id, drive.version
             key = keys.key_of(drive.fetch_key_ref or drive.key_ref)
             try:
                 access = await access_of(session, drive)
             except GoogleError as failure:
-                await notices.refused(session, org_id, connector_id, failure.code)
+                await notices.refused(session, org_id, connector_id, failure.code, version)
                 return
             if key is None:
-                await notices.refused(session, org_id, connector_id, KEY_UNREADABLE)
+                await notices.refused(session, org_id, connector_id, KEY_UNREADABLE, version)
                 return
         if access is None:
             return
@@ -105,6 +106,7 @@ class BackupDriveLoop(RoundLoop):
             connector_id,
             access,
             lease,
+            version,
         )
         try:
             if drive.fetch_id is not None:
@@ -112,8 +114,7 @@ class BackupDriveLoop(RoundLoop):
             else:
                 await self._copy(work, drive, key)
         except NotAuthorized as refused:
-            async with self.database.session_factory() as session, session.begin():
-                await notices.refused(session, org_id, connector_id, refused.code)
+            await work.refused(refused.code)
         except asyncio.CancelledError:
             with suppress(Exception):
                 async with asyncio.timeout(STOP_SECONDS):
@@ -122,10 +123,11 @@ class BackupDriveLoop(RoundLoop):
 
     async def _fetch(self, work: Work, file_id: str, key: bytes) -> None:
         code: str | None = None
+        path: Path | None = None
         try:
             if work.directory is None:
                 raise Failed(NO_DIRECTORY)
-            await fetch(work, work.directory, file_id, key)
+            path = await fetch(work, work.directory, file_id, key)
         except (Lost, NotAuthorized):
             raise
         except (Failed, GoogleError) as failure:
@@ -134,7 +136,12 @@ class BackupDriveLoop(RoundLoop):
             code = self._unexpected(work, exc)
         if code is not None:
             self._log("backup_drive.fetch_failed", work, code)
-        await work.fetched(code)
+        try:
+            await work.fetched(code)
+        except Lost:  # another worker's now, which brings it back itself
+            if path is not None:
+                await asyncio.to_thread(remove, path)
+            raise
 
     async def _copy(self, work: Work, drive: BackupDrive, key: bytes) -> None:
         wait = None
@@ -153,7 +160,7 @@ class BackupDriveLoop(RoundLoop):
             code = self._unexpected(work, exc)
         else:
             if made is not None:
-                await self._clear(work, drive, *made)
+                await self._clear(work, drive, made)
             await work.rest()
             return
         self._log("backup_drive.copy_failed", work, code)
@@ -161,19 +168,23 @@ class BackupDriveLoop(RoundLoop):
 
     async def _newest(
         self, work: Work, directory: Path, drive: BackupDrive, key: bytes
-    ) -> tuple[str, str] | None:
-        archive = await asyncio.to_thread(copying.newest, directory)
-        if archive is None or (drive.archive_at and archive.created_at <= drive.archive_at):
+    ) -> str | None:
+        now, last = self.clock.now(), drive.archive_at
+        archive = await asyncio.to_thread(copying.newest, directory, now)
+        if last is not None and last > now + copying.AHEAD:
+            last = None  # copied while the clock ran ahead
+        if archive is None or (last and archive.created_at <= last):
             return None
-        return await copying.copy(work, directory, copying.Plan(archive, drive.folder_id, key))
+        plan = copying.Plan(archive, drive.folder_id, key, drive.source_id)
+        return await copying.copy(work, directory, plan)
 
-    async def _clear(self, work: Work, drive: BackupDrive, folder_id: str, made_id: str) -> None:
+    async def _clear(self, work: Work, drive: BackupDrive, made_id: str) -> None:
         async with self.database.session_factory() as session:
             now = await BackupDriveRepository(session).claimed(drive.id)
         if now is None:
             return
         try:
-            await copying.clear(work, folder_id, made_id, drive.key_id, now.keep)
+            await copying.clear(work, made_id, (drive.key_id, drive.source_id), now.keep)
         except NotAuthorized:
             raise
         except GoogleError as failure:

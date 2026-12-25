@@ -75,6 +75,12 @@ class SettingsIn(BaseModel):
     version: int
 
 
+class VersionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int
+
+
 class CopyOut(BaseModel):
     """`own_key`: this installation's recovery key opens it; else it must be typed."""
 

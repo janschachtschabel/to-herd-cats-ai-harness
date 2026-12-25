@@ -25,6 +25,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from app.core.clock import Clock
@@ -33,6 +34,7 @@ from app.core.db import make_engine
 from app.core.storage import Storage
 from app.core.storage_tombstone_repository import TombstoneRepository
 from app.modules.audit.recorder import record_system
+from app.modules.backup_drive.models import BackupDrive
 from app.modules.maintenance.repository import stay_on, stay_on_sql
 from app.modules.maintenance.service import MaintenanceService
 from app.modules.wiki.attachments_repository import stored_keys
@@ -63,6 +65,15 @@ async def old_files(conn: AsyncConnection) -> set[str]:
         keys = await TombstoneRepository(session).keys() | await stored_keys(session)
         await session.commit()
     return keys
+
+
+async def drive_source(conn: AsyncConnection) -> str | None:
+    """What marks this installation's copies in Google Drive (`backup_drive/restored.py`);
+    None without any, or in a database from before there were some."""
+    known = await conn.scalar(text("SELECT to_regclass('public.backup_drive')"))
+    found = None if known is None else await conn.scalar(select(BackupDrive.source_id))
+    await conn.commit()
+    return found
 
 
 async def put_back(plan: Plan, storage: Storage) -> int:

@@ -142,7 +142,11 @@ async def test_a_key_that_cannot_be_read_any_more_is_replaced(
     app = (await bench.view())["app"]
     r = await bench.owner.delete(f"{DRIVE}/app?version={app['version']}")
     assert r.status_code == 204, r.text
-    await bench.connect()
+    await bench.app()
+    asked = {"version": (await bench.copying())["version"]}
+    r = await bench.owner.post(f"{DRIVE}/key/new", json=asked)
+    assert r.status_code == 200, r.text
+    assert await bench.consent() == "connected"
     anew = await bench.copying()
     assert anew["key_id"] != before["key_id"]
     assert (anew["key_readable"], anew["key_saved_at"]) == (True, None)

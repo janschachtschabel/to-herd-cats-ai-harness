@@ -107,6 +107,7 @@ async def receive(
     max_bytes: int,
     read_timeout: float,
     at: datetime,
+    whole_timeout: float = UPLOAD_SECONDS,
 ) -> ArchiveFile:
     """The uploaded archive, checked and in place (see the module's text)."""
     private_dir(directory)
@@ -116,7 +117,7 @@ async def receive(
     part = directory / f".{name}.part"
     fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
-        archive_sha256 = await _write(fd, stream, max_bytes, read_timeout)
+        archive_sha256 = await _write(fd, stream, max_bytes, read_timeout, whole_timeout)
         problems = await asyncio.to_thread(verify_archive, part)
         if problems:
             raise ArchiveInvalid(problems)
@@ -125,19 +126,26 @@ async def receive(
         write_sidecar(path, manifest.to_json(), archive_sha256)
     except BaseException:
         part.unlink(missing_ok=True)
-        path.unlink(missing_ok=True)
-        sidecar_of(path).unlink(missing_ok=True)
+        remove(path)
         raise
     found = _of(directory, name)
     assert found is not None  # just written
     return found
 
 
-async def _write(fd: int, stream: AsyncIterator[bytes], max_bytes: int, read_timeout: float) -> str:
+def remove(path: Path) -> None:
+    """The archive and its sidecar."""
+    path.unlink(missing_ok=True)
+    sidecar_of(path).unlink(missing_ok=True)
+
+
+async def _write(
+    fd: int, stream: AsyncIterator[bytes], max_bytes: int, read_timeout: float, whole: float
+) -> str:
     digest = hashlib.sha256()
     size = 0
     with os.fdopen(fd, "wb") as out:
-        async for chunk in arriving(stream, read_timeout, UPLOAD_SECONDS):
+        async for chunk in arriving(stream, read_timeout, whole):
             size += len(chunk)
             if size > max_bytes:
                 raise UploadTooLarge()

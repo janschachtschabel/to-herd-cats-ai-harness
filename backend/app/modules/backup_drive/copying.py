@@ -2,23 +2,28 @@
 
 - What: the newest good archive of the backup directory made after the last one copied
   (`newest`); archives in between are not made up for. Uploaded ones (`upload-…`) never.
-- `copy`: a copy of it that lies there whole already, under our key, counts. Else it is
+- `copy`: a copy of it this installation made already, under our key, counts. Else it is
   sealed and sent piece by piece (`pieces.PIECE`); after a failure Google is asked how
   much arrived and the upload goes on from there. Google's checksum of what it stored
-  must be ours, else the copy is deleted again.
-- `clear`, only after a copy was recorded: of the copies under our own key the newest
-  `keep` stay; another installation's, and the one just made, are never touched.
+  must be ours: only then is the upload marked as a copy (`client.keep`). One that never
+  got so far is no copy and goes before the next upload.
+- `clear`, only after a copy was recorded: of the copies this installation made under
+  its key the newest `keep` stay; another's (a restored one is another too,
+  `restored.py`), and the one just made, are never touched.
 """
 
 import asyncio
 import hashlib
+from contextlib import suppress
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from app.core.google_transport import GoogleError, Unavailable
-from app.modules.backup_drive.client import Copy, Progress, SessionGone
+from app.modules.backup_drive.client import Progress, SessionGone
 from app.modules.backup_drive.models import Doing
 from app.modules.backup_drive.pieces import PIECE, Patience
+from app.modules.backup_drive.remote import SENDING, Copy
 from app.modules.backup_drive.working import LOOK_EVERY, Failed, Work
 from app.ops import sealing
 from app.ops.retention import ArchiveInfo, list_archives
@@ -31,33 +36,41 @@ class Plan:
     archive: ArchiveInfo
     folder_id: str | None
     key: bytes
+    source_id: str
 
 
-def newest(directory: Path) -> ArchiveInfo | None:
-    good = [archive for archive in list_archives(directory) if archive.ok]
+# An archive dated later than this from now was made while the clock ran ahead: it must
+# not pass for the newest until that day comes.
+AHEAD = timedelta(hours=1)
+
+
+def newest(directory: Path, now: datetime) -> ArchiveInfo | None:
+    good = [a for a in list_archives(directory) if a.ok and a.created_at <= now + AHEAD]
     return max(good, key=lambda archive: (archive.created_at, archive.name), default=None)
 
 
-async def copy(work: Work, directory: Path, plan: Plan) -> tuple[str, str]:
-    """The copy made and recorded; its folder's id and its own."""
+async def copy(work: Work, directory: Path, plan: Plan) -> str:
+    """The copy made and recorded; its id."""
     path, own = directory / plan.archive.name, sealing.key_id(plan.key).hex()
     plain = (await asyncio.to_thread(path.stat)).st_size
     size = sealing.sealed_size(plain)
     await work.begin(Doing.COPY, size)
-    folder_id = await work.client.folder(plan.folder_id)
-    await work.write(folder_id=folder_id)
+    wanted = (plan.archive.name, own, plan.source_id, size)
     made = next(
         (
             copy
-            for copy in await work.client.copies(folder_id)
-            if (copy.archive, copy.key_id, copy.size) == (plan.archive.name, own, size)
+            for copy in await work.client.copies()
+            if (copy.archive, copy.key_id, copy.source_id, copy.size) == wanted
         ),
         None,
     )
     if made is None:
+        await _tidy(work, plan.source_id)
+        folder_id = await work.client.folder(plan.folder_id)
+        await work.write(folder_id=folder_id)
         with await asyncio.to_thread(path.open, "rb") as source:
             sealed = sealing.Sealed(source, plain, plan.key)
-            made = await _send(work, folder_id, plan.archive, own, sealed)
+            made = await _send(work, folder_id, plan, own, sealed)
     now = work.clock.now()
     await work.write(
         tell=True,
@@ -70,14 +83,25 @@ async def copy(work: Work, directory: Path, plan: Plan) -> tuple[str, str]:
         last_code=None,
         next_at=now + LOOK_EVERY,
     )
-    return folder_id, made.id
+    return made.id
+
+
+async def _tidy(work: Work, source_id: str) -> None:
+    """Uploads of ours that arrived and were never found good."""
+    for left in await work.client.copies(SENDING):
+        if left.source_id == source_id:
+            await work.client.delete(left.id)
 
 
 async def _send(
-    work: Work, folder_id: str, archive: ArchiveInfo, key_id: str, sealed: sealing.Sealed
+    work: Work, folder_id: str, plan: Plan, key_id: str, sealed: sealing.Sealed
 ) -> Copy:
     session = await work.client.begin(
-        folder_id, archive.name, archive.created_at, key_id, sealed.size
+        folder_id,
+        plan.archive.name,
+        plan.archive.created_at,
+        (key_id, plan.source_id),
+        sealed.size,
     )
     digest, offset, patience = hashlib.sha256(), 0, Patience()
     piece, unsure = b"", False
@@ -119,14 +143,23 @@ def _arrived(progress: Progress, offset: int, sent: int) -> int:
 
 async def _checked(work: Work, made: Copy, size: int, digest: str) -> Copy:
     """Google computes the checksum of what it stored; without one the size counts."""
-    if made.size == size and made.sha256 in (None, digest):
-        return made
-    await work.client.delete(made.id)
-    raise Failed("backup_drive.checksum")
+    if made.size != size or made.sha256 not in (None, digest):
+        with suppress(GoogleError):  # `_tidy` tries again
+            await work.client.delete(made.id)
+        raise Failed("backup_drive.checksum")
+    patience = Patience()
+    while True:
+        await work.step(size)
+        try:
+            await work.client.keep(made.id)
+            return made
+        except GoogleError as failure:
+            await patience.after(failure)
 
 
-async def clear(work: Work, folder_id: str, made_id: str, key_id: str, keep: int) -> None:
-    ours = [copy for copy in await work.client.copies(folder_id) if copy.key_id == key_id]
+async def clear(work: Work, made_id: str, own: tuple[str, str], keep: int) -> None:
+    """`own`: our key's id and the installation's."""
+    ours = [c for c in await work.client.copies() if (c.key_id, c.source_id) == own]
     for copy in ours[keep:]:
         if copy.id != made_id:
             await work.step(0)

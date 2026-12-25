@@ -21,12 +21,19 @@ async def tell(session: AsyncSession, org_id: uuid.UUID) -> None:
 
 
 async def refused(
-    session: AsyncSession, org_id: uuid.UUID, connector_id: uuid.UUID | None, code: str
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    connector_id: uuid.UUID | None,
+    code: str,
+    version: int,
 ) -> None:
-    """The access no longer works: nothing more is tried until an owner connects again
-    (unless she has done so already)."""
+    """The access no longer works: nothing more is tried until an owner connects again.
+    `version`: the row's when the access was read; a consent since then (or any other
+    change, then the next request says it again) leaves the row as it is."""
     drive = await BackupDriveRepository(session).get(org_id, lock=True)
-    if drive is None or drive.connector_id != connector_id or drive.state != DriveState.ACTIVE:
+    if drive is None or (drive.connector_id, drive.version) != (connector_id, version):
+        return
+    if drive.state != DriveState.ACTIVE:
         return
     drive.state = DriveState.NEEDS_RECONNECT
     drive.last_code = code

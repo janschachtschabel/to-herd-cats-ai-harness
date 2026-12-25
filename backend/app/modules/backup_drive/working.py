@@ -3,9 +3,11 @@
 took, the connection and its access are still the row's and no maintenance runs; else
 `Lost`: nothing is written any more and the work ends where it is."""
 
+import asyncio
 import uuid
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager, suppress
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -51,22 +53,52 @@ class Work:
     connector_id: uuid.UUID
     access: GoogleAccess
     lease: datetime
+    version: int  # the row's when the access was read
+    _writing: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     @property
     def client(self) -> CopiesClient:
         return CopiesClient(self.access)
 
-    async def write(self, *, tell: bool = False, **values: Any) -> None:
-        if self.paused():
-            raise Lost
-        async with self.database.session_factory() as session, session.begin():
-            repo = BackupDriveRepository(session)
-            if not await repo.mine(self.drive_id, self.connector_id, self.lease, **values):
+    async def write(self, *, tell: bool = False, warn: bool = False, **values: Any) -> None:
+        """`tell`: the owners' pages look again; `warn`: they are notified."""
+        async with self._writing:  # `held` renews the lease beside the work
+            if self.paused():
                 raise Lost
-            if tell:
-                await tell_managers(session, self.org_id, None)
-        if "leased_until" in values:
-            self.lease = values["leased_until"]
+            async with self.database.session_factory() as session, session.begin():
+                repo = BackupDriveRepository(session)
+                if not await repo.mine(self.drive_id, self.connector_id, self.lease, **values):
+                    raise Lost
+                if warn:
+                    await notices.tell(session, self.org_id)
+                if tell:
+                    await tell_managers(session, self.org_id, None)
+            if "leased_until" in values:
+                self.lease = values["leased_until"]
+
+    @asynccontextmanager
+    async def held(self) -> AsyncIterator[None]:
+        """The lease renewed every third of it while something without steps runs."""
+
+        async def renew() -> None:
+            with suppress(Lost):  # the next write of the work itself says so
+                while True:
+                    await asyncio.sleep(LEASE.total_seconds() / 3)
+                    await self.write(leased_until=self.clock.now() + LEASE)
+
+        renewing = asyncio.create_task(renew())
+        try:
+            yield
+        finally:
+            renewing.cancel()
+            await asyncio.gather(renewing, return_exceptions=True)
+
+    async def refused(self, code: str) -> None:
+        """Google no longer takes the access this work began with."""
+        if self.paused():
+            return
+        async with self.database.session_factory() as session, session.begin():
+            await notices.refused(session, self.org_id, self.connector_id, code, self.version)
 
     async def begin(self, doing: Doing, total: int) -> None:
         await self.write(tell=True, doing=doing, done_bytes=0, total_bytes=total)
@@ -86,10 +118,10 @@ class Work:
         failures += 1
         backoff = min(LOOK_EVERY * 2 ** min(failures - 1, 10), LONGEST_WAIT)
         due = self.clock.now() + max(backoff, wait or backoff)
-        await self.write(tell=True, **_ENDED, next_at=due, failures=failures, last_code=code)
-        if failures == TELL_AT:
-            async with self.database.session_factory() as session, session.begin():
-                await notices.tell(session, self.org_id)
+        warn = failures == TELL_AT
+        await self.write(
+            tell=True, warn=warn, **_ENDED, next_at=due, failures=failures, last_code=code
+        )
 
     async def fetched(self, code: str | None) -> None:
         """The fetch is over (`code`: why it failed); asking again is the owner's."""

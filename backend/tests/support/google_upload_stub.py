@@ -10,7 +10,7 @@ the last one 200 with the file; `Content-Range: bytes */SIZE` asks how much arri
 session it no longer knows is 404. `drive.file`: every file here was made by the app.
 
 `script` holds answers given once before anything else, by kind of request (`begin`,
-`put`, `list`, `get`, `media`, `delete`, `folder`): a status with a reason, or for `put`
+`put`, `keep`, `list`, `get`, `media`, `delete`, `folder`): a status with a reason, or for `put`
 `"lost"`: the piece is taken, the answer is a 503. `refused` tokens are 401."""
 
 import hashlib
@@ -107,6 +107,11 @@ def _before(state: UploadState, request: Request, kind: str, named: str = "") ->
 
 
 def _app(state: UploadState) -> Starlette:
+    def gone(file: Stored) -> bool:
+        """In the bin, itself or with its folder."""
+        parents = [state.files.get(parent) for parent in file.parents]
+        return file.trashed or any(p is not None and gone(p) for p in parents)
+
     async def files(request: Request) -> Response:
         if request.method == "POST":
             refused = _before(state, request, "folder")
@@ -122,7 +127,7 @@ def _app(state: UploadState) -> Starlette:
         found = [
             f
             for f in state.files.values()
-            if not f.trashed
+            if not gone(f)
             and all(f.marks.get(k) == v for k, v in marks)
             and (parent is None or parent[1] in f.parents)
         ]
@@ -136,7 +141,8 @@ def _app(state: UploadState) -> Starlette:
     async def one(request: Request) -> Response:
         file_id = request.path_params["file_id"]
         media = request.query_params.get("alt") == "media"
-        kind = "delete" if request.method == "DELETE" else "media" if media else "get"
+        kinds = {"DELETE": "delete", "PATCH": "keep"}
+        kind = kinds.get(request.method, "media" if media else "get")
         refused = _before(state, request, kind, file_id)
         if refused is not None:
             return refused
@@ -146,7 +152,9 @@ def _app(state: UploadState) -> Starlette:
         if kind == "delete":
             del state.files[file_id]
             return Response(status_code=204)
-        if kind == "get":
+        if kind == "keep":
+            found.marks.update(json.loads(await request.body())["appProperties"])
+        if kind in ("get", "keep"):
             return JSONResponse(found.resource())
         start, end = request.headers["range"].removeprefix("bytes=").split("-")
         return Response(found.content[int(start) : int(end) + 1], 206)
@@ -194,7 +202,7 @@ def _app(state: UploadState) -> Starlette:
     return Starlette(
         routes=[
             Route(base, files, methods=["GET", "POST"]),
-            Route(base + "/{file_id}", one, methods=["GET", "DELETE"]),
+            Route(base + "/{file_id}", one, methods=["GET", "PATCH", "DELETE"]),
             Route("/upload/drive/v3/files", begin, methods=["POST"]),
             Route("/upload/session/{name}", put, methods=["PUT"]),
         ]

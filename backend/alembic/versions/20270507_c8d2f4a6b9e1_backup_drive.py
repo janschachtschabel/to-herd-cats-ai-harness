@@ -67,6 +67,7 @@ def upgrade() -> None:
         sa.Column("keep", sa.Integer(), nullable=False),
         sa.Column("key_ref", sa.Text(), nullable=False),
         sa.Column("key_id", sa.String(16), nullable=False),
+        sa.Column("source_id", sa.String(16), nullable=False),
         sa.Column("key_saved_at", moment, nullable=True),
         sa.Column("archive", sa.String(120), nullable=True),
         sa.Column("archive_at", moment, nullable=True),
