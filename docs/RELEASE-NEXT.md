@@ -28,8 +28,10 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 - **Formeln im Wiki.** Der visuelle Editor fügt mathematische Formeln ein, im Text oder in
   einer eigenen Zeile, mit Bausteinen und Vorschau; die Seite, die Markdown-Vorschau und
   der Editor zeigen sie gesetzt. Gespeichert werden sie wie bei GitHub und GitLab
-  (`` $`x^2`$ `` und ```` ```math ````), Dollarbeträge bleiben Text. Mit KaTeX (MIT), das
-  der Browser erst lädt, wenn eine Formel zu sehen ist
+  (`` $`x^2`$ `` und ```` ```math ````), Dollarbeträge bleiben Text; aus einer
+  Seite in den Editor kopiert, bleiben Formeln Formeln. Eine Formel, die den Browser zu
+  lange aufhielte, steht als Quelltext da. Mit KaTeX (MIT), das der Browser erst lädt,
+  wenn eine Formel zu sehen ist
   ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
 - Die App zeigt überall ihren vollen Namen „To Herd Cats“ statt des Arbeitsnamens „Herd“:
   Anmeldung, Einrichtung, Seitenleiste und Fenstertitel, dazu die Dokumente. Technische
@@ -39,7 +41,11 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   Wurzel, `deploy/compose/compose.yml`). Die Seite sagt vorher, was von huggingface.co
   geladen wird (rund 330 MB) und ob Platte und Speicher reichen, zeigt den Fortschritt,
   lässt abbrechen und entfernen. Keine Einstellung, kein Volume, kein Neustart; der Index
-  baut sich danach von selbst auf ([`KI.md`](de/KI.md#der-semantische-index)).
+  baut sich danach von selbst auf. Reicht der Speicher nicht, sagt es die Seite, und die
+  Suche geht weiter nach Wörtern; das Speicherlimit des Containers zählt mit, auch auf
+  älteren Servern (etwa RHEL 8 oder Ubuntu 20.04). Wird die App beim Laden des Modells doch
+  einmal beendet, startet sie ohne es wieder, und die Seite bietet an, es noch einmal zu
+  laden oder zu entfernen ([`KI.md`](de/KI.md#der-semantische-index)).
 - **Weniger Speicher:** Das Modell läuft mit seinen 8-Bit-Gewichten. In der Spitze sind es
   rund 1,0 statt 2,9 GB, die Datei hat 311 statt 1.226 MB, und der Index baut sich etwa
   dreimal so schnell auf. Dafür findet die Suche nach Bedeutung geringfügig weniger (die
@@ -47,23 +53,13 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Behoben
 
-- **Semantischer Index, zu wenig Speicher:** Das Speicherlimit eines Containers zählt jetzt
-  auch auf älteren Servern (cgroup v1, etwa RHEL 8 oder Ubuntu 20.04). Wird die App beim
-  Laden des installierten Modells trotzdem beendet, lädt sie es beim nächsten Start nicht
-  wieder von selbst, sondern läuft ohne es weiter; die Seite sagt es und bietet „Modell noch
-  einmal laden“ und „Modell entfernen“ an ([`KI.md`](de/KI.md#der-semantische-index)).
-- Die Seite „Semantischer Index“ zeigt vor der Installation immer, wie viel Speicherplatz
-  und Arbeitsspeicher nötig und wie viel frei ist, sagt, während das Modell geladen wird,
-  dass es noch lädt, und erfährt ohne Neuladen, wenn das nicht gelingt. Sie duzt jetzt wie
-  der Rest der App.
 - **„Mein Bereich“ sagt jetzt genau, wer hineinsehen kann:** Andere im Team sehen ihn
   nicht; die Verwaltung kann finden und öffnen, was dort liegt, und das Öffnen wird
   protokolliert. Bisher klang es, als stehe es auch nicht in der Suche der Verwaltung.
 - **Viele Dateien auf einmal ablegen:** Mehr als 30 in einer Minute wurden abgelehnt; jetzt
   wartet die App und macht von selbst weiter, zeigt „31 von 40 Dateien“ und lässt sich
   anhalten. Was abgelegt und was abgelehnt wurde, steht auch dann noch im Reiter
-  „Dateien“, wenn man inzwischen woanders war. Dasselbe Warten gilt für Anhänge und für
-  Dateien, die man in den visuellen Editor zieht.
+  „Dateien“, wenn man inzwischen woanders war. Auch der Anhang einer Seite wartet so.
 - Gibt es im Bereich schon eine Seite „Ablage“ (oder „Files“) ganz oben, kommen lose
   Dateien dorthin; es entsteht keine zweite.
 - Lässt sich der Seitenbaum nicht laden, sagt der Bereich nicht mehr „Hier ist noch nichts“.
@@ -79,22 +75,16 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 - **Werkzeugleiste, Status und „Fertig“ bleiben sichtbar**, auch in langen Seiten und auf
   dem Handy.
 - Das Inhaltsverzeichnis einer Wiki-Seite zeigt Überschriften so, wie sie auf der Seite
-  stehen, Formeln gesetzt; seine Links führen auch bei gleichnamigen Überschriften an die
+  stehen; seine Links führen auch bei gleichnamigen Überschriften an die
   richtige Stelle.
 - Tabellen im Wiki trennen Wörter nicht mehr mitten im Wort; breite Tabellen lassen sich
   seitlich schieben.
 - Der Markdown-Editor passt auf ein Handy.
 - Eine Wiki-Seite wird vollständig gedruckt, ohne Seitenleiste, Seitenbaum und Knöpfe.
   Tickets, Drive-Links und Anhänge der Seite werden nicht mitgedruckt.
-- **Formeln halten keine Seite mehr auf.** Eine Formel mit eigenen Definitionen oder sehr
-  tiefer Verschachtelung konnte den Tab einfrieren oder abstürzen lassen; sie steht jetzt
-  als Quelltext da, ebenso alles, was auf einer Seite mit sehr vielen Formeln zu viel wird.
-  Eine Formel malt auch nicht mehr über andere Teile der Seite
-  ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
-- **Aus einer Seite kopiert, bleibt es dasselbe:** In den visuellen Editor eingefügt,
-  werden Formeln wieder Formeln (bisher Zeichensalat), Links und Bilder der eigenen
-  Installation behalten ihre kurze Adresse, und um Bilder im Text bleiben die Leerzeichen.
-- Zweimal schnell Enter im Formeldialog fügt die Formel nur noch einmal ein.
+- **Aus einer Wiki-Seite kopiert, bleibt es dasselbe:** In den visuellen Editor eingefügt,
+  behalten Links und Bilder der eigenen Installation ihre kurze Adresse, und um Bilder im
+  Text bleiben die Leerzeichen.
 
 ## Einstellungen
 
@@ -106,7 +96,7 @@ und 2 GiB für die API (je mindestens 1,5 GiB).
 - Der Stack in der Wurzel braucht nichts: Nach dem Update steht der Knopf in der Verwaltung.
 - Wer die Suche nach Bedeutung schon mit `HERD_MODEL_DIR` nutzt, holt das Modell nach dem
   Update einmal neu: `docker compose --profile embedding run --rm fetch-embedding-model`
-  (im Chart tut es `embedding.fetch` von selbst; einen selbst gefüllten Claim füllen Sie
+  (im Chart tut es `embedding.fetch` von selbst; einen selbst gefüllten Claim füllt man
   neu). Bis dahin und bis der neue Index steht, sucht die App nach Wörtern; der Alarm
   `HerdIndexLagging` erinnert daran. Die alten Vektoren werden nie mit neuen gemischt.
 - Wer mit `HERD_MODEL_DIR` von dieser Fassung auf 1.2.0 zurückgeht, holt das Modell mit dem
