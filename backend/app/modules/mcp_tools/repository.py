@@ -1,4 +1,4 @@
-"""The SQL of `mcp_call` (plan M8 decision 6)."""
+"""The SQL of `mcp_call` (plan M8 decision 6) and of the runs a token began."""
 
 import uuid
 from datetime import datetime
@@ -7,7 +7,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import locked_batch
+from app.modules.agents.run_models import Run
 from app.modules.mcp_tools.models import McpCall
+from app.modules.messaging.models import Message
 
 
 class McpCallRepository:
@@ -28,6 +30,35 @@ class McpCallRepository:
             stmt = stmt.where(McpCall.id < before)
         stmt = stmt.order_by(McpCall.id.desc()).limit(limit)
         return list((await self.session.scalars(stmt)).all())
+
+
+class TokenRunRepository:
+    def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:
+        self.session = session
+        self.org_id = org_id
+
+    async def begun_by(
+        self, token_id: uuid.UUID, user_id: uuid.UUID, run_id: uuid.UUID
+    ) -> Run | None:
+        """The run, if a call through this very token of the person's began it."""
+        stmt = select(Run).where(
+            Run.org_id == self.org_id,
+            Run.id == run_id,
+            Run.token_id == token_id,
+            Run.user_id == user_id,
+        )
+        return await self.session.scalar(stmt)
+
+    async def answer(self, run: Run) -> Message | None:
+        """The run's answer (its `client_id` is the run), unless it was deleted."""
+        stmt = select(Message).where(
+            Message.org_id == self.org_id,
+            Message.conversation_id == run.conversation_id,
+            Message.client_id == run.id,
+            Message.run_id == run.id,
+            Message.deleted_at.is_(None),
+        )
+        return await self.session.scalar(stmt)
 
 
 async def delete_calls_before(session: AsyncSession, cutoff: datetime, limit: int) -> int:

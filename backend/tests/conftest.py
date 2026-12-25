@@ -47,6 +47,7 @@ from tests.factories_caldav import _caldav_stub, caldav_egress, caldav_stub  # n
 from tests.factories_calendar import private_event  # noqa: E402, F401
 from tests.factories_catalog import catalog_dir  # noqa: E402, F401
 from tests.factories_collab import collab, internal, internal_token  # noqa: E402, F401
+from tests.factories_commissioning import commissioning  # noqa: E402, F401
 from tests.factories_connectors import ai_people, secret_key  # noqa: E402, F401
 from tests.factories_dms import people  # noqa: E402, F401
 from tests.factories_external import ext  # noqa: E402, F401

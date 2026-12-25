@@ -68,7 +68,10 @@ class TokenAgent:
 class TokenActor:
     """Who calls through a token: the person's actor held to the token, the token's
     id and name (the source of what it writes), its mode, the data location the AI
-    policy treats the client as, and an agent token's agent."""
+    policy treats the client as, and an agent token's agent.
+
+    `commissions`: it may commission AI members (a personal write token while the
+    administration's switch is on). `everywhere`: it is not limited to spaces."""
 
     token_id: uuid.UUID
     name: str
@@ -76,6 +79,8 @@ class TokenActor:
     location: DataLocation
     actor: Actor
     agent: TokenAgent | None = None
+    commissions: bool = False
+    everywhere: bool = False
 
 
 def token_invalid() -> Unauthorized:
@@ -104,7 +109,17 @@ class TokenResolver:
             stored = await AgentRepository(self.session, token.org_id).tool_entries(found.agent.id)
             entries = {name: Grant(grant) for name, grant in stored.items()}
             agent = TokenAgent(found.agent.id, found.agent.level, entries)
-        return TokenActor(token.id, token.name, TokenMode(token.mode), found.location, actor, agent)
+        mode = TokenMode(token.mode)
+        return TokenActor(
+            token.id,
+            token.name,
+            mode,
+            found.location,
+            actor,
+            agent,
+            commissions=found.agents_enabled and agent is None and mode == TokenMode.WRITE,
+            everywhere=token.space_ids is None,
+        )
 
     async def _limit(self, token: AccessToken, now: datetime) -> None:
         limiter = RateLimiter(self.session, limit=self.settings.mcp_rate_per_minute)

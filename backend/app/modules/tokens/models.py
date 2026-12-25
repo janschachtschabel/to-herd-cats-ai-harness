@@ -106,4 +106,9 @@ class McpSetting(Base):
     data_location: Mapped[DataLocation] = mapped_column(
         String(16), nullable=False, default=DataLocation.EXTERNAL, server_default="external"
     )
+    # Whether personal write tokens may commission AI members (`mcp_tools/agents.py`):
+    # each run costs AI budget, so an admin switches it on by itself.
+    agents_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

@@ -172,6 +172,9 @@ class Run(UuidPk, OrgScoped, Base):
     # overlap, whatever their place). NULL: the conversation is the lane (a DM, a page
     # thread, a ticket thread). No foreign key: it names a message or an automation.
     lane_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    # The access token whose `/mcp` call began the run: that token alone may ask for it
+    # there (`mcp_tools/agent_runs.py`). No foreign key: tokens are revoked, not deleted.
+    token_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     state: Mapped[RunState] = mapped_column(String(16), nullable=False)
     stop_reason: Mapped[StopReason | None] = mapped_column(String(32))
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
