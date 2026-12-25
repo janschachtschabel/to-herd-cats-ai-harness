@@ -19,14 +19,22 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from sqlalchemy import case
+
 from app.core.google_transport import GoogleError, Unavailable
 from app.modules.backup_drive.client import Progress, SessionGone
-from app.modules.backup_drive.models import Doing
+from app.modules.backup_drive.models import BackupDrive, Doing
 from app.modules.backup_drive.pieces import PIECE, Patience
 from app.modules.backup_drive.remote import SENDING, Copy
 from app.modules.backup_drive.working import LOOK_EVERY, Failed, Work
 from app.ops import sealing
 from app.ops.retention import ArchiveInfo, list_archives
+
+# The way to Google works again: a fetch that failed on it is over. What was wrong with the
+# copy itself, or with the disk here, is said until somebody fetches again.
+_STILL_SAID = case(
+    (BackupDrive.fetch_code.startswith("google."), None), else_=BackupDrive.fetch_code
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +89,7 @@ async def copy(work: Work, directory: Path, plan: Plan) -> str:
         copied_bytes=made.size,
         failures=0,
         last_code=None,
-        fetch_code=None,  # the way to Google works again: an old failure is over
+        fetch_code=_STILL_SAID,
         next_at=now + LOOK_EVERY,
     )
     return made.id

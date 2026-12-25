@@ -6,8 +6,8 @@ beside this one, a rehearsal for instance.
   own: a new `source_id`, so it never clears the other's copies, and no copy at all
   until an owner connects (`backup_drive.restored`; she is told).
 - The same installation taken back to an earlier state goes on; where that state is one
-  without a connection (from before Google was connected, or while it was not), the
-  copying has ended, and the owners are told.
+  without a working connection (from before Google was connected, or while it was not or
+  waited for a consent), the copying has ended, and the owners are told.
 
 What the worker was at when the archive was made is over in both."""
 
@@ -28,13 +28,14 @@ class Running:
     """The copies of the installation restored into, as they stood before."""
 
     source_id: str
-    connected: bool
+    active: bool
 
 
 async def settle(session: AsyncSession, org_id: uuid.UUID, running: Running | None) -> None:
     """`running`: None where nothing ran, or no copies were set up."""
     drive = await BackupDriveRepository(session).get(org_id, lock=True)
-    if running is not None and running.connected and (drive is None or drive.connector_id is None):
+    ended = drive is None or drive.connector_id is None or drive.state != DriveState.ACTIVE
+    if running is not None and running.active and ended:
         await notices.tell(session, org_id)
     if drive is None:
         return

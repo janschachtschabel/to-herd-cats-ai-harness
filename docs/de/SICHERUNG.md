@@ -605,7 +605,9 @@ gelten für die `docker-compose.yml` im Hauptverzeichnis, im Ordner des Projekts
    Installationen einander die Kopien wegräumen. Die App ist jetzt die aus der Sicherung, mit
    ihrer alten Weiterleitungsadresse. Lehnt Google sie ab (`redirect_uri_mismatch`), ist die
    Domain eine andere als früher: Kopiere die jetzt gezeigte Adresse und trage sie bei Google
-   ein. Die Adresse aus Schritt 5 kannst du bei Google entfernen.
+   ein. Die Adresse aus Schritt 5 kannst du bei Google entfernen. Zeigt die Seite gar keine
+   App, ist die Sicherung von vor dem Verbinden (die allererste Kopie): Trage die App ein und
+   verbinde wie in den Schritten 4 bis 6.
 
 ### Eine Kopie von Hand entschlüsseln
 
@@ -622,10 +624,13 @@ sudo chown 10001:10001 kopien
 docker compose run --rm --no-deps -v "$PWD/kopien:/kopien" \
   --entrypoint "python -m app.ops" app \
   backup decrypt /kopien/herd-….tar.enc --out /kopien/herd-….tar
+sudo chown "$USER" kopien/*.tar
 ```
 
-Lade das Archiv danach unter Verwaltung → Sicherung hoch und spiele es dort ein, oder spiele es
-auf der Kommandozeile ein ([Ablauf in Compose](#ablauf-in-compose)).
+Die letzte Zeile macht das Archiv zu deinem, damit du es hochladen kannst: Es ist nur für seinen
+Besitzer lesbar, denn es ist nicht mehr verschlüsselt. Lade es danach unter Verwaltung →
+Sicherung hoch und spiele es dort ein, oder spiele es auf der Kommandozeile ein
+([Wiederherstellen](DOCKER-SERVER.md#wiederherstellen)).
 
 ## Aufbewahrung je Tabelle
 

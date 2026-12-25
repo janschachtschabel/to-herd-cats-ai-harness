@@ -34,7 +34,7 @@ from app.core.db import make_engine
 from app.core.storage import Storage
 from app.core.storage_tombstone_repository import TombstoneRepository
 from app.modules.audit.recorder import record_system
-from app.modules.backup_drive.models import BackupDrive
+from app.modules.backup_drive.models import BackupDrive, DriveState
 from app.modules.backup_drive.restored import Running
 from app.modules.maintenance.repository import stay_on, stay_on_sql
 from app.modules.maintenance.service import MaintenanceService
@@ -74,10 +74,12 @@ async def drive_running(conn: AsyncConnection) -> Running | None:
     known = await conn.scalar(text("SELECT to_regclass('public.backup_drive')"))
     found = None
     if known is not None:
-        asked = select(BackupDrive.source_id, BackupDrive.connector_id)
+        asked = select(BackupDrive.source_id, BackupDrive.connector_id, BackupDrive.state)
         found = (await conn.execute(asked)).first()
     await conn.commit()
-    return None if found is None else Running(found[0], connected=found[1] is not None)
+    if found is None:
+        return None
+    return Running(found[0], active=found[1] is not None and found[2] == DriveState.ACTIVE)
 
 
 async def put_back(plan: Plan, storage: Storage) -> int:

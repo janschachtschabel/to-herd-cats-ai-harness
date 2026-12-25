@@ -69,29 +69,37 @@ async def _told(bench: Bench) -> bool:
         return "backup_drive" in (await session.scalars(select(Notification.reason))).all()
 
 
-@pytest.mark.parametrize("connected", [True, False])
-@pytest.mark.parametrize("how", ["no_row", "not_connected"])
+@pytest.mark.parametrize("active", [True, False])
+@pytest.mark.parametrize("how", ["no_row", "not_connected", "consent_missing"])
 async def test_owners_are_told_when_a_restore_takes_the_connection_away(
-    bench: Bench, how: str, connected: bool
+    bench: Bench, how: str, active: bool
 ) -> None:
     await bench.connect()
     was = await bench.row()
     async with bench.db.database.session_factory() as session, session.begin():
         if how == "no_row":  # the archive is from before Google was connected
             await session.execute(delete(BackupDrive))
+        elif how == "consent_missing":
+            await session.execute(text("UPDATE backup_drive SET state = 'needs_reconnect'"))
         else:  # or from a time it was disconnected
             await session.execute(text("UPDATE backup_drive SET connector_id = NULL"))
-        await settle(session, was.org_id, Running(was.source_id, connected=connected))
-    assert await _told(bench) is connected
+        await settle(session, was.org_id, Running(was.source_id, active=active))
+    assert await _told(bench) is active
 
 
-async def test_the_next_good_copy_ends_the_word_of_a_failed_fetch(bench: Bench) -> None:
+@pytest.mark.parametrize(
+    ("code", "after"),
+    [("google.timeout", None), ("backup_drive.copy_invalid", "backup_drive.copy_invalid")],
+)
+async def test_the_next_good_copy_ends_only_what_google_was_the_cause_of(
+    bench: Bench, code: str, after: str | None
+) -> None:
     await bench.connect()
     async with bench.db.database.session_factory() as session, session.begin():
-        await session.execute(update(BackupDrive).values(fetch_code="backup_drive.copy_gone"))
+        await session.execute(update(BackupDrive).values(fetch_code=code))
     await bench.archive(1)
     await bench.work()
-    assert (await bench.copying())["fetch_code"] is None
+    assert (await bench.copying())["fetch_code"] == after
 
 
 async def test_the_audit_of_a_fetch_names_no_archive(bench: Bench) -> None:

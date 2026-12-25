@@ -582,7 +582,8 @@ the client ID and client secret of the Google app. The commands are for the root
    installations never clear each other's copies. The app is now the one from the backup, with
    its old redirect address. If Google refuses it (`redirect_uri_mismatch`), the domain is
    another one than before: copy the address shown now and add it at Google. You can remove the
-   address of step 5 at Google.
+   address of step 5 at Google. If the page shows no app at all, the backup is from before
+   Google was connected (the very first copy): enter the app and connect as in steps 4 to 6.
 
 ### Decrypting a copy by hand
 
@@ -598,10 +599,12 @@ sudo chown 10001:10001 copies
 docker compose run --rm --no-deps -v "$PWD/copies:/copies" \
   --entrypoint "python -m app.ops" app \
   backup decrypt /copies/herd-….tar.enc --out /copies/herd-….tar
+sudo chown "$USER" copies/*.tar
 ```
 
-Then upload the archive under Administration → Backup and restore it there, or restore it on
-the command line ([Procedure in Compose](#procedure-in-compose)).
+The last line makes the archive yours, so that you can upload it: it is readable by its owner
+only, as it is no longer encrypted. Then upload it under Administration → Backup and restore it
+there, or restore it on the command line ([Restore](DOCKER-SERVER.md#restore)).
 
 ## Retention per table
 

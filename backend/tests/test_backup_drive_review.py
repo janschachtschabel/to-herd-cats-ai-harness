@@ -148,7 +148,7 @@ async def test_the_same_installation_taken_back_goes_on(bench: Bench) -> None:
     was = await bench.row()
     async with bench.db.database.engine.connect() as conn:
         running = await drive_running(conn)
-    assert running == Running(was.source_id, connected=True)
+    assert running == Running(was.source_id, active=True)
     async with bench.db.database.session_factory() as session, session.begin():
         await session.execute(
             update(BackupDrive).values(doing="copy", fetch_id="f1", fetch_name="a.tar")

@@ -9205,7 +9205,7 @@ export interface components {
          *     and once Google refuses the access; `connected` False: no account, what was copied
          *     stays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).
          *     `last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy
-         *     clears both). `key_readable` False:
+         *     clears the first, and the second where Google was the cause). `key_readable` False:
          *     HERD_SECRET_KEY is another one than when the key was made.
          */
         CopyingOut: {

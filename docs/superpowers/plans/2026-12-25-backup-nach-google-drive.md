@@ -82,4 +82,4 @@ frischer Review je Teilpaket (Server, Oberfläche und Dokumente).
 - [x] 6. Review Server, Befunde beheben.
 - [x] 7. Oberfläche `features/backup/drive/`, Texte de/en, Tests, e2e.
 - [x] 8. Dokumente de/en (GOOGLE, BACKUP/SICHERUNG, SECURITY, Freigabenotiz), CLAUDE.md.
-- [ ] 9. Review Oberfläche und Dokumente, Befunde beheben, ganze Prüfung, PR.
+- [x] 9. Review Oberfläche und Dokumente, Befunde beheben, ganze Prüfung, PR.

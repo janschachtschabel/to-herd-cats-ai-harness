@@ -183,6 +183,7 @@ async def test_one_app_and_none_without_one(bench: Bench) -> None:
     [
         ("GET", "", None),
         ("POST", "/app", {"wrong": 1}),
+        ("PATCH", "/app", {"wrong": 1}),
         ("DELETE", "/app", None),
         ("POST", "/connect", None),
         ("DELETE", "/connect", None),

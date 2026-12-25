@@ -6231,7 +6231,7 @@
         "type": "object"
       },
       "CopyingOut": {
-        "description": "The connection and the last copy. `state`: `needs_reconnect` until the consent\nand once Google refuses the access; `connected` False: no account, what was copied\nstays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).\n`last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy\nclears both). `key_readable` False:\nHERD_SECRET_KEY is another one than when the key was made.",
+        "description": "The connection and the last copy. `state`: `needs_reconnect` until the consent\nand once Google refuses the access; `connected` False: no account, what was copied\nstays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).\n`last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy\nclears the first, and the second where Google was the cause). `key_readable` False:\nHERD_SECRET_KEY is another one than when the key was made.",
         "properties": {
           "archive": {
             "anyOf": [
