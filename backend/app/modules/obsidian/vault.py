@@ -2,9 +2,10 @@
 (`wiki/vault`). `state` changes with anything in the vault: the plugin asks for it often
 and lists the entries only when it moved."""
 
+import hashlib
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,7 +62,9 @@ class ConnectedVault:
         tree = await self._tree()
         if page_id not in tree.pages:
             raise page_not_found()
-        return tree.entry(page_id), await tree.note(page_id)
+        text = await tree.note(page_id)
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        return replace(tree.entry(page_id), sha256=digest), text
 
     async def file(self, file_id: uuid.UUID) -> tuple[Attachment, AsyncIterator[bytes]]:
         if file_id not in (await self._tree()).files:

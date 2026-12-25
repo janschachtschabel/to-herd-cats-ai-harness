@@ -213,3 +213,22 @@ async def test_writes_need_the_header_every_write_needs(connected: Connected) ->
         headers={"X-Requested-With": ""},
     )
     assert code_of(r) == (403, "auth.csrf")
+
+
+async def test_a_written_note_says_the_hash_of_what_the_app_holds(connected: Connected) -> None:
+    """The app may write a note otherwise than it came; the plugin tells its own content's
+    way back from somebody's change by this hash. The list leaves it out: a note's text
+    is read for it."""
+    plugin = connected.plugin
+
+    async def held(note_id: str) -> str:
+        text = (await plugin.call("GET", f"/notes/{note_id}")).json()["text"]
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    made = await plugin.note("A.md", "---\nTags: [x]\n---\nText   ")
+    assert made["sha256"] == await held(made["id"])
+    body = {"path": "Neu/B.md", "version": made["version"]}
+    moved = (await plugin.call("POST", f"/notes/{made['id']}/move", json=body)).json()
+    assert moved["path"] == "Neu/B.md" and moved["sha256"] == await held(made["id"])
+    listed = (await plugin.call("GET", "/entries")).json()["items"]
+    assert [e["sha256"] for e in listed] == [None]

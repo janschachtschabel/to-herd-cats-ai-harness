@@ -345,6 +345,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/obsidian/connections", "session"),
     ("POST", "/api/obsidian/connections", "session"),
     ("DELETE", "/api/obsidian/connections/{connection_id}", "session"),
+    ("GET", "/api/obsidian/plugin", "session"),
     ("GET", "/api/obsidian/vault", "vault"),
     ("GET", "/api/obsidian/vault/entries", "vault"),
     ("PUT", "/api/obsidian/vault/notes", "vault"),

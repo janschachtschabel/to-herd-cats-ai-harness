@@ -50,7 +50,8 @@ class VaultOut(BaseModel):
 
 
 class VaultEntryOut(BaseModel):
-    """`size` and `sha256`: a file's."""
+    """`sha256`: a file's, and a note's text as `GET /notes/{id}` gives it (null in the
+    list: a note's `version` may rise with the same text). `size`: a file's."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -135,7 +136,8 @@ async def list_vault_entries(
 @router.put("/notes", response_model=VaultEntryOut)
 async def write_vault_note(body: VaultNoteIn, vault: VaultDep) -> VaultEntryOut:
     """A note at its path; the folders above it become pages."""
-    entry = await vault.writer.put_note(body.path, body.text, body.id, body.version)
+    written = await vault.writer.put_note(body.path, body.text, body.id, body.version)
+    entry, _ = await vault.note(written.id)
     return VaultEntryOut.model_validate(entry)
 
 
@@ -150,7 +152,8 @@ async def read_vault_note(page_id: uuid.UUID, vault: VaultDep, response: Respons
 @router.post("/notes/{page_id}/move", response_model=VaultEntryOut)
 async def move_vault_note(page_id: uuid.UUID, body: VaultMoveIn, vault: VaultDep) -> VaultEntryOut:
     """The note alone goes to another path; notes in its folder stay."""
-    entry = await vault.writer.move_note(page_id, body.path, body.version)
+    await vault.writer.move_note(page_id, body.path, body.version)
+    entry, _ = await vault.note(page_id)
     return VaultEntryOut.model_validate(entry)
 
 

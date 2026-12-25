@@ -60,5 +60,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // The Obsidian plugin's tests: the package holds types alone.
+    alias: { obsidian: path.resolve(import.meta.dirname, './obsidian/stub.mjs') },
   },
 })
