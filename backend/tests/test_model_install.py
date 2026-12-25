@@ -34,6 +34,8 @@ def here(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Settings]:
     monkeypatch.setattr(settings, "role", "all")
     monkeypatch.setattr(fetch_model, "PINNED", {})
     monkeypatch.setattr(memory, "available", lambda: 8 * 1024 * embedder.MIB)
+    # The stand-in embedder needs no ONNX Runtime, and CI runs without that extra.
+    monkeypatch.setattr(model_install, "_runtime_here", lambda: True)
     embedder.forget()
     yield settings
     embedder.forget()
@@ -158,7 +160,7 @@ def test_what_keeps_it_from_beginning(here: Settings, monkeypatch: pytest.Monkey
         m.setattr(here, "data_dir", here.data_dir / "missing")
         assert start() == "embedding_model.not_writable"
     with monkeypatch.context() as m:
-        m.setattr(model_install.importlib.util, "find_spec", lambda _: None)
+        m.setattr(model_install, "_runtime_here", lambda: False)
         assert start() == "embedding_model.runtime_missing"
     for name, value in (("role", "api"), ("model_dir", here.data_dir)):
         with monkeypatch.context() as m:

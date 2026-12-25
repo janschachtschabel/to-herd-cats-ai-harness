@@ -113,13 +113,18 @@ def _client() -> httpx.Client:
     return hub_files.client(READ_SECONDS, None if proxy is None else proxy.get_secret_value())
 
 
+def _runtime_here() -> bool:
+    """Whether the optional extra `embedding` is installed, as in the image."""
+    return importlib.util.find_spec("onnxruntime") is not None
+
+
 def obstacle(settings: Settings) -> str | None:
     """What keeps the model from being installed here, before anything is fetched."""
     if not offered(settings):
         return NOT_HERE
     if embedder.problem(embedder.directory(settings)) is None:
         return PRESENT
-    if importlib.util.find_spec("onnxruntime") is None:
+    if not _runtime_here():
         return "embedding_model.runtime_missing"
     free = _disk_free(settings)
     if free is None or not os.access(settings.data_dir, os.W_OK):
