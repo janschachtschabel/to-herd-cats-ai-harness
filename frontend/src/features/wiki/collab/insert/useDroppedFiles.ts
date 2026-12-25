@@ -1,6 +1,7 @@
 import type { EditorView } from '@tiptap/pm/view'
 import type { Editor } from '@tiptap/react'
 import { useMemo, useRef, useState } from 'react'
+import { personChanged, whileSignedIn } from '@/lib/signedIn'
 import { useUploadAttachment } from '../../attachments/queries'
 import { filesOf } from './droppedFiles'
 import { insertAttachment, placeOf } from './media'
@@ -21,12 +22,14 @@ export function useDroppedFiles(pageId: string, uploads: Uploads) {
       const target = editor.current
       if (files.length === 0 || !target?.isEditable) return false
       let place = placeOf(target, pos)
+      const session = whileSignedIn() // of the one who put them there, for all of them
       setError(null)
       setLeft(false)
       files.forEach((file, index) =>
         uploads.add(async () => {
           setUploading(file.name)
           try {
+            if (session.aborted) throw personChanged()
             const attachment = await upload(file)
             const end = insertAttachment(target, attachment, { at: place() ?? undefined })
             if (end === null) setLeft(true)

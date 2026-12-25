@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
 import { createElement } from 'react'
 import { meQuery } from '@/features/auth/queries'
+import { watchSignedIn } from '@/features/auth/watch'
 import { showMaintenance } from '@/features/shared/maintenance'
 import { LoadingState } from '@/features/shared/states'
 import { onMaintenance, onUnauthorized } from '@/lib/api'
@@ -20,6 +21,7 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
     defaultErrorComponent: ErrorPage,
     scrollRestoration: true,
   })
+  watchSignedIn(queryClient)
   // A request answered 401 means the session is gone: back to the login, and back here after.
   onUnauthorized(() => {
     queryClient.setQueryData(meQuery.queryKey, null)

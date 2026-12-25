@@ -1,6 +1,7 @@
 import { skipToken, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '@/lib/api'
 import { isLimited, onceAdmitted } from '@/lib/rateLimit'
+import { isPersonChanged, whileSignedIn } from '@/lib/signedIn'
 import { uploadAttachment } from '../attachments/queries'
 import { invalidateTree } from '../queries'
 import { filesKey } from './queries'
@@ -63,6 +64,13 @@ async function run(
   const key = dropKey(spaceId)
   const stop = new AbortController()
   const { signal } = stop
+  // Somebody else is signed in: the rest is not sent in that person's name.
+  const session = whileSignedIn()
+  const personGone = () => stop.abort()
+  session.addEventListener('abort', personGone)
+  // Closing the window would lose the files still to come: the browser asks. One
+  // listener per run, as files may go into several spaces at once.
+  const askFirst = (event: BeforeUnloadEvent) => event.preventDefault()
   let now: Drop = {
     total: files.length,
     stored: 0,
@@ -101,7 +109,7 @@ async function run(
         await uploadAttachment(page.page_id, file, waiting)
         tell({ stored: now.stored + 1 })
       } catch (error) {
-        if (signal.aborted && isLimited(error)) {
+        if (signal.aborted && (isLimited(error) || isPersonChanged(error))) {
           // Stopped while it waited: it was never taken, like those behind it.
           tell({ unsent: files.slice(index).map(({ name }) => name) })
           break
@@ -113,6 +121,7 @@ async function run(
     tell(signal.aborted ? { unsent: files.map(({ name }) => name) } : { error })
   } finally {
     window.removeEventListener('beforeunload', askFirst)
+    session.removeEventListener('abort', personGone)
     tell({ running: false })
     void queryClient.invalidateQueries({ queryKey: ['wiki', 'attachments'] })
     void queryClient.invalidateQueries({ queryKey: filesKey })
@@ -126,9 +135,4 @@ async function loosePage(spaceId: string): Promise<LoosePage> {
       params: { path: { space_id: spaceId } },
     }),
   )
-}
-
-/** Closing the window would lose the files still to come: the browser asks. */
-function askFirst(event: BeforeUnloadEvent) {
-  event.preventDefault()
 }

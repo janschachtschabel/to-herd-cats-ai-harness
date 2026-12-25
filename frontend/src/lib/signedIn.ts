@@ -1,0 +1,39 @@
+import { api, ApiError } from './api'
+
+/** Whom this tab knows as signed in; null for nobody, or as long as it is not known. */
+let person: string | null = null
+let stay = new AbortController()
+
+/** Told by the app whenever it learns who is signed in (`features/auth/watch.ts`). */
+export function noteSignedIn(id: string | null): void {
+  if (id === person) return
+  person = id
+  stay.abort()
+  stay = new AbortController()
+}
+
+/** Aborted once the person signed in now no longer is. Take it when work begins that
+ *  goes on by itself: what is left of it must not be done in the next person's name. */
+export function whileSignedIn(): AbortSignal {
+  return stay.signal
+}
+
+/** Asks the server whose session the browser holds, as somebody may have signed in in
+ *  another tab meanwhile, and ends this one's work if it is another person's. With no
+ *  session left nothing changes here: the next request is refused and leads to the login. */
+export async function confirmSignedIn(): Promise<void> {
+  if (person === null) return
+  const { data } = await api.GET('/api/auth/me')
+  if (data) noteSignedIn(data.user.id)
+}
+
+const PERSON_CHANGED = 'auth.person_changed'
+
+/** Why work begun in the name of the person before was not done. */
+export function personChanged(): ApiError {
+  return new ApiError(PERSON_CHANGED, 401)
+}
+
+export function isPersonChanged(error: unknown): boolean {
+  return error instanceof ApiError && error.code === PERSON_CHANGED
+}

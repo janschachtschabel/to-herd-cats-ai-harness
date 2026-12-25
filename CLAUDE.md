@@ -298,7 +298,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `lib/clipboard.copyText` (false without https or when refused: say so and show the
   text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
   `ScrollableTable` (a tab stop only while wider than its box). An image of another
-  origin is `wiki/PageImage`'s words with a link, never loaded (the CSP).
+  origin is `wiki/PageImage`'s words with a link, never loaded (the CSP). Work that goes on
+  by itself (waiting or queued uploads) ends with the person who began it: it takes
+  `lib/signedIn.whileSignedIn()` at its start; `lib/rateLimit.onceAdmitted` does, and asks
+  the server who is signed in before it sends again.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
