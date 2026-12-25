@@ -1,10 +1,10 @@
 {
   "nav": {
-    "myAutomations": "Meine Aufgaben"
+    "myAutomations": "Automatische Aufgaben"
   },
   "automations": {
     "mine": {
-      "title": "Meine Aufgaben",
+      "title": "Automatische Aufgaben",
       "description": "Was Agenten zu einer Zeit, regelmäßig oder auf Ereignisse hin für dich erledigen. Jede Aufgabe läuft mit deinen Rechten.",
       "empty": "Du hast noch keine Aufgabe angelegt."
     },
@@ -123,7 +123,7 @@
       "skipped_depth": "Übersprungen: Die Kette war zu tief (Tiefe 3)"
     },
     "detail": {
-      "back": "Meine Aufgaben",
+      "back": "Automatische Aufgaben",
       "instruction": "Auftrag",
       "checklist": "Checkliste",
       "agent": "Agent",

@@ -252,7 +252,7 @@
       },
       "HERD_AI_AUTOMATIONS_MAX": {
         "label": "Aufgaben für Agenten je Person",
-        "help": "Höchstens so viele Aufgaben für Agenten („Meine Aufgaben“) darf eine Person anlegen."
+        "help": "Höchstens so viele Aufgaben für Agenten („Automatische Aufgaben“) darf eine Person anlegen."
       },
       "HERD_AI_APPROVAL_HOURS": {
         "label": "Wartezeit auf Freigaben (Stunden)",

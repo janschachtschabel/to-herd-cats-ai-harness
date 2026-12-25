@@ -180,7 +180,7 @@ describe("an agent's page sets everything up", () => {
     const { user } = await renderApp(`/admin/agents/${ID}`)
     const section = await region('Wann der Agent aktiv wird')
     expect(await within(section).findByText('Wochenbericht')).toBeInTheDocument()
-    expect(within(section).getByRole('link', { name: 'Zu „Meine Aufgaben“' })).toHaveAttribute(
+    expect(within(section).getByRole('link', { name: 'Zu „Automatische Aufgaben“' })).toHaveAttribute(
       'href',
       '/automations',
     )

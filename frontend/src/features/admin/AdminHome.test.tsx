@@ -14,6 +14,9 @@ describe('the administration overview', () => {
     const main = screen.getByRole('main')
     const links = Array.from(main.querySelectorAll('ul a')).map((a) => a.getAttribute('href'))
     expect(links).toEqual(['/admin/tags', '/admin/audit', '/admin/system'])
+    // By theme, as in the sidebar; a theme without a page she may open is left out.
+    const themes = Array.from(main.querySelectorAll('h2')).map((h) => h.textContent)
+    expect(themes).toEqual(['Inhalte und Kontrolle', 'Betrieb'])
     expect(screen.getByText(/Was der Betrieb auf dem Server eingestellt hat/)).toBeInTheDocument()
     expect(screen.queryByText(/Sicherungen anlegen/)).not.toBeInTheDocument()
     mockApi({

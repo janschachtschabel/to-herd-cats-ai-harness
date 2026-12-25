@@ -10,9 +10,9 @@ function sections(): string[] {
 }
 
 describe('shell', () => {
-  test('shell shows admin section only for admin/owner', async () => {
+  test('the administration lists its pages for admins', async () => {
     mockApi({ 'GET /api/auth/me': makeMe(ADMIN_PERMISSIONS), 'GET /api/spaces': page([]) })
-    await renderApp('/spaces')
+    await renderApp('/admin')
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     expect(within(nav).getByRole('heading', { name: 'Verwaltung' })).toBeInTheDocument()
     for (const name of ['Personen', 'Gruppen', 'Protokoll']) {
@@ -23,13 +23,13 @@ describe('shell', () => {
   test('a member sees no administration', async () => {
     mockApi({ 'GET /api/auth/me': makeMe(['space.create']), 'GET /api/spaces': page([]) })
     await renderApp('/spaces')
-    expect(sections()).toEqual(['activity', 'search', 'channels', 'direct', 'spaces', 'work'])
+    expect(sections()).toEqual(['search', 'activity', 'work', 'spaces', 'channels', 'direct'])
     expect(screen.queryByText('Verwaltung')).not.toBeInTheDocument()
   })
 
   test('only the administration pages one may open are listed', async () => {
     mockApi({ 'GET /api/auth/me': makeMe(['audit.read']), 'GET /api/spaces': page([]) })
-    await renderApp('/spaces')
+    await renderApp('/admin')
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     expect(within(nav).getByRole('link', { name: 'Protokoll' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Personen' })).not.toBeInTheDocument()
@@ -39,12 +39,12 @@ describe('shell', () => {
     mockApi({ 'GET /api/auth/me': makeMe(ADMIN_PERMISSIONS), 'GET /api/spaces': page([]) })
     await renderApp('/spaces')
     expect(sections()).toEqual([
-      'activity',
       'search',
+      'activity',
+      'work',
+      'spaces',
       'channels',
       'direct',
-      'spaces',
-      'work',
       'admin',
     ])
     expect(screen.getByText('Arbeit')).toBeInTheDocument()
@@ -73,7 +73,7 @@ describe('shell', () => {
     const links = within(nav.querySelector('[data-section="spaces"]') as HTMLElement)
       .findAllByRole('link')
       .then((all) => all.map((a) => a.textContent))
-    expect(await links).toEqual(['Bereiche', 'Mein Bereich', 'Handbuch', 'Team Dienste'])
+    expect(await links).toEqual(['Mein Bereich', 'Handbuch', 'Team Dienste', 'Alle Bereiche'])
   })
 
   test('the sidebar asks for its own spaces only and offers the rest page by page', async () => {

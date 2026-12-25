@@ -73,7 +73,8 @@ describe('my automations', () => {
     automationsApi(['ai.use'], { 'GET /api/automations': page([daily, heartbeat, once]) })
     const { user } = await renderApp('/spaces')
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
-    await user.click(within(nav).getByRole('link', { name: 'Meine Aufgaben' }))
+    await user.click(within(nav).getByRole('button', { name: 'KI-Agenten' }))
+    await user.click(within(nav).getByRole('link', { name: 'Automatische Aufgaben' }))
     const list = await screen.findByRole('list', { name: 'Aufgaben' })
     const [first, second, third] = within(list).getAllByRole('listitem')
 
@@ -121,7 +122,7 @@ describe('my automations', () => {
     const api = automationsApi([])
     await renderApp('/automations')
     expect(await screen.findByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Meine Aufgaben' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Automatische Aufgaben' })).toBeNull()
     expect(api.find('GET', '/api/automations')).toEqual([])
   })
 
