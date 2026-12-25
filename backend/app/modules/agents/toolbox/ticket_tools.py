@@ -92,7 +92,7 @@ async def comment_ticket(ctx: WriteContext, args: CommentTicketArgs) -> ToolResu
         return refusal("ticket", why, attrs)
 
     async def write() -> ToolResult:
-        await _comment(ctx, ticket, args.text, "comment")
+        await post_comment(ctx, ticket, args.text, "comment")
         return ToolResult("ticket", f"Commented on {ticket_key(ticket.number)}.", attrs)
 
     return await effect(ctx, "ticket", attrs, write)
@@ -108,6 +108,8 @@ async def set_ticket_status(ctx: WriteContext, args: SetTicketStatusArgs) -> Too
     status = next((s for s in statuses if s.name.casefold() == wanted or str(s.id) == wanted), None)
     allowed = [s for s in statuses if s.category in AGENT_CATEGORIES]
     if status is None or status.category not in AGENT_CATEGORIES:
+        ctx.reads.spaces.add(ticket.space_id)  # it names the space's statuses
+        ctx.reads.tickets.add(ticket.id)
         names = ", ".join(f"{s.name!r} ({s.category})" for s in allowed)
         why = (
             "Not a status of this ticket's space"
@@ -200,7 +202,7 @@ async def assign_ticket(ctx: ToolContext, args: AssignTicketArgs) -> ToolResult:
         await TicketService(ctx.session).update(
             ctx.actor, ticket.number, ticket.version, {"assignee": assignee}, by(ctx)
         )
-        await _comment(ctx, ticket, args.reason, "assign")
+        await post_comment(ctx, ticket, args.reason, "assign")
         done = {**attrs, "handover": "agent"} if to_agent else attrs
         return ToolResult("ticket", f"Assigned {ticket_key(ticket.number)}.", done)
 
@@ -259,7 +261,7 @@ async def find_ticket(ctx: CallContext, key: str) -> WorkItem | None:
         return None
 
 
-async def _comment(ctx: WriteContext, ticket: WorkItem, text: str, kind: str) -> None:
+async def post_comment(ctx: WriteContext, ticket: WorkItem, text: str, kind: str) -> None:
     """The writer's message in the ticket's thread (in a run one per run, ticket and
     text)."""
     thread = await TicketService(ctx.session).thread(ctx.actor, ticket)

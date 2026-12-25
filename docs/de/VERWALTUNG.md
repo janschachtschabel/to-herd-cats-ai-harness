@@ -171,7 +171,9 @@ ohne sie. Für KI:
    Übernehmen an.
 6. **MCP** (wenn Sie es nutzen), in den KI-Seiten der Verwaltung: Zugang für Claude Code,
    Codex und andere Programme, externe Server, deren Werkzeuge Agenten aufrufen dürfen,
-   und Verbindungen ([MCP](MCP.md)).
+   und Verbindungen ([MCP](MCP.md)). Ein eigener Schalter, anfangs aus, lässt Personen
+   aus einem solchen Programm [KI-Mitarbeiter
+   beauftragen](MCP.md#ki-mitarbeiter-beauftragen); das verbraucht KI-Budget.
 
 ![Verwaltung → KI: eine Verbindung mit ihrem Datenort und ihren Modellen](../images/tour/de/36-ai-connections.webp)
 

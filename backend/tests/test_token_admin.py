@@ -27,10 +27,12 @@ async def test_the_switch_is_off_until_an_admin_turns_it_on(
     member: User,
 ) -> None:
     shown = (await owner.get("/api/ai/mcp")).json()
-    assert shown == {"enabled": False, "data_location": "external", "version": 1}
+    off = {"data_location": "external", "agents_enabled": False, "version": 1}
+    assert shown == {"enabled": False, **off}
     assert "mcp.use" not in (await owner.get("/api/auth/me")).json()["permissions"]
     turned = await mcp_on(owner, data_location="eu")
-    assert turned == {"enabled": True, "data_location": "eu", "version": 2}
+    on = {"enabled": True, "data_location": "eu", "version": 2}
+    assert turned == {**on, "agents_enabled": False}
     for client, holds in ((owner, True), (member_client, True), (guest_client, False)):
         permissions = (await client.get("/api/auth/me")).json()["permissions"]
         assert ("mcp.use" in permissions) is holds
@@ -45,6 +47,22 @@ async def test_the_switch_is_off_until_an_admin_turns_it_on(
         select(EventOutbox.subject_id).where(EventOutbox.type == "access.changed")
     )
     assert member.id in set(told)
+
+
+async def test_the_switch_for_ai_members_is_one_of_its_own(
+    session: AsyncSession, owner: AsyncClient
+) -> None:
+    body = {"enabled": True, "data_location": "external", "version": 1}
+    r = await owner.put("/api/ai/mcp", json={**body, "agents_enabled": True})
+    assert r.json() == {**body, "agents_enabled": True, "version": 2}
+    # Left out (an older client), it stays.
+    r = await owner.put("/api/ai/mcp", json={**body, "data_location": "eu", "version": 2})
+    assert r.json()["agents_enabled"] is True
+    entries = await session.scalars(
+        select(AuditLog.details).where(AuditLog.action == "mcp.settings_set").order_by(AuditLog.id)
+    )
+    switched = [entry.get("agents_enabled") for entry in entries]
+    assert switched == [{"from": False, "to": True}, None]
 
 
 async def test_the_settings_name_the_version_they_change(owner: AsyncClient) -> None:

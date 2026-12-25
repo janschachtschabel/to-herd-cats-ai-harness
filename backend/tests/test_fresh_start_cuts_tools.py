@@ -45,6 +45,7 @@ async def test_without_a_cut_past_runs_are_found(ext: Ext) -> None:
 async def test_after_the_cut_search_past_runs_finds_nothing_from_before(ext: Ext) -> None:
     await _marked(ext)
     await _unmarked_before(ext)
+    before = set(await ext.bench.session.scalars(select(Run.id)))
     assert (await _fresh_start(ext)).status_code == 200
     for query in ("Blau", "Da:"):
         found = await _search(ext, query)
@@ -55,7 +56,10 @@ async def test_after_the_cut_search_past_runs_finds_nothing_from_before(ext: Ext
     marks = await ext.bench.session.scalars(
         select(RunEvent).where(RunEvent.run_id == run.id, RunEvent.kind == EventKind.MARK)
     )
-    assert list(marks) == []
+    told = [mark.content for mark in marks]
+    assert not any(content.get("read") for content in told), told  # nothing personal, no space
+    given = {uuid.UUID(id_) for content in told for id_ in content["runs"]}
+    assert given and not given & before  # only the search's answer since the cut
 
 
 async def test_after_the_cut_search_past_runs_finds_what_came_after(ext: Ext) -> None:

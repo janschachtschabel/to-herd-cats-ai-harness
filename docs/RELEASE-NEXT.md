@@ -8,18 +8,30 @@ Jede Revision nach `a4c6e8b0d2f7` ist nur erweiternd (`scripts/check_migrations.
 Zurückbau braucht `contract_of` einer freigegebenen Revision
 ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
-## Was neu ist
+## KI-Mitarbeiter über MCP beauftragen
 
-- **Sicherungen zusätzlich nach Google Drive.** Unter Verwaltung → Sicherung verbindet die
-  Inhaberin oder der Inhaber ein Google-Konto; jede neue Sicherung wird dann von selbst
-  dorthin kopiert, vorher hier verschlüsselt. Ein Wiederherstellungsschlüssel, der außerhalb
-  des Servers gehört, öffnet die Kopien wieder: in der App („Zurückholen“) oder mit
-  `python -m app.ops backup decrypt`. Alte Kopien räumt die App ab (14 bleiben, einstellbar).
-  Die App sieht in Google Drive nur ihre eigenen Dateien (`drive.file`). Sicherungen im
-  Volume und restic bleiben, wie sie sind; keine neue Einstellung, auch nicht in der
-  `docker-compose.yml` ([`SICHERUNG.md`](de/SICHERUNG.md#kopien-in-google-drive)).
+Aus dem eigenen KI-Client (Claude Code, Codex, …) lassen sich jetzt die KI-Mitarbeiter
+des Systems beauftragen: Agenten auflisten und fragen, ihnen Tickets zuweisen, den Stand
+und die Antwort abholen (`list_agents`, `ask_agent`, `assign_ticket`, `get_agent_run`).
+Ein eigener Schalter unter Verwaltung → KI → MCP-Zugang erlaubt es; er ist **ab Werk
+aus**, denn jeder Auftrag verbraucht KI-Budget. Nur persönliche Token mit „Lesen und
+schreiben“ sehen die Werkzeuge; eine Antwort, die auf etwas beruht, das das Token nicht
+lesen dürfte, bleibt in der App. Beschreibung:
+[`MCP.md`](de/MCP.md#ki-mitarbeiter-beauftragen). Migration `c8d2f6a1e4b9`
+(`mcp_setting.agents_enabled`, `run.token_id`), nur erweiternd.
 
-## Für den Betrieb
+## Sicherungen zusätzlich nach Google Drive
+
+Unter Verwaltung → Sicherung verbindet die Inhaberin oder
+der Inhaber ein Google-Konto; jede neue Sicherung wird dann von selbst
+dorthin kopiert, vorher hier verschlüsselt. Ein Wiederherstellungsschlüssel, der außerhalb
+des Servers gehört, öffnet die Kopien wieder: in der App („Zurückholen“) oder mit
+`python -m app.ops backup decrypt`. Alte Kopien räumt die App ab (14 bleiben, einstellbar).
+Die App sieht in Google Drive nur ihre eigenen Dateien (`drive.file`). Sicherungen im
+Volume und restic bleiben, wie sie sind; keine neue Einstellung, auch nicht in der
+`docker-compose.yml` ([`SICHERUNG.md`](de/SICHERUNG.md#kopien-in-google-drive)).
+
+Für den Betrieb:
 
 - Migration `c8d2f4a6b9e1` (nur erweiternd). Metriken
   `herd_backup_drive_last_success_timestamp_seconds` und `herd_backup_drive_failing`, Alarm

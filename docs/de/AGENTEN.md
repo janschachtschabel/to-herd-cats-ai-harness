@@ -66,6 +66,10 @@ nächste Lauf gemeinsam. Kann kein Lauf starten, sagt das Eingabefeld warum (kei
 zugeordnet, Agent pausiert oder Entwurf, verantwortliche Person deaktiviert, Verbindung
 abgeschaltet, Lauf wartet noch auf eine Antwort, Antwort in einem Thread).
 
+Erlaubt es die Verwaltung, kann eine Person einem Agenten auch aus ihrem eigenen
+KI-Client, etwa Claude Code, einen Auftrag geben; er kommt hier als ihre Nachricht an,
+mit dem Namen des Tokens gekennzeichnet ([`MCP.md`](MCP.md#ki-mitarbeiter-beauftragen)).
+
 ### Erwähnen in Kanal und Thread
 
 `@` im Eingabefeld eines Kanals, einer Seiten- oder Ticket-Diskussion bietet neben

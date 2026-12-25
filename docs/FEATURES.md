@@ -94,7 +94,8 @@ connection the app works fully, just without agents. More: [AI](AI.md),
 
 Automations give an agent a task once, on a schedule or when something happens in a
 space, within a daily budget. Over MCP, AI clients such as Claude Code or Codex work
-with an access token, never with more rights than their person. More:
+with an access token, never with more rights than their person; if the administration
+allows it, they also give the app's own AI members work and fetch the answer. More:
 [Agents](AI-AGENTS.md), [MCP](MCP.md).
 
 ![The automations of a space: a weekly reminder paused by hand and a daily summary](images/tour/en/28-automations.webp)
