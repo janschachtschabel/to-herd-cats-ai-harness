@@ -25,13 +25,13 @@ function announce() {
   setTimeout(next)
 }
 
-/** Does the job now (true) or, when this turn has worked enough, soon. */
-export function inTurn(job: () => void): boolean {
+/** Does the job now (true) or, when this turn has worked enough, soon (`later`). */
+export function inTurn(job: () => void, later = job): boolean {
   announce() // the next turn begins with new time
   if (waiting.length === 0 && spent < TURN) {
     work(job)
     return true
   }
-  waiting.push(job)
+  waiting.push(later)
   return false
 }

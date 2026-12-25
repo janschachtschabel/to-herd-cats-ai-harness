@@ -1,6 +1,6 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/wiki/MarkdownContent.tsx
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -38,16 +38,21 @@ function plainText(children: ReactNode): string {
   return ''
 }
 
+/** Makes the page a link names; none for people who may not. */
+const CreateMissing = createContext<((title: string) => void) | undefined>(undefined)
+
 function MissingLink({
   title,
+  creatable = false,
   children,
-  onCreate,
 }: {
   title: string
+  creatable?: boolean
   children: ReactNode
-  onCreate?: (title: string) => void
 }) {
   const { t } = useTranslation()
+  const create = useContext(CreateMissing)
+  const onCreate = creatable ? create : undefined
   return (
     <span className="wiki-missing" title={t('wiki.links.missing')}>
       {children}
@@ -63,6 +68,50 @@ function MissingLink({
       )}
     </span>
   )
+}
+
+function pageComponents(spaceId: string, localImagesOnly: boolean): Components {
+  return {
+    a: ({ href, children }) => {
+      if (!href) return <span>{children}</span>
+      if (href.startsWith(WIKI)) {
+        const path = decoded(href.slice(WIKI.length))
+        // A malformed address leads nowhere: shown like a link to a missing page.
+        if (path === null) return <MissingLink title={href}>{children}</MissingLink>
+        return (
+          <Link to="/spaces/$spaceId/p/$" params={{ spaceId, _splat: path }}>
+            <InLink.Provider value>{children}</InLink.Provider>
+          </Link>
+        )
+      }
+      if (href.startsWith(MISSING)) {
+        const title = decoded(href.slice(MISSING.length))
+        if (title === null) return <MissingLink title={href}>{children}</MissingLink>
+        return (
+          <MissingLink title={title} creatable>
+            {children}
+          </MissingLink>
+        )
+      }
+      const external = /^(https?:|mailto:)/i.test(href)
+      return (
+        <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+          <InLink.Provider value>{children}</InLink.Provider>
+        </a>
+      )
+    },
+    img: ({ src, alt }) => {
+      if (typeof src !== 'string' || !src) return null
+      return <PageImage src={src} alt={alt ?? ''} linked={!localImagesOnly} />
+    },
+    span: ({ children, node }) => {
+      const kind = node?.properties.dataFormula
+      if (!kind) return <span>{children}</span>
+      return <Formula latex={plainText(children)} block={kind === 'block'} />
+    },
+    pre: ScrollablePre,
+    table: ScrollableTable,
+  }
 }
 
 interface Props {
@@ -91,56 +140,23 @@ export function MarkdownContent({
   headingIds = true,
 }: Props) {
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
-  const components: Components = {
-    a: ({ href, children }) => {
-      if (!href) return <span>{children}</span>
-      if (href.startsWith(WIKI)) {
-        const path = decoded(href.slice(WIKI.length))
-        // A malformed address leads nowhere: shown like a link to a missing page.
-        if (path === null) return <MissingLink title={href}>{children}</MissingLink>
-        return (
-          <Link to="/spaces/$spaceId/p/$" params={{ spaceId, _splat: path }}>
-            <InLink.Provider value>{children}</InLink.Provider>
-          </Link>
-        )
-      }
-      if (href.startsWith(MISSING)) {
-        const title = decoded(href.slice(MISSING.length))
-        if (title === null) return <MissingLink title={href}>{children}</MissingLink>
-        return (
-          <MissingLink title={title} onCreate={onCreateMissing}>
-            {children}
-          </MissingLink>
-        )
-      }
-      const external = /^(https?:|mailto:)/i.test(href)
-      return (
-        <a href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-          <InLink.Provider value>{children}</InLink.Provider>
-        </a>
-      )
-    },
-    img: ({ src, alt }) => {
-      if (typeof src !== 'string' || !src) return null
-      return <PageImage src={src} alt={alt ?? ''} linked={!localImagesOnly} />
-    },
-    span: ({ children, node }) => {
-      const kind = node?.properties.dataFormula
-      if (!kind) return <span>{children}</span>
-      return <Formula latex={plainText(children)} block={kind === 'block'} />
-    },
-    pre: ScrollablePre,
-    table: ScrollableTable,
-  }
+  // The same components at each drawing: a new one would make every element anew, and each
+  // key typed beside the preview would draw all its formulas again.
+  const components = useMemo(
+    () => pageComponents(spaceId, localImagesOnly),
+    [spaceId, localImagesOnly],
+  )
   return (
     <div className="wiki-prose">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkFormulas, ...(headingIds ? [remarkHeadingIds] : [])]}
-        urlTransform={urlTransform}
-        components={components}
-      >
-        {source}
-      </ReactMarkdown>
+      <CreateMissing.Provider value={onCreateMissing}>
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm, remarkFormulas, ...(headingIds ? [remarkHeadingIds] : [])]}
+          urlTransform={urlTransform}
+          components={components}
+        >
+          {source}
+        </ReactMarkdown>
+      </CreateMissing.Provider>
     </div>
   )
 }

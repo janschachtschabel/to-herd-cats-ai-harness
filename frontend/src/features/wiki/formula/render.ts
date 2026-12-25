@@ -47,8 +47,9 @@ export async function understood(latex: string, block: boolean): Promise<boolean
 /** What each element is to show, for a turn that comes late. */
 const shown = new WeakMap<HTMLElement, object>()
 
-/** Shows the formula in the element: its source until KaTeX is there and it is its turn,
- *  and for good when KaTeX does not come or the formula costs too much. */
+/** Shows the formula in the element. Until KaTeX is there and it is its turn, the element
+ *  keeps the formula drawn there before, or shows the source; the source for good when
+ *  KaTeX does not come or the formula costs too much. */
 export function showFormula(element: HTMLElement, latex: string, block: boolean) {
   const wanted = {}
   shown.set(element, wanted)
@@ -62,15 +63,20 @@ export function showFormula(element: HTMLElement, latex: string, block: boolean)
     }
     element.textContent = latex
   }
-  const source = () => (element.textContent = latex)
-  if (latex.length > MAX_LENGTH) source()
+  /** Its turn came later: nothing is drawn for an element that left the page meanwhile. */
+  const drawLater = (katex: Library) => () => {
+    if (element.isConnected) draw(katex)
+  }
+  const wait = () => {
+    if (!element.querySelector('.katex')) element.textContent = latex
+  }
+  if (latex.length > MAX_LENGTH) element.textContent = latex
   else if (library) {
-    const katex = library
-    if (!inTurn(() => draw(katex))) source()
+    if (!inTurn(() => draw(library!), drawLater(library))) wait()
   } else {
-    source()
+    wait()
     load().then(
-      (katex) => void inTurn(() => draw(katex)),
+      (katex) => void inTurn(drawLater(katex)),
       () => {}, // the source stands there
     )
   }
