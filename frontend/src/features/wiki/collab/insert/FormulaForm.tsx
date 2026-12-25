@@ -29,6 +29,8 @@ export function FormulaForm({
   }))
   const [latex, setLatex] = useState(opened.formula?.latex ?? '')
   const [block, setBlock] = useState(opened.formula?.block ?? false)
+  const form = useRef<HTMLFormElement>(null)
+  const submitting = useRef(false)
   const [refused, setRefused] = useState<'missing' | 'invalid' | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const caret = useRef<number | null>(null)
@@ -56,12 +58,20 @@ export function FormulaForm({
 
   async function submit() {
     if (!value) return setRefused('missing')
-    if (!(await understood(value))) return setRefused('invalid')
+    // The first time KaTeX is still on its way: a second Enter meanwhile is the same one,
+    // and after "Abbrechen" nothing is inserted any more.
+    if (submitting.current) return
+    submitting.current = true
+    const readable = await understood(value, block)
+    submitting.current = false
+    if (!form.current) return
+    if (!readable) return setRefused('invalid')
     if (setFormula(editor, { latex: value, block })) onDone()
   }
 
   return (
     <form
+      ref={form}
       noValidate
       className="flex min-w-0 flex-col gap-3"
       onSubmit={(event) => {
