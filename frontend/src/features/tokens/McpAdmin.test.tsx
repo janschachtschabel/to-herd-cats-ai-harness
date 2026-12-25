@@ -21,7 +21,12 @@ describe('MCP administration', () => {
   })
 
   test('switches access on with a data location, at the read version', async () => {
-    let settings: Settings = { enabled: false, data_location: 'external', version: 3 }
+    let settings: Settings = {
+      enabled: false,
+      data_location: 'external',
+      agents_enabled: false,
+      version: 3,
+    }
     const api = mockApi({
       ...shell,
       'GET /api/ai/mcp': () => settings,
@@ -43,16 +48,55 @@ describe('MCP administration', () => {
     expect(api.find('PUT', '/api/ai/mcp')[0]!.body).toEqual({
       enabled: true,
       data_location: 'eu',
+      agents_enabled: false,
       version: 3,
     })
     expect(await screen.findByRole('status')).toHaveTextContent(/Eingeschaltet/)
+  })
+
+  test('the switch for AI members is saved on its own', async () => {
+    let settings: Settings = {
+      enabled: true,
+      data_location: 'eu',
+      agents_enabled: false,
+      version: 5,
+    }
+    const api = mockApi({
+      ...shell,
+      'GET /api/ai/mcp': () => settings,
+      'PUT /api/ai/mcp': (call) => {
+        settings = { ...(call.body as Settings), version: 6 }
+        return settings
+      },
+      'GET /api/ai/mcp/tokens': page([]),
+    })
+    const { user } = await renderApp('/admin/ai/mcp')
+    const agents = await screen.findByRole('checkbox', { name: /KI-Mitarbeiter über Token/ })
+    expect(agents).not.toBeChecked()
+    expect(agents).toHaveAccessibleDescription(/verbraucht das KI-Budget/)
+    await user.click(agents)
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(api.find('PUT', '/api/ai/mcp')).toHaveLength(1))
+    expect(api.find('PUT', '/api/ai/mcp')[0]!.body).toEqual({
+      enabled: true,
+      data_location: 'eu',
+      agents_enabled: true,
+      version: 5,
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled())
+    expect(agents).toBeChecked()
   })
 
   test('a stale version asks to reload; the choice made is kept and saved anew', async () => {
     let version = 1
     const api = mockApi({
       ...shell,
-      'GET /api/ai/mcp': () => ({ enabled: true, data_location: 'external', version }),
+      'GET /api/ai/mcp': () => ({
+        enabled: true,
+        data_location: 'external',
+        agents_enabled: false,
+        version,
+      }),
       'PUT /api/ai/mcp': (call) =>
         (call.body as Settings).version === version
           ? { ...(call.body as Settings), version: version + 1 }
@@ -72,12 +116,18 @@ describe('MCP administration', () => {
     expect(api.find('PUT', '/api/ai/mcp')[1]!.body).toEqual({
       enabled: false,
       data_location: 'external',
+      agents_enabled: false,
       version: 2,
     })
   })
 
   test('AU5-6: a choice made before another admin saved never overwrites theirs unseen', async () => {
-    let settings: Settings = { enabled: true, data_location: 'external', version: 1 }
+    let settings: Settings = {
+      enabled: true,
+      data_location: 'external',
+      agents_enabled: false,
+      version: 1,
+    }
     const api = mockApi({
       ...shell,
       'GET /api/ai/mcp': () => settings,
@@ -89,7 +139,7 @@ describe('MCP administration', () => {
     })
     const { user, queryClient } = await renderApp('/admin/ai/mcp')
     await user.click(await screen.findByRole('checkbox', { name: /Zugangstoken erlauben/ }))
-    settings = { enabled: true, data_location: 'local', version: 2 }
+    settings = { enabled: true, data_location: 'local', agents_enabled: false, version: 2 }
     await queryClient.invalidateQueries()
     // The field she left alone shows what the other admin set.
     await waitFor(() => expect(screen.getByLabelText('Datenort der Clients')).toHaveValue('local'))
@@ -100,8 +150,8 @@ describe('MCP administration', () => {
     await user.click(screen.getByRole('button', { name: 'Speichern' }))
     await waitFor(() =>
       expect(api.find('PUT', '/api/ai/mcp').map((c) => c.body)).toEqual([
-        { enabled: false, data_location: 'local', version: 1 },
-        { enabled: false, data_location: 'local', version: 2 },
+        { enabled: false, data_location: 'local', agents_enabled: false, version: 1 },
+        { enabled: false, data_location: 'local', agents_enabled: false, version: 2 },
       ]),
     )
   })
@@ -118,7 +168,12 @@ describe('MCP administration', () => {
     })
     const api = mockApi({
       ...shell,
-      'GET /api/ai/mcp': { enabled: true, data_location: 'external', version: 1 },
+      'GET /api/ai/mcp': {
+        enabled: true,
+        data_location: 'external',
+        agents_enabled: false,
+        version: 1,
+      },
       'GET /api/ai/mcp/tokens': page([person, agent]),
       [`GET /api/ai/mcp/tokens/${agent.id}/calls`]: page([makeCall({ tool: 'claim_ticket' })]),
       [`DELETE /api/ai/mcp/tokens/${person.id}`]: { status: 204 },
