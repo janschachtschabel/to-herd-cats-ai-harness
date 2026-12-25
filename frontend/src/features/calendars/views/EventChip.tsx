@@ -14,7 +14,7 @@ import {
 import type { Occurrence } from '../queries'
 
 /** Below this a block has no room for two lines. */
-const SHORT_MS = 45 * 60_000
+const SHORT_MS = 50 * 60_000
 
 /** One occurrence as a button with its full name (title or „Belegt“, time, calendar;
  *  WCAG 2.2: the visible text starts the name). `line`: one line with its time on `day`

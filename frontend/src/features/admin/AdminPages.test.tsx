@@ -225,7 +225,10 @@ describe('administration', () => {
     const row = (await screen.findByRole('cell', { name: 'Mia Muster' })).closest('tr')!
     expect(row).toHaveTextContent('Bereich angelegt')
     const details = within(row).getByText('Art: Team, Name: Team Dienste')
-    expect(details).toHaveAttribute('title', 'space_id: 0197a3c1-7f00-7000-8000-000000000001')
+    expect(details).toBeInTheDocument()
+    await user.click(within(row).getByText('Kennungen'))
+    expect(within(row).getByText('space: s1')).toBeVisible()
+    expect(within(row).getByText('space_id: 0197a3c1-7f00-7000-8000-000000000001')).toBeVisible()
     expect(api.find('GET', '/api/admin/audit').at(-1)?.query.get('action')).toBe('space.created')
   })
 

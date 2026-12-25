@@ -15,6 +15,6 @@ function texts(value: unknown, path: string): [string, string][] {
 test('no text calls the background service a worker or a second place offsite', () => {
   const found = Object.entries(files)
     .flatMap(([file, value]) => texts(value, file))
-    .filter(([, text]) => /\bworker'?s?\b|\boffsite\b/i.test(text.replace('background worker', '')))
+    .filter(([, text]) => /\bworker'?s?\b|\boffsite\b/i.test(text))
   expect(found).toEqual([])
 })

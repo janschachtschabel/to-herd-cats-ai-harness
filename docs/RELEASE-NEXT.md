@@ -24,7 +24,7 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 Aus dem eigenen KI-Client (Claude Code, Codex, …) lassen sich jetzt die KI-Mitarbeiter
 des Systems beauftragen: Agenten auflisten und fragen, ihnen Tickets zuweisen, den Stand
 und die Antwort abholen (`list_agents`, `ask_agent`, `assign_ticket`, `get_agent_run`).
-Ein eigener Schalter unter Verwaltung → KI → MCP-Zugang erlaubt es; er ist **ab Werk
+Ein eigener Schalter unter Verwaltung → KI-Einstellungen → Externe Werkzeuge (MCP) → MCP-Zugang erlaubt es; er ist **ab Werk
 aus**, denn jeder Auftrag verbraucht KI-Budget. Nur persönliche Token mit „Lesen und
 schreiben“ sehen die Werkzeuge; eine Antwort, die auf etwas beruht, das das Token nicht
 lesen dürfte, bleibt in der App. Beschreibung:
@@ -87,7 +87,7 @@ Die ganze App wurde aus Sicht von Laien durchgesehen
 ([Befunde](superpowers/reviews/2026-12-25-bedienbarkeit.md)):
 
 - Ein Bereich hat statt zehn nur noch wenige Reiter: Board, Epics, Sprints und Vorrat
-  stehen unter „Tickets“, Skills und Aufgaben unter „KI“. Die KI-Einstellungen sind in drei
+  stehen unter „Tickets“, Skills und Automatische Aufgaben unter „KI“. Die KI-Einstellungen sind in drei
   Gruppen geordnet.
 - Agenten haben auf ihrer Karte einen Weg, „Einrichten“, statt zwei.
 - Im Kalender stehen Sprints nicht mehr an jedem Tag, kurze Termine sind lesbar, und auf

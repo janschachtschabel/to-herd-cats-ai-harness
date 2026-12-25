@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { useMe } from '@/features/auth/queries'
+import { hasPermission, useMe } from '@/features/auth/queries'
 import { SaveError } from '@/features/shared/forms'
+import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { spaceQuery } from '@/features/spaces/queries'
 import { mailboxAbilities } from '../abilities'
@@ -72,11 +73,15 @@ export function MailPage({
     return (
       <>
         {header}
-        <EmptyState text={t('mail.page.none')}>
-          <Link to="/profile" className="underline underline-offset-2">
-            {t('mail.page.toProfile')}
-          </Link>
-        </EmptyState>
+        {hasPermission(me, 'mail.connect') ? (
+          <EmptyState text={t('mail.page.none')}>
+            <Link to="/profile" className="underline underline-offset-2">
+              {t('mail.page.toProfile')}
+            </Link>
+          </EmptyState>
+        ) : (
+          <SwitchedOff area="mail" />
+        )}
       </>
     )
   }

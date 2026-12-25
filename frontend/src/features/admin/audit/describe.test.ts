@@ -21,8 +21,28 @@ describe('audit details', () => {
     const id = '0197a3c1-7f00-7000-8000-000000000001'
     const details = { space_id: id, skill_ids: [id, id], agent: id, name: 'Hilda', path: ['a'] }
     expect(summarizeDetails(details)).toBe('skill_ids: 2, name: Hilda, path: a')
-    expect(detailIds(details)).toBe(`space_id: ${id}\nskill_ids: ${id}, ${id}\nagent: ${id}`)
-    expect(detailIds({ name: 'Hilda' })).toBeUndefined()
+    expect(detailIds(details)).toEqual([
+      `space_id: ${id}`,
+      `skill_ids: ${id}, ${id}`,
+      `agent: ${id}`,
+    ])
+    expect(detailIds({ name: 'Hilda' })).toEqual([])
+  })
+
+  test('a change from one id to another says that it changed; its ids are kept', () => {
+    const id = '0197a3c1-7f00-7000-8000-000000000001'
+    const details = {
+      changes: { connection_id: { from: null, to: id }, level: { from: 1, to: 2 } },
+    }
+    const words = { key: (key: string) => key, value: (_: string, v: string) => v }
+    expect(summarizeDetails(details, { ...words, changed: 'geändert' })).toBe(
+      'connection_id: geändert, level: 1 → 2',
+    )
+    expect(detailIds(details)).toEqual([`connection_id: – → ${id}`])
+  })
+
+  test('changes named without their values are listed (a sign-in provider)', () => {
+    expect(summarizeDetails({ changes: ['enabled', 'scopes'] })).toBe('changes: enabled, scopes')
   })
 
   test('the changed fields are named like the details themselves', () => {

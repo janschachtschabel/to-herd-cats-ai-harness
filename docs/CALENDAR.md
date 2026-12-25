@@ -1465,7 +1465,7 @@ the next call.
   (remembered in the browser, all on at first); a kind switched off is not asked for,
   no kind on: no request. They are shown dashed with a symbol (in the month after a
   day's events, at most one line; in week and day in the all-day row; in the agenda
-  below the day), each a link: to the ticket (`/tickets/<number>`), to the sprints of
+  below the day; a sprint stands on its first day and once in each further week), each a link: to the ticket (`/tickets/<number>`), to the sprints of
   its space or to the automation; the name says what it is ("ticket due", "sprint,
   Nov 30 – Dec 11", "next term of an automation" with the time). In the space filter
   the page shows only those of the space, during a title search none; the agenda shows

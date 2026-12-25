@@ -82,7 +82,7 @@ aufbewahren ([Zweiter Faktor](ANMELDUNG.md#zweiter-faktor-totp)).
 
 - **„Person anlegen“**: Name, E-Mail-Adresse, ein erstes Passwort und die Rolle. Sagen
   Sie der Person ihr Passwort auf einem anderen Weg; sie ändert es in ihrem Profil.
-- **„Bearbeiten“** ändert Name, Rolle oder Passwort; **„Abmelden“** beendet ihre
+- **„Bearbeiten“** ändert Name, Rolle oder Passwort; **„Überall abmelden“** beendet ihre
   Sitzungen; **„Deaktivieren“** sperrt das Konto (ihre Inhalte bleiben, Verbindungen
   ruhen).
 - **„Wartet auf Freigabe“** zeigt Konten, die Personen selbst über Google oder einen

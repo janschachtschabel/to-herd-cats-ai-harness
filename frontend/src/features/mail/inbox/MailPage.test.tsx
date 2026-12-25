@@ -73,4 +73,11 @@ describe('the mail page', () => {
     await renderApp('/mail')
     expect(await screen.findByRole('link', { name: 'Zum Profil' })).toBeInTheDocument()
   })
+
+  test('who may not connect one is told why, not sent to a profile without the section', async () => {
+    api([], [])
+    await renderApp('/mail')
+    expect(await screen.findByText(/E-Mail ist .*ausgeschaltet/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Zum Profil' })).toBeNull()
+  })
 })

@@ -1541,7 +1541,8 @@ Aufruf.
   Art ein und aus (im Browser gemerkt, anfangs alle an); eine abgeschaltete Art wird
   nicht angefragt, keine Art an: keine Anfrage. Sie stehen gestrichelt mit einem
   Symbol (im Monat nach den Terminen eines Tages, höchstens eine Zeile, in Woche und
-  Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag), jede ein Link: zum Ticket
+  Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag; ein Sprint steht
+  an seinem ersten Tag und in jeder weiteren Woche einmal), jede ein Link: zum Ticket
   (`/tickets/<Nummer>`), zu den Sprints ihres Bereichs oder zur Automation; der Name
   sagt, was es ist („Ticket fällig“, „Sprint, 30. Nov. – 11. Dez.“, „nächster Termin
   einer Automation“ mit Uhrzeit). Im Bereichsfilter zeigt die Seite nur die des

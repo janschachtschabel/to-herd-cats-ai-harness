@@ -263,7 +263,8 @@
     },
     "values": {
       "on": "on",
-      "off": "off"
+      "off": "off",
+      "changed": "changed"
     },
     "detailKeys": {
       "changes": "Changes",
@@ -434,7 +435,22 @@
       "url": "Address",
       "username": "User name",
       "version": "Version",
-      "visibility": "Visibility"
+      "visibility": "Visibility",
+      "ai_policy": "AI policy",
+      "allowed_locations": "Allowed data locations",
+      "agent_write_policy": "How agents write",
+      "review_interval_days": "Review interval in days",
+      "topic": "Topic",
+      "category": "Category",
+      "label": "Label",
+      "file_sent": "File sent mail",
+      "intake": "Tickets from e-mail",
+      "ai_access": "Reading by agents",
+      "paused": "Paused",
+      "trust_email": "E-mail address counts as verified",
+      "allow_signup": "Self-registration",
+      "allowed_domains": "Allowed domains",
+      "password": "Password"
     },
     "targets": {
       "access_token": "Access token",
@@ -475,6 +491,7 @@
       "tag": "Tag",
       "ticket": "Ticket",
       "ticket_status": "Ticket status"
-    }
+    },
+    "ids": "Ids"
   }
 }

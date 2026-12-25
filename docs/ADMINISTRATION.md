@@ -78,7 +78,7 @@ settings**, set up the second factor (an authenticator app) and keep the recover
 
 - **"Add person"**: name, e-mail address, a first password and the role. Tell the person
   their password through a separate channel; they change it in their profile.
-- **"Edit"** changes name, role or password; **"Sign out"** ends their sessions;
+- **"Edit"** changes name, role or password; **"Sign out everywhere"** ends their sessions;
   **"Deactivate"** locks the account (their content stays, connections rest).
 - **"Awaiting approval"** lists accounts that people created themselves through Google or
   another provider. They cannot enter until an administrator approves them

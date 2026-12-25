@@ -102,7 +102,7 @@ People with `ai.manage` (all others: 404 `ai.not_found`):
   Codex (with this installation's address and `$HERD_TOKEN`). Per token: state
   (active, expired, revoked), last use, "Calls" (the latest tool calls with outcome
   and duration) and "Revoke" (with a confirmation question).
-- **Administration:** Administration → AI settings → "MCP access" (`/admin/ai/mcp`, only with
+- **Administration:** Administration → AI settings → External tools (MCP) → "MCP access" (`/admin/ai/mcp`, only with
   `ai.manage`): the switch, the clients' data location (saved with the version read;
   on 409 the choice stays and can be saved again) and all tokens of the organisation
   with their person or agent, calls and revoking.
@@ -251,8 +251,8 @@ unknown tool name is a protocol error (`-32602`).
 
 ### Giving AI members work
 
-With the switch **"Give AI members work through tokens"** (Administration → AI settings → MCP
-access, off by default) a person gives the system's own agents work from her AI client.
+With the switch **"Give AI members work through tokens"** (Administration → AI settings → External
+tools (MCP) → MCP access, off by default) a person gives the system's own agents work from her AI client.
 Only a **personal `write` token** is offered these tools, never a `read` token and never
 an external agent's:
 

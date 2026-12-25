@@ -228,7 +228,7 @@ archive (404 `backup.not_found`), and the menu item is missing.
   `backup.changed` live (only the run's id; to every active owner, directly through
   `NOTIFY`, because the command line and the CronJob run without a worker).
 - **"Back up now"** creates a run with `trigger=admin` in the state `running`
-  ("waiting for the worker", audit `backup.requested`). The worker looks every 3 seconds,
+  ("waiting for the background service", audit `backup.requested`). The worker looks every 3 seconds,
   takes up the oldest request and backs up like `backup run` (lock `herd.backup`: one
   backup at a time; if another is running, the request waits; in maintenance mode too).
   A request that found nobody for 10 minutes counts like an interrupted run

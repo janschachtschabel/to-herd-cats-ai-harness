@@ -25,7 +25,9 @@ export function CalendarSide({
 }) {
   const { t } = useTranslation()
   const id = useId()
-  const [open, setOpen] = useState(false)
+  const [unfolded, setOpen] = useState(false)
+  // A calendar that could not be read is said, never hidden in the fold.
+  const open = unfolded || sources.calendars.isError || sources.spaces.isError
   return (
     <aside className="lg:w-56 lg:shrink-0">
       <Button
@@ -48,16 +50,16 @@ export function CalendarSide({
             hidden={overlays.hidden}
             onToggle={overlays.toggle}
           />
-          {overlays.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {t('calendar.overlays.failed')} {errorMessage(t, overlays.error)}{' '}
-              <button type="button" className="underline" onClick={overlays.refetch}>
-                {t('actions.retry')}
-              </button>
-            </p>
-          )}
         </div>
       </div>
+      {overlays.error && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {t('calendar.overlays.failed')} {errorMessage(t, overlays.error)}{' '}
+          <button type="button" className="underline" onClick={overlays.refetch}>
+            {t('actions.retry')}
+          </button>
+        </p>
+      )}
     </aside>
   )
 }

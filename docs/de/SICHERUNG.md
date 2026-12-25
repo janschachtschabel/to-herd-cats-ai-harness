@@ -233,7 +233,7 @@ Archiv (404 `backup.not_found`), und der Menüpunkt fehlt.
   `backup.changed` (nur die Kennung des Laufs; an jeden aktiven Inhaber, direkt über
   `NOTIFY`, weil Kommandozeile und CronJob ohne Worker laufen).
 - **„Jetzt sichern“** legt einen Lauf mit `trigger=admin` im Zustand `running` an
-  („wartet auf den Worker“, Audit `backup.requested`). Der Worker sieht alle 3 Sekunden
+  („wartet auf den Hintergrunddienst“, Audit `backup.requested`). Der Worker sieht alle 3 Sekunden
   nach, nimmt den ältesten Auftrag auf und sichert wie `backup run` (Sperre
   `herd.backup`: eine Sicherung zugleich; läuft gerade eine andere, wartet der Auftrag; im
   Wartungsmodus auch). Ein Auftrag, der 10 Minuten lang niemanden fand, gilt wie ein

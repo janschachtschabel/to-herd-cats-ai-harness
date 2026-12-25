@@ -185,7 +185,7 @@
     },
     "tasksHint": {
       "text": "Agents answer when someone writes to them, mentions them or gives them a ticket. They become active by themselves through automations: once, on a schedule or when something happens. You create automations on the agent’s page (“Set up”).",
-      "link": "Go to “My automations”"
+      "link": "Go to “Automatic tasks”"
     }
   },
   "errors": {

@@ -263,7 +263,8 @@
     },
     "values": {
       "on": "an",
-      "off": "aus"
+      "off": "aus",
+      "changed": "geändert"
     },
     "detailKeys": {
       "changes": "Änderungen",
@@ -434,7 +435,22 @@
       "url": "Adresse",
       "username": "Benutzername",
       "version": "Fassung",
-      "visibility": "Sichtbarkeit"
+      "visibility": "Sichtbarkeit",
+      "ai_policy": "KI-Richtlinie",
+      "allowed_locations": "Erlaubte Datenorte",
+      "agent_write_policy": "Wie Agenten schreiben",
+      "review_interval_days": "Prüfabstand in Tagen",
+      "topic": "Thema",
+      "category": "Kategorie",
+      "label": "Bezeichnung",
+      "file_sent": "Gesendete ablegen",
+      "intake": "Tickets aus E-Mails",
+      "ai_access": "Lesen durch Agenten",
+      "paused": "Pausiert",
+      "trust_email": "E-Mail-Adresse gilt als geprüft",
+      "allow_signup": "Selbst registrieren",
+      "allowed_domains": "Erlaubte Domains",
+      "password": "Passwort"
     },
     "targets": {
       "access_token": "Zugangstoken",
@@ -475,6 +491,7 @@
       "tag": "Schlagwort",
       "ticket": "Ticket",
       "ticket_status": "Ticket-Status"
-    }
+    },
+    "ids": "Kennungen"
   }
 }

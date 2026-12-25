@@ -19,6 +19,7 @@ import {
   LoadMore,
   PageHeader,
 } from '@/features/shared/states'
+import type { Schemas } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { actionsByArea } from './actions'
 import { detailIds, summarizeDetails, type DetailWords } from './describe'
@@ -30,7 +31,36 @@ const DETAIL_VALUE_KEYS: Record<string, string> = {
   system_role: 'systemRoles',
   member_type: 'principals',
   kind: 'audit.kinds',
+  ai_policy: 'ai.policy.values',
+  allowed_locations: 'ai.locations',
+  data_location: 'ai.locations',
+  agent_write_policy: 'spaces.agentWrite.values',
   locale: 'userMenu.locales',
+}
+
+/** What an entry concerns, for who follows it up: the target's id and those in its
+ *  details. */
+const idLines = (entry: Schemas['AuditOut']) => [
+  ...(entry.target_id ? [`${entry.target_type}: ${entry.target_id}`] : []),
+  ...detailIds(entry.details),
+]
+
+/** The ids, folded: most readers never need them. */
+function EntryIds({ lines }: { lines: string[] }) {
+  const { t } = useTranslation()
+  if (lines.length === 0) return null
+  return (
+    <details>
+      <summary className="w-fit cursor-pointer rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        {t('audit.ids')}
+      </summary>
+      <ul className="font-mono break-all">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </details>
+  )
 }
 
 export function AuditPage() {
@@ -45,6 +75,7 @@ export function AuditPage() {
       return prefix ? t(`${prefix}.${value}`, { defaultValue: value }) : value
     },
     flag: (on) => (on ? t('audit.values.on') : t('audit.values.off')),
+    changed: t('audit.values.changed'),
   }
 
   return (
@@ -119,11 +150,9 @@ export function AuditPage() {
                 <TableCell>
                   {t(`audit.targets.${entry.target_type}`, { defaultValue: entry.target_type })}
                 </TableCell>
-                <TableCell
-                  className="max-w-80 text-xs break-words whitespace-normal text-muted-foreground"
-                  title={detailIds(entry.details)}
-                >
+                <TableCell className="max-w-80 text-xs break-words whitespace-normal text-muted-foreground">
                   {summarizeDetails(entry.details, words)}
+                  <EntryIds lines={idLines(entry)} />
                 </TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {entry.ip ?? '–'}

@@ -44,7 +44,7 @@
       },
       "HERD_ROLE": {
         "label": "Role of this process",
-        "help": "“all”: one process does everything (API, background worker, live editor). Larger installations split the roles."
+        "help": "“all”: one process does everything (API, background service, live editor). Larger installations split the roles."
       },
       "HERD_COOKIE_SECURE": {
         "label": "Secure cookies",
@@ -244,7 +244,7 @@
       },
       "HERD_RUN_CONCURRENCY": {
         "label": "Concurrent agent runs",
-        "help": "This many agent runs one background worker handles at once; others wait."
+        "help": "This many agent runs one background service handles at once; others wait."
       },
       "HERD_AI_PERSONAL_AGENTS_MAX": {
         "label": "Personal agents per person",

@@ -220,7 +220,7 @@ test("a person without AI sees no automation at all", async ({ browser }) => {
     await page.goto(`/spaces/${space.id}`);
     const tabs = page.getByRole("navigation", { name: "Ansichten des Bereichs" });
     await expect(tabs.getByRole("link", { name: "Tickets" })).toBeVisible();
-    await expect(tabs.getByRole("link", { name: "KI" })).toHaveCount(0);
+    await expect(tabs.getByRole("link", { name: "KI", exact: true })).toHaveCount(0);
     for (const path of ["/automations", `/automations/${automation.id}`]) {
       await page.goto(path);
       await expect(
