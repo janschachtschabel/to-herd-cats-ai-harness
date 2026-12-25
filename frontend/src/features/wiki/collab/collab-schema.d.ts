@@ -47,3 +47,10 @@ declare module '@collab/tables.mjs' {
 declare module '@collab/cells.mjs' {
   export const MAX_TABLE_CELLS: number
 }
+
+declare module '@collab/markdown.mjs' {
+  import type { JSONContent } from '@tiptap/core'
+
+  /** The editor's document of a page's Markdown. */
+  export function markdownToJSON(markdown: string): JSONContent
+}

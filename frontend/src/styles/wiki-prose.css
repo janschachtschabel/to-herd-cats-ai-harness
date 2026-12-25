@@ -143,4 +143,33 @@
     text-decoration: underline dashed;
     text-underline-offset: 2px;
   }
+  /* Formulas: drawn by KaTeX, their source hidden in the editor while nobody is in it. */
+  .formula-block {
+    display: block;
+    margin: 0.8em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .formula-source {
+    display: none;
+  }
+  .wiki-editor .ProseMirror code:has(> .formula-source) {
+    background: none;
+    padding: 0;
+  }
+  .formula-live {
+    display: inline-block; /* the gaps between its signs are pressed too */
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .formula-live.formula-block {
+    display: block;
+  }
+  .formula-live:hover {
+    background: var(--muted);
+  }
+  .formula-live.formula-selected {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
 }

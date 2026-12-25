@@ -55,6 +55,10 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
     the same button adds and removes rows and columns or deletes the table.
   - **Link:** to a web address, an e-mail address or a page of this wiki, chosen from a
     list. If text is selected, it becomes the link; on a link the button changes it.
+  - **Formula:** mathematical formulas in the text or on a line of their own. The dialog
+    takes LaTeX and has building blocks (fraction, root, superscript and subscript, sum,
+    integral …) and a preview. Click a formula to change it; Backspace or Delete removes
+    it. Nothing is calculated, not in tables either.
   - **Image and file:** from your computer or from the page's attachments. An image shows
     in the text, any other file as a link. Pasting a picture (Ctrl+V) or dropping files
     on the text does the same. What you insert becomes an attachment of the page.
@@ -491,6 +495,12 @@ saves exactly what is there. In the live editor:
   with a dot (`README.md`, `app.py`, `example.com`) stay text. The toolbar's link button
   links any text and adds `https://` to an address without it; its "Remove link" button takes a link away again (the text stays); from the text you reach it
   with Shift+Tab.
+- **Formulas** stand in the Markdown as at GitHub and GitLab: in the text as code between
+  two dollar signs (`` $`x^2`$ ``), on a line of their own as a code block with the
+  language `math`. Only that is a formula; amounts such as "5 $ and 10 $" and the notation
+  `$x^2$` stay text. The export holds the same notation; messages and tickets show it as
+  code. What the display (KaTeX) does not understand appears as its source, and so does a
+  formula of more than 5,000 characters.
 - **Passed through unchanged:** what the editor cannot show (raw HTML, reference
   links, footnotes, linked images and the like) appears there as a code block and is
   written back on saving exactly as it came. The same goes for every block that the

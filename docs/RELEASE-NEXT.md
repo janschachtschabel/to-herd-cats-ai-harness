@@ -25,6 +25,12 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   „Weitere Aktionen“ → „Als Markdown bearbeiten“, und der visuelle Editor bietet ihn an,
   wo er eine Seite nicht öffnen kann oder nicht erreichbar ist
   ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
+- **Formeln im Wiki.** Der visuelle Editor fügt mathematische Formeln ein, im Text oder in
+  einer eigenen Zeile, mit Bausteinen und Vorschau; die Seite, die Markdown-Vorschau und
+  der Editor zeigen sie gesetzt. Gespeichert werden sie wie bei GitHub und GitLab
+  (`` $`x^2`$ `` und ```` ```math ````), Dollarbeträge bleiben Text. Mit KaTeX (MIT), das
+  der Browser erst lädt, wenn eine Formel zu sehen ist
+  ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
 - Die App zeigt überall ihren vollen Namen „To Herd Cats“ statt des Arbeitsnamens „Herd“:
   Anmeldung, Einrichtung, Seitenleiste und Fenstertitel, dazu die Dokumente. Technische
   Namen (`HERD_…`, Datenbank, Volumes, Abbild, Chart, Dienst-ID) bleiben, wie sie sind.

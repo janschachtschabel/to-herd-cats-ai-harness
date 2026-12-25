@@ -21,7 +21,7 @@ Anmeldung und KI anbinden, eine Sicherung machen, Demo-Daten laden. Mehr:
 
 Jeder Bereich hat seine Seiten in einem Baum, mit Versionen, Tags, Anhängen und
 Papierkorb. Geschrieben wird in einem visuellen Editor, ohne Markdown und auch zu mehreren
-gleichzeitig; Tabellen, Links, Bilder und Dateien kommen aus seiner Werkzeugleiste. Jede
+gleichzeitig; Tabellen, Links, Formeln, Bilder und Dateien kommen aus seiner Werkzeugleiste. Jede
 Seite kann ihre eigene Diskussion haben. Angehängte CSV-, HTML- und Textdateien werden zu
 lesbarem Text; mit der optionalen Umwandlung auch PDF-, Word-, Excel- und
 PowerPoint-Dateien und Scans (per OCR), so dass die Suche sie findet und eine Datei zur

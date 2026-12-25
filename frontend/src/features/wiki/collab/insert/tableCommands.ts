@@ -3,8 +3,9 @@
 // a block of its own, never inside a list or a quote, where Markdown would lose it.
 import { findParentNode, type Editor } from '@tiptap/react'
 import type {} from '@tiptap/extension-table'
-import { TextSelection, type Transaction } from '@tiptap/pm/state'
+import type { Transaction } from '@tiptap/pm/state'
 import { markInput } from '@collab/editor.mjs'
+import { insertBlock } from './insertBlock'
 
 const ROWS = 3
 const COLUMNS = 3
@@ -16,7 +17,6 @@ const inTable = findParentNode((node) => node.type.name === 'table')
 export function insertTable(editor: Editor): boolean {
   const { state } = editor
   if (!editor.isEditable || inTable(state.selection)) return false
-  markInput(editor)
   const { nodes } = state.schema
   const row = (type: string) =>
     nodes.tableRow!.create(
@@ -27,17 +27,7 @@ export function insertTable(editor: Editor): boolean {
     row('tableHeader'),
     ...Array.from({ length: ROWS - 1 }, () => row('tableCell')),
   ])
-  const { $to } = state.selection
-  const block = $to.depth > 0 ? $to.node(1) : null
-  const replaces = block?.type.name === 'paragraph' && block.childCount === 0
-  const end = block ? $to.after(1) : $to.pos
-  const start = replaces ? $to.before(1) : end
-  const last = end === state.doc.content.size
-  const tr = state.tr.replaceWith(start, end, last ? [table, nodes.paragraph!.create()] : [table])
-  tr.setSelection(TextSelection.near(tr.doc.resolve(start + 1))).scrollIntoView()
-  editor.view.dispatch(tr)
-  editor.view.focus()
-  return true
+  return insertBlock(editor, [table])
 }
 
 export const TABLE_ACTIONS = {

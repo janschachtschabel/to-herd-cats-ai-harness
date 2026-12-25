@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { ScrollablePre, ScrollableTable } from '@/features/shared/scrollable'
+import { Formula } from './formula/Formula'
+import { remarkFormulas } from './formula/remarkFormulas'
 import { InLink } from './inLink'
 import { headingId, resolveWikiLinks, safeUrl } from './markdown'
 import { PageImage } from './PageImage'
@@ -139,13 +141,18 @@ export function MarkdownContent({
       if (typeof src !== 'string' || !src) return null
       return <PageImage src={src} alt={alt ?? ''} linked={!localImagesOnly} />
     },
+    span: ({ children, node }) => {
+      const kind = node?.properties.dataFormula
+      if (!kind) return <span>{children}</span>
+      return <Formula latex={plainText(children)} block={kind === 'block'} />
+    },
     pre: ScrollablePre,
     table: ScrollableTable,
   }
   return (
     <div className="wiki-prose">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkFormulas]}
         urlTransform={urlTransform}
         components={components}
       >
