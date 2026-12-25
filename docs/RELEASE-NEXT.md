@@ -106,5 +106,7 @@ Die ganze App wurde aus Sicht von Laien durchgesehen
   dem Handy kommen die Termine vor den Einstellungen.
 - Das Protokoll nennt Dinge beim Namen statt mit Kennungen; Texte sagen
   „Hintergrunddienst“ statt „Worker“.
+- In der Suche sitzt der Rahmen des Feldes sauber im Suchfeld und liegt nicht mehr unter
+  dem Schließen-Knopf; in langen Fenstern wird er am Rand nicht mehr abgeschnitten.
 - Eine unbekannte Adresse zeigt weiter die Seitenleiste. Keine Migration, keine neue
   Einstellung.
