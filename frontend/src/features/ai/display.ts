@@ -34,13 +34,19 @@ export function seesAiSettings(me: Me | null | undefined): boolean {
   return usesAi(me) || hasPermission(me, 'ai.manage')
 }
 
+// The provider answers but refuses, or the model leaves the tool aside.
+const REFUSED: readonly CheckStatus[] = [
+  'unauthorized',
+  'payment_required',
+  'forbidden',
+  'rate_limited',
+  'no_tool_call',
+]
+
 /** A check's state as a tone for its badge. */
 export function checkTone(status: CheckStatus): 'ok' | 'refused' | 'failed' {
   if (status === 'ok') return 'ok'
-  if (['unauthorized', 'payment_required', 'forbidden', 'rate_limited'].includes(status)) {
-    return 'refused'
-  }
-  return 'failed'
+  return REFUSED.includes(status) ? 'refused' : 'failed'
 }
 
 /** Connections that can answer in a chat (agents, assignments). */

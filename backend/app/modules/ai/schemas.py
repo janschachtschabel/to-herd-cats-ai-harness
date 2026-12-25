@@ -257,6 +257,7 @@ class CheckOut(BaseModel):
     status: CheckStatus
     model: str | None
     duration_ms: int
+    tools: bool  # the model called a tool, as agents need it to
 
 
 class VersionIn(BaseModel):

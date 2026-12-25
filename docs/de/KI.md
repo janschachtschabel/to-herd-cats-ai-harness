@@ -23,8 +23,11 @@ brauchen ein Modell, das Werkzeuge aufrufen kann. Ist eine Verbindung eingericht
 
 1. **Modelle abrufen** liest die Liste des Anbieters; das erste Modell ist das
    Standardmodell der Verbindung.
-2. **Testen** schickt eine kurze Frage (die Antwort ist ein Zustand wie `ok`,
-   `unauthorized` oder `unreachable`).
+2. **Testen** lässt das Modell ein kleines Werkzeug aufrufen, wie Agenten es brauchen,
+   und sagt in Worten, was dabei herauskam: dass die Verbindung funktioniert, auch mit
+   Werkzeugen für Agenten, oder was im Weg steht (Schlüssel, Guthaben, Modellname, ein
+   Modell ohne Werkzeuge, der Denkaufwand). Eine Verbindung, deren Modelle laut Einstellung
+   keine Werkzeuge kennen, bekommt nur eine kurze Frage.
 3. Unter **Zuordnung** Verbindung und Modell als **„Standard der Organisation“** wählen
    (oder nur für einzelne Personen oder Gruppen). Erst dann hat jemand KI.
 
@@ -39,13 +42,18 @@ Agenten legen Sie danach unter **Verwaltung → Agenten** an ([`AGENTEN.md`](AGE
 | Schlüssel | „Schlüssel eingeben“: Ihr API-Schlüssel von platform.openai.com; verschlüsselt gespeichert (braucht `HERD_SECRET_KEY`, [Schlüssel](#schlüssel)) |
 | Modelle | leer ergibt `gpt-6-luna`, das aktuelle kleine Modell von OpenAI; oder eines je Zeile |
 | Token-Parameter | Automatisch (`max_completion_tokens`) |
-| Denkaufwand | **none** für Agenten |
+| Denkaufwand | Standard des Anbieters |
 | Datenort | Extern |
 
-Über Chat Completions ruft `gpt-6-luna` Werkzeuge nur mit dem Denkaufwand `none` auf;
-mit `low` bis `high` denkt es vor der Antwort nach, aber ein Agentenlauf kann seine
-Werkzeuge nicht nutzen. Lassen Sie „Standard des Anbieters“ stehen, wenn ein Modell diese
-Einstellung nicht kennt. Innerhalb der EU nimmt die Art **OpenAI-kompatibel** jeden
+Über Chat Completions rufen `gpt-6-luna`, `gpt-6-sol`, `gpt-5.6` und `gpt-5.5` Werkzeuge
+nur mit dem Denkaufwand `none` auf, obwohl ihr eigener Standard ein anderer ist. Bei
+„Standard des Anbieters“ schickt die App ihnen deshalb in jedem Aufruf mit Werkzeugen
+`none`; Sie müssen nichts einstellen, auch nicht bei früher angelegten Verbindungen. Ein
+selbst gewählter Denkaufwand geht immer so an den Anbieter, wie er gewählt ist: Mit `low`
+bis `high` lehnen diese Modelle die Werkzeuge eines Agenten ab, und der Test wie auch der
+Hinweis des Agenten sagen das. `gpt-6-astra`, `gpt-6.1-sol` und andere Modelle, deren
+Werkzeuge OpenAI nur über die Responses API anbietet, können hier keine Agenten antreiben,
+gleich mit welchem Denkaufwand: Wählen Sie eines der oben genannten. Innerhalb der EU nimmt die Art **OpenAI-kompatibel** jeden
 Anbieter mit derselben Schnittstelle unter seiner https-Adresse, mit dem Datenort **EU**,
 wenn er Daten nur in der EU verarbeitet.
 
@@ -135,11 +143,17 @@ Eine Verbindung beschreibt einen Anbieter, der das OpenAI-Protokoll spricht:
   einen eigenen Kopf erwartet, ist ohne Zugang nicht geprüft; bis zur Antwort gilt
   Bearer. Die Verbindungsart ist optional; `openai_compatible` mit derselben Adresse
   ist der Ausweg, falls die b-api das OpenAI-Protokoll mit Bearer spricht.
-- `POST /api/ai/connections/{id}/test` prüft mit einem kleinen Aufruf (Chat mit 16 Token
-  oder ein Embedding) und antwortet mit einem Zustand: `ok`, `unauthorized`,
+- `POST /api/ai/connections/{id}/test` prüft mit einem kleinen Aufruf und antwortet mit
+  einem Zustand und `tools` (ob das Modell ein Werkzeug aufgerufen hat): ein Chat mit
+  einem Werkzeug und höchstens 512 Token; ohne Werkzeug und mit 16 Token, wo
+  `supports_tools` aus ist; oder ein Embedding. Zustände: `ok`, `unauthorized`,
   `payment_required`, `forbidden`, `not_found`, `rate_limited`, `provider_error`,
   `redirect`, `timeout`, `unreachable`, `blocked`, `invalid_response`,
-  `secret_unavailable`, `no_model`. Kein Wiederholen, kein Text des Anbieters.
+  `secret_unavailable`, `no_model`, `tools_refused`, `effort_refused`,
+  `context_too_long`, `request_refused`, `no_tool_call`. Nur nach `request_refused` fragt
+  er ein zweites Mal, ohne Werkzeug: Klappt das, lag es am Werkzeug (`tools_refused`).
+  Kein Text des Anbieters. Ein langsames lokales Modell braucht womöglich länger als
+  `HERD_AI_CHECK_TIMEOUT_SECONDS`.
 - `POST /api/ai/connections/{id}/models` liest die Modellliste des Anbieters
   (`version` nötig); das Standardmodell bleibt vorn.
 - Löschen (`DELETE …?version=`) scheitert mit 409 `ai.connection_in_use`, solange eine
@@ -175,7 +189,8 @@ Eine Verbindung beschreibt einen Anbieter, der das OpenAI-Protokoll spricht:
   Helm aus dem Secret `ai.existingSecret` (an API und Worker); Einzelheiten in
   [`AGENTEN.md`](AGENTEN.md#umgebungsvariablen).
 - Schlüssel erscheinen nie in Antworten, Protokollen, Audit-Einträgen oder
-  Fehlermeldungen; Fehlerkörper der Anbieter werden verworfen.
+  Fehlermeldungen; Fehlerkörper der Anbieter werden nur gelesen, um eines
+  unserer festen Wörter für die Ursache zu wählen (etwa `tools_refused`), dann verworfen.
 - `HERD_AI_CHECK_TIMEOUT_SECONDS` (Standard 20): Zeitlimit für Test und Modellliste.
 
 ## Ausgehende Aufrufe (SSRF-Sperre)

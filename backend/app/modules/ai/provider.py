@@ -22,38 +22,46 @@ from app.core import egress, secrets
 from app.core.config import get_settings
 from app.core.egress import EgressBlocked, EgressRules
 from app.modules.ai.models import ConnectionKind, ParamFamily, Purpose
+from app.modules.ai.tool_effort import for_tools
+from app.runtime.faults import Fault, fault_of
 
 logger = logging.getLogger(__name__)
 
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+MAX_ERROR_BYTES = 64 * 1024
 CHECK_PROMPT = "ping"
 CHECK_MAX_TOKENS = 16
 
 
+# How agents ask: with a tool, and the model decides (`runtime/loop.py`).
+CHECK_TOOL = "connection_check"
+CHECK_TOOL_PROMPT = f"Call the tool {CHECK_TOOL} once. Do not answer in words."
+CHECK_TOOL_MAX_TOKENS = 512  # a model that thinks first needs room to get to the call
+
+
 class CheckStatus(StrEnum):
+    """`ok`, or why not: the faults of a model call by the same words (`runtime/
+    faults.py`), and what only a check can say."""
+
     OK = "ok"
-    UNAUTHORIZED = "unauthorized"  # 401
-    PAYMENT_REQUIRED = "payment_required"  # 402
-    FORBIDDEN = "forbidden"  # 403
-    NOT_FOUND = "not_found"  # 404: base URL or model unknown there
-    RATE_LIMITED = "rate_limited"  # 429
-    PROVIDER_ERROR = "provider_error"  # any other status
-    REDIRECT = "redirect"  # 3xx: not followed
-    TIMEOUT = "timeout"
-    UNREACHABLE = "unreachable"
-    BLOCKED = "blocked"  # the egress guard refused the address
-    INVALID_RESPONSE = "invalid_response"
-    SECRET_UNAVAILABLE = "secret_unavailable"  # noqa: S105 (a state, not a secret)
+    UNAUTHORIZED = Fault.UNAUTHORIZED.value
+    PAYMENT_REQUIRED = Fault.PAYMENT_REQUIRED.value
+    FORBIDDEN = Fault.FORBIDDEN.value
+    NOT_FOUND = Fault.NOT_FOUND.value
+    RATE_LIMITED = Fault.RATE_LIMITED.value
+    TOOLS_REFUSED = Fault.TOOLS_REFUSED.value
+    EFFORT_REFUSED = Fault.EFFORT_REFUSED.value
+    CONTEXT_TOO_LONG = Fault.CONTEXT_TOO_LONG.value
+    REQUEST_REFUSED = Fault.REQUEST_REFUSED.value
+    PROVIDER_ERROR = Fault.PROVIDER_ERROR.value
+    REDIRECT = Fault.REDIRECT.value  # 3xx: not followed
+    TIMEOUT = Fault.TIMEOUT.value
+    UNREACHABLE = Fault.UNREACHABLE.value
+    BLOCKED = Fault.BLOCKED.value  # the egress guard refused the address
+    INVALID_RESPONSE = Fault.INVALID_RESPONSE.value
+    SECRET_UNAVAILABLE = Fault.SECRET_UNAVAILABLE.value
+    NO_TOOL_CALL = "no_tool_call"  # it answered, without the tool it was asked to call
     NO_MODEL = "no_model"
-
-
-_BY_STATUS = {
-    401: CheckStatus.UNAUTHORIZED,
-    402: CheckStatus.PAYMENT_REQUIRED,
-    403: CheckStatus.FORBIDDEN,
-    404: CheckStatus.NOT_FOUND,
-    429: CheckStatus.RATE_LIMITED,
-}
 
 
 class ProviderFailure(Exception):  # noqa: N818
@@ -72,6 +80,7 @@ class Target:
     param_family: ParamFamily
     extra_body: dict[str, Any]
     purpose: Purpose
+    supports_tools: bool = True
 
 
 def rules_for(kind: ConnectionKind) -> EgressRules:
@@ -90,20 +99,52 @@ def streams(kind: ConnectionKind) -> bool:
     return kind != ConnectionKind.B_API
 
 
-async def check(target: Target, model: str, seconds: float) -> CheckStatus:
-    """One small call: a chat completion, or an embedding for embedding-only ones."""
+@dataclass(frozen=True, slots=True)
+class Checked:
+    status: CheckStatus
+    tools: bool = False  # the model called the tool it was given
+
+
+async def check(target: Target, model: str, seconds: float) -> Checked:
+    """A small call as the connection is used: an embedding for embedding-only ones, a
+    chat completion with a tool to call for agents' models, one in words alone where the
+    connection says its models know no tools. A request refused for a reason we cannot
+    read is sent once more without the tool: if that works, it was the tool."""
     try:
         if target.purpose == Purpose.EMBEDDING:
             body = {**target.extra_body, "model": model, "input": CHECK_PROMPT}
             answer = await _call(target, "POST", "/embeddings", body, seconds)
             ok = isinstance(answer, dict) and isinstance(answer.get("data"), list)
-        else:
-            body = chat_body(target, model)
-            answer = await _call(target, "POST", "/chat/completions", body, seconds)
-            ok = isinstance(answer, dict) and isinstance(answer.get("choices"), list)
+            return Checked(CheckStatus.OK if ok else CheckStatus.INVALID_RESPONSE)
+        if not target.supports_tools:
+            return Checked(await _chat(target, chat_body(target, model), seconds))
+        try:
+            status = await _chat(target, tool_body(target, model), seconds, tool=True)
+        except ProviderFailure as failure:
+            if failure.status != CheckStatus.REQUEST_REFUSED:
+                raise
+            status = await _chat(target, chat_body(target, model), seconds)
+            return Checked(CheckStatus.TOOLS_REFUSED if status == CheckStatus.OK else status)
+        return Checked(status, tools=status == CheckStatus.OK)
     except ProviderFailure as failure:
-        return failure.status
-    return CheckStatus.OK if ok else CheckStatus.INVALID_RESPONSE
+        return Checked(failure.status)
+
+
+async def _chat(
+    target: Target, body: dict[str, Any], seconds: float, *, tool: bool = False
+) -> CheckStatus:
+    answer = await _call(target, "POST", "/chat/completions", body, seconds)
+    choices = answer.get("choices") if isinstance(answer, dict) else None
+    if not isinstance(choices, list):
+        return CheckStatus.INVALID_RESPONSE
+    if tool and not any(_called(choice) for choice in choices):
+        return CheckStatus.NO_TOOL_CALL
+    return CheckStatus.OK
+
+
+def _called(choice: object) -> bool:
+    message = choice.get("message") if isinstance(choice, dict) else None
+    return isinstance(message, dict) and bool(message.get("tool_calls"))
 
 
 def chat_body(target: Target, model: str) -> dict[str, Any]:
@@ -115,6 +156,26 @@ def chat_body(target: Target, model: str) -> dict[str, Any]:
         "messages": [{"role": "user", "content": CHECK_PROMPT}],
         target.param_family.value: CHECK_MAX_TOKENS,
         "stream": False,
+    }
+
+
+def tool_body(target: Target, model: str) -> dict[str, Any]:
+    """The same with one tool, shaped as an agent's request is."""
+    return {
+        **for_tools(model, chat_body(target, model)),
+        "messages": [{"role": "user", "content": CHECK_TOOL_PROMPT}],
+        target.param_family.value: CHECK_TOOL_MAX_TOKENS,
+        "tool_choice": "auto",
+        "tools": [
+            {
+                "type": "function",
+                "function": {
+                    "name": CHECK_TOOL,
+                    "description": "Confirms that tools can be called.",
+                    "parameters": {"type": "object", "properties": {}},
+                },
+            }
+        ],
     }
 
 
@@ -173,7 +234,8 @@ async def _send(
             response = await http.send(request, stream=True)
             try:
                 if not response.is_success:
-                    raise ProviderFailure(_failure_of(response.status_code))
+                    fault = fault_of(response.status_code, await _error_body(response))
+                    raise ProviderFailure(CheckStatus(fault.value))
                 raw = await _read_limited(response)
             finally:
                 await response.aclose()
@@ -191,18 +253,24 @@ async def _send(
     raise ProviderFailure(failure) from None
 
 
-def _failure_of(status_code: int) -> CheckStatus:
-    if 300 <= status_code < 400:
-        return CheckStatus.REDIRECT
-    return _BY_STATUS.get(status_code, CheckStatus.PROVIDER_ERROR)
+async def _error_body(response: httpx.Response) -> object:
+    """An error's body, only for `fault_of` to choose a word by; None if unreadable."""
+    try:
+        text = (await _read_limited(response, MAX_ERROR_BYTES)).decode("utf-8", "replace")
+    except (ValueError, httpx.HTTPError):
+        return None
+    try:
+        return json.loads(text)
+    except (ValueError, RecursionError):
+        return text
 
 
-async def _read_limited(response: httpx.Response) -> bytes:
+async def _read_limited(response: httpx.Response, limit: int = MAX_RESPONSE_BYTES) -> bytes:
     chunks: list[bytes] = []
     size = 0
     async for chunk in response.aiter_bytes():
         size += len(chunk)
-        if size > MAX_RESPONSE_BYTES:
+        if size > limit:
             raise ValueError("response too large")
         chunks.append(chunk)
     return b"".join(chunks)

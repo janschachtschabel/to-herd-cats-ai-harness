@@ -45,8 +45,70 @@ export function budgetScopeText(t: TFunction, detail: string | null): string | n
   return t(`agents.stop.budgetScope.${detail}`)
 }
 
-/** Why a run ended, in words (an unknown reason gets a general sentence). */
-export function stopText(t: TFunction, reason: string | null | undefined): string {
+const FAULTS = [
+  'unauthorized',
+  'payment_required',
+  'forbidden',
+  'not_found',
+  'rate_limited',
+  'tools_refused',
+  'effort_refused',
+  'context_too_long',
+  'request_refused',
+  'provider_error',
+  'redirect',
+  'timeout',
+  'unreachable',
+  'blocked',
+  'invalid_response',
+  'secret_unavailable',
+  'empty_answer',
+  'bad_tool_calls',
+] as const satisfies readonly Schemas['Fault'][]
+
+type Fault = Schemas['Fault']
+// A fault the API gains fails the type check here until it is worded.
+const EVERY_FAULT: Exclude<Fault, (typeof FAULTS)[number]> extends never ? true : false = true
+void EVERY_FAULT
+
+/** What went wrong with a run's model call (the stop's `detail`), if it is known. */
+export function faultOf(
+  reason: string | null | undefined,
+  detail: string | null | undefined,
+): Fault | null {
+  if (reason !== 'error' && reason !== 'provider_refused') return null
+  return FAULTS.find((fault) => fault === detail) ?? null
+}
+
+// What an administrator can put right in the connection.
+const IN_THE_CONNECTION: readonly Fault[] = [
+  'unauthorized',
+  'forbidden',
+  'not_found',
+  'tools_refused',
+  'effort_refused',
+  'request_refused',
+  'redirect',
+  'unreachable',
+  'blocked',
+  'invalid_response',
+  'secret_unavailable',
+]
+
+/** Whether the AI connection's settings are where the fault can be put right. */
+export function fixedInConnection(fault: Fault | null): boolean {
+  return fault !== null && IN_THE_CONNECTION.includes(fault)
+}
+
+/** Why a run ended, in words: what went wrong with the model call where `detail` names
+ *  it, else the reason (an unknown one gets a general sentence). */
+export function stopText(
+  t: TFunction,
+  reason: string | null | undefined,
+  detail?: string | null,
+): string {
+  const fault = faultOf(reason, detail)
+  if (fault) return t(`agents.stop.because.${fault}`)
   const known = (STOP_REASONS as readonly string[]).includes(reason ?? '')
   return t(`agents.stop.${known ? (reason as string) : 'unknown'}`)
 }

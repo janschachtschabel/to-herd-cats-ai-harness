@@ -102,12 +102,18 @@
       "rate_limited": "The provider refuses: rate limit reached (429).",
       "provider_error": "Error at the provider.",
       "redirect": "The provider redirects; redirects are blocked.",
-      "timeout": "No answer in time.",
+      "timeout": "No answer in time. A slow model on your own machine may still work for agents.",
       "unreachable": "Provider unreachable.",
       "blocked": "Address blocked (private or internal address).",
       "invalid_response": "The provider's answer could not be read.",
       "secret_unavailable": "Key unavailable (environment variable or server key missing).",
-      "no_model": "No model entered."
+      "no_model": "No model entered.",
+      "ok_tools": "The connection works ({{model}}, {{ms}} ms), also with tools for agents.",
+      "tools_refused": "The model answers but takes no tools ({{model}}). Agents need them: choose another model.",
+      "no_tool_call": "The model answers but did not call the test tool ({{model}}), maybe because it thought for too long. Test again; if it stays so, another model is safer for agents.",
+      "effort_refused": "The model does not work with tools at this reasoning effort ({{model}}). Choose the reasoning effort “none” under “Edit”; if it refuses that too, take another model, such as gpt-6-luna.",
+      "context_too_long": "Even the short test request is too long for the model ({{model}}). Choose a model with a larger context.",
+      "request_refused": "The provider refuses the request ({{model}}); the reason cannot be told. Check the model, the token parameter and the reasoning effort."
     },
     "assignments": {
       "description": "Who uses which model: the person before their group before the standard. No assignment, no AI.",
@@ -397,7 +403,28 @@
       },
       "unknown": "The run was ended.",
       "titleNamed": "{{name}} stopped without an answer:",
-      "someAgent": "An agent"
+      "someAgent": "An agent",
+      "because": {
+        "unauthorized": "The provider does not accept the key of the AI connection. An administrator has to enter it again.",
+        "payment_required": "The credit at the AI provider is used up or a payment is due. An administrator has to settle that there.",
+        "forbidden": "The key of the AI connection may not use this model. An administrator has to choose another model or grant access at the provider.",
+        "not_found": "The AI provider does not know the chosen model or the address. An administrator has to check both.",
+        "rate_limited": "The AI provider takes no more requests right now (rate limit). Please try again in a few minutes.",
+        "tools_refused": "The chosen model cannot work with tools, which this agent needs. An administrator has to choose another model.",
+        "effort_refused": "The model does not work with tools at this reasoning effort. An administrator can choose “none” in the AI connection; if the model refuses that too, it takes another model, such as gpt-6-luna.",
+        "context_too_long": "The text is too long for this model. Start a new conversation or ask about a smaller part.",
+        "request_refused": "The AI provider refused the request for a reason that cannot be told. An administrator can check the AI connection with “Test”.",
+        "provider_error": "Something went wrong at the AI provider. Please try again later.",
+        "redirect": "The address of the AI connection redirects; redirects are blocked. An administrator has to check the address.",
+        "timeout": "The AI provider did not answer in time. Please try again later.",
+        "unreachable": "The AI provider cannot be reached. Please try again later; if it stays so, an administrator has to check the address.",
+        "blocked": "The address of the AI connection is blocked (private or internal address). An administrator has to check it.",
+        "invalid_response": "The AI provider's answer could not be read. Please try again; if it stays so, an administrator has to check the AI connection.",
+        "secret_unavailable": "The key of the AI connection is not available on the server. An administrator has to enter it again.",
+        "empty_answer": "The model gave an empty answer. Please try again or ask differently.",
+        "bad_tool_calls": "The model kept calling tools wrongly. Please try again; if it stays so, another model helps."
+      },
+      "openConnections": "Open the AI connections"
     },
     "noRun": {
       "ai_unavailable": "You have no AI assignment (any more); the agent does not answer.",

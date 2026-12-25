@@ -39,7 +39,7 @@ from app.modules.ai.models import (
     ParamFamily,
     Purpose,
 )
-from app.modules.ai.provider import CheckStatus, ProviderFailure, Target
+from app.modules.ai.provider import Checked, CheckStatus, ProviderFailure, Target
 from app.modules.ai.repository import ConnectionRepository
 from app.modules.ai.schemas import ConnectionCreate, ConnectionUpdate, SecretIn, stored_prices
 from app.modules.audit.recorder import changes, record, snapshot
@@ -173,17 +173,17 @@ class ConnectionService:
 
     async def check(
         self, actor: Actor, connection_id: uuid.UUID, model: str | None
-    ) -> tuple[CheckStatus, str | None, int]:
-        """(status, model tried, duration in ms)."""
+    ) -> tuple[Checked, str | None, int]:
+        """(outcome, model tried, duration in ms)."""
         connection = await self.get(actor, connection_id)
         model = model or next(iter(connection.models), None)
         target = _target(connection)
         await self.session.commit()  # nothing held while the provider answers
         if model is None:
-            return CheckStatus.NO_MODEL, None, 0
+            return Checked(CheckStatus.NO_MODEL), None, 0
         started = _now_ms()
-        status = await provider.check(target, model, get_settings().ai_check_timeout_seconds)
-        return status, model, _now_ms() - started
+        checked = await provider.check(target, model, get_settings().ai_check_timeout_seconds)
+        return checked, model, _now_ms() - started
 
     async def fetch_models(
         self, actor: Actor, connection_id: uuid.UUID, version: int
@@ -286,6 +286,7 @@ def _target(connection: AiConnection) -> Target:
         param_family=ParamFamily(connection.param_family),
         extra_body=dict(connection.extra_body),
         purpose=Purpose(connection.purpose),
+        supports_tools=connection.supports_tools,
     )
 
 

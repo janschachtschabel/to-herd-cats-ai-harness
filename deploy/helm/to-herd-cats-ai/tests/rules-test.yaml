@@ -394,7 +394,7 @@ tests:
               job: herd-worker
             exp_annotations:
               summary: "Most agent runs of herd/herd-worker fail (66.67% in 15 minutes)"
-              description: "Runs stop with provider_refused or error. Test the agents' connections in the AI administration (unauthorized, payment_required, rate_limited, timeout, unreachable, blocked); look at the stop reasons in the run view and for runs.failed in the workers' logs. With networkPolicy.enabled the provider must be allowed in networkPolicy.aiEgress."
+              description: "Runs stop with provider_refused or error. Test the agents' connections in the AI administration (unauthorized, payment_required, rate_limited, tools_refused, effort_refused, timeout, unreachable, blocked); look at the stop reasons in the run view and for runs.failed in the workers' logs. With networkPolicy.enabled the provider must be allowed in networkPolicy.aiEgress."
       - eval_time: 45m
         alertname: HerdRunsFailing
         exp_alerts: []

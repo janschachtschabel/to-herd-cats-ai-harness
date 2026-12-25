@@ -23,8 +23,11 @@ model that can call tools. Once a connection is set up:
 
 1. **Fetch models** reads the provider's list; the first model is the connection's
    standard model.
-2. **Test** sends a short question (the answer is a state such as `ok`,
-   `unauthorized` or `unreachable`).
+2. **Test** asks the model to call a small tool, as agents need it, and says in words
+   what came of it: that the connection works, also with tools for agents, or what is in
+   the way (the key, credit, the model's name, a model without tools, the reasoning
+   effort). A connection whose models are marked as knowing no tools is asked a short
+   question only.
 3. Under **Assignments** choose the connection and a model as **"Organisation
    standard"** (or only for some people or groups). Only then does anyone have AI.
 
@@ -40,12 +43,17 @@ Agents are created afterwards under **Administration → Agents**
 | Key | "Enter key": your API key from platform.openai.com; stored encrypted (needs `HERD_SECRET_KEY`, [Keys](#keys)) |
 | Models | empty gives `gpt-6-luna`, OpenAI's current small model; or one per line |
 | Token parameter | Automatic (`max_completion_tokens`) |
-| Reasoning effort | **none** for agents |
+| Reasoning effort | The provider's default |
 | Data location | External |
 
-Over chat completions, `gpt-6-luna` calls tools only with the reasoning effort `none`;
-with `low` to `high` it thinks before it answers but an agent run cannot use its tools.
-Leave "The provider's default" for a model that knows no such setting. Within the EU,
+Over chat completions, `gpt-6-luna`, `gpt-6-sol`, `gpt-5.6` and `gpt-5.5` call tools only
+with the reasoning effort `none`, although their own default is another. With "The
+provider's default" the app therefore sends `none` for them in every call with tools; you
+need not set anything, for connections made earlier either. An effort you choose yourself
+is always sent as chosen: with `low` to `high` these models refuse an agent's tools, and
+both the test and the agent's notice say so. `gpt-6-astra`, `gpt-6.1-sol` and other models
+whose tools OpenAI offers only over its Responses API cannot run agents here, whatever the
+effort: choose one of the models above. Within the EU,
 the kind **OpenAI-compatible** takes any provider with the same interface at its https
 address, with the data location **EU** where it processes data in the EU only.
 
@@ -131,11 +139,17 @@ A connection describes a provider that speaks the OpenAI protocol:
   expects a header of its own has not been checked without access; until the answer,
   Bearer applies. The connection kind is optional; `openai_compatible` with the same
   address is the way out if the b-api speaks the OpenAI protocol with Bearer.
-- `POST /api/ai/connections/{id}/test` checks with a small call (a chat with 16 tokens
-  or an embedding) and answers with a state: `ok`, `unauthorized`,
+- `POST /api/ai/connections/{id}/test` checks with a small call and answers with a state
+  and `tools` (whether the model called a tool): a chat with one tool to call and at most
+  512 tokens; without a tool and with 16 tokens where `supports_tools` is off; or an
+  embedding. States: `ok`, `unauthorized`,
   `payment_required`, `forbidden`, `not_found`, `rate_limited`, `provider_error`,
   `redirect`, `timeout`, `unreachable`, `blocked`, `invalid_response`,
-  `secret_unavailable`, `no_model`. No retry, no text from the provider.
+  `secret_unavailable`, `no_model`, `tools_refused`, `effort_refused`,
+  `context_too_long`, `request_refused`, `no_tool_call`. Only after `request_refused` does
+  it ask once more, without the tool: if that works, it was the tool (`tools_refused`). No
+  text from the provider. A slow local model may need more than
+  `HERD_AI_CHECK_TIMEOUT_SECONDS`.
 - `POST /api/ai/connections/{id}/models` reads the provider's model list (`version`
   required); the default model stays first.
 - Deleting (`DELETE …?version=`) fails with 409 `ai.connection_in_use` while an
@@ -171,7 +185,8 @@ A connection describes a provider that speaks the OpenAI protocol:
   Helm from the Secret `ai.existingSecret` (to API and worker); details in
   [`AI-AGENTS.md`](AI-AGENTS.md#environment-variables).
 - Keys never appear in answers, logs, audit entries or error messages; the providers'
-  error bodies are discarded.
+  error bodies are read only to choose one of our own fixed words for the cause (such as
+  `tools_refused`) and then discarded.
 - `HERD_AI_CHECK_TIMEOUT_SECONDS` (default 20): time limit for the test and the model
   list.
 

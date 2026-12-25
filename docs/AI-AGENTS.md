@@ -1447,6 +1447,11 @@ model, carries out tools through the services and commits every step:
   `budget` (a daily budget is reached, see [AI.md](AI.md#budgets-apiaibudgets-aimanage)).
   The answer is exactly one message `kind: agent`; every other stop stands as a notice in
   the conversation or thread.
+  What went wrong with a model call stands as a fixed word (`runtime/faults.Fault`, such
+  as `unauthorized`, `tools_refused`, `effort_refused` or `timeout`; never the provider's
+  text) in the stop event's `detail` and the notice's `system.stop_detail`, and the
+  interface says it in words. The log names status, fault and error class
+  (`run.model_call_failed`).
 - During a provider call a run holds neither a transaction nor a database connection.
   Only IDs and the step counter go live (`run.progress`).
 - **Limits of a tool step:** a tool waits in its step at most 5 s for a lock (such as

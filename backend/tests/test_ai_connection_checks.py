@@ -16,7 +16,7 @@ from app.core import egress
 from app.core.config import get_settings
 from app.core.egress import Network
 from app.core.outbox import EventOutbox
-from tests.support.openai_stub import OpenAIStub
+from tests.support.openai_stub import CHECK_TOOL, OpenAIStub
 
 BASE = "/api/ai/connections"
 KEY = "sk-stub-ECHOED-KEY-0987654321"
@@ -62,9 +62,71 @@ async def test_a_check_is_one_small_chat_call_with_the_key_in_the_header(
     assert request.path == "/v1/chat/completions"
     assert request.headers["authorization"] == f"Bearer {KEY}"
     assert request.body["model"] == "m1" and request.body["stream"] is False
-    assert request.body["max_tokens"] == 16 and "max_completion_tokens" not in request.body
+    assert request.body["max_tokens"] == 512 and "max_completion_tokens" not in request.body
     assert request.body["reasoning_effort"] == "none"
     assert (await check(owner, connection, model="m2"))["model"] == "m2"
+
+
+async def test_a_check_has_the_model_call_a_tool(
+    owner: AsyncClient, openai_stub: OpenAIStub
+) -> None:
+    """Agents work with tools, so an answer in words alone is no working connection."""
+    connection = await local(owner, openai_stub)
+    result = await check(owner, connection)
+    assert (result["status"], result["tools"]) == ("ok", True)
+    [tool] = openai_stub.state.log[0].body["tools"]
+    assert tool["function"]["name"] == CHECK_TOOL
+    openai_stub.state.ignores_tools = True
+    result = await check(owner, connection)
+    assert (result["status"], result["tools"]) == ("no_tool_call", False)
+
+
+async def test_a_model_that_takes_no_tools_is_named(
+    owner: AsyncClient, openai_stub: OpenAIStub
+) -> None:
+    openai_stub.state.refuses_tools = True
+    connection = await local(owner, openai_stub)
+    assert (await check(owner, connection))["status"] == "tools_refused"
+    # A connection meant for a model without tools is asked in words alone.
+    plain = await local(owner, openai_stub, name="Ohne", supports_tools=False)
+    openai_stub.state.log.clear()
+    result = await check(owner, plain)
+    assert (result["status"], result["tools"]) == ("ok", False)
+    [request] = openai_stub.state.log
+    assert "tools" not in request.body and request.body["max_tokens"] == 16
+
+
+async def test_a_refusal_in_unknown_words_is_asked_again_without_tools(
+    owner: AsyncClient, openai_stub: OpenAIStub
+) -> None:
+    connection = await local(owner, openai_stub)
+    odd = (400, {"message": "bad request"})
+    openai_stub.state.refusals.append(odd)
+    assert (await check(owner, connection))["status"] == "tools_refused"
+    openai_stub.state.refusals.extend([odd, odd])
+    assert (await check(owner, connection))["status"] == "request_refused"
+
+
+async def test_the_standard_openai_connection_works_with_tools(
+    owner: AsyncClient, openai_tls_stub: OpenAIStub, stub_egress: Network
+) -> None:
+    """`gpt-6-luna` takes tools only with the reasoning effort `none`: sent by itself,
+    never against what was chosen."""
+    response = await owner.post(
+        BASE,
+        json={"name": "OpenAI", "base_url": openai_tls_stub.base_url, "secret": {"value": KEY}},
+    )
+    connection = response.json()
+    assert connection["extra_body"] == {}
+    assert (await check(owner, connection))["status"] == "ok"
+    assert openai_tls_stub.state.log[-1].body["reasoning_effort"] == "none"
+    changed = await owner.patch(
+        f"{BASE}/{connection['id']}",
+        json={"extra_body": {"reasoning_effort": "high"}, "version": connection["version"]},
+    )
+    assert changed.status_code == 200, changed.text
+    assert (await check(owner, connection))["status"] == "effort_refused"
+    assert openai_tls_stub.state.log[-1].body["reasoning_effort"] == "high"
 
 
 async def test_openai_uses_max_completion_tokens_over_tls(
@@ -77,7 +139,7 @@ async def test_openai_uses_max_completion_tokens_over_tls(
     result = await check(owner, response.json())
     assert result == {**result, "status": "ok", "model": "gpt-6-luna"}
     [request] = openai_tls_stub.state.log
-    assert request.body["max_completion_tokens"] == 16 and "max_tokens" not in request.body
+    assert request.body["max_completion_tokens"] == 512 and "max_tokens" not in request.body
     assert request.headers["authorization"] == f"Bearer {KEY}"
 
 
@@ -184,7 +246,12 @@ async def test_missing_secrets_and_models_are_named(
     unset = await local(owner, openai_stub, secret={"env": "HERD_AI_NOT_SET"})
     assert (await check(owner, unset))["status"] == "secret_unavailable"
     empty = await local(owner, openai_stub, name="Leer", models=[])
-    assert (await check(owner, empty)) == {"status": "no_model", "model": None, "duration_ms": 0}
+    assert (await check(owner, empty)) == {
+        "status": "no_model",
+        "model": None,
+        "duration_ms": 0,
+        "tools": False,
+    }
     assert openai_stub.state.log == []
 
 

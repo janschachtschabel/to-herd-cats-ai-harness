@@ -180,7 +180,7 @@ export function RunTimeline({
               icon={<CircleStop className="size-3.5" />}
               title={t('runs.timeline.stop')}
             >
-              <p className="mt-1 text-sm">{stopText(t, item.reason)}</p>
+              <p className="mt-1 text-sm">{stopText(t, item.reason, item.detail)}</p>
               {item.reason === 'policy_blocked' && item.detail === 'personal_connector' && (
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {t('runs.external.personalConnector')}

@@ -14,6 +14,7 @@ from app.modules.messaging.mentions import MAX_MENTIONS
 from app.modules.messaging.models import CARD_KINDS, MAX_BODY_CHARS, Message, MessageKind
 from app.modules.messaging.social_repository import ReactionSummary
 from app.modules.messaging.views import MessageView, SystemEntry, SystemValue
+from app.runtime.faults import Fault
 
 Body = Annotated[str, Field(min_length=1, max_length=MAX_BODY_CHARS, description="Markdown")]
 
@@ -110,7 +111,8 @@ class SystemEntryOut(BaseModel):
     `actor` is its owner), `budget_scope` whose daily limit stopped a run
     (`run.stopped` to `budget`: `user`, `agent` or `organisation`), `stop_detail` why
     beyond the reason (`run.stopped` to `policy_blocked`: `personal_connector`, the
-    answer held what the asking person read with her own connector)."""
+    answer held what the asking person read with her own connector; to `error` or
+    `provider_refused`: what went wrong with the model call, if known)."""
 
     key: str
     actor: PersonNameOut | None
@@ -120,7 +122,7 @@ class SystemEntryOut(BaseModel):
     run_id: uuid.UUID | None = None
     automation_id: uuid.UUID | None = None
     budget_scope: BudgetScope | None = None
-    stop_detail: Literal["personal_connector"] | None = None
+    stop_detail: Literal["personal_connector"] | Fault | None = None
 
     @classmethod
     def of(cls, entry: SystemEntry) -> "SystemEntryOut":
@@ -139,7 +141,7 @@ class SystemEntryOut(BaseModel):
             run_id=entry.run_id,
             automation_id=entry.automation_id,
             budget_scope=entry.budget_scope,
-            stop_detail="personal_connector" if entry.stop_detail == "personal_connector" else None,
+            stop_detail=entry.stop_detail,
         )
 
 

@@ -81,8 +81,10 @@ from app.modules.agents.toolbox.writing import into_own
 from app.modules.ai.budget_metrics import budget_stops
 from app.modules.ai.models import AiConnection, ConnectionKind, DataLocation, ParamFamily
 from app.modules.ai.provider import egress_proxy, rules_for
+from app.modules.ai.tool_effort import for_tools
 from app.modules.automations.models import AutomationKind
 from app.runtime import context, models
+from app.runtime.faults import Fault
 from app.runtime.loop import Outcome, Recorded, run_loop
 
 MAX_RECOVERIES = 2  # a run taken up again this often after its worker died: `error`
@@ -179,6 +181,8 @@ class Executor:
             if target.supports_tools:  # the catalog's, then the external ones it is granted
                 specs = offered() + await offered_external(session, org)
                 tools, dropped = external_bound.bounded(allowed(agent.level, specs, grants))
+            if tools:  # some models take them only without reasoning
+                target = replace(target, extra_body=for_tools(target.model, target.extra_body))
             known = {spec.name for spec in tools}
             if any(
                 is_external(c.name) and c.name not in known
@@ -226,7 +230,7 @@ class Executor:
         try:
             key = secrets.resolve(run.secret_ref) if run.secret_ref else None
         except secrets.SecretUnavailable:
-            return Outcome("error", detail="secret unavailable")
+            return Outcome("error", detail=Fault.SECRET_UNAVAILABLE.value)
         timeout = max(run.deadline - self.clock(), 1.0)
         built = self.make_model(replace(target, api_key=key), timeout)
         host = RunHost(self.unit, self.clock, run)
