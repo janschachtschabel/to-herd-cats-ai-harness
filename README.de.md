@@ -1,4 +1,4 @@
-# to-herd-cats-ai
+# To Herd Cats
 
 [English](README.md) · **Deutsch**
 

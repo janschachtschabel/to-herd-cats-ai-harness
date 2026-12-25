@@ -3,7 +3,7 @@
 [English](../INSTALLATION.md) · **Deutsch**
 
 Diese Anleitung führt Sie von einem leeren Server zu einer laufenden Installation von
-to-herd-cats-ai, mit HTTPS, einem ersten Konto als Inhaberin und täglichen
+To Herd Cats, mit HTTPS, einem ersten Konto als Inhaberin und täglichen
 Sicherungen. Wenn Sie noch nie einen Server betrieben haben, nehmen Sie den Weg über
 eine Docker-Verwaltung und folgen Sie den nummerierten Schritten. Wenn Sie schon Server betreiben,
 dienen die Abschnitte zum eigenen Server, zu Updates und zur Fehlersuche als

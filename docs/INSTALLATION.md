@@ -3,7 +3,7 @@
 **English** · [Deutsch](de/INSTALLATION.md)
 
 This guide takes you from an empty server to a running installation of
-to-herd-cats-ai, with HTTPS, a first owner account and daily backups. If you have
+To Herd Cats, with HTTPS, a first owner account and daily backups. If you have
 never run a server before, take the way with a Docker manager and follow the numbered steps. If
 you run servers already, the sections on your own server, updates and troubleshooting
 serve as a reference.
