@@ -1,10 +1,13 @@
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type * as Y from 'yjs'
 import { FIELD, liveExtensions } from '@collab/editor.mjs'
 import type { LiveConnection } from './connect'
 import { DroppedFilesNote } from './insert/DroppedFilesNote'
+import { FormulaTool } from './insert/FormulaTool'
+import { FormulaView } from './insert/formulaView'
 import { LinkTool } from './insert/LinkTool'
 import { MediaTool } from './insert/MediaTool'
 import type { Uploads } from './insert/uploads'
@@ -41,6 +44,9 @@ export function LiveSurface({
 }) {
   const provider = connection?.provider ?? null
   const files = useDroppedFiles(pageId, uploads)
+  const { t } = useTranslation()
+  const hint = t('wiki.live.insert.formula.press')
+  const [formulaOpen, setFormulaOpen] = useState(false)
   const editor = useEditor(
     {
       extensions: [
@@ -53,6 +59,7 @@ export function LiveSurface({
             return false
           },
         }),
+        FormulaView.configure({ hint, onOpen: () => setFormulaOpen(true) }),
         ...(provider
           ? [CollaborationCaret.configure({ provider, user: { name: userName, color: '#64748b' } })]
           : []),
@@ -88,6 +95,12 @@ export function LiveSurface({
     <div className="wiki-editor rounded-lg border focus-within:ring-2 focus-within:ring-ring/50">
       <Toolbar editor={editor} disabled={!editable}>
         <LinkTool editor={editor} disabled={!editable} />
+        <FormulaTool
+          editor={editor}
+          disabled={!editable}
+          open={formulaOpen}
+          onOpenChange={setFormulaOpen}
+        />
         <MediaTool kind="image" editor={editor} disabled={!editable} pageId={pageId} />
         <MediaTool kind="file" editor={editor} disabled={!editable} pageId={pageId} />
       </Toolbar>

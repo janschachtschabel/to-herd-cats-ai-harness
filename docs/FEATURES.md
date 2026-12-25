@@ -21,7 +21,7 @@ backup, load demo data. More: [Installation](INSTALLATION.md),
 
 Every space has its pages in a tree, with versions, tags, attachments and a trash.
 Pages are written in a visual editor, without Markdown, by several people at the same
-time; tables, links, images and files come from its toolbar. Each page can have
+time; tables, links, formulas, images and files come from its toolbar. Each page can have
 its own discussion. Attached CSV, HTML and text files become readable text; with the
 optional conversion, PDF, Word, Excel and PowerPoint files and scans (by OCR) do too, so
 the search finds them and a file can become a page. More: [Wiki](WIKI.md).

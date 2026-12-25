@@ -337,7 +337,8 @@
         "image": "Bild einfügen",
         "file": "Datei einfügen",
         "table": "Tabelle einfügen",
-        "editTable": "Tabelle bearbeiten"
+        "editTable": "Tabelle bearbeiten",
+        "formula": "Formel einfügen oder ändern"
       },
       "insert": {
         "readOnly": "Der Text ist gerade schreibgeschützt. Eingefügt wird erst wieder, wenn die Verbindung steht.",
@@ -390,7 +391,39 @@
         "missing": "Bitte wähle eine Datei aus.",
         "listFailed": "Die Dateien dieser Seite konnten nicht geladen werden. Hochladen geht trotzdem.",
         "dropped": "„{{name}}“ wird hochgeladen und dann eingefügt …",
-        "notInserted": "Hochgeladen, aber nicht eingefügt, weil der Text inzwischen schreibgeschützt ist. Du findest die Datei unter „Anhänge“ an der Seite."
+        "notInserted": "Hochgeladen, aber nicht eingefügt, weil der Text inzwischen schreibgeschützt ist. Du findest die Datei unter „Anhänge“ an der Seite.",
+        "formula": {
+          "title": "Formel einfügen",
+          "editTitle": "Formel ändern",
+          "description": "Schreibe die Formel in LaTeX oder setze sie aus den Bausteinen zusammen. Darunter siehst du, wie sie aussehen wird.",
+          "latex": "Formel",
+          "hint": "Zum Beispiel a^2 + b^2 = c^2 oder \\frac{1}{2}",
+          "missing": "Bitte schreibe eine Formel.",
+          "invalid": "Diese Formel ist so nicht lesbar. Prüfe, ob jede geschweifte Klammer geschlossen ist und die Befehle richtig geschrieben sind.",
+          "parts": "Bausteine",
+          "part": {
+            "fraction": "Bruch",
+            "root": "Wurzel",
+            "power": "Hochgestellt",
+            "index": "Tiefgestellt",
+            "times": "Mal",
+            "sum": "Summe",
+            "integral": "Integral",
+            "atMost": "Kleiner oder gleich",
+            "atLeast": "Größer oder gleich",
+            "unequal": "Ungleich",
+            "about": "Ungefähr gleich",
+            "pi": "Pi",
+            "words": "Text in der Formel"
+          },
+          "preview": "Vorschau",
+          "previewEmpty": "Hier erscheint die Formel.",
+          "place": "Wo steht die Formel?",
+          "inline": "Im Text",
+          "block": "In einer eigenen Zeile",
+          "save": "Formel speichern",
+          "press": "Formel ändern"
+        }
       }
     },
     "memory": {

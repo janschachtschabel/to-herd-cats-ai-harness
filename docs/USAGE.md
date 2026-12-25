@@ -41,7 +41,7 @@ page "Files" for loose files.
 ## Pages
 
 Every space has a **wiki**: pages in a tree, written in a visual editor with a toolbar for
-tables, links, images and files. Everyone who edits a page at the same time sees the
+tables, links, formulas, images and files. Everyone who edits a page at the same time sees the
 others type. Whoever prefers Markdown finds it under "More actions" → "Edit as Markdown".
 A new page is a draft at first;
 once published, all readers of the space see it. Every save is a **version** that you can

@@ -337,7 +337,8 @@
         "image": "Insert image",
         "file": "Insert file",
         "table": "Insert table",
-        "editTable": "Edit table"
+        "editTable": "Edit table",
+        "formula": "Insert or change a formula"
       },
       "insert": {
         "readOnly": "The text is read-only right now. Inserting works again once the connection is back.",
@@ -390,7 +391,39 @@
         "missing": "Please choose a file.",
         "listFailed": "The files of this page could not be loaded. Uploading still works.",
         "dropped": "“{{name}}” is being uploaded and then inserted …",
-        "notInserted": "Uploaded, but not inserted, because the text has become read-only. You find the file under “Attachments” on the page."
+        "notInserted": "Uploaded, but not inserted, because the text has become read-only. You find the file under “Attachments” on the page.",
+        "formula": {
+          "title": "Insert a formula",
+          "editTitle": "Change the formula",
+          "description": "Write the formula in LaTeX or put it together from the building blocks. Below you see how it will look.",
+          "latex": "Formula",
+          "hint": "For example a^2 + b^2 = c^2 or \\frac{1}{2}",
+          "missing": "Please write a formula.",
+          "invalid": "This formula cannot be read as it is. Check that every curly bracket is closed and the commands are spelled correctly.",
+          "parts": "Building blocks",
+          "part": {
+            "fraction": "Fraction",
+            "root": "Root",
+            "power": "Superscript",
+            "index": "Subscript",
+            "times": "Times",
+            "sum": "Sum",
+            "integral": "Integral",
+            "atMost": "Less than or equal",
+            "atLeast": "Greater than or equal",
+            "unequal": "Not equal",
+            "about": "Approximately equal",
+            "pi": "Pi",
+            "words": "Text in the formula"
+          },
+          "preview": "Preview",
+          "previewEmpty": "The formula appears here.",
+          "place": "Where does the formula stand?",
+          "inline": "In the text",
+          "block": "On a line of its own",
+          "save": "Save formula",
+          "press": "Change the formula"
+        }
       }
     },
     "memory": {

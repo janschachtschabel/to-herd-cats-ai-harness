@@ -43,7 +43,7 @@ deiner Wahl oder an die Seite „Ablage“ des Bereichs für lose Dateien.
 ## Seiten
 
 Jeder Bereich hat ein **Wiki**: Seiten in einem Baum, geschrieben in einem visuellen
-Editor mit Werkzeugleiste für Tabellen, Links, Bilder und Dateien. Bearbeiten mehrere
+Editor mit Werkzeugleiste für Tabellen, Links, Formeln, Bilder und Dateien. Bearbeiten mehrere
 eine Seite gleichzeitig, siehst du die anderen tippen. Wer Markdown lieber mag, findet es
 unter „Weitere Aktionen“ → „Als Markdown bearbeiten“. Eine
 neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.

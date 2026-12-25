@@ -61,6 +61,10 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   - **Link:** auf eine Webadresse, eine E-Mail-Adresse oder eine Seite dieses Wikis, aus
     einer Liste gewählt. Markierter Text wird zum Link; auf einem Link ändert die
     Schaltfläche ihn.
+  - **Formel:** mathematische Formeln im Text oder in einer eigenen Zeile. Der Dialog
+    nimmt LaTeX und hat Bausteine (Bruch, Wurzel, hoch- und tiefgestellt, Summe, Integral
+    …) und eine Vorschau. Ein Klick auf eine Formel öffnet sie zum Ändern, Rücktaste oder
+    Entf löscht sie. Gerechnet wird nicht, auch nicht in Tabellen.
   - **Bild und Datei:** vom eigenen Computer oder aus den Anhängen der Seite. Ein Bild
     erscheint im Text, jede andere Datei als Link. Ein Bild einfügen (Strg+V) oder
     Dateien auf den Text ziehen tut dasselbe. Was du einfügst, wird ein Anhang der Seite.
@@ -530,6 +534,12 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   Die Link-Schaltfläche der Werkzeugleiste verlinkt jeden Text und ergänzt bei einer
   Adresse ohne `https://` dieses. Einen Link nimmt „Link entfernen“ daneben wieder weg (der
   Text bleibt); aus dem Text erreicht man sie mit Umschalt+Tab.
+- **Formeln** stehen im Markdown wie bei GitHub und GitLab: im Text als Code zwischen
+  zwei Dollarzeichen (`` $`x^2`$ ``), in einer eigenen Zeile als Codeblock mit der Sprache
+  `math`. Nur das ist eine Formel; Beträge wie „5 $ und 10 $“ und die Schreibweise
+  `$x^2$` bleiben Text. Der Export enthält dieselbe Schreibweise; in Nachrichten und
+  Tickets erscheint sie als Code. Was die Anzeige (KaTeX) nicht versteht, steht als
+  Quelltext da, ebenso eine Formel über 5.000 Zeichen.
 - **Unverändert durchgereicht:** Was der Editor nicht darstellen kann (rohes HTML,
   Referenzlinks, Fußnoten, verlinkte Bilder und Ähnliches), erscheint dort als
   Codeblock und wird beim Speichern genau so zurückgeschrieben, wie es kam. Ebenso jeder

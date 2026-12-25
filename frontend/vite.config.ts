@@ -51,6 +51,10 @@ export default defineConfig({
     fs: { allow: ['.', collabDir, ...(process.env.VITEST ? [backendApp, docsDir] : [])] },
     proxy: { '/api': { target: apiTarget }, '/collab': { target: apiTarget, ws: true } },
   },
+  build: {
+    // The formulas' fonts stay files: the content security policy loads none from `data:`.
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
+  },
   test: {
     environment: 'jsdom',
     globals: true,

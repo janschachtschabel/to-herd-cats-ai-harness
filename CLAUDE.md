@@ -261,6 +261,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   tables, links, images and files (`wiki/collab/insert/`, also pasted and dropped ones);
   every action of it calls `markInput(editor)` first, else the load guard drops the
   change; no extension that may change the document is configured in the browser alone.
+  Formulas (plan `2026-12-25-formeln-im-wiki.md`): `` $`x`$ `` and ```` ```math ````
+  only, never `$x$`; one rule `wiki/formula/find.ts` for the page (`remarkFormulas`) and
+  the editor, whose document keeps text and code (`insert/formulaView.ts` draws by
+  decorations, no node of its own); KaTeX is loaded on demand by `formula/render.ts`
+  alone (`trust` off, bounds), its fonts stay files (`vite.config.ts`, CSP). e2e
+  `formulas.spec.mjs`; run by path (`tests/formulas.spec.mjs`).
   e2e `visual-editor.spec.mjs`; `docker-server-smoke.sh` opens a page live through
   Traefik.
   Shared rules (audit 5): a form saves at the version its input was made at, never at
