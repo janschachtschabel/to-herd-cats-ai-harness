@@ -36,7 +36,11 @@ IMAP id of another UIDVALIDITY whose INTERNALDATE is unknown or not after the re
 `created_at` plus `RENUMBERED_MARGIN` (review R15b-5); a later one is new.
 
 The system never answers a mail (no acknowledgement: no mail loop), and nothing here
-asks a provider."""
+asks a provider.
+
+A mail that became a ticket or a reply is told as `mail.received` (outbox; the ticket's
+id only), for automations' event rules. Only a team mailbox has an intake: a person's
+mail is never told to anyone (decision J3)."""
 
 import hashlib
 import uuid
@@ -46,6 +50,7 @@ from enum import StrEnum
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.outbox import emit
 from app.modules.mail import live as mail_live
 from app.modules.mail import quoting, remote_ids
 from app.modules.mail.intake_repository import IntakeRepository
@@ -55,9 +60,10 @@ from app.modules.mail.provider import Listed
 from app.modules.mail.ref_models import MailRef, identity_hash
 from app.modules.mail.ref_repository import RefRepository
 from app.modules.messaging.mail_messages import post_mail
-from app.modules.tickets.intake import create_from_outside
+from app.modules.tickets.intake import create_from_outside, system_actor
 from app.modules.tickets.thread_repository import TicketThreadRepository
 
+RECEIVED = "mail.received"
 HOURLY = 60
 HOUR = timedelta(hours=1)
 RENUMBERED_MARGIN = timedelta(hours=1)  # clocks of the server and the worker apart
@@ -144,6 +150,7 @@ async def take(
         session, box, mail, remote_id, digest, ticket_id, now
     ):
         await mail_live.changed(session, box)  # a ref written (R16-5)
+        await _tell(session, box, ticket_id)
         return Taken.REPLY
     title, description = quoting.as_ticket(mail)
     try:
@@ -157,7 +164,20 @@ async def take(
     except IntegrityError:  # a person took it as a ticket meanwhile
         return Taken.DUPLICATE
     await mail_live.changed(session, box)
+    await _tell(session, box, ticket.id)
     return Taken.ID_REUSED if reused else Taken.TICKET
+
+
+async def _tell(session: AsyncSession, box: Mailbox, ticket_id: uuid.UUID) -> None:
+    await emit(
+        session,
+        type=RECEIVED,
+        actor=system_actor(box.org_id),
+        space_id=box.space_id,
+        subject_type="ticket",
+        subject_id=ticket_id,
+        payload={"ticket_id": str(ticket_id)},
+    )
 
 
 async def _own(repo: IntakeRepository, box: Mailbox, mail: ReadMail) -> bool:

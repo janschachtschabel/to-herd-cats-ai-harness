@@ -34,8 +34,14 @@ from app.modules.ai.access import ai_not_found
 from app.modules.audit.recorder import record
 from app.modules.automations import live, placing
 from app.modules.automations.abilities import Abilities, AbilityReader
+from app.modules.automations.event_repository import EventRuleRepository
 from app.modules.automations.manage_repository import ManageRepository, Row
-from app.modules.automations.models import Automation, AutomationFiring, AutomationState
+from app.modules.automations.models import (
+    Automation,
+    AutomationFiring,
+    AutomationKind,
+    AutomationState,
+)
 from app.modules.automations.repository import AutomationRepository
 from app.modules.automations.schedule import COLUMNS, Planned, Schedule, plan, upcoming_of
 from app.modules.automations.schemas import AutomationCreate, AutomationUpdate
@@ -144,6 +150,9 @@ class AutomationService:
         if body.schedule is not None:
             if automation.state == AutomationState.DONE and planned.next_due_at is not None:
                 await hold_room(self.session, actor.org_id, automation.owner_user_id)
+            if _listens_elsewhere(automation, planned):
+                await EventRuleRepository(self.session, actor.org_id).forget_waiting(automation.id)
+                automation.next_due_at = None
             _reschedule(automation, planned)
             changed.append("schedule")
         automation.version += 1
@@ -251,6 +260,14 @@ def _current(automation: Automation) -> Planned:
     """The stored schedule, for the checks of a change that keeps it."""
     columns = {name: getattr(automation, name) for name in COLUMNS}
     return Planned(automation.kind, columns, [])
+
+
+def _listens_elsewhere(automation: Automation, planned: Planned) -> bool:
+    """An event rule given another kind of event or another space."""
+    if planned.kind != AutomationKind.EVENT:
+        return False
+    names = ("event_type", "watch_space_id")
+    return any(getattr(automation, name) != planned.columns[name] for name in names)
 
 
 def _reschedule(automation: Automation, planned: Planned) -> None:

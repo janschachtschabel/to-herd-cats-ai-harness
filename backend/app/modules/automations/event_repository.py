@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Text, cast, exists, func, select, update
+from sqlalchemy import Select, Text, cast, delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,8 @@ from app.modules.automations.models import (
     AutomationKind,
     AutomationState,
 )
+from app.modules.calendars.event_models import CalendarEvent, EventVisibility
+from app.modules.calendars.models import Calendar
 from app.modules.messaging.models import Conversation
 from app.modules.tags.models import SubjectType, Tagging
 from app.modules.tickets.models import WorkItem
@@ -41,7 +43,8 @@ class EventRuleRepository:
         self.org_id = org_id
 
     async def rules_for(self, event_type: str, space_id: uuid.UUID) -> list[Automation]:
-        """The active rules of `event_type` whose place is in the space, locked until
+        """The active rules of `event_type` that listen to the space (the one they
+        watch, else their place's), locked until
         the transaction ends (in a fixed order, so two events never deadlock)."""
         stmt = (
             select(Automation)
@@ -52,7 +55,7 @@ class EventRuleRepository:
                 Automation.state == AutomationState.ACTIVE,
                 Automation.event_type == event_type,
                 Conversation.org_id == self.org_id,
-                Conversation.space_id == space_id,
+                func.coalesce(Automation.watch_space_id, Conversation.space_id) == space_id,
             )
             .order_by(Automation.id)
             .with_for_update(of=Automation)
@@ -142,6 +145,36 @@ class EventRuleRepository:
             .limit(limit)
         )
         return [dict(ids) for ids in await self.session.scalars(stmt)]
+
+    async def tells_event(
+        self, event_id: uuid.UUID, spaces: Select[uuid.UUID], among: Select[uuid.UUID]
+    ) -> bool:
+        """Whether a calendar's event may be told: it is there, not private, in a
+        calendar not archived of a space in both `spaces` and `among`."""
+        stmt = (
+            select(CalendarEvent.id)
+            .join(Calendar, Calendar.id == CalendarEvent.calendar_id)
+            .where(
+                CalendarEvent.org_id == self.org_id,
+                CalendarEvent.id == event_id,
+                CalendarEvent.deleted_at.is_(None),
+                CalendarEvent.visibility != EventVisibility.PRIVATE,
+                Calendar.archived_at.is_(None),
+                CalendarEvent.space_id.in_(spaces),
+                CalendarEvent.space_id.in_(among),
+            )
+        )
+        return await self.session.scalar(stmt) is not None
+
+    async def forget_waiting(self, automation_id: uuid.UUID) -> None:
+        """The rule listens to something else now: what waited goes."""
+        await self.session.execute(
+            delete(AutomationEvent).where(
+                AutomationEvent.org_id == self.org_id,
+                AutomationEvent.automation_id == automation_id,
+                AutomationEvent.firing_id.is_(None),
+            )
+        )
 
     async def assign(
         self, automation_id: uuid.UUID, firing_id: uuid.UUID, only: uuid.UUID | None = None

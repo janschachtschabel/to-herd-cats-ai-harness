@@ -65,6 +65,9 @@ def automation_out(view: AutomationView) -> AutomationOut:
         quiet_seconds=automation.quiet_seconds,
         filter_tag_id=automation.filter_tag_id,
         filter_ticket_kind=automation.filter_ticket_kind,
+        watch_space=NamedOut(id=automation.watch_space_id, name=row.watch_name if shown else None)
+        if automation.watch_space_id is not None
+        else None,
         last_run=last,
         upcoming=view.upcoming,
         abilities=AbilitiesOut.model_validate(view.abilities, from_attributes=True),

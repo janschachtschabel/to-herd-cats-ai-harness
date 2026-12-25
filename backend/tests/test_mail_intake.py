@@ -34,6 +34,7 @@ from tests.factories_takeover import (
     take_ticket,
     taking,
 )
+from tests.factories_writing import events
 
 MIB = 1024 * 1024
 
@@ -62,6 +63,9 @@ async def test_every_mail_becomes_exactly_one_ticket(intake: Intake, session: As
     intake.clock.advance(timedelta(minutes=10))
     assert await intake.round(session) == []  # nothing new
     assert len(await tickets(session, intake.taking.space.id)) == 3
+    told = await events(session, "mail.received")  # for event rules: the ticket's id only
+    assert [e.payload for e in told] == [{"ticket_id": str(t.id)} for t in made]
+    assert {e.space_id for e in told} == {intake.taking.space.id}
     refs = list(await session.scalars(select(MailRef)))
     assert len(refs) == 3 and all(r.ticket_id is not None for r in refs)
 

@@ -10,9 +10,12 @@ which never runs here; a personal agent only its owner) and may write at its pla
   (`channel.post`; a ticket's thread also needs `ticket.read`) and the agent is a
   member (a personal agent is a member only of its owner's personal space).
 
-An event rule (`kind = event`) lives only in a channel or a ticket's thread, and its
-owner must manage that space (`space.manage`): the one rule for making, changing,
-taking over and keeping one (review M7, finding 1).
+An event rule (`kind = event`) in a channel or a ticket's thread listens to that space,
+and its owner must manage it (`space.manage`): the one rule for making, changing,
+taking over and keeping one (review M7, finding 1). One in the owner's DM with the
+agent listens to a space it names (`watch_space_id`), tells nobody but her and runs on
+her budget, as any automation there: she must read that space as anyone does (a
+member, or it is open; never by admin power), and so must the agent.
 
 The due loop asks it of the owner at every term (`owner_may_run`): a deactivated
 owner, or one who lost any of it, pauses the automation (`paused_reason = owner`); it
@@ -29,7 +32,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, actor_for, can
+from app.core.access import Action, Actor, actor_for, can, member_space_ids
 from app.core.errors import NotFound
 from app.modules.agents.models import Agent, AgentStatus
 from app.modules.agents.read_repository import ReadRepository
@@ -42,6 +45,7 @@ from app.modules.auth.context import AuthContext
 from app.modules.automations.models import AutomationKind
 from app.modules.messaging.models import Conversation, ConversationKind
 from app.modules.messaging.visibility import ConversationReader
+from app.modules.spaces.models import Space
 from app.modules.users.repository import UserRepository
 
 PLACES = frozenset({ConversationKind.DM, ConversationKind.CHANNEL, ConversationKind.THREAD_TICKET})
@@ -61,18 +65,21 @@ async def may_own(
     agent: Agent,
     conversation: Conversation,
     kind: AutomationKind,
+    watch_space_id: uuid.UUID | None = None,
 ) -> bool:
     if conversation.kind not in PLACES or conversation.org_id != actor.org_id:
         return False
     event = kind == AutomationKind.EVENT
-    if event and conversation.kind == ConversationKind.DM:
+    if event and (conversation.kind == ConversationKind.DM) != (watch_space_id is not None):
         return False
     if not await can(session, actor, Action.AI_USE):
         return False
     if agent.status == AgentStatus.DRAFT or agent.external or not owned_by(agent, actor):
         return False
     if conversation.kind == ConversationKind.DM:
-        return await _alone_with(session, actor, agent, conversation)
+        if not await _alone_with(session, actor, agent, conversation):
+            return False
+        return watch_space_id is None or await both_read(session, actor, agent, watch_space_id)
     assert conversation.space_id is not None  # a channel's or a ticket thread's
     try:
         await ConversationReader(session).readable(actor, conversation.id)
@@ -92,9 +99,23 @@ async def owner_may_run(
     agent: Agent,
     conversation: Conversation,
     kind: AutomationKind,
+    watch_space_id: uuid.UUID | None = None,
 ) -> bool:
     actor = await person(session, agent.org_id, owner_id)
-    return actor is not None and await may_own(session, actor, agent, conversation, kind)
+    if actor is None:
+        return False
+    return await may_own(session, actor, agent, conversation, kind, watch_space_id)
+
+
+async def person_reads(session: AsyncSession, actor: Actor, space_id: uuid.UUID) -> bool:
+    """The person reads the space as anyone does (a member, or it is open)."""
+    return await session.scalar(member_space_ids(actor).where(Space.id == space_id)) is not None
+
+
+async def both_read(session: AsyncSession, actor: Actor, agent: Agent, space_id: uuid.UUID) -> bool:
+    if not await person_reads(session, actor, space_id):
+        return False
+    return space_id in await AgentRepository(session, actor.org_id).roles(agent.id)
 
 
 async def _alone_with(
@@ -109,13 +130,17 @@ async def _alone_with(
 
 
 async def place_closed(
-    session: AsyncSession, conversation: Conversation, connection: AiConnection | None
+    session: AsyncSession,
+    conversation: Conversation,
+    connection: AiConnection | None,
+    watch_space_id: uuid.UUID | None = None,
 ) -> bool:
-    """Whether the place keeps the run out now: archived, or (in a space) closed to
-    the connection by the space's AI policy."""
+    """Whether the place keeps the run out now: archived, or its space (in a DM the one
+    an event rule listens to) closed to the connection by its AI policy."""
     if conversation.archived_at is not None or connection is None:
         return True
-    if conversation.space_id is None:
+    space_id = conversation.space_id or watch_space_id
+    if space_id is None:
         return False
-    policies = await ReadRepository(session, conversation.org_id).policies({conversation.space_id})
+    policies = await ReadRepository(session, conversation.org_id).policies({space_id})
     return not connection_allowed(connection, strictest([ANY, *policies]))

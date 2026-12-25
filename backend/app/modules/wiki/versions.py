@@ -23,8 +23,8 @@ from app.core.pagination import PageParams, decode_id_cursor, id_page
 from app.modules.audit.recorder import record
 from app.modules.wiki import diffing
 from app.modules.wiki.authorship import Authorship
-from app.modules.wiki.events import PAGE_VERSION_RESTORED, page_event
-from app.modules.wiki.models import Page, PageVersion, VersionSource
+from app.modules.wiki.events import PAGE_CHANGED, PAGE_VERSION_RESTORED, page_event
+from app.modules.wiki.models import Page, PageStatus, PageVersion, VersionSource
 from app.modules.wiki.versions_repository import NamedVersion
 from app.modules.wiki.visibility import PageReader, check_version, touch
 
@@ -60,7 +60,8 @@ class VersionService:
         overwrites the newest version while that is younger than the window (counted
         from when it was first written); without a session key nothing is folded.
         `first`: the page has just been created and has no version yet. `by`: the
-        author when the write is for someone else (an agent; `authorship.py`)."""
+        author when the write is for someone else (an agent; `authorship.py`). A new
+        version of a published page is told as `page.changed` (`events.py`)."""
         versions = self.reader.versions(actor)
         author = by.principal if by else actor.principal
         latest = None if first else await versions.latest(page.id)
@@ -74,6 +75,9 @@ class VersionService:
                 latest.change_summary = change_summary
             await self.session.flush()
             return latest
+        if latest is not None and page.status == PageStatus.PUBLISHED:
+            if source != VersionSource.IMPORT:
+                await page_event(self.session, actor, PAGE_CHANGED, page)
         return await versions.add(
             PageVersion(
                 org_id=page.org_id,

@@ -16,7 +16,9 @@ For each rule (its row locked, in a fixed order):
    `MAX_CHAIN_DEPTH` the term is logged `skipped_depth` and starts nothing.
 6. Quiet time: within `quiet_seconds` of the rule's last term the event waits; the
    rule's `next_due_at` becomes the quiet time's end, when the due loop fires every
-   waiting event as one term. Otherwise the term fires now, with the events still
+   waiting event as one term. A kind of `COLLECTED` (a page or an event is usually
+   changed several times in a row) always waits: the rule is due a quiet time after
+   the first event. Otherwise the term fires now, with the events still
    waiting (a due loop running late). The term's checks are those of any term
    (`term.fire`); a run is told the kind, the count and the ids of the newest
    MAX_OBJECTS objects, counted in SQL and copied to the term's row as it fires
@@ -39,8 +41,15 @@ from app.modules.automations.event_repository import Cause, EventRuleRepository
 from app.modules.automations.models import Automation, EventType, FiringOutcome
 from app.modules.automations.repository import AutomationRepository
 from app.modules.automations.term import Fired, fire
+from app.modules.calendars import event_writes as calendar_events
 
-EVENT_TYPES = frozenset(EventType)
+# The outbox events the rules listen to, and the kind of rule each concerns.
+SOURCES: dict[str, EventType] = {
+    **{kind.value: kind for kind in EventType if kind != EventType.CALENDAR_CHANGED},
+    calendar_events.CREATED: EventType.CALENDAR_CHANGED,
+    calendar_events.UPDATED: EventType.CALENDAR_CHANGED,
+}
+COLLECTED = frozenset({EventType.PAGE_CHANGED, EventType.CALENDAR_CHANGED})
 # Ids of a payload that are no object a run is told of.
 NOT_OBJECTS = frozenset({"conversation_id", "run_id"})
 
@@ -48,10 +57,11 @@ NOT_OBJECTS = frozenset({"conversation_id", "run_id"})
 async def on_event(session: AsyncSession, event: Event, now: datetime) -> list[str]:
     """What the event did to the rules: the outcome of each term it fired now (for
     the metric; a run started, a skip, a pause)."""
-    if event.type not in EVENT_TYPES or event.space_id is None:
+    kind = SOURCES.get(event.type)
+    if kind is None or event.space_id is None or _says_nothing(event):
         return []
     repo = EventRuleRepository(session, event.org_id)
-    rules = await repo.rules_for(event.type, event.space_id)
+    rules = await repo.rules_for(kind, event.space_id)
     if not rules:
         return []
     cause = await repo.cause(event.run_id) if event.run_id is not None else None
@@ -87,6 +97,13 @@ async def _take(
         await live.fired(session, rule)
         await repo.assign(rule.id, firing_id, only=event.id)
         return outcome.value
+    if rule.event_type in COLLECTED:
+        if rule.next_due_at is None:
+            assert rule.quiet_seconds is not None
+            first = now + timedelta(seconds=rule.quiet_seconds)
+            rule.next_due_at = max(first, rule.quiet_until or first)
+            await session.flush()
+        return None
     if rule.quiet_until is not None and now < rule.quiet_until:
         if rule.next_due_at is None:
             rule.next_due_at = rule.quiet_until
@@ -132,6 +149,14 @@ async def _fire(
     return fired
 
 
+def _says_nothing(event: Event) -> bool:
+    """An update of a calendar's event that names no field and no occurrence (a linked
+    calendar was brought in step) changed nothing."""
+    if event.type != calendar_events.UPDATED:
+        return False
+    return not event.payload.get("fields") and not event.payload.get("overrides")
+
+
 async def _matches(repo: EventRuleRepository, rule: Automation, event: Event) -> bool:
     if rule.event_type != EventType.TICKET_CREATED:
         return True
@@ -144,7 +169,10 @@ async def _matches(repo: EventRuleRepository, rule: Automation, event: Event) ->
 
 
 def _ids(event: Event) -> dict[str, Any]:
-    """The ids of the event's payload a run may be told (never anything else)."""
+    """The ids of the event's payload a run may be told (never anything else); a
+    calendar's event by its own id, as `read_event` takes it."""
+    if event.subject_type == "calendar_event":
+        return {"event_id": str(event.subject_id), "calendar_id": event.payload["calendar_id"]}
     return {
         key: value
         for key, value in event.payload.items()

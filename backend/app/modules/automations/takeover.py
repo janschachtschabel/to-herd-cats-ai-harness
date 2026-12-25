@@ -48,7 +48,8 @@ async def take_over(
     agent = await AgentRepository(session, actor.org_id).get(automation.agent_id)
     assert agent is not None  # the automation goes with its agent
     place = await repo.place(automation)
-    if not await may_own(session, actor, agent, place, automation.kind):
+    watched = automation.watch_space_id
+    if not await may_own(session, actor, agent, place, automation.kind, watched):
         raise Forbidden(code="automation.not_allowed")
     if automation.owner_user_id != actor.principal.id:
         await hold_room(session, actor.org_id, actor.principal.id)

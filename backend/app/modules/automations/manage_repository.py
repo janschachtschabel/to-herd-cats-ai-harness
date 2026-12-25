@@ -23,6 +23,7 @@ from app.modules.agents.run_models import Run
 from app.modules.automations.models import Automation, AutomationFiring, AutomationState
 from app.modules.automations.sight import AutomationSight, seen
 from app.modules.messaging.models import Conversation
+from app.modules.spaces.models import Space
 from app.modules.tags.models import Tag
 from app.modules.tickets.models import WorkItem
 from app.modules.users.models import User
@@ -42,6 +43,7 @@ class Row:
     ticket_number: int | None
     last: AutomationFiring | None
     run: Run | None
+    watch_name: str | None  # the space an event rule in a DM listens to
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,11 +166,14 @@ class ManageRepository:
         last_firing = aliased(AutomationFiring, last)
         owner = aliased(User)
         full = (
-            stmt.add_columns(owner.name, WorkItem.number, last_firing, Run)
+            stmt.add_columns(owner.name, WorkItem.number, last_firing, Run, Space.name)
             .outerjoin(owner, owner.id == Automation.owner_user_id)
             .outerjoin(
                 WorkItem,
                 and_(WorkItem.org_id == self.org_id, WorkItem.id == Conversation.work_item_id),
+            )
+            .outerjoin(
+                Space, and_(Space.org_id == self.org_id, Space.id == Automation.watch_space_id)
             )
             .outerjoin(last, true())
             .outerjoin(Run, and_(Run.org_id == self.org_id, Run.id == last_firing.run_id))
@@ -185,6 +190,7 @@ class ManageRepository:
                 ticket_number=row[4],
                 last=row[5],
                 run=row[6],
+                watch_name=row[7],
             )
             for row in (await self.session.execute(full)).all()
         ]
