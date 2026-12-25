@@ -9,9 +9,10 @@
       "empty": "Du hast noch keine Aufgabe angelegt."
     },
     "agent": {
-      "title": "Aufgaben",
-      "description": "Die Aufgaben, die dieser Agent für Menschen der Organisation erledigt.",
-      "empty": "Dieser Agent hat keine Aufgaben."
+      "title": "Wann der Agent aktiv wird",
+      "description": "Er antwortet immer, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan oder als regelmäßiger Blick auf das Wichtige.",
+      "empty": "Noch keine Aufgaben. Der Agent arbeitet nur, wenn ihn jemand fragt.",
+      "draft": "Aufgaben kann ein Agent erst übernehmen, wenn er aktiv ist."
     },
     "space": {
       "tab": "Aufgaben",

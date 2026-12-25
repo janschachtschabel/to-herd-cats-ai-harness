@@ -9,7 +9,7 @@ import { useWiki } from '@/features/wiki/WikiContext'
 import { automationAbilities } from './abilities'
 import { AutomationFormDialog } from './AutomationFormDialog'
 import { AutomationList } from './AutomationList'
-import { useAgentAutomations, useMyAutomations, useSpaceAutomations } from './queries'
+import { useMyAutomations, useSpaceAutomations } from './queries'
 
 /** "Meine Aufgaben": the automations I own, newest first (people with AI). */
 export function MyAutomationsPage() {
@@ -87,23 +87,6 @@ function SpaceAutomations({
         {create && <NewAutomation space={space} eventRules={eventRules} />}
       </div>
       <AutomationList list={list} emptyText={t('automations.space.empty')} showOwner />
-    </section>
-  )
-}
-
-/** An agent's automations in its administration (`agent.manage`). */
-export function AgentAutomationsPanel({ agentId }: { agentId: string }) {
-  const { t } = useTranslation()
-  const list = useAgentAutomations(agentId)
-  return (
-    <section aria-labelledby="agent-automations" className="flex flex-col gap-3">
-      <div>
-        <h2 id="agent-automations" className="text-base font-semibold">
-          {t('automations.agent.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('automations.agent.description')}</p>
-      </div>
-      <AutomationList list={list} emptyText={t('automations.agent.empty')} showOwner />
     </section>
   )
 }

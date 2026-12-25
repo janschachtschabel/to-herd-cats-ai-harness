@@ -11,8 +11,9 @@ import {
   PageHeader,
 } from '@/features/shared/states'
 import { AgentCard } from '../AgentCard'
+import { AgentDialog } from '../AgentDialog'
 import type { Agent } from '../queries'
-import { PersonalAgentDialog } from './PersonalAgentDialog'
+import { TasksHint } from '../TasksHint'
 import { createsPersonal, useMyAgents } from './queries'
 
 /** "Meine Agenten": one's personal agents (they work only in one's personal space, at
@@ -39,6 +40,7 @@ export function MyAgentsPage() {
           )
         }
       />
+      <TasksHint />
       {!allowed && (
         <p
           role="status"
@@ -76,8 +78,8 @@ export function MyAgentsPage() {
         error={agents.moreError}
         onLoad={agents.loadMore}
       />
-      <PersonalAgentDialog open={creating} onOpenChange={setCreating} />
-      <PersonalAgentDialog
+      <AgentDialog personal open={creating} onOpenChange={setCreating} />
+      <AgentDialog
         key={editing?.id ?? 'none'}
         open={editing !== null}
         agent={editing ?? undefined}

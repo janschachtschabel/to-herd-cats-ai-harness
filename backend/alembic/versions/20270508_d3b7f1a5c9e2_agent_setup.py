@@ -44,7 +44,9 @@ def _event_type(values: str) -> None:
 def upgrade() -> None:
     op.add_column(
         "agent",
-        sa.Column("reads_open_spaces", sa.Boolean(), server_default=sa.text("true"), nullable=False),
+        sa.Column(
+            "reads_open_spaces", sa.Boolean(), server_default=sa.text("true"), nullable=False
+        ),
     )
     op.add_column("automation", sa.Column("watch_space_id", postgresql.UUID(as_uuid=True)))
     op.create_foreign_key(
@@ -60,13 +62,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Constants only.
     op.execute(
-        f"DELETE FROM automation WHERE event_type IN ({_NEW}) OR watch_space_id IS NOT NULL"
+        f"DELETE FROM automation WHERE event_type IN ({_NEW}) OR watch_space_id IS NOT NULL"  # noqa: S608
     )
     _event_type(_BEFORE)
     op.drop_constraint(op.f("ck_automation_watch_space"), "automation", type_="check")
-    op.drop_constraint(
-        op.f("fk_automation_watch_space_id_space"), "automation", type_="foreignkey"
-    )
+    op.drop_constraint(op.f("fk_automation_watch_space_id_space"), "automation", type_="foreignkey")
     op.drop_column("automation", "watch_space_id")
     op.drop_column("agent", "reads_open_spaces")

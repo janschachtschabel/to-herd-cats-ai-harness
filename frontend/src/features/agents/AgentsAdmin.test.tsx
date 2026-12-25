@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { Schemas } from '@/lib/api'
 import { apiError, makeMe, makeUser, mockApi, page } from '@/test/api'
@@ -28,11 +28,12 @@ const CONNECTION = {
   updated_at: '2026-11-13T08:00:00Z',
 } satisfies Schemas['ConnectionOut']
 
+const ID = '00000000-0000-7000-8000-0000000000a1'
 const me = makeMe(['ai.manage', 'agent.manage', 'directory.read', 'user.manage'])
 
 function makeAgent(overrides: Partial<Agent> = {}): Agent {
   return {
-    id: '00000000-0000-7000-8000-0000000000a1',
+    id: ID,
     name: 'Hilda',
     intro: 'Hilft beim Handbuch.',
     kind: 'internal',
@@ -45,6 +46,7 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
     status: 'active',
     max_steps: 25,
     max_runtime_seconds: 600,
+    reads_open_spaces: true,
     level: 2,
     version: 2,
     created_at: '2026-11-13T08:00:00Z',
@@ -54,48 +56,61 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
 }
 
 describe('agents administration', () => {
-  test('an admin creates an agent: model from a connection, responsible person, status', async () => {
-    const agents: Agent[] = []
+  test('an admin creates an agent with name, description and status, then sets it up on its page', async () => {
     const api = mockApi({
       'GET /api/auth/me': me,
       'GET /api/spaces': page([]),
       'GET /api/ai/connections': page([CONNECTION]),
-      'GET /api/agents': () => page(agents),
-      'POST /api/agents': (call) => {
-        const created = makeAgent(call.body as Partial<Agent>)
-        agents.push(created)
-        return { status: 201, body: created }
+      'GET /api/agents': page([]),
+      'GET /api/agents/:id': makeAgent({ status: 'draft', instructions: '' }),
+      'GET /api/agents/:id/spaces': page([]),
+      'GET /api/agents/:id/skills': { version: 1, skills: [] },
+      'GET /api/agents/:id/tools': {
+        agent_id: 'a',
+        level: 2,
+        max_level: 3,
+        version: 1,
+        tools: [],
       },
+      'POST /api/agents': { status: 201, body: makeAgent({ status: 'draft' }) },
     })
-    const { user } = await renderApp('/admin/agents')
+    const { user, router } = await renderApp('/admin/agents')
     expect(await screen.findByText('Noch keine Agenten.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Agent anlegen' }))
     const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByLabelText('Anweisungen')).not.toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Name'), 'Hilda')
-    await user.type(within(dialog).getByLabelText('Kurzvorstellung'), 'Hilft beim Handbuch.')
-    await user.type(within(dialog).getByLabelText('Anweisungen'), 'Antworte kurz.')
-    await user.selectOptions(within(dialog).getByLabelText('Modell'), 'gpt-6-luna-mini')
-    await user.selectOptions(within(dialog).getByLabelText('Status'), 'Aktiv')
-    expect(within(dialog).getByRole('combobox', { name: 'Verantwortliche Person' })).toHaveValue(
-      'Mia Muster',
-    )
+    await user.type(within(dialog).getByLabelText('Beschreibung'), 'Hilft beim Handbuch.')
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/admin/agents/${ID}`))
     expect(api.find('POST', '/api/agents')[0]?.body).toEqual({
       name: 'Hilda',
       intro: 'Hilft beim Handbuch.',
-      instructions: 'Antworte kurz.',
+      status: 'draft',
       connection_id: CONNECTION.id,
-      model: 'gpt-6-luna-mini',
+      model: 'gpt-6-luna',
       responsible_user_id: me.user.id,
-      status: 'active',
-      max_steps: 25,
-      max_runtime_seconds: 600,
-      level: 2,
-      personal: false, // an organisation agent (the schema's default)
-      kind: 'internal', // with a model of its own (the schema's default)
     })
-    expect(await screen.findByRole('article', { name: 'Hilda' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Es fehlen Anweisungen.' })).toBeInTheDocument()
+  })
+
+  test('the lists of agents say that tasks make them work by themselves, with the way there', async () => {
+    const user = makeMe(['ai.use', 'agent.manage', 'ai.manage', 'agent.create_personal'])
+    for (const path of ['/admin/agents', '/my-agents']) {
+      mockApi({
+        'GET /api/auth/me': user,
+        'GET /api/spaces': page([]),
+        'GET /api/ai/connections': page([CONNECTION]),
+        'GET /api/agents': page([]),
+      })
+      await renderApp(path)
+      expect(await screen.findByText(/durch Aufgaben aktiv/)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Zu „Meine Aufgaben“' })).toHaveAttribute(
+        'href',
+        '/automations',
+      )
+      cleanup()
+    }
   })
 
   test('pausing sends the version; deleting one that talked explains to pause instead', async () => {
@@ -127,9 +142,8 @@ describe('agents administration', () => {
     expect(await within(confirm).findByText(/Pausiere ihn stattdessen/)).toBeInTheDocument()
   })
 
-  test('editing shows the responsible person by name and the agent version on save', async () => {
-    // The name comes with the agent: no people list (whose first page may not hold it).
-    const agent = makeAgent({ responsible_name: 'Paul Pfeffer' })
+  test('editing the basics sends only what changed, at the version of the agent', async () => {
+    const agent = makeAgent()
     const api = mockApi({
       'GET /api/auth/me': me,
       'GET /api/spaces': page([]),
@@ -142,12 +156,11 @@ describe('agents administration', () => {
     const card = await screen.findByRole('article', { name: 'Hilda' })
     await user.click(within(card).getByRole('button', { name: 'Bearbeiten' }))
     const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByDisplayValue('Paul Pfeffer')).toBeInTheDocument()
     await user.clear(within(dialog).getByLabelText('Name'))
     await user.type(within(dialog).getByLabelText('Name'), 'Hilde')
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     await waitFor(() =>
-      expect(api.find('PATCH', `/api/agents/${agent.id}`)[0]?.body).toMatchObject({
+      expect(api.find('PATCH', `/api/agents/${agent.id}`)[0]?.body).toEqual({
         name: 'Hilde',
         version: 2,
       }),

@@ -1,7 +1,7 @@
 {
   "agents": {
     "admin": {
-      "open": "Stufe, Werkzeuge, Skills",
+      "open": "Einrichten",
       "back": "Alle Agenten"
     },
     "level": {
@@ -105,14 +105,29 @@
       }
     },
     "spaces": {
-      "title": "Bereiche",
-      "hint": "Hier arbeitet der Agent mit der genannten Rolle. Mitglied wird er in den Einstellungen eines Bereichs (Bereich → Mitglieder).",
+      "title": "Wissensbereiche",
+      "hint": "Nur was hier steht, sieht der Agent: Seiten, Dateien, Tickets und Kalender dieser Bereiche. Nie mehr, als die fragende Person selbst sehen darf.",
+      "personalHint": "Dein Agent arbeitet in deinem persönlichen Bereich. Hier legst du fest, ob er auch die offenen Bereiche der Organisation liest.",
+      "open": "Alle offenen Bereiche lesen",
+      "openHelp": "Ausgeschaltet sieht der Agent nur die Bereiche, die unten aufgeführt sind.",
       "listLabel": "Bereiche des Agenten",
-      "empty": "Noch in keinem Bereich. Offene Bereiche liest er trotzdem."
+      "empty": "Noch keinem Bereich zugeordnet. Er liest nur die offenen Bereiche.",
+      "emptyClosed": "Noch keinem Bereich zugeordnet. Der Agent sieht derzeit kein Wissen.",
+      "roles": {
+        "viewer": "liest",
+        "editor": "liest und schreibt"
+      },
+      "roleFor": "Rolle in {{name}}",
+      "removeNamed": "Bereich {{name}} entfernen",
+      "add": "Bereich zuordnen",
+      "pick": "Bereich wählen …",
+      "role": "Darf",
+      "addSubmit": "Zuordnen",
+      "noneOffered": "Keine weiteren Bereiche, deren Mitglieder du verwaltest."
     },
     "skills": {
       "title": "Skills",
-      "hint": "Im Lauf kennt der Agent Name und Beschreibung und lädt den Text, wenn er ihn braucht.",
+      "hint": "Anleitungen für wiederkehrende Arbeiten. Im Lauf kennt der Agent Name und Beschreibung und lädt den Text, wenn er ihn braucht. Aus der Bibliothek Übernommenes ist ihm sofort zugewiesen.",
       "listLabel": "Skills des Agenten",
       "empty": "Noch keine Skills.",
       "assign": "Skills zuweisen",
@@ -124,24 +139,53 @@
       "unavailable": {
         "archived": "Nicht verfügbar: Der Skill ist archiviert.",
         "unreachable": "Nicht verfügbar: Der Agent liest den Bereich dieses Skills nicht."
-      }
+      },
+      "adopted": "Die übernommenen Skills sind {{name}} zugewiesen."
     },
     "personal": {
       "title": "Meine Agenten",
       "description": "Deine eigenen Agenten: Sie arbeiten nur in deinem persönlichen Bereich, höchstens auf Stufe 2, mit deinem Modell und auf dein Konto.",
       "create": "Agent anlegen",
       "createTitle": "Eigenen Agenten anlegen",
-      "createHint": "Er nutzt dein Modell, du bist verantwortlich, und er ist Mitglied deines persönlichen Bereichs.",
-      "instructionsHint": "Was er tun soll und wie er antwortet; auch seine Persönlichkeit gehört hierher.",
+      "createHint": "Er nutzt dein Modell und arbeitet in deinem persönlichen Bereich. Anweisungen, Wissensbereiche, Werkzeuge, Skills und Aufgaben stellst du danach auf seiner Seite ein.",
       "disabled": "Persönliche Agenten sind in dieser Organisation ausgeschaltet (oder du nutzt keine KI). Du kannst keine neuen anlegen, und vorhandene antworten nicht.",
       "empty": "Du hast noch keine eigenen Agenten.",
       "listLabel": "Meine Agenten",
       "talk": "Gespräch öffnen",
-      "settings": "Stufe und Werkzeuge",
+      "settings": "Einrichten",
       "back": "Zu meinen Agenten",
       "levelCap": "Persönliche Agenten arbeiten höchstens auf Stufe 2.",
       "owned": "Persönlich: {{name}}",
       "unknownOwner": "unbekannt"
+    },
+    "setup": {
+      "basics": "Name und Status",
+      "overview": {
+        "label": "Stand der Einrichtung",
+        "draft": "Entwurf: Der Agent antwortet noch nicht und kann keine Aufgaben übernehmen, bis du ihn aktivierst.",
+        "active": "Aktiv: Der Agent antwortet, wenn ihn jemand anschreibt oder erwähnt, und erledigt seine Aufgaben.",
+        "paused": "Pausiert: Der Agent antwortet nicht, und seine Aufgaben ruhen.",
+        "missing": {
+          "instructions": "Es fehlen Anweisungen.",
+          "spaces": "Der Agent sieht noch keinen Wissensbereich."
+        }
+      },
+      "instructions": {
+        "title": "Anweisungen",
+        "hint": "Was der Agent tun soll, wie er antwortet und was er lassen soll. Sie gelten für jedes Gespräch und jede Aufgabe.",
+        "count": "{{count}} von {{max}} Zeichen.",
+        "example": "Zum Beispiel: Du beantwortest Fragen zu unseren Abläufen. Nenne immer die Seite, aus der eine Antwort stammt.",
+        "save": "Anweisungen speichern"
+      },
+      "model": {
+        "title": "Modell und Grenzen",
+        "hint": "Womit der Agent denkt, wer für ihn verantwortlich ist und wie weit ein Lauf gehen darf.",
+        "save": "Modell und Grenzen speichern"
+      }
+    },
+    "tasksHint": {
+      "text": "Agenten antworten, wenn man sie anschreibt, erwähnt oder ihnen ein Ticket gibt. Von selbst werden sie durch Aufgaben aktiv: einmal, nach Zeitplan oder auf Ereignisse hin. Aufgaben legst du auf der Seite des Agenten an („Einrichten“).",
+      "link": "Zu „Meine Aufgaben“"
     }
   },
   "errors": {

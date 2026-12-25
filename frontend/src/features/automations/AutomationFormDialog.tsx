@@ -39,19 +39,22 @@ import { TermPreview } from './TermPreview'
 import { viewerZone } from './zoned'
 
 /** Make an automation (`automation` absent; in `space` its places are the space's and,
- *  for who manages it, event rules may be made), or change one (its kind stays). */
+ *  for who manages it, event rules may be made; with `agent`, from that agent's page: it is
+ *  chosen already and one stays there), or change one (its kind stays). */
 export function AutomationFormDialog({
   open,
   onOpenChange,
   automation,
   space = null,
   eventRules = false,
+  agent = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   automation?: Automation
   space?: Space | null
   eventRules?: boolean
+  agent?: AutomationValues['agent']
 }) {
   const { t } = useTranslation()
   return (
@@ -68,6 +71,7 @@ export function AutomationFormDialog({
             automation={automation}
             space={space}
             eventRules={eventRules}
+            agent={agent}
             onDone={() => onOpenChange(false)}
           />
         )}
@@ -84,11 +88,13 @@ function AutomationForm({
   automation,
   space,
   eventRules,
+  agent,
   onDone,
 }: {
   automation?: Automation
   space: Space | null
   eventRules: boolean
+  agent: AutomationValues['agent']
   onDone: () => void
 }) {
   const { t } = useTranslation()
@@ -100,7 +106,7 @@ function AutomationForm({
   const [values, setValues] = useState<AutomationValues>(() =>
     automation
       ? valuesOf(automation, viewerZone())
-      : newValues({ zone: viewerZone(), agent: null, placeType: space ? 'channel' : 'dm' }),
+      : newValues({ zone: viewerZone(), agent, placeType: space ? 'channel' : 'dm' }),
   )
   const [errors, setErrors] = useState<FieldErrors>({})
   // What was changed here is judged against the automation as opened; after a 409 it
@@ -134,7 +140,7 @@ function AutomationForm({
     create.mutate(createBody(values), {
       onSuccess: (made) => {
         onDone()
-        if (made)
+        if (made && !agent)
           void navigate({ to: '/automations/$automationId', params: { automationId: made.id } })
       },
     })

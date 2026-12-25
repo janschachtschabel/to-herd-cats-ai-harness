@@ -50,7 +50,7 @@ describe('external agents', () => {
     expect(within(dialog).queryByLabelText('Modell')).not.toBeInTheDocument()
     expect(within(dialog).queryByLabelText('Anweisungen')).not.toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Name'), 'Codi')
-    await user.type(within(dialog).getByLabelText('Kurzvorstellung'), 'Arbeitet von außen.')
+    await user.type(within(dialog).getByLabelText('Beschreibung'), 'Arbeitet von außen.')
     await user.click(within(dialog).getByRole('radio', { name: /Stufe 1/ }))
     await user.selectOptions(within(dialog).getByLabelText('Status'), 'Aktiv')
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))

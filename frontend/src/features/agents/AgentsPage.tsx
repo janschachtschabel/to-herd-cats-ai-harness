@@ -16,8 +16,9 @@ import { AgentCard } from './AgentCard'
 import { AgentDialog } from './AgentDialog'
 import { ExternalAgentDialog } from './external/ExternalAgentDialog'
 import { useAgents, type Agent } from './queries'
+import { TasksHint } from './TasksHint'
 
-/** The agents (`agent.manage`): create, change, pause. A connection to answer with
+/** The agents (`agent.manage`): create, change, pause; each is set up on its own page. A connection to answer with
  *  comes from the AI administration (`ai.manage`). */
 export function AgentsPage() {
   const { t } = useTranslation()
@@ -49,6 +50,7 @@ export function AgentsPage() {
           </>
         }
       />
+      <TasksHint />
       {noConnection && (
         <p className="mb-4 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
           {t('agents.noConnection')}{' '}
@@ -99,7 +101,6 @@ export function AgentsPage() {
         key={editing?.id ?? 'none'}
         open={editing !== null && !external}
         agent={editing && !external ? editing : undefined}
-        connections={connections.items}
         onOpenChange={(open) => !open && setEditing(null)}
       />
     </div>

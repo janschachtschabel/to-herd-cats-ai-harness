@@ -25,6 +25,7 @@ const agent: Agent = {
   status: 'active',
   max_steps: 25,
   max_runtime_seconds: 600,
+  reads_open_spaces: true,
   level: 2,
   version: 4,
   created_at: '2026-11-13T08:00:00Z',
@@ -81,7 +82,7 @@ function base(extra: Record<string, unknown> = {}) {
   }
 }
 
-describe('agent administration: level, tools, spaces, skills', () => {
+describe('agent administration: level, tools, skills', () => {
   test('the level in words; level 3 is offered only when the API allows it', async () => {
     const api = mockApi(
       base({
@@ -159,14 +160,6 @@ describe('agent administration: level, tools, spaces, skills', () => {
     expect(
       await screen.findByRole('button', { name: 'Aktuelle Fassung laden' }),
     ).toBeInTheDocument()
-  })
-
-  test('its spaces with the role there', async () => {
-    mockApi(base())
-    await renderApp(`/admin/agents/${AGENT_ID}`)
-    const spaces = await screen.findByRole('list', { name: 'Bereiche des Agenten' })
-    expect(within(spaces).getByRole('link', { name: 'Handbuch' })).toBeInTheDocument()
-    expect(within(spaces).getByText('Autor')).toBeInTheDocument()
   })
 
   test('skills: assign from the offered ones; one not available says why', async () => {

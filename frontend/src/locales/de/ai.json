@@ -332,10 +332,14 @@
     "create": {
       "open": "Agent anlegen",
       "title": "Agent anlegen",
-      "submit": "Anlegen"
+      "submit": "Anlegen",
+      "hint": "Hier nur das Wichtigste. Anweisungen, Wissensbereiche, Werkzeuge, Skills und Aufgaben stellst du danach auf der Seite des Agenten ein.",
+      "preset": "Er beginnt mit dem Modell {{model}} über {{connection}}; du kannst es danach ändern.",
+      "noModel": "Es fehlt eine KI-Verbindung mit einem Modell. Richte sie zuerst unter „KI“ ein."
     },
     "edit": {
-      "title": "{{name}} bearbeiten"
+      "title": "{{name}} bearbeiten",
+      "hint": "Alles Weitere stellst du auf der Seite des Agenten ein."
     },
     "card": {
       "model": "Modell {{model}} über {{connection}}",
@@ -348,10 +352,10 @@
     },
     "fields": {
       "name": "Name",
-      "intro": "Kurzvorstellung",
-      "introHint": "Sehen alle mit KI im Profil und in der Direktnachricht.",
+      "intro": "Beschreibung",
+      "introHint": "Wofür der Agent da ist. Sehen alle mit KI im Profil und in der Direktnachricht.",
       "instructions": "Anweisungen",
-      "instructionsHint": "{{count}} von {{max}} Zeichen. Nur Verwaltende sehen sie.",
+      "instructionsHint": "{{count}} von {{max}} Zeichen. Nur wer Agenten verwaltet, sieht sie.",
       "model": "Modell",
       "modelRequired": "Bitte eine Verbindung und ein Modell wählen.",
       "responsible": "Verantwortliche Person",
@@ -359,9 +363,12 @@
       "responsibleRequired": "Bitte eine Person wählen.",
       "currentResponsible": "(bisherige Person)",
       "status": "Status",
-      "statusHint": "Nur aktive Agenten antworten.",
+      "statusHint": "Entwurf: noch nicht im Einsatz. Aktiv: antwortet und erledigt Aufgaben. Pausiert: ruht.",
       "maxSteps": "Höchstens Schritte",
-      "maxRuntime": "Höchstens Sekunden"
+      "maxRuntime": "Höchstens Sekunden",
+      "modelHint": "Mit diesem Modell denkt und antwortet der Agent. Die Verbindungen richtest du unter „KI“ ein.",
+      "maxStepsHint": "So viele Schritte (Modellaufrufe) darf ein Lauf haben, höchstens 25.",
+      "maxRuntimeHint": "Danach endet ein Lauf, höchstens 600."
     },
     "badge": {
       "short": "KI",
