@@ -7,9 +7,14 @@ Absatz vor und verweist auf das Dokument, in dem alles Weitere steht. Was du sie
 hängt von deinen Rechten ab: Was du nicht sehen darfst, gibt es für dich nicht, auch
 nicht in der Suche.
 
-Links steht die **Seitenleiste**: oben „Aktivität“, „Kanäle“ und „Direktnachrichten“,
-darunter unter „Arbeit“ Aufgaben, Kalender und (falls eingerichtet) E-Mail, dann deine
-Bereiche. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Hat
+Links steht die **Seitenleiste**: oben die Suche und „Aktivität“, darunter die Gruppen
+„Arbeit“ (Aufgaben, Kalender, falls eingerichtet E-Mail), „Bereiche“, „Kanäle“,
+„Direktnachrichten“ und „KI-Agenten“. Ein Klick auf die Überschrift klappt eine Gruppe zu
+oder auf, und so bleibt sie. Solange du nichts selbst wählst, sind die drei Gruppen offen,
+die du zuletzt benutzt hast. Eine zugeklappte Gruppe zeigt weiter die Seite, auf der du
+bist, und was auf dich wartet, etwa ungelesene Nachrichten. Eine lange Gruppe zeigt zuerst
+das zuletzt Benutzte; „Weitere anzeigen“ zeigt den Rest. Das merkt sich dein Browser, nur
+für dich. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Hat
 eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
 Aufgaben und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
 sie zu finden. Dein Profil
@@ -24,8 +29,8 @@ Alles in der App gehört zu einem **Bereich**: der offene Bereich „Allgemein�
 ganze Organisation, Team-Bereiche für eine Gruppe von Menschen und dein persönlicher
 Bereich nur für dich. Deine Rolle im Bereich entscheidet, was du dort tust: **Leser**
 lesen, **Autoren** schreiben Seiten und Aufgaben, **Moderatoren** räumen auf und
-veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du über
-„Bereiche“ in der Seitenleiste an. Mehr zu den Rollen in
+veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du auf der
+Seite „Alle Bereiche“ an (Seitenleiste, am Ende von „Bereiche“). Mehr zu den Rollen in
 [WIKI.md](WIKI.md#rechte).
 
 Hat deine Organisation **Teams**, etwa „IT“ oder „Marketing“, stehen die Bereiche unter dem
@@ -120,7 +125,7 @@ Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach auß
 (eine E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**.
 Mit **Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
 Seite, ein Termin im Kalender eines Bereichs, eine E-Mail im Teampostfach. Du legst sie auf
-der Seite des Agenten oder unter **Meine Aufgaben** an; in deiner Direktnachricht mit dem
+der Seite des Agenten oder unter **Automatische Aufgaben** an; in deiner Direktnachricht mit dem
 Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr in
 [AGENTEN.md](AGENTEN.md#bedienung).
 

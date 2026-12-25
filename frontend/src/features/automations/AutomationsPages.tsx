@@ -11,7 +11,7 @@ import { AutomationFormDialog } from './AutomationFormDialog'
 import { AutomationList } from './AutomationList'
 import { useMyAutomations, useSpaceAutomations } from './queries'
 
-/** "Meine Aufgaben": the automations I own, newest first (people with AI). */
+/** "Automatische Aufgaben": the automations I own, newest first (people with AI). */
 export function MyAutomationsPage() {
   const { t } = useTranslation()
   const list = useMyAutomations()

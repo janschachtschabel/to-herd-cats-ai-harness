@@ -1,76 +1,32 @@
-import { Link } from '@tanstack/react-router'
 import { Activity, Bot, CalendarClock, Plug, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usesAi } from '@/features/ai/display'
 import { usePendingApprovalCount } from '@/features/approvals/queries'
 import { useMe } from '@/features/auth/queries'
 import { CountBadge } from '@/features/shared/CountBadge'
-import { navLinkActive, navLinkClass } from './navStyles'
-import { SectionHeading } from './SectionHeading'
+import { NavGroup } from './groups/NavGroup'
+import { pageItem } from './groups/pageItem'
 
-/** The releases waiting for me, with their count (only people with AI are asked). */
-function ApprovalsLink() {
-  const { t } = useTranslation()
-  const { count, more } = usePendingApprovalCount(true)
-  return (
-    <Link to="/approvals" className={navLinkClass} activeProps={navLinkActive}>
-      <ShieldCheck className="size-4 shrink-0" aria-hidden />
-      <span className="flex-1">{t('nav.approvals')}</span>
-      {count > 0 && (
-        <CountBadge label={t('nav.approvalsCount', { count })}>
-          {more ? `${count}+` : count}
-        </CountBadge>
-      )}
-    </Link>
-  )
-}
-
-/** "With agents" (plan M6, M7, M8): releases waiting for me, my runs, my own agents,
+/** "AI agents" (plan M6, M7, M8): releases waiting for me, my runs, my own agents,
  *  my automations, my connections to external servers. Shown to
  *  people with AI or who manage agents. */
 export function AgentsSection() {
   const { t } = useTranslation()
-  const me = useMe()
-  return (
-    <>
-      <SectionHeading>{t('nav.agentWork')}</SectionHeading>
-      <ul className="flex flex-col gap-0.5">
-        {usesAi(me) && (
-          <li>
-            <ApprovalsLink />
-          </li>
-        )}
-        <li>
-          <Link to="/runs" className={navLinkClass} activeProps={navLinkActive}>
-            <Activity className="size-4 shrink-0" aria-hidden />
-            <span className="flex-1">{t('nav.myRuns')}</span>
-          </Link>
-        </li>
-        {usesAi(me) && (
-          <li>
-            <Link to="/my-agents" className={navLinkClass} activeProps={navLinkActive}>
-              <Bot className="size-4 shrink-0" aria-hidden />
-              <span className="flex-1">{t('nav.myAgents')}</span>
-            </Link>
-          </li>
-        )}
-        {usesAi(me) && (
-          <li>
-            <Link to="/automations" className={navLinkClass} activeProps={navLinkActive}>
-              <CalendarClock className="size-4 shrink-0" aria-hidden />
-              <span className="flex-1">{t('nav.myAutomations')}</span>
-            </Link>
-          </li>
-        )}
-        {usesAi(me) && (
-          <li>
-            <Link to="/my-connections" className={navLinkClass} activeProps={navLinkActive}>
-              <Plug className="size-4 shrink-0" aria-hidden />
-              <span className="flex-1">{t('nav.myConnections')}</span>
-            </Link>
-          </li>
-        )}
-      </ul>
-    </>
+  const ai = usesAi(useMe())
+  // Only people with AI are asked for a release.
+  const { count, more } = usePendingApprovalCount(ai)
+  const badge = count > 0 && (
+    <CountBadge label={t('nav.approvalsCount', { count })}>{more ? `${count}+` : count}</CountBadge>
   )
+  const runs = pageItem('/runs', Activity, t('nav.myRuns'))
+  const items = ai
+    ? [
+        pageItem('/approvals', ShieldCheck, t('nav.approvals'), { badge, waiting: count > 0 }),
+        runs,
+        pageItem('/my-agents', Bot, t('nav.myAgents')),
+        pageItem('/automations', CalendarClock, t('nav.myAutomations')),
+        pageItem('/my-connections', Plug, t('nav.myConnections')),
+      ]
+    : [runs]
+  return <NavGroup id="agents" label={t('nav.agentWork')} parts={[{ key: 'all', items }]} />
 }

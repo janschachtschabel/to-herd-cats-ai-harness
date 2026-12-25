@@ -56,7 +56,10 @@ Person hat außerdem einen eigenen persönlichen Bereich. Agenten bekommen Rolle
 Bereichen wie Menschen, zusätzlich zu ihrer eigenen Stufe ([AGENTEN.md](AGENTEN.md)).
 
 Die Verwaltung ist der Eintrag **Verwaltung** unten in der Seitenleiste. Sie zeigt nur die
-Seiten, die die Person öffnen darf.
+Seiten, die die Person öffnen darf, geordnet nach Themen: Personen und Zugang, Künstliche
+Intelligenz, Verbundene Dienste, Inhalte und Kontrolle, Betrieb. Solange du dort bist,
+führt die Seitenleiste diese Seiten auf; „Zurück zur App“ ganz oben bringt dich dorthin,
+wo du herkamst.
 
 ## 1. Die erste Person und „Erste Schritte“
 
@@ -133,9 +136,9 @@ und nur mit welchen E-Mail-Domains. Jedes solche Konto wartet auf Ihre Freigabe
 ## 4. Bereiche
 
 Ein Bereich enthält Wiki, Tickets, Board, Kalender, Dateien und Kanäle eines Teams.
-„Allgemein“ gibt es von Anfang an; weitere legt jede Person in der Seitenleiste unter
-**Bereiche** an („Bereich anlegen“): einen **Team**-Bereich für benannte Mitglieder oder
-einen **offenen** Bereich, den jedes Mitglied der Installation lesen kann. Außerdem hat
+„Allgemein“ gibt es von Anfang an; weitere legt jede Person auf der Seite
+**Alle Bereiche** an (Seitenleiste, am Ende von „Bereiche“; „Bereich anlegen“): einen
+**Team**-Bereich für benannte Mitglieder oder einen **offenen** Bereich, den jedes Mitglied der Installation lesen kann. Außerdem hat
 jede Person von Anfang an einen persönlichen Bereich („Mein Bereich“) für eigene Notizen
 und Dateien; außer ihr können ihn nur Administratoren sehen.
 
@@ -306,7 +309,7 @@ Server.
 | Personen anlegen, Selbstregistrierungen freigeben | Verwaltung → Personen | Administratoren |
 | Teams und Gruppen | Verwaltung → Teams und Gruppen | Administratoren |
 | Anmeldung über Google oder einen anderen Anbieter | Verwaltung → Anmeldung | Administratoren |
-| Bereich anlegen, Mitglieder, KI-Richtlinie | Seitenleiste „Bereiche“, „Mitglieder“ des Bereichs | alle / die Verwalter des Bereichs |
+| Bereich anlegen, Mitglieder, KI-Richtlinie | „Alle Bereiche“ in der Seitenleiste, „Mitglieder“ des Bereichs | alle / die Verwalter des Bereichs |
 | KI-Verbindung, Modelle, Budgets | Verwaltung → KI | Administratoren |
 | Agenten und Skills | Verwaltung → Agenten, Skills | Administratoren |
 | Kalenderabgleich und Feeds | Verwaltung → Kalender-Einstellungen | Administratoren |
