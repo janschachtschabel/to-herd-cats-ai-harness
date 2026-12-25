@@ -205,7 +205,7 @@ def config(lang: str, titles: dict[str, str], docs_dir: Path) -> str:
     site_url = SITE_URL if lang == "en" else f"{SITE_URL}de/"
     return "\n".join(
         [
-            "site_name: to-herd-cats-ai",
+            "site_name: To Herd Cats",
             f"site_url: {_yaml_text(site_url)}",
             f"repo_url: {_yaml_text(f'https://github.com/{REPOSITORY}')}",
             f"docs_dir: {_yaml_text(str(docs_dir))}",

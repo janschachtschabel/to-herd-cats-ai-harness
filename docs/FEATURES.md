@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](de/FUNKTIONEN.md)
 
-to-herd-cats-ai is one place for a team's knowledge, conversations and work. People and
+To Herd Cats is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
 [full tour](TOUR.md) has 54 pictures, the [guide for people](USAGE.md) says how each

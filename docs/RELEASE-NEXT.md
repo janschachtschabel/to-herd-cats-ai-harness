@@ -1,4 +1,4 @@
-# to-herd-cats-ai: nächste Freigabe (noch nicht veröffentlicht)
+# To Herd Cats: nächste Freigabe (noch nicht veröffentlicht)
 
 Diese Notiz sammelt, Aufgabe für Aufgabe, was nach [`RELEASE-1.2.0.md`](RELEASE-1.2.0.md)
 (Alembic-Revision `a4c6e8b0d2f7`, `backend/alembic/RELEASED`) dazukommt, bis zum nächsten
@@ -10,7 +10,9 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
 
 ## Was neu ist
 
-Noch nichts.
+- Die App zeigt überall ihren vollen Namen „To Herd Cats“ statt des Arbeitsnamens „Herd“:
+  Anmeldung, Einrichtung, Seitenleiste und Fenstertitel, dazu die Dokumente. Technische
+  Namen (`HERD_…`, Datenbank, Volumes, Abbild, Chart, Dienst-ID) bleiben, wie sie sind.
 
 ## Einstellungen
 

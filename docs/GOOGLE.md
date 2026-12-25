@@ -46,7 +46,7 @@ Google services. The steps in the Google Cloud Console follow Google's documenta
 ## 1. A project and its APIs
 
 1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project
-   (or choose one), for example "to-herd-cats-ai".
+   (or choose one), for example "To Herd Cats".
 2. Under **APIs & Services → Library** enable the APIs of the parts you use:
 
    | Part | API to enable |
@@ -87,7 +87,7 @@ Google shows people a consent screen before they give the app access. It is set 
 ## 3. The client
 
 1. Under **Google Auth Platform → Clients** choose **Create client**.
-2. Application type **Web application**, any name (for example "to-herd-cats-ai").
+2. Application type **Web application**, any name (for example "To Herd Cats").
 3. Leave "Authorised redirect URIs" empty for now: the app shows the addresses only once
    you have entered the client there (next step).
 4. Create. Google shows the **client ID** and the **client secret**. Copy both now (or

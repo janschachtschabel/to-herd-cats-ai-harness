@@ -46,7 +46,7 @@ benennt seine Menüs ab und zu um, ein Name kann also leicht abweichen.
 ## 1. Ein Projekt und seine APIs
 
 1. Öffne die [Google Cloud Console](https://console.cloud.google.com/) und lege ein Projekt
-   an (oder wähle eines), zum Beispiel „to-herd-cats-ai“.
+   an (oder wähle eines), zum Beispiel „To Herd Cats“.
 2. Aktiviere unter **APIs & Dienste → Bibliothek** die APIs der Teile, die du nutzt:
 
    | Teil | Zu aktivierende API |
@@ -89,7 +89,7 @@ unter **Google Auth Platform** eingerichtet (früher „OAuth-Zustimmungsbildsch
 ## 3. Der Client
 
 1. Wähle unter **Google Auth Platform → Clients** „Client erstellen“.
-2. Anwendungstyp **Webanwendung**, ein beliebiger Name (zum Beispiel „to-herd-cats-ai“).
+2. Anwendungstyp **Webanwendung**, ein beliebiger Name (zum Beispiel „To Herd Cats“).
 3. Lass „Autorisierte Weiterleitungs-URIs“ vorerst leer: Die App zeigt die Adressen erst,
    wenn du den Client dort eingetragen hast (nächster Schritt).
 4. Erstellen. Google zeigt die **Client-ID** und das **Client-Secret**. Kopiere beides
