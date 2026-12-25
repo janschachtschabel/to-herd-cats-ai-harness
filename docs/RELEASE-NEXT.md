@@ -45,6 +45,18 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   dreimal so schnell auf. Dafür findet die Suche nach Bedeutung geringfügig weniger (die
   Antwort unter den ersten zehn: 89,8 statt 91,6 %).
 
+## Behoben
+
+- **Formeln halten keine Seite mehr auf.** Eine Formel mit eigenen Definitionen oder sehr
+  tiefer Verschachtelung konnte den Tab einfrieren oder abstürzen lassen; sie steht jetzt
+  als Quelltext da, ebenso alles, was auf einer Seite mit sehr vielen Formeln zu viel wird.
+  Eine Formel malt auch nicht mehr über andere Teile der Seite
+  ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
+- **Aus einer Seite kopiert, bleibt es dasselbe:** In den visuellen Editor eingefügt,
+  werden Formeln wieder Formeln (bisher Zeichensalat), Links und Bilder der eigenen
+  Installation behalten ihre kurze Adresse, und um Bilder im Text bleiben die Leerzeichen.
+- Zweimal schnell Enter im Formeldialog fügt die Formel nur noch einmal ein.
+
 ## Einstellungen
 
 Keine neuen. Im Chart genügen mit `embedding.existingClaim` jetzt 2 GiB für den Worker

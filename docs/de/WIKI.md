@@ -539,7 +539,12 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   `math`. Nur das ist eine Formel; Beträge wie „5 $ und 10 $“ und die Schreibweise
   `$x^2$` bleiben Text. Der Export enthält dieselbe Schreibweise; in Nachrichten und
   Tickets erscheint sie als Code. Was die Anzeige (KaTeX) nicht versteht, steht als
-  Quelltext da, ebenso eine Formel über 5.000 Zeichen.
+  Quelltext da, ebenso eine Formel über 5.000 Zeichen, eine mit eigenen Definitionen
+  (`\def`, `\newcommand` und Ähnliches), eine sehr tief verschachtelte und auf einer Seite
+  mit sehr vielen Formeln (etwa 900 kurzen) alle weiteren. So kann keine Formel den Browser
+  aufhalten; über ihren Platz hinaus malt sie auch nichts. Eine Formel, aus einer Seite
+  kopiert, wird im visuellen Editor wieder zur Formel, im Markdown-Editor zu ihrem
+  Quelltext; ein Doppelklick wählt sie ganz aus.
 - **Unverändert durchgereicht:** Was der Editor nicht darstellen kann (rohes HTML,
   Referenzlinks, Fußnoten, verlinkte Bilder und Ähnliches), erscheint dort als
   Codeblock und wird beim Speichern genau so zurückgeschrieben, wie es kam. Ebenso jeder
