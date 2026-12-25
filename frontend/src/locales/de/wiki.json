@@ -456,10 +456,17 @@
       "empty": "Hier gibt es noch keine Dateien.",
       "noMatch": "Keine Datei heißt so.",
       "onPage": "auf der Seite",
-      "refused": "Nicht abgelegt:"
+      "refused": "Nicht abgelegt:",
+      "progress": "{{done}} von {{total}} Dateien",
+      "slowed": "Es sind mehr Dateien, als die App in einer Minute annimmt. Der Rest folgt von selbst. Lass dieses Fenster offen; du kannst darin inzwischen weiterarbeiten.",
+      "stop": "Anhalten",
+      "stopping": "Wird angehalten …",
+      "unsent_one": "Angehalten. Diese Datei wurde nicht mehr hochgeladen:",
+      "unsent_other": "Angehalten. Diese {{count}} Dateien wurden nicht mehr hochgeladen:",
+      "dismiss": "Meldung schließen"
     },
     "own": {
-      "intro": "Dein eigener Platz für Notizen, Wissen und Dateien. Andere im Team sehen ihn nicht; nur die Verwaltung kann ihn öffnen, und das wird protokolliert.",
+      "intro": "Dein eigener Platz für Notizen, Wissen und Dateien. Andere im Team sehen ihn nicht. Die Verwaltung kann finden und öffnen, was hier liegt; das Öffnen wird protokolliert.",
       "empty": "Hier ist noch nichts. Fang mit einer Seite an oder lege Dateien ab."
     }
   },

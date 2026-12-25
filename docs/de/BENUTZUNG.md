@@ -29,14 +29,18 @@ veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du ü
 [WIKI.md](WIKI.md#rechte).
 
 **„Mein Bereich“** steht in der Seitenleiste zuoberst unter deinen Bereichen. Es gibt ihn
-vom ersten Tag an, für deine eigenen Notizen, Seiten und Dateien. Nur du und die
-Administratoren können ihn sehen; was du teilen willst, gehört in einen Team-Bereich.
+vom ersten Tag an, für deine eigenen Notizen, Seiten und Dateien. Andere im Team sehen ihn
+nicht. Administratoren können finden, was dort liegt (auch ihre Suche zeigt es), und es
+öffnen; das Öffnen wird protokolliert. Was du teilen willst, gehört in einen Team-Bereich.
 
 ![Annas eigener Bereich mit dem Hinweis, wofür er da ist und wer ihn sieht](../images/tour/de/54-own-space.webp)
 
 Der Reiter **„Dateien“** eines Bereichs zeigt alle Dateien an seinen Seiten, die neuesten
 zuerst, und findet sie nach Namen. „Dateien ablegen“ lädt dort neue hoch: an eine Seite
-deiner Wahl oder an die Seite „Ablage“ des Bereichs für lose Dateien.
+deiner Wahl oder an die Seite „Ablage“ des Bereichs für lose Dateien. Du kannst viele auf
+einmal ablegen: Die App nimmt 30 in der Minute an, der Rest folgt von selbst, zu sehen als
+„31 von 40 Dateien“, mit „Anhalten“. Im selben Fenster kannst du weiterarbeiten; der Reiter
+sagt danach, was abgelegt und was abgelehnt wurde.
 
 ![Die Dateien von Team Nord mit Seite, Größe und Datum](../images/tour/de/53-space-files.webp)
 

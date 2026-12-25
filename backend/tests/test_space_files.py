@@ -138,3 +138,35 @@ async def test_the_page_is_named_in_the_persons_language(
     assert made.json()["title"] == "Files"
     pages = select(func.count()).where(Page.space_id == uuid.UUID(space_id))
     assert await session.scalar(pages) == 1
+
+
+async def test_a_page_titled_so_already_takes_the_files(member_client: AsyncClient) -> None:
+    space_id = await _space(member_client, "personal")
+    url = f"/api/spaces/{space_id}/files/page"
+    files = await _page(member_client, space_id, "Files")
+    page_id = await _page(member_client, space_id, "Ablage")
+    assert (await member_client.post(url)).json() == {"page_id": page_id, "title": "Ablage"}
+    assert files != page_id
+    # It is the one from now on, whatever it is called later.
+    page = (await member_client.get(f"/api/pages/{page_id}")).json()
+    body = {"title": "Kram", "version": page["version"]}
+    assert (await member_client.patch(f"/api/pages/{page_id}", json=body)).is_success
+    assert (await member_client.post(url)).json() == {"page_id": page_id, "title": "Kram"}
+
+
+async def test_only_a_live_published_page_at_the_top_is_taken(member_client: AsyncClient) -> None:
+    space_id = await _space(member_client, "personal")
+    draft = await _page(member_client, space_id, "Ablage", publish=False)
+    trashed = await _page(member_client, space_id, "Files")
+    page = (await member_client.get(f"/api/pages/{trashed}")).json()
+    body = {"version": page["version"]}
+    assert (await member_client.post(f"/api/pages/{trashed}/trash", json=body)).is_success
+    parent = await _page(member_client, space_id, "Projekt")
+    r = await member_client.post(
+        f"/api/spaces/{space_id}/pages", json={"title": "Ablage", "parent_id": parent}
+    )
+    below = r.json()
+    body = {"version": below["version"]}
+    assert (await member_client.post(f"/api/pages/{below['id']}/publish", json=body)).is_success
+    made = (await member_client.post(f"/api/spaces/{space_id}/files/page")).json()["page_id"]
+    assert made not in (draft, trashed, below["id"])

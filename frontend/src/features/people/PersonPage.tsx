@@ -37,7 +37,7 @@ export function PersonPage({ personId }: { personId: string }) {
       )}
       <header className="mt-4 mb-6 flex flex-wrap items-center gap-5">
         <PersonAvatar person={person.data} className="size-24 text-3xl" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <h1 className="text-xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
           {position && <p className="mt-1 text-muted-foreground wrap-anywhere">{position}</p>}
           {!active && <p className="mt-1 text-sm text-muted-foreground">{t('people.left')}</p>}

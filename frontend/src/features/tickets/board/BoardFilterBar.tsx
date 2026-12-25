@@ -31,7 +31,9 @@ export function BoardFilterBar({
   const { t } = useTranslation()
   const tags = useQuery(spaceTagsQuery(spaceId))
   const epics = useEpics(spaceId)
-  const label = 'flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:flex-none'
+  // Capped: a select is as wide as its longest option, and a title may be long.
+  const label =
+    'flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:max-w-64 sm:flex-none'
   return (
     <div
       className="flex flex-wrap items-end gap-3"

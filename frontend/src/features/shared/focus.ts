@@ -24,7 +24,7 @@ export function pageStart(named?: HTMLElement | null): HTMLElement | null {
   return document.querySelector<HTMLElement>('main')
 }
 
-function lost(): boolean {
+export function lost(): boolean {
   const at = document.activeElement
   return at === null || at === document.body
 }

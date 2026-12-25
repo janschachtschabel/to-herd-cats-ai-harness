@@ -2849,7 +2849,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     reads profiles.
   - `GET /api/spaces/{id}/files` (`wiki/space_files.py`): attachments of the pages she sees
     (`page_seen`), newest first, `q` by name; `POST …/files/page` finds or makes the page
-    „Ablage“/“Files” for loose files (remembered in `space_files_page`). The personal space every person has is the own
+    „Ablage“/“Files” for loose files (remembered in `space_files_page`; a live published top-level page titled so
+    is adopted). Files put down at once go through `wiki/files/dropping.ts` (state in the
+    query cache, key `file-drops`, so it outlives the tab); every upload of an attachment
+    waits out 429 `rate.limited` by `lib/rateLimit.onceAdmitted`. The personal space every person has is the own
     knowledge space: never a second one; the space list puts one's own first
     (`SpaceRepository.page_among`).
   - Frontend `features/people` (`/team`, `/team/$personId`, `PersonAvatar`, `PersonName`),
@@ -3950,7 +3953,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     document's place), `SwitchedOff` (Drive, mail or calendar sync off: who switches it
     on, a link with the right); `features/shared/zones/` (`ZoneOptions`: the browser's
     zone, common zones, all by region; profile and automations). A dialog closing gives the focus
-    back through `features/shared/focus.returnFocus` (its opener, else, once the opener
+    back by itself (the shared `DialogContent`, `dialogFocus.useFocusBack`; a dialog that
+    places it on its own calls `preventDefault` in its `onCloseAutoFocus`) through
+    `features/shared/focus.returnFocus` (its opener, else, once the opener
     is gone with what it deleted, the page's heading `pageStart`, never scrolling;
     whole-app review G4-2, re-check RC-G2).
     `features/admin/help.test.tsx` opens every `/admin` route and fails for a form

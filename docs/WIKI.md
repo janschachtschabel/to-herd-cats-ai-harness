@@ -161,7 +161,11 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 - **Files of a space:** the tab "Files" lists every attachment on the pages someone may read
   in the space, newest first, and filters by name (files on drafts only for those who see
   drafts, on trashed pages never). Authors add files there, onto a page they choose or onto
-  the page "Files", which the first loose file creates.
+  the page "Files", which the first loose file creates; a published page of that name (or
+  "Ablage") at the top of the tree becomes it instead. Beyond the uploads a person has per
+  minute (`HERD_UPLOAD_RATE_PER_MINUTE`) the browser waits as long as the server says and
+  goes on with the same file, here, in a page's attachments and for files put into the
+  visual editor.
 - **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
   all pages you may read, optionally only in the current space; with the semantic index
   also by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)). Drafts are found only

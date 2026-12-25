@@ -83,6 +83,61 @@ describe("a space's files", () => {
     await waitFor(() => expect(api.find('GET', '/api/spaces/s-1/files').length).toBeGreaterThan(1))
   })
 
+  test('more than a minute takes wait their turn, and the rest can be stopped', async () => {
+    let refusals = 1
+    const api = filesApi(
+      {},
+      {
+        'POST /api/pages/p-9/attachments': (call: Call) => {
+          const name = call.query.get('filename')
+          const limited = (name === 'b.exe' && refusals-- > 0) || name === 'c.txt'
+          return limited
+            ? { ...apiError(429, 'rate.limited'), headers: { 'Retry-After': '1' } }
+            : { status: 201, body: FILE }
+        },
+      },
+    )
+    const { user } = await renderApp('/spaces/s-1/files')
+    await user.upload(await input(), files)
+    expect(await screen.findByText(/Der Rest folgt von selbst/)).toBeInTheDocument()
+    expect(screen.getByText('1 von 3 Dateien')).toBeInTheDocument()
+    expect(await screen.findByText('2 von 3 Dateien', {}, { timeout: 3000 })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Anhalten' }))
+    expect(await screen.findByText(/Diese Datei wurde nicht mehr hochgeladen/)).toBeInTheDocument()
+    expect(screen.getByText('c.txt')).toBeInTheDocument()
+    expect(screen.getByText('2 Dateien liegen jetzt auf der Seite „Ablage“.')).toBeInTheDocument()
+    const sent = api.find('POST', '/api/pages/p-9/attachments').map((c) => c.query.get('filename'))
+    expect(sent.slice(0, 3)).toEqual(['a.txt', 'b.exe', 'b.exe'])
+    expect(document.body).not.toHaveFocus()
+  })
+
+  test('what became of them is told to who looked elsewhere meanwhile, until closed', async () => {
+    let go = () => {}
+    const held = new Promise<void>((done) => (go = done))
+    const api = filesApi(
+      {},
+      {
+        'POST /api/pages/p-9/attachments': async (call: Call) => {
+          await held
+          return call.query.get('filename') === 'b.exe'
+            ? apiError(415, 'attachment.type_not_allowed')
+            : { status: 201, body: FILE }
+        },
+      },
+    )
+    const { user } = await renderApp('/spaces/s-1/files')
+    await user.upload(await input(), files)
+    await user.click(screen.getByRole('link', { name: 'Wiki' }))
+    await screen.findByRole('button', { name: 'Erste Seite anlegen' })
+    go()
+    await waitFor(() => expect(api.find('POST', '/api/pages/p-9/attachments')).toHaveLength(3))
+    await user.click(screen.getByRole('link', { name: 'Dateien' }))
+    expect(await screen.findByText(/b\.exe/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Meldung schließen' }))
+    expect(screen.queryByText(/b\.exe/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Dateien ablegen' })).toHaveFocus()
+  })
+
   test('a viewer reads and puts nothing down', async () => {
     filesApi({ my_role: 'viewer' })
     await renderApp('/spaces/s-1/files')
@@ -108,5 +163,17 @@ describe("one's own space", () => {
     await renderApp('/spaces/s-1')
     await screen.findByRole('link', { name: 'Dateien' })
     expect(screen.queryByText(/Dein eigener Platz/)).toBeNull()
+  })
+
+  test('that cannot be read is not called empty', async () => {
+    filesApi(
+      { kind: 'personal', owner_user_id: 'mia', my_role: 'admin' },
+      { 'GET /api/spaces/s-1/pages/tree': apiError(500, 'internal') },
+    )
+    await renderApp('/spaces/s-1')
+    await waitFor(() => expect(screen.queryAllByRole('alert')).not.toHaveLength(0), {
+      timeout: 4000,
+    })
+    expect(screen.queryByText(/Hier ist noch nichts/)).toBeNull()
   })
 })

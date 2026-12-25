@@ -175,7 +175,11 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   im Bereich lesen darf, die neuesten zuerst, und filtert nach Namen (Dateien an Entwürfen
   nur für die, die Entwürfe sehen, an Seiten im Papierkorb nie). Autoren legen dort Dateien
   ab, an eine Seite ihrer Wahl oder an die Seite „Ablage“, die mit der ersten losen Datei
-  entsteht.
+  entsteht; eine veröffentlichte Seite dieses Namens (oder „Files“) ganz oben im Baum wird
+  stattdessen dazu. Über die Uploads hinaus, die eine Person in der Minute hat
+  (`HERD_UPLOAD_RATE_PER_MINUTE`), wartet der Browser so lange, wie der Server es sagt, und
+  macht mit derselben Datei weiter: hier, bei den Anhängen einer Seite und bei Dateien im
+  visuellen Editor.
 - **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
   aller Seiten, die man lesen darf, optional nur im aktuellen Bereich; mit dem
   semantischen Index auch nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)). Entwürfe findet
