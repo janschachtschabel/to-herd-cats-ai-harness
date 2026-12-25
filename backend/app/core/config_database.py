@@ -36,7 +36,7 @@ class DatabaseSettings(BaseSettings):
 
     @field_validator("database_sslrootcert", mode="before")
     @classmethod
-    def _empty_is_none(cls, value: object) -> object:
+    def _empty_root_cert_is_none(cls, value: object) -> object:
         return None if value == "" else value  # compose passes an unset one as ""
 
     @model_validator(mode="after")

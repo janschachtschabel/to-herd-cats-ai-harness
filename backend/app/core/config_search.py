@@ -20,5 +20,5 @@ class SearchSettings(BaseSettings):
 
     @field_validator("model_dir", mode="before")
     @classmethod
-    def _empty_is_none(cls, value: object) -> object:
+    def _empty_model_dir_is_none(cls, value: object) -> object:
         return None if value == "" else value
