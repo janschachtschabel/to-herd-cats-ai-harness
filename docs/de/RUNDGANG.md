@@ -76,10 +76,10 @@ Auch PDF-, Word-, Excel- und PowerPoint-Dateien werden zu Text, Scans eingeschlo
 wo der Betrieb die optionale Umwandlung laufen lässt; die Suche findet sie dann nach
 ihren Wörtern ([Wiki](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
-„Gemeinsam bearbeiten“ öffnet den Live-Editor. Alle, die die Seite bearbeiten, sehen
+„Bearbeiten“ öffnet den visuellen Editor, ganz ohne Markdown. Alle, die die Seite bearbeiten, sehen
 die Änderungen sofort, und sie werden von selbst gespeichert.
 
-![Der Live-Editor auf der Seite „Urlaub“ mit Werkzeugleiste und dem Hinweis „Synchronisiert“](../images/tour/de/09-page-live-editing.webp)
+![Der visuelle Editor auf der Seite „Urlaub“ mit Werkzeugleiste und dem Hinweis „Synchronisiert“](../images/tour/de/09-page-live-editing.webp)
 
 Neben jeder Seite steht ihre Diskussion, mit der Geschichte der Seite als
 Systemeinträgen.

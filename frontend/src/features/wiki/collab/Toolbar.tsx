@@ -1,5 +1,6 @@
 // The commands' types come from the extensions' packages (the schema module is plain JS).
 import type {} from '@tiptap/extension-code-block'
+import type {} from '@tiptap/extension-collaboration'
 import type {} from '@tiptap/extension-list'
 import type {} from '@tiptap/starter-kit'
 import { useEditorState, type Editor } from '@tiptap/react'
@@ -16,12 +17,16 @@ import {
   Minus,
   Unlink,
   Quote,
+  Redo2,
   SquareCode,
   Strikethrough,
+  Undo2,
 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { markInput } from '@collab/editor.mjs'
-import { Button } from '@/components/ui/button'
+import { TableTool } from './insert/TableTool'
+import { ToolButton } from './ToolButton'
 
 type Chain = ReturnType<Editor['chain']>
 
@@ -110,8 +115,23 @@ const UNLINK = {
   run: (c: Chain) => c.extendMarkRange('link').unsetLink(),
 } as const
 
-/** Formatting buttons; each says whether it applies at the cursor (aria-pressed). */
-export function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolean }) {
+/** One's own steps back and forward, never another person's. */
+const HISTORY = [
+  { id: 'undo', icon: Undo2 },
+  { id: 'redo', icon: Redo2 },
+] as const
+
+/** Formatting buttons; each says whether it applies at the cursor (aria-pressed).
+ *  `children`: the tools that need the page (link, image, file). */
+export function Toolbar({
+  editor,
+  disabled,
+  children,
+}: {
+  editor: Editor
+  disabled: boolean
+  children?: ReactNode
+}) {
   const { t } = useTranslation()
   const active = useEditorState({
     editor,
@@ -128,36 +148,43 @@ export function Toolbar({ editor, disabled }: { editor: Editor; disabled: boolea
       aria-label={t('wiki.live.toolbar')}
       className="flex flex-wrap gap-0.5 border-b p-1"
     >
-      {TOOLS.map((tool, i) => (
-        <Button
+      {HISTORY.map((tool) => (
+        <ToolButton
           key={tool.id}
-          type="button"
-          variant={active[i] ? 'secondary' : 'ghost'}
-          size="icon-sm"
+          label={t(`wiki.live.tools.${tool.id}`)}
+          icon={tool.icon}
           disabled={disabled}
-          aria-label={t(`wiki.live.tools.${tool.id}`)}
-          aria-pressed={tool.active ? active[i] : undefined}
+          onClick={() => {
+            markInput(editor)
+            editor.commands[tool.id]()
+            editor.view.focus()
+          }}
+        />
+      ))}
+      {TOOLS.map((tool, i) => (
+        <ToolButton
+          key={tool.id}
+          label={t(`wiki.live.tools.${tool.id}`)}
+          icon={tool.icon}
+          disabled={disabled}
+          pressed={tool.active ? active[i] : undefined}
           onClick={() => {
             markInput(editor)
             tool.run(editor.chain().focus()).run()
           }}
-        >
-          <tool.icon aria-hidden />
-        </Button>
+        />
       ))}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
+      <TableTool editor={editor} disabled={disabled} />
+      {children}
+      <ToolButton
+        label={t('wiki.live.tools.unlink')}
+        icon={UNLINK.icon}
         disabled={disabled || !inLink}
-        aria-label={t('wiki.live.tools.unlink')}
         onClick={() => {
           markInput(editor)
           UNLINK.run(editor.chain().focus()).run()
         }}
-      >
-        <UNLINK.icon aria-hidden />
-      </Button>
+      />
     </div>
   )
 }

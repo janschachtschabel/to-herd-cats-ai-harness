@@ -3,13 +3,14 @@
 **English** · [Deutsch](de/WIKI.md)
 
 The wiki has been part of every space since milestone 2. This page describes who may
-do what, how the two editors work together, where the live editor's mapping to Markdown
-has limits, and how live editing is run behind a reverse proxy. The rules themselves
+do what, how the visual editor and the Markdown editor work together, where the visual
+editor's mapping to Markdown has limits, and how live editing is run behind a reverse
+proxy. The rules themselves
 are in the specification (sections 9, 10 "Tags", 11 "Search").
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 
-![The same page in the live editor: a toolbar for formatting, saved automatically and shown to everyone editing at the same time](images/tour/en/09-page-live-editing.webp)
+![The same page in the visual editor: a toolbar for formatting, saved automatically and shown to everyone editing at the same time](images/tour/en/09-page-live-editing.webp)
 
 ## Use
 
@@ -45,17 +46,28 @@ not count them.
 
 ### Two editors
 
-- **Edit** opens the Markdown editor with a preview beside it. Save with Ctrl+S,
-  optionally with a change note. If someone else saved in the meantime, a dialog asks:
-  bring your own version up to date and save again, or discard it.
-- **Edit together** opens the live editor: everyone who has the page open this way
-  sees the others' changes at once, along with names and cursors (the server sets name
-  and colour from the sign-in; nobody can pose as someone else or overwrite someone
+Nobody needs to know Markdown: **Edit**, and every new page, opens the visual editor.
+The Markdown editor stays for whoever prefers it: "More actions" → **Edit as Markdown**.
+
+- **The visual editor** shows the page as it will look. The toolbar holds undo and redo,
+  bold, italic, headings, lists, quotes and code, and it inserts what a page needs:
+  - **Table:** "Insert table" makes one with a header row; with the cursor in a table
+    the same button adds and removes rows and columns or deletes the table.
+  - **Link:** to a web address, an e-mail address or a page of this wiki, chosen from a
+    list. If text is selected, it becomes the link; on a link the button changes it.
+  - **Image and file:** from your computer or from the page's attachments. An image shows
+    in the text, any other file as a link. Pasting a picture (Ctrl+V) or dropping files
+    on the text does the same. What you insert becomes an attachment of the page.
+    **Done** waits until every file has arrived in the text. Pictures inside text copied
+    from Word do not come along: insert them on their own. A picture cannot be a link.
+- **It is a shared editor** (this document also calls it the live editor): everyone who
+  has the page open this way sees the others' changes at once, along with names and
+  cursors (the server sets name and colour from the sign-in; nobody can pose as someone else or overwrite someone
   else's entry). Saving is automatic (at most every 2 s, at the latest after 10 s); the
   status shows "Synchronised", "Saving …" or "Disconnected". **Done** saves at once and
   then shows the page as the server has it; if the server cannot confirm that (e.g.
-  the API is briefly away), the editor stays open and says so. Readers do not get this
-  button. The collab process confirms every saved state to every connection; as long
+  the API is briefly away), the editor stays open and says so. Readers do not get
+  "Edit". The collab process confirms every saved state to every connection; as long
   as one of your own changes is not part of a confirmed state, leaving saves first:
   if you move on within the app (link, page tree, Back), the editor saves your changes
   at once, and you are only asked if the server does not confirm it. The question says
@@ -65,6 +77,13 @@ not count them.
   (what reached the server is saved when the connection ends anyway). Without a change
   of your own nothing asks, not even during "Connecting …" or the first sync. "Done"
   waits for the confirmation.
+- **The Markdown editor** shows the text as Markdown with a preview beside it. Save with
+  Ctrl+S, optionally with a change note. If someone else saved in the meantime, a dialog
+  asks: bring your own version up to date and save again, or discard it.
+- **When the visual editor cannot open a page**, it says why and offers the Markdown
+  editor: the page holds Markdown it could not write back unchanged, the page is too
+  large, or live editing is turned off or busy. If the connection does not come about
+  within a few seconds, it keeps trying and offers the Markdown editor meanwhile.
 - **Generations:** saving in the Markdown editor, restoring a version, moving and the
   trash end a running live session. The open live editors report "The page was changed
   outside the live session", load the new state and carry on in a new session. Anyone
@@ -469,8 +488,8 @@ saves exactly what is there. In the live editor:
   horizontal rules, wiki links `[[Title]]`.
 - **Links while typing:** only what starts with `http://`, `https://` or `www.`
   becomes a link when typed or pasted, as the page view links it; file names and words
-  with a dot (`README.md`, `app.py`, `example.com`) stay text. The toolbar's "Remove
-  link" button takes a link away again (the text stays); from the text you reach it
+  with a dot (`README.md`, `app.py`, `example.com`) stay text. The toolbar's link button
+  links any text and adds `https://` to an address without it; its "Remove link" button takes a link away again (the text stays); from the text you reach it
   with Shift+Tab.
 - **Passed through unchanged:** what the editor cannot show (raw HTML, reference
   links, footnotes, linked images and the like) appears there as a code block and is
@@ -612,7 +631,7 @@ saves exactly what is there. In the live editor:
   bytes of the live state + 3 KB per table cell (somewhat above what was measured;
   before loading, from the stored state or 4 bytes per Markdown character + 100 per
   cell) and loads no further page if the sum would exceed
-  `HERD_COLLAB_MEMORY_BUDGET_MB` (default 400): whoever opens one then sees "The live
+  `HERD_COLLAB_MEMORY_BUDGET_MB` (default 400): whoever opens one then sees "The visual
   editor is busy right now … Try again shortly, or edit the page in the Markdown
   editor" (close code 4507; the browser does not reconnect by itself, "Reload" and the
   Markdown editor are offered; nothing is saved). The first page is always loaded. When

@@ -49,7 +49,11 @@ export function fakeConnectLive(options: Omit<FakeConnection, 'destroyed'>): Liv
 
 export const space = makeSpace({ name: 'Handbuch' })
 
-export function liveApi(role: SpaceRole, current: () => WikiPage) {
+export function liveApi(
+  role: SpaceRole,
+  current: () => WikiPage,
+  more: Parameters<typeof mockApi>[0] = {},
+) {
   const roleSpace = { ...space, my_role: role }
   return mockApi({
     'GET /api/auth/me': makeMe([]),
@@ -60,6 +64,7 @@ export function liveApi(role: SpaceRole, current: () => WikiPage) {
     'GET /api/pages/:id': () => current(),
     'GET /api/tags': page([]),
     'GET /api/pages/:id/attachments': page([]),
+    ...more,
   })
 }
 
