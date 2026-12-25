@@ -24528,7 +24528,7 @@
         "type": "object"
       },
       "VaultEntryOut": {
-        "description": "`size` and `sha256`: a file's.",
+        "description": "`sha256`: a file's, and a note's text as `GET /notes/{id}` gives it (null in the\nlist: a note's `version` may rise with the same text). `size`: a file's.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -41253,6 +41253,24 @@
           }
         },
         "summary": "Disconnect Obsidian",
+        "tags": [
+          "obsidian"
+        ]
+      }
+    },
+    "/api/obsidian/plugin": {
+      "get": {
+        "description": "The Obsidian plugin of this release as a ZIP to unpack into `.obsidian/plugins`.",
+        "operationId": "download_obsidian_plugin_api_obsidian_plugin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Download Obsidian Plugin",
         "tags": [
           "obsidian"
         ]

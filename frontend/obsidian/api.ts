@@ -133,7 +133,7 @@ export class Api implements Remote {
       method,
       headers: {
         Authorization: `Bearer ${this.key}`,
-        'X-Requested-With': 'obsidian',
+        'X-Requested-With': 'herd',
         ...(body !== undefined && { 'Content-Type': type }),
       },
       ...(body !== undefined && { body }),

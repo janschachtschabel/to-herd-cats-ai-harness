@@ -37,7 +37,7 @@ test('the key goes in the header, never into the address', async () => {
   await made.api.vault()
   expect(made.asked[0]).toMatchObject({
     url: 'https://app.example/api/obsidian/vault',
-    headers: { Authorization: 'Bearer herd_obs_x', 'X-Requested-With': 'obsidian' },
+    headers: { Authorization: 'Bearer herd_obs_x', 'X-Requested-With': 'herd' },
   })
   expect(made.asked[0]!.url).not.toContain('herd_obs')
 })

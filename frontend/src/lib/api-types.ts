@@ -4670,6 +4670,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/obsidian/plugin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Obsidian Plugin
+         * @description The Obsidian plugin of this release as a ZIP to unpack into `.obsidian/plugins`.
+         */
+        get: operations["download_obsidian_plugin_api_obsidian_plugin_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/obsidian/vault": {
         parameters: {
             query?: never;
@@ -16126,7 +16146,8 @@ export interface components {
         };
         /**
          * VaultEntryOut
-         * @description `size` and `sha256`: a file's.
+         * @description `sha256`: a file's, and a note's text as `GET /notes/{id}` gives it (null in the
+         *     list: a note's `version` may rise with the same text). `size`: a file's.
          */
         VaultEntryOut: {
             /**
@@ -26447,6 +26468,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_obsidian_plugin_api_obsidian_plugin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
                 };
             };
         };

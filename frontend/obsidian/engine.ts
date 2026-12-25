@@ -53,7 +53,7 @@ const isBlank = (data: Data) => typeof data === 'string' && data.trim() === ''
 const ownFault = (error: unknown): error is ApiError =>
   error instanceof ApiError &&
   [403, 413, 415, 422].includes(error.status) &&
-  error.code !== 'obsidian.space_closed'
+  !/^(auth|obsidian)\./.test(error.code)
 /** Somebody was faster: the next pass sees what it is now. */
 const outrun = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 404 || error.status === 409)
