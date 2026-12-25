@@ -139,7 +139,10 @@ const backupRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/backup',
   validateSearch: backupSearch,
-  loader: ({ context }) => requirePermission(context.me, 'backup.manage'),
+  loader: async ({ context }) => {
+    requirePermission(context.me, 'backup.manage')
+    await BackupPage.preload?.()
+  },
   component: function BackupRoute() {
     const { status } = backupRoute.useSearch()
     const navigate = backupRoute.useNavigate()
