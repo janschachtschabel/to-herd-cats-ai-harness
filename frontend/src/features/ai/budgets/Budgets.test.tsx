@@ -1,5 +1,5 @@
-import { configure, getConfig, screen, waitFor, within } from '@testing-library/react'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, test } from 'vitest'
 import type { Permission, Schemas } from '@/lib/api'
 import { apiError, makeEntry, makeMe, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
@@ -35,12 +35,6 @@ const shell = (permissions: Permission[]) => ({
   'GET /api/auth/me': makeMe(permissions),
   'GET /api/spaces': page([]),
 })
-
-// Two navigations through lazy routes take longer than Testing Library's default 1 s on
-// a busy machine; a lookup that finds its element still returns at once.
-const defaultTimeout = getConfig().asyncUtilTimeout
-beforeAll(() => configure({ asyncUtilTimeout: 10_000 }))
-afterAll(() => configure({ asyncUtilTimeout: defaultTimeout }))
 
 describe('budgets in the AI administration', () => {
   test('without ai.manage: not found, no budget request', async () => {
@@ -91,7 +85,7 @@ describe('budgets in the AI administration', () => {
     expect(
       within(agent!).getByText('3 Aufrufe ohne Preis (zählen nur für Tokens)'),
     ).toBeInTheDocument()
-  }, 30_000)
+  })
 
   test('no budget yet says so; a failed list can be retried', async () => {
     let fail = true

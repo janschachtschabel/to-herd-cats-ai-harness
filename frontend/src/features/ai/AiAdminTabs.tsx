@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link, useMatches } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { TabRow, tabLook } from '@/features/shared/TabRow'
 
@@ -39,7 +39,11 @@ function shows(path: string, to: string): boolean {
 /** The AI administration's groups as links, and below them the pages of the open one. */
 export function AiAdminTabs() {
   const { t } = useTranslation()
-  const path = useLocation({ select: (location) => location.pathname.replace(/\/$/, '') })
+  // The page shown, not the address: that changes while the next page still loads, and
+  // its tabs would stand on the page being left, to be swapped away under a click.
+  const path = useMatches({
+    select: (matches) => (matches.at(-1)?.pathname ?? '').replace(/\/$/, ''),
+  })
   const open = GROUPS.find((group) => group.pages.some((page) => shows(path, page.to)))
   return (
     <div className="mb-6 flex flex-col gap-2">
