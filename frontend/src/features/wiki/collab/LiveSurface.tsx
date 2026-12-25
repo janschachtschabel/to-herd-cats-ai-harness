@@ -10,6 +10,7 @@ import { FormulaTool } from './insert/FormulaTool'
 import { FormulaView } from './insert/formulaView'
 import { LinkTool } from './insert/LinkTool'
 import { MediaTool } from './insert/MediaTool'
+import { pastedHtml } from './insert/pastedHtml'
 import type { Uploads } from './insert/uploads'
 import { useDroppedFiles } from './insert/useDroppedFiles'
 import { Toolbar } from './Toolbar'
@@ -75,6 +76,7 @@ export function LiveSurface({
       editorProps: {
         handlePaste: files.handlePaste,
         handleDrop: files.handleDrop,
+        transformPastedHTML: pastedHtml,
         attributes: {
           'aria-label': label,
           'aria-multiline': 'true',

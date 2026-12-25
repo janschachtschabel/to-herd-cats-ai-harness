@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import { renderWithRouter } from '@/test/withRouter'
 import { MarkdownContent } from '../MarkdownContent'
@@ -55,4 +55,25 @@ test('beyond what a page may cost, formulas stay their source', async () => {
   expect(body.querySelectorAll('.formula')).toHaveLength(12)
   expect(body.querySelectorAll('pre')).toHaveLength(1)
   expect(body).toHaveTextContent('Ende $y$ hier')
+})
+
+test('a formula copied alone goes with its source, as Markdown and for the visual editor', async () => {
+  await show('Mit $`a < b`$ und\n\n```math\n\\frac{a}{b}\n```\n')
+  const [inline, block] = (await page()).querySelectorAll('.formula')
+  const copied = (from: Node, to: Node) => {
+    getSelection()!.setBaseAndExtent(from, 0, to, to.childNodes.length)
+    const data: Record<string, string> = {}
+    const clipboardData = { setData: (type: string, value: string) => (data[type] = value) }
+    const kept = fireEvent.copy(inline!.contains(to) ? inline! : block!, { clipboardData })
+    return kept ? 'as the browser does' : data
+  }
+  expect(copied(inline!.firstChild!, inline!.firstChild!)).toEqual({
+    'text/plain': '$`a < b`$',
+    'text/html': '<span data-latex="a &lt; b" class="formula"></span>',
+  })
+  expect(copied(block!.firstChild!, block!.firstChild!)).toEqual({
+    'text/plain': '```math\n\\frac{a}{b}\n```',
+    'text/html': '<span data-latex="\\frac{a}{b}" class="formula formula-block"></span>',
+  })
+  expect(copied(inline!, block!)).toBe('as the browser does')
 })
