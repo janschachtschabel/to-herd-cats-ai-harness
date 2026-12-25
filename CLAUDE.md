@@ -2,7 +2,9 @@
 
 Arbeite nach den Superpowers-Skills (https://github.com/obra/superpowers): brainstorming → writing-plans → subagent-driven-development/executing-plans, TDD, verification-before-completion.
 
-Knowledge & agent cockpit for companies. The authority is the design spec
+Knowledge & agent cockpit for companies. The name people see is „To Herd Cats“
+(`app.name` in both `common.json`, `index.html`, the documents; `locales/appName.test.tsx`);
+technical names stay (`to-herd-cats-ai`, `HERD_`, cookies, volumes, roles). The authority is the design spec
 `docs/superpowers/specs/2026-11-12-to-herd-cats-ai-design.md` (German). M1 to M4, M4b,
 M5, M6, M7 and M8 (plans `docs/superpowers/plans/2026-11-12-m1-fundament.md`,
 `…-m2-wiki.md`, `2026-11-13-m3-nachrichten.md`, `2026-11-13-m4-tickets.md`,

@@ -51,7 +51,7 @@ describe('sidebar messaging', () => {
     expect(await activity.findByRole('link', { name: /Aktivität/ })).toHaveTextContent(
       '2 ungelesene Einträge',
     )
-    await waitFor(() => expect(document.title).toBe('(2) Herd'))
+    await waitFor(() => expect(document.title).toBe('(2) To Herd Cats'))
   })
 
   test('"create channel" only with a space one moderates; "direct message" only with the directory', async () => {

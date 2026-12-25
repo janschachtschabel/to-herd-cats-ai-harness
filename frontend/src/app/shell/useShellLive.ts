@@ -5,7 +5,7 @@ import { useSessionAttention } from '@/features/auth/useSessionAttention'
 import { useLiveUpdates } from '@/features/messaging/live'
 import { badgeCount } from '@/lib/format'
 
-/** This tab's live updates, the unread count in the window title ("(3) Herd") and
+/** This tab's live updates, the unread count in the window title ("(3) To Herd Cats") and
  *  whether the person attends the tab (the session's idle limit). */
 export function useShellLive(): void {
   const { t } = useTranslation()

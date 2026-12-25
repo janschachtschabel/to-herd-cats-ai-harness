@@ -1,4 +1,4 @@
-# Steckbrief to-herd-cats-ai
+# Steckbrief To Herd Cats
 
 Stand: Version 1.2.0 (25.12.2026, vorbereitet bis zum Tag; Freigabehinweis
 [`RELEASE-1.2.0.md`](RELEASE-1.2.0.md)): durchsuchbare Anhänge, die Suche nach Bedeutung,
