@@ -63,7 +63,13 @@ const ONE_THING: Record<string, unknown> = {
   'GET /api/agents/:id/tools': { agent_id: ID, level: 1, max_level: 3, version: 1, tools: [] },
   'GET /api/agents/:id/skills': { version: 1, skills: [] },
   'GET /api/ai/mcp-servers/:id': makeServer({ id: ID }),
-  'GET /api/admin/groups/:id': { id: ID, name: 'Redaktion', description: '', version: 1 },
+  'GET /api/admin/groups/:id': {
+    id: ID,
+    name: 'Redaktion',
+    description: '',
+    is_team: true,
+    version: 1,
+  },
   'GET /api/ai/embedding-index': embeddingIndex({ generations: [] }),
   'GET /api/admin/demo': {
     enabled: true,

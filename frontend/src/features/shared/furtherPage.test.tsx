@@ -22,7 +22,7 @@ const cases = [
     name: 'the people of the team',
     path: '/api/people',
     ui: <TeamPage />,
-    item: (name: string) => ({ id: name, name, position: '', photo_tag: null }),
+    item: (name: string) => ({ id: name, name, position: '', photo_tag: null, teams: [] }),
     more: 'Mehr laden',
     again: 'Erneut versuchen',
   },

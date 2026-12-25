@@ -4,7 +4,7 @@ import type { Permission } from '@/lib/api'
 import { apiError, type Call, makeMe, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
 
-const BEN = { id: 'ben', name: 'Ben Wolf', position: 'Vertrieb', photo_tag: 'abc' }
+const BEN = { id: 'ben', name: 'Ben Wolf', position: 'Vertrieb', photo_tag: 'abc', teams: [] }
 const PROFILE = { ...BEN, introduction: 'Ich betreue den Norden.\nFrag mich nach Angeboten.' }
 
 const teamApi = (
@@ -16,7 +16,7 @@ const teamApi = (
     'GET /api/spaces': page([]),
     'GET /api/people': page([
       BEN,
-      { id: 'mia', name: 'Mia Muster', position: '', photo_tag: null },
+      { id: 'mia', name: 'Mia Muster', position: '', photo_tag: null, teams: [] },
     ]),
     'GET /api/people/ben': { ...PROFILE, is_active: true },
     ...more,
@@ -68,6 +68,7 @@ describe('the team', () => {
         position: '',
         introduction: '',
         photo_tag: null,
+        teams: [],
         is_active: true,
       },
     })
@@ -88,6 +89,7 @@ describe('the team', () => {
         position: '',
         introduction: '',
         photo_tag: null,
+        teams: [],
         is_active: false,
       },
     })

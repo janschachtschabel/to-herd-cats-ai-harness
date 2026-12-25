@@ -10467,6 +10467,11 @@
             ],
             "title": "Description"
           },
+          "is_team": {
+            "default": false,
+            "title": "Is Team",
+            "type": "boolean"
+          },
           "name": {
             "maxLength": 120,
             "minLength": 1,
@@ -10554,6 +10559,7 @@
         "type": "object"
       },
       "GroupOut": {
+        "description": "`is_team`: a team of the organisation, which spaces can belong to.",
         "properties": {
           "description": {
             "anyOf": [
@@ -10571,6 +10577,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_team": {
+            "title": "Is Team",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -10584,6 +10594,7 @@
           "id",
           "name",
           "description",
+          "is_team",
           "version"
         ],
         "title": "GroupOut",
@@ -10603,6 +10614,17 @@
               }
             ],
             "title": "Description"
+          },
+          "is_team": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Team"
           },
           "name": {
             "anyOf": [
@@ -17207,6 +17229,33 @@
         "title": "Page[TagOut]",
         "type": "object"
       },
+      "Page_TeamOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TeamOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[TeamOut]",
+        "type": "object"
+      },
       "Page_TeamPersonOut_": {
         "properties": {
           "items": {
@@ -17705,6 +17754,13 @@
           "position": {
             "title": "Position",
             "type": "string"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/PersonTeamOut"
+            },
+            "title": "Teams",
+            "type": "array"
           }
         },
         "required": [
@@ -17712,6 +17768,7 @@
           "name",
           "position",
           "photo_tag",
+          "teams",
           "introduction",
           "is_active"
         ],
@@ -17735,6 +17792,25 @@
           "name"
         ],
         "title": "PersonRefOut",
+        "type": "object"
+      },
+      "PersonTeamOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PersonTeamOut",
         "type": "object"
       },
       "PersonalAgentsIn": {
@@ -21713,7 +21789,7 @@
         "type": "string"
       },
       "SpaceCreate": {
-        "description": "`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).",
+        "description": "`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).\n`team_id`: the team it belongs to, which becomes a member that may edit.",
         "properties": {
           "description": {
             "anyOf": [
@@ -21747,6 +21823,18 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           }
         },
         "required": [
@@ -21904,7 +21992,7 @@
         "type": "object"
       },
       "SpaceOut": {
-        "description": "`my_role` is the caller's role there, for display (system admins: `admin`).\n`ai_policy`/`allowed_locations`: what AI may receive of the space (spec 7.3).\n`agent_write_policy`: whether agents propose page changes (`propose`) or may write\npages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not\nreviewed for that many days are due for review (null: off; plan M7 decision 11).",
+        "description": "`my_role` is the caller's role there, for display (system admins: `admin`).\n`ai_policy`/`allowed_locations`: what AI may receive of the space (spec 7.3).\n`agent_write_policy`: whether agents propose page changes (`propose`) or may write\npages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not\nreviewed for that many days are due for review (null: off; plan M7 decision 11).\n`team`: the team the space belongs to, a member of it too (null: none).",
         "properties": {
           "agent_write_policy": {
             "$ref": "#/components/schemas/AgentWritePolicy"
@@ -21986,6 +22074,16 @@
             ],
             "title": "Review Interval Days"
           },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -22003,7 +22101,8 @@
           "ai_policy",
           "allowed_locations",
           "agent_write_policy",
-          "review_interval_days"
+          "review_interval_days",
+          "team"
         ],
         "title": "SpaceOut",
         "type": "object"
@@ -22106,6 +22205,18 @@
               }
             ],
             "title": "Review Interval Days"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           },
           "version": {
             "title": "Version",
@@ -23143,8 +23254,116 @@
         "title": "TargetOut",
         "type": "object"
       },
+      "TeamCreate": {
+        "additionalProperties": false,
+        "description": "A team with its people and its space in one step. Without `space_id` it gets a\nteam space of its own name; `create_space` false: no space yet. `role`: what the\nteam's people may do there.",
+        "properties": {
+          "create_space": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Create Space"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Member Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole",
+            "default": "editor"
+          },
+          "space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space Id"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "TeamCreate",
+        "type": "object"
+      },
+      "TeamMade": {
+        "description": "`space`: the team's new or chosen space (null: none).",
+        "properties": {
+          "space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpaceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "team": {
+            "$ref": "#/components/schemas/GroupOut"
+          }
+        },
+        "required": [
+          "team",
+          "space"
+        ],
+        "title": "TeamMade",
+        "type": "object"
+      },
+      "TeamOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TeamOut",
+        "type": "object"
+      },
       "TeamPersonOut": {
-        "description": "A colleague as the team sees them. Deliberately no e-mail address and no role.\n`photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).",
+        "description": "A colleague as the team sees them. Deliberately no e-mail address and no role.\n`photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).\n`teams`: the teams they are in; never a plain group.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -23169,15 +23388,42 @@
           "position": {
             "title": "Position",
             "type": "string"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/PersonTeamOut"
+            },
+            "title": "Teams",
+            "type": "array"
           }
         },
         "required": [
           "id",
           "name",
           "position",
-          "photo_tag"
+          "photo_tag",
+          "teams"
         ],
         "title": "TeamPersonOut",
+        "type": "object"
+      },
+      "TeamRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TeamRef",
         "type": "object"
       },
       "TestOut": {
@@ -44121,6 +44367,23 @@
               "title": "Q",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
           }
         ],
         "responses": {
@@ -46274,6 +46537,25 @@
               "description": "false: leave out other people's personal spaces",
               "title": "Include Others Personal",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "only this team's spaces",
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "only this team's spaces",
+              "title": "Team Id"
             }
           }
         ],
@@ -49105,6 +49387,107 @@
         "summary": "Update Tag",
         "tags": [
           "tags"
+        ]
+      }
+    },
+    "/api/teams": {
+      "get": {
+        "operationId": "list_teams_api_teams_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TeamOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Teams",
+        "tags": [
+          "teams"
+        ]
+      },
+      "post": {
+        "description": "The team, its people and its space in one step (`group.manage`).",
+        "operationId": "create_team_api_teams_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMade"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Team",
+        "tags": [
+          "teams"
         ]
       }
     },

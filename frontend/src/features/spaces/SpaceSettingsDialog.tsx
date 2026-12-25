@@ -16,6 +16,7 @@ import { blankToNull, bodySchema } from '@/lib/schemas'
 import { AgentWritePolicyFields } from './AgentWritePolicyFields'
 import { spaceQuery, useUpdateSpace } from './queries'
 import { ReviewIntervalFields } from './ReviewIntervalFields'
+import { SpaceTeamField } from './SpaceTeamField'
 
 type Values = Schemas['SpaceUpdateIn']
 const schema = bodySchema('SpaceUpdateIn')
@@ -24,6 +25,7 @@ const FIELD_LABELS = {
   name: 'spaces.fields.name',
   icon: 'spaces.fields.icon',
   description: 'spaces.fields.description',
+  team_id: 'spaces.fields.team',
   ai_policy: 'ai.policy.title',
   allowed_locations: 'ai.policy.title',
   agent_write_policy: 'spaces.agentWrite.title',
@@ -36,6 +38,7 @@ const valuesOf = (space: Space): Values => ({
   name: space.name,
   description: space.description,
   icon: space.icon,
+  team_id: space.team?.id ?? null,
   version: space.version,
   ai_policy: space.ai_policy,
   allowed_locations: space.allowed_locations,
@@ -115,6 +118,9 @@ export function SpaceSettingsForm({ space, onDone }: { space: Space; onDone: () 
           />
         )}
       </Field>
+      {space.kind !== 'personal' && (
+        <SpaceTeamField control={form.control} name="team_id" current={space.team} />
+      )}
       <SpaceAiPolicyFields form={form} />
       <AgentWritePolicyFields form={form} />
       <ReviewIntervalFields form={form} />

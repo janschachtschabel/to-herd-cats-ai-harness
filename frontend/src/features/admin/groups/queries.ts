@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { invalidateTeams } from '@/features/teams/queries'
 import { api, unwrap, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
 
@@ -42,7 +43,7 @@ export function useCreateGroup() {
   return useMutation({
     mutationFn: async (body: Schemas['GroupCreate']) =>
       unwrap(await api.POST('/api/admin/groups', { body })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey }),
+    onSuccess: () => invalidateTeams(queryClient),
   })
 }
 
@@ -58,7 +59,7 @@ export function useUpdateGroup(groupId: string) {
       ),
     onSuccess: (group) => {
       queryClient.setQueryData(groupQuery(groupId).queryKey, group)
-      void queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey })
+      invalidateTeams(queryClient)
     },
   })
 }
@@ -72,7 +73,7 @@ export function useDeleteGroup() {
           params: { path: { group_id: groupId } },
         }),
       ),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupsQuery.queryKey }),
+    onSuccess: () => invalidateTeams(queryClient),
   })
 }
 
@@ -86,8 +87,7 @@ export function useAddGroupMember(groupId: string) {
           body: { member_type: 'user', member_id: userId },
         }),
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: groupMembersQuery(groupId).queryKey }),
+    onSuccess: () => invalidateTeams(queryClient),
   })
 }
 
@@ -100,7 +100,6 @@ export function useRemoveGroupMember(groupId: string) {
           params: { path: { group_id: groupId, member_type: 'user', member_id: userId } },
         }),
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: groupMembersQuery(groupId).queryKey }),
+    onSuccess: () => invalidateTeams(queryClient),
   })
 }

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { useOpenedRow } from '@/features/shared/opened'
 import type { Group, Schemas } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
@@ -16,11 +17,16 @@ import { groupQuery, useCreateGroup, useUpdateGroup } from './queries'
 const createSchema = bodySchema('GroupCreate')
 const updateSchema = bodySchema('GroupUpdateIn')
 
-const FIELD_LABELS = { name: 'groups.fields.name', description: 'groups.fields.description' }
+const FIELD_LABELS = {
+  name: 'groups.fields.name',
+  description: 'groups.fields.description',
+  is_team: 'teams.isTeam',
+}
 
-const bodyOf = ({ name, description, version }: Group): Schemas['GroupUpdateIn'] => ({
+const bodyOf = ({ name, description, is_team, version }: Group): Schemas['GroupUpdateIn'] => ({
   name,
   description,
+  is_team,
   version,
 })
 
@@ -40,7 +46,11 @@ export function GroupDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{group ? t('groups.edit.title') : t('groups.create.title')}</DialogTitle>
+          <DialogTitle>
+            {group
+              ? t(group.is_team ? 'teams.edit' : 'groups.edit.title')
+              : t('groups.create.title')}
+          </DialogTitle>
         </DialogHeader>
         {open &&
           (group ? (
@@ -58,7 +68,7 @@ function CreateGroupForm({ onDone }: { onDone: () => void }) {
   const create = useCreateGroup()
   const form = useForm<Schemas['GroupCreate']>({
     resolver: zodResolver(createSchema),
-    defaultValues: { name: '', description: null },
+    defaultValues: { name: '', description: null, is_team: false },
   })
   const errors = form.formState.errors
   return (
@@ -129,6 +139,11 @@ function EditGroupForm({ group, onDone }: { group: Group; onDone: () => void }) 
           />
         )}
       </Field>
+      <HelpCheck
+        label={t('teams.isTeam')}
+        help={t('teams.isTeamHelp')}
+        {...form.register('is_team')}
+      />
       <ChangedMeanwhile fields={row.meanwhile} labels={FIELD_LABELS} />
       <SaveError error={update.error} onReload={() => void reload()} />
       <FormActions>

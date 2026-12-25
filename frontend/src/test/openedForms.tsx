@@ -32,6 +32,7 @@ const group: Group = {
   id: '00000000-0000-7000-8000-0000000002a1',
   name: 'Redaktion',
   description: null,
+  is_team: false,
   version: 1,
 } as Group
 

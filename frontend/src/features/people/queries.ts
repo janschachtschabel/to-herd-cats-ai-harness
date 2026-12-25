@@ -5,7 +5,7 @@ import { pagedQuery, usePaged } from '@/lib/paging'
 
 export const peopleKeys = {
   all: ['people'] as const,
-  list: (q: string) => ['people', 'list', q] as const,
+  list: (q: string, teamId: string | null) => ['people', 'list', q, teamId] as const,
   person: (id: string) => ['people', 'person', id] as const,
 }
 
@@ -14,11 +14,11 @@ export function useSeesPeople(): boolean {
   return hasPermission(useMe(), 'directory.read')
 }
 
-/** The team by name; `q`: part of a name or a position. */
-export function usePeople(q: string) {
+/** Everybody by name; `q`: part of a name or a position, `teamId`: only that team's. */
+export function usePeople(q: string, teamId: string | null = null) {
   return usePaged(
-    pagedQuery(peopleKeys.list(q), async (cursor) =>
-      unwrap(await api.GET('/api/people', { params: { query: { cursor, q } } })),
+    pagedQuery(peopleKeys.list(q, teamId), async (cursor) =>
+      unwrap(await api.GET('/api/people', { params: { query: { cursor, q, team_id: teamId } } })),
     ),
   )
 }

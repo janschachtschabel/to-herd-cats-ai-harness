@@ -13,6 +13,12 @@ export const spacesQuery = pagedQuery(['spaces', 'list'], async (cursor) =>
   unwrap(await api.GET('/api/spaces', { params: { query: { cursor } } })),
 )
 
+/** The spaces of one team that the person may see. */
+const teamSpacesQuery = (teamId: string) =>
+  pagedQuery([...spacesQuery.queryKey, 'team', teamId], async (cursor) =>
+    unwrap(await api.GET('/api/spaces', { params: { query: { cursor, team_id: teamId } } })),
+  )
+
 /** The sidebar's list: like `spacesQuery`, without other people's personal spaces
  *  (the server leaves them out before paging, so no page is filled with them). */
 export const sidebarSpacesQuery = pagedQuery(['spaces', 'sidebar'], async (cursor) =>
@@ -47,6 +53,10 @@ function invalidateSpaceLists(queryClient: QueryClient) {
 
 export function useSpaces() {
   return usePaged(spacesQuery)
+}
+
+export function useTeamSpaces(teamId: string) {
+  return usePaged(teamSpacesQuery(teamId))
 }
 
 export function useSidebarSpaces() {
@@ -87,6 +97,10 @@ export function useUpdateSpace(spaceId: string) {
       const before = queryClient.getQueryData(spaceQuery(spaceId).queryKey)
       queryClient.setQueryData(spaceQuery(spaceId).queryKey, space)
       invalidateSpaceLists(queryClient)
+      // A team it was given to is a member from then on.
+      if (before?.team?.id !== space.team?.id) {
+        void queryClient.invalidateQueries({ queryKey: spaceMembersQuery(spaceId).queryKey })
+      }
       // Which pages are due for review follows the interval.
       if (before?.review_interval_days !== space.review_interval_days) {
         void queryClient.invalidateQueries({ queryKey: wikiKeys.all })
@@ -125,7 +139,13 @@ export function useRemoveSpaceMember(spaceId: string) {
           },
         }),
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: spaceMembersQuery(spaceId).queryKey }),
+    onSuccess: (_, member) => {
+      // The space's team that leaves it no longer holds it.
+      if (member.member_type === 'group') {
+        void queryClient.invalidateQueries({ queryKey: spaceQuery(spaceId).queryKey })
+        invalidateSpaceLists(queryClient)
+      }
+      return queryClient.invalidateQueries({ queryKey: spaceMembersQuery(spaceId).queryKey })
+    },
   })
 }

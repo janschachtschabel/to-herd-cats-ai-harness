@@ -43,6 +43,11 @@ export function SpacePage({ spaceId }: { spaceId: string }) {
           </Button>
         )}
       </div>
+      {data.team && (
+        <p className="mb-1 text-sm text-muted-foreground">
+          {t('spaces.belongsTo', { team: data.team.name })}
+        </p>
+      )}
       <SpaceRules space={data} />
       <section aria-labelledby="members-heading">
         <h3 id="members-heading" className="mb-3 text-base font-semibold">
