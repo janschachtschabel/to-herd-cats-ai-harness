@@ -261,11 +261,19 @@ both languages. The interface review against unslop (CC BY 4.0) is
   tables, links, images and files (`wiki/collab/insert/`, also pasted and dropped ones);
   every action of it calls `markInput(editor)` first, else the load guard drops the
   change; no extension that may change the document is configured in the browser alone.
+  Text the server never confirmed is offered whatever ends the document
+  (`useLiveSession.keepUnconfirmed`), so an open editor stays mounted through failed
+  refetches (`PageScreen`, `WikiLayout`). Its tools stand in the sticky
+  `collab/EditorBar` (no ancestor below `main` may clip). Heading ids and the contents
+  list come from `wiki/headings.ts` alone. e2e `visual-editor-long.spec.mjs`.
   Formulas (plan `2026-12-25-formeln-im-wiki.md`): `` $`x`$ `` and ```` ```math ````
   only, never `$x$`; one rule `wiki/formula/find.ts` for the page (`remarkFormulas`) and
   the editor, whose document keeps text and code (`insert/formulaView.ts` draws by
   decorations, no node of its own); KaTeX is loaded on demand by `formula/render.ts`
-  alone (`trust` off, bounds), its fonts stay files (`vite.config.ts`, CSP). e2e
+  alone (`trust` off; `formula/limits.ts`: definitions refused in KaTeX's macro table, depth
+  and elements judged before any DOM, a budget per page; `turns.ts`), nothing painted
+  over the page around it and no sign cut (`wiki-prose.css`, e2e); pasted HTML goes through `insert/pastedHtml.ts` (a copied
+  formula by its `data-latex`), never through the shared schema; its fonts stay files (`vite.config.ts`, CSP). e2e
   `formulas.spec.mjs`; run by path (`tests/formulas.spec.mjs`).
   e2e `visual-editor.spec.mjs`; `docker-server-smoke.sh` opens a page live through
   Traefik.
@@ -290,7 +298,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `lib/clipboard.copyText` (false without https or when refused: say so and show the
   text). A box that may scroll sideways is `shared/scrollable`'s `ScrollablePre` or
   `ScrollableTable` (a tab stop only while wider than its box). An image of another
-  origin is `wiki/PageImage`'s words with a link, never loaded (the CSP).
+  origin is `wiki/PageImage`'s words with a link, never loaded (the CSP). Work that goes on
+  by itself (waiting or queued uploads) ends with the person who began it: it takes
+  `lib/signedIn.whileSignedIn()` at its start; `lib/rateLimit.onceAdmitted` does, and asks
+  the server who is signed in before it sends again.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
@@ -2849,7 +2860,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     reads profiles.
   - `GET /api/spaces/{id}/files` (`wiki/space_files.py`): attachments of the pages she sees
     (`page_seen`), newest first, `q` by name; `POST …/files/page` finds or makes the page
-    „Ablage“/“Files” for loose files (remembered in `space_files_page`). The personal space every person has is the own
+    „Ablage“/“Files” for loose files (remembered in `space_files_page`; a live published top-level page titled so
+    is adopted). Files put down at once go through `wiki/files/dropping.ts` (state in the
+    query cache, key `file-drops`, so it outlives the tab); every upload of an attachment
+    waits out 429 `rate.limited` by `lib/rateLimit.onceAdmitted`. The personal space every person has is the own
     knowledge space: never a second one; the space list puts one's own first
     (`SpaceRepository.page_among`).
   - Frontend `features/people` (`/team`, `/team/$personId`, `PersonAvatar`, `PersonName`),
@@ -3489,7 +3503,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `.memory_low`, …); a cancel, a failure and a killed process (`tidy` at the start) leave
     nothing with a manifest. Such a model is loaded only while `embedder.LOAD_MEMORY` is
     free (`core/memory.available`, host and cgroup; `embedder.why_not` words it), looked at
-    again after `RETRY_SECONDS`. No new setting or volume in any stack. Frontend
+    again after `RETRY_SECONDS`. `load_mark.py`: a mark beside it over the load and one
+    longest text (`TRIAL`); found at a later start (the process was killed), the model is not
+    loaded (`search.load_interrupted`) until `POST …/model/load` (`try_again`); an orderly
+    stop leaves none. `install.loading`: not decided yet, the page polls. No new setting or
+    volume in any stack. Frontend
     `features/ai/index/ModelCard.tsx`; tests `test_model_install.py`.
   - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
     [--print-hashes]` fetches the revision's files from huggingface.co, each checked
@@ -3946,7 +3964,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     document's place), `SwitchedOff` (Drive, mail or calendar sync off: who switches it
     on, a link with the right); `features/shared/zones/` (`ZoneOptions`: the browser's
     zone, common zones, all by region; profile and automations). A dialog closing gives the focus
-    back through `features/shared/focus.returnFocus` (its opener, else, once the opener
+    back by itself (the shared `DialogContent`, `dialogFocus.useFocusBack`; a dialog that
+    places it on its own calls `preventDefault` in its `onCloseAutoFocus`) through
+    `features/shared/focus.returnFocus` (its opener, else, once the opener
     is gone with what it deleted, the page's heading `pageStart`, never scrolling;
     whole-app review G4-2, re-check RC-G2).
     `features/admin/help.test.tsx` opens every `/admin` route and fails for a form

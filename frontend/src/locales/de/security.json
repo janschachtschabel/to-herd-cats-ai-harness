@@ -1,6 +1,7 @@
 {
   "errors": {
     "auth": {
+      "person_changed": "Inzwischen ist jemand anderes angemeldet. Die Datei wurde nicht gespeichert.",
       "session_not_found": "Diese Sitzung gibt es nicht mehr.",
       "reauth_required": "Bitte melde dich erneut an."
     },

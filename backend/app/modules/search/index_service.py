@@ -12,8 +12,9 @@ build). Audited `embedding_index.started` (ids and the generation).
 `install`, `cancel` and `remove` work through `model_install.py` (409 with its codes);
 `cancel` ends a fetch still running and never touches a model that is there (it came too
 late then, and changes nothing). Audited
-`embedding_model.install_started`, `embedding_model.install_cancelled`
-and `embedding_model.removed`."""
+`embedding_model.install_started`, `embedding_model.install_cancelled`,
+`embedding_model.load_retried` (`load`: a model that did not load is tried again) and
+`embedding_model.removed`."""
 
 import asyncio
 
@@ -73,6 +74,12 @@ class IndexService:
             await self._audit(actor, "embedding_model.install_cancelled")
         return await self._state(actor)
 
+    async def load(self, actor: Actor) -> EmbeddingIndexOut:
+        await require_ai(self.session, actor, Action.AI_MANAGE)
+        if await asyncio.to_thread(model_install.installer().load, get_settings()):
+            await self._audit(actor, "embedding_model.load_retried")
+        return await self._state(actor)
+
     async def remove(self, actor: Actor) -> EmbeddingIndexOut:
         await require_ai(self.session, actor, Action.AI_MANAGE)
         if await asyncio.to_thread(model_install.installer().remove, get_settings()):
@@ -95,6 +102,7 @@ class IndexService:
             model_problem=problem,
             semantic=problem is None
             and install.load_problem is None
+            and not install.loading
             and any(g.state == "ready" and g.model == model.NAME for g in generations),
             install=ModelInstallOut.model_validate(install),
             generations=[

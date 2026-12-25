@@ -64,6 +64,9 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
     on the text does the same. What you insert becomes an attachment of the page.
     **Done** waits until every file has arrived in the text. Pictures inside text copied
     from Word do not come along: insert them on their own. A picture cannot be a link.
+
+  The toolbar, the status and **Done** stay at the top of the window while you scroll. On
+  a phone the toolbar is one row that scrolls sideways.
 - **It is a shared editor** (this document also calls it the live editor): everyone who
   has the page open this way sees the others' changes at once, along with names and
   cursors (the server sets name and colour from the sign-in; nobody can pose as someone else or overwrite someone
@@ -90,13 +93,15 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   within a few seconds, it keeps trying and offers the Markdown editor meanwhile.
 - **Generations:** saving in the Markdown editor, restoring a version, moving and the
   trash end a running live session. The open live editors report "The page was changed
-  outside the live session", load the new state and carry on in a new session. Anyone
-  who had a different text at that moment can copy it as Markdown. An old live state
+  outside the live session", load the new state and carry on in a new session. An old live state
   never overwrites the new one; it takes up to 5 s for the open editors to notice the
   end.
+- **Text the server never confirmed** (typed while the connection was down, for example)
+  is not thrown away silently when its session ends: whatever ended it, the editor stays
+  open and offers the text as Markdown to copy. Leaving asks until you copied it.
 - If someone loses the right to write during live editing (role, deactivation, being
   signed out by an administrator), their connection is closed and their editor becomes
-  read-only; their unsaved input is discarded. A normal sign-out or an expired session
+  read-only; their unsaved input is not saved, only offered for copying. A normal sign-out or an expired session
   is not a loss of rights: what the person typed is saved first, then only their
   connection ends.
 
@@ -161,7 +166,12 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 - **Files of a space:** the tab "Files" lists every attachment on the pages someone may read
   in the space, newest first, and filters by name (files on drafts only for those who see
   drafts, on trashed pages never). Authors add files there, onto a page they choose or onto
-  the page "Files", which the first loose file creates.
+  the page "Files", which the first loose file creates; a published page of that name (or
+  "Ablage") at the top of the tree becomes it instead. Beyond the uploads a person has per
+  minute (`HERD_UPLOAD_RATE_PER_MINUTE`) the browser waits as long as the server says and
+  goes on with the same file, here, in a page's attachments and for files put into the
+  visual editor. If someone else signs in meanwhile, in another tab too, a waiting file
+  is not sent any more.
 - **Search:** Ctrl+K (or "Search" in the sidebar) searches the titles and content of
   all pages you may read, optionally only in the current space; with the semantic index
   also by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)). Drafts are found only
@@ -500,7 +510,12 @@ saves exactly what is there. In the live editor:
   language `math`. Only that is a formula; amounts such as "5 $ and 10 $" and the notation
   `$x^2$` stay text. The export holds the same notation; messages and tickets show it as
   code. What the display (KaTeX) does not understand appears as its source, and so does a
-  formula of more than 5,000 characters.
+  formula of more than 5,000 characters, one with definitions of its own (`\def`,
+  `\newcommand` and the like), one nested very deeply and, on a page with very many
+  formulas (some 900 short ones), every further one. So no formula can hold up the browser;
+  nor does it paint over the page around it. A formula copied from a page becomes a
+  formula again in the visual editor and its source in the Markdown editor; a double click
+  selects the whole of it.
 - **Passed through unchanged:** what the editor cannot show (raw HTML, reference
   links, footnotes, linked images and the like) appears there as a code block and is
   written back on saving exactly as it came. The same goes for every block that the
@@ -515,7 +530,8 @@ saves exactly what is there. In the live editor:
   (`©`), addresses in text as `<https://…>` or `<name@example.org>`, characters with a
   Markdown meaning in text are escaped (`[x]` becomes `\[x\]`, wiki links excepted).
   The page view then shows the same; the version diff shows the spelling as a change,
-  but only once someone has changed something live.
+  but only once someone has changed something live. Open proposals to that page may then
+  need resolving by hand, as they are merged line by line.
 - **Wiki links** `[[Title]]` count only in text, as the page view reads them: in code,
   code blocks and link texts they are none. A `(` right after `]]` is escaped so that
   it does not become a link.

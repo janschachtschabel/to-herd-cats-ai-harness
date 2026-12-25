@@ -37,6 +37,7 @@ export function install(overrides: Partial<Install> = {}): Install {
     error: null,
     obstacle: 'embedding_model.not_here',
     load_problem: null,
+    loading: false,
     disk_needed: 0.5 * GIB,
     disk_free: 20 * GIB,
     memory_needed: 1.5 * GIB,

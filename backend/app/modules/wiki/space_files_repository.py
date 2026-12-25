@@ -1,10 +1,11 @@
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import ColumnElement, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.wiki.models import Attachment, Page, SpaceFilesPage
+from app.modules.wiki.models import Attachment, Page, PageStatus, SpaceFilesPage
 
 
 class SpaceFilesRepository:
@@ -47,6 +48,25 @@ class SpaceFilesRepository:
                 Page.trashed_at.is_(None),
                 SpaceFilesPage.space_id == space_id,
             )
+        )
+
+    async def top_page(
+        self, org_id: uuid.UUID, space_id: uuid.UUID, title: str, titles: Collection[str]
+    ) -> Page | None:
+        """The space's published top-level page with one of the `titles`: `title` first,
+        then the oldest."""
+        return await self.session.scalar(
+            select(Page)
+            .where(
+                Page.org_id == org_id,
+                Page.space_id == space_id,
+                Page.parent_id.is_(None),
+                Page.trashed_at.is_(None),
+                Page.status == PageStatus.PUBLISHED,
+                Page.title.in_(titles),
+            )
+            .order_by((Page.title == title).desc(), Page.id)
+            .limit(1)
         )
 
     async def set_page(self, org_id: uuid.UUID, space_id: uuid.UUID, page_id: uuid.UUID) -> None:

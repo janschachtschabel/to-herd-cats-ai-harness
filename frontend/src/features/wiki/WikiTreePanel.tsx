@@ -15,7 +15,7 @@ export function WikiTreePanel() {
   const { t } = useTranslation()
   const { space, abilities, createPage, tagFilter, reviewFilter } = useWiki()
   return (
-    <aside aria-labelledby="wiki-tree-heading" className="min-w-0">
+    <aside aria-labelledby="wiki-tree-heading" className="min-w-0 print:hidden">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 id="wiki-tree-heading" className="text-sm font-semibold">
           {t('wiki.tree.title')}

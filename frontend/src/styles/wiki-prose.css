@@ -123,6 +123,10 @@
     border: 1px solid var(--border);
     padding: 0.35em 0.6em;
     text-align: left;
+    /* A column never gets narrower than its longest word (the table scrolls instead);
+       only a string longer than a line of text is broken. */
+    max-width: 40rem;
+    overflow-wrap: break-word;
   }
   :is(.wiki-prose, .wiki-editor .ProseMirror) th {
     background: var(--muted);
@@ -150,6 +154,37 @@
     overflow-x: auto;
     overflow-y: hidden;
   }
+  /* Nothing a formula moves is painted over the page around it, and no sign of an ordinary
+     one is cut: up and down it may reach two lines beyond its measured height (`\smash`),
+     sideways to the edge of the text's column (`\mathclap`, `\llap`). */
+  .formula .katex-base {
+    clip-path: inset(-3em -100vw);
+    margin: -0.2em;
+    padding: 0.2em; /* the gaps between its signs belong to it when pressed */
+  }
+  .wiki-prose {
+    overflow-x: clip; /* `overflow-clip-margin` counts only where both axes clip */
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem; /* the focus frame of a link at the text's edge */
+  }
+  .wiki-editor {
+    overflow-x: clip;
+  }
+  .wiki-editor:has(.ProseMirror:focus) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* A scroll box cuts what lies above, below and left of it: room for those signs. */
+  .formula-block[data-latex*='\\smash'] {
+    padding-block: 2em;
+  }
+  .formula-block:is([data-latex*='clap'], [data-latex*='llap']) .katex-html {
+    padding-inline: 3em;
+  }
+  /* A formula is copied whole: its source goes with it (`insert/pastedHtml.ts`). */
+  .wiki-prose .formula {
+    user-select: all;
+  }
   .formula-source {
     display: none;
   }
@@ -171,5 +206,34 @@
   .formula-live.formula-selected {
     outline: 2px solid var(--ring);
     outline-offset: 1px;
+  }
+  /* On paper nothing scrolls: what is wider than the sheet is broken instead of cut. */
+  @media print {
+    :is(.wiki-prose, .wiki-editor .ProseMirror) table {
+      display: table;
+    }
+    /* A sheet cannot scroll. Up to seven columns fit it with their words whole, only a
+       longer string breaks; with more, any word may break before a column is cut off. */
+    :is(.wiki-prose, .wiki-editor .ProseMirror) :is(th, td) {
+      max-width: 8rem;
+    }
+    :is(.wiki-prose, .wiki-editor .ProseMirror) tr:has(> :nth-child(6)) > * {
+      max-width: 6rem;
+      padding-inline: 0.3rem;
+      font-size: 0.75em;
+    }
+    :is(.wiki-prose, .wiki-editor .ProseMirror) tr:has(> :nth-child(8)) > * {
+      max-width: none;
+      overflow-wrap: anywhere;
+    }
+    :is(.wiki-prose, .wiki-editor .ProseMirror) pre {
+      white-space: pre-wrap;
+    }
+    :is(.wiki-prose, .wiki-editor .ProseMirror) :is(h1, h2, h3, h4) {
+      break-after: avoid;
+    }
+    :is(.wiki-prose, .wiki-editor .ProseMirror) :is(tr, img) {
+      break-inside: avoid;
+    }
   }
 }

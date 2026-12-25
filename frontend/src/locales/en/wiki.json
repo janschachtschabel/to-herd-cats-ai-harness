@@ -292,6 +292,7 @@
       },
       "unreachable": "The editor cannot be reached right now and keeps trying. If you would rather not wait, edit the page in the Markdown editor.",
       "regenerated": "The page was changed outside the live session (saved, restored or moved). The current version is loaded.",
+      "lostText": "What you wrote last may not have been saved. Copy your text before you go on.",
       "copy": "Copy my text as Markdown",
       "copied": "Copied",
       "reload": "Reload",
@@ -456,10 +457,17 @@
       "empty": "There are no files here yet.",
       "noMatch": "No file has that name.",
       "onPage": "on the page",
-      "refused": "Not added:"
+      "refused": "Not added:",
+      "progress": "{{done}} of {{total}} files",
+      "slowed": "These are more files than the app accepts in a minute. The rest follows by itself. Keep this window open; you can go on working in it meanwhile.",
+      "stop": "Stop",
+      "stopping": "Stopping …",
+      "unsent_one": "Stopped. This file was not uploaded any more:",
+      "unsent_other": "Stopped. These {{count}} files were not uploaded any more:",
+      "dismiss": "Close this message"
     },
     "own": {
-      "intro": "Your own place for notes, knowledge and files. Nobody else in the team sees it; only administrators can open it, and that is logged.",
+      "intro": "Your own place for notes, knowledge and files. Nobody else in the team sees it. Administrators can find and open what is here; opening it is logged.",
       "empty": "Nothing here yet. Start with a page or add files."
     }
   },

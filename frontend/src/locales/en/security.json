@@ -1,6 +1,7 @@
 {
   "errors": {
     "auth": {
+      "person_changed": "Someone else has signed in meanwhile. The file was not stored.",
       "session_not_found": "This session no longer exists.",
       "reauth_required": "Please sign in again."
     },

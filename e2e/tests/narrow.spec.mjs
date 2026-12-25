@@ -4,6 +4,7 @@
 // button in an error box keeps the page's text colour in the dark theme.
 import { expect, test } from "@playwright/test";
 import { OWNER, call, pageUrl, publishedPage, signIn } from "./helpers.mjs";
+import { person } from "./messaging-helpers.mjs";
 
 const NARROW = { width: 390, height: 844 };
 let owner;
@@ -49,6 +50,22 @@ for (const [path, shown] of [
     await page.close();
   });
 }
+
+test("a person's name and position are read in words, not letters", async () => {
+  const { id } = await person(owner, {
+    email: "lang@example.com",
+    password: "kranich-turm-42-blau",
+    name: "Alexandra Wolkenstein-Hohenberger",
+  });
+  const page = await owner.newPage();
+  await page.goto(`/team/${id}`);
+  const name = page.getByRole("heading", { level: 1 });
+  await expect(name).toContainText("Wolkenstein");
+  await expect(page.getByRole("button", { name: "Nachricht" })).toBeVisible();
+  expect((await name.boundingBox()).width).toBeGreaterThan(180);
+  expect(await sideways(page)).toBe(0);
+  await page.close();
+});
 
 test("the index model's long name stays inside its box", async () => {
   const page = await owner.newPage();

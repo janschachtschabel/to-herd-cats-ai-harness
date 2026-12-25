@@ -70,6 +70,9 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
     Dateien auf den Text ziehen tut dasselbe. Was du einfügst, wird ein Anhang der Seite.
     **Fertig** wartet, bis jede Datei im Text angekommen ist. Bilder in einem aus Word
     kopierten Text kommen nicht mit: füge sie einzeln ein. Ein Bild kann kein Link sein.
+
+  Werkzeugleiste, Statusanzeige und **Fertig** bleiben beim Scrollen oben im Fenster. Auf
+  dem Handy ist die Werkzeugleiste eine Zeile, die sich seitlich schieben lässt.
 - **Er ist ein gemeinsamer Editor** (dieses Dokument nennt ihn auch Live-Editor): Alle,
   die die Seite so geöffnet haben, sehen die Änderungen der anderen sofort, dazu Namen und Cursor (Name und
   Farbe setzt der Server aus der Anmeldung; niemand kann sich als jemand anderes
@@ -101,12 +104,17 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
 - **Generationen:** Speichern im Markdown-Editor, Wiederherstellen einer Version,
   Verschieben und Papierkorb beenden eine laufende Live-Sitzung. Die offenen
   Live-Editoren melden „Die Seite wurde außerhalb der Live-Sitzung geändert“, laden den
-  neuen Stand und arbeiten in einer neuen Sitzung weiter. Wer dabei einen anderen Text
-  hatte, kann ihn als Markdown kopieren. Ein alter Live-Stand überschreibt den neuen
-  nie; bis die offenen Editoren das Ende bemerken, vergehen bis zu 5 s.
+  neuen Stand und arbeiten in einer neuen Sitzung weiter. Ein alter Live-Stand
+  überschreibt den neuen nie; bis die offenen Editoren das Ende bemerken, vergehen bis zu
+  5 s.
+- **Text, den der Server nie bestätigt hat** (etwa während einer Unterbrechung getippt),
+  geht am Ende seiner Sitzung nicht still verloren: Was sie auch beendet hat, der Editor
+  bleibt offen und bietet den Text als Markdown zum Kopieren an. Beim Verlassen wird
+  gefragt, bis er kopiert ist.
 - Verliert jemand während der Live-Bearbeitung das Schreibrecht (Rolle, Deaktivierung,
   Abmeldung durch einen Administrator), wird seine Verbindung getrennt und sein Editor
-  schreibgeschützt; seine ungespeicherten Eingaben werden verworfen. Eine normale
+  schreibgeschützt; seine ungespeicherten Eingaben werden nicht gespeichert, nur zum
+  Kopieren angeboten. Eine normale
   Abmeldung oder abgelaufene Sitzung ist kein Rechteentzug: Was die Person getippt hat,
   wird zuerst gespeichert, dann endet nur ihre Verbindung.
 
@@ -175,7 +183,12 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   im Bereich lesen darf, die neuesten zuerst, und filtert nach Namen (Dateien an Entwürfen
   nur für die, die Entwürfe sehen, an Seiten im Papierkorb nie). Autoren legen dort Dateien
   ab, an eine Seite ihrer Wahl oder an die Seite „Ablage“, die mit der ersten losen Datei
-  entsteht.
+  entsteht; eine veröffentlichte Seite dieses Namens (oder „Files“) ganz oben im Baum wird
+  stattdessen dazu. Über die Uploads hinaus, die eine Person in der Minute hat
+  (`HERD_UPLOAD_RATE_PER_MINUTE`), wartet der Browser so lange, wie der Server es sagt, und
+  macht mit derselben Datei weiter: hier, bei den Anhängen einer Seite und bei Dateien im
+  visuellen Editor. Meldet sich inzwischen jemand anderes an, auch in einem anderen Tab,
+  geht eine wartende Datei nicht mehr hinaus.
 - **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
   aller Seiten, die man lesen darf, optional nur im aktuellen Bereich; mit dem
   semantischen Index auch nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)). Entwürfe findet
@@ -539,7 +552,12 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   `math`. Nur das ist eine Formel; Beträge wie „5 $ und 10 $“ und die Schreibweise
   `$x^2$` bleiben Text. Der Export enthält dieselbe Schreibweise; in Nachrichten und
   Tickets erscheint sie als Code. Was die Anzeige (KaTeX) nicht versteht, steht als
-  Quelltext da, ebenso eine Formel über 5.000 Zeichen.
+  Quelltext da, ebenso eine Formel über 5.000 Zeichen, eine mit eigenen Definitionen
+  (`\def`, `\newcommand` und Ähnliches), eine sehr tief verschachtelte und auf einer Seite
+  mit sehr vielen Formeln (etwa 900 kurzen) alle weiteren. So kann keine Formel den Browser
+  aufhalten; sie malt auch nicht über die Seite um sie herum. Eine Formel, aus einer Seite
+  kopiert, wird im visuellen Editor wieder zur Formel, im Markdown-Editor zu ihrem
+  Quelltext; ein Doppelklick wählt sie ganz aus.
 - **Unverändert durchgereicht:** Was der Editor nicht darstellen kann (rohes HTML,
   Referenzlinks, Fußnoten, verlinkte Bilder und Ähnliches), erscheint dort als
   Codeblock und wird beim Speichern genau so zurückgeschrieben, wie es kam. Ebenso jeder
@@ -555,7 +573,8 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   `<name@example.org>`, Zeichen mit Markdown-Bedeutung im Text werden maskiert (aus
   `[x]` wird `\[x\]`, Wiki-Links ausgenommen). Die Seitenansicht zeigt danach dasselbe;
   der Diff der Versionen zeigt die Schreibweise als Änderung, aber erst, wenn jemand
-  live etwas geändert hat.
+  live etwas geändert hat. Offene Vorschläge zu dieser Seite muss danach vielleicht
+  jemand von Hand zusammenführen, denn sie werden Zeile für Zeile verglichen.
 - **Wiki-Links** `[[Titel]]` gelten nur im Text, wie die Seitenansicht sie liest: in
   Code, Codeblöcken und in Link-Texten sind sie keine. Ein `(` direkt nach `]]` wird
   maskiert, damit kein Link daraus wird.

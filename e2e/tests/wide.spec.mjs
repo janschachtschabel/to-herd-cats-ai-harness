@@ -86,3 +86,33 @@ test("a page's text keeps a readable line, its table takes the width", async () 
   expect(table.width).toBeGreaterThan(1200);
   await page.close();
 });
+
+test("a long epic or sprint name widens neither the board nor the backlog", async () => {
+  const other = await call(owner, "POST", "/api/spaces", { name: "Lange Namen", kind: "team" });
+  const long = "Umstellung der gesamten Angebotsverwaltung auf das neue Verfahren "
+    .repeat(3)
+    .trim();
+  await ticket(owner, other.id, long, { kind: "epic" });
+  await ticket(owner, other.id, "Kurz");
+  await call(owner, "POST", `/api/spaces/${other.id}/sprints`, {
+    name: long.slice(0, 80),
+    starts_on: "2027-01-04",
+    ends_on: "2027-01-15",
+  });
+  const page = await owner.newPage();
+  for (const width of [768, 1366]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const view of ["board", "backlog"]) {
+      await page.goto(`/spaces/${other.id}/${view}`);
+      const option = view === "board" ? "Angebotsverwaltung" : long.slice(0, 80);
+      await expect(page.locator("main option", { hasText: option }).first()).toBeAttached();
+      await expect(page.getByText("Kurz").first()).toBeVisible();
+      const over = await page.evaluate(() => {
+        const main = document.querySelector("main");
+        return main.scrollWidth - main.clientWidth;
+      });
+      expect.soft(over, `${view} at ${width} px`).toBeLessThanOrEqual(0);
+    }
+  }
+  await page.close();
+});
