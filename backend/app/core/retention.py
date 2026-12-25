@@ -178,6 +178,9 @@ RETENTION: Mapping[str, Retention] = {
     "oauth_flow": Upkeep("expires_at", timedelta(0), EXPIRY),
     # Operations and sign-in (M9)
     "backup_run": Keep("a row per backup: the history the backup gauges read, ~1 a day"),
+    "backup_drive": Keep(
+        "one row per organisation: where backup copies go, and the key that opens them"
+    ),
     "demo_load": Keep(
         "one row per organisation: whether the demo was loaded (final package); the"
         " backup before it is the way back"

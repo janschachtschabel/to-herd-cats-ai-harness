@@ -120,9 +120,7 @@ class FlowService:
         *,
         connecting: bool = True,
     ) -> tuple[ConnectorRepository, Connector]:
-        """`connecting` False (disconnecting): a space's connector needs the space's
-        moderate right alone, never the switch (review M11 R1-4, `connectors/reach.py`;
-        a connector of a space she cannot read answers like an unknown id, R1-2)."""
+        """`connecting` False: `connectors/reach.py` (review M11 R1-2, R1-4)."""
         if purpose == Purpose.MCP:
             repo = await ConnectorService(self.session).repo(actor, scope)
         elif scope == ConnectorScope.PERSONAL:
@@ -131,6 +129,8 @@ class FlowService:
             repo = await reach.space_connector(
                 self.session, actor, connector_id, purpose, connecting=connecting
             )
+        elif purpose == Purpose.BACKUP:
+            repo = await reach.shared_repository(self.session, actor, purpose)
         else:
             raise connector_not_found()
         connector = await repo.get(connector_id)

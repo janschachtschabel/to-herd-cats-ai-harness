@@ -83,6 +83,9 @@ class Answer:
     status: int
     body: bytes = field(repr=False)
     retry_after: str | None = None
+    # A resumable upload's session and how much of it arrived (`modules/backup_drive`).
+    location: str | None = field(default=None, repr=False)
+    received: str | None = None
 
 
 def reason_of(data: object) -> str | None:
@@ -166,7 +169,10 @@ async def send(
         raise Unavailable("google.tls" if _by_tls(exc) else "google.unreachable") from None
     except httpx.HTTPError:
         raise Unavailable("google.unreachable") from None
-    return Answer(answer.status_code, body, answer.headers.get("retry-after"))
+    headed = answer.headers.get
+    return Answer(
+        answer.status_code, body, headed("retry-after"), headed("location"), headed("range")
+    )
 
 
 def _by_tls(exc: BaseException) -> bool:

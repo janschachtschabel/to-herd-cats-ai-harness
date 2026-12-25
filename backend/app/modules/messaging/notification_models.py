@@ -93,6 +93,7 @@ class NotificationReason(StrEnum):
     EVENT_PROPOSAL = "event_proposal"  # an agent's run proposes an event to me
     DRIVE_RECONNECT = "drive_reconnect"  # a Drive connection I own or moderate lost access
     MAIL_PAUSED = "mail_paused"  # a mailbox I own or moderate needs me (plan M11 task 15a)
+    BACKUP_DRIVE = "backup_drive"  # the backups no longer reach Google Drive (owners)
 
 
 # Every reason the database accepts: the members above and those later releases read

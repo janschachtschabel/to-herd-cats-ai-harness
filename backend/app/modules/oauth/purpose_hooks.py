@@ -16,6 +16,9 @@ flow itself stays the same for every purpose:
   (`mail/gmail_consent.py`, `users.getProfile`), with the same rules as Drive: the
   mailbox is locked before its connector, another address is `OTHER_ACCOUNT`, and a
   refused consent never revokes.
+- `backup` (plan backup nach Google Drive): the copies begin at once
+  (`backup_drive/consent.connected`); any Google account will do, another one than
+  before too.
 
 The modules are imported where they are used: they build on `oauth`."""
 
@@ -95,6 +98,10 @@ async def after_store(
 
         assert isinstance(consent.held, gmail_consent.Admitted)
         await gmail_consent.connected(session, actor, consent.held)
+    elif consent.purpose == Purpose.BACKUP:
+        from app.modules.backup_drive import consent as backup_consent  # noqa: PLC0415
+
+        await backup_consent.connected(session, actor.org_id, connector.id, now)
 
 
 async def _mail_before(

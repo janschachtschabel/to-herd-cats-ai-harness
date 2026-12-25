@@ -713,6 +713,33 @@ tests:
         alertname: HerdBackupTooOld
         exp_alerts: []
 
+  # HerdBackupDriveFailing: the copies in Google Drive fail from 10 min to 100 min.
+
+  - name: HerdBackupDriveFailing fires after an hour of failing copies and clears
+    interval: 1m
+    input_series:
+      - series: 'herd_backup_drive_failing{namespace="herd", job="herd-worker", pod="herd-worker-a"}'
+        values: "0x9 1x90 0x30"
+      - series: 'herd_backup_drive_failing{namespace="herd", job="herd-worker", pod="herd-worker-b"}'
+        values: "0x9 1x90 0x30"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: HerdBackupDriveFailing
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: HerdBackupDriveFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              namespace: herd
+              job: herd-worker
+            exp_annotations:
+              summary: "The backups of herd/herd-worker no longer reach Google Drive"
+              description: "The archives on the backups volume are good; only their encrypted copies in Google Drive are missing. The administration, Backups, Google Drive names the reason: reconnect when Google refused the access (an app in testing loses it after seven days), make room when the Drive is full, or wait when Google could not be reached."
+      - eval_time: 110m
+        alertname: HerdBackupDriveFailing
+        exp_alerts: []
+
   # HerdBackupFailing: the last backup failed (at 10 min), until a good one (at 30 min).
 
   - name: HerdBackupFailing fires after a failed backup and clears with the next good one

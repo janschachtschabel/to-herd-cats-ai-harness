@@ -57,9 +57,11 @@ from app.core.config import get_settings
 from app.core.db import Database
 from app.core.listen import Listener
 from app.core.outbox import OUTBOX_CHANNEL
+from app.modules.backup_drive.gauges import update_backup_drive_gauges
 from app.modules.backups.jobs import BackupJobLoop
 from app.modules.backups.metrics import update_backup_metrics
 from app.modules.maintenance.cache import maintenance_cache
+from app.worker.backup_drive import BackupDriveLoop
 from app.worker.calendar_fetch import CalendarFetch
 from app.worker.calendar_sync import PROVIDERS, CalendarSync
 from app.worker.conversion import ConversionLoop
@@ -102,6 +104,7 @@ class Worker:
         mailing: MailPoll | None = None,
         converting: ConversionLoop | None = None,
         indexing: IndexLoop | None = None,
+        copying: BackupDriveLoop | None = None,
     ) -> None:
         self.dispatcher = dispatcher
         self.runs = runs
@@ -112,6 +115,7 @@ class Worker:
         self.mailing = mailing
         self.converting = converting
         self.indexing = indexing
+        self.copying = copying
         self.metrics = worker_metrics()  # only processes with a worker export these
         self._running = False
         self._stop = asyncio.Event()
@@ -169,6 +173,7 @@ class Worker:
             asyncio.create_task(self.converting.serve(self._stop)) if self.converting else None
         )
         indexing = asyncio.create_task(self.indexing.serve(self._stop)) if self.indexing else None
+        copying = asyncio.create_task(self.copying.serve(self._stop)) if self.copying else None
         loops = [asyncio.create_task(self._loop(ROUTER, self._route_pass))]
         for handler in self.dispatcher.handlers:
             loops.append(asyncio.create_task(self._loop(handler.name, self._lane_pass(handler))))
@@ -192,6 +197,7 @@ class Worker:
                     mailing,
                     converting,
                     indexing,
+                    copying,
                 )
                 if task is not None
             ]
@@ -266,6 +272,7 @@ class Worker:
             try:  # the backups' gauges (plan M9 decision 11), from backup_run
                 async with asyncio.timeout(METRICS_SECONDS):
                     await update_backup_metrics(self.dispatcher.database, get_settings())
+                    await update_backup_drive_gauges(self.dispatcher.database)
             except Exception as exc:
                 logger.warning("backup.metrics_failed", extra={"error": type(exc).__name__})
             await asyncio.sleep(METRICS_SECONDS)
@@ -287,4 +294,5 @@ def create_worker(database: Database) -> Worker:
         MailPoll(database),
         ConversionLoop(database),
         IndexLoop(database),
+        BackupDriveLoop(database),
     )
