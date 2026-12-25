@@ -170,6 +170,8 @@ Wo das lokale Suchmodell installiert ist (Verwaltung → KI → Semantischer Ind
 Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
 ([KI](KI.md#der-semantische-index)).
 
+![Verwaltung → KI → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
+
 Die Drive-Suche sucht in den Drive-Ordnern, die an Bereichen hängen, die du lesen darfst.
 Eine gefundene Datei lässt sich als Seite übernehmen oder als Anhang an eine Seite
 kopieren ([Drive](DRIVE.md)).

@@ -43,6 +43,7 @@ const WORDS = {
     demoDone: /This installation holds demo data/,
     library: "From library …",
     libraryDialog: "Skill library",
+    installModel: "Install model",
     owner: { org: "Harbour Works", name: "Olga Owner", email: "olga@harbour.example" },
     space: "Team North",
     handbook: "Handbook",
@@ -113,6 +114,7 @@ const WORDS = {
     demoDone: /Diese Installation enthält Demo-Daten/,
     library: "Aus Bibliothek …",
     libraryDialog: "Skill-Bibliothek",
+    installModel: "Modell installieren",
     owner: { org: "Hafenwerk eG", name: "Olga Ober", email: "olga@hafenwerk.example" },
     space: "Team Nord",
     handbook: "Handbuch",
@@ -642,6 +644,12 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     });
     const own = spaces.items.find((s) => s.kind === "personal");
     await anna.shot("own-space", { url: `/spaces/${own.id}` });
+
+    // The model for the search by meaning, offered and not pressed (nothing is fetched).
+    await owner.shot("search-model", {
+      url: "/admin/ai/index",
+      ready: (p) => expect(p.getByRole("button", { name: WORDS.installModel })).toBeEnabled(),
+    });
   } finally {
     const out = findings.write();
     console.log(`tour: ${out.shots.length} pictures, ${out.findings.length} findings`);

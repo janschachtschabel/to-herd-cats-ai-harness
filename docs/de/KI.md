@@ -366,6 +366,9 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
 - **Laufzeit im Abbild:** onnxruntime, tokenizers und numpy sind das optionale Extra
   `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
   liegt nie im Abbild.
+
+![Verwaltung → KI → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
+
 - **Das Modell in der App installieren:** Wo ein Container alles tut (Rolle `all`:
   `docker-compose.yml` in der Wurzel und `deploy/compose/compose.yml`), hat Verwaltung →
   KI → Semantischer Index den Knopf „Modell installieren“ (`ai.manage`). Bevor etwas

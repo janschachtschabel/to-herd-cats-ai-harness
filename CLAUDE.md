@@ -232,7 +232,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 54 stations as
+the wizard, loads the demo in that language and takes 55 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which

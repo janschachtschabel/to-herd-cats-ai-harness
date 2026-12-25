@@ -164,6 +164,8 @@ see, and offers to search Drive.
 Where the local search model is installed (Administration → AI → Semantic index), the search also finds by meaning:
 a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).
 
+![Administration → AI → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
+
 The Drive search looks into the Drive folders attached to spaces you may read. A file
 found there can be taken over as a page or copied to a page as an attachment
 ([Drive](DRIVE.md)).

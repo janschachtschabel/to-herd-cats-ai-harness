@@ -358,6 +358,9 @@ works as before, with full text alone.
 - **Runtime in the image:** onnxruntime, tokenizers and numpy are the backend's
   optional extra `embedding`, which the published image carries. The model itself is
   never in the image.
+
+![Administration → AI → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
+
 - **Installing the model in the app:** where one container does everything (role `all`:
   `docker-compose.yml` in the root and `deploy/compose/compose.yml`), Administration → AI
   → Semantic index has the button "Install model" (`ai.manage`). Before anything is

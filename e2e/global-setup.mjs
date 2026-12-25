@@ -81,6 +81,8 @@
 // is open (`setup/setup.config.mjs` sets it). The app's stdout then goes to the file
 // HERD_E2E_APP_LOG (default `app.log` in the scratch data directory, removed with it;
 // the variable is set for the test workers), where the start writes the setup code.
+// HERD_MODEL_DIR stays unset there, as in a shipped installation of one container, so
+// the administration offers "Install model".
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { createServer as createTlsServer, get as httpsGet } from "node:https";
@@ -289,7 +291,7 @@ export default async function globalSetup() {
     HERD_SECRET_KEY: SECRET_KEY,
     HERD_RUN_LEASE_SECONDS: "5",
     HERD_E2E_CLOCK_FILE: clockFile,
-    HERD_MODEL_DIR: modelDir,
+    HERD_MODEL_DIR: noOwner ? "" : modelDir,
     HERD_E2E_EMBEDDER: modelFile,
     HERD_PUBLIC_URL: `http://127.0.0.1:${port}`,
     HERD_MCP_ALLOWED_HOSTS: "localhost",
