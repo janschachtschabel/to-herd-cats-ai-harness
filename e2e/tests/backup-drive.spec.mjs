@@ -3,7 +3,7 @@
 // new backup by itself, encrypted; the recovery key is shown and confirmed; a copy comes
 // back and stands among the archives; everything is let go again. On a phone nothing is
 // cut off. Real Google is not asked here.
-import { rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request as playwrightRequest, test } from "@playwright/test";
 import { call, OWNER, signIn } from "./helpers.mjs";
@@ -24,6 +24,17 @@ async function stub(origin, method, path, data) {
 test.afterAll(async () => {
   await resetOAuth();
   await stub(STUB, "POST", "/_stub/reset");
+});
+
+/** The files share one backup directory: whatever this one left there goes again. */
+let there;
+test.beforeAll(() => {
+  there = readdirSync(process.env.HERD_E2E_BACKUP_DIR);
+});
+test.afterAll(() => {
+  for (const file of readdirSync(process.env.HERD_E2E_BACKUP_DIR)) {
+    if (!there.includes(file)) rmSync(join(process.env.HERD_E2E_BACKUP_DIR, file));
+  }
 });
 
 test.use({ ignoreHTTPSErrors: true });
@@ -76,6 +87,8 @@ test("a backup goes to Google Drive by itself, encrypted, and comes back", async
   await expect(archives.getByRole("row").filter({ hasText: /herd-|upload-/ }).first()).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
+  // The shell closes its sidebar only once the browser told it of the new width.
+  await expect(page.locator("#sidebar")).toBeHidden();
   const beyond = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
