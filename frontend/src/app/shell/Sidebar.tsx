@@ -91,7 +91,9 @@ function Sections({ personId }: { personId: string }) {
     <MemoryContext value={memory}>
       <nav ref={nav} aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col">
         {!inAdmin && <div className="shrink-0 px-2">{sections.filter(isPinned).map(render)}</div>}
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+        {/* `relative`: hidden texts (`sr-only`) of entries below the fold stay in this
+            box; without it they make the whole page scroll. */}
+        <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           {inAdmin ? (
             <section data-section="admin">
               <AdminNav back={back} />
