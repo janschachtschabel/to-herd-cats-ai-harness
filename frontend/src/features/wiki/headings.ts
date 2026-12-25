@@ -41,25 +41,42 @@ function partsOf(node: Nodes): HeadingPart[] {
 
 const isShown = (node: Nodes): node is HeadingNode => node.type === 'heading' && node.depth <= 3
 
-function eachHeading(parent: Parent, found: (node: HeadingNode, parts: HeadingPart[]) => void) {
+function eachHeading(parent: Parent, found: (node: HeadingNode) => void) {
   for (const child of parent.children) {
-    if (isShown(child)) found(child, partsOf(child))
+    if (isShown(child)) found(child)
     else if ('children' in child) eachHeading(child, found)
   }
 }
 
-/** Every h1–h3 gets the id of its words; a second one of the same words `-2` and so on. */
+/** The id a heading's own words make; a picture's words are none of them. */
+function ownId(node: HeadingNode): string {
+  const children = node.children.filter(({ type }) => type !== 'image')
+  const words = partsOf({ ...node, children }).map((p) => (typeof p === 'string' ? p : p.latex))
+  return headingId(words.join(''))
+}
+
+/** Every h1–h3 gets the id of its words, the first one of the same words that very id: a
+ *  link to it keeps leading there. The others get the next free number. */
 export function remarkHeadingIds() {
   return (tree: Root) => {
-    const taken = new Set<string>()
-    eachHeading(tree, (node, parts) => {
-      const words = parts.map((part) => (typeof part === 'string' ? part : part.latex))
-      const name = headingId(words.join('')) || 'section'
-      let id = name
-      for (let n = 2; taken.has(id); n++) id = `${name}-${n}`
+    const headings: [HeadingNode, string][] = []
+    eachHeading(tree, (node) => headings.push([node, ownId(node)]))
+    const taken = new Set(headings.map(([, own]) => own))
+    const given = new Set<string>()
+    const numbers = new Map<string, number>()
+    const free = (name: string) => {
+      let n = numbers.get(name) ?? 2
+      while (taken.has(`${name}-${n}`)) n += 1
+      numbers.set(name, n + 1)
+      return `${name}-${n}`
+    }
+    for (const [node, own] of headings) {
+      const again = own ? given.has(own) : taken.has('section')
+      const id = again ? free(own || 'section') : own || 'section'
+      given.add(own)
       taken.add(id)
       node.data = { ...node.data, hProperties: { ...node.data?.hProperties, id } }
-    })
+    }
   }
 }
 

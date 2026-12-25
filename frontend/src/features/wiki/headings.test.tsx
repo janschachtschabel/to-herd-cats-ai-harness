@@ -25,13 +25,19 @@ test('headings outside code fences, in order; none of a quote or a list', () => 
   ])
 })
 
-test('one id names one heading, also where two say the same or none has letters', () => {
+// Links made with 1.2.0 to a heading whose words are its own keep leading to it.
+test('one id names one heading, the one that says it; the others get a number', () => {
   expect(seen('# Ziel\n# Ziel\n# Ziel 2\n# ✨\n# ✨').map((h) => h[2])).toEqual([
     'ziel',
+    'ziel-3',
     'ziel-2',
-    'ziel-2-2',
     'section',
     'section-2',
+  ])
+  expect(seen('# ✨\n# Section\n# ![Logo](/api/x) Titel')).toEqual([
+    [1, '✨', 'section-2'],
+    [1, 'Section', 'section'],
+    [1, 'Logo Titel', 'titel'],
   ])
 })
 
