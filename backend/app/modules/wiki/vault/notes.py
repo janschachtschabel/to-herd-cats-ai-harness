@@ -36,13 +36,16 @@ class Note:
     body: str = ""
 
 
-def read_note(text: str, stem: str) -> Note:
-    """The note in the file `<stem>.md`."""
+def read_note(text: str, stem: str, *, keep: Set[str] = frozenset()) -> Note:
+    """The note in the file `<stem>.md`; properties named in `keep` are read, and stay
+    among the others as written."""
     text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     front, body = _split(text)
     title, draft, no_ai, tags = None, False, False, list[str]()
     rest: list[str] = []
     for name, lines in _segments(front):
+        if name in keep:
+            rest.extend(lines)
         if name == "tags" and (found := _tags("\n".join(lines))) is not None:
             tags = found
         elif name == "title" and (given := _word(lines)) and stem_of(given) == stem_of(stem):
@@ -51,7 +54,7 @@ def read_note(text: str, stem: str) -> Note:
             draft = True
         elif name == "no_ai":
             no_ai = (_word(lines) or "").lower() != "false"
-        else:
+        elif name not in keep:
             rest.extend(lines)
     return Note(title, draft, no_ai, tags, "\n".join(rest).strip("\n"), body)
 
@@ -62,7 +65,7 @@ def write_note(note: Note) -> str:
     if note.title is not None:
         lines.append(f"title: {json.dumps(note.title, ensure_ascii=False)}")
     if note.tags and "tags" not in kept:
-        lines += ["tags:", *(f"  - {_quoted(tag)}" for tag in note.tags)]
+        lines.append(tags_property(note.tags))
     if note.draft:
         lines.append("status: draft")
     if note.no_ai:
@@ -113,6 +116,10 @@ def rest(front: str, led: Set[str]) -> str:
 def front_of(text: str) -> str:
     """The front matter of a text, empty without one."""
     return _split(text.removeprefix("\ufeff").replace("\r\n", "\n"))[0]
+
+
+def tags_property(tags: list[str]) -> str:
+    return "\n".join(["tags:", *(f"  - {_quoted(tag)}" for tag in tags)])
 
 
 def closes(properties: str) -> bool:

@@ -5,10 +5,12 @@ differ only in case or Unicode form are one name (Windows and macOS keep one fil
 
 import re
 import unicodedata
+from collections.abc import Container
+
+from app.modules.wiki.models import MAX_VAULT_PATH_CHARS
 
 NOTE = ".md"
 MAX_STEM_BYTES = 200
-MAX_PATH_CHARS = 1000
 FALLBACK = "Seite"
 
 _FORBIDDEN = re.compile(r'[\x00-\x1f\x7f\\/:*?"<>|#^\[\]\s]+')
@@ -38,13 +40,31 @@ def key(path: str) -> str:
     return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).casefold())
 
 
+def join(folder: str, name: str) -> str:
+    return f"{folder}/{name}" if folder and name else folder or name
+
+
+def split(path: str) -> tuple[str, str]:
+    """(the folder, the name)."""
+    folder, _, name = path.rpartition("/")
+    return folder, name
+
+
+def leaf(path: str) -> str:
+    return path.rpartition("/")[2]
+
+
+def is_note(path: str) -> bool:
+    return path.lower().endswith(NOTE)
+
+
 def numbered(name: str, count: int) -> str:
     """`Bild.png` → `Bild 2.png`; a note's stem has no extension to keep apart."""
     stem, dot, extension = name.rpartition(".")
     return f"{stem} {count}.{extension}" if dot and stem else f"{name} {count}"
 
 
-def free(name: str, taken: set[str], folder: str = "", *, note: bool = False) -> str:
+def free(name: str, taken: Container[str], folder: str = "", *, note: bool = False) -> str:
     """`name`, or the first `name 2`, `name 3` … not in `taken` (keys of paths)."""
     prefix = f"{folder}/" if folder else ""
     suffix = NOTE if note else ""
@@ -58,7 +78,7 @@ def free(name: str, taken: set[str], folder: str = "", *, note: bool = False) ->
 def parts(path: str) -> list[str] | None:
     """The folders and the name of a vault path, or None for one that is no file of the
     vault: absolute, leaving it, hidden (`.obsidian`, `.trash`), too long."""
-    if not path or len(path) > MAX_PATH_CHARS or _CONTROL.search(path):
+    if not path or len(path) > MAX_VAULT_PATH_CHARS or _CONTROL.search(path):
         return None
     split = unicodedata.normalize("NFC", path).split("/")
     if any(not part.strip() or part.startswith(".") for part in split):

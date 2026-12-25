@@ -69,6 +69,14 @@ _MARKUP_WINDOW = 1024
 _HTML_START = re.compile(rb"(?:<!doctype\s+html|<html|<head|<body)[\s>/]")
 
 
+_PICTURES = frozenset(t.mime for t in (PNG, JPEG, GIF, WEBP))
+
+
+def is_picture(mime: str) -> bool:
+    """Whether a page shows the file itself."""
+    return mime in _PICTURES
+
+
 def extension_of(filename: str) -> str:
     _, dot, ext = filename.rpartition(".")
     return ext.lower() if dot else ""

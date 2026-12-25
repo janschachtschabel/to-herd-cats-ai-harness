@@ -42,6 +42,7 @@ MAX_SUMMARY_CHARS = 300
 MAX_LABEL_CHARS = 100
 MAX_FILENAME_CHARS = 255
 MAX_PROPERTIES_CHARS = 20_000
+MAX_VAULT_PATH_CHARS = 1000
 
 
 # Full-text search (spec 11): the title stemmed (German) and as written (simple), both
@@ -205,6 +206,8 @@ class Attachment(UuidPk, OrgScoped, Base):
     size: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     storage_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    # Where the file lies in an Obsidian vault that brought it (`vault/tree.py`).
+    vault_path: Mapped[str | None] = mapped_column(String(MAX_VAULT_PATH_CHARS))
     uploaded_by_type: Mapped[PrincipalType] = mapped_column(String(16), nullable=False)
     uploaded_by_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -214,7 +217,7 @@ class Attachment(UuidPk, OrgScoped, Base):
     no_ai: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false(), nullable=False
     )
-    # Bumped by the lock (the attachment's only write); a write names the version it read.
+    # Bumped by every write (the lock, a vault's changes); a write names the version it read.
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
 
 

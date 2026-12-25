@@ -24,6 +24,8 @@ export const AUDIT_ACTIONS = [
   'attachment.ai_lock_set',
   'attachment.conversion_retried',
   'attachment.deleted',
+  'attachment.renamed',
+  'attachment.replaced',
   'attachment.taken_over',
   'attachment.uploaded',
   'automation.created',
