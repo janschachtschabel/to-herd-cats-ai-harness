@@ -34,8 +34,8 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
   const fetchLatest = useFetchLatestPage()
   const dirty = title !== base.title || content !== base.content_md
   useLeaveGuard(dirty && !busy, t('wiki.editor.leaveConfirm'))
-  const view = () =>
-    navigate({ to: '/spaces/$spaceId/p/$', params: { spaceId: space.id, _splat: base.path } })
+  const view = (path = base.path) =>
+    navigate({ to: '/spaces/$spaceId/p/$', params: { spaceId: space.id, _splat: path } })
 
   function save(event?: FormEvent) {
     event?.preventDefault()
@@ -51,7 +51,7 @@ export function MarkdownEditor({ page }: { page: WikiPage }) {
       {
         onSuccess: (saved) => {
           setBase(saved)
-          void view()
+          void view(saved.path) // moved meanwhile, maybe
         },
         onError: (error) => {
           setBusy(false)

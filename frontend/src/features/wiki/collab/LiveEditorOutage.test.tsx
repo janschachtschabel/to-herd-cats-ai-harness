@@ -1,7 +1,7 @@
 // Review of 1.3.0, B-1: whatever ends the live document first (the socket's 4409 or a
 // refetch of the page), what was written and not confirmed as stored is offered.
 import { onlineManager } from '@tanstack/react-query'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as Y from 'yjs'
 import type { SpaceRole } from '@/lib/api'
@@ -28,10 +28,12 @@ async function editing() {
   const server = {
     page: makePage({ space_id: space.id, content_md: 'Alter Text' }),
     path: null as null | (() => unknown),
+    byId: null as null | (() => unknown),
     role: 'editor' as SpaceRole,
   }
   liveApi('editor', () => server.page, {
     [BY_PATH]: () => (server.path ? server.path() : server.page) as never,
+    'GET /api/pages/:id': () => (server.byId ? server.byId() : server.page) as never,
     'GET /api/spaces/:id': () => ({ ...space, my_role: server.role }),
   })
   const app = await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
@@ -165,5 +167,43 @@ describe('a refetch never takes the open editor away', () => {
     expect(router.state.location.pathname).toBe(`/spaces/${space.id}/p/team/handbuch`)
     expect(router.state.location.search).toEqual({ view: 'live' })
     expect(await screen.findByRole('button', COPY)).toBeInTheDocument()
+  })
+  test.each(['live', 'edit'])('another page made at its address meanwhile: %s', async (view) => {
+    const other = { ...makePage({ title: 'Andere', space_id: space.id }), id: crypto.randomUUID() }
+    const { first, server, queryClient, router } = await editing()
+    if (view === 'edit') {
+      await act(() => router.navigate({ to: '.', search: { view: 'edit' } as never }))
+      const area = await screen.findByRole('textbox', { name: 'Markdown' }, { timeout: 4_000 })
+      fireEvent.change(area, { target: { value: WORK } })
+      server.path = () => other
+      await refetchAll(queryClient)
+      await later()
+      expect(screen.getByRole('textbox', { name: 'Markdown' })).toHaveValue(WORK)
+      return
+    }
+    typeInto(first.doc, WORK)
+    server.path = () => other
+    await refetchAll(queryClient)
+    await later()
+    expect(connections).toHaveLength(1)
+    expect(screen.getByRole('textbox', { name: /Inhalt von/ })).toHaveTextContent(WORK)
+    act(() => first.handlers.onClose(4404)) // the socket tells: this page is gone
+    expect(await screen.findByRole('button', COPY)).toBeInTheDocument()
+    // Who goes to the address again reads what is there now.
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await act(() => router.navigate({ to: '.', search: {} }))
+    expect(await screen.findByRole('heading', { name: 'Andere' })).toBeInTheDocument()
+  })
+
+  test('who has left is not taken along to where the page was moved', async () => {
+    const { first, server, router } = await editing()
+    let answer = () => {}
+    server.byId = () => new Promise((resolve) => (answer = () => resolve(server.page)))
+    act(() => first.handlers.onClose(4409))
+    await act(() => router.navigate({ to: '/spaces' }))
+    server.page = { ...server.page, path: 'team/handbuch', collab_generation: 1, version: 2 }
+    await act(async () => answer())
+    await later()
+    expect(router.state.location.pathname).toBe('/spaces')
   })
 })

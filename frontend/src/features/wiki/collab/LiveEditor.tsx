@@ -38,10 +38,16 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   const { space, me } = useWiki()
   const fetchLatest = useFetchLatestPage()
   const navigate = useNavigate()
-  // A moved page is followed to its new address; what was not saved goes along.
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => void (here.current = false)
+  }, [])
+  // A moved page is followed to its new address; what was not saved goes along. Never
+  // somebody who has left the editor before the answer came.
   async function latestPage() {
     const latest = await fetchLatest(page)
-    if (latest.path !== page.path) {
+    if (here.current && latest.path !== page.path) {
       await navigate({
         to: '/spaces/$spaceId/p/$',
         params: { spaceId: latest.space_id, _splat: latest.path },
@@ -126,6 +132,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
       leave.current.confirmed = true
       // The page view then shows the stored text at once, not the old one first (T15).
       const latest = await fetchLatest(page).catch(() => page)
+      if (!here.current) return
       await navigate({
         to: '/spaces/$spaceId/p/$',
         params: { spaceId: space.id, _splat: latest.path },
