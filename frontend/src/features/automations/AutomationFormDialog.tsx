@@ -38,8 +38,9 @@ import { KindField, OnceFields, RecurringFields } from './ScheduleFields'
 import { TermPreview } from './TermPreview'
 import { viewerZone } from './zoned'
 
-/** Make an automation (`automation` absent; in `space` its places are the space's and,
- *  for who manages it, event rules may be made; with `agent`, from that agent's page: it is
+/** Make an automation (`automation` absent; in `space` its places are the space's; an
+ *  event rule may report into my DM, or, for who manages the space (`eventRules`), into
+ *  a channel or ticket there; with `agent`, from that agent's page: it is
  *  chosen already and one stays there), or change one (its kind stays). */
 export function AutomationFormDialog({
   open,
@@ -80,9 +81,16 @@ export function AutomationFormDialog({
   )
 }
 
-const KINDS: readonly Kind[] = ['once', 'recurring', 'heartbeat']
+const KINDS: readonly Kind[] = ['once', 'recurring', 'heartbeat', 'event']
 const PLACES: readonly PlaceType[] = ['dm', 'channel', 'ticket']
 const SPACE_PLACES: readonly PlaceType[] = ['channel', 'ticket']
+const WATCHING: readonly PlaceType[] = ['dm']
+
+/** Where a kind may report to. */
+function placesFor(kind: Kind, space: Space | null, eventRules: boolean): readonly PlaceType[] {
+  if (kind === 'event') return space && eventRules ? PLACES : WATCHING
+  return space ? SPACE_PLACES : PLACES
+}
 
 function AutomationForm({
   automation,
@@ -106,7 +114,12 @@ function AutomationForm({
   const [values, setValues] = useState<AutomationValues>(() =>
     automation
       ? valuesOf(automation, viewerZone())
-      : newValues({ zone: viewerZone(), agent, placeType: space ? 'channel' : 'dm' }),
+      : newValues({
+          zone: viewerZone(),
+          agent,
+          placeType: space ? 'channel' : 'dm',
+          watchSpaceId: space?.id,
+        }),
   )
   const [errors, setErrors] = useState<FieldErrors>({})
   // What was changed here is judged against the automation as opened; after a 409 it
@@ -114,8 +127,12 @@ function AutomationForm({
   const [opened] = useState(automation)
   const [current, setCurrent] = useState(automation)
   const change = (patch: Partial<AutomationValues>) => setValues((v) => ({ ...v, ...patch }))
-  const kinds: readonly Kind[] = eventRules ? [...KINDS, 'event'] : KINDS
-  const places = space ? SPACE_PLACES : PLACES
+  const places = placesFor(values.kind, space, eventRules)
+  // The space an event rule listens to: the one it watches, else its place's.
+  const listensTo =
+    values.placeType === 'dm'
+      ? values.watchSpaceId || null
+      : (space?.id ?? automation?.place.space_id ?? null)
   const heartbeat = values.kind === 'heartbeat'
 
   /** After a stale version: the current one, what was typed kept. */
@@ -163,22 +180,20 @@ function AutomationForm({
       ) : (
         <>
           <KindField
-            kinds={kinds}
+            kinds={KINDS}
             value={values.kind}
-            onChange={(kind) =>
-              change(
-                kind === 'event' && values.placeType === 'dm'
-                  ? { kind, placeType: 'channel' }
-                  : { kind },
-              )
-            }
+            onChange={(kind) => {
+              const allowed = placesFor(kind, space, eventRules)
+              const stays = allowed.includes(values.placeType)
+              change(stays ? { kind } : { kind, placeType: allowed[0] })
+            }}
           />
           <AgentField values={values} errors={errors} onChange={change} />
           <PlaceFields
             values={values}
             errors={errors}
             onChange={change}
-            types={values.kind === 'event' ? SPACE_PLACES : places}
+            types={places}
             spaceId={space?.id ?? null}
           />
         </>
@@ -204,8 +219,14 @@ function AutomationForm({
       {values.kind === 'heartbeat' && (
         <HeartbeatFields values={values} errors={errors} onChange={change} />
       )}
-      {values.kind === 'event' && space && (
-        <EventFields values={values} errors={errors} onChange={change} spaceId={space.id} />
+      {values.kind === 'event' && (
+        <EventFields
+          values={values}
+          errors={errors}
+          onChange={change}
+          spaceId={listensTo}
+          watched={automation?.watch_space}
+        />
       )}
       {values.kind !== 'event' && <TermPreview schedule={scheduleOf(values)} />}
       <ChangedMeanwhile

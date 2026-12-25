@@ -38,13 +38,13 @@
       "once": "Once",
       "recurring": "Recurring",
       "heartbeat": "Heartbeat",
-      "event": "Event rule"
+      "event": "On changes"
     },
     "kindHints": {
       "once": "Once, at a set time.",
       "recurring": "On a schedule, such as every weekday at 9.",
       "heartbeat": "Go through a checklist at fixed intervals within active hours.",
-      "event": "When something happens in the space, such as a new ticket."
+      "event": "When something changes in a space: pages, events, e-mail, tickets."
     },
     "states": {
       "active": "Active",
@@ -104,6 +104,9 @@
       "7": "Sun"
     },
     "events": {
+      "page_changed": "Page changed or new",
+      "calendar_changed": "Calendar event new or changed",
+      "mail_received": "New e-mail in the team mailbox",
       "page_published": "Page published",
       "ticket_created": "Ticket created",
       "attachment_uploaded": "Attachment uploaded",
@@ -141,7 +144,8 @@
       "due": "Term",
       "notFound": "This automation does not exist, or you may not see it.",
       "termErrors_one": "The last term could not fire; the system tries again later.",
-      "termErrors_other": "The last {{count}} terms could not fire; the system tries again later."
+      "termErrors_other": "The last {{count}} terms could not fire; the system tries again later.",
+      "watch": "Watches {{space}}"
     },
     "actions": {
       "label": "Actions",
@@ -235,8 +239,23 @@
         "once": "Please give a date and a time.",
         "interval": "Between {{min}} and {{max}} minutes.",
         "days": "Choose at least one weekday.",
-        "quiet": "Between {{min}} and {{max}} minutes."
-      }
+        "quiet": "Between {{min}} and {{max}} minutes.",
+        "watch": "Please choose a space."
+      },
+      "watch": "Knowledge area the agent watches",
+      "watchHint": "You and the agent must both be able to read the space. The agent's page shows which spaces it sees.",
+      "watchNone": "Choose a space …",
+      "watchRights": "The result goes to you alone, into your direct message with the agent. Every run counts towards your AI budget.",
+      "collectHint": "The agent collects changes for this long, then one run starts for all of them. A longer time saves AI costs."
+    },
+    "eventHints": {
+      "page_changed": "A published page is new or has new content. Drafts and imports do not count.",
+      "page_published": "A page is published. Later changes do not count.",
+      "calendar_changed": "An event in one of the space's calendars is added or changes. Private events never count.",
+      "mail_received": "The intake of a team mailbox turned an e-mail into a ticket or a reply in one. Personal mailboxes start nothing.",
+      "ticket_created": "A ticket is created in the space.",
+      "attachment_uploaded": "A file is attached to a page of the space.",
+      "page_review_due": "A page's review is due."
     }
   },
   "errors": {
@@ -250,8 +269,8 @@
       "not_runnable": "An event rule runs only when its event happens.",
       "limit": "You already have as many automations as allowed. Delete one before creating another.",
       "kind_immutable": "The kind of an automation cannot be changed.",
-      "invalid_place": "Not at this place: event rules need a channel or a ticket of a space.",
-      "agent_not_member": "The agent is not a member of this place's space.",
+      "invalid_place": "This does not work at this place: a task on changes needs a channel or a ticket of the space, or your direct message with a chosen space.",
+      "agent_not_member": "The agent cannot read this space. Add it on the agent’s page under “Knowledge areas”.",
       "invalid_filter": "This filter does not fit: tag and kind exist only for “ticket created”, and the tag must belong to the space.",
       "in_the_past": "This time lies in the past.",
       "too_frequent": "Too frequent: at least 15 minutes must lie between two terms.",

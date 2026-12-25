@@ -3508,6 +3508,16 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "watch_space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3533,6 +3543,7 @@
           "quiet_seconds",
           "filter_tag_id",
           "filter_ticket_kind",
+          "watch_space",
           "last_run",
           "upcoming",
           "abilities"
@@ -8511,6 +8522,18 @@
             "minimum": 60.0,
             "title": "Quiet Seconds",
             "type": "integer"
+          },
+          "watch_space_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Space Id"
           }
         },
         "required": [

@@ -5,17 +5,22 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Field } from '@/features/shared/forms'
+import { useSidebarSpaces } from '@/features/spaces/queries'
 import { spaceTagsQuery } from '@/features/wiki/tags/queries'
 import type { Schemas } from '@/lib/api'
-import { INTERVAL_MINUTES, QUIET_MINUTES, type AutomationValues, type FieldErrors } from './form'
+import { collects, eventTypePatch, QUIET_MINUTES } from './eventForm'
+import { INTERVAL_MINUTES, type AutomationValues, type FieldErrors } from './form'
 import { WEEKDAYS } from './schedule'
 import { ZoneField } from './ScheduleFields'
 
 type Change = (patch: Partial<AutomationValues>) => void
 
 const EVENT_TYPES: readonly Schemas['EventType'][] = [
-  'ticket.created',
+  'page.changed',
   'page.published',
+  'calendar.changed',
+  'mail.received',
+  'ticket.created',
   'attachment.uploaded',
   'page.review_due',
 ]
@@ -117,32 +122,51 @@ export function HeartbeatFields({
   )
 }
 
-/** An event rule (managers of the space): the event, for `ticket.created` a tag and a
- *  kind, the quiet time; and what the run may do and read. */
+/** An event rule: the space it listens to (one that reports into my DM), the event, for
+ *  `ticket.created` a tag and a kind, the quiet time; and what the run may do and read.
+ *  `spaceId`: the space listened to (null: none chosen yet). */
 export function EventFields({
   values,
   errors,
   onChange,
   spaceId,
+  watched,
 }: {
   values: AutomationValues
   errors: FieldErrors
   onChange: Change
-  spaceId: string
+  spaceId: string | null
+  /** The space stored, which the reader's list may lack by now. */
+  watched?: Schemas['NamedOut'] | null
 }) {
   const { t } = useTranslation()
-  const tags = useQuery(spaceTagsQuery(spaceId))
   const filters = values.eventType === 'ticket.created'
+  const tags = useQuery({ ...spaceTagsQuery(spaceId ?? ''), enabled: filters && spaceId !== null })
+  const dm = values.placeType === 'dm'
   return (
     <div className="flex flex-col gap-3">
-      <Hint>{t('automations.form.eventRights')}</Hint>
-      <Hint>{t('automations.form.eventSight')}</Hint>
-      <Field label={t('automations.form.event')}>
+      {dm ? (
+        <>
+          <Hint>{t('automations.form.watchRights')}</Hint>
+          <WatchField values={values} errors={errors} onChange={onChange} watched={watched} />
+        </>
+      ) : (
+        <>
+          <Hint>{t('automations.form.eventRights')}</Hint>
+          <Hint>{t('automations.form.eventSight')}</Hint>
+        </>
+      )}
+      <Field
+        label={t('automations.form.event')}
+        hint={t(`automations.eventHints.${values.eventType.replace('.', '_')}`)}
+      >
         {(props) => (
           <NativeSelect
             {...props}
             value={values.eventType}
-            onChange={(e) => onChange({ eventType: e.target.value as Schemas['EventType'] })}
+            onChange={(e) =>
+              onChange(eventTypePatch(values, e.target.value as Schemas['EventType']))
+            }
           >
             {EVENT_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -192,7 +216,11 @@ export function EventFields({
       )}
       <Field
         label={t('automations.form.quiet')}
-        hint={t('automations.form.quietHint')}
+        hint={t(
+          collects(values.eventType)
+            ? 'automations.form.collectHint'
+            : 'automations.form.quietHint',
+        )}
         error={errors.quiet}
       >
         {(props) => (
@@ -207,5 +235,48 @@ export function EventFields({
         )}
       </Field>
     </div>
+  )
+}
+
+/** The space a rule in my DM listens to: one I belong to or read as an open one. */
+function WatchField({
+  values,
+  errors,
+  onChange,
+  watched,
+}: {
+  values: AutomationValues
+  errors: FieldErrors
+  onChange: Change
+  watched?: Schemas['NamedOut'] | null
+}) {
+  const { t } = useTranslation()
+  const spaces = useSidebarSpaces()
+  const offered = spaces.items.filter((space) => space.my_role !== null)
+  const gone = watched && !offered.some((space) => space.id === watched.id) ? watched : null
+  return (
+    <Field
+      label={t('automations.form.watch')}
+      hint={t('automations.form.watchHint')}
+      error={errors.watch}
+    >
+      {(props) => (
+        <NativeSelect
+          {...props}
+          value={values.watchSpaceId}
+          onChange={(e) => onChange({ watchSpaceId: e.target.value, tagId: '' })}
+        >
+          <option value="">{t('automations.form.watchNone')}</option>
+          {gone?.id && (
+            <option value={gone.id}>{gone.name ?? t('automations.place.unnamed')}</option>
+          )}
+          {offered.map((space) => (
+            <option key={space.id} value={space.id}>
+              {space.name}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+    </Field>
   )
 }

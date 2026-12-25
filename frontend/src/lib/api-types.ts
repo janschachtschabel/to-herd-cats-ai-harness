@@ -8292,6 +8292,7 @@ export interface components {
             upcoming: string[];
             /** Version */
             version: number;
+            watch_space: components["schemas"]["NamedOut"] | null;
         };
         /**
          * AutomationState
@@ -10193,6 +10194,8 @@ export interface components {
              * @default 300
              */
             quiet_seconds?: number;
+            /** Watch Space Id */
+            watch_space_id?: string | null;
         };
         /**
          * EventKind
