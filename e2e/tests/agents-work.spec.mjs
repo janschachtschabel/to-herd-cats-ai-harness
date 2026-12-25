@@ -384,8 +384,8 @@ test("a person without AI sees none of it", async ({ browser }) => {
     // No skills, no releases, no runs, no skill proposals.
     await page.goto(`/spaces/${space.id}`);
     const tabs = page.getByRole("navigation", { name: "Ansichten des Bereichs" });
-    await expect(tabs.getByRole("link", { name: "Board" })).toBeVisible();
-    await expect(tabs.getByRole("link", { name: "Skills" })).toHaveCount(0);
+    await expect(tabs.getByRole("link", { name: "Tickets" })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: "KI", exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^Freigaben/ })).toHaveCount(0);
     await page.goto(`/runs/${run.id}`);
     await expect(

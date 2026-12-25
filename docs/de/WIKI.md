@@ -262,8 +262,8 @@ Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
   also keine auf. Sind alle Plätze für Kindprozesse belegt, kommt die Datei nach einer
   Minute wieder dran, ohne Fehlversuch.
 - **In der Oberfläche** (M5-Rest Task 6): Die Anhangsliste einer Seite nennt bei
-  jeder solchen Datei ihren Zustand in Worten neben einem Zeichen („Wird in Markdown
-  umgewandelt …“, „Als Markdown verfügbar“, „… gekürzt“, „Umwandlung fehlgeschlagen“
+  jeder solchen Datei ihren Zustand in Worten neben einem Zeichen („Text wird lesbar
+  gemacht …“, „Text ist lesbar und durchsuchbar“, „… aber gekürzt“, „Umwandlung fehlgeschlagen“
   mit dem Grund: zu groß, zu aufwendig, kein Text, Ablage nicht erreichbar); solange
   eine Datei wartet, fragt die Liste nach, zuerst nach drei Sekunden, dann jedes Mal
   doppelt so lange bis höchstens einmal in der Minute; nach einer fehlgeschlagenen

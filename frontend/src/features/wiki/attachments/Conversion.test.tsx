@@ -74,12 +74,12 @@ describe('the conversion of an attached file', () => {
       }),
     ])
     expect(within(await row('bild.png')).queryByText(/Markdown|Umwandlung/)).toBeNull()
+    expect(within(await row('a.csv')).getByText('Text wird lesbar gemacht …')).toBeInTheDocument()
     expect(
-      within(await row('a.csv')).getByText('Wird in Markdown umgewandelt …'),
+      within(await row('b.md')).getByText('Text ist lesbar und durchsuchbar'),
     ).toBeInTheDocument()
-    expect(within(await row('b.md')).getByText('Als Markdown verfügbar')).toBeInTheDocument()
     expect(
-      within(await row('c.txt')).getByText('Als Markdown verfügbar, gekürzt'),
+      within(await row('c.txt')).getByText('Text ist lesbar und durchsuchbar, aber gekürzt'),
     ).toBeInTheDocument()
   })
 

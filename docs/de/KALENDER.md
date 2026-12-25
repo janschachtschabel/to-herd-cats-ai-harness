@@ -126,7 +126,7 @@ es keine Erinnerung von selbst.
   von außerhalb. Jede Einladung ist „Erforderlich“ oder „Optional“. Höchstens 100 je
   Termin.
 - **Was die Eingeladenen sehen:** Der Termin steht in ihrem Kalender, und sie
-  bekommen eine Nachricht in ihrer Aktivität unter „Für mich“. Eingeladene sehen den
+  bekommen eine Nachricht in ihrer Aktivität. Eingeladene sehen den
   Termin auch dann, wenn sie den Bereich sonst nicht sehen dürfen. Nur diesen einen
   Termin, nichts sonst aus dem Bereich.
 - **Antworten:** „Zusagen“, „Vielleicht“ oder „Absagen“, im Termin oder gleich in der
@@ -157,7 +157,7 @@ es keine Erinnerung von selbst.
   Tage oder 1 Woche vorher. „Erinnerungen speichern“ übernimmt sie.
 - **Nur für dich:** Jede Person hat ihre eigenen Erinnerungen. Niemand sonst sieht
   sie.
-- **Wo sie ankommen:** in deiner Aktivität unter „Für mich“.
+- **Wo sie ankommen:** in deiner Aktivität.
 - **Von selbst:** Wer einen Termin mit Uhrzeit anlegt oder zusagt, wird 10 Minuten
   vorher erinnert. Wer absagt, verliert seine Erinnerungen an dem Termin.
 - **Serien:** Eine Erinnerung an einer Serie gilt für jeden ihrer Termine.
@@ -1541,7 +1541,8 @@ Aufruf.
   Art ein und aus (im Browser gemerkt, anfangs alle an); eine abgeschaltete Art wird
   nicht angefragt, keine Art an: keine Anfrage. Sie stehen gestrichelt mit einem
   Symbol (im Monat nach den Terminen eines Tages, höchstens eine Zeile, in Woche und
-  Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag), jede ein Link: zum Ticket
+  Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag; ein Sprint steht
+  an seinem ersten Tag und in jeder weiteren Woche einmal), jede ein Link: zum Ticket
   (`/tickets/<Nummer>`), zu den Sprints ihres Bereichs oder zur Automation; der Name
   sagt, was es ist („Ticket fällig“, „Sprint, 30. Nov. – 11. Dez.“, „nächster Termin
   einer Automation“ mit Uhrzeit). Im Bereichsfilter zeigt die Seite nur die des
@@ -1636,7 +1637,7 @@ Aufruf.
   außerhalb des Systems steht als „nicht zugestellt“ da: Von hier geht keine Einladung
   hinaus; zum Weitergeben lädt man den Termin mit „Als .ics-Datei herunterladen“ (unten
   im Dialog, siehe „Export“).
-- **Aktivität:** Eine Einladung unter „Für mich“ hat dieselben Antwortknöpfe. Vor dem
+- **Aktivität:** Eine Einladung hat dort dieselben Antwortknöpfe. Vor dem
   Antworten liest die Seite den Termin; hat sich seine Zeit seit dem Eintrag geändert,
   antwortet sie nicht, sondern bittet, die neue Zeit zu prüfen. Einladungen und
   Erinnerungen nennen ihre Zeit in derselben Zone wie die Kalenderseite (der Zeitzone
@@ -2086,7 +2087,7 @@ Automation auf.
   `.not_calendar`, `.secret_unavailable`, `.error`, `calendar.import_too_costly`). Der
   nächste Versuch folgt nach 5, 10, 20, 40 Minuten (höchstens nach dem Abstand). Der
   fünfte Fehlschlag in Folge pausiert das Abo und meldet es den Moderatoren des
-  Bereichs in der Aktivität („Für mich“, Grund `calendar_paused`; mit dem Host, nie der
+  Bereichs in der Aktivität (Grund `calendar_paused`; mit dem Host, nie der
   Adresse). Fortsetzen (`paused: false` oder „Jetzt abrufen“) vergisst die Fehlschläge.
   Ein Ausfall des Hosts von etwa 75 Minuten (5 + 10 + 20 + 40) pausiert ein Abo also,
   bis ein Moderator es fortsetzt.

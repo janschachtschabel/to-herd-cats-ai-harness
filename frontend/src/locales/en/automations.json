@@ -1,10 +1,10 @@
 {
   "nav": {
-    "myAutomations": "My automations"
+    "myAutomations": "Automatic tasks"
   },
   "automations": {
     "mine": {
-      "title": "My automations",
+      "title": "Automatic tasks",
       "description": "What agents do for you at a set time, on a schedule or when something happens. Each automation runs with your rights.",
       "empty": "You have not created an automation yet."
     },
@@ -15,8 +15,8 @@
       "draft": "An agent can take on automations only once it is active."
     },
     "space": {
-      "tab": "Automations",
-      "title": "Automations in this space",
+      "tab": "Automatic tasks",
+      "title": "Automatic tasks in this space",
       "description": "Automations and event rules at channels and tickets of the space, as far as you see them.",
       "empty": "There is no automation here that you see."
     },
@@ -123,7 +123,7 @@
       "skipped_depth": "Skipped: the chain was too deep (depth 3)"
     },
     "detail": {
-      "back": "My automations",
+      "back": "Automatic tasks",
       "instruction": "Instruction",
       "checklist": "Checklist",
       "agent": "Agent",

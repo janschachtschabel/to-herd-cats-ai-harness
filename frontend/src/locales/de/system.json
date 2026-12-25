@@ -10,7 +10,7 @@
     "absent": "nicht vorhanden",
     "elsewhere": {
       "api": "wird in der API eingestellt",
-      "worker": "wird im Worker eingestellt",
+      "worker": "wird im Hintergrunddienst eingestellt",
       "backup": "wird im Sicherungsdienst eingestellt",
       "migrate": "wird bei der Migration eingestellt",
       "convert": "wird beim Dienst zum Umwandeln eingestellt"
@@ -148,7 +148,7 @@
       },
       "HERD_CONVERT_MAX_BYTES": {
         "label": "Größter umgewandelter Anhang",
-        "help": "Größere Textanhänge wandelt der Worker nicht in Markdown um; sie bleiben ohne Text, auch für die kommende Suche in Anhängen."
+        "help": "Größere Textanhänge wandelt der Hintergrunddienst nicht in Markdown um; sie bleiben ohne Text, auch für die kommende Suche in Anhängen."
       },
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "Rechenzeit je Umwandlung",
@@ -264,7 +264,7 @@
       },
       "HERD_INDEX_BATCH": {
         "label": "Stücke je Durchgang",
-        "help": "Wie viele Textstücke der Worker nacheinander einbettet, bevor er wieder prüft, ob er noch soll, während er den semantischen Index aufbaut."
+        "help": "Wie viele Textstücke der Hintergrunddienst nacheinander einbettet, bevor er wieder prüft, ob er noch soll, während er den semantischen Index aufbaut."
       },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP-Aufrufe je Token und Minute",

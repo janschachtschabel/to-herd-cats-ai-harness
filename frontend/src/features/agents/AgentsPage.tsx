@@ -15,7 +15,7 @@ import {
 import { AgentCard } from './AgentCard'
 import { AgentDialog } from './AgentDialog'
 import { ExternalAgentDialog } from './external/ExternalAgentDialog'
-import { useAgents, type Agent } from './queries'
+import { useAgents } from './queries'
 import { TasksHint } from './TasksHint'
 
 /** The agents (`agent.manage`): create, change, pause; each is set up on its own page. A connection to answer with
@@ -27,8 +27,6 @@ export function AgentsPage() {
   const connections = useConnections(hasPermission(me, 'ai.manage'))
   const [creating, setCreating] = useState(false)
   const [creatingExternal, setCreatingExternal] = useState(false)
-  const [editing, setEditing] = useState<Agent | null>(null)
-  const external = editing?.kind === 'external'
   const noConnection = !connections.isPending && connections.items.length === 0
   const names = new Map(connections.items.map((c) => [c.id, c.name]))
 
@@ -77,7 +75,6 @@ export function AgentsPage() {
                 connectionName={
                   agent.connection_id ? (names.get(agent.connection_id) ?? null) : null
                 }
-                onEdit={() => setEditing(agent)}
               />
             </li>
           ))}
@@ -91,18 +88,6 @@ export function AgentsPage() {
       />
       <AgentDialog open={creating} connections={connections.items} onOpenChange={setCreating} />
       <ExternalAgentDialog open={creatingExternal} onOpenChange={setCreatingExternal} />
-      <ExternalAgentDialog
-        key={`external-${editing?.id ?? 'none'}`}
-        open={editing !== null && external}
-        agent={external ? editing : undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-      />
-      <AgentDialog
-        key={editing?.id ?? 'none'}
-        open={editing !== null && !external}
-        agent={editing && !external ? editing : undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-      />
     </div>
   )
 }

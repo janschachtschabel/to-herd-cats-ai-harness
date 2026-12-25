@@ -61,7 +61,7 @@ export function AgentAdminPage({ agentId }: { agentId: string }) {
         description={agent.data.intro || t('agents.admin.fallbackDescription')}
         actions={
           <>
-            {!external && <EditBasics agent={agent.data} />}
+            <EditBasics agent={agent.data} />
             <Button variant="outline" asChild>
               <Link to="/admin/agents">
                 <ArrowLeft aria-hidden />

@@ -138,7 +138,7 @@ describe('the system page', () => {
     expect(offsite).toHaveTextContent('wird im Sicherungsdienst eingestellt')
     expect(offsite).not.toHaveTextContent('Standard')
     const alert = within(backup).getByText('HERD_BACKUP_ALERT_AFTER_HOURS').closest('tr')!
-    expect(alert).toHaveTextContent('wird im Worker eingestellt')
+    expect(alert).toHaveTextContent('wird im Hintergrunddienst eingestellt')
   })
 
   test('a member finds no system page', async () => {

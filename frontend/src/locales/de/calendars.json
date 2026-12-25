@@ -478,7 +478,6 @@
       "pendingHint": "Google schickt dieser Adresse die Einladung, sobald der verbundene Kalender das nächste Mal abgeglichen ist.",
       "byProvider": "über Google zugestellt",
       "byProviderHint": "Google schickt dieser Adresse die Einladung aus dem verbundenen Kalender.",
-      "downloadIcs": "Termin als .ics-Datei herunterladen",
       "unsent": "Die eingegebene Adresse ist noch nicht hinzugefügt. Füge sie hinzu oder leere das Feld."
     },
     "answer": {
@@ -948,6 +947,7 @@
       "invitees_one": "1 eingeladene Person",
       "invitees_other": "{{count}} Eingeladene",
       "unknownInvitee": "Nicht mehr in der Organisation"
-    }
+    },
+    "side": "Kalender und Anzeige"
   }
 }

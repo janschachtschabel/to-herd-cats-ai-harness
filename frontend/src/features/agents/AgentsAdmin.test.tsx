@@ -149,12 +149,25 @@ describe('agents administration', () => {
       'GET /api/spaces': page([]),
       'GET /api/ai/connections': page([CONNECTION]),
       'GET /api/agents': page([agent]),
+      'GET /api/agents/:id': agent,
+      'GET /api/agents/:id/tools': {
+        agent_id: agent.id,
+        level: agent.level,
+        max_level: 3,
+        version: agent.version,
+        tools: [],
+      },
+      'GET /api/agents/:id/spaces': page([]),
+      'GET /api/agents/:id/skills': { version: agent.version, skills: [] },
+      'GET /api/agents/:id/automations': page([]),
       'GET /api/admin/users': page([makeUser({ id: me.user.id, name: 'Mia Muster' })]),
       'PATCH /api/agents/:id': (call) => ({ ...agent, ...(call.body as object), version: 3 }),
     })
     const { user } = await renderApp('/admin/agents')
     const card = await screen.findByRole('article', { name: 'Hilda' })
-    await user.click(within(card).getByRole('button', { name: 'Bearbeiten' }))
+    expect(within(card).queryByRole('button', { name: 'Bearbeiten' })).toBeNull()
+    await user.click(within(card).getByRole('link', { name: 'Einrichten' }))
+    await user.click(await screen.findByRole('button', { name: 'Name und Status' }))
     const dialog = await screen.findByRole('dialog')
     await user.clear(within(dialog).getByLabelText('Name'))
     await user.type(within(dialog).getByLabelText('Name'), 'Hilde')

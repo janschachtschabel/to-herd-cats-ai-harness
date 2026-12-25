@@ -130,7 +130,7 @@ describe('administration', () => {
     const { user } = await renderApp('/admin/users')
     await user.click(await screen.findByRole('button', { name: 'Lea Löwe überall abmelden' }))
     const confirm = await screen.findByRole('dialog', { name: 'Überall abmelden?' })
-    await user.click(within(confirm).getByRole('button', { name: 'Abmelden' }))
+    await user.click(within(confirm).getByRole('button', { name: 'Überall abmelden' }))
     await waitFor(() =>
       expect(api.find('POST', `/api/admin/users/${lea.id}/sign-out`)).toHaveLength(1),
     )
@@ -207,7 +207,11 @@ describe('administration', () => {
                   action: 'space.created',
                   target_type: 'space',
                   target_id: 's1',
-                  details: { kind: 'team', name: 'Team Dienste' },
+                  details: {
+                    kind: 'team',
+                    name: 'Team Dienste',
+                    space_id: '0197a3c1-7f00-7000-8000-000000000001',
+                  },
                   ip: '127.0.0.1',
                   created_at: '2026-11-12T10:00:00Z',
                 },
@@ -220,7 +224,11 @@ describe('administration', () => {
     await user.selectOptions(screen.getByLabelText('Aktion'), 'Bereich angelegt')
     const row = (await screen.findByRole('cell', { name: 'Mia Muster' })).closest('tr')!
     expect(row).toHaveTextContent('Bereich angelegt')
-    expect(row).toHaveTextContent('Art: Team, Name: Team Dienste')
+    const details = within(row).getByText('Art: Team, Name: Team Dienste')
+    expect(details).toBeInTheDocument()
+    await user.click(within(row).getByText('Kennungen'))
+    expect(within(row).getByText('space: s1')).toBeVisible()
+    expect(within(row).getByText('space_id: 0197a3c1-7f00-7000-8000-000000000001')).toBeVisible()
     expect(api.find('GET', '/api/admin/audit').at(-1)?.query.get('action')).toBe('space.created')
   })
 

@@ -112,7 +112,7 @@ describe('backup administration', () => {
     expect(screen.getByText(/Bereich exportieren \(ZIP\)/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Jetzt sichern' }))
-    expect(await screen.findByText('wartet auf den Worker')).toBeInTheDocument()
+    expect(await screen.findByText('wartet auf den Hintergrunddienst')).toBeInTheDocument()
     expect(api.find('POST', '/api/backups')).toHaveLength(1)
   })
 

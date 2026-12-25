@@ -37,6 +37,15 @@ describe('week view', () => {
     expect(view.onOpen).toHaveBeenCalledWith(hidden)
   })
 
+  test('a short event stands in one line, a longer one in two', () => {
+    week([
+      makeOccurrence({ title: 'Kurz', start: '2026-11-19T08:00:00Z', end: '2026-11-19T08:15:00Z' }),
+      makeOccurrence({ title: 'Lang', start: '2026-11-19T10:00:00Z', end: '2026-11-19T11:00:00Z' }),
+    ])
+    expect(screen.getByRole('button', { name: /^Kurz 08:00–08:15/ })).toHaveAttribute('data-short')
+    expect(screen.getByRole('button', { name: /^Lang/ })).not.toHaveAttribute('data-short')
+  })
+
   test('seven days from the week start, each with its events; a day’s head opens it', async () => {
     const view = week([
       makeOccurrence({ title: 'Früh', start: '2026-11-16T08:00:00Z', end: '2026-11-16T09:00:00Z' }),

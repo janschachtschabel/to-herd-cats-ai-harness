@@ -170,7 +170,9 @@
       "board": "Board",
       "epics": "Epics",
       "sprints": "Sprints",
-      "backlog": "Vorrat"
+      "backlog": "Vorrat",
+      "tickets": "Tickets",
+      "ai": "KI"
     },
     "board": {
       "title": "Board",

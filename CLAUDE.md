@@ -35,7 +35,7 @@ M5, the audit of the whole app and people's profiles make **1.2.0**, released on
 25 December 2026 (tag `v1.2.0` on `4495eff`, note `docs/RELEASE-1.2.0.md`, head
 `a4c6e8b0d2f7`, `tests/support/releases.V1_2_0`). The visual wiki editor with formulas, the
 wide layout, the search model installed by a button and the review of it all make
-**1.3.0**, prepared up to the tag: version 1.3.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+**1.3.0**, released on 25 December 2026 (tag `v1.3.0` on `6fc2d11`): version 1.3.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
 `backend/alembic/RELEASED` still `a4c6e8b0d2f7` (no migration; `V1_3_0`), release note
@@ -228,8 +228,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.3.0.md` the newest, prepared up to
-the tag, which is Jan's: what lands before it goes into that note;
+the final package and the setup wizard; `docs/RELEASE-1.3.0.md` the newest;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
@@ -313,6 +312,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   three groups used last are open. A folded group still shows the page one is on and what
   waits; what waits is never cut. Within `/admin` the sidebar is `SidebarAdmin`'s; a new
   admin page goes into `nav.ts` under one of `ADMIN_THEMES`.
+- Plain use (review `docs/superpowers/reviews/2026-12-25-bedienbarkeit.md`): tabs are
+  `shared/TabRow`, few of them, related pages in a second row (`SpaceTabs`,
+  `AiAdminTabs`); the worker is the „Hintergrunddienst“, offsite the „Zweiter Ort“, and a
+  `HERD_*` name stands only where the reader must set it (`locales/plainWords.test.ts`);
+  the audit log shows no ids but in the cell's title, and names every target and detail
+  (`features/admin/audit/names.ts`); a way that is switched off is told only to who can
+  switch it on.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

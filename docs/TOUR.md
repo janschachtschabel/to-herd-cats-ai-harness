@@ -161,10 +161,10 @@ see, and offers to search Drive.
 
 ![The search palette with the results for "Crane": the epic, a ticket and the offer to search Drive](images/tour/en/25-search.webp)
 
-Where the local search model is installed (Administration → AI → Semantic index), the search also finds by meaning:
+Where the local search model is installed (Administration → AI settings → Semantic index), the search also finds by meaning:
 a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).
 
-![Administration → AI → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
+![Administration → AI settings → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
 
 The Drive search looks into the Drive folders attached to spaces you may read. A file
 found there can be taken over as a page or copied to a page as an attachment

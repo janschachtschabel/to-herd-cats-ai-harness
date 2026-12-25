@@ -1,6 +1,6 @@
 {
   "nav": {
-    "ai": "KI",
+    "ai": "KI-Einstellungen",
     "agents": "Agenten"
   },
   "ai": {
@@ -11,7 +11,10 @@
       "assignments": "Zuordnung",
       "usage": "Verbrauch",
       "budgets": "Budgets",
-      "index": "Semantischer Index"
+      "index": "Semantischer Index",
+      "models": "Modelle",
+      "limits": "Verbrauch und Limits",
+      "tools": "Externe Werkzeuge (MCP)"
     },
     "kinds": {
       "openai": "OpenAI",
@@ -261,7 +264,7 @@
       },
       "semantic": "Die Suche nutzt den semantischen Index neben dem Volltext.",
       "fullTextOnly": "Noch kein Index dieses Modells ist fertig: Die Suche arbeitet nur mit Volltext.",
-      "none": "Noch kein Index. Der Worker beginnt den ersten von selbst, sobald er das Modell hat.",
+      "none": "Noch kein Index. Der Hintergrunddienst beginnt den ersten von selbst, sobald er das Modell hat.",
       "generationsLabel": "Generationen des Index",
       "generation": "Generation {{number}}",
       "states": {
@@ -276,7 +279,7 @@
       "progress": "{{done}} von {{total}} Quellen ({{percent}} %)",
       "sources_one": "{{count}} Quelle beim Aufbau indexiert",
       "sources_other": "{{count}} Quellen beim Aufbau indexiert",
-      "failed": "{{failed}} von {{total}} Quellen ließen sich nicht indexieren, zu viele für den Gebrauch. Was vorher in Gebrauch war, bleibt es. Der Grund steht im Protokoll des Workers; „Neu indexieren“ beginnt von vorn.",
+      "failed": "{{failed}} von {{total}} Quellen ließen sich nicht indexieren, zu viele für den Gebrauch. Was vorher in Gebrauch war, bleibt es. Der Grund steht im Protokoll des Hintergrunddienstes; „Neu indexieren“ beginnt von vorn.",
       "retried_one": "{{count}} Quelle ließ sich nicht indexieren und wird stündlich erneut versucht, höchstens einen Tag lang; bis dahin findet die Suche sie nur nach ihren Wörtern.",
       "retried_other": "{{count}} Quellen ließen sich nicht indexieren und werden stündlich erneut versucht, höchstens einen Tag lang; bis dahin findet die Suche sie nur nach ihren Wörtern.",
       "reindex": "Neu indexieren",
@@ -284,7 +287,7 @@
       "reindexBusy": "Eine Generation wird gerade aufgebaut; eine neue kann beginnen, sobald sie fertig ist.",
       "reindexNoModel": "Möglich, sobald das Modell auf diesem Server liegt.",
       "confirmTitle": "Semantischen Index neu aufbauen?",
-      "confirmText": "Der Worker bettet jede Seite, jedes Ticket und jede umgewandelte Datei neu ein. Das dauert eine Weile und beansprucht den Prozessor des Servers; die Suche arbeitet solange mit dem Index in Gebrauch weiter.",
+      "confirmText": "Der Hintergrunddienst bettet jede Seite, jedes Ticket und jede umgewandelte Datei neu ein. Das dauert eine Weile und beansprucht den Prozessor des Servers; die Suche arbeitet solange mit dem Index in Gebrauch weiter.",
       "install": {
         "missing": "Das Modell ist noch nicht installiert: Die Suche findet Wörter, aber noch nicht, was gemeint ist.",
         "running": "Das Modell wird heruntergeladen. Du kannst die Seite verlassen; es geht im Hintergrund weiter.",
@@ -341,7 +344,7 @@
       "submit": "Anlegen",
       "hint": "Hier nur das Wichtigste. Anweisungen, Wissensbereiche, Werkzeuge, Skills und Aufgaben stellst du danach auf der Seite des Agenten ein.",
       "preset": "Er beginnt mit dem Modell {{model}} über {{connection}}; du kannst es danach ändern.",
-      "noModel": "Es fehlt eine KI-Verbindung mit einem Modell. Richte sie zuerst unter „KI“ ein."
+      "noModel": "Es fehlt eine KI-Verbindung mit einem Modell. Richte sie zuerst unter „KI-Einstellungen“ ein."
     },
     "edit": {
       "title": "{{name}} bearbeiten",
@@ -372,7 +375,7 @@
       "statusHint": "Entwurf: noch nicht im Einsatz. Aktiv: antwortet und erledigt Aufgaben. Pausiert: ruht.",
       "maxSteps": "Höchstens Schritte",
       "maxRuntime": "Höchstens Sekunden",
-      "modelHint": "Mit diesem Modell denkt und antwortet der Agent. Die Verbindungen richtest du unter „KI“ ein.",
+      "modelHint": "Mit diesem Modell denkt und antwortet der Agent. Die Verbindungen richtest du unter „KI-Einstellungen“ ein.",
       "maxStepsHint": "So viele Schritte (Modellaufrufe) darf ein Lauf haben, höchstens 25.",
       "maxRuntimeHint": "Danach endet ein Lauf, höchstens 600."
     },

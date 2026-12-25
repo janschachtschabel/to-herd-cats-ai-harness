@@ -12,11 +12,11 @@ Metriken, Alarme) stehen in [`AGENTEN.md`](AGENTEN.md). Seit M8: Zugangstoken un
 Endpunkt `/mcp` für externe KI-Clients, externe MCP-Server als Werkzeugquelle,
 Konnektoren (auch OAuth) und der Katalog in [`MCP.md`](MCP.md).
 
-![Verwaltung → KI: eine Verbindung zu einem Modellanbieter, mit den Reitern für Zuweisungen, Verbrauch, Budgets und MCP](../images/tour/de/36-ai-connections.webp)
+![Verwaltung → KI-Einstellungen: eine Verbindung zu einem Modellanbieter, mit den Reitern für Zuweisungen, Verbrauch, Budgets und MCP](../images/tour/de/36-ai-connections.webp)
 
 ## Ein Sprachmodell anbinden
 
-All das geschieht unter **Verwaltung → KI → Verbindungen** („Verbindung einrichten“),
+All das geschieht unter **Verwaltung → KI-Einstellungen → Verbindungen** („Verbindung einrichten“),
 mit dem Recht `ai.manage` (Eigentümer und Administratoren). Eine Verbindung ist ein
 Anbieter, der das OpenAI-Protokoll spricht (Chat Completions mit Werkzeugen); Agenten
 brauchen ein Modell, das Werkzeuge aufrufen kann. Ist eine Verbindung eingerichtet:
@@ -382,11 +382,11 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   `embedding` des Backends, das das veröffentlichte Abbild enthält. Das Modell selbst
   liegt nie im Abbild.
 
-![Verwaltung → KI → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
+![Verwaltung → KI-Einstellungen → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
 
 - **Das Modell in der App installieren:** Wo ein Container alles tut (Rolle `all`:
   `docker-compose.yml` in der Wurzel und `deploy/compose/compose.yml`), hat Verwaltung →
-  KI → Semantischer Index den Knopf „Modell installieren“ (`ai.manage`). Bevor etwas
+  KI-Einstellungen → Semantischer Index den Knopf „Modell installieren“ (`ai.manage`). Bevor etwas
   geladen wird, sagt die Seite, was kommt, woher, und wie viel Platte und Speicher es
   braucht und auf diesem Server frei ist; reicht eines davon nicht, bleibt der Knopf aus. Dann
   holt die App die Dateien dieser Fassung von huggingface.co (über
@@ -465,7 +465,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
 - **Eine Richtlinie ändern** stellt in derselben Anfrage alle Seiten, Tickets und Dateien
   des Bereichs ein: etwa 1,4 s bei 50.000 Seiten. Stücke, die stehen und erlaubt
   bleiben, werden nicht neu eingebettet.
-- **Generationen und „Neu indexieren“:** Verwaltung → KI → Semantischer Index
+- **Generationen und „Neu indexieren“:** Verwaltung → KI-Einstellungen → Semantischer Index
   (`GET /api/ai/embedding-index`, `ai.manage`) zeigt, ob dieser Server das Modell hat,
   die Generation in Gebrauch und eine im Aufbau mit ihrem Fortschritt. Die erste
   Generation beginnt von selbst, sobald ein Worker das Modell hat. „Neu indexieren“

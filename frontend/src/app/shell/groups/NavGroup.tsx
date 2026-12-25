@@ -12,6 +12,8 @@ export interface NavItem {
   /** The address of its page; pages below it are its too. */
   path: string
   waiting?: boolean
+  /** Shows before the others while the group is short, wherever it stands. */
+  early?: boolean
   link: ReactNode
 }
 
@@ -61,6 +63,7 @@ export function NavGroup({
     .map((item) => ({
       key: item.key,
       waiting: item.waiting === true,
+      early: item.early === true,
       current: pathname === item.path || pathname.startsWith(`${item.path}/`),
     }))
   const current = items.find((item) => item.current)?.key

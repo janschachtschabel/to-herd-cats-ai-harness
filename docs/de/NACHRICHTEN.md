@@ -120,7 +120,7 @@ Kanäle und Direktnachrichten schreibt keine Aufgabe etwas. Mehr zu Tickets:
 
 ### Aktivität
 
-„Aktivität“ (Reiter „Für mich“) listet Erwähnungen und Antworten in Threads, an denen
+„Aktivität“ listet Erwähnungen und Antworten in Threads, an denen
 man beteiligt ist (als Starter oder mit einer früheren Antwort), neueste zuerst; dazu
 Zuweisungen einer Aufgabe durch jemand anderen (`assignment`, nicht wer sie selbst
 übernimmt) und Beiträge in der Diskussion einer Aufgabe, die man bearbeitet oder

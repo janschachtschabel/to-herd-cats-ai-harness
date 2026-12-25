@@ -180,7 +180,8 @@ describe('skills', () => {
     })
     const { user } = await renderApp(`/spaces/${space.id}`)
     const tabs = await screen.findByRole('navigation', { name: 'Ansichten des Bereichs' })
-    await user.click(within(tabs).getByRole('link', { name: 'Skills' }))
+    await user.click(within(tabs).getByRole('link', { name: 'KI' }))
+    // Skills are the first page of the space's AI.
     expect(await screen.findByRole('link', { name: 'bereichs-skill' })).toBeInTheDocument()
     expect(api.find('GET', '/api/skills').at(-1)?.query.get('space_id')).toBe(space.id)
     expect(screen.getByRole('button', { name: 'Skill anlegen' })).toBeInTheDocument()
@@ -205,7 +206,7 @@ describe('skills', () => {
     mockApi({ 'GET /api/auth/me': makeMe([]), ...spaceRoutes() })
     await renderApp(`/spaces/${space.id}`)
     const tabs = await screen.findByRole('navigation', { name: 'Ansichten des Bereichs' })
-    expect(within(tabs).queryByRole('link', { name: 'Skills' })).not.toBeInTheDocument()
+    expect(within(tabs).queryByRole('link', { name: 'KI' })).not.toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     expect(within(nav).queryByRole('link', { name: 'Skills' })).not.toBeInTheDocument()
   })

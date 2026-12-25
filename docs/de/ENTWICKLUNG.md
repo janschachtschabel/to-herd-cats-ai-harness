@@ -125,7 +125,7 @@ Testcode, nicht im Image):
 cd backend && uv run python -m tests.support.openai_stub --port 8099
 ```
 
-Dann in der App (Verwaltung → KI): eine Verbindung der Art `local` mit
+Dann in der App (Verwaltung → KI-Einstellungen): eine Verbindung der Art `local` mit
 `http://127.0.0.1:8099/v1` einrichten (ohne Schlüssel), „Modelle abrufen“ oder das
 Modell `gpt-6-luna` eintragen, testen und unter der Zuordnung als „Standard der
 Organisation“ wählen. Danach unter

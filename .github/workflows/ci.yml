@@ -390,12 +390,21 @@ jobs:
           for values in "$CHART"/ci/*-values.yaml; do helm lint --strict "$CHART" -f "$values"; done
       - name: helm template | kubeconform (CRDs from the datree catalog)
         run: |
-          schemas=(-schema-location default
+          mkdir -p "$RUNNER_TEMP/schemas"
+          schemas=(-cache "$RUNNER_TEMP/schemas" -schema-location default
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json')
-          helm template t "$CHART" | kubeconform -strict -summary "${schemas[@]}"
-          for values in "$CHART"/ci/*-values.yaml; do
-            helm template t "$CHART" -f "$values" | kubeconform -strict -summary "${schemas[@]}"
-          done
+          # Each schema is fetched once; a refused download is asked for again (what is
+          # cached stays), while a manifest that is wrong fails every time.
+          conform() {
+            helm template t "$CHART" "$@" > "$RUNNER_TEMP/rendered.yaml"
+            for wait in 10 30 60 0; do
+              kubeconform -strict -summary "${schemas[@]}" "$RUNNER_TEMP/rendered.yaml" && return
+              [ "$wait" = 0 ] || sleep "$wait"
+            done
+            return 1
+          }
+          conform
+          for values in "$CHART"/ci/*-values.yaml; do conform -f "$values"; done
       - run: promtool test rules "$CHART/tests/rules-test.yaml"
 
   image:

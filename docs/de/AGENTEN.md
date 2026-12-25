@@ -239,7 +239,7 @@ anspricht. Es gibt vier Arten:
 | Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
 
 **Automatische Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
-Lauf; der Reiter **Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
+Lauf; **KI → Automatische Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
 soweit man sie sieht; die Seite eines Agenten zeigt seine unter **Wann der Agent aktiv
 wird**, mit „Neue Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt
 die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: gestartet

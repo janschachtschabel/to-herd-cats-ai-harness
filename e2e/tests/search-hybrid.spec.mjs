@@ -82,7 +82,7 @@ test.afterAll(async () => {
 test("without a model the palette finds by words, and the question finds nothing", async () => {
   const page = await opened(anna, pageUrl(space, sheet));
   await uploadFixture(page, FILE);
-  await expect(attachmentRow(page, FILE)).toContainText("Als Markdown verfügbar");
+  await expect(attachmentRow(page, FILE)).toContainText("Text ist lesbar und durchsuchbar");
 
   const words = await searchPalette(page, "Teamleitung");
   await expect(ofPage(words)).toHaveCount(1);
