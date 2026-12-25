@@ -4126,6 +4126,43 @@ both languages. The interface review against unslop (CC BY 4.0) is
   Frontend `features/backup`; a 503 `maintenance.active` on any request shows
   `features/shared/MaintenancePage.tsx` (`onMaintenance` in `lib/api.ts`), which polls
   `GET /api/maintenance` and reloads `/` once a fresh answer says it ended.
+- Backup copies in Google Drive (plan `2026-12-25-backup-nach-google-drive.md`; migration
+  `c8d2f4a6b9e1` on `c6e8a0b2d4f1`, only widens; no setting, so the root
+  `docker-compose.yml` needs no variable; docs `BACKUP.md` „Copies in Google Drive“,
+  `GOOGLE.md`), beside the local archives and restic, never instead of them:
+  - `ops/sealing.py` (`HERDBAK1`: AES-256-GCM in 1 MiB chunks, HKDF of the recovery key
+    and a salt; any changed or missing byte `Damaged`): every copy is sealed before it
+    leaves. The recovery key (`backup_drive.key_ref`, `enc:`) stays after a disconnect
+    and is never replaced by itself; showing it is audited. Without the installation:
+    `python -m app.ops backup decrypt FILE --out ARCHIVE` (key from stdin, no database).
+  - `modules/backup_drive`: one row, one app and one connection per org; connector
+    purpose `backup` (`Rule`: `backup.manage`, scope `drive.file`: the app sees only
+    files it made, so a new server needs the same client id and secret). Routes
+    `/api/backups/drive…` (404 `backup.not_found` before a body is read, `COUNTED`).
+    `apps.py`: the app's secret is entered anew in place (`PATCH …/app`; the same row, as
+    its id is in the redirect address), one nobody can read is the `problem`
+    `backup_drive.app_secret_unreadable`. Lock order: connector → `backup_drive`.
+    `client.BASE`/`UPLOAD_BASE`/`ORIGINS` are read
+    at call time (tests patch them).
+  - Worker loop `worker/backup_drive.py` (roles worker and all): one due row, no
+    transaction while Google answers, every write fenced (`working.Work`, else `Lost`):
+    a copy asked back first (`fetching.py`), else the newest good archive (`copying.py`:
+    resumable, `pieces.PIECE` 8 MiB; marked a copy only once Google's SHA-256 is ours),
+    then `clear`, only after a recorded success and only this installation's own
+    (`source_id`, key). A restore into another installation gets a `source_id` of its own
+    and copies nothing until an owner connects; a replace that takes the connection away
+    tells the owners (`Running`, read before the swap) (`restored.py`, from
+    `ops/restore_after.py`). Backoff 5 min to 6 h; owners told once (reason
+    `backup_drive`) at a refused access or the fifth failure. Gauges in `gauges.py`,
+    alert `HerdBackupDriveFailing`.
+  - No key, token, file id, archive name or address in a log, audit, outbox or metric
+    (`tests/test_private_path_backup_drive.py`). Tests `test_backup_drive_*.py`, fixture
+    `bench` in `tests/factories_backup_drive.py`, stub `tests/support/google_upload_stub.py`
+    (also a process for e2e, public port + 15, `HERD_E2E_BACKUP_DRIVE`,
+    `tests/support/e2e_backup_drive.py`; `e2e/tests/backup-drive.spec.mjs`). Real Google
+    is not proven yet.
+  - Frontend `features/backup/drive/` (`DriveSection` on the backup page; `?status=` the
+    consent's end; mutations with a secret `gcTime` 0; the key only in the dialog's state).
 - Maintenance (M9b, `modules/maintenance`): one row per org (`maintenance`); each
   process holds the state in `cache.py` (`maintenance_cache()`, `in_maintenance()`;
   NOTIFY `herd_maintenance` and a 5 s poll; a failed read keeps the last state, and a

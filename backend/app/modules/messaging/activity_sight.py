@@ -134,8 +134,10 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
             .correlate_except(automation, agent, place)
         )
     about_automation = and_(Notification.automation_id.is_not(None), sees_automation)
-    own_lock = and_(  # my own second factor was locked (review M9b F9)
-        Notification.reason == NotificationReason.TOTP_LOCKED,
+    # My own second factor was locked (review M9b F9), or I own the installation and its
+    # backups no longer reach Google Drive.
+    own_lock = and_(
+        Notification.reason.in_((NotificationReason.TOTP_LOCKED, NotificationReason.BACKUP_DRIVE)),
         Notification.account_id == viewer.scope.principal.id,
     )
     about_account = and_(

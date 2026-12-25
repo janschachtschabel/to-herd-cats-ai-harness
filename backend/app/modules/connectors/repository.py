@@ -147,6 +147,11 @@ def personal_of(
     return ConnectorRepository(session, org_id, user_id, purpose)
 
 
+def shared_of(session: AsyncSession, org_id: uuid.UUID, purpose: Purpose) -> ConnectorRepository:
+    """The organisation's own connectors of `purpose` (the caller checked the right)."""
+    return ConnectorRepository(session, org_id, None, purpose)
+
+
 def space_of(
     session: AsyncSession, org_id: uuid.UUID, space_id: uuid.UUID, purpose: Purpose
 ) -> ConnectorRepository:

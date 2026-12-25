@@ -7,10 +7,11 @@ installation: `tests/replace_helpers.py`."""
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from app.core.db import set_database
+from app.core.db import make_engine, set_database
 from app.modules.audit.models import AuditLog
+from app.modules.backup_drive.models import BackupDrive
 from app.modules.backups.models import BackupRun
 from app.modules.maintenance import repository as maintenance_sql
 from app.ops.archive import read_sidecar
@@ -54,6 +55,40 @@ async def test_replace_takes_a_safety_archive_first(
     )
     assert runs == [("pre_restore", "ok", safety.name)]
     assert not await scalar(target.settings, "SELECT count(*) FROM maintenance WHERE active")
+
+
+@pytest.mark.parametrize("same", [True, False])
+async def test_only_another_installations_copies_in_drive_are_left_alone(
+    same: bool, real_db: RealDb, target: Target, tmp_path: Path, data_dir: Path
+) -> None:
+    """Taken back to an earlier state it goes on as itself; into another installation
+    (a rehearsal, a new server) it becomes one of its own (`backup_drive/restored.py`)."""
+    async with real_db.database.session_factory() as session, session.begin():
+        drive = BackupDrive(
+            org_id=real_db.org_id, key_id="0" * 16, key_ref="enc:unused", next_at=AT
+        )
+        session.add(drive)
+        await session.flush()
+        was = drive.source_id
+    archive = await make_archive(source_settings(tmp_path, data_dir))
+    await running(target, archive)
+    fresh = await scalar(target.settings, "SELECT source_id FROM backup_drive")
+    assert fresh != was  # restored into an empty one: one of its own already
+    if same:  # the archive is an earlier state of the running one
+        engine = make_engine(target.settings.database())
+        async with engine.begin() as conn:
+            await conn.execute(update(BackupDrive).values(source_id=was))
+        await engine.dispose()
+    await replace_running(
+        target.settings,
+        archive,
+        confirm=NAME,
+        without_secrets=True,
+        clock=SettableClock(AT),
+        drain_seconds=0,
+    )
+    now = await scalar(target.settings, "SELECT source_id FROM backup_drive")
+    assert (now == was) is same and now != fresh
 
 
 async def test_replace_signs_everyone_out_and_audits(

@@ -60,7 +60,9 @@ class OAuthClient(UuidPk, OrgScoped, Timestamps, Base):
         UniqueConstraint("org_id", "name"),
         # The target of `connector`'s (oauth_client_id, purpose) foreign key.
         UniqueConstraint("id", "purpose"),
-        CheckConstraint("purpose IN ('mcp', 'calendar', 'drive', 'mail')", name="purpose"),
+        CheckConstraint(
+            "purpose IN ('mcp', 'calendar', 'drive', 'mail', 'backup')", name="purpose"
+        ),
         CheckConstraint(
             "token_auth IN ('client_secret_basic', 'client_secret_post')", name="token_auth"
         ),

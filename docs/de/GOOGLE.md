@@ -2,15 +2,16 @@
 
 [English](../GOOGLE.md) · **Deutsch**
 
-Die App kann Google an vier Stellen nutzen: **Anmelden** mit einem Google-Konto,
-**verbundene Kalender**, **Google Drive** und **Gmail**-Postfächer. Jede davon braucht bei
+Die App kann Google an fünf Stellen nutzen: **Anmelden** mit einem Google-Konto,
+**verbundene Kalender**, **Google Drive**, **Gmail**-Postfächer und **Kopien der Sicherungen**. Jede davon braucht bei
 Google einen OAuth-Client, den die Verwaltung in der App einträgt. Diese Anleitung richtet
-alle vier in einem Google-Cloud-Projekt ein, Schritt für Schritt. Du kannst nach jedem Teil
+alle fünf in einem Google-Cloud-Projekt ein, Schritt für Schritt. Du kannst nach jedem Teil
 aufhören, den du brauchst: Jeder Teil funktioniert für sich.
 
 Die Einzelheiten jedes Teils stehen in seinem Dokument: [Anmeldung](ANMELDUNG.md#google-einrichten),
 [Kalender](KALENDER.md#für-die-verwaltung-eine-google-app-einrichten),
-[Drive](DRIVE.md#für-die-verwaltung) und [E-Mail](MAIL.md#für-die-verwaltung).
+[Drive](DRIVE.md#für-die-verwaltung), [E-Mail](MAIL.md#für-die-verwaltung) und
+[Kopien der Sicherungen](SICHERUNG.md#kopien-in-google-drive).
 
 **Hinweis zum Test:** Die Seite der App ist gegen nachgebildete Google-Dienste geprüft. Die
 Schritte in der Google Cloud Console folgen Googles Dokumentation (Dezember 2026); Google
@@ -41,7 +42,8 @@ benennt seine Menüs ab und zu um, ein Name kann also leicht abweichen.
   Zielgruppe **Intern** wählen (siehe unten), was dir Googles Prüfung erspart.
 - Für Kalender, Drive und E-Mail ist der passende Schalter an: **Verwaltung →
   Kalender-Einstellungen** „Eigene Kalender verbinden“, **Verwaltung → Integrationen**
-  „Google Drive“ und „E-Mail“. Die Anmeldung braucht keinen Schalter.
+  „Google Drive“ und „E-Mail“. Die Anmeldung und die Kopien der Sicherungen
+  brauchen keinen Schalter; die Kopien richtet eine Inhaberin oder ein Inhaber ein.
 
 ## 1. Ein Projekt und seine APIs
 
@@ -55,6 +57,7 @@ benennt seine Menüs ab und zu um, ein Name kann also leicht abweichen.
    | Kalender | **Google Calendar API** |
    | Drive | **Google Drive API** |
    | Gmail | **Gmail API** |
+   | Kopien der Sicherungen | **Google Drive API** |
 
 ## 2. Der Zustimmungsbildschirm
 
@@ -82,9 +85,10 @@ unter **Google Auth Platform** eingerichtet (früher „OAuth-Zustimmungsbildsch
    | Kalender | `…/auth/calendar.events`, `…/auth/calendar.calendarlist.readonly` |
    | Drive | `…/auth/drive.readonly` (nur lesen) |
    | Gmail | `…/auth/gmail.readonly`, `…/auth/gmail.send` |
+   | Kopien der Sicherungen | `…/auth/drive.file` (nur Dateien, die die App selbst angelegt hat) |
 
-   `…` steht für `https://www.googleapis.com`. Mehr fragt die App nie an: Sie ändert keine
-   Dateien in Drive und ändert, beschriftet oder löscht keine Mail.
+   `…` steht für `https://www.googleapis.com`. Mehr fragt die App nie an: Sie ändert in
+   Drive nur die Sicherungskopien, die sie selbst angelegt hat, und ändert, beschriftet oder löscht keine Mail.
 
 ## 3. Der Client
 
@@ -96,10 +100,13 @@ unter **Google Auth Platform** eingerichtet (früher „OAuth-Zustimmungsbildsch
    jetzt (oder lade die JSON-Datei herunter): Google zeigt das Secret womöglich nicht noch
    einmal.
 
-Ein Client kann alle vier Teile bedienen: Du trägst dieselbe Client-ID und dasselbe Secret
+Ein Client kann alle fünf Teile bedienen: Du trägst dieselbe Client-ID und dasselbe Secret
 in jedem Teil ein und hinterlegst die Rückruf-Adresse jedes Teils bei diesem einen Client.
 Du kannst auch einen Client je Teil anlegen, etwa um Drive zu widerrufen, ohne die Anmeldung
-anzufassen.
+anzufassen. Für die Sicherungskopien ist ein eigener Client am besten: Wird ein Teil getrennt,
+widerruft Google den Zugang des Kontos für den ganzen Client. Mit einem gemeinsamen hörten die
+Kopien also auf, wenn jemand mit demselben Konto einen Kalender trennt, und umgekehrt. Behalte
+diesen Client auf Dauer: Nur der Client, der eine Kopie angelegt hat, sieht sie wieder.
 
 ## 4. Die App hier eintragen und ihre Rückruf-Adresse bei Google
 
@@ -114,6 +121,7 @@ Zustimmung ab, deren Adresse fehlt.
 | Kalender | **Verwaltung → Kalender-Einstellungen**, „Google-Apps“ | „Google-App anlegen …“ | „Weiterleitungs-URI kopieren“ an der App |
 | Drive | **Verwaltung → Integrationen**, „Google-Apps für Drive“ | „Google-App anlegen …“ | „Rückruf-Adresse kopieren“ an der App |
 | Gmail | **Verwaltung → Integrationen**, „Google-Apps für Gmail“ | „Google-App anlegen …“ | an der App als „Rückruf-Adresse für Google“ |
+| Kopien der Sicherungen | **Verwaltung → Sicherung**, „Kopien in Google Drive“ | „Google-App eintragen …“ | dort „Weiterleitungsadresse kopieren“ |
 
 Der Name, den du einer App hier gibst, ist der, den die Leute beim Verbinden sehen; gibt es
 nur eine App, müssen sie nie wählen. Das Client-Secret wird verschlüsselt gespeichert und nie
@@ -136,6 +144,8 @@ Adresse kennt. Einzelheiten: [Anmeldung](ANMELDUNG.md#google-einrichten).
   Team-Bereichs verbindet den Bereich auf seiner Seite ([Drive](DRIVE.md#für-personen)).
 - **Gmail**: Im Profil unter „E-Mail“ ein Gmail-Postfach hinzufügen; die Moderation
   eines Team-Bereichs fügt eines auf seiner Seite hinzu ([E-Mail](MAIL.md#für-personen)).
+- **Kopien der Sicherungen**: Unter Verwaltung → Sicherung „Mit Google verbinden“ drücken; die
+  neueste Sicherung wird sofort kopiert ([Kopien in Google Drive](SICHERUNG.md#kopien-in-google-drive)).
 
 Die Übersichten der Verwaltung (Kalender-Einstellungen, Integrationen) führen die Verbindung
 dann mit ihrem Zustand. Inhalte zeigen sie nie.
@@ -154,7 +164,7 @@ Google zählt `drive.readonly` und `gmail.readonly` zu den **eingeschränkten** 
   bevor Leute außerhalb der Testnutzer zustimmen können. Das dauert und kann Geld kosten;
   plane es ein, bevor du Drive oder Gmail Leuten außerhalb deiner Organisation zusagst.
 
-Kalender und Anmeldung nutzen keine eingeschränkten Bereiche. Eine externe App mit
+Kalender, Anmeldung und die Kopien der Sicherungen nutzen keine eingeschränkten Bereiche. Eine externe App mit
 Kalenderzugriff kann Google trotzdem prüfen, wenn du sie in Produktion stellst.
 
 E-Mail ohne Google (IMAP und SMTP mit einem App-Passwort) braucht nichts davon: siehe
@@ -172,4 +182,4 @@ E-Mail ohne Google (IMAP und SMTP mit einem App-Passwort) braucht nichts davon: 
 | Google meldet, eine API sei nicht aktiviert | Schritt 1: die API des Teils ist in diesem Projekt nicht aktiviert |
 
 Die Zustände einzelner Verbindungen und was eine Person dann tut, stehen im Dokument jedes
-Teils: [Kalender](KALENDER.md), [Drive](DRIVE.md), [E-Mail](MAIL.md).
+Teils: [Kalender](KALENDER.md), [Drive](DRIVE.md), [E-Mail](MAIL.md), [Sicherung](SICHERUNG.md#kopien-in-google-drive).

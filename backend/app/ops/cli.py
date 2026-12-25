@@ -6,6 +6,8 @@
     python -m app.ops backup run [--scheduled]    # backup, retention, offsite (cron job:
                                                   # --scheduled records trigger schedule)
     python -m app.ops backup schedule             # `run` at every HERD_BACKUP_SCHEDULE term
+    python -m app.ops backup decrypt FILE --out ARCHIVE   # a copy from Google Drive; the
+                                                  # recovery key comes on standard input
     python -m app.ops restore check ARCHIVE       # problem codes and warnings, or "ok"
     python -m app.ops restore apply ARCHIVE [--without-secrets]   # empty installation
     python -m app.ops restore apply ARCHIVE --replace --confirm "<organisation name>"

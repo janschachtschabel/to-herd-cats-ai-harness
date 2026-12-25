@@ -2125,6 +2125,94 @@
         "title": "AiPolicy",
         "type": "string"
       },
+      "AppIn": {
+        "additionalProperties": false,
+        "description": "The client of the Google Cloud project; everything else is Google's own.",
+        "properties": {
+          "client_id": {
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[ -~]+$",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_secret": {
+            "format": "password",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Client Secret",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "title": "AppIn",
+        "type": "object"
+      },
+      "AppOut": {
+        "description": "`callback_url`: what to register at Google as the redirect URI (None without a\nusable HERD_PUBLIC_URL).",
+        "properties": {
+          "callback_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Callback Url"
+          },
+          "client_id": {
+            "title": "Client Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "callback_url",
+          "version"
+        ],
+        "title": "AppOut",
+        "type": "object"
+      },
+      "AppSecretIn": {
+        "additionalProperties": false,
+        "description": "The app's client secret anew; `version`: the app's.",
+        "properties": {
+          "client_secret": {
+            "format": "password",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Client Secret",
+            "type": "string",
+            "writeOnly": true
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_secret",
+          "version"
+        ],
+        "title": "AppSecretIn",
+        "type": "object"
+      },
       "ApprovalDecide": {
         "additionalProperties": false,
         "description": "`approve` or `reject`; `reason` goes to the model (as untrusted text) on a\nrejection; `version`: the approval's, as read.",
@@ -3588,6 +3676,49 @@
           "version"
         ],
         "title": "AutomationUpdate",
+        "type": "object"
+      },
+      "BackupDriveOut": {
+        "description": "`problem`: why it cannot be set up here (a code), None when it can.",
+        "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copying": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CopyingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "problem",
+          "app",
+          "copying"
+        ],
+        "title": "BackupDriveOut",
         "type": "object"
       },
       "BackupRunOut": {
@@ -5787,6 +5918,19 @@
         "title": "ConnectorUse",
         "type": "string"
       },
+      "ConsentOut": {
+        "properties": {
+          "authorization_url": {
+            "title": "Authorization Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "title": "ConsentOut",
+        "type": "object"
+      },
       "ConversationKind": {
         "enum": [
           "channel",
@@ -6009,6 +6153,57 @@
         "title": "ConversionState",
         "type": "string"
       },
+      "CopiesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CopyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CopiesOut",
+        "type": "object"
+      },
+      "CopyOut": {
+        "description": "`own_key`: this installation's recovery key opens it; else it must be typed.",
+        "properties": {
+          "archive": {
+            "title": "Archive",
+            "type": "string"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "own_key": {
+            "title": "Own Key",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "archive",
+          "bytes",
+          "created_at",
+          "own_key"
+        ],
+        "title": "CopyOut",
+        "type": "object"
+      },
       "CopyTargetIn": {
         "additionalProperties": false,
         "description": "Where the copies of her events go (decision 15): a `two_way` link of this\naccount (`calendar.sync`), or null for none (works while the switch is off), at the\naccount's `version` (409 `calendar_sync.account_version_conflict`). Another link is\n422 `calendar_sync.copy_target_invalid`, one not `two_way` 409\n`calendar_sync.copy_target_not_two_way`. The account is synced at once: copies go\nto the new target and leave the old one.",
@@ -6035,6 +6230,162 @@
           "version"
         ],
         "title": "CopyTargetIn",
+        "type": "object"
+      },
+      "CopyingOut": {
+        "description": "The connection and the last copy. `state`: `needs_reconnect` until the consent\nand once Google refuses the access; `connected` False: no account, what was copied\nstays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).\n`last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy\nclears the first, and the second where Google was the cause). `key_readable` False:\nHERD_SECRET_KEY is another one than when the key was made.",
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "copied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copied At"
+          },
+          "copied_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copied Bytes"
+          },
+          "doing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Doing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done_bytes": {
+            "title": "Done Bytes",
+            "type": "integer"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "fetch_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Code"
+          },
+          "fetch_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Name"
+          },
+          "keep": {
+            "title": "Keep",
+            "type": "integer"
+          },
+          "key_id": {
+            "title": "Key Id",
+            "type": "string"
+          },
+          "key_readable": {
+            "title": "Key Readable",
+            "type": "boolean"
+          },
+          "key_saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Saved At"
+          },
+          "last_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Code"
+          },
+          "next_at": {
+            "format": "date-time",
+            "title": "Next At",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DriveState"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "connected",
+          "state",
+          "keep",
+          "key_id",
+          "key_readable",
+          "key_saved_at",
+          "archive",
+          "copied_at",
+          "copied_bytes",
+          "doing",
+          "done_bytes",
+          "total_bytes",
+          "next_at",
+          "failures",
+          "last_code",
+          "fetch_name",
+          "fetch_code",
+          "version"
+        ],
+        "title": "CopyingOut",
         "type": "object"
       },
       "CreatedServerOut": {
@@ -6922,6 +7273,14 @@
         ],
         "title": "DmPlaceIn",
         "type": "object"
+      },
+      "Doing": {
+        "enum": [
+          "copy",
+          "fetch"
+        ],
+        "title": "Doing",
+        "type": "string"
       },
       "DraftChangeIn": {
         "additionalProperties": false,
@@ -7996,6 +8355,14 @@
         ],
         "title": "DriveStartedOut",
         "type": "object"
+      },
+      "DriveState": {
+        "enum": [
+          "active",
+          "needs_reconnect"
+        ],
+        "title": "DriveState",
+        "type": "string"
       },
       "DriveTakeOverIn": {
         "additionalProperties": false,
@@ -9398,6 +9765,38 @@
         "title": "FeedOut",
         "type": "object"
       },
+      "FetchIn": {
+        "additionalProperties": false,
+        "description": "`key`: the recovery key, needed for a copy another installation made.",
+        "properties": {
+          "id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 200,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "FetchIn",
+        "type": "object"
+      },
       "FiguresOut": {
         "description": "`tools_major`: the archive's pg_dump, this installation's pg_restore.",
         "properties": {
@@ -10763,6 +11162,19 @@
           "version"
         ],
         "title": "IntegrationSettingsOut",
+        "type": "object"
+      },
+      "KeyOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "KeyOut",
         "type": "object"
       },
       "Kind": {
@@ -13749,7 +14161,8 @@
           "calendar_sync",
           "event_proposal",
           "drive_reconnect",
-          "mail_paused"
+          "mail_paused",
+          "backup_drive"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -20166,6 +20579,27 @@
           "reader"
         ],
         "title": "SettingOut",
+        "type": "object"
+      },
+      "SettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "keep": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Keep",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "keep",
+          "version"
+        ],
+        "title": "SettingsIn",
         "type": "object"
       },
       "SetupCodeIn": {
@@ -35007,6 +35441,408 @@
           }
         },
         "summary": "Replace Installation",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive": {
+      "get": {
+        "operationId": "get_backup_drive_api_backups_drive_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Backup Drive",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/app": {
+      "delete": {
+        "operationId": "delete_backup_drive_app_api_backups_drive_app_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Backup Drive App",
+        "tags": [
+          "backups"
+        ]
+      },
+      "patch": {
+        "description": "The client secret anew; the app and its callback stay.",
+        "operationId": "change_backup_drive_app_secret_api_backups_drive_app_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSecretIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Backup Drive App Secret",
+        "tags": [
+          "backups"
+        ]
+      },
+      "post": {
+        "description": "The Google app the copies go through: register the callback it names at Google.",
+        "operationId": "create_backup_drive_app_api_backups_drive_app_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Backup Drive App",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/connect": {
+      "delete": {
+        "operationId": "disconnect_backup_drive_api_backups_drive_connect_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Backup Drive",
+        "tags": [
+          "backups"
+        ]
+      },
+      "post": {
+        "description": "Google's consent page; it returns to `/admin/backup?status=\u2026`.",
+        "operationId": "connect_backup_drive_api_backups_drive_connect_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Connect Backup Drive",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/copies": {
+      "get": {
+        "description": "Asks Google: the copies in the folder, at most `client.MAX_COPIES`.",
+        "operationId": "list_drive_copies_api_backups_drive_copies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Drive Copies",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/copy": {
+      "post": {
+        "operationId": "copy_backup_to_drive_api_backups_drive_copy_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Copy Backup To Drive",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/fetch": {
+      "post": {
+        "description": "A worker loads, decrypts and checks the copy; it then is one of the archives.",
+        "operationId": "fetch_drive_copy_api_backups_drive_fetch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FetchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch Drive Copy",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/key": {
+      "post": {
+        "description": "The recovery key, to write down. A POST, as it leaves an audit entry.",
+        "operationId": "show_backup_drive_key_api_backups_drive_key_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Show Backup Drive Key",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/key/new": {
+      "post": {
+        "description": "In place of a key this installation cannot read; else 409.",
+        "operationId": "renew_backup_drive_key_api_backups_drive_key_new_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renew Backup Drive Key",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/key/saved": {
+      "post": {
+        "operationId": "confirm_backup_drive_key_api_backups_drive_key_saved_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Confirm Backup Drive Key",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
+    "/api/backups/drive/settings": {
+      "put": {
+        "operationId": "set_backup_drive_settings_api_backups_drive_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Backup Drive Settings",
         "tags": [
           "backups"
         ]

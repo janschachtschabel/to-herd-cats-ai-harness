@@ -113,12 +113,14 @@ async def call(
     content: bytes | None = None,
     judge: bool = True,
     into: Into | None = None,
+    headers: Mapping[str, str] | None = None,
 ) -> Answer:
     """One request with `access`; see the module's docstring. `into` takes a success's
-    bytes as they come (`google_transport.send`)."""
+    bytes as they come (`google_transport.send`); `headers` are sent besides ours (a
+    range, a content type other than JSON), never instead of the authorization."""
     if origin_of(url) not in {origin_of(o) for o in access.origins}:
         raise Unavailable("google.origin_refused")
-    request = _Request(method, url, params, content, max_bytes, seconds, into)
+    request = _Request(method, url, params, content, max_bytes, seconds, into, headers or {})
     try:
         async with asyncio.timeout(seconds), http_client(seconds) as http:
             answer = await _once(http, access, request)
@@ -139,12 +141,14 @@ class _Request:
     max_bytes: int
     seconds: float
     into: Into | None
+    headers: Mapping[str, str]
 
 
 async def _once(http: httpx.AsyncClient, access: GoogleAccess, request: _Request) -> Answer:
-    headers = {**await access.headers(), "Accept": "application/json"}
+    headers = {"Accept": "application/json", **request.headers}
     if request.content is not None:
-        headers["Content-Type"] = "application/json"
+        headers.setdefault("Content-Type", "application/json")
+    headers |= await access.headers()
     return await send(
         http,
         request.method,

@@ -69,6 +69,11 @@
 // into the inbox, read what was sent); HERD_MAIL_ALLOWED_HOSTS=localhost lets the app
 // reach them on these ports (tests/mail-helpers.mjs).
 //
+// Backup copies in Google Drive: the stub of the backend tests as a process (public port
+// + 15, `tests.support.google_upload_stub`), the consent through the OAuth stub; the
+// launcher points the copies and their app at both (HERD_E2E_BACKUP_DRIVE,
+// `tests/support/e2e_backup_drive.py`; tests/backup-drive.spec.mjs).
+//
 // Search by meaning (plan M5 rest Task 13): HERD_MODEL_DIR is an empty directory, so the
 // app searches by words, as without a model. `POST /model` on the control port with
 // `{"present": true}` lets the launcher's stand-in for the embedding model be found there
@@ -300,6 +305,7 @@ export default async function globalSetup() {
     HERD_CALENDAR_ALLOWED_HOSTS: "localhost",
     HERD_E2E_GOOGLE_BASE: `https://localhost:${port + 10}/calendar/v3`,
     HERD_E2E_DRIVE_BASE: `https://localhost:${port + 11}/drive/v3`,
+    HERD_E2E_BACKUP_DRIVE: `https://localhost:${port + 15} https://localhost:${port + 6}`,
     HERD_MAIL_ALLOWED_HOSTS: "localhost",
     HERD_MAIL_POLL_MINUTES: "1",
     HERD_OIDC_STUB_SECRET: "oidc-SECRET-value-7",
@@ -433,6 +439,7 @@ export default async function globalSetup() {
   const caldavStub = tlsStub("tests.support.caldav_stub_process", port + 9);
   const googleStub = tlsStub("tests.support.google_calendar_stub_process", port + 10);
   const driveStub = tlsStub("tests.support.google_drive_stub_process", port + 11);
+  const copiesStub = tlsStub("tests.support.google_upload_stub", port + 15);
   const mailStub = (() => {
     const child = spawn(
       "uv",
@@ -457,7 +464,7 @@ export default async function globalSetup() {
     );
     return { child, exited: new Promise((resolve) => child.once("exit", resolve)) };
   })();
-  const stubs = [mcpStub, oauthStub, oidcStub, caldavStub, googleStub, driveStub, mailStub];
+  const stubs = [mcpStub, oauthStub, oidcStub, caldavStub, googleStub, driveStub, copiesStub, mailStub];
   const teardown = async () => {
     control.closeAllConnections();
     await new Promise((resolve) => control.close(resolve));
@@ -487,6 +494,7 @@ export default async function globalSetup() {
     await readyTls(`https://localhost:${port + 9}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 10}/_stub/log`, ca, Date.now() + 90_000);
     await readyTls(`https://localhost:${port + 11}/_stub/log`, ca, Date.now() + 90_000);
+    await readyTls(`https://localhost:${port + 15}/_stub/log`, ca, Date.now() + 90_000);
     await ready(`http://127.0.0.1:${port + 14}/_stub/log`, Date.now() + 90_000);
   } catch (error) {
     await teardown();

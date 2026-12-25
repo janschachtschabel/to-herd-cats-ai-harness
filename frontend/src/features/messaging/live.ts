@@ -9,6 +9,7 @@ import { backupKeys } from '@/features/backup/queries'
 import { calendarKeys, COUNTED_CALENDAR_ROOTS } from '@/features/calendars/keys'
 import { calendarEventKeys } from '@/features/calendars/live'
 import { driveKeys, GOOGLE_ROOT } from '@/features/drive/keys'
+import { COPIES_ROOT } from '@/features/backup/drive/keys'
 import { MAIL_PROVIDER_ROOT, mailKeys } from '@/features/mail/keys'
 import { noteRunProgress } from '@/features/agents/live'
 import { peopleKeys } from '@/features/people/queries'
@@ -34,6 +35,7 @@ const EVERYTHING: Key = []
 const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([
   GOOGLE_ROOT,
   MAIL_PROVIDER_ROOT,
+  COPIES_ROOT,
   ...COUNTED_CALENDAR_ROOTS,
 ])
 

@@ -1,4 +1,4 @@
-"""`python -m app.ops backup create|verify|list` (plan M9 task 1)."""
+"""`python -m app.ops backup create|verify|list|run|schedule|decrypt` (plan M9 task 1)."""
 
 import argparse
 import asyncio
@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.core.db import make_engine
 from app.modules.backups.models import BackupRun, BackupState, BackupTrigger, OffsiteState
 from app.modules.backups.repository import BackupRunRepository
+from app.ops import cli_decrypt
 from app.ops.archive import verify_archive
 from app.ops.backup import create_backup
 from app.ops.cli_run import run_backup
@@ -53,6 +54,7 @@ def add_commands(areas: Any) -> None:
     listing = commands.add_parser("list", help="the recorded backups, newest first")
     listing.add_argument("--limit", type=int, default=20)
     listing.set_defaults(handler=_list)
+    cli_decrypt.add_command(commands)
 
 
 async def _create(args: argparse.Namespace, settings: Settings, clock: Clock) -> int:

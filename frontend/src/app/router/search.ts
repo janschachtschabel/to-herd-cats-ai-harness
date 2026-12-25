@@ -166,6 +166,9 @@ export function driveConnectedSearch(search: Record<string, unknown>): {
   return { status: outcomeOf(search.status) }
 }
 
+/** `/admin/backup`: how Google's consent for the copies ended, only the API's words. */
+export const backupSearch = driveConnectedSearch
+
 /** `/drive/search`: the text searched, at most 200 characters (the API's bound). */
 export function driveSearchSearch(search: Record<string, unknown>): { q?: string | undefined } {
   const q = typeof search.q === 'string' ? search.q.trim() : ''

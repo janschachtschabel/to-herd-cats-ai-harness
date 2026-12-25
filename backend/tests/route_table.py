@@ -562,6 +562,19 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/backups/archives/{name}", "backup"),
     ("POST", "/api/backups/archives/{name}/check", "backup"),
     ("POST", "/api/backups/archives/{name}/replace", "backup"),
+    ("GET", "/api/backups/drive", "backup"),
+    ("POST", "/api/backups/drive/app", "backup"),
+    ("PATCH", "/api/backups/drive/app", "backup"),
+    ("DELETE", "/api/backups/drive/app", "backup"),
+    ("POST", "/api/backups/drive/connect", "backup"),
+    ("DELETE", "/api/backups/drive/connect", "backup"),
+    ("PUT", "/api/backups/drive/settings", "backup"),
+    ("POST", "/api/backups/drive/copy", "backup"),
+    ("GET", "/api/backups/drive/copies", "backup"),
+    ("POST", "/api/backups/drive/fetch", "backup"),
+    ("POST", "/api/backups/drive/key", "backup"),
+    ("POST", "/api/backups/drive/key/new", "backup"),
+    ("POST", "/api/backups/drive/key/saved", "backup"),
     ("GET", "/api/admin/demo", "backup"),
     ("POST", "/api/admin/demo", "backup"),
     ("POST", "/api/admin/demo/lock-people", "backup"),
@@ -597,6 +610,8 @@ def concrete(
         "/api/events/{event_id}",  # GET and PATCH ignore the query
         "/api/calendar-subscriptions/{subscription_id}",
         "/api/mail/drafts/{draft_id}",  # GET and PATCH ignore the query
+        "/api/backups/drive/app",  # POST ignores the query
+        "/api/backups/drive/connect",  # POST ignores the query
     )
     ids = {
         "{message_id}": str(message_id or uuid7()),
@@ -661,6 +676,9 @@ def concrete(
 BODIES: dict[tuple[str, str], dict[str, object]] = {
     ("PATCH", "/api/spaces/{space_id}"): {"name": "X", "version": 1},
     ("POST", "/api/backups/archives/{name}/replace"): {"confirm": "X"},
+    ("POST", "/api/backups/drive/app"): {"client_id": "X", "client_secret": "X"},
+    ("PUT", "/api/backups/drive/settings"): {"keep": 1, "version": 1},
+    ("POST", "/api/backups/drive/fetch"): {"id": "X"},
     ("POST", "/api/admin/demo"): {"people_password": "X"},
     ("PUT", "/api/spaces/{space_id}/members"): {
         "member_type": "user",

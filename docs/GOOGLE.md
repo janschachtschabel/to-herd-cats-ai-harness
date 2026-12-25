@@ -2,15 +2,16 @@
 
 **English** · [Deutsch](de/GOOGLE.md)
 
-The app can use Google in four places: **signing in** with a Google account, **connected
-calendars**, **Google Drive** and **Gmail** mailboxes. Each of them needs an OAuth client
-at Google that the administration enters in the app. This guide sets up all four in one
+The app can use Google in five places: **signing in** with a Google account, **connected
+calendars**, **Google Drive**, **Gmail** mailboxes and **copies of the backups**. Each of them needs an OAuth client
+at Google that the administration enters in the app. This guide sets up all five in one
 Google Cloud project, step by step. You can stop after any part you need: each part works
 on its own.
 
 The details of each part stay in its document: [signing in](SIGN-IN.md#setting-up-google),
 [calendars](CALENDAR.md#for-administration-setting-up-a-google-app),
-[Drive](DRIVE.md#for-the-administration) and [mail](MAIL.md#for-the-administration).
+[Drive](DRIVE.md#for-the-administration), [mail](MAIL.md#for-the-administration) and
+[copies of the backups](BACKUP.md#copies-in-google-drive).
 
 **Note on testing:** the app's side of these connections is tested against simulated
 Google services. The steps in the Google Cloud Console follow Google's documentation
@@ -41,7 +42,8 @@ Google services. The steps in the Google Cloud Console follow Google's documenta
   audience **Internal** (see below), which spares you Google's review.
 - For calendars, Drive and mail the matching switch is on: **Administration → Calendar
   settings** "Connect one's own calendars", **Administration → Integrations** "Google
-  Drive" and "Email". Sign-in needs no switch.
+  Drive" and "Email". Sign-in and the copies of the backups need no switch; the copies are
+  set up by an owner.
 
 ## 1. A project and its APIs
 
@@ -55,6 +57,7 @@ Google services. The steps in the Google Cloud Console follow Google's documenta
    | Calendars | **Google Calendar API** |
    | Drive | **Google Drive API** |
    | Gmail | **Gmail API** |
+   | Copies of the backups | **Google Drive API** |
 
 ## 2. The consent screen
 
@@ -80,9 +83,10 @@ Google shows people a consent screen before they give the app access. It is set 
    | Calendars | `…/auth/calendar.events`, `…/auth/calendar.calendarlist.readonly` |
    | Drive | `…/auth/drive.readonly` (read only) |
    | Gmail | `…/auth/gmail.readonly`, `…/auth/gmail.send` |
+   | Copies of the backups | `…/auth/drive.file` (only files the app made itself) |
 
-   `…` stands for `https://www.googleapis.com`. The app never asks for more: it does not
-   change files in Drive and does not change, label or delete mail.
+   `…` stands for `https://www.googleapis.com`. The app never asks for more: it changes no
+   files in Drive but the backup copies it made, and does not change, label or delete mail.
 
 ## 3. The client
 
@@ -93,9 +97,13 @@ Google shows people a consent screen before they give the app access. It is set 
 4. Create. Google shows the **client ID** and the **client secret**. Copy both now (or
    download the JSON): Google may not show the secret again.
 
-One client can serve all four parts: you enter the same client ID and secret in each of
+One client can serve all five parts: you enter the same client ID and secret in each of
 them and register each part's callback address at this one client. You can also make one
-client per part, for example to revoke Drive without touching the sign-in.
+client per part, for example to revoke Drive without touching the sign-in. For the backup
+copies a client of their own is best: disconnecting one part makes Google revoke the account's
+access for the whole client, so with a shared one the copies would stop when somebody
+disconnects a calendar with the same account, and the other way round. Keep that client for
+good: only the client that made a copy can see it again.
 
 ## 4. Entering the app here and its callback address at Google
 
@@ -109,6 +117,7 @@ part has an address of its own, and Google refuses a consent whose address is mi
 | Calendars | **Administration → Calendar settings**, "Google apps" | "Add Google app …" | "Copy redirect URI" on the app |
 | Drive | **Administration → Integrations**, "Google apps for Drive" | "Create Google app …" | "Copy the callback address" on the app |
 | Gmail | **Administration → Integrations**, "Google apps for Gmail" | "Create Google app …" | shown on the app as "Callback address for Google" |
+| Copies of the backups | **Administration → Backup**, "Copies in Google Drive" | "Enter the Google app …" | "Copy redirect address" there |
 
 The name you give an app here is how people see it when they connect; with only one app
 they never have to choose. The client secret is stored encrypted and never shown again.
@@ -130,6 +139,8 @@ Details: [Signing in](SIGN-IN.md#setting-up-google).
   moderators connect the space on its page ([Drive](DRIVE.md#for-people)).
 - **Gmail**: in your profile under "E-mail" add a Gmail mailbox; a team space's
   moderators add one on its page ([Mail](MAIL.md#for-people)).
+- **Copies of the backups**: under Administration → Backup press "Connect Google"; the
+  newest backup is copied right away ([Copies in Google Drive](BACKUP.md#copies-in-google-drive)).
 
 The administration's overviews (calendar settings, integrations) then list the
 connection with its state. Contents are never shown there.
@@ -148,7 +159,7 @@ from that:
   outside the test users can give consent. That takes time and may cost money; plan for
   it before you promise Drive or Gmail to people outside your organisation.
 
-Calendars and signing in use no restricted scopes. Google may still review an external app
+Calendars, signing in and the copies of the backups use no restricted scopes. Google may still review an external app
 with calendar access when you set it in production.
 
 Mail without Google (IMAP and SMTP with an app password) needs none of this: see
@@ -166,4 +177,4 @@ Mail without Google (IMAP and SMTP with an app password) needs none of this: see
 | Google says an API is not enabled | step 1: the part's API is not enabled in this project |
 
 The states of single connections and what a person does about them are in each part's
-document: [Calendars](CALENDAR.md), [Drive](DRIVE.md), [Mail](MAIL.md).
+document: [Calendars](CALENDAR.md), [Drive](DRIVE.md), [Mail](MAIL.md), [Backup](BACKUP.md#copies-in-google-drive).

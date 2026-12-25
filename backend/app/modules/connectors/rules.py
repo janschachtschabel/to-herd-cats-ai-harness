@@ -59,6 +59,13 @@ _RULES: Mapping[Purpose, Rule] = {
         frozenset({"access_type", "prompt"}),
         Action.MAIL_MODERATE,
     ),
+    Purpose.BACKUP: Rule(
+        Action.BACKUP_MANAGE,
+        Action.BACKUP_MANAGE,
+        "/admin/backup",
+        MappingProxyType({"access_type": "offline", "prompt": "consent"}),
+        frozenset({"access_type", "prompt"}),
+    ),
 }
 
 # The kinds of access each purpose but `mcp` stores (`mcp`: `connectors/schemas.py`).
@@ -66,6 +73,7 @@ KINDS: Mapping[Purpose, frozenset[AuthKind]] = {
     Purpose.CALENDAR: frozenset({AuthKind.BEARER, AuthKind.HEADER, AuthKind.OAUTH}),
     Purpose.DRIVE: frozenset({AuthKind.OAUTH}),
     Purpose.MAIL: frozenset({AuthKind.OAUTH, AuthKind.PASSWORD}),
+    Purpose.BACKUP: frozenset({AuthKind.OAUTH}),
 }
 
 

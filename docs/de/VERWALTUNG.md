@@ -243,6 +243,9 @@ Server.
   Sie ab und zu eines außerhalb des Servers auf, zusammen mit dem Schlüssel der
   Installation: ohne den Schlüssel lassen sich die gespeicherten Geheimnisse eines Archivs
   nicht mehr lesen.
+- **„Kopien in Google Drive“** kopiert jede neue Sicherung von selbst verschlüsselt in ein
+  Google-Konto. Bewahren Sie den Wiederherstellungsschlüssel dazu nicht auf dem Server auf
+  ([Kopien in Google Drive](SICHERUNG.md#kopien-in-google-drive)).
 - **„Archiv hochladen“** und das Wiederherstellen ersetzen alles in der Installation durch
   den Stand des Archivs; die App sichert vorher den jetzigen Stand
   ([In der Verwaltung](SICHERUNG.md#in-der-verwaltung)).
