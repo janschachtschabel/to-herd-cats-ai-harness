@@ -24,6 +24,7 @@ export interface Call {
 export interface Reply {
   status?: number
   body?: unknown
+  headers?: Record<string, string>
 }
 
 type Handler = (call: Call, params: Record<string, string>) => unknown
@@ -72,7 +73,7 @@ export function mockApi(given: Record<string, Handler | object>) {
       const result =
         typeof route.handler === 'function' ? await route.handler(call, params) : route.handler
       const reply: Reply = isReply(result) ? result : { body: result }
-      return respond(reply.status ?? 200, reply.body)
+      return respond(reply.status ?? 200, reply.body, reply.headers)
     }
     return respond(404, { error: { code: 'test.unmatched', message: call.path, trace_id: '0' } })
   })
@@ -92,15 +93,15 @@ function isReply(value: unknown): value is Reply {
     typeof value === 'object' &&
     value !== null &&
     ('status' in value || 'body' in value) &&
-    Object.keys(value).every((k) => k === 'status' || k === 'body')
+    Object.keys(value).every((k) => ['status', 'body', 'headers'].includes(k))
   )
 }
 
-function respond(status: number, body: unknown): Response {
+function respond(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   if (status === 204 || body === undefined) return new Response(null, { status })
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
   })
 }
 

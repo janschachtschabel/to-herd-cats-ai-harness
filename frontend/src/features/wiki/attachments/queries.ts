@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useState } from 'react'
 import { api, unwrap, type Attachment, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
+import { onceAdmitted, type Waiting } from '@/lib/rateLimit'
 import { invalidateTree } from '../queries'
 import { pollingInterval } from './conversion'
 
@@ -21,8 +22,18 @@ export function useAttachments(pageId: string) {
   return usePaged({ ...attachmentsQuery(pageId), refetchInterval })
 }
 
-/** The file is the raw request body; its name travels in `?filename=`. */
-export async function uploadAttachment(pageId: string, file: File): Promise<Attachment> {
+/** The file is the raw request body; its name travels in `?filename=`. Beyond the
+ *  uploads a person has per minute the file waits for its turn (`onceAdmitted`), so many
+ *  put down or pasted at once all arrive. */
+export function uploadAttachment(
+  pageId: string,
+  file: File,
+  waiting?: Waiting,
+): Promise<Attachment> {
+  return onceAdmitted(() => sendAttachment(pageId, file), waiting)
+}
+
+async function sendAttachment(pageId: string, file: File): Promise<Attachment> {
   return unwrap(
     await api.POST('/api/pages/{page_id}/attachments', {
       params: { path: { page_id: pageId }, query: { filename: file.name } },

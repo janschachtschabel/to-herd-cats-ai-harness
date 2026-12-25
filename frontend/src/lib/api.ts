@@ -68,6 +68,8 @@ export class ApiError extends Error {
   readonly status: number
   readonly traceId: string | null
   readonly details: Record<string, unknown> | null
+  /** The seconds to wait before asking again (`Retry-After`), where the answer says so. */
+  readonly retryAfter: number | null
 
   constructor(
     code: string,
@@ -75,6 +77,7 @@ export class ApiError extends Error {
     message?: string,
     traceId?: string | null,
     details?: Record<string, unknown> | null,
+    retryAfter?: number | null,
   ) {
     super(message ?? code)
     this.name = 'ApiError'
@@ -82,6 +85,7 @@ export class ApiError extends Error {
     this.status = status
     this.traceId = traceId ?? null
     this.details = details ?? null
+    this.retryAfter = retryAfter ?? null
   }
 
   /** `<area>.version_conflict`, or a named one such as `ai.connection_version_conflict`. */
@@ -156,6 +160,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function secondsOf(header: string | null): number | null {
+  const seconds = Number(header ?? Number.NaN)
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
+}
+
 /** Data, or an ApiError carrying the backend's code, message and trace id. */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.error !== undefined || !result.response.ok) {
@@ -166,6 +175,7 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
       body.error?.message,
       body.error?.trace_id,
       isRecord(body.error?.details) ? body.error.details : null,
+      secondsOf(result.response.headers.get('Retry-After')),
     )
   }
   return result.data as T

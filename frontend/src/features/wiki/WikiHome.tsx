@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/features/shared/states'
 import { isOwnPersonal } from '@/features/spaces/display'
+import { useTree } from './queries'
 import { buildTree } from './tree'
 import { useWiki } from './WikiContext'
 
@@ -14,10 +15,13 @@ export function WikiHome() {
   const { t } = useTranslation()
   const { space, me, nodes, abilities, createPage } = useWiki()
   const own = isOwnPersonal(space, me?.user.id)
+  const unread = useTree(space.id).data === undefined
   const top = useMemo(() => buildTree(nodes), [nodes])
   const intro = own && (
     <p className="mb-4 max-w-prose text-sm text-muted-foreground">{t('wiki.own.intro')}</p>
   )
+  // Not read yet, or not readable (the tree beside says so): never „nothing here“.
+  if (unread) return intro || null
   if (own && top.length === 0) {
     return (
       <>
