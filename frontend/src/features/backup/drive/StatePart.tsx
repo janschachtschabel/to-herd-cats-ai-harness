@@ -11,6 +11,9 @@ import { useCopyNow, useSetKeep, type Copying } from './queries'
 
 const KEEP_MAX = 90
 
+/** No failure: after a restore copying waits for the owner to connect again. */
+const RESTORED = 'backup_drive.restored'
+
 /** What was copied last, what the worker is at, what went wrong, and how many copies
  *  stay. `fetched`: a copy that came back while the page was open. */
 export function StatePart({ copying, fetched }: { copying: Copying; fetched: string | null }) {
@@ -45,9 +48,13 @@ export function StatePart({ copying, fetched }: { copying: Copying; fetched: str
         ) : null}
       </div>
       {copying.last_code && (
-        <Alert variant="destructive">
+        <Alert variant={copying.last_code === RESTORED ? 'default' : 'destructive'}>
           <AlertDescription>
-            <p>{t('backup.drive.state.failed', { reason: reason(copying.last_code) })}</p>
+            <p>
+              {copying.last_code === RESTORED
+                ? reason(RESTORED)
+                : t('backup.drive.state.failed', { reason: reason(copying.last_code) })}
+            </p>
             {active && (
               <p>
                 {t('backup.drive.state.again', {

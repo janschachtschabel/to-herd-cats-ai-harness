@@ -103,8 +103,10 @@ unter **Google Auth Platform** eingerichtet (früher „OAuth-Zustimmungsbildsch
 Ein Client kann alle fünf Teile bedienen: Du trägst dieselbe Client-ID und dasselbe Secret
 in jedem Teil ein und hinterlegst die Rückruf-Adresse jedes Teils bei diesem einen Client.
 Du kannst auch einen Client je Teil anlegen, etwa um Drive zu widerrufen, ohne die Anmeldung
-anzufassen. Behalte den Client der Sicherungskopien auf Dauer: Nur der Client, der eine Kopie
-angelegt hat, sieht sie wieder.
+anzufassen. Für die Sicherungskopien ist ein eigener Client am besten: Wird ein Teil getrennt,
+widerruft Google den Zugang des Kontos für den ganzen Client. Mit einem gemeinsamen hörten die
+Kopien also auf, wenn jemand mit demselben Konto einen Kalender trennt, und umgekehrt. Behalte
+diesen Client auf Dauer: Nur der Client, der eine Kopie angelegt hat, sieht sie wieder.
 
 ## 4. Die App hier eintragen und ihre Rückruf-Adresse bei Google
 

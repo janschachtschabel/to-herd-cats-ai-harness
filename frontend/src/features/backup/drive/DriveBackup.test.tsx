@@ -212,4 +212,33 @@ describe('copies of the backups in Google Drive', () => {
     await user.click(dialog.getByRole('button', { name: 'Trennen' }))
     await waitFor(() => expect(api.find('DELETE', '/api/backups/drive/connect')).toHaveLength(1))
   })
+
+  test('after a restore nothing is said to have failed', async () => {
+    const { section } = await open(
+      drive({ copying: copying({ state: 'needs_reconnect', last_code: 'backup_drive.restored' }) }),
+    )
+    expect(section.getByText(/^Eine Sicherung wurde in diese Installation/)).toBeInTheDocument()
+    expect(section.queryByText(/gescheitert/)).toBeNull()
+  })
+
+  test('a client secret nobody can read is entered anew while connected', async () => {
+    const problem = 'backup_drive.app_secret_unreadable'
+    const { section, user, api } = await open(
+      drive({ problem, copying: copying({ state: 'needs_reconnect' }) }),
+      { 'PATCH /api/backups/drive/app': drive() },
+    )
+    expect(section.getByText(/Das Client-Secret der Google-App lässt sich/)).toBeInTheDocument()
+    expect(section.getByRole('button', { name: 'Neu verbinden' })).toBeDisabled()
+    await user.click(section.getByRole('button', { name: 'Client-Secret ändern …' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: 'Speichern' }))
+    expect(dialog.getByText('Bitte ausfüllen.')).toBeInTheDocument()
+    await user.type(dialog.getByLabelText('Client-Secret'), ' the-secret ')
+    await user.click(dialog.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.find('PATCH', '/api/backups/drive/app').at(-1)?.body).toEqual({
+      client_secret: 'the-secret',
+      version: APP.version,
+    })
+  })
 })

@@ -12,6 +12,7 @@ from app.modules.backup_drive.models import BackupDrive
 from app.modules.backup_drive.schemas import (
     AppIn,
     AppOut,
+    AppSecretIn,
     BackupDriveOut,
     ConsentOut,
     CopiesOut,
@@ -75,6 +76,14 @@ async def get_backup_drive(actor: ActorDep, admin: AdminDep) -> BackupDriveOut:
 async def create_backup_drive_app(body: AppIn, actor: ActorDep, admin: AdminDep) -> BackupDriveOut:
     """The Google app the copies go through: register the callback it names at Google."""
     return _out(await admin.create_app(actor, body))
+
+
+@router.patch("/app", response_model=BackupDriveOut)
+async def change_backup_drive_app_secret(
+    body: AppSecretIn, actor: ActorDep, admin: AdminDep
+) -> BackupDriveOut:
+    """The client secret anew; the app and its callback stay."""
+    return _out(await admin.change_app_secret(actor, body))
 
 
 @router.delete("/app", status_code=204)

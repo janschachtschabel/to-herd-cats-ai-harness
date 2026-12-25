@@ -4117,7 +4117,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     purpose `backup` (`Rule`: `backup.manage`, scope `drive.file`: the app sees only
     files it made, so a new server needs the same client id and secret). Routes
     `/api/backups/drive…` (404 `backup.not_found` before a body is read, `COUNTED`).
-    Lock order: connector → `backup_drive`. `client.BASE`/`UPLOAD_BASE`/`ORIGINS` are read
+    `apps.py`: the app's secret is entered anew in place (`PATCH …/app`; the same row, as
+    its id is in the redirect address), one nobody can read is the `problem`
+    `backup_drive.app_secret_unreadable`. Lock order: connector → `backup_drive`.
+    `client.BASE`/`UPLOAD_BASE`/`ORIGINS` are read
     at call time (tests patch them).
   - Worker loop `worker/backup_drive.py` (roles worker and all): one due row, no
     transaction while Google answers, every write fenced (`working.Work`, else `Lost`):
@@ -4125,7 +4128,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     resumable, `pieces.PIECE` 8 MiB; marked a copy only once Google's SHA-256 is ours),
     then `clear`, only after a recorded success and only this installation's own
     (`source_id`, key). A restore into another installation gets a `source_id` of its own
-    and copies nothing until an owner connects (`restored.py`, from
+    and copies nothing until an owner connects; a replace that takes the connection away
+    tells the owners (`Running`, read before the swap) (`restored.py`, from
     `ops/restore_after.py`). Backoff 5 min to 6 h; owners told once (reason
     `backup_drive`) at a refused access or the fifth failure. Gauges in `gauges.py`,
     alert `HerdBackupDriveFailing`.

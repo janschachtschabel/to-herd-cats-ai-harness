@@ -17,11 +17,11 @@ from app.core.config import get_settings
 from app.modules.ai.secret_rotation import rotate_secrets
 from app.modules.backup_drive import consent as backup_consent
 from app.modules.backup_drive.models import BackupDrive
-from app.modules.backup_drive.restored import settle
+from app.modules.backup_drive.restored import Running, settle
 from app.modules.backups import archives
 from app.modules.connectors.models import Connector
 from app.ops import sealing
-from app.ops.replace_steps import drive_source
+from app.ops.replace_steps import drive_running
 from app.worker.backup_drive import BackupDriveLoop
 from tests.factories_backup_drive import (
     DRIVE,
@@ -98,6 +98,12 @@ async def test_one_press_under_a_wrong_secret_key_keeps_the_recovery_key(
     right = get_settings().secret_key
     monkeypatch.setattr(get_settings(), "secret_key", SecretStr("e" * 48))
     r = await bench.owner.post(f"{DRIVE}/connect")
+    assert (r.status_code, r.json()["error"]["code"]) == (422, "backup_drive.app_secret_unreadable")
+    # With the client secret entered anew the recovery key still stops it.
+    app = (await bench.view())["app"]
+    body = {"client_secret": "the-secret", "version": app["version"]}
+    assert (await bench.owner.patch(f"{DRIVE}/app", json=body)).status_code == 200
+    r = await bench.owner.post(f"{DRIVE}/connect")
     assert (r.status_code, r.json()["error"]["code"]) == (409, "backup_drive.key_unreadable")
     monkeypatch.setattr(get_settings(), "secret_key", right)
     now = await bench.copying()
@@ -141,8 +147,8 @@ async def test_the_same_installation_taken_back_goes_on(bench: Bench) -> None:
     await bench.connect()
     was = await bench.row()
     async with bench.db.database.engine.connect() as conn:
-        running = await drive_source(conn)
-    assert running == was.source_id
+        running = await drive_running(conn)
+    assert running == Running(was.source_id, connected=True)
     async with bench.db.database.session_factory() as session, session.begin():
         await session.execute(
             update(BackupDrive).values(doing="copy", fetch_id="f1", fetch_name="a.tar")

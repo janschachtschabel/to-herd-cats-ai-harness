@@ -2187,6 +2187,30 @@
         "title": "AppOut",
         "type": "object"
       },
+      "AppSecretIn": {
+        "additionalProperties": false,
+        "description": "The app's client secret anew; `version`: the app's.",
+        "properties": {
+          "client_secret": {
+            "format": "password",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Client Secret",
+            "type": "string",
+            "writeOnly": true
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_secret",
+          "version"
+        ],
+        "title": "AppSecretIn",
+        "type": "object"
+      },
       "ApprovalDecide": {
         "additionalProperties": false,
         "description": "`approve` or `reject`; `reason` goes to the model (as untrusted text) on a\nrejection; `version`: the approval's, as read.",
@@ -6207,7 +6231,7 @@
         "type": "object"
       },
       "CopyingOut": {
-        "description": "The connection and the last copy. `state`: `needs_reconnect` until the consent\nand once Google refuses the access; `connected` False: no account, what was copied\nstays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).\n`last_code`, `fetch_code`: why the last copy or fetch failed. `key_readable` False:\nHERD_SECRET_KEY is another one than when the key was made.",
+        "description": "The connection and the last copy. `state`: `needs_reconnect` until the consent\nand once Google refuses the access; `connected` False: no account, what was copied\nstays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).\n`last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy\nclears both). `key_readable` False:\nHERD_SECRET_KEY is another one than when the key was made.",
         "properties": {
           "archive": {
             "anyOf": [
@@ -34917,6 +34941,46 @@
           }
         },
         "summary": "Delete Backup Drive App",
+        "tags": [
+          "backups"
+        ]
+      },
+      "patch": {
+        "description": "The client secret anew; the app and its callback stay.",
+        "operationId": "change_backup_drive_app_secret_api_backups_drive_app_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppSecretIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDriveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Backup Drive App Secret",
         "tags": [
           "backups"
         ]

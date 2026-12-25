@@ -5,11 +5,14 @@ beside this one, a rehearsal for instance.
 - Another installation than the one restored into (or an empty one) becomes one of its
   own: a new `source_id`, so it never clears the other's copies, and no copy at all
   until an owner connects (`backup_drive.restored`; she is told).
-- The same installation taken back to an earlier state goes on.
+- The same installation taken back to an earlier state goes on; where that state is one
+  without a connection (from before Google was connected, or while it was not), the
+  copying has ended, and the owners are told.
 
 What the worker was at when the archive was made is over in both."""
 
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,14 +23,24 @@ from app.modules.backup_drive.repository import BackupDriveRepository
 RESTORED = "backup_drive.restored"
 
 
-async def settle(session: AsyncSession, org_id: uuid.UUID, running: str | None) -> None:
-    """`running`: the `source_id` of the installation restored into, None without."""
+@dataclass(frozen=True, slots=True)
+class Running:
+    """The copies of the installation restored into, as they stood before."""
+
+    source_id: str
+    connected: bool
+
+
+async def settle(session: AsyncSession, org_id: uuid.UUID, running: Running | None) -> None:
+    """`running`: None where nothing ran, or no copies were set up."""
     drive = await BackupDriveRepository(session).get(org_id, lock=True)
+    if running is not None and running.connected and (drive is None or drive.connector_id is None):
+        await notices.tell(session, org_id)
     if drive is None:
         return
     drive.doing = drive.leased_until = drive.fetch_code = None
     drive.fetch_id = drive.fetch_name = drive.fetch_key_ref = None
-    if drive.source_id != running:
+    if running is None or drive.source_id != running.source_id:
         drive.source_id = new_source()
         if drive.connector_id is not None:
             drive.state = DriveState.NEEDS_RECONNECT

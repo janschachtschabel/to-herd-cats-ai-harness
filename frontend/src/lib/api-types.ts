@@ -3000,7 +3000,11 @@ export interface paths {
         delete: operations["delete_backup_drive_app_api_backups_drive_app_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Backup Drive App Secret
+         * @description The client secret anew; the app and its callback stay.
+         */
+        patch: operations["change_backup_drive_app_secret_api_backups_drive_app_patch"];
         trace?: never;
     };
     "/api/backups/drive/connect": {
@@ -7698,6 +7702,19 @@ export interface components {
             version: number;
         };
         /**
+         * AppSecretIn
+         * @description The app's client secret anew; `version`: the app's.
+         */
+        AppSecretIn: {
+            /**
+             * Client Secret
+             * Format: password
+             */
+            client_secret: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * ApprovalDecide
          * @description `approve` or `reject`; `reason` goes to the model (as untrusted text) on a
          *     rejection; `version`: the approval's, as read.
@@ -9187,7 +9204,8 @@ export interface components {
          * @description The connection and the last copy. `state`: `needs_reconnect` until the consent
          *     and once Google refuses the access; `connected` False: no account, what was copied
          *     stays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).
-         *     `last_code`, `fetch_code`: why the last copy or fetch failed. `key_readable` False:
+         *     `last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy
+         *     clears both). `key_readable` False:
          *     HERD_SECRET_KEY is another one than when the key was made.
          */
         CopyingOut: {
@@ -22683,6 +22701,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_backup_drive_app_secret_api_backups_drive_app_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppSecretIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupDriveOut"];
+                };
             };
             /** @description Validation Error */
             422: {

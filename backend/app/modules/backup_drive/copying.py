@@ -81,6 +81,7 @@ async def copy(work: Work, directory: Path, plan: Plan) -> str:
         copied_bytes=made.size,
         failures=0,
         last_code=None,
+        fetch_code=None,  # the way to Google works again: an old failure is over
         next_at=now + LOOK_EVERY,
     )
     return made.id

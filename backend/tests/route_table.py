@@ -544,6 +544,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/backups/archives/{name}/replace", "backup"),
     ("GET", "/api/backups/drive", "backup"),
     ("POST", "/api/backups/drive/app", "backup"),
+    ("PATCH", "/api/backups/drive/app", "backup"),
     ("DELETE", "/api/backups/drive/app", "backup"),
     ("POST", "/api/backups/drive/connect", "backup"),
     ("DELETE", "/api/backups/drive/connect", "backup"),

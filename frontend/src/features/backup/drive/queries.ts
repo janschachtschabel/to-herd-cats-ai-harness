@@ -64,6 +64,11 @@ export const useCreateApp = () =>
     unwrap(await api.POST('/api/backups/drive/app', { body })),
   )
 
+export const useChangeAppSecret = () =>
+  useDriveMutation(async (body: Schemas['AppSecretIn']) =>
+    unwrap(await api.PATCH('/api/backups/drive/app', { body })),
+  )
+
 export const useRemoveApp = () =>
   useDriveMutation(async (version: number) =>
     unwrap(await api.DELETE('/api/backups/drive/app', { params: { query: { version } } })),

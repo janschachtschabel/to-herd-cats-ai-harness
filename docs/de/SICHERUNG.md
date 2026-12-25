@@ -478,9 +478,12 @@ Ausgaben von restic werden nicht protokolliert, nur Schritt und Exit-Status
 Zusätzlich zu den Archiven im Volume (und zu restic, wenn der Betrieb es einrichtet) kann
 die App jede neue Sicherung von selbst in ein Google-Konto kopieren. Das richtet die
 Inhaberin oder der Inhaber unter **Verwaltung → Sicherung**, „Kopien in Google Drive“ ein;
-eine Einstellung der Installation braucht es nicht, es geht also in jedem Stack, auch mit
-der `docker-compose.yml` im Hauptverzeichnis. Ohne verbundenes Konto ändert sich nichts,
-und es wird nichts gesendet.
+eine Einstellung der Installation braucht es nicht, und mit der `docker-compose.yml` im
+Hauptverzeichnis und der Compose-Referenz ist nichts vorzubereiten. Mit dem Helm-Chart muss
+zweierlei gelten: Der Worker erreicht das Sicherungsverzeichnis (ein teilbares Volume, wie
+für die Sicherung [in der Verwaltung](#in-der-verwaltung)), und mit `networkPolicy.enabled`
+ist Google über `networkPolicy.aiEgress` erreichbar. Ohne verbundenes Konto ändert sich
+nichts, und es wird nichts gesendet.
 
 **Was Google sieht.** Dateien, die die App vor dem Senden verschlüsselt hat (AES-256-GCM),
 in einem Ordner „To Herd Cats Backups“: ihre Namen (mit Zeitpunkt und Version der App) und
@@ -497,7 +500,8 @@ Es dauert einmal rund 15 Minuten.
    **Webanwendung**. Als Bereich (Scope) füge `https://www.googleapis.com/auth/drive.file`
    hinzu. Google zählt ihn nicht als sensibel, eine Sicherheitsprüfung ist also nicht nötig.
    Stelle die Zielgruppe auf **Intern** oder auf **Extern** und **In Produktion**: Im Test
-   beendet Google den Zugriff nach sieben Tagen, und es wird nichts mehr kopiert.
+   beendet Google den Zugriff nach sieben Tagen, und es wird nichts mehr kopiert. Am besten
+   ist ein Client allein für die Sicherungen: siehe [Der Client](GOOGLE.md#3-der-client).
 2. In der App: **„Google-App eintragen …“** mit Client-ID und Client-Secret. Danach
    **„Weiterleitungsadresse kopieren“** und sie bei Google unter den **Autorisierten
    Weiterleitungs-URIs** des Clients hinzufügen.
@@ -519,8 +523,10 @@ Client-ID.
   gelungene. Sind inzwischen mehrere entstanden, geht nur die neueste mit. **„Jetzt
   kopieren“** wartet nicht.
 - Nach jeder Kopie gehen die ältesten: Die neuesten 14 bleiben („Aufbewahrte Kopien“, 1 bis
-  90). Aufgeräumt werden nur Kopien dieser Installation; die einer anderen und die von
-  vor dem Einspielen in eine andere bleiben, bis du sie in Google Drive löschst.
+  90). Aufgeräumt werden nur Kopien, die diese Installation mit ihrem jetzigen
+  Wiederherstellungsschlüssel angelegt hat; die einer anderen, die von vor dem Einspielen in
+  eine andere und die unter einem früheren Schlüssel bleiben, bis du sie in Google Drive
+  löschst.
   Aufgeräumte Kopien löscht Google endgültig, sie liegen nicht im Papierkorb.
 - Eine abgerissene Übertragung geht dort weiter, wo sie abriss. Ein Neustart des Workers
   beginnt die Kopie von vorn.
@@ -531,33 +537,95 @@ Client-ID.
 - Im Wartungsmodus ruht das Kopieren.
 
 **„Trennen …“** beendet den Zugriff und lässt die Kopien und den Wiederherstellungsschlüssel,
-wie sie sind.
+wie sie sind. Google widerruft dabei den Zugang dieses Kontos für den ganzen Client: Nutzen
+Kalender, Drive oder Gmail denselben Client mit demselben Konto, müssen auch sie neu
+verbunden werden.
+
+**Nach dem Einspielen in die laufende Installation** wird weiter kopiert, wenn das Archiv die
+Verbindung enthält. Ein Archiv von vor dem Verbinden enthält sie nicht: Die Inhaberinnen und
+Inhaber sehen es in der Aktivität, und App und Verbindung sind neu einzurichten.
+
+**Scheitert das Verbinden**, obwohl du bei Google zugestimmt hast, stimmt meist das
+Client-Secret nicht: **„Client-Secret ändern …“** trägt es neu ein; Client-ID und
+Weiterleitungsadresse bleiben.
 
 ### Eine Kopie zurückholen
 
 - **In dieser Installation:** „Kopien zurückholen“ → **„Kopien anzeigen“** →
   **„Zurückholen“**. Die Kopie wird entschlüsselt, geprüft und steht dann oben bei den
-  Archiven; dort prüfst und spielst du sie ein wie jedes andere. Das Zurückholen selbst
+  Archiven, als hochgeladen und mit dem Zeitpunkt des Zurückholens; dort prüfst und spielst
+  du sie ein wie jedes andere. Das Zurückholen selbst
   spielt nichts ein.
-- **In einer neuen Installation, wenn der Server verloren ist:** Richte sie ein, am besten
-  mit dem alten `HERD_SECRET_KEY`, trage **dieselbe Client-ID und dasselbe Client-Secret**
-  ein, ergänze bei Google die neue Weiterleitungsadresse (sie ist in jeder Installation
-  eine andere), verbinde dasselbe Google-Konto und hole die Kopie zurück. Die Seite fragt
-  nach dem Wiederherstellungsschlüssel von damals. Nach dem Einspielen bittet sie dich, noch
-  einmal zu verbinden, damit nie zwei Installationen einander die Kopien wegräumen.
-- **Ohne die Google-App:** Lade die Datei (`….tar.enc`) im Browser aus Google Drive
-  herunter und entschlüssle sie auf der Kommandozeile. Nach dem Schlüssel wird gefragt, er
-  steht nie in der Befehlszeile; eine Datenbank ist nicht nötig. Lade das Archiv danach
-  unter Verwaltung → Sicherung hoch:
-
-  ```bash
-  python -m app.ops backup decrypt herd-….tar.enc --out herd-….tar
-  ```
+- **In einer neuen Installation, wenn der Server verloren ist:** [Schritt für Schritt
+  unten](#server-verloren-kopien-in-google-drive).
+- **Ohne die Google-App:** [auf der Kommandozeile](#eine-kopie-von-hand-entschlüsseln).
 
 **Lässt sich der Wiederherstellungsschlüssel hier nicht mehr lesen** (die Seite sagt es;
 `HERD_SECRET_KEY` ist ein anderer als damals), setze den alten `HERD_SECRET_KEY` zurück oder
 drücke **„Neuen Schlüssel erzeugen …“**. Neue Kopien nutzen dann den neuen Schlüssel, die
 bisherigen brauchen weiter den alten.
+
+### Server verloren, Kopien in Google Drive
+
+Du brauchst, was du nicht auf dem Server aufbewahrt hast: den alten `HERD_SECRET_KEY`, den
+Wiederherstellungsschlüssel sowie Client-ID und Client-Secret der Google-App. Die Befehle
+gelten für die `docker-compose.yml` im Hauptverzeichnis, im Ordner des Projekts.
+
+1. **Stelle die App auf dem neuen Server bereit** wie beim ersten Mal
+   ([Installation mit Docker](DOCKER-SERVER.md)), am besten unter derselben Domain. Richte im
+   Browser noch nichts ein.
+2. **Setze den alten `HERD_SECRET_KEY` zurück.** Der Befehl fragt nach ihm; die Eingabe
+   bleibt unsichtbar:
+
+   ```bash
+   docker compose stop app backup
+   docker compose run --rm --no-deps init set-secret-key
+   docker compose up -d
+   ```
+
+   Das Einspielen in der Verwaltung braucht diesen Schlüssel: Mit einem anderen bricht es mit
+   `restore.secret_key_mismatch` ab. Ist der alte Schlüssel verloren, geh den Weg
+   [von Hand](#eine-kopie-von-hand-entschlüsseln) und spiele mit `--without-secrets` ein
+   ([Ohne den Schlüssel](#ohne-den-schlüssel)).
+3. **Öffne die App und geh durch den Einrichtungsassistenten.** Name und Passwort brauchst du
+   nur für den Weg dorthin: Das Einspielen ersetzt sie durch die aus der Sicherung.
+4. **Verwaltung → Sicherung, „Kopien in Google Drive“:** „Google-App eintragen …“ mit
+   **derselben Client-ID und demselben Client-Secret** wie früher. Ein anderer Client sieht die
+   Kopien nicht.
+5. **„Weiterleitungsadresse kopieren“** und sie bei Google unter den Autorisierten
+   Weiterleitungs-URIs des Clients hinzufügen. Lass die alte Adresse dort stehen: Schritt 8
+   braucht sie wieder.
+6. **„Mit Google verbinden“** mit demselben Google-Konto. Dann „Kopien zurückholen“ → **„Kopien
+   anzeigen“** → **„Zurückholen …“** an der neuesten und den alten Wiederherstellungsschlüssel
+   eingeben.
+7. **Spiele die Kopie ein**, sobald sie oben bei den Archiven steht (als hochgeladen, mit dem
+   Zeitpunkt des Zurückholens): „Einspielen …“ ([In der Verwaltung](#in-der-verwaltung)).
+   Danach melden sich alle mit dem Passwort aus der Sicherung an.
+8. **„Neu verbinden“** bei „Kopien in Google Drive“. Die Seite bittet darum, damit nie zwei
+   Installationen einander die Kopien wegräumen. Die App ist jetzt die aus der Sicherung, mit
+   ihrer alten Weiterleitungsadresse. Lehnt Google sie ab (`redirect_uri_mismatch`), ist die
+   Domain eine andere als früher: Kopiere die jetzt gezeigte Adresse und trage sie bei Google
+   ein. Die Adresse aus Schritt 5 kannst du bei Google entfernen.
+
+### Eine Kopie von Hand entschlüsseln
+
+Ohne die Google-App, oder wenn du nichts verbinden willst: Lade die Datei (`….tar.enc`) im
+Browser aus Google Drive herunter und entschlüssle sie auf der Kommandozeile. Nach dem
+Wiederherstellungsschlüssel wird gefragt, er steht nie in der Befehlszeile; eine Datenbank ist
+nicht nötig.
+
+Im Ordner des Projekts, die Datei in einem neuen Ordner `kopien` darin (der Benutzer der App,
+10001, schreibt das Ergebnis dorthin):
+
+```bash
+sudo chown 10001:10001 kopien
+docker compose run --rm --no-deps -v "$PWD/kopien:/kopien" \
+  --entrypoint "python -m app.ops" app \
+  backup decrypt /kopien/herd-….tar.enc --out /kopien/herd-….tar
+```
+
+Lade das Archiv danach unter Verwaltung → Sicherung hoch und spiele es dort ein, oder spiele es
+auf der Kommandozeile ein ([Ablauf in Compose](#ablauf-in-compose)).
 
 ## Aufbewahrung je Tabelle
 
@@ -1124,8 +1192,9 @@ Das Archiv hat `enc:`-Werte in diesen Spalten (das Manifest zählt sie je Spalte
 `ai_connection.secret_ref` (KI-Verbindungen), `connector.secret_ref` und
 `connector.refresh_token_ref` (Konnektoren der MCP-Server), `oauth_client.client_secret_ref`
 (OAuth-Clients), `oidc_provider.client_secret_ref` (Anmeldeanbieter),
-`user_totp.secret_ref` (zweiter Faktor) und `calendar_subscription.url_ref` (Adressen
-der Kalender-Abos); Konnektoren und OAuth-Clients schließen die Zugänge verbundener
+`user_totp.secret_ref` (zweiter Faktor), `calendar_subscription.url_ref` (Adressen
+der Kalender-Abos) und `backup_drive.key_ref` (der Wiederherstellungsschlüssel der Kopien in
+Google Drive); Konnektoren und OAuth-Clients schließen die Zugänge verbundener
 Kalender (CalDAV-App-Passwörter, Google-Token) und die Google-Apps des Kalenders ein.
 Ohne passenden
 `HERD_SECRET_KEY` lehnt `restore check` mit `restore.secret_key_mismatch` bzw.
@@ -1143,6 +1212,11 @@ Ohne passenden
   verbinden die Personen neu;
 - `env:`-Verweise sind davon nicht betroffen, sie brauchen nur die Variable am Ziel
   (`restore.env_missing:<NAME>` warnt, wenn sie fehlt).
+
+Für die [Kopien in Google Drive](#kopien-in-google-drive) heißt das: Kopiert wird erst wieder,
+wenn eine Inhaberin oder ein Inhaber das Client-Secret der App mit **„Client-Secret ändern …“**
+neu einträgt, **„Neuen Schlüssel erzeugen …“** drückt und neu verbindet. Die bisherigen Kopien
+brauchen den alten Wiederherstellungsschlüssel.
 
 Im Kalender ([`KALENDER.md`](KALENDER.md)) heißt das:
 

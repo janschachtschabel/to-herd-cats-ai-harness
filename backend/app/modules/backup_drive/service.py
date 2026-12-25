@@ -2,7 +2,7 @@
 Drive); every method needs `backup.manage`, judged by the router before a body is read
 (404 `backup.not_found`). The copying itself is the worker's (`worker/backup_drive.py`).
 
-- One app (`oauth_client` of purpose `backup`) and one connection per organisation.
+- One app (`oauth_client` of purpose `backup`, `apps.py`) and one connection per organisation.
   `connect` makes the row with its recovery key and starts Google's consent; pressed
   again it asks for the consent anew (another account is fine). The recovery key is
   kept. One this installation cannot read (another HERD_SECRET_KEY) stops `connect`
@@ -11,8 +11,8 @@ Drive); every method needs `backup.manage`, judged by the router before a body i
 - `disconnect` revokes and forgets the access; the row, its key and the copies stay.
 - `copies`, `fetch` ask Google, with no transaction open. A copy whose key is not ours
   needs the recovery key typed; a wrong one is refused here, before anything is loaded.
-- `show_key` is audited; nothing audited, logged or announced holds a key, a file id or
-  an address."""
+- `show_key` is audited; nothing audited, logged or announced holds a key, a file id,
+  an archive's name or an address."""
 
 import uuid
 from collections.abc import Awaitable, Callable
@@ -30,22 +30,18 @@ from app.core.google_transport import GoogleError, NotAuthorized
 from app.modules.audit.recorder import record
 from app.modules.backup_drive import keys, notices
 from app.modules.backup_drive.access import GoogleFailed, access_of
+from app.modules.backup_drive.apps import BackupApps, problem
 from app.modules.backup_drive.client import GONE, CopiesClient
 from app.modules.backup_drive.models import BackupDrive, DriveState
-from app.modules.backup_drive.preset import client_create
 from app.modules.backup_drive.remote import Copy
 from app.modules.backup_drive.repository import BackupDriveRepository
-from app.modules.backup_drive.schemas import AppIn
+from app.modules.backup_drive.schemas import AppIn, AppSecretIn
 from app.modules.backups.live import tell_managers
-from app.modules.backups.place import backup_possible
 from app.modules.connectors import purposes
 from app.modules.connectors.models import ConnectorScope, Purpose
 from app.modules.connectors.repository import delete_connectors, shared_of
-from app.modules.oauth.callbacks import callback_url
-from app.modules.oauth.clients import ClientService
 from app.modules.oauth.flow import FlowService
 from app.modules.oauth.models import OAuthClient
-from app.modules.oauth.repository import ClientRepository
 from app.ops import sealing
 
 CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
@@ -70,47 +66,30 @@ class BackupDriveAdmin:
         self.settings = settings
         self.between = between
         self.repo = BackupDriveRepository(session)
+        self.apps = BackupApps(session)
 
     async def view(self, actor: Actor) -> View:
-        app = await self._app(actor)
-        return View(self._problem(app), app, await self.repo.get(actor.org_id))
-
-    def _problem(self, app: OAuthClient | None) -> str | None:
-        if self.settings.secret_key is None:
-            return "secrets.key_missing"
-        if not backup_possible(self.settings):
-            return "backup_drive.no_directory"
-        if callback_url(app.id if app is not None else uuid.UUID(int=0)) is None:
-            return "connector.oauth_unconfigured"
-        return None
-
-    async def _app(self, actor: Actor) -> OAuthClient | None:
-        rows = await ClientRepository(self.session, actor.org_id, Purpose.BACKUP).page(None, 1)
-        return rows[0] if rows else None
+        app = await self.apps.get(actor)
+        return View(problem(self.settings, app), app, await self.repo.get(actor.org_id))
 
     async def create_app(self, actor: Actor, body: AppIn) -> View:
         await self.repo.lock_first(actor.org_id)
-        if await self._app(actor) is not None:
-            raise Conflict(code="backup_drive.app_exists")
-        await ClientService(self.session, Purpose.BACKUP).create(actor, client_create(body))
+        await self.apps.create(actor, body)
+        return await self.view(actor)
+
+    async def change_app_secret(self, actor: Actor, body: AppSecretIn) -> View:
+        await self.apps.change_secret(actor, body)
         return await self.view(actor)
 
     async def remove_app(self, actor: Actor, version: int) -> None:
-        """409 `oauth_client.in_use` while connected."""
-        app = await self._app(actor)
-        if app is None:
-            raise Conflict(code="backup_drive.app_required")
-        await ClientService(self.session, Purpose.BACKUP).delete(actor, app.id, version)
+        await self.apps.remove(actor, version)
 
     async def connect(self, actor: Actor, session_id: uuid.UUID | None) -> str:
         """The address of Google's consent."""
         await self.repo.lock_first(actor.org_id)
-        app = await self._app(actor)
-        if app is None:
-            raise Conflict(code="backup_drive.app_required")
-        problem = self._problem(app)
-        if problem is not None:
-            raise ValidationFailed(code=problem)
+        app = await self.apps.required(actor)
+        if (code := problem(self.settings, app)) is not None:
+            raise ValidationFailed(code=code)
         drive = await self.repo.get(actor.org_id)
         if drive is not None and drive.connector_id is not None:
             # The connector before the row, as the end of a consent locks them.
@@ -253,7 +232,7 @@ class BackupDriveAdmin:
             drive.fetch_key_ref = secrets.encrypt("".join(typed.get_secret_value().split()))
         drive.fetch_code = None
         await self.session.flush()
-        await self._changed(actor, "backup.drive_fetch_requested", archive=copy.archive)
+        await self._changed(actor, "backup.drive_fetch_requested")
         return await self.view(actor)
 
     async def _ask[T](self, drive: BackupDrive, ask: Callable[[CopiesClient], Awaitable[T]]) -> T:

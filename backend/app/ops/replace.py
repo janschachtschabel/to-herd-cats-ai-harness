@@ -52,6 +52,7 @@ from app.core.db import make_engine
 from app.core.migrations import upgrade_head
 from app.core.storage import Storage, get_storage
 from app.core.storage_tombstones import bury
+from app.modules.backup_drive.restored import Running
 from app.modules.backups.models import BackupRun, BackupState, BackupTrigger
 from app.modules.backups.repository import (
     BackupRunRepository,
@@ -62,7 +63,7 @@ from app.modules.maintenance.models import MaintenanceReason
 from app.modules.maintenance.repository import stay_on
 from app.modules.maintenance.service import MaintenanceService
 from app.ops.backup import create_backup
-from app.ops.replace_steps import Plan, drive_source, failed, old_files, put_back, swap, uncertain
+from app.ops.replace_steps import Plan, drive_running, failed, old_files, put_back, swap, uncertain
 from app.ops.restore import (
     RestoreFailed,
     RestoreRefused,
@@ -176,7 +177,7 @@ async def _replace(
     try:  # from here on, whatever ends the replace ends maintenance (review M9b F4)
         await asyncio.sleep(drain)  # requests and steps under way end; the caches follow
         old = await old_files(conn)
-        source = await drive_source(conn)
+        copies = await drive_running(conn)
         storage = get_storage(plan.settings)  # local or S3 (`HERD_STORAGE`)
         added = await restore_files(storage, plan.archive, plan.manifest)
         await swap(plan)
@@ -195,7 +196,7 @@ async def _replace(
         raise RestoreFailed(code) from exc
     try:
         missing = await put_back(plan, storage)
-        return await _finish(conn, plan, safety, old, missing, source)
+        return await _finish(conn, plan, safety, old, missing, copies)
     except Exception as exc:
         raise RestoreFailed("restore.finish_failed") from exc
 
@@ -206,7 +207,7 @@ async def _finish(
     safety: BackupRun,
     old: set[str],
     missing: int,
-    source: str | None,
+    copies: Running | None,
 ) -> RestoreReport:
     # The run gets the connection inside a transaction (review M11 R16-1): no migration
     # commits on its own (`c2e8a4f6b9d3` builds its index in it), so a 1.0.0 archive's
@@ -225,7 +226,7 @@ async def _finish(
             revision_from=plan.manifest.alembic_revision,
             revision_to=revision_to,
             clock=plan.clock,
-            drive_source=source,
+            drive_copies=copies,
             replaced={
                 "replaced": True,
                 "safety_archive": safety.archive,

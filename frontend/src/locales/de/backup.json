@@ -224,7 +224,7 @@
       "consent": {
         "connected": "Google ist verbunden. Die neueste Sicherung wird gleich kopiert.",
         "denied": "Bei Google wurde nicht zugestimmt. Verbunden ist nichts Neues.",
-        "failed": "Die Verbindung zu Google ist nicht zustande gekommen. Bitte noch einmal verbinden.",
+        "failed": "Die Verbindung zu Google ist nicht zustande gekommen. Meist stimmt das Client-Secret nicht: Trag es unter „Client-Secret ändern …“ neu ein und verbinde noch einmal.",
         "invalid": "Diese Anfrage war abgelaufen oder schon benutzt. Bitte noch einmal verbinden.",
         "issuer_mismatch": "Die Antwort kam nicht von Google. Verbunden ist nichts.",
         "other_account": "Das war ein anderes Google-Konto als bisher. Verbunden ist nichts Neues."
@@ -244,7 +244,10 @@
         "removeOpen": "Google-App entfernen …",
         "removeTitle": "Google-App entfernen?",
         "removeText": "Client-ID und Client-Secret werden hier gelöscht. Kopien in Google Drive bleiben dort, aber eine andere App sieht sie nicht.",
-        "remove": "Entfernen"
+        "remove": "Entfernen",
+        "secretOpen": "Client-Secret ändern …",
+        "secretTitle": "Client-Secret ändern",
+        "secretText": "Das neue Secret gilt für denselben Client. Client-ID und Weiterleitungsadresse bleiben, wie sie sind."
       },
       "connection": {
         "none": "Kein Google-Konto verbunden: Es wird nichts kopiert.",
@@ -253,7 +256,7 @@
         "again": "Neu verbinden",
         "disconnectOpen": "Trennen …",
         "disconnectTitle": "Google-Konto trennen?",
-        "disconnectText": "Neue Sicherungen werden dann nicht mehr kopiert. Die Kopien in Google Drive und der Wiederherstellungsschlüssel bleiben.",
+        "disconnectText": "Neue Sicherungen werden dann nicht mehr kopiert. Die Kopien in Google Drive und der Wiederherstellungsschlüssel bleiben. Google widerruft dabei den Zugang dieses Kontos für die ganze Google-App: Nutzt du denselben Client auch für Kalender, Drive oder Gmail, muss dieses Konto dort neu verbunden werden.",
         "disconnect": "Trennen"
       },
       "state": {
@@ -262,7 +265,7 @@
         "copy": "Wird kopiert: {{done}} von {{total}}.",
         "fetch": "Wird zurückgeholt: {{done}} von {{total}}.",
         "fetchWaits": "{{name}} wird gleich zurückgeholt.",
-        "fetched": "{{name}} ist zurückgeholt und geprüft. Es steht oben bei den Archiven und lässt sich dort einspielen.",
+        "fetched": "{{name}} ist zurückgeholt und geprüft. Es steht oben bei den Archiven als hochgeladen, mit dem Zeitpunkt des Zurückholens, und lässt sich dort einspielen.",
         "failed": "Das Kopieren ist gescheitert: {{reason}}",
         "again": "Nächster Versuch: {{at}}.",
         "fetchFailed": "Das Zurückholen ist gescheitert: {{reason}}",
@@ -288,7 +291,7 @@
         "unreadable": "Diese Installation kann ihren Wiederherstellungsschlüssel nicht mehr lesen, weil HERD_SECRET_KEY ein anderer ist als damals. Neue Kopien sind erst mit einem neuen Schlüssel möglich.",
         "renewOpen": "Neuen Schlüssel erzeugen …",
         "renewTitle": "Neuen Wiederherstellungsschlüssel erzeugen?",
-        "renewText": "Neue Kopien werden damit verschlüsselt. Die bisherigen Kopien öffnet weiterhin nur der alte Schlüssel: Wirf ihn nicht weg. Lässt sich HERD_SECRET_KEY zurücksetzen, ist das der bessere Weg.",
+        "renewText": "Neue Kopien werden damit verschlüsselt. Die bisherigen Kopien öffnet weiterhin nur der alte Schlüssel: Wirf ihn nicht weg. Sie werden auch nicht mehr von selbst aufgeräumt; lösche sie in Google Drive, wenn du sie nicht mehr brauchst. Lässt sich HERD_SECRET_KEY zurücksetzen, ist das der bessere Weg.",
         "renew": "Neuen Schlüssel erzeugen"
       },
       "copies": {
@@ -350,7 +353,8 @@
       "copy_invalid": "Die Kopie ist kein gültiges Sicherungsarchiv.",
       "disk": "Das Sicherungsverzeichnis lässt sich nicht lesen oder beschreiben.",
       "failed": "Ein unerwarteter Fehler; Näheres steht im Protokoll des Workers.",
-      "restored": "Eine Sicherung wurde in diese Installation eingespielt. Verbinde Google neu, damit wieder kopiert wird."
+      "restored": "Eine Sicherung wurde in diese Installation eingespielt. Verbinde Google neu, damit wieder kopiert wird.",
+      "app_secret_unreadable": "Das Client-Secret der Google-App lässt sich hier nicht mehr lesen, weil HERD_SECRET_KEY ein anderer ist als damals. Setze den alten zurück, oder trag das Secret unter „Client-Secret ändern …“ neu ein."
     },
     "sealing": {
       "key_invalid": "Das ist kein Wiederherstellungsschlüssel. Prüfe die Eingabe auf Tippfehler.",

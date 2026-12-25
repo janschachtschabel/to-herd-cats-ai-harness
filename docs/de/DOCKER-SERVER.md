@@ -384,6 +384,10 @@ docker compose exec app python -m app.ops restore apply /backups/<archiv>.tar \
 Die Einzelheiten stehen in [`SICHERUNG.md`](SICHERUNG.md) („Einspielen in eine
 laufende Installation“, „In der Verwaltung“).
 
+**Der Server ist verloren, und die Sicherungen wurden nach Google Drive kopiert?** Dann ist
+der Weg über die Verwaltung kürzer: [Server verloren, Kopien in Google
+Drive](SICHERUNG.md#server-verloren-kopien-in-google-drive).
+
 **Auf einem neuen Server** (oder wenn die App nicht mehr startet) wird in eine **leere**
 Datenbank eingespielt; die Schritte unten leeren sie. Die Einzelheiten und alle Meldungen stehen in [`SICHERUNG.md`](SICHERUNG.md)
 („Wiederherstellen“). Im Ordner des Projekts, `<projekt>` ist der Projektname,

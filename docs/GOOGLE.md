@@ -99,8 +99,11 @@ Google shows people a consent screen before they give the app access. It is set 
 
 One client can serve all five parts: you enter the same client ID and secret in each of
 them and register each part's callback address at this one client. You can also make one
-client per part, for example to revoke Drive without touching the sign-in. Keep the client
-of the backup copies for good: only the client that made a copy can see it again.
+client per part, for example to revoke Drive without touching the sign-in. For the backup
+copies a client of their own is best: disconnecting one part makes Google revoke the account's
+access for the whole client, so with a shared one the copies would stop when somebody
+disconnects a calendar with the same account, and the other way round. Keep that client for
+good: only the client that made a copy can see it again.
 
 ## 4. Entering the app here and its callback address at Google
 

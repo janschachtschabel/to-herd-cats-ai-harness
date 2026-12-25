@@ -372,6 +372,10 @@ docker compose exec app python -m app.ops restore apply /backups/<archive>.tar \
 The details are in [`BACKUP.md`](BACKUP.md) ("Restoring into a running installation",
 "In the administration").
 
+**Server lost, and the backups were copied to Google Drive?** Then the way through the
+administration is shorter: [Server lost, copies in Google
+Drive](BACKUP.md#server-lost-copies-in-google-drive).
+
 **On a new server** (or when the app no longer starts) the restore goes into an **empty**
 database; the steps below empty it. The details and all messages are in [`BACKUP.md`](BACKUP.md)
 ("Restore"). In the project's folder, `<project>` is the project name, `<archive>` the

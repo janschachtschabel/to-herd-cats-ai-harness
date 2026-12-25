@@ -19,6 +19,15 @@ class AppIn(BaseModel):
     client_secret: SecretStr = Field(min_length=1, max_length=500)
 
 
+class AppSecretIn(BaseModel):
+    """The app's client secret anew; `version`: the app's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    client_secret: SecretStr = Field(min_length=1, max_length=500)
+    version: int
+
+
 class AppOut(BaseModel):
     """`callback_url`: what to register at Google as the redirect URI (None without a
     usable HERD_PUBLIC_URL)."""
@@ -33,7 +42,8 @@ class CopyingOut(BaseModel):
     """The connection and the last copy. `state`: `needs_reconnect` until the consent
     and once Google refuses the access; `connected` False: no account, what was copied
     stays there. `doing`: what the worker is at (`done_bytes` of `total_bytes`).
-    `last_code`, `fetch_code`: why the last copy or fetch failed. `key_readable` False:
+    `last_code`, `fetch_code`: why the last copy or fetch failed (the next good copy
+    clears both). `key_readable` False:
     HERD_SECRET_KEY is another one than when the key was made."""
 
     connected: bool

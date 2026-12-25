@@ -224,7 +224,7 @@
       "consent": {
         "connected": "Google is connected. The newest backup is copied in a moment.",
         "denied": "Consent was not given at Google. Nothing new is connected.",
-        "failed": "The connection to Google was not made. Please connect again.",
+        "failed": "The connection to Google did not come about. Usually the client secret is wrong: enter it anew under “Change client secret …” and connect again.",
         "invalid": "This request had expired or was used already. Please connect again.",
         "issuer_mismatch": "The answer did not come from Google. Nothing is connected.",
         "other_account": "That was another Google account than before. Nothing new is connected."
@@ -244,7 +244,10 @@
         "removeOpen": "Remove Google app …",
         "removeTitle": "Remove the Google app?",
         "removeText": "Client ID and client secret are deleted here. Copies in Google Drive stay there, but another app does not see them.",
-        "remove": "Remove"
+        "remove": "Remove",
+        "secretOpen": "Change client secret …",
+        "secretTitle": "Change client secret",
+        "secretText": "The new secret is for the same client. Client ID and redirect address stay as they are."
       },
       "connection": {
         "none": "No Google account is connected: nothing is copied.",
@@ -253,7 +256,7 @@
         "again": "Connect again",
         "disconnectOpen": "Disconnect …",
         "disconnectTitle": "Disconnect the Google account?",
-        "disconnectText": "New backups are then no longer copied. The copies in Google Drive and the recovery key stay.",
+        "disconnectText": "New backups are then no longer copied. The copies in Google Drive and the recovery key stay. Google revokes this account’s access for the whole Google app: if you use the same client for calendars, Drive or Gmail too, this account has to be connected again there.",
         "disconnect": "Disconnect"
       },
       "state": {
@@ -262,7 +265,7 @@
         "copy": "Copying: {{done}} of {{total}}.",
         "fetch": "Fetching back: {{done}} of {{total}}.",
         "fetchWaits": "{{name}} is fetched back in a moment.",
-        "fetched": "{{name}} is fetched back and checked. It stands among the archives above and can be restored there.",
+        "fetched": "{{name}} is fetched back and checked. It stands among the archives above as uploaded, with the time it was fetched, and can be restored there.",
         "failed": "Copying failed: {{reason}}",
         "again": "Next attempt: {{at}}.",
         "fetchFailed": "Fetching back failed: {{reason}}",
@@ -288,7 +291,7 @@
         "unreadable": "This installation can no longer read its recovery key, because HERD_SECRET_KEY is another one than then. New copies need a new key first.",
         "renewOpen": "Make a new key …",
         "renewTitle": "Make a new recovery key?",
-        "renewText": "New copies are encrypted with it. The copies made so far still open only with the old key: do not throw it away. If HERD_SECRET_KEY can be set back, that is the better way.",
+        "renewText": "New copies are encrypted with it. The copies made so far still open only with the old key: do not throw it away. They are no longer cleared by themselves either; delete them in Google Drive once you no longer need them. If HERD_SECRET_KEY can be set back, that is the better way.",
         "renew": "Make a new key"
       },
       "copies": {
@@ -350,7 +353,8 @@
       "copy_invalid": "The copy is not a valid backup archive.",
       "disk": "The backup directory cannot be read or written.",
       "failed": "An unexpected error; the worker's log says more.",
-      "restored": "A backup was restored into this installation. Connect Google again so that copying goes on."
+      "restored": "A backup was restored into this installation. Connect Google again so that copying goes on.",
+      "app_secret_unreadable": "The client secret of the Google app can no longer be read here, because HERD_SECRET_KEY is another one than then. Set the old one back, or enter the secret anew under “Change client secret …”."
     },
     "sealing": {
       "key_invalid": "That is not a recovery key. Check it for typing mistakes.",
