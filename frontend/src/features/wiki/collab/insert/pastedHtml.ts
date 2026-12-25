@@ -4,6 +4,10 @@
 // editor reads it: the schema, which the collab process shares, knows nothing of it.
 
 const ANNOTATION = 'annotation[encoding="application/x-tex"]' // KaTeX's, MathJax's, Wikipedia's
+// Wikipedia's formula: hidden MathML and its picture, or, as browsers copy only what they
+// show, the picture alone.
+const WIKIPEDIA = '.mwe-math-element'
+const PICTURE = 'img[class*="mwe-math-fallback-image"]'
 
 function code(latex: string, block: boolean): Node[] {
   const element = document.createElement('code')
@@ -30,8 +34,16 @@ function formulas(content: DocumentFragment): boolean {
   }
   for (const annotation of content.querySelectorAll(ANNOTATION)) {
     const display = annotation.closest('.katex-display, math[display="block"]')
-    const drawn = display ?? annotation.closest('.katex') ?? annotation.closest('math')
+    const drawn =
+      annotation.closest(WIKIPEDIA) ??
+      display ??
+      annotation.closest('.katex') ??
+      annotation.closest('math')
     if (drawn) put(drawn, annotation.textContent, display !== null)
+  }
+  for (const picture of content.querySelectorAll<HTMLImageElement>(PICTURE)) {
+    const block = picture.className.includes('display')
+    put(picture.closest(WIKIPEDIA) ?? picture, picture.alt, block)
   }
   return changed
 }

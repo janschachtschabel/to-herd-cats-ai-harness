@@ -36,6 +36,20 @@ test('so is one of another site that carries its LaTeX', async () => {
   ).toBe('a $`z`$')
 })
 
+test('one from Wikipedia comes once, whether its hidden MathML was copied or its picture', async () => {
+  const latex = '{\\displaystyle E=mc^{2}}'
+  const math = `<span style="display: none"><math><semantics><mi>E</mi><annotation encoding="application/x-tex">${latex}</annotation></semantics></math></span>`
+  const picture = (kind: string) =>
+    `<img src="https://wikimedia.org/svg/9f7" class="mwe-math-fallback-image-${kind}" alt="${latex}">`
+  const inline = `<span class="mwe-math-element">${math}${picture('inline')}</span>`
+  expect(await pasted(`<p>Es gilt ${inline} immer.</p>`)).toBe(`Es gilt $\`${latex}\`$ immer.`)
+  expect(await pasted(`<p>Es gilt ${picture('inline')} immer.</p>`)).toBe(
+    `Es gilt $\`${latex}\`$ immer.`,
+  )
+  const block = `<div class="mwe-math-element">${math.replace('<math', '<math display="block"')}${picture('display')}</div>`
+  expect(await pasted(`<p>a</p>${block}<p>b</p>`)).toBe(`a\n\n\`\`\`math\n${latex}\n\`\`\`\n\nb`)
+})
+
 test('addresses of this site are written without it, others stay', async () => {
   const here = window.location.origin
   const html =
