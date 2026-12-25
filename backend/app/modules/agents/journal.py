@@ -28,6 +28,7 @@ class Replay:
     reads: Reads
     seq: int  # the last `seq` recorded (0 without any)
     left_out: int = 0  # the answers its last take-up noted as left out (`take_up.py`)
+    behind: frozenset[uuid.UUID] = frozenset()  # the runs of the answers it was given
 
 
 def replay(events: Iterable[RunEvent]) -> Replay:
@@ -36,6 +37,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
     reads = Reads()
     seq = 0
     left_out = 0
+    behind: set[uuid.UUID] = set()
     for event in events:
         seq = max(seq, event.seq)
         content = event.content
@@ -64,6 +66,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.own_spaces |= _ids(read.get("own_spaces"))  # earlier answers' (RC18-1)
             reads.outside |= read.get("outside") is True  # its take-up's (outside_mark.py)
             left_out = int(content.get("left_out") or left_out)
+            behind |= _ids(content.get("runs"))
     steps: list[Recorded] = []
     while (answer := answers.get(len(steps) + 1)) is not None:
         calls = tuple(
@@ -73,7 +76,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
         steps.append(
             Recorded(str(answer.get("text") or ""), calls, results.get(len(steps) + 1, {}))
         )
-    return Replay(steps, reads, seq, left_out)
+    return Replay(steps, reads, seq, left_out, frozenset(behind))
 
 
 def renamed(steps: list[Recorded], names: Mapping[str, str]) -> list[Recorded]:

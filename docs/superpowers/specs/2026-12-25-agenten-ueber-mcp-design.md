@@ -50,7 +50,11 @@ Nicht Ziel: Läufe über `/mcp` abbrechen, freigeben oder Rückfragen beantworte
    gelesen hat, auch über dieses Token lesbar ist: jeder Bereich im Lesebereich des Tokens (mit
    der KI-Richtlinie für den Datenort des Clients), kein Entwurf, nichts für KI Gesperrtes, nichts
    aus Drive. Sonst nur der Stand und „die Antwort steht in der App“. Das gilt auch für
-   Antworten früherer Läufe, die im Verlauf der DM standen.
+   Antworten früherer Läufe, die im Verlauf der DM standen, und für das, worauf diese beruhen
+   (nach der Prüfung: aus dem Journal, `mark.runs`, damit Löschen nichts freigibt). Geprüft wird
+   geschlossen: Werkzeuge, deren Journal nicht alles nennt, was sie brachten (freie Zeiten,
+   externe Server, Drive, E-Mail, frühere Läufe), halten die Antwort in der App
+   (`run_answer.JUDGED`/`KEPT_IN`).
 8. **Daten**: eine Migration, nur erweiternd: `mcp_setting.agents_enabled`, `run.token_id`
    (ohne Fremdschlüssel; Token werden widerrufen, nicht gelöscht).
 9. Inhalte (Auftrag, Antwort) stehen in keinem Log, Audit, Ereignis oder Messwert.

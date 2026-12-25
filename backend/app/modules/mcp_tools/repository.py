@@ -1,15 +1,16 @@
 """The SQL of `mcp_call` (plan M8 decision 6) and of the runs a token began."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import and_, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import locked_batch
-from app.modules.agents.run_models import Run
+from app.modules.agents.run_models import EventKind, Run, RunEvent
 from app.modules.mcp_tools.models import McpCall
-from app.modules.messaging.models import Message
+from app.modules.messaging.models import Conversation, Message
 
 
 class McpCallRepository:
@@ -48,6 +49,60 @@ class TokenRunRepository:
             Run.user_id == user_id,
         )
         return await self.session.scalar(stmt)
+
+    async def known(self, run_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+        """Those of the runs that still exist (they go with their agent)."""
+        stmt = select(Run.id).where(Run.org_id == self.org_id, Run.id.in_(run_ids))
+        return set(await self.session.scalars(stmt))
+
+    async def calls(self, run_ids: Collection[uuid.UUID]) -> list[tuple[uuid.UUID, str, str]]:
+        """The tool calls of the runs: run, tool and, of the list of spaces, the result."""
+        name = RunEvent.content["name"].astext
+        listed = and_(name == "list_tree", RunEvent.content["args"]["space_id"].astext.is_(None))
+        text = case((listed, RunEvent.content["text"].astext), else_="")
+        stmt = select(RunEvent.run_id, func.coalesce(name, ""), func.coalesce(text, "")).where(
+            RunEvent.org_id == self.org_id,
+            RunEvent.run_id.in_(run_ids),
+            RunEvent.kind == EventKind.TOOL_CALL,
+        )
+        return [(row[0], row[1], row[2]) for row in await self.session.execute(stmt)]
+
+    async def behind(self, run_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, set[uuid.UUID]]:
+        """The runs whose answers each run was given, as its take-ups noted them
+        (`agents/take_up.py`, `runs`); a run without a note is not in the result."""
+        runs = RunEvent.content["runs"]
+        stmt = select(RunEvent.run_id, runs).where(
+            RunEvent.org_id == self.org_id,
+            RunEvent.run_id.in_(run_ids),
+            RunEvent.kind == EventKind.MARK,
+            runs.is_not(None),
+        )
+        found: dict[uuid.UUID, set[uuid.UUID]] = {}
+        for run_id, noted in await self.session.execute(stmt):
+            found.setdefault(run_id, set()).update(uuid.UUID(one) for one in noted or [])
+        return found
+
+    async def earlier(self, run_ids: Collection[uuid.UUID], limit: int) -> set[uuid.UUID]:
+        """Every run that wrote something into the conversation of one of `run_ids`
+        before that one ended, deleted messages included, back to the conversation's
+        fresh start (unless that came later than the run); at most `limit`."""
+        fresh = Conversation.fresh_start_at
+        stmt = (
+            select(Message.run_id)
+            .distinct()
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .join(Run, Run.conversation_id == Conversation.id)
+            .where(
+                Message.org_id == self.org_id,
+                Run.org_id == self.org_id,
+                Run.id.in_(run_ids),
+                Message.run_id.is_not(None),
+                Message.created_at <= func.coalesce(Run.finished_at, func.now()),
+                or_(fresh.is_(None), fresh > Run.started_at, Message.created_at > fresh),
+            )
+            .limit(limit)
+        )
+        return {run_id for run_id in await self.session.scalars(stmt) if run_id is not None}
 
     async def answer(self, run: Run) -> Message | None:
         """The run's answer (its `client_id` is the run), unless it was deleted."""

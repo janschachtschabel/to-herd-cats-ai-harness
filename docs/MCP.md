@@ -279,8 +279,13 @@ conversation also stands in the app.
   could read everything behind it **now**: no draft, no page locked for AI, no space
   outside the token's or closed to the [endpoint's data
   location](#data-location-of-the-endpoint), nothing from Drive, her mailbox, her own
-  calendar or her own connectors; the earlier answers the agent had before it count
-  too. Else it says that the answer stands in the app alone.
+  calendar or her own connectors. An answer also stays in the app when the agent looked
+  up free times, searched its earlier runs or asked an external MCP server. The earlier
+  answers in the conversation count too, deleted ones as well, since an agent repeats
+  what stands there: **Start afresh** in the direct messages ends that for new tasks.
+  Else `get_agent_run` says that the answer stands in the app alone.
+- **What is not judged:** what the person herself wrote to the agent in the app, and the
+  text of the agent's skills. An answer may repeat them.
 - **Switching off** takes the tools away at once, also for clients already connected.
   Runs under way go on and are seen in the app.
 - What agents do not get from here: a client makes no calendar events. An agent asked to

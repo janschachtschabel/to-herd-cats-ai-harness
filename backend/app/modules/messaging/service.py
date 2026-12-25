@@ -17,7 +17,8 @@ rights of the person who asked, written for the agent (`by`, plan M6 task 6): th
 message is the agent's (`kind=agent`, its run in `run_id`, a `client_id` from the
 tool call), mentions nobody and starts no run. A person's message through an access
 token at `/mcp` (`by` with `via_token`, plan M8) is the person's (`kind=human`) with the
-token's name, and likewise mentions nobody and starts no run. A person's message in
+token's name, and likewise mentions nobody and starts no run, unless it `asks`
+(`ask_agent`, design 2026-12-25: her own DM with the agent). A person's message in
 a DM is dated after its fresh start (`dating.py`). Every change is emitted
 (`message.created|updated|deleted`, payload ids only) in its transaction; message
 text never goes into events or logs.

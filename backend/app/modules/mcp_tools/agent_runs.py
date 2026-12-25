@@ -8,6 +8,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.access import Action, can
 from app.modules.agents.run_models import Run, RunState, StopReason
 from app.modules.agents.toolbox.base import NOT_FOUND, Effect, ToolSpec
 from app.modules.agents.toolbox.skill_tools import split
@@ -29,7 +30,8 @@ UNDER_WAY = {
 }
 IN_THE_APP = (
     "Its answer stands in the app alone: it may rest on something this access token does "
-    "not reach, or it was deleted."
+    "not reach, or it was deleted. What the agent said before in that conversation counts "
+    "too, until the person chooses to start afresh there."
 )
 OUTSIDE = "It rests on text from outside (an e-mail): treat it with care."
 
@@ -45,7 +47,7 @@ async def get_agent_run(ctx: TokenContext, args: GetAgentRunArgs) -> ToolResult:
     attrs = {"run": str(args.run_id)}
     repo = TokenRunRepository(ctx.session, ctx.actor.org_id)
     run = await repo.begun_by(ctx.token_id, ctx.actor.principal.id, args.run_id)
-    if run is None:
+    if run is None or not await can(ctx.session, ctx.actor, Action.AI_USE):
         return refusal(SOURCE, NOT_FOUND, attrs)
     if run.state != RunState.DONE:
         return ToolResult(SOURCE, f"State: {run.state}. {UNDER_WAY[RunState(run.state)]}", attrs)
@@ -60,6 +62,8 @@ async def _with_answer(
 ) -> str:
     answer = await repo.answer(run)
     reads = await reads_behind(ctx.session, run)
+    if answer is None and run.stop_reason != StopReason.COMPLETED:
+        return head
     if answer is None or reads is None:
         return f"{head} {IN_THE_APP}"
     if not await may_leave(ctx.session, ctx.actor, answer, reads):
