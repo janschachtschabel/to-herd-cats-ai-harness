@@ -70,7 +70,7 @@ export function BacklogView() {
           </label>
           {targets.length > 0 ? (
             <>
-              <label className="flex min-w-44 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:flex-none">
+              <label className="flex min-w-44 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:max-w-72 sm:flex-none">
                 {t('tickets.backlog.target')}
                 <NativeSelect value={target?.id ?? ''} onChange={(e) => setChosen(e.target.value)}>
                   {targets.map((sprint) => (
