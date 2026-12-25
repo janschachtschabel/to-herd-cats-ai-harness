@@ -16,6 +16,7 @@
 !frontend/openapi.json
 !frontend/public/
 !frontend/src/
+!frontend/obsidian/
 !frontend/tsconfig*.json
 !frontend/vite.config.ts
 !frontend/components.json

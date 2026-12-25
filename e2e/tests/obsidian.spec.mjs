@@ -87,6 +87,10 @@ test("the page shows what Obsidian shows", async () => {
   const box = tab.locator(".wiki-prose .callout");
   await expect(box).toContainText("Merke");
   await expect(box).toHaveCSS("border-left-width", "3px");
+  await expect(box.locator(".callout-title")).toHaveCSS("margin-top", "0px");
+  await expect(tab.locator("#ziel")).toBeInViewport();
+  // Only the page's own column scrolled there, never the frame around it.
+  expect(await tab.evaluate(() => document.documentElement.scrollTop)).toBe(0);
   await expect(tab.getByRole("group", { name: "Eigenschaften" })).toContainText("offen");
   await expect(tab.locator(".wiki-prose img")).toHaveAttribute("width", "120");
   if (process.env.HERD_E2E_SHOTS)

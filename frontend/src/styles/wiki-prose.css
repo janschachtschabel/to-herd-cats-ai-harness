@@ -168,7 +168,7 @@
   .wiki-prose .callout:is([data-callout='quote'], [data-callout='example']) {
     --callout: var(--muted-foreground);
   }
-  .wiki-prose .callout-title {
+  .wiki-prose .callout > .callout-title {
     margin: 0;
     font-weight: 600;
   }

@@ -75,6 +75,13 @@ def _files(folder: str) -> list[str]:
     return found
 
 
+def test_the_obsidian_plugin_reaches_the_build() -> None:
+    """The app's build makes it from `frontend/obsidian`; its tests stay out."""
+    files = [p for p in _files("frontend/obsidian") if not p.endswith(".test.ts")]
+    assert "frontend/obsidian/vite.config.ts" in files
+    assert [p for p in files if not in_context(p)] == []
+
+
 @pytest.mark.parametrize("folder", SHIPPED)
 def test_every_file_of_the_final_package_reaches_the_build(folder: str) -> None:
     missing = [path for path in _files(folder) if not in_context(path)]
