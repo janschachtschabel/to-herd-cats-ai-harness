@@ -15,7 +15,7 @@ import { PageProposalsHint } from '@/features/proposals/PageProposalsHint'
 import { AgentWritten, MemoryNote } from './AgentWritten'
 import { Attachments } from './attachments/Attachments'
 import { MarkdownContent } from './MarkdownContent'
-import { extractHeadings } from './markdown'
+import { extractHeadings } from './headings'
 import { PageActions } from './PageActions'
 import { Breadcrumbs, TableOfContents } from './PageNav'
 import { ReviewDueNotice } from './review/ReviewDueNotice'
@@ -34,7 +34,10 @@ const PageDiscussion = lazy(() =>
 export function PageView({ page }: { page: WikiPage }) {
   const { t, i18n } = useTranslation()
   const { space, titles, abilities, createPage } = useWiki()
-  const headings = useMemo(() => extractHeadings(page.content_md), [page.content_md])
+  const headings = useMemo(
+    () => extractHeadings(page.content_md, titles),
+    [page.content_md, titles],
+  )
   const search = useSearch({ strict: false })
   const [discussing, setDiscussing] = useState(search.discussion === true)
   return (
@@ -56,7 +59,7 @@ export function PageView({ page }: { page: WikiPage }) {
             <AgentWritten page={page} />
           </div>
         </div>
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 print:hidden">
           {!discussing && (
             <Button variant="outline" onClick={() => setDiscussing(true)}>
               <MessageSquare aria-hidden />
@@ -71,8 +74,8 @@ export function PageView({ page }: { page: WikiPage }) {
       <div
         className={
           discussing
-            ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]'
-            : 'grid gap-8 lg:grid-cols-[minmax(0,1fr)_12rem] 2xl:grid-cols-[minmax(0,1fr)_16rem]'
+            ? 'grid gap-6 print:block xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]'
+            : 'grid gap-8 print:block lg:grid-cols-[minmax(0,1fr)_12rem] 2xl:grid-cols-[minmax(0,1fr)_16rem]'
         }
       >
         <div className="min-w-0">
@@ -98,20 +101,22 @@ export function PageView({ page }: { page: WikiPage }) {
             />
           </Suspense>
         ) : (
-          <aside className="hidden lg:block">
+          <aside className="hidden lg:block print:hidden">
             <div className="sticky top-4">
               <TableOfContents headings={headings} />
             </div>
           </aside>
         )}
       </div>
-      <PageTickets page={page} editable={abilities.edit} />
-      <DriveLinks
-        target={pageTarget(page.id, space.id)}
-        role={space.my_role}
-        editable={abilities.edit}
-      />
-      <Attachments page={page} />
+      <div className="print:hidden">
+        <PageTickets page={page} editable={abilities.edit} />
+        <DriveLinks
+          target={pageTarget(page.id, space.id)}
+          role={space.my_role}
+          editable={abilities.edit}
+        />
+        <Attachments page={page} />
+      </div>
     </article>
   )
 }

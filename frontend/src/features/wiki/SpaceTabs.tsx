@@ -64,7 +64,10 @@ export function SpaceTabs({
     ),
   })
   return (
-    <nav aria-label={t('tickets.space.views')} className="mb-4 flex gap-1 overflow-x-auto border-b">
+    <nav
+      aria-label={t('tickets.space.views')}
+      className="mb-4 flex gap-1 overflow-x-auto border-b print:hidden"
+    >
       <Link to="/spaces/$spaceId" params={params} {...look('wiki')}>
         <BookOpen className="size-4" aria-hidden />
         {t('tickets.space.wiki')}

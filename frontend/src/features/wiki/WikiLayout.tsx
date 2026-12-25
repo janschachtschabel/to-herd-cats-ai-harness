@@ -1,4 +1,4 @@
-import { Link, Outlet, useMatchRoute } from '@tanstack/react-router'
+import { Link, Outlet, useMatchRoute, useSearch } from '@tanstack/react-router'
 import { Settings, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -34,8 +34,12 @@ const VIEWS = [
  *  the files and the ticket views (board, epics, sprints, backlog) take the whole width. */
 export function WikiLayout({ spaceId }: { spaceId: string }) {
   const space = useSpace(spaceId)
+  const { view } = useSearch({ strict: false })
+  const editing = view === 'live' || view === 'edit'
   if (space.isPending) return <LoadingState />
-  if (space.isError) return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
+  // A failed refetch never closes an open editor (see `PageScreen`).
+  if (space.isError && !(space.data && editing))
+    return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
   return <WikiFrame space={space.data} />
 }
 
@@ -74,7 +78,7 @@ function WikiFrame({ space }: { space: Space }) {
 
   return (
     <WikiContext.Provider value={wiki}>
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-4">
+      <header className="mb-4 flex print:hidden flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
             <SpaceIcon space={space} className="size-5" />
@@ -111,7 +115,7 @@ function WikiFrame({ space }: { space: Space }) {
       </header>
       <SpaceTabs space={space} me={me} current={view} />
       {view === 'wiki' ? (
-        <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] print:block">
           <WikiTreePanel />
           <div className="min-w-0">
             <Outlet />

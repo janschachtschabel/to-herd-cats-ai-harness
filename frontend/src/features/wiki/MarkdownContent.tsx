@@ -1,6 +1,6 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/wiki/MarkdownContent.tsx
 import { Link } from '@tanstack/react-router'
-import type { ComponentPropsWithoutRef, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -8,7 +8,8 @@ import { ScrollablePre, ScrollableTable } from '@/features/shared/scrollable'
 import { Formula } from './formula/Formula'
 import { remarkFormulas } from './formula/remarkFormulas'
 import { InLink } from './inLink'
-import { headingId, resolveWikiLinks, safeUrl } from './markdown'
+import { remarkHeadingIds } from './headings'
+import { resolveWikiLinks, safeUrl } from './markdown'
 import { PageImage } from './PageImage'
 
 const WIKI = 'wiki:'
@@ -35,21 +36,6 @@ function plainText(children: ReactNode): string {
     return plainText((children as { props: { children?: ReactNode } }).props.children)
   }
   return ''
-}
-
-function heading(level: 1 | 2 | 3, withId: boolean) {
-  const Tag = `h${level}` as const
-  return function Heading({
-    children,
-    node: _node,
-    ...rest
-  }: ComponentPropsWithoutRef<typeof Tag> & { node?: unknown }) {
-    return (
-      <Tag id={withId ? headingId(plainText(children)) : undefined} {...rest}>
-        {children}
-      </Tag>
-    )
-  }
 }
 
 function MissingLink({
@@ -106,9 +92,6 @@ export function MarkdownContent({
 }: Props) {
   const source = lookup ? resolveWikiLinks(markdown, lookup) : markdown
   const components: Components = {
-    h1: heading(1, headingIds),
-    h2: heading(2, headingIds),
-    h3: heading(3, headingIds),
     a: ({ href, children }) => {
       if (!href) return <span>{children}</span>
       if (href.startsWith(WIKI)) {
@@ -152,7 +135,7 @@ export function MarkdownContent({
   return (
     <div className="wiki-prose">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkFormulas]}
+        remarkPlugins={[remarkGfm, remarkFormulas, ...(headingIds ? [remarkHeadingIds] : [])]}
         urlTransform={urlTransform}
         components={components}
       >

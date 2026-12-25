@@ -11,6 +11,7 @@ import { useLeaveGuard } from '../editor/useLeaveGuard'
 import { useFetchLatestPage, useRefreshPage } from '../queries'
 import { useWiki } from '../WikiContext'
 import type { Connect } from './connect'
+import { EditorBar } from './EditorBar'
 import { Uploads } from './insert/uploads'
 import { LiveSurface } from './LiveSurface'
 import { Presence } from './Presence'
@@ -36,12 +37,28 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   const { t } = useTranslation()
   const { space, me } = useWiki()
   const fetchLatest = useFetchLatestPage()
-  const live = useLiveSession(page, () => fetchLatest(page), connect)
-  const [copied, setCopied] = useState(false)
+  const navigate = useNavigate()
+  // A moved page is followed to its new address; what was not saved goes along.
+  async function latestPage() {
+    const latest = await fetchLatest(page)
+    if (latest.path !== page.path) {
+      await navigate({
+        to: '/spaces/$spaceId/p/$',
+        params: { spaceId: latest.space_id, _splat: latest.path },
+        search: { view: 'live' },
+        replace: true,
+        ignoreBlocker: true,
+      })
+    }
+    return latest
+  }
+  const live = useLiveSession(page, latestPage, connect)
+  const [copied, setCopied] = useState<string | null>(null)
   const [uploads] = useState(() => new Uploads())
   const [finishing, setFinishing] = useState(false)
   const [notSaved, setNotSaved] = useState(false)
-  const navigate = useNavigate()
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null)
+  const notices = useRef<HTMLDivElement>(null)
   const refreshPage = useRefreshPage()
   // Leaving the editor shows the server's state: live saves bypass the page cache.
   const latest = useRef(page)
@@ -61,14 +78,16 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     unsynced: live.unsynced,
     unrepresentable: !!live.unrepresentable,
     unconfirmed: live.unconfirmed,
-    lostText: !!lost && !copied,
+    lostText: !!lost && copied !== lost,
   }
   const unsaved = unsavedWork(leaveState)
   // "Fertig" leaves once the server confirmed everything is stored, before this renders
   // again: the guard reads the latest answer when leaving.
-  const leave = useRef({ unsaved, confirmed: false, filesMissing: false })
+  const leave = useRef({ unsaved, lost: false, confirmed: false, filesMissing: false })
   useEffect(() => {
     leave.current.unsaved = unsaved
+    leave.current.lost = leaveState.lostText
+    if (live.unconfirmed) leave.current.confirmed = false // written on after staying
   })
   // Leaving within the app saves first and asks only if that is not confirmed; the
   // question says why (review M2 U9).
@@ -80,7 +99,8 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     ongoing.current = live.stopped === null
   })
   useLeaveGuard(
-    () => (leave.current.unsaved || filesAtStake()) && !leave.current.confirmed,
+    () =>
+      leave.current.lost || ((leave.current.unsaved || filesAtStake()) && !leave.current.confirmed),
     () => t(`wiki.live.leaveConfirm.${filesAtStake() ? 'uploading' : reason.current}`),
     async () => {
       if (live.stopped !== null) return // nothing more reaches the server
@@ -100,47 +120,57 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     const saved = files && (await live.finish())
     setFinishing(false)
     setNotSaved(files && !saved)
+    // Why it stayed is told above the text, maybe far from where "Fertig" was pressed.
+    if (!files || (!saved && live.unrepresentable)) notices.current?.scrollIntoView()
     if (saved) {
       leave.current.confirmed = true
       // The page view then shows the stored text at once, not the old one first (T15).
-      await fetchLatest(page).catch(() => undefined)
+      const latest = await fetchLatest(page).catch(() => page)
       await navigate({
         to: '/spaces/$spaceId/p/$',
-        params: { spaceId: space.id, _splat: page.path },
+        params: { spaceId: space.id, _splat: latest.path },
       })
     }
   }
 
   return (
     <section aria-labelledby="live-heading" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <h2 id="live-heading" className="truncate text-xl font-semibold tracking-tight">
-            {page.title}
-          </h2>
-          <span
-            role="status"
-            className={cn(
-              'rounded-full px-2 py-0.5 text-xs font-medium',
-              STATUS_STYLE[live.status],
-            )}
-          >
-            {live.stopped ? t('wiki.live.status.stopped') : t(`wiki.live.status.${live.status}`)}
-          </span>
+      <EditorBar toolbarSlot={setToolbarSlot}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <h2
+              id="live-heading"
+              className="truncate text-base font-semibold tracking-tight sm:text-xl"
+            >
+              {page.title}
+            </h2>
+            <span
+              role="status"
+              className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                STATUS_STYLE[live.status],
+              )}
+            >
+              {live.stopped ? t('wiki.live.status.stopped') : t(`wiki.live.status.${live.status}`)}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <Presence peers={live.peers} />
+            <Button variant="outline" disabled={finishing} onClick={() => void done()}>
+              <Check aria-hidden />
+              {t('wiki.live.done')}
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <Presence peers={live.peers} />
-          <Button variant="outline" disabled={finishing} onClick={() => void done()}>
-            <Check aria-hidden />
-            {t('wiki.live.done')}
-          </Button>
-        </div>
-      </div>
-      {notSaved && !live.stopped && (
-        <Alert variant="destructive">
-          <AlertDescription className="text-foreground">{t('wiki.live.notSaved')}</AlertDescription>
-        </Alert>
-      )}
+        {notSaved && !live.stopped && (
+          <Alert variant="destructive">
+            <AlertDescription className="text-foreground">
+              {t('wiki.live.notSaved')}
+            </AlertDescription>
+          </Alert>
+        )}
+      </EditorBar>
+      <div ref={notices} className="-mt-3" />
       {live.unrepresentable && !live.stopped && (
         <UnsaveableNotice notice={live.unrepresentable} doc={live.doc} />
       )}
@@ -159,6 +189,7 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
         editable={editable}
         label={t('wiki.live.label', { title: page.title })}
         uploads={uploads}
+        toolbarSlot={toolbarSlot}
         userName={me?.user.name ?? ''}
         onContentError={() => live.refuse('invalid_content')}
         onLoadMutation={live.loadMutation}
