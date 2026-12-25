@@ -41,6 +41,7 @@ MAX_SLUG_CHARS = 80
 MAX_SUMMARY_CHARS = 300
 MAX_LABEL_CHARS = 100
 MAX_FILENAME_CHARS = 255
+MAX_PROPERTIES_CHARS = 20_000
 
 
 # Full-text search (spec 11): the title stemmed (German) and as written (simple), both
@@ -89,6 +90,9 @@ class Page(UuidPk, OrgScoped, Timestamps, Base):
     path: Mapped[str] = mapped_column(Text, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     content_md: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    # A note's further properties, YAML as written (`vault/notes.py`, spec
+    # 2026-12-25-obsidian): what the app itself does not lead.
+    properties: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
     status: Mapped[PageStatus] = mapped_column(String(16), default=PageStatus.DRAFT, nullable=False)
     # Bumped by every write to the row; a write names the version it read (409).
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)

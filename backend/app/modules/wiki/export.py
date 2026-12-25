@@ -32,8 +32,9 @@ from app.modules.tags.repository import tag_repository
 from app.modules.wiki import frontmatter
 from app.modules.wiki.attachment_links import MANIFEST, Manifest, manifest_json
 from app.modules.wiki.attachments_repository import AttachmentRepository
-from app.modules.wiki.import_layout import ATTACHMENTS, NO_AI
+from app.modules.wiki.import_layout import ATTACHMENTS, LED, NO_AI
 from app.modules.wiki.models import Attachment, Page
+from app.modules.wiki.vault import notes
 from app.modules.wiki.visibility import PageReader
 
 BATCH = 100
@@ -56,7 +57,7 @@ def page_markdown(page: Page, tags: list[Tag], *, locked: bool) -> str:
     }
     if locked:
         meta[NO_AI] = True
-    return frontmatter.serialise(meta, page.content_md)
+    return frontmatter.serialise(meta, page.content_md, properties=notes.rest(page.properties, LED))
 
 
 def _archive_name(filename: str, taken: set[str]) -> str:

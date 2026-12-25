@@ -3,7 +3,7 @@ body. What the app does not lead stays byte for byte, comments and broken YAML t
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 from dataclasses import dataclass, field
 
 import yaml
@@ -11,7 +11,6 @@ import yaml
 from app.modules.wiki.vault import code
 from app.modules.wiki.vault.names import stem_of
 
-MAX_PROPERTIES_CHARS = 20_000
 _FENCE = "---"
 _KEY = re.compile(
     r"""^(?:"([^"]+)"|'([^']+)'|([^\s#'"\-\[{:][^:#]*?|-[^\s:][^:#]*?))\s*:(?:\s|$)"""
@@ -103,6 +102,22 @@ def listed(properties: str) -> list[tuple[str, list[str]]] | None:
     if not isinstance(data, dict):
         return None
     return [(_shown(name), _values(value)) for name, value in data.items()]
+
+
+def rest(front: str, led: Set[str]) -> str:
+    """The front matter without the keys in `led`."""
+    lines = [line for name, segment in _segments(front) if name not in led for line in segment]
+    return "\n".join(lines).strip("\n")
+
+
+def front_of(text: str) -> str:
+    """The front matter of a text, empty without one."""
+    return _split(text.removeprefix("\ufeff").replace("\r\n", "\n"))[0]
+
+
+def closes(properties: str) -> bool:
+    """Whether a line would end the front matter before its end."""
+    return any(line.rstrip() == _FENCE for line in properties.split("\n"))
 
 
 def _values(value: object) -> list[str]:

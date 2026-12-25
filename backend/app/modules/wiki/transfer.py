@@ -137,7 +137,13 @@ class PageImport:
         parent = await self._parents(file)
         title = page_title(meta, body, file.folders[-1])
         page = await self._create(
-            parent, file.slugs[-1], title, body, meta.get("status"), read.locked
+            parent,
+            file.slugs[-1],
+            title,
+            body,
+            meta.get("status"),
+            read.locked,
+            read.properties,
         )
         tags = meta.get("tags")
         if isinstance(tags, list) and tags:
@@ -167,6 +173,7 @@ class PageImport:
         body: str,
         status: object,
         no_ai: bool,
+        properties: str = "",
     ) -> Page:
         path = f"{parent.path}/{slug}" if parent else slug
         no_ai = no_ai or path in self.locks
@@ -182,6 +189,7 @@ class PageImport:
             siblings=self.siblings,
             publish=status != PageStatus.DRAFT,  # if its parent is published
             no_ai=no_ai,
+            properties=properties,
         )
         self.made[page.path] = page
         self.result.created += 1
