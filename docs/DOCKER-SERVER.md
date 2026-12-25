@@ -43,10 +43,10 @@ its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 
 The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the release
 1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
-`HERD_IMAGE_TAG` (default `latest`) takes the newest release. What 1.1.0 contains is in
-[`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German). The text from PDF and Office files and
-the search by meaning came after it and need their own services, which this stack does not
-run.
+`HERD_IMAGE_TAG` (default `latest`) takes the newest release. What it contains is in
+[`RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German). The text from PDF and Office files and
+the search by meaning need their own services and more memory; this stack does not run
+them.
 
 ## Step by step
 
@@ -210,7 +210,7 @@ quotes, **except `ADMIN_PASSWORD`**: put that in single quotes
 | `COMPOSE_PROFILES` | Only for a server **without** a Traefik: `caddy` (HTTPS of its own) or `port` (the app as HTTP for your own proxy), see [Ports](#ports-without-a-traefik-on-the-server). Compose reads this line itself. | none: Traefik serves the app, no port is published |
 | `HTTP_PORT`, `HTTPS_PORT` | With `caddy`: the server's ports for HTTP (redirects to HTTPS) and HTTPS. | `80`, `443` |
 | `APP_BIND`, `APP_PORT` | With `port`: address and port on which the app can be reached as HTTP. | `127.0.0.1`, `8080` |
-| `HERD_IMAGE_TAG` | Version of the image (`ghcr.io/janschachtschabel/to-herd-cats-ai`): empty `latest`, the newest release (every deployment pulls it again); `1.1` follows every `1.1.x`, `1.1.3` stays exactly there. | `latest` |
+| `HERD_IMAGE_TAG` | Version of the image (`ghcr.io/janschachtschabel/to-herd-cats-ai`): empty `latest`, the newest release (every deployment pulls it again); `1.2` follows every `1.2.x`, `1.2.3` stays exactly there. | `latest` |
 | `HERD_BACKUP_SCHEDULE` | When backups run, cron with five fields in UTC. | `30 2 * * *` (daily at 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | How many backups stay (the newest of each day, week, month). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | How large an archive may be that an owner uploads under Administration → Backup (bytes). | 2147483648 (2 GiB) |
@@ -289,7 +289,7 @@ proxy on the same server holds 80 and 443: the deployment then fails on the take
 2. With an empty `HERD_IMAGE_TAG` (default `latest`): redeploy the project in the
    manager (or in the project's folder `docker compose up -d`).
    Every deployment pulls the image again (`pull_policy: always`), so the newest
-   release. If you want to hold a version, enter it: `1.1` pulls only `1.1.x`, `1.1.0`
+   release. If you want to hold a version, enter it: `1.2` pulls only `1.2.x`, `1.2.0`
    stays exactly there; for a newer one, change the value and redeploy. If the registry
    (GHCR) cannot be reached right now, the deployment fails; the running app stays as
    it is. Try again later.

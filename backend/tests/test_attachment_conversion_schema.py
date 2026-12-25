@@ -16,6 +16,7 @@ from app.modules.wiki.conversion_models import AttachmentConversion, ConversionS
 from scripts.check_migrations import check
 from tests.factories_conversion import uploaded
 from tests.factories_wiki import Wiki, new_page
+from tests.support.releases import V1_1_0, V1_2_0
 
 
 async def _row(session: AsyncSession, attachment_id: str) -> AttachmentConversion | None:
@@ -98,8 +99,7 @@ def test_the_migration_only_expands() -> None:
     from pathlib import Path
 
     versions = Path(__file__).resolve().parents[1] / "alembic" / "versions"
-    released = (versions.parent / "RELEASED").read_text().strip()
-    assert check(versions, released) == []
+    assert check(versions, V1_1_0, until=V1_2_0) == []
 
 
 def test_the_states_are_three() -> None:

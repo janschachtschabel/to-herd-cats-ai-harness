@@ -183,8 +183,8 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Version hat vorab migriert). Nicht bereit ist er ohne Revision oder bei einer
   bekannten älteren. Deshalb müssen Migrationen mit der vorherigen Version verträglich
   sein: erst erweitern, frühestens eine Version später zurückbauen.
-  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.1.0
-  `f9d5b3a7c1e4`, vorher `9e4b6d2f8a17`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
+  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.2.0
+  `a4c6e8b0d2f7`, mit 1.1.0 `f9d5b3a7c1e4`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
   `backend`) lehnt in jeder späteren Revision Löschen, Umbenennen und Typwechsel ab
   (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute`
   mit `DROP`/`RENAME`), außer die Revision erklärt `contract_of = "<Revision>"` und
@@ -555,10 +555,11 @@ Recht zu veröffentlichen; ein zweiter lädt es hoch, wenn seine Kennung dieselb
 Getaggt wird nur auf Jans Wort. Der Stand 1.0.0 ([`docs/RELEASE-1.0.0.md`](../RELEASE-1.0.0.md))
 wurde nie getaggt: Jan hat am 18.11.2026 entschieden, dass der Tag erst kommt, wenn die
 ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
-([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Versionen,
-Chart und `RELEASED` (`f9d5b3a7c1e4`) stehen schon darauf;
-Auf Jans Wort wurde der Tag `v1.1.0` am 24.12.2026 auf den Commit gesetzt, den die Notiz nennt
-(`f1d3b02`), nicht auf den Kopf von `main`, dessen Migrationen über `RELEASED` hinausgehen. Was nach 1.1.0 dazukommt, sammelt
+([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Ihr Tag
+`v1.1.0` steht seit dem 24.12.2026 auf dem Commit `f1d3b02`. Die nächste ist **1.2.0**
+([`docs/RELEASE-1.2.0.md`](../RELEASE-1.2.0.md)): Versionen, Chart und `RELEASED`
+(`a4c6e8b0d2f7`) stehen darauf; den Tag `v1.2.0` setzt Jan auf den Commit von `main`, der
+sie trägt. Was danach dazukommt, sammelt
 [`docs/RELEASE-NEXT.md`](../RELEASE-NEXT.md).
 
 **Vor dem Taggen, von Hand:**

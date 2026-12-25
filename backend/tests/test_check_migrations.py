@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from scripts.check_migrations import check, main, released_revision
-from tests.support.releases import V1_1_0
+from tests.support.releases import V1_2_0
 
 HEADER = '''"""{doc}"""
 import sqlalchemy as sa
@@ -135,5 +135,5 @@ def test_the_command_line_requires_the_released_head_on_request(
 def test_the_repository_passes_and_names_the_last_release() -> None:
     root = Path(__file__).resolve().parents[1] / "alembic"
     released = released_revision(root / "RELEASED")
-    assert released == V1_1_0  # the head at v1.1.0, the one head (`--require-released-head`)
+    assert released == V1_2_0  # the head at v1.2.0, the one head (`--require-released-head`)
     assert check(root / "versions", released) == []
