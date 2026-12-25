@@ -2752,6 +2752,52 @@
         "title": "ArchiveOut",
         "type": "object"
       },
+      "Area": {
+        "enum": [
+          "wiki",
+          "tickets",
+          "calendar",
+          "mail",
+          "drive",
+          "channels",
+          "agents",
+          "memory"
+        ],
+        "title": "Area",
+        "type": "string"
+      },
+      "AreaOut": {
+        "description": "`mode` null: single tools of the area were set by hand.",
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/Area"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/Mode"
+            },
+            "title": "Modes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "area",
+          "mode",
+          "modes"
+        ],
+        "title": "AreaOut",
+        "type": "object"
+      },
       "AssigneeIn": {
         "description": "A person, or (plan M6 decision 7) an agent: assigning an agent needs `ai.use`\nand `ticket.assign`, and starts its work on the ticket.",
         "properties": {
@@ -2804,6 +2850,159 @@
           "version"
         ],
         "title": "AssignmentsOut",
+        "type": "object"
+      },
+      "AssistantOut": {
+        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on.",
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "can_set_up": {
+            "title": "Can Set Up",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "available",
+          "can_set_up",
+          "agent_id",
+          "name",
+          "areas"
+        ],
+        "title": "AssistantOut",
+        "type": "object"
+      },
+      "AssistantSettingsIn": {
+        "additionalProperties": false,
+        "description": "`areas`: the areas to set; one left out stays as it is.",
+        "properties": {
+          "areas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Mode"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Area"
+            },
+            "title": "Areas",
+            "type": "object"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "instructions": {
+            "maxLength": 20000,
+            "title": "Instructions",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "name",
+          "instructions",
+          "version"
+        ],
+        "title": "AssistantSettingsIn",
+        "type": "object"
+      },
+      "AssistantSettingsOut": {
+        "description": "`version` 0: never set up; the areas are then what a first saving gives.",
+        "properties": {
+          "agent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Id"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agent_id",
+          "enabled",
+          "name",
+          "instructions",
+          "areas",
+          "version"
+        ],
+        "title": "AssistantSettingsOut",
         "type": "object"
       },
       "AttachmentMarkdownOut": {
@@ -4714,6 +4913,79 @@
         "title": "ChannelUpdate",
         "type": "object"
       },
+      "ChatOut": {
+        "description": "`title` null: nothing was written there yet.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "created_at",
+          "last_message_at",
+          "version"
+        ],
+        "title": "ChatOut",
+        "type": "object"
+      },
+      "ChatRename": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "version"
+        ],
+        "title": "ChatRename",
+        "type": "object"
+      },
       "CheckIn": {
         "additionalProperties": false,
         "description": "`model`: which model (route) to try; left out, the connection's standard model.",
@@ -5985,7 +6257,7 @@
         "type": "string"
       },
       "ConversationOut": {
-        "description": "`can_post`: whether the caller may write here now (the right in the space, and\nthe channel not archived). `created_by` is null for what the system set up.\n`version` guards writes (send it back; stale \u2192 409). A direct message lists its\n`participants` and, on its own (`GET /conversations/{id}`), every admin\n`inspections` of it; both are empty for other kinds. `page_id`: a page thread's\npage (null for other kinds). `fresh_start_at`: where the person started her DM\nalone with an agent afresh (its agent sees nothing from before; null: never).",
+        "description": "`can_post`: whether the caller may write here now (the right in the space, and\nthe channel not archived). `created_by` is null for what the system set up.\n`version` guards writes (send it back; stale \u2192 409). A direct message lists its\n`participants` and, on its own (`GET /conversations/{id}`), every admin\n`inspections` of it; both are empty for other kinds. `page_id`: a page thread's\npage (null for other kinds). `fresh_start_at`: where the person started her DM\nalone with an agent afresh (its agent sees nothing from before; null: never).\n`chat`: one of the caller's chats with the assistant (`/api/assistant/chats`), with\nits `title`.",
         "properties": {
           "archived_at": {
             "anyOf": [
@@ -6001,6 +6273,11 @@
           },
           "can_post": {
             "title": "Can Post",
+            "type": "boolean"
+          },
+          "chat": {
+            "default": false,
+            "title": "Chat",
             "type": "boolean"
           },
           "created_at": {
@@ -6086,6 +6363,17 @@
               }
             ],
             "title": "Space Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
           "topic": {
             "anyOf": [
@@ -7173,6 +7461,11 @@
             "title": "Can Post",
             "type": "boolean"
           },
+          "chat": {
+            "default": false,
+            "title": "Chat",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -7268,6 +7561,17 @@
               }
             ],
             "title": "Space Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
           "topic": {
             "anyOf": [
@@ -13749,6 +14053,16 @@
         "title": "MessageWriteOut",
         "type": "object"
       },
+      "Mode": {
+        "enum": [
+          "off",
+          "read",
+          "ask",
+          "write"
+        ],
+        "title": "Mode",
+        "type": "string"
+      },
       "ModelInstallOut": {
         "description": "Installing the model from the administration (`model_install.py`).",
         "properties": {
@@ -14945,6 +15259,31 @@
         "title": "OwnUserOut",
         "type": "object"
       },
+      "PageAiLockIn": {
+        "additionalProperties": false,
+        "description": "`with_children`: every page below it too.",
+        "properties": {
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "with_children": {
+            "default": false,
+            "title": "With Children",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "no_ai",
+          "version"
+        ],
+        "title": "PageAiLockIn",
+        "type": "object"
+      },
       "PageCreate": {
         "additionalProperties": false,
         "properties": {
@@ -15801,6 +16140,33 @@
           "items"
         ],
         "title": "Page[CatalogEntry]",
+        "type": "object"
+      },
+      "Page_ChatOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChatOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[ChatOut]",
         "type": "object"
       },
       "Page_ClientOut_": {
@@ -21713,8 +22079,21 @@
         "type": "string"
       },
       "SpaceCreate": {
-        "description": "`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).",
+        "description": "`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).\n`ai_policy`: what AI may receive of it, from its first moment, so a space for\nsensitive knowledge is never open; `allowed_locations` as in `SpaceUpdate`.",
         "properties": {
+          "ai_policy": {
+            "$ref": "#/components/schemas/AiPolicy",
+            "default": "any"
+          },
+          "allowed_locations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DataLocation"
+            },
+            "maxItems": 3,
+            "title": "Allowed Locations",
+            "type": "array"
+          },
           "description": {
             "anyOf": [
               {
@@ -25801,6 +26180,66 @@
         "summary": "Mark Read",
         "tags": [
           "messaging"
+        ]
+      }
+    },
+    "/api/admin/assistant": {
+      "get": {
+        "operationId": "get_settings_api_admin_assistant_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "put": {
+        "operationId": "set_settings_api_admin_assistant_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Settings",
+        "tags": [
+          "assistant"
         ]
       }
     },
@@ -33402,6 +33841,194 @@
         "summary": "Approval Diff",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/api/assistant": {
+      "get": {
+        "operationId": "get_assistant_api_assistant_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Assistant",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/assistant/chats": {
+      "get": {
+        "operationId": "list_chats_api_assistant_chats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ChatOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Chats",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "post": {
+        "operationId": "open_chat_api_assistant_chats_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Open Chat",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/assistant/chats/{chat_id}": {
+      "delete": {
+        "operationId": "delete_chat_api_assistant_chats__chat_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Chat",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "patch": {
+        "operationId": "rename_chat_api_assistant_chats__chat_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chat_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chat Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRename"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Chat",
+        "tags": [
+          "assistant"
         ]
       }
     },
@@ -42969,7 +43596,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AiLockIn"
+                "$ref": "#/components/schemas/PageAiLockIn"
               }
             }
           },

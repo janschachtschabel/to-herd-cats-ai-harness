@@ -98,6 +98,7 @@ describe('ai settings of content', () => {
     await waitFor(() =>
       expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)[0]?.body).toEqual({
         no_ai: true,
+        with_children: true,
         version: 1,
       }),
     )
@@ -120,9 +121,15 @@ describe('ai settings of content', () => {
     expect(screen.getByText('Für KI gesperrt')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     await user.click(await screen.findByRole('menuitem', { name: 'KI-Sperre aufheben' }))
+    // Unlocking opens the page for AI, so it asks too, and reaches the branch on request.
+    const asking = await screen.findByRole('dialog', { name: 'KI-Sperre dieser Seite aufheben?' })
+    expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)).toHaveLength(0)
+    await user.click(within(asking).getByRole('checkbox', { name: 'Auch alle Seiten darunter' }))
+    await user.click(within(asking).getByRole('button', { name: 'KI-Sperre aufheben' }))
     await waitFor(() =>
       expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)[0]?.body).toEqual({
         no_ai: false,
+        with_children: true,
         version: 1,
       }),
     )

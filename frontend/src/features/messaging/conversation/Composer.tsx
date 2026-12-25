@@ -1,5 +1,13 @@
 import { SendHorizontal } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { noRunText } from '@/features/agents/display'
@@ -15,6 +23,21 @@ import { useSendMessage } from './queries'
 
 const MAX_CHARS = 20_000
 
+/** What a place adds to its composer (the AI chat: documents). */
+export interface ComposerExtra {
+  /** Beside the text field. */
+  action: ReactNode
+  above: ReactNode
+  /** Files pasted into the text field. */
+  onFiles: (files: File[]) => void
+  /** There is something to send even without a text. */
+  ready: boolean
+  /** Something is still on its way: nothing is sent yet. */
+  waiting: boolean
+  bodyOf: (text: string) => string
+  onSent: () => void
+}
+
 /**
  * Writes a message in Markdown: Enter sends, Shift+Enter starts a new line. `@` opens
  * the picker (only people who can see the conversation, and the agents the directory
@@ -27,10 +50,12 @@ export function Composer({
   conversationId,
   parentId = null,
   label,
+  extra,
 }: {
   conversationId: string
   parentId?: string | null
   label: string
+  extra?: ComposerExtra
 }) {
   const { t } = useTranslation()
   const { conversation, meId } = useConversationView()
@@ -51,7 +76,9 @@ export function Composer({
   const pickerOpen = typing !== null && dismissed !== typing.start
   const people = useMentionCandidates(conversation, typing?.query ?? '', pickerOpen, meId)
   const options = pickerOpen ? people.items : []
-  const tooLong = text.length > MAX_CHARS
+  const whole = extra ? extra.bodyOf(text) : text
+  const tooLong = whole.length > MAX_CHARS
+  const sendable = (text.trim() !== '' || extra?.ready === true) && !extra?.waiting && !tooLong
 
   const setText = (value: string, at: number) => {
     setTextState(value)
@@ -78,10 +105,11 @@ export function Composer({
   }
 
   const submit = async () => {
-    const body = text.trim()
-    if (!body || tooLong) return
+    if (!sendable) return
+    const body = whole.trim()
     const mentioned = mentionsIn(body)
     setText('', 0)
+    extra?.onSent()
     setNotNotified([])
     setNoRun(null)
     const written = await send(
@@ -122,8 +150,16 @@ export function Composer({
     }
   }
 
+  const onPaste = (event: ClipboardEvent) => {
+    const files = [...event.clipboardData.files]
+    if (!extra || files.length === 0) return
+    event.preventDefault()
+    extra.onFiles(files)
+  }
+
   return (
     <div className="relative border-t pt-2">
+      {extra?.above}
       {pickerOpen && (
         <MentionPicker
           id={listId}
@@ -135,6 +171,7 @@ export function Composer({
         />
       )}
       <div className="flex items-end gap-2">
+        {extra?.action}
         <textarea
           ref={area}
           // A combobox while typing "@name": the people list is its popup.
@@ -159,11 +196,12 @@ export function Composer({
           }}
           onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
         />
         <Button
           size="icon"
           aria-label={t('messaging.composer.send')}
-          disabled={text.trim() === '' || tooLong}
+          disabled={!sendable}
           onClick={() => void submit()}
         >
           <SendHorizontal aria-hidden />

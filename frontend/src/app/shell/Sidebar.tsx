@@ -7,6 +7,7 @@ import {
   Eye,
   History,
   LogIn,
+  MessageCircleMore,
   Plug,
   ScrollText,
   Search,
@@ -21,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { usePendingCount } from '@/features/admin/users/queries'
 import { useMe } from '@/features/auth/queries'
 import { useOpenSearch } from '@/features/search/SearchContext'
+import { SidebarChat } from '@/features/assistant/SidebarChat'
 import { CountBadge } from '@/features/shared/CountBadge'
 import { badgeCount } from '@/lib/format'
 import { navLinkActive, navLinkClass } from './navStyles'
@@ -39,6 +41,7 @@ const ADMIN_ICONS: Record<AdminLink['to'], typeof UserRound> = {
   '/admin/audit': History,
   '/admin/dm-inspect': Eye,
   '/admin/ai': Cpu,
+  '/admin/assistant': MessageCircleMore,
   '/admin/agents': Bot,
   '/admin/skills': ScrollText,
   '/admin/calendar': CalendarCog,
@@ -146,6 +149,9 @@ export function Sidebar() {
         <span className="text-sm font-semibold tracking-tight">{t('app.name')}</span>
       </div>
       <nav aria-label={t('nav.label')} className="flex-1 overflow-y-auto px-2 pb-4">
+        <div className="pt-3 empty:hidden">
+          <SidebarChat />
+        </div>
         {sections.map((section) => {
           const Render = SECTIONS[section.id]
           return Render ? (

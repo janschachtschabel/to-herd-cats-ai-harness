@@ -4,11 +4,12 @@ import { hasPermission } from '@/features/auth/queries'
 import type { RunFilters } from '@/features/runs/queries'
 import type { Me } from '@/lib/api'
 import { appRoute } from './base'
-import { oauthDoneSearch } from './search'
+import { messageSearch, oauthDoneSearch } from './search'
 
 // Working with agents (plan M6 task 12): runs, the run page, an agent's runs, my
 // releases. Every
 // view is its own chunk, as in routes.tsx.
+const ChatPage = lazyRouteComponent(() => import('@/features/assistant/ChatPage'), 'ChatPage')
 const MyRunsPage = lazyRouteComponent(() => import('@/features/runs/RunsPages'), 'MyRunsPage')
 const AgentRunsPage = lazyRouteComponent(() => import('@/features/runs/RunsPages'), 'AgentRunsPage')
 const RunScreen = lazyRouteComponent(() => import('@/features/runs/RunScreen'), 'RunScreen')
@@ -200,7 +201,41 @@ const oauthDoneRoute = createRoute({
   },
 })
 
+/** The chat's page: for people with AI, and for whoever may switch the chat on. */
+function requireAiOrManager(me: Me): void {
+  if (!hasPermission(me, 'ai.use') && !hasPermission(me, 'agent.manage')) throw notFound()
+}
+
+/** The AI chat: my chats and how to begin; one chat, a message's thread beside it. */
+const chatRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/chat',
+  loader: async ({ context }) => {
+    requireAiOrManager(context.me)
+    await ChatPage.preload?.()
+  },
+  component: function ChatRoute() {
+    return <ChatPage />
+  },
+})
+const openChatRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/chat/$chatId',
+  validateSearch: messageSearch,
+  loader: async ({ context }) => {
+    requireAiOrManager(context.me)
+    await ChatPage.preload?.()
+  },
+  component: function OpenChatRoute() {
+    const { chatId } = openChatRoute.useParams()
+    const { thread, message } = openChatRoute.useSearch()
+    return <ChatPage chatId={chatId} thread={thread} message={message} />
+  },
+})
+
 export const aiWorkRoutes = [
+  chatRoute,
+  openChatRoute,
   myConnectionsRoute,
   oauthDoneRoute,
   myRunsRoute,

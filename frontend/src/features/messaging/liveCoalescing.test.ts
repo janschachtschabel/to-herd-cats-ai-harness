@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { agentKeys } from '@/features/agents/keys'
+import { assistantKeys } from '@/features/assistant/keys'
 import { messagingKeys } from './keys'
 import { COALESCE_MS, createCoalescer } from './live'
 
@@ -38,6 +39,7 @@ describe('coalescing', () => {
     expect(keys.sort()).toEqual(
       [
         messagingKeys.dms,
+        assistantKeys.chats,
         messagingKeys.unread,
         messagingKeys.readPosition('a'),
         messagingKeys.messages('a'),

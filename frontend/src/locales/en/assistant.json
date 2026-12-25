@@ -1,0 +1,178 @@
+{
+  "nav": {
+    "assistant": "AI chat"
+  },
+  "adminHome": {
+    "cards": {
+      "assistant": "Switch on the AI chat for everyone and set what it may do: knowledge, tickets, calendar, mail and more."
+    }
+  },
+  "assistant": {
+    "nav": "AI chat",
+    "title": "AI chat",
+    "intro": "Ask the AI directly, without setting up an agent. Only you see your chats; administrators can open them only through a logged inspection.",
+    "none": "AI is not enabled for you. Please ask your administrators.",
+    "composer": "Message to the AI chat",
+    "off": {
+      "person": "The AI chat is not available at the moment. Your administrators can switch it on.",
+      "manager": "The AI chat is switched off, or no model is assigned to you. You can switch it on in the administration and set what it may do.",
+      "setUp": "Set up the AI chat",
+      "chat": "The AI chat is not available at the moment. You can read this chat, but no answer will come."
+    },
+    "chats": {
+      "title": "My chats",
+      "new": "New chat",
+      "untitled": "New chat",
+      "empty": "No chat yet.",
+      "all": "All chats",
+      "begin": "Ask your first question.",
+      "gone": "This chat does not exist (any more)."
+    },
+    "rename": {
+      "action": "Rename chat",
+      "title": "Rename chat",
+      "text": "You will find the chat again under this name.",
+      "label": "Name",
+      "save": "Save"
+    },
+    "delete": {
+      "action": "Delete chat",
+      "title": "Delete this chat?",
+      "text": "All its messages are deleted for good. Files you attached stay in your own space."
+    },
+    "welcome": {
+      "can": "What the chat can do here",
+      "onlyTalk": "The chat answers questions and helps with wording. It has no access to anything in the app.",
+      "files": "Attach files below with the paperclip. They are kept in your own space, which only you see.",
+      "rights": "The chat never sees more than you do. Spaces, pages and files locked for AI stay hidden from it.",
+      "examples": "To get started",
+      "areas": {
+        "wiki": "Search the knowledge, read pages and files",
+        "tickets": "Find tickets and tasks and work on them",
+        "calendar": "Look at events, find free times, propose events",
+        "mail": "Read mail and draft replies",
+        "drive": "Read linked files from Google Drive",
+        "channels": "Write messages into channels",
+        "agents": "Ask AI agents and sum up their answers",
+        "memory": "Remember what you tell it to"
+      }
+    },
+    "examples": {
+      "knowledge": "What does our knowledge say about ",
+      "tickets": "Which tickets are assigned to me, and which is the most urgent?",
+      "calendar": "Which events do I have this week?",
+      "mail": "Sum up my latest mail and tell me where I should reply.",
+      "agents": "Which AI agents do we have, and what can they help with?",
+      "text": "Help me word a text: "
+    },
+    "files": {
+      "add": "Attach files",
+      "list": "Attached files",
+      "where": "The files are kept in your own space. Removing one only takes it out of this message.",
+      "remove": "Take {{name}} out of the message",
+      "reading": {
+        "uploading": "Uploading …",
+        "refused": "Not uploaded",
+        "converting": "Being turned into text …",
+        "readable": "Ready, the AI can read it",
+        "unreadable": "Uploaded, but the AI cannot read this file",
+        "locked": "Locked for AI, the AI cannot read it"
+      }
+    },
+    "areas": {
+      "wiki": {
+        "label": "Knowledge and files",
+        "help": "Search, pages and attached files. “Asks”: it proposes at once and changes something only after a release."
+      },
+      "tickets": {
+        "label": "Tickets and tasks",
+        "help": "Search and read tickets, create, comment and assign them, set their status."
+      },
+      "calendar": {
+        "label": "Calendar",
+        "help": "See events and free times, propose, create and change events. Inviting people outside always needs a release."
+      },
+      "mail": {
+        "label": "Mail",
+        "help": "Only mailboxes the person opened for AI. Drafts are made at once; sending always needs a release."
+      },
+      "drive": {
+        "label": "Google Drive",
+        "help": "Read files that are linked to pages, tickets or spaces."
+      },
+      "channels": {
+        "label": "Messages into channels",
+        "help": "Write in the chat’s name into channels where the person may write."
+      },
+      "agents": {
+        "label": "Asking AI agents",
+        "help": "Ask your agents for advice. The question and the answer stand in the person’s direct message with the agent."
+      },
+      "memory": {
+        "label": "Memory",
+        "help": "Remember something for later chats of the same person."
+      }
+    },
+    "modes": {
+      "off": "Off",
+      "read": "Read only",
+      "ask": "Asks before every change",
+      "write": "Without asking",
+      "on": "On",
+      "custom": "Set one by one (see tools)"
+    },
+    "admin": {
+      "title": "AI chat",
+      "intro": "One chat for everyone who has an AI model assigned. It works with the rights of the person who asks and keeps to every AI lock.",
+      "docs": "Guide to the AI chat",
+      "model": "Everyone chats with the model assigned to them; their usage and budgets count as always.",
+      "modelLink": "Go to the assignments",
+      "general": "General",
+      "generalHint": "Whether there is a chat, what it is called and what it should keep in mind.",
+      "enabled": "Switch on the AI chat",
+      "enabledHelp": "Everyone with an assigned model then sees “AI chat” in the sidebar. Switching it off deletes nothing; existing chats stay readable.",
+      "name": "Name",
+      "nameHelp": "The chat answers under this name.",
+      "instructions": "Notes for the chat",
+      "instructionsHelp": "They hold in every chat: tone, abbreviations or what it should point out. Nothing confidential.",
+      "instructionsExample": "Example: Answer briefly. Always name the page where you found something.",
+      "areas": "What the chat may do",
+      "areasHint": "Per area: nothing, read only, asking first or without asking. The chat can never do more than the person who asks.",
+      "save": "Save",
+      "fine": "For advanced use: the chat’s skills and single tools, those of connected MCP servers too. A tool set by itself shows its area above as “Set one by one”."
+    }
+  },
+  "ai": {
+    "lock": {
+      "unlockTitle": "Lift the AI lock of this page?",
+      "unlockText": "Agents, the AI chat and AI clients with an access token may then read the page again, as far as the person may and the space allows.",
+      "withChildren": "All pages below it too",
+      "withChildrenLock": "Locks the whole branch. New pages below a locked page are always locked from the start.",
+      "withChildrenUnlock": "Also lifts locks somebody set on single pages below it.",
+      "newSpace": "Lock for AI",
+      "newSpaceHelp": "No AI reads this space: neither agents nor the AI chat nor connected programs. Can be changed later in the space’s settings.",
+      "spaceLocked": "This space is locked for AI: agents and the AI chat do not see its pages, files, tickets and messages."
+    }
+  },
+  "audit": {
+    "actions": {
+      "assistant": {
+        "set": "AI chat set"
+      }
+    }
+  },
+  "errors": {
+    "assistant": {
+      "not_found": "There is no AI chat for you.",
+      "version_conflict": "The settings of the AI chat were changed meanwhile. Please reload.",
+      "mode_invalid": "This setting does not exist for the area.",
+      "off": "The AI chat is switched off at the moment, or no model is assigned to you.",
+      "chat_not_found": "This chat does not exist (any more).",
+      "chat_busy": "The AI is still working in this chat. Wait for its answer or cancel it, then you can delete it.",
+      "chat_version_conflict": "The chat was renamed meanwhile. Please reload."
+    },
+    "agent": {
+      "built_in": "The AI chat is set up under “Administration → AI chat”."
+    }
+  }
+}

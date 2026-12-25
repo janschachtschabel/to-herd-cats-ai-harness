@@ -6,7 +6,7 @@ import type { Conversation, SpaceRole } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { conversationAbilities } from '../abilities'
 import { CannotPost } from './CannotPost'
-import { Composer } from './Composer'
+import { Composer, type ComposerExtra } from './Composer'
 import { ConversationContext, type ConversationView } from './ConversationContext'
 import { MessageList } from './MessageList'
 import { usePending } from './pending'
@@ -29,6 +29,7 @@ export function ConversationPane({
   layout = 'wide',
   emptyText,
   composerLabel,
+  extra,
 }: {
   conversation: Conversation
   spaceRole: SpaceRole | null | undefined
@@ -39,6 +40,8 @@ export function ConversationPane({
   layout?: 'wide' | 'narrow'
   emptyText: string
   composerLabel: string
+  /** What the place adds to the composer. */
+  extra?: ComposerExtra
 }) {
   const { t } = useTranslation()
   const me = useMe()
@@ -81,6 +84,7 @@ export function ConversationPane({
                 key={conversation.id}
                 conversationId={conversation.id}
                 label={composerLabel}
+                extra={extra}
               />
             ) : (
               <CannotPost conversation={conversation} />

@@ -21,6 +21,8 @@ export function makeConversation(overrides: Partial<Conversation> = {}): Convers
     participants: [],
     inspections: [],
     fresh_start_at: null,
+    chat: false,
+    title: null,
     ...overrides,
   }
 }
@@ -85,5 +87,12 @@ export function shellRoutes(me: Me, spaces: Space[] = []) {
     'GET /api/activity/count': { open: 0, unread: 0 },
     'GET /api/tickets/counts': { assigned_open: 0 },
     'GET /api/approvals': page([]),
+    'GET /api/assistant': {
+      available: false,
+      can_set_up: false,
+      agent_id: null,
+      name: 'KI-Chat',
+      areas: [],
+    },
   }
 }

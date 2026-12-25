@@ -61,6 +61,7 @@ describe('spaces', () => {
     // Pasted: typing it key by key renders the dialog twelve times and is not what is tested.
     await user.click(within(dialog).getByLabelText('Name'))
     await user.paste('Team Dienste')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Für KI sperren' }))
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${created.id}`))
@@ -75,6 +76,8 @@ describe('spaces', () => {
       name: 'Team Dienste',
       description: null,
       icon: null,
+      ai_policy: 'none',
+      allowed_locations: [],
     })
 
     const form = await screen.findByRole('form', { name: 'Mitglied hinzufügen' })

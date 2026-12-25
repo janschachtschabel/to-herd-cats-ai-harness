@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { SidebarSpaces } from '@/app/shell/SidebarSpaces'
 import { GroupsPage } from '@/features/admin/groups/GroupsPage'
+import { ChatList } from '@/features/assistant/ChatList'
 import { LinkPicker } from '@/features/calendars/accounts/LinkPicker'
 import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
 import { TeamPage } from '@/features/people/TeamPage'
@@ -23,6 +24,14 @@ const cases = [
     path: '/api/people',
     ui: <TeamPage />,
     item: (name: string) => ({ id: name, name, position: '', photo_tag: null }),
+    more: 'Mehr laden',
+    again: 'Erneut versuchen',
+  },
+  {
+    name: 'the chats with the AI',
+    path: '/api/assistant/chats',
+    ui: <ChatList chatId={undefined} />,
+    item: (title: string) => ({ id: title, title, created_at: '2026-12-25T10:00:00Z' }),
     more: 'Mehr laden',
     again: 'Erneut versuchen',
   },

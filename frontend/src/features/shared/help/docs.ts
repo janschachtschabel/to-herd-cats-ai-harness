@@ -19,6 +19,7 @@ export const DOCS = {
   backup: { en: 'docs/BACKUP.md', de: 'docs/de/SICHERUNG.md' },
   ai: { en: 'docs/AI.md', de: 'docs/de/KI.md' },
   agents: { en: 'docs/AI-AGENTS.md', de: 'docs/de/AGENTEN.md' },
+  chat: { en: 'docs/CHAT.md', de: 'docs/de/CHAT.md' },
   mcp: { en: 'docs/MCP.md', de: 'docs/de/MCP.md' },
   calendar: { en: 'docs/CALENDAR.md', de: 'docs/de/KALENDER.md' },
   drive: { en: 'docs/DRIVE.md', de: 'docs/de/DRIVE.md' },

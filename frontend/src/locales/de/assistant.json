@@ -1,0 +1,178 @@
+{
+  "nav": {
+    "assistant": "KI-Chat"
+  },
+  "adminHome": {
+    "cards": {
+      "assistant": "Den KI-Chat für alle einschalten und festlegen, was er darf: Wissen, Tickets, Kalender, E-Mail und mehr."
+    }
+  },
+  "assistant": {
+    "nav": "KI-Chat",
+    "title": "KI-Chat",
+    "intro": "Frag die KI direkt, ohne einen Agenten anzulegen. Deine Chats siehst nur du; Administratoren können sie nur mit einer protokollierten Einsicht öffnen.",
+    "none": "Für dich ist keine KI freigeschaltet. Wende dich an eure Verwaltung.",
+    "composer": "Nachricht an den KI-Chat",
+    "off": {
+      "person": "Der KI-Chat ist zurzeit nicht verfügbar. Eure Verwaltung kann ihn einschalten.",
+      "manager": "Der KI-Chat ist ausgeschaltet, oder dir ist kein Modell zugeordnet. Du kannst ihn in der Verwaltung einschalten und festlegen, was er darf.",
+      "setUp": "KI-Chat einrichten",
+      "chat": "Der KI-Chat ist zurzeit nicht verfügbar. Du kannst diesen Chat lesen, aber es kommt keine Antwort."
+    },
+    "chats": {
+      "title": "Meine Chats",
+      "new": "Neuer Chat",
+      "untitled": "Neuer Chat",
+      "empty": "Noch kein Chat.",
+      "all": "Alle Chats",
+      "begin": "Stell deine erste Frage.",
+      "gone": "Diesen Chat gibt es nicht (mehr)."
+    },
+    "rename": {
+      "action": "Chat umbenennen",
+      "title": "Chat umbenennen",
+      "text": "Unter diesem Namen findest du den Chat wieder.",
+      "label": "Name",
+      "save": "Speichern"
+    },
+    "delete": {
+      "action": "Chat löschen",
+      "title": "Diesen Chat löschen?",
+      "text": "Alle Nachrichten darin werden endgültig gelöscht. Dateien, die du angehängt hast, bleiben in deinem Bereich."
+    },
+    "welcome": {
+      "can": "Was der Chat hier kann",
+      "onlyTalk": "Der Chat antwortet auf Fragen und hilft beim Formulieren. Zugriff auf Inhalte der App hat er nicht.",
+      "files": "Dateien fügst du unten mit der Büroklammer an. Sie liegen dann in deinem eigenen Bereich, den nur du siehst.",
+      "rights": "Der Chat sieht nie mehr als du selbst. Für KI gesperrte Bereiche, Seiten und Dateien bleiben ihm verborgen.",
+      "examples": "Zum Einstieg",
+      "areas": {
+        "wiki": "Wissen durchsuchen, Seiten und Dateien lesen",
+        "tickets": "Tickets und Aufgaben finden und bearbeiten",
+        "calendar": "Termine ansehen, freie Zeiten finden, Termine vorschlagen",
+        "mail": "E-Mails lesen und Antworten entwerfen",
+        "drive": "Verknüpfte Dateien aus Google Drive lesen",
+        "channels": "Nachrichten in Kanäle schreiben",
+        "agents": "KI-Agenten fragen und ihre Antworten zusammenfassen",
+        "memory": "Sich Dinge merken, die du ihm aufträgst"
+      }
+    },
+    "examples": {
+      "knowledge": "Was steht in unserem Wissen über ",
+      "tickets": "Welche Tickets sind mir zugewiesen, und was ist am dringendsten?",
+      "calendar": "Welche Termine habe ich diese Woche?",
+      "mail": "Fass mir die letzten E-Mails zusammen und sag mir, wo ich antworten sollte.",
+      "agents": "Welche KI-Agenten gibt es bei uns, und wobei können sie helfen?",
+      "text": "Hilf mir, einen Text zu formulieren: "
+    },
+    "files": {
+      "add": "Dateien anfügen",
+      "list": "Angefügte Dateien",
+      "where": "Die Dateien liegen in deinem Bereich. Entfernen nimmt sie nur aus dieser Nachricht.",
+      "remove": "{{name}} aus der Nachricht nehmen",
+      "reading": {
+        "uploading": "Wird hochgeladen …",
+        "refused": "Nicht hochgeladen",
+        "converting": "Wird in Text umgewandelt …",
+        "readable": "Bereit, die KI kann sie lesen",
+        "unreadable": "Hochgeladen, aber die KI kann diese Datei nicht lesen",
+        "locked": "Für KI gesperrt, die KI kann sie nicht lesen"
+      }
+    },
+    "areas": {
+      "wiki": {
+        "label": "Wissen und Dateien",
+        "help": "Suche, Seiten und angehängte Dateien. „Mit Rückfrage“: Vorschläge macht er gleich, geändert wird erst nach Freigabe."
+      },
+      "tickets": {
+        "label": "Tickets und Aufgaben",
+        "help": "Tickets suchen und lesen, anlegen, kommentieren, zuweisen, Status setzen."
+      },
+      "calendar": {
+        "label": "Kalender",
+        "help": "Termine und freie Zeiten sehen, Termine vorschlagen, anlegen und ändern. Einladungen nach außen brauchen immer eine Freigabe."
+      },
+      "mail": {
+        "label": "E-Mail",
+        "help": "Nur Postfächer, die die Person selbst für KI geöffnet hat. Entwürfe entstehen gleich, verschickt wird immer erst nach Freigabe."
+      },
+      "drive": {
+        "label": "Google Drive",
+        "help": "Dateien lesen, die an Seiten, Tickets oder Bereichen verknüpft sind."
+      },
+      "channels": {
+        "label": "Nachrichten in Kanäle",
+        "help": "Im Namen des Chats in Kanäle schreiben, in denen die Person schreiben darf."
+      },
+      "agents": {
+        "label": "KI-Agenten fragen",
+        "help": "Eure Agenten um Rat fragen. Die Frage und die Antwort stehen in der Direktnachricht der Person mit dem Agenten."
+      },
+      "memory": {
+        "label": "Gedächtnis",
+        "help": "Sich etwas für spätere Chats derselben Person merken."
+      }
+    },
+    "modes": {
+      "off": "Aus",
+      "read": "Nur lesen",
+      "ask": "Mit Rückfrage vor jeder Änderung",
+      "write": "Ohne Rückfrage",
+      "on": "An",
+      "custom": "Einzeln eingestellt (siehe Werkzeuge)"
+    },
+    "admin": {
+      "title": "KI-Chat",
+      "intro": "Ein Chat für alle, denen ein KI-Modell zugeordnet ist. Er arbeitet mit den Rechten der Person, die fragt, und hält sich an alle KI-Sperren.",
+      "docs": "Anleitung zum KI-Chat",
+      "model": "Jede Person chattet mit dem Modell, das ihr zugeordnet ist; ihr Verbrauch und ihre Budgets zählen wie sonst.",
+      "modelLink": "Zu den Zuordnungen",
+      "general": "Allgemein",
+      "generalHint": "Ob es den Chat gibt, wie er heißt und was er beachten soll.",
+      "enabled": "KI-Chat einschalten",
+      "enabledHelp": "Alle mit zugeordnetem Modell sehen dann „KI-Chat“ in der Seitenleiste. Ausschalten löscht nichts; vorhandene Chats bleiben lesbar.",
+      "name": "Name",
+      "nameHelp": "Unter diesem Namen antwortet der Chat.",
+      "instructions": "Hinweise für den Chat",
+      "instructionsHelp": "Gelten in jedem Chat: etwa Tonfall, Abkürzungen oder worauf er hinweisen soll. Keine vertraulichen Angaben.",
+      "instructionsExample": "Beispiel: Antworte kurz und auf Deutsch. Nenne immer die Seite, auf der du etwas gefunden hast.",
+      "areas": "Was der Chat darf",
+      "areasHint": "Je Gebiet: gar nicht, nur lesen, mit Rückfrage oder ohne. Der Chat kann nie mehr als die Person, die fragt.",
+      "save": "Speichern",
+      "fine": "Für Fortgeschrittene: Skills und einzelne Werkzeuge des Chats, auch die angebundener MCP-Server. Ein einzeln gesetztes Werkzeug zeigt sein Gebiet oben als „Einzeln eingestellt“."
+    }
+  },
+  "ai": {
+    "lock": {
+      "unlockTitle": "KI-Sperre dieser Seite aufheben?",
+      "unlockText": "Agenten, der KI-Chat und KI-Clients mit Zugangstoken dürfen die Seite dann wieder lesen, soweit die Person es darf und der Bereich es zulässt.",
+      "withChildren": "Auch alle Seiten darunter",
+      "withChildrenLock": "Sperrt den ganzen Zweig. Neue Seiten unter einer gesperrten Seite sind immer gleich gesperrt.",
+      "withChildrenUnlock": "Hebt auch Sperren auf, die jemand einzeln auf den Seiten darunter gesetzt hat.",
+      "newSpace": "Für KI sperren",
+      "newSpaceHelp": "Keine KI liest diesen Bereich: weder Agenten noch der KI-Chat noch angebundene Programme. Später in den Einstellungen des Bereichs änderbar.",
+      "spaceLocked": "Dieser Bereich ist für KI gesperrt: Agenten und der KI-Chat sehen seine Seiten, Dateien, Tickets und Nachrichten nicht."
+    }
+  },
+  "audit": {
+    "actions": {
+      "assistant": {
+        "set": "KI-Chat eingestellt"
+      }
+    }
+  },
+  "errors": {
+    "assistant": {
+      "not_found": "Den KI-Chat gibt es für dich nicht.",
+      "version_conflict": "Die Einstellungen des KI-Chats wurden inzwischen geändert. Bitte neu laden.",
+      "mode_invalid": "Diese Einstellung gibt es für das Gebiet nicht.",
+      "off": "Der KI-Chat ist zurzeit ausgeschaltet, oder dir ist kein Modell zugeordnet.",
+      "chat_not_found": "Diesen Chat gibt es nicht (mehr).",
+      "chat_busy": "Die KI arbeitet noch in diesem Chat. Warte die Antwort ab oder brich sie ab, dann kannst du ihn löschen.",
+      "chat_version_conflict": "Der Chat wurde inzwischen umbenannt. Bitte neu laden."
+    },
+    "agent": {
+      "built_in": "Der KI-Chat wird unter „Verwaltung → KI-Chat“ eingestellt."
+    }
+  }
+}

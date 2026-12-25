@@ -2,6 +2,7 @@ import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/r
 import { useCallback, useEffect, useMemo } from 'react'
 import type { Conversation, Page } from '@/lib/api'
 import { userKeys } from '@/features/admin/users/queries'
+import { assistantKeys } from '@/features/assistant/keys'
 import { agentKeys } from '@/features/agents/keys'
 import { approvalKeys } from '@/features/approvals/queries'
 import { automationEventKeys, automationKeys } from '@/features/automations/queries'
@@ -56,6 +57,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         ticketKeys.all,
         agentKeys.runs,
         agentKeys.allRunEvents,
+        assistantKeys.all,
         proposalKeys.all,
         approvalKeys.all,
         skillProposalKeys.all,
@@ -79,7 +81,9 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       if (event.parentId) keys.push(messagingKeys.replies(conversation, event.parentId))
       keys.push(messagingKeys.message(conversation))
       // A direct message moves up its list (or appears: someone wrote to me first).
-      if (!isKnownChannel(queryClient, conversation)) keys.push(messagingKeys.dms)
+      if (!isKnownChannel(queryClient, conversation)) {
+        keys.push(messagingKeys.dms, assistantKeys.chats)
+      }
       // An agent's answer or stop notice: the run shown with progress is done.
       if (event.type === 'message.created') keys.push(agentKeys.runs, agentKeys.allRunEvents)
       return keys

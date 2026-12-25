@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { BotOff, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +38,12 @@ function SpaceRow({ space, own }: { space: Space; own: boolean }) {
             </span>
           )}
         </span>
+        {space.ai_policy === 'none' && (
+          <Badge variant="outline">
+            <BotOff aria-hidden />
+            {t('ai.lock.locked')}
+          </Badge>
+        )}
         {space.my_role && <Badge variant="secondary">{t(`roles.${space.my_role}`)}</Badge>}
       </Link>
     </li>
