@@ -16,10 +16,11 @@ export interface LiveSession {
   peers: Peer[]
   /** Not live any more (the editor turns read-only) and why. */
   stopped: StopReason | null
-  /** A 4409 ended the previous generation; this is a fresh document. */
+  /** The previous generation ended (a 4409, or the page read anew named a later one);
+   *  this is a fresh document. */
   regenerated: boolean
-  /** The local document's Markdown when the connection ended for good or for a new
-   *  generation, so text that may not have been saved can be copied. */
+  /** The Markdown of every local document that ended with a change of this browser not
+   *  confirmed as stored, so it can be copied; kept through reloads and generations. */
   lost: string | null
   unsynced: number
   /** The latest state cannot be saved as Markdown (why and where): the edits stay
@@ -38,8 +39,16 @@ export interface LiveSession {
   finish: () => Promise<boolean>
 }
 
+/** Two unconfirmed texts, the later below the earlier unless it holds it. */
+function together(before: string | null, text: string): string {
+  if (!before || text.includes(before)) return text
+  return before.includes(text) ? before : `${before}\n\n---\n\n${text}`
+}
+
 /**
- * The page's live document: one Y.Doc and connection per generation. Close codes
+ * The page's live document: one Y.Doc and connection per generation. A new generation
+ * is learned from the socket (4409) or from any refetch of the page, whichever comes
+ * first; both keep what was not confirmed as stored (review 1.3.0, B-1). Close codes
  * (see liveSession.ts): 4409 → the connection ends, the page is fetched again and a
  * new connection with a fresh document joins the new generation; 4401/4403/4404/4413
  * (and 4400/4503/4507, and 1011 three times before getting in) → stop reconnecting, keep the
@@ -64,6 +73,7 @@ export function useLiveSession(
   const [lost, setLost] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const ended = useRef<number | null>(null) // the generation a 4409 ended
+  const joined = useRef(generation)
   const current = useRef<{
     live: LiveConnection
     open: () => boolean
@@ -77,6 +87,8 @@ export function useLiveSession(
 
   useEffect(() => {
     if (ended.current !== null && ended.current >= generation) return // waiting for the refetch
+    if (generation > joined.current) setRegenerated(true)
+    joined.current = generation
     const fresh = new Y.Doc()
     let open = true
     let serverErrors = 0 // 1011 closes since this connection last got in (U3)
@@ -109,23 +121,26 @@ export function useLiveSession(
           ended.current = generation
           refetchRef.current().then(
             (latest) => {
-              if (latest.collab_generation > generation) setRegenerated(true)
-              else setStopped('invalid')
+              if (latest.collab_generation <= generation) setStopped('invalid')
             },
             () => setStopped('not_found'),
           )
         },
       },
     })
-    function end() {
-      open = false
-      let text: string | null = null
+    /** Before the document goes: what the server never confirmed is offered. */
+    function keepUnconfirmed() {
+      if (!confirmation.unconfirmed()) return
       try {
-        text = liveMarkdown(fresh)
+        const text = liveMarkdown(fresh).trim()
+        if (text) setLost((before) => together(before, text))
       } catch {
         // content the schema does not allow: nothing to copy
       }
-      setLost(text)
+    }
+    function end() {
+      open = false
+      keepUnconfirmed()
       setConnected(false)
       setPeers([])
     }
@@ -149,7 +164,7 @@ export function useLiveSession(
     setUnconfirmed(false)
     setStopped(null)
     return () => {
-      open = false
+      if (open) end() // a refetch of the page named a new generation before the socket
       current.current = null
       confirmation.destroy()
       unregister()
@@ -160,7 +175,6 @@ export function useLiveSession(
 
   const retry = useCallback(() => {
     ended.current = null
-    setLost(null)
     setRegenerated(false)
     setAttempt((n) => n + 1)
   }, [])

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
@@ -27,8 +27,15 @@ export function PageScreen({ path, mode }: { path: string; mode?: PageMode }) {
   const { t } = useTranslation()
   const { space, abilities, createPage } = useWiki()
   const page = usePageByPath(space.id, path)
+  // An editor once open stays until the person leaves it: a refetch that fails or finds
+  // the page moved or the right gone must not take the text along (review 1.3.0, B-1).
+  // The editor says why it cannot save, and offers the text.
+  const editing = (mode === 'live' || mode === 'edit') && page.data ? page.data.id : null
+  const [opened, setOpened] = useState<string | null>(null)
+  if (opened !== editing && (editing === null || abilities.edit)) setOpened(editing)
+  const edit = abilities.edit || (editing !== null && opened === editing)
   if (page.isPending) return <LoadingState />
-  if (page.isError) {
+  if (page.isError && !(page.data && edit && editing)) {
     if (page.error instanceof ApiError && page.error.status === 404) {
       return (
         <EmptyState text={t('wiki.page.notFound')}>
@@ -45,9 +52,9 @@ export function PageScreen({ path, mode }: { path: string; mode?: PageMode }) {
     <Suspense fallback={<LoadingState />}>
       {mode === 'versions' && abilities.edit ? (
         <VersionsPanel page={data} />
-      ) : mode === 'edit' && abilities.edit ? (
+      ) : mode === 'edit' && edit ? (
         <MarkdownEditor key={data.id} page={data} />
-      ) : mode === 'live' && abilities.edit ? (
+      ) : mode === 'live' && edit ? (
         <LiveEditor key={data.id} page={data} />
       ) : (
         <PageView page={data} />

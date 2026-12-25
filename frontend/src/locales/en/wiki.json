@@ -292,6 +292,7 @@
       },
       "unreachable": "The editor cannot be reached right now and keeps trying. If you would rather not wait, edit the page in the Markdown editor.",
       "regenerated": "The page was changed outside the live session (saved, restored or moved). The current version is loaded.",
+      "lostText": "What you wrote last may not have been saved. Copy your text before you go on.",
       "copy": "Copy my text as Markdown",
       "copied": "Copied",
       "reload": "Reload",

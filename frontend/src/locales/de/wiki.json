@@ -292,6 +292,7 @@
       },
       "unreachable": "Der Editor lässt sich gerade nicht erreichen und versucht es weiter. Wenn du nicht warten möchtest, bearbeite die Seite im Markdown-Editor.",
       "regenerated": "Die Seite wurde außerhalb der Live-Sitzung geändert (gespeichert, wiederhergestellt oder verschoben). Der aktuelle Stand ist geladen.",
+      "lostText": "Was du zuletzt geschrieben hast, ist vielleicht nicht gespeichert. Kopiere deinen Text, bevor du weitermachst.",
       "copy": "Meinen Text als Markdown kopieren",
       "copied": "Kopiert",
       "reload": "Neu laden",

@@ -36,12 +36,26 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
   const { t } = useTranslation()
   const { space, me } = useWiki()
   const fetchLatest = useFetchLatestPage()
-  const live = useLiveSession(page, () => fetchLatest(page), connect)
-  const [copied, setCopied] = useState(false)
+  const navigate = useNavigate()
+  // A moved page is followed to its new address; what was not saved goes along.
+  async function latestPage() {
+    const latest = await fetchLatest(page)
+    if (latest.path !== page.path) {
+      await navigate({
+        to: '/spaces/$spaceId/p/$',
+        params: { spaceId: latest.space_id, _splat: latest.path },
+        search: { view: 'live' },
+        replace: true,
+        ignoreBlocker: true,
+      })
+    }
+    return latest
+  }
+  const live = useLiveSession(page, latestPage, connect)
+  const [copied, setCopied] = useState<string | null>(null)
   const [uploads] = useState(() => new Uploads())
   const [finishing, setFinishing] = useState(false)
   const [notSaved, setNotSaved] = useState(false)
-  const navigate = useNavigate()
   const refreshPage = useRefreshPage()
   // Leaving the editor shows the server's state: live saves bypass the page cache.
   const latest = useRef(page)
@@ -61,14 +75,16 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     unsynced: live.unsynced,
     unrepresentable: !!live.unrepresentable,
     unconfirmed: live.unconfirmed,
-    lostText: !!lost && !copied,
+    lostText: !!lost && copied !== lost,
   }
   const unsaved = unsavedWork(leaveState)
   // "Fertig" leaves once the server confirmed everything is stored, before this renders
   // again: the guard reads the latest answer when leaving.
-  const leave = useRef({ unsaved, confirmed: false, filesMissing: false })
+  const leave = useRef({ unsaved, lost: false, confirmed: false, filesMissing: false })
   useEffect(() => {
     leave.current.unsaved = unsaved
+    leave.current.lost = leaveState.lostText
+    if (live.unconfirmed) leave.current.confirmed = false // written on after staying
   })
   // Leaving within the app saves first and asks only if that is not confirmed; the
   // question says why (review M2 U9).
@@ -80,7 +96,8 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     ongoing.current = live.stopped === null
   })
   useLeaveGuard(
-    () => (leave.current.unsaved || filesAtStake()) && !leave.current.confirmed,
+    () =>
+      leave.current.lost || ((leave.current.unsaved || filesAtStake()) && !leave.current.confirmed),
     () => t(`wiki.live.leaveConfirm.${filesAtStake() ? 'uploading' : reason.current}`),
     async () => {
       if (live.stopped !== null) return // nothing more reaches the server
@@ -103,10 +120,10 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     if (saved) {
       leave.current.confirmed = true
       // The page view then shows the stored text at once, not the old one first (T15).
-      await fetchLatest(page).catch(() => undefined)
+      const latest = await fetchLatest(page).catch(() => page)
       await navigate({
         to: '/spaces/$spaceId/p/$',
-        params: { spaceId: space.id, _splat: page.path },
+        params: { spaceId: space.id, _splat: latest.path },
       })
     }
   }

@@ -1,4 +1,4 @@
-import { Link, Outlet, useMatchRoute } from '@tanstack/react-router'
+import { Link, Outlet, useMatchRoute, useSearch } from '@tanstack/react-router'
 import { Settings, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -34,8 +34,12 @@ const VIEWS = [
  *  the files and the ticket views (board, epics, sprints, backlog) take the whole width. */
 export function WikiLayout({ spaceId }: { spaceId: string }) {
   const space = useSpace(spaceId)
+  const { view } = useSearch({ strict: false })
+  const editing = view === 'live' || view === 'edit'
   if (space.isPending) return <LoadingState />
-  if (space.isError) return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
+  // A failed refetch never closes an open editor (see `PageScreen`).
+  if (space.isError && !(space.data && editing))
+    return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
   return <WikiFrame space={space.data} />
 }
 
