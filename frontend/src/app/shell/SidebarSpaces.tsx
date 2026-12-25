@@ -5,6 +5,8 @@ import { MoreFailed } from '@/features/shared/states'
 import { isOwnPersonal, sidebarSpaces } from '@/features/spaces/display'
 import { useSidebarSpaces } from '@/features/spaces/queries'
 import { SpaceIcon } from '@/features/spaces/SpaceIcon'
+import { spacesByTeam } from '@/features/spaces/teams'
+import type { Space } from '@/lib/api'
 import { ListFailed, ListLoading } from './groups/ListNotes'
 import { NavGroup } from './groups/NavGroup'
 import { navLinkActive, navLinkClass } from './navStyles'
@@ -13,7 +15,8 @@ export function SpacesSection() {
   const { t } = useTranslation()
   const me = useMe()
   const spaces = useSidebarSpaces()
-  const items = sidebarSpaces(spaces.items, me?.user.id).map((space) => ({
+  const listed = sidebarSpaces(spaces.items, me?.user.id)
+  const itemOf = (space: Space) => ({
     key: space.id,
     path: `/spaces/${space.id}`,
     link: (
@@ -29,12 +32,24 @@ export function SpacesSection() {
         </span>
       </Link>
     ),
-  }))
+  })
+  // One's own space belongs to no team and stands above them all.
+  const own = listed.filter((space) => space.kind === 'personal')
+  const teams = spacesByTeam(listed.filter((space) => space.kind !== 'personal'))
+  const grouped = teams.some((group) => group.team)
+  const parts = [
+    { key: 'own', items: own.map(itemOf) },
+    ...teams.map(({ team, spaces: ofTeam }) => ({
+      key: team?.id ?? 'no-team',
+      label: grouped ? (team?.name ?? t('spaces.noTeam.title')) : undefined,
+      items: ofTeam.map(itemOf),
+    })),
+  ]
   return (
     <NavGroup
       id="spaces"
       label={t('nav.spaces')}
-      parts={[{ key: 'all', items }]}
+      parts={parts}
       note={spaces.isPending && <ListLoading />}
       failure={spaces.isError && <ListFailed text={t('nav.spacesFailed')} />}
       after={
