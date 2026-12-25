@@ -49,7 +49,7 @@ PINNED: dict[str, str] = {
 }
 
 
-def _tree(client: httpx.Client, folder: str) -> dict[str, Expected]:
+def tree(client: httpx.Client, folder: str) -> dict[str, Expected]:
     url = f"{BASE}/api/models/{model.REPOSITORY}/tree/{model.REVISION}"
     answer = client.get(f"{url}/{folder}" if folder else url)
     if answer.status_code != 200:
@@ -68,13 +68,13 @@ def _tree(client: httpx.Client, folder: str) -> dict[str, Expected]:
 
 def expected(client: httpx.Client) -> list[Expected]:
     folders = sorted({str(Path(name).parent) for name in model.FILES} - {"."})
-    tree: dict[str, Expected] = {}
+    found: dict[str, Expected] = {}
     for folder in ["", *folders]:
-        tree |= _tree(client, folder)
-    missing = [name for name in model.FILES if name not in tree]
+        found |= tree(client, folder)
+    missing = [name for name in model.FILES if name not in found]
     if missing:
         raise FetchFailed(f"not in revision {model.REVISION}: {', '.join(missing)}", 2)
-    return [tree[name] for name in model.FILES]
+    return [found[name] for name in model.FILES]
 
 
 def _done(into: Path) -> bool:
