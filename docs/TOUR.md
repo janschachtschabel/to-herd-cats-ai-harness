@@ -92,8 +92,8 @@ right there.
 
 ![The files of Team North with their page, size and date](images/tour/en/53-space-files.webp)
 
-Each person has a space of their own for notes and files. Only they and the administrators
-can see it.
+Each person has a space of their own for notes and files. Nobody else in the team sees it;
+administrators can find and open what is there, and opening it is logged.
 
 ![Anna's own space with its hint what it is for and who can see it](images/tour/en/54-own-space.webp)
 

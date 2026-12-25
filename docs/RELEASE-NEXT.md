@@ -45,6 +45,25 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   dreimal so schnell auf. Dafür findet die Suche nach Bedeutung geringfügig weniger (die
   Antwort unter den ersten zehn: 89,8 statt 91,6 %).
 
+## Behoben
+
+- **„Mein Bereich“ sagt jetzt genau, wer hineinsehen kann:** Andere im Team sehen ihn
+  nicht; die Verwaltung kann finden und öffnen, was dort liegt, und das Öffnen wird
+  protokolliert. Bisher klang es, als stehe es auch nicht in der Suche der Verwaltung.
+- **Viele Dateien auf einmal ablegen:** Mehr als 30 in einer Minute wurden abgelehnt; jetzt
+  wartet die App und macht von selbst weiter, zeigt „31 von 40 Dateien“ und lässt sich
+  anhalten. Was abgelegt und was abgelehnt wurde, steht auch dann noch im Reiter
+  „Dateien“, wenn man inzwischen woanders war. Dasselbe Warten gilt für Anhänge und für
+  Dateien, die man in den visuellen Editor zieht.
+- Gibt es im Bereich schon eine Seite „Ablage“ (oder „Files“) ganz oben, kommen lose
+  Dateien dorthin; es entsteht keine zweite.
+- Lässt sich der Seitenbaum nicht laden, sagt der Bereich nicht mehr „Hier ist noch nichts“.
+- Ein langer Titel eines Epics oder Sprints macht Board und Vorrat nicht mehr breiter als
+  das Fenster, und auf dem Handy stehen Name und Position einer Person wieder lesbar unter
+  oder neben dem Bild.
+- Nach dem Schließen eines Dialogs steht der Tastaturfokus wieder dort, wo er vorher war,
+  nicht mehr am Seitenanfang.
+
 ## Einstellungen
 
 Keine neuen. Im Chart genügen mit `embedding.existingClaim` jetzt 2 GiB für den Worker

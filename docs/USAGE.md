@@ -27,14 +27,17 @@ create a space through "Spaces" in the sidebar. More on the roles in
 [WIKI.md](WIKI.md#rights).
 
 **"My space"** is the first of your spaces in the sidebar. It is there from your first
-day, for your own notes, pages and files. Only you and the administrators can see it; to
+day, for your own notes, pages and files. Nobody else in the team sees it. Administrators
+can find what is there (their search shows it, too) and open it; opening it is logged. To
 share something, put it in a team space.
 
 ![Anna's own space with its hint what it is for and who can see it](images/tour/en/54-own-space.webp)
 
 The tab **"Files"** of a space lists all files on its pages, newest first, and finds them
 by name. "Add files" uploads new ones there: onto a page you choose, or onto the space's
-page "Files" for loose files.
+page "Files" for loose files. You may put down many at once: the app takes 30 a minute and
+the rest follows by itself, shown as "31 of 40 files", with "Stop". You can go on working in
+the same window; the tab tells you afterwards what was added and what was refused.
 
 ![The files of Team North with their page, size and date](images/tour/en/53-space-files.webp)
 
