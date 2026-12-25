@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { usesAi } from '../display'
+import { formatDay } from '@/lib/format'
 import { useMyUsage } from '../usageQueries'
 import { formatCost } from './period'
 
@@ -51,7 +52,10 @@ export function MyUsage() {
             </div>
           </dl>
           <p className="text-xs text-muted-foreground">
-            {t('ai.mine.period', { from: usage.data.first_day, to: usage.data.last_day })}
+            {t('ai.mine.period', {
+              from: formatDay(usage.data.first_day, i18n.language),
+              to: formatDay(usage.data.last_day, i18n.language),
+            })}
           </p>
         </>
       )}

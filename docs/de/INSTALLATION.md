@@ -87,7 +87,7 @@ unter Windows und macOS, Docker Engine unter Linux), git, 4 GB freien Arbeitsspe
    der Bereich „Team Nord“ mit Seiten, Tickets, Nachrichten und Kalender
    ([SICHERUNG.md](SICHERUNG.md#demo-daten)).
 
-5. **Ein Sprachmodell verbinden** unter **Verwaltung → KI**: einen Schlüssel von OpenAI
+5. **Ein Sprachmodell verbinden** unter **Verwaltung → KI-Einstellungen**: einen Schlüssel von OpenAI
    oder ein Modell auf demselben Rechner mit Ollama oder LM Studio, aus dem Container
    erreicht als `http://host.docker.internal:11434/v1`
    ([KI.md](KI.md#ein-sprachmodell-anbinden)).
@@ -95,7 +95,7 @@ unter Windows und macOS, Docker Engine unter Linux), git, 4 GB freien Arbeitsspe
 Anhalten: `docker compose down` (die Daten bleiben in den Volumes); wieder starten:
 `docker compose up -d --wait`; alles wegwerfen: `docker compose down -v`. Text aus PDF-
 und Office-Dateien braucht `compose.convert.yml` ([Die Compose-Referenz](#die-compose-referenz));
-die Suche nach Bedeutung schalten Sie in der App ein, unter Verwaltung → KI → Semantischer
+die Suche nach Bedeutung schalten Sie in der App ein, unter Verwaltung → KI-Einstellungen → Semantischer
 Index. Dieser Versuch bedient einfaches HTTP nur
 auf `127.0.0.1`; damit andere ihn nutzen, nehmen Sie einen der Wege oben.
 
@@ -520,7 +520,7 @@ Kopien der Sicherungen außer Haus mit restic, Anhänge in S3 (`compose.s3.yml`)
 API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`) und Text
 aus PDF- und Office-Anhängen, auch gescannten (`compose.convert.yml`; etwa 5 GiB Speicher
 mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Die Suche nach
-Bedeutung installieren Sie in der App (Verwaltung → KI → Semantischer Index; etwa 1 GB
+Bedeutung installieren Sie in der App (Verwaltung → KI-Einstellungen → Semantischer Index; etwa 1 GB
 freier Speicher, 330 MB Platte). Mit `compose.nodes.yml` oder ohne Weg von der App zu
 huggingface.co holen Sie das Modell stattdessen mit einem Kommando: `docker compose
 --profile embedding run --rm fetch-embedding-model`, dann `HERD_MODEL_DIR=/models` in die

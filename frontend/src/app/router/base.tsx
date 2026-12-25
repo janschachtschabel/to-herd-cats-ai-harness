@@ -10,7 +10,7 @@ import { AppShell } from '@/app/shell/AppShell'
 import { meQuery } from '@/features/auth/queries'
 import { setupQuery } from '@/features/setup/queries'
 import { MaintenanceGate } from '@/features/shared/MaintenancePage'
-import { NotFoundPage } from './NotFoundPage'
+import { NotFoundPage, UnknownAddress } from './NotFoundPage'
 import { safeRedirect, secondFactor, signInError, type LoginSearch } from './search'
 
 const LoginPage = lazyRouteComponent(() => import('@/features/auth/LoginPage'), 'LoginPage')
@@ -26,7 +26,7 @@ export const rootRoute = createRootRouteWithContext<RouterContext>()({
       <Outlet />
     </MaintenanceGate>
   ),
-  notFoundComponent: NotFoundPage,
+  notFoundComponent: UnknownAddress,
 })
 
 export const loginRoute = createRoute({

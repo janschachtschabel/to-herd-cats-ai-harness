@@ -151,7 +151,7 @@ test("the whole app with the demo data", async ({ browser }) => {
       url: leaveUrl,
       ready: async (p) => {
         // The demo's files are converted by the worker within a round or two.
-        const done = p.getByText("Als Markdown verfügbar").first();
+        const done = p.getByText("Text ist lesbar und durchsuchbar").first();
         await expect(done).toBeVisible({ timeout: 90_000 });
         await p.getByRole("button", { name: "Vorschau von urlaubsplan.csv" }).click();
         const dialog = p.getByRole("dialog", { name: "Vorschau: urlaubsplan.csv" });

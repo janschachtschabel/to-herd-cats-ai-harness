@@ -214,7 +214,7 @@ test("a person without AI sees no skills entry", async ({ browser }) => {
     await page.goto(`/spaces/${space.id}`);
     const tabs = page.getByRole("navigation", { name: "Ansichten des Bereichs" });
     await expect(tabs.getByRole("link", { name: /Wiki/ })).toBeVisible();
-    await expect(tabs.getByRole("link", { name: "Skills" })).toHaveCount(0);
+    await expect(tabs.getByRole("link", { name: "KI" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Skills", exact: true })).toHaveCount(0);
     await page.goto(`/spaces/${space.id}/skills`);
     await expect(page.getByText("Skills sehen nur Personen mit KI.")).toBeVisible();

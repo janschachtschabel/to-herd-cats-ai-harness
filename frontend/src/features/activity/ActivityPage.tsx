@@ -38,26 +38,15 @@ export function ActivityPage() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b">
-        <div role="tablist" aria-label={t('activity.tabs')} className="flex">
-          <span
-            role="tab"
-            aria-selected
-            className="border-b-2 border-primary px-3 py-2 text-sm font-medium"
-          >
-            {t('activity.forMe')}
-          </span>
-        </div>
-        <label className="flex items-center gap-2 pb-2 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
-            className="accent-primary"
-            checked={includeDone}
-            onChange={(event) => setIncludeDone(event.target.checked)}
-          />
-          {t('activity.showDone')}
-        </label>
-      </div>
+      <label className="mb-4 flex w-fit items-center gap-2 text-sm text-muted-foreground">
+        <input
+          type="checkbox"
+          className="accent-primary"
+          checked={includeDone}
+          onChange={(event) => setIncludeDone(event.target.checked)}
+        />
+        {t('activity.showDone')}
+      </label>
       {readAll.error ? <p role="alert">{errorMessage(t, readAll.error)}</p> : null}
       {activity.isPending ? (
         <LoadingState />

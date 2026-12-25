@@ -34,7 +34,7 @@ Spezifikation (Abschnitte 5.3, 6.2, 10, 11) und in den Plänen M4
   Felder (Status, zugewiesen an, Priorität, Art, Fälligkeit, Sprint, übergeordnetes
   Ticket, Tags, verknüpfte Seiten), darunter die untergeordneten Tickets mit Fortschritt und die
   Diskussion.
-- **Je Bereich** neben „Wiki“ die Reiter **„Board“** (die Status des Bereichs als
+- **Je Bereich** neben „Wiki“ der Reiter **„Tickets“**, darunter **„Board“** (die Status des Bereichs als
   Spalten; mit „Nach Person gruppieren“ die Daily-Ansicht), **„Epics“** (jedes Epic mit
   Fortschrittsbalken, aufklappbar mit seinen Kindern), **„Sprints“** und **„Vorrat“**.
   Sie erscheinen nur, wer Tickets des Bereichs lesen darf.
@@ -250,7 +250,7 @@ Tags ändern die Version des Tickets und stehen im Audit (`ticket.tags_set`).
 ### Sprints (M4b)
 
 Ein Bereich ist ein Team; ein Sprint gehört zu genau einem Bereich und bündelt dessen
-Tickets für einen Zeitraum. Reiter **„Sprints“**: der laufende Sprint zuerst, dann die
+Tickets für einen Zeitraum. **„Tickets“ → „Sprints“**: der laufende Sprint zuerst, dann die
 geplanten (frühester Beginn zuerst), dann die abgeschlossenen (zuletzt beendete zuerst).
 Jeder Sprint zeigt Name, Zustand, Zeitraum und Ziel; aufgeklappt seine Tickets.
 
@@ -295,7 +295,7 @@ Jeder Sprint zeigt Name, Zustand, Zeitraum und Ziel; aufgeklappt seine Tickets.
 
 ### Vorrat (M4b)
 
-Reiter **„Vorrat“**: die unerledigten Tickets des Bereichs ohne Sprint, sortiert nach
+**„Tickets“ → „Vorrat“**: die unerledigten Tickets des Bereichs ohne Sprint, sortiert nach
 Priorität, Fälligkeit, Nummer (wie das Board; eine Handsortierung gibt es nicht).
 Ankreuzen (einzeln oder „Alle auswählen“, mit der Tastatur wie mit der Maus), oben den
 **Ziel-Sprint** wählen (der laufende zuerst, dann die geplanten) und **„In Sprint legen
@@ -443,7 +443,7 @@ und an den Systemeinträgen des Threads. Einrichten, Werkzeuge und Grenzen:
   Beobachterlisten, Anhänge an Tickets, Vorlagen, Massenbearbeitung, Benachrichtigung
   per E-Mail.
 - Eine eigene Ticket-Ansicht je Bereich in der Seitenleiste gibt es nicht; Board und
-  Epics sind Reiter des Bereichs, die Liste filtert nach Bereich.
+  Epics stehen im Reiter „Tickets“ des Bereichs, die Liste filtert nach Bereich.
 
 ## Betrieb
 

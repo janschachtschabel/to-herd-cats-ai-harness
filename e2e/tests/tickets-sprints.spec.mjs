@@ -80,7 +80,7 @@ test("a sprint is planned and started, filled from the backlog by keyboard, live
 
   // The backlog: pick both tickets by keyboard, into the running sprint.
   await a
-    .getByRole("navigation", { name: "Ansichten des Bereichs" })
+    .getByRole("navigation", { name: "Tickets" })
     .getByRole("link", { name: "Vorrat" })
     .click();
   const first = a.getByRole("checkbox", { name: `${login.key} auswählen` });

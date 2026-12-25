@@ -15,7 +15,7 @@
       "draft": "An agent can take on automations only once it is active."
     },
     "space": {
-      "tab": "Automations",
+      "tab": "Automatic tasks",
       "title": "Automations in this space",
       "description": "Automations and event rules at channels and tickets of the space, as far as you see them.",
       "empty": "There is no automation here that you see."

@@ -13,10 +13,14 @@ import {
 } from '../display'
 import type { Occurrence } from '../queries'
 
+/** Below this a block has no room for two lines. */
+const SHORT_MS = 45 * 60_000
+
 /** One occurrence as a button with its full name (title or „Belegt“, time, calendar;
  *  WCAG 2.2: the visible text starts the name). `line`: one line with its time on `day`
  *  (month, all-day row: the start where it starts, „bis …“/„Fortsetzung“ after; an
- *  all-day one names `day`); `block`: a box in the time grid with title and times. */
+ *  all-day one names `day`); `block`: a box in the time grid with title and times, in
+ *  one line when it is short. */
 export function EventChip({
   occurrence,
   calendar,
@@ -47,12 +51,15 @@ export function EventChip({
   const time = occurrence.all_day && day ? `${range}, ${formatDay(day, locale)}` : range
   const details =
     variant === 'line' ? t('calendar.event.details', { time, calendar: label }) : label
+  const short =
+    variant === 'block' && Date.parse(occurrence.end) - Date.parse(occurrence.start) < SHORT_MS
   const shownTime = chipTime(t, occurrence, day, zone, locale)
   return (
     <button
       type="button"
       tabIndex={tabIndex}
       style={style}
+      data-short={short || undefined}
       data-redacted={occurrence.redacted || undefined}
       onClick={(event) => {
         event.stopPropagation()
@@ -63,7 +70,9 @@ export function EventChip({
         calendar ? TONE_EDGE[calendar.color] : 'border-l-border',
         variant === 'line'
           ? 'flex items-center gap-1 truncate px-1.5 py-0.5'
-          : 'h-full px-1.5 py-1',
+          : short
+            ? 'flex h-full items-start gap-1 px-1.5 leading-tight'
+            : 'h-full px-1.5 py-1',
         occurrence.redacted && 'italic',
         cancelled && 'line-through',
       )}
@@ -75,8 +84,8 @@ export function EventChip({
         </>
       ) : (
         <>
-          <span className="block truncate font-medium">{title}</span>{' '}
-          <span className="block truncate tabular-nums">{range}</span>
+          <span className={cn('truncate font-medium', !short && 'block')}>{title}</span>{' '}
+          <span className={cn('truncate tabular-nums', !short && 'block')}>{range}</span>
         </>
       )}
       <span className="sr-only">

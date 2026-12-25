@@ -20,8 +20,8 @@
       "state": "Zustand",
       "size": "Größe",
       "archive": "Archiv",
-      "offsite": "Offsite",
-      "waiting": "wartet auf den Worker"
+      "offsite": "Zweiter Ort",
+      "waiting": "wartet auf den Hintergrunddienst"
     },
     "triggers": {
       "schedule": "Zeitplan",
@@ -312,7 +312,7 @@
   },
   "errors": {
     "backup": {
-      "already_running": "Eine Sicherung läuft schon oder wartet auf den Worker.",
+      "already_running": "Eine Sicherung läuft schon oder wartet auf den Hintergrunddienst.",
       "busy": "Eine andere Anfrage zur Sicherung wird gerade bearbeitet. Gleich noch einmal versuchen.",
       "restore_running": "Ein Einspielen läuft schon.",
       "confirm_mismatch": "Der Name stimmt nicht mit dem Namen der Organisation überein.",
@@ -333,7 +333,7 @@
       "password_invalid": "Dieses Passwort erfüllt die Passwortregeln nicht.",
       "running": "Es werden gerade Demo-Daten geladen.",
       "step_failed": "Ein Schritt wurde von der App abgelehnt.",
-      "worker_missing": "Läuft der Worker? Er hat die Sicherung davor nicht aufgenommen oder die Einträge nicht geschrieben, jeweils binnen 60 Sekunden."
+      "worker_missing": "Läuft der Hintergrunddienst? Er hat die Sicherung davor nicht aufgenommen oder die Einträge nicht geschrieben, jeweils binnen 60 Sekunden."
     },
     "backup_drive": {
       "app_exists": "Eine Google-App ist schon eingetragen.",
@@ -352,7 +352,7 @@
       "no_space": "Im Sicherungsverzeichnis ist nicht genug Platz.",
       "copy_invalid": "Die Kopie ist kein gültiges Sicherungsarchiv.",
       "disk": "Das Sicherungsverzeichnis lässt sich nicht lesen oder beschreiben.",
-      "failed": "Ein unerwarteter Fehler; Näheres steht im Protokoll des Workers.",
+      "failed": "Ein unerwarteter Fehler; Näheres steht im Protokoll des Hintergrunddienstes.",
       "restored": "Eine Sicherung wurde in diese Installation eingespielt. Verbinde Google neu, damit wieder kopiert wird.",
       "app_secret_unreadable": "Das Client-Secret der Google-App lässt sich hier nicht mehr lesen, weil HERD_SECRET_KEY ein anderer ist als damals. Setze den alten zurück, oder trag das Secret unter „Client-Secret ändern …“ neu ein."
     },

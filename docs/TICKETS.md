@@ -33,7 +33,7 @@ operation (worker, events, capacity). The rules themselves are in the specificat
 - **A ticket `/tickets/<number>`:** title and description (Markdown), on the right the
   fields (status, assigned to, priority, kind, due date, sprint, parent ticket, tags,
   linked pages), below them the child tickets with progress and the discussion.
-- **Per space**, beside "Wiki", the tabs **"Board"** (the space's statuses as columns;
+- **Per space**, beside "Wiki", the tab **"Tickets"** with **"Board"** (the space's statuses as columns;
   with "Group by person" the daily view), **"Epics"** (each epic with a progress bar,
   expandable with its children), **"Sprints"** and **"Backlog"**. They appear only for
   those who may read the space's tickets.
@@ -248,7 +248,7 @@ and are recorded in the audit (`ticket.tags_set`).
 ### Sprints (M4b)
 
 A space is a team; a sprint belongs to exactly one space and bundles its tickets for a
-period. Tab **"Sprints"**: the running sprint first, then the planned ones (earliest
+period. **"Tickets" → "Sprints"**: the running sprint first, then the planned ones (earliest
 start first), then the closed ones (most recently ended first). Each sprint shows name,
 state, period and goal; expanded, its tickets.
 

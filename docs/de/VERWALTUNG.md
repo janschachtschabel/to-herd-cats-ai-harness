@@ -123,7 +123,7 @@ Ein Bereich enthält Wiki, Tickets, Board, Kalender, Dateien und Kanäle eines T
 jede Person von Anfang an einen persönlichen Bereich („Mein Bereich“) für eigene Notizen
 und Dateien; außer ihr können ihn nur Administratoren sehen.
 
-Auf der Seite des Bereichs zeigt **„Mitglieder“** denen, die ihn verwalten, die
+Auf der Seite des Bereichs zeigt **„Mitglieder und Einstellungen“** denen, die ihn verwalten, die
 Mitglieder und die eigenen Einstellungen des Bereichs:
 
 ![Mitglieder und Einstellungen eines Bereichs: die Mitglieder mit ihren Rollen, ein Mitglied hinzufügen, die Tags des Bereichs, die Ticket-Status und das Google Drive des Bereichs](../images/tour/de/42-space-settings.webp)
@@ -152,7 +152,7 @@ Prüffrist seines Bereichs, so muss niemand raten, was KI dort lesen darf.
 Die App funktioniert ohne KI: Wiki, Tickets, Nachrichten, Kalender und Suche laufen auch
 ohne sie. Für KI:
 
-1. **Verwaltung → KI → Verbindungen**: „Verbindung einrichten“ mit Adresse und Schlüssel
+1. **Verwaltung → KI-Einstellungen → Verbindungen**: „Verbindung einrichten“ mit Adresse und Schlüssel
    des Anbieters (OpenAI, ein OpenAI-kompatibler Dienst oder ein lokaler), seinem
    **Datenort** (wo der Anbieter die Daten verarbeitet) und auf Wunsch seinen Preisen.
    „Modelle abrufen“. Der Schlüssel wird verschlüsselt gespeichert oder als
@@ -181,7 +181,7 @@ ohne sie. Für KI:
    aus einem solchen Programm [KI-Mitarbeiter
    beauftragen](MCP.md#ki-mitarbeiter-beauftragen); das verbraucht KI-Budget.
 
-![Verwaltung → KI: eine Verbindung mit ihrem Datenort und ihren Modellen](../images/tour/de/36-ai-connections.webp)
+![Verwaltung → KI-Einstellungen: eine Verbindung mit ihrem Datenort und ihren Modellen](../images/tour/de/36-ai-connections.webp)
 
 So sieht eine Freigabe für die Person aus, die den Agenten gefragt hat:
 
@@ -223,7 +223,7 @@ den zweiten installieren Sie in der Regel in der Oberfläche:
   ihn werden Text, Markdown, CSV und HTML trotzdem umgewandelt, PDF- und Office-Dateien
   bleiben einfache Downloads.
 - Die **Suche nach Bedeutung** braucht ein lokales Modell (etwa 330 MB). Installieren
-  Sie es unter **Verwaltung → KI → Semantischer Index** mit „Modell installieren“: Die
+  Sie es unter **Verwaltung → KI-Einstellungen → Semantischer Index** mit „Modell installieren“: Die
   Seite sagt vorher, was von huggingface.co geladen wird und ob der Server den Speicher
   hat (etwa 1 GB frei), und zeigt den Fortschritt; der Index baut sich danach von
   selbst auf. Mit ihm findet die Suche auch Seiten, Tickets und Dateien, die dasselbe mit
@@ -285,12 +285,12 @@ Server.
 | Personen anlegen, Selbstregistrierungen freigeben | Verwaltung → Personen | Administratoren |
 | Gruppen | Verwaltung → Gruppen | Administratoren |
 | Anmeldung über Google oder einen anderen Anbieter | Verwaltung → Anmeldung | Administratoren |
-| Bereich anlegen, Mitglieder, KI-Richtlinie | „Alle Bereiche“ in der Seitenleiste, „Mitglieder“ des Bereichs | alle / die Verwalter des Bereichs |
-| KI-Verbindung, Modelle, Budgets | Verwaltung → KI | Administratoren |
+| Bereich anlegen, Mitglieder, KI-Richtlinie | „Alle Bereiche“ in der Seitenleiste, „Mitglieder und Einstellungen“ des Bereichs | alle / die Verwalter des Bereichs |
+| KI-Verbindung, Modelle, Budgets | Verwaltung → KI-Einstellungen | Administratoren |
 | Agenten und Skills | Verwaltung → Agenten, Skills | Administratoren |
 | Kalenderabgleich und Feeds | Verwaltung → Kalender-Einstellungen | Administratoren |
 | Drive, E-Mail und Obsidian | Verwaltung → Integrationen | Administratoren |
-| Suche nach Bedeutung | Verwaltung → KI → Semantischer Index (mit gesetztem `HERD_MODEL_DIR`: Einstellungen der Installation) | Administratoren |
+| Suche nach Bedeutung | Verwaltung → KI-Einstellungen → Semantischer Index (mit gesetztem `HERD_MODEL_DIR`: Einstellungen der Installation) | Administratoren |
 | Umwandlung von PDF/Office | Einstellungen der Installation | Betrieb |
 | Sicherungen, Wiederherstellen, Demo-Daten | Verwaltung → Sicherung | Eigentümer |
 | Protokoll, System | Verwaltung → Protokoll, System | Administratoren |

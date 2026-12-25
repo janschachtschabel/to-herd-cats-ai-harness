@@ -130,7 +130,7 @@ function AgendaRow({
       onClick={() => onOpen(occurrence)}
       className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <span className="w-28 shrink-0 tabular-nums sm:w-36">{time}</span>
+      <span className="w-24 shrink-0 tabular-nums sm:w-44">{time}</span>
       <span
         aria-hidden
         className={cn(

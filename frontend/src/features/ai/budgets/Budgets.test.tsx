@@ -68,6 +68,7 @@ describe('budgets in the AI administration', () => {
       ]),
     })
     const { user } = await renderApp('/admin/ai')
+    await user.click(await screen.findByRole('link', { name: 'Verbrauch und Limits' }))
     await user.click(await screen.findByRole('link', { name: 'Budgets' }))
     expect(
       await screen.findByText(/Ein Währungslimit zählt nur Aufrufe mit hinterlegtem Preis/),

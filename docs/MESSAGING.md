@@ -115,7 +115,7 @@ messages. More on tickets: [`docs/TICKETS.md`](TICKETS.md).
 
 ### Activity
 
-"Activity" (tab "For me") lists mentions and replies in threads you take part in (as
+"Activity" lists mentions and replies in threads you take part in (as
 the starter or with an earlier reply), newest first; also assignments of a ticket by
 someone else (`assignment`, not when you take it over yourself) and posts in the
 discussion of a ticket you work on or reported (`ticket_comment`, not in addition to a

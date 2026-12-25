@@ -167,11 +167,11 @@ die du sehen darfst, und bietet die Suche in Drive an.
 
 ![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 
-Wo das lokale Suchmodell installiert ist (Verwaltung → KI → Semantischer Index), findet die Suche auch nach der
+Wo das lokale Suchmodell installiert ist (Verwaltung → KI-Einstellungen → Semantischer Index), findet die Suche auch nach der
 Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
 ([KI](KI.md#der-semantische-index)).
 
-![Verwaltung → KI → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
+![Verwaltung → KI-Einstellungen → Semantischer Index: das Modell mit seiner Größe und der Knopf „Modell installieren“](../images/tour/de/55-search-model.webp)
 
 Die Drive-Suche sucht in den Drive-Ordnern, die an Bereichen hängen, die du lesen darfst.
 Eine gefundene Datei lässt sich als Seite übernehmen oder als Anhang an eine Seite

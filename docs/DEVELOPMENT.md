@@ -120,7 +120,7 @@ Without a real provider it works with the stub from the tests
 cd backend && uv run python -m tests.support.openai_stub --port 8099
 ```
 
-Then in the app (Administration → AI): set up a connection of the kind `local` with
+Then in the app (Administration → AI settings): set up a connection of the kind `local` with
 `http://127.0.0.1:8099/v1` (without a key), "Fetch models" or enter the model
 `gpt-6-luna`, test it and choose it under the assignments as "Organisation standard".
 After that, under Administration → Agents create an agent (active, with a responsible

@@ -22,7 +22,7 @@
   },
   "wiki": {
     "space": {
-      "settings": "Mitglieder"
+      "settings": "Mitglieder und Einstellungen"
     },
     "tree": {
       "title": "Seiten",
@@ -191,10 +191,10 @@
       "deleteTitle": "Anhang löschen?",
       "deleteText": "„{{name}}“ wird gelöscht. Links darauf funktionieren dann nicht mehr.",
       "conversion": {
-        "queued": "Wird in Markdown umgewandelt …",
+        "queued": "Text wird lesbar gemacht …",
         "switchedOff": "Wartet: Die Umwandlung von PDF- und Office-Dateien ist ausgeschaltet.",
-        "done": "Als Markdown verfügbar",
-        "truncated": "Als Markdown verfügbar, gekürzt",
+        "done": "Text ist lesbar und durchsuchbar",
+        "truncated": "Text ist lesbar und durchsuchbar, aber gekürzt",
         "failed": "Umwandlung fehlgeschlagen",
         "preview": "Vorschau",
         "previewNamed": "Vorschau von {{name}}",

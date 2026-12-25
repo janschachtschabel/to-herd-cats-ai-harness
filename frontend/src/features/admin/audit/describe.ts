@@ -26,8 +26,23 @@ function show(key: string, value: unknown, words: DetailWords): string {
   return words.value(key, String(value))
 }
 
-/** An entry's details as one short line, e.g. `name: A → B, role: editor`. Ids of
- *  members are left out; they say nothing to a reader. */
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+const isId = (value: unknown) => typeof value === 'string' && UUID.test(value)
+const isIds = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every(isId)
+
+/** The ids an entry's details hold, one a line (`space_id: …`), for who follows one up:
+ *  the summary leaves them out. */
+export function detailIds(details: Record<string, unknown> | null | undefined): string | undefined {
+  const lines = Object.entries(details ?? {})
+    .filter(([, value]) => isId(value) || isIds(value))
+    .map(([key, value]) => `${key}: ${isIds(value) ? value.join(', ') : String(value)}`)
+  return lines.length > 0 ? lines.join('\n') : undefined
+}
+
+/** An entry's details as one short line, e.g. `name: A → B, role: editor`. Ids say
+ *  nothing to a reader: one is left out, a list of them is its number. */
 export function summarizeDetails(
   details: Record<string, unknown> | null | undefined,
   words: DetailWords = AS_IS,
@@ -35,7 +50,17 @@ export function summarizeDetails(
   if (!details) return ''
   const parts: string[] = []
   for (const [key, value] of Object.entries(details)) {
-    if (key === 'member_id') continue
+    if (isId(value) || key === 'member_id') continue
+    if (isIds(value)) {
+      parts.push(`${words.key(key)}: ${value.length}`)
+      continue
+    }
+    if (key === 'fields' && Array.isArray(value)) {
+      parts.push(
+        `${words.key(key)}: ${value.map((field) => words.key(String(field))).join(', ') || '–'}`,
+      )
+      continue
+    }
     if (key === 'changes' && value && typeof value === 'object') {
       for (const [field, change] of Object.entries(value as Record<string, unknown>)) {
         const { from, to } = (change ?? {}) as { from?: unknown; to?: unknown }

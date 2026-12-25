@@ -554,7 +554,7 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
 ## Die Suche nach Bedeutung
 
 Von Haus aus findet die Suche Wörter. Damit sie auch findet, was gemeint ist, öffnen Sie
-**Verwaltung → KI → Semantischer Index** und drücken **„Modell installieren“**. Die Seite
+**Verwaltung → KI-Einstellungen → Semantischer Index** und drücken **„Modell installieren“**. Die Seite
 sagt vorher, was kommt (etwa 330 MB von huggingface.co) und ob der Server Platte und
 Speicher dafür hat: Etwa 1 GB Speicher müssen frei sein. Danach geht alles von selbst:
 Die App prüft die Dateien, legt sie im Volume `app-data` ab und baut den Index im
@@ -638,7 +638,7 @@ zusätzlich gestartet werden.
 
 Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Zwei Agenten
 (Hilda und Otto, ohne Lauf, mit zwei Skills aus der mitgelieferten Bibliothek) entstehen
-nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI → Zuordnung,
+nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI-Einstellungen → Zuordnung,
 „Standard der Organisation“); sonst sagt die
 Seite „Agenten übersprungen“. Agentenläufe, Verbindungen nach außen oder umgelegte
 Schalter gibt es nicht.

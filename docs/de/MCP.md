@@ -106,7 +106,7 @@ Personen mit `ai.manage` (alle anderen: 404 `ai.not_found`):
   `$HERD_TOKEN`). Je Token: Zustand (aktiv, abgelaufen, widerrufen), letzte Nutzung,
   „Aufrufe“ (die letzten Werkzeugaufrufe mit Ergebnis und Dauer) und „Widerrufen“
   (mit Rückfrage).
-- **Verwaltung:** Administration → KI → „MCP-Zugang“ (`/admin/ai/mcp`, nur mit
+- **Verwaltung:** Administration → KI-Einstellungen → „MCP-Zugang“ (`/admin/ai/mcp`, nur mit
   `ai.manage`): der Schalter, der Datenort der Clients (Speichern mit der gelesenen
   Version; bei 409 bleibt die Auswahl stehen und lässt sich neu speichern) und alle
   Token der Organisation mit ihrer Person oder ihrem Agenten, Aufrufen und Widerrufen.
@@ -257,7 +257,7 @@ Protokollfehler (`-32602`).
 
 ### KI-Mitarbeiter beauftragen
 
-Mit dem Schalter **„KI-Mitarbeiter über Token beauftragen“** (Verwaltung → KI →
+Mit dem Schalter **„KI-Mitarbeiter über Token beauftragen“** (Verwaltung → KI-Einstellungen →
 MCP-Zugang, ab Werk aus) gibt eine Person den eigenen Agenten des Systems aus ihrem
 KI-Client Arbeit. Diese Werkzeuge sieht nur ein **persönliches `write`-Token**, nie ein
 `read`-Token und nie das eines externen Agenten:

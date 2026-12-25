@@ -1,14 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import {
-  Activity,
-  Bot,
-  MessageSquare,
-  Pause,
-  Pencil,
-  Play,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react'
+import { Activity, Bot, MessageSquare, Pause, Play, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -43,18 +34,16 @@ function TalkButton({ agentId }: { agentId: string }) {
   )
 }
 
-/** One agent: name, status, model, introduction; edit, pause or activate, delete. In
+/** One agent: name, status, model, introduction; set up, pause or activate, delete. In
  *  the administration a personal agent is marked with its owner's name; on "my agents"
  *  (`mine`) the settings are the owner's page and one can talk to it. */
 export function AgentCard({
   agent,
   connectionName,
-  onEdit,
   mine = false,
 }: {
   agent: Agent
   connectionName: string | null
-  onEdit: () => void
   mine?: boolean
 }) {
   const { t } = useTranslation()
@@ -93,10 +82,6 @@ export function AgentCard({
         </p>
       )}
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        <Button size="sm" variant="outline" onClick={onEdit}>
-          <Pencil aria-hidden />
-          {t('actions.edit')}
-        </Button>
         {mine && agent.status === 'active' && <TalkButton agentId={agent.id} />}
         <Button size="sm" variant="outline" asChild>
           {mine ? (
@@ -107,7 +92,7 @@ export function AgentCard({
           ) : (
             <Link to="/admin/agents/$agentId" params={{ agentId: agent.id }}>
               <SlidersHorizontal aria-hidden />
-              {external ? t('agents.external.open') : t('agents.admin.open')}
+              {t('agents.admin.open')}
             </Link>
           )}
         </Button>

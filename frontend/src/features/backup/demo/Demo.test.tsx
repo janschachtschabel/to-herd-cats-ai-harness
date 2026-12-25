@@ -234,7 +234,7 @@ describe('demo data in the backup page', () => {
     mockApi(routes(makeDemo({ fresh: false, load: failed, people: PEOPLE })))
     await renderApp('/admin/backup')
     expect(await screen.findByText(/beim Schritt „Nachrichten“ abgebrochen/)).toBeInTheDocument()
-    expect(screen.getByText(/Läuft der Worker\?/)).toBeInTheDocument()
+    expect(screen.getByText(/Läuft der Hintergrunddienst\?/)).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Stand vor den Demo-Daten einspielen …' }),
     ).toBeInTheDocument()

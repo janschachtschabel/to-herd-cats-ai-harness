@@ -144,8 +144,6 @@
   "activity": {
     "title": "Activity",
     "description": "What concerns you: mentions, replies, assignments and comments on your tickets, newest first.",
-    "tabs": "Views",
-    "forMe": "For me",
     "showDone": "Show done",
     "readAll": "Mark all as read",
     "empty": "Nothing new for you.",

@@ -41,7 +41,7 @@ describe('sprints', () => {
     expect(screen.queryByRole('button', { name: 'Neuer Sprint' })).toBeNull()
     expect(screen.queryByRole('button', { name: /starten/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /abschließen/ })).toBeNull()
-    const views = screen.getByRole('navigation', { name: 'Ansichten des Bereichs' })
+    const views = screen.getByRole('navigation', { name: 'Tickets' })
     expect(within(views).getByRole('link', { name: 'Sprints' })).toHaveAttribute(
       'aria-current',
       'page',

@@ -112,12 +112,16 @@ describe('board', () => {
     boardApi('viewer')
     await renderApp('/spaces/space-1/board')
     const views = await screen.findByRole('navigation', { name: 'Ansichten des Bereichs' })
-    expect(within(views).getByRole('link', { name: 'Board' })).toHaveAttribute(
+    expect(within(views).getByRole('link', { name: 'Tickets' })).toHaveAttribute(
+      'aria-current',
+    )
+    expect(within(views).getByRole('link', { name: 'Wiki' })).not.toHaveAttribute('aria-current')
+    const tickets = screen.getByRole('navigation', { name: 'Tickets' })
+    expect(within(tickets).getByRole('link', { name: 'Board' })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    expect(within(views).getByRole('link', { name: 'Wiki' })).not.toHaveAttribute('aria-current')
-    expect(within(views).getByRole('link', { name: 'Epics' })).toBeInTheDocument()
+    expect(within(tickets).getByRole('link', { name: 'Epics' })).toBeInTheDocument()
     // The space's calendar: the calendar page, filtered to it (plan M10).
     expect(within(views).getByRole('link', { name: 'Kalender' })).toHaveAttribute(
       'href',

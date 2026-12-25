@@ -20,8 +20,8 @@
       "state": "State",
       "size": "Size",
       "archive": "Archive",
-      "offsite": "Offsite",
-      "waiting": "waiting for the worker"
+      "offsite": "Second place",
+      "waiting": "waiting for the background service"
     },
     "triggers": {
       "schedule": "schedule",
@@ -312,7 +312,7 @@
   },
   "errors": {
     "backup": {
-      "already_running": "A backup is running or waiting for the worker.",
+      "already_running": "A backup is running or waiting for the background service.",
       "busy": "Another backup request is being handled. Try again in a moment.",
       "restore_running": "A restore is running already.",
       "confirm_mismatch": "The name does not match the organisation's name.",
@@ -333,7 +333,7 @@
       "password_invalid": "This password does not meet the password rules.",
       "running": "Demo data are being loaded right now.",
       "step_failed": "The app refused a step.",
-      "worker_missing": "Is the worker running? It did not take up the backup before or write the entries, each within 60 seconds."
+      "worker_missing": "Is the background service running? It did not take up the backup before or write the entries, each within 60 seconds."
     },
     "backup_drive": {
       "app_exists": "A Google app is entered already.",
@@ -352,7 +352,7 @@
       "no_space": "There is not enough space in the backup directory.",
       "copy_invalid": "The copy is not a valid backup archive.",
       "disk": "The backup directory cannot be read or written.",
-      "failed": "An unexpected error; the worker's log says more.",
+      "failed": "An unexpected error; the background service's log says more.",
       "restored": "A backup was restored into this installation. Connect Google again so that copying goes on.",
       "app_secret_unreadable": "The client secret of the Google app can no longer be read here, because HERD_SECRET_KEY is another one than then. Set the old one back, or enter the secret anew under “Change client secret …”."
     },

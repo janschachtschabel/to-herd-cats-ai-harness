@@ -21,7 +21,7 @@ import {
 } from '@/features/shared/states'
 import { formatDateTime } from '@/lib/format'
 import { actionsByArea } from './actions'
-import { summarizeDetails, type DetailWords } from './describe'
+import { detailIds, summarizeDetails, type DetailWords } from './describe'
 import { useAudit, type AuditFilter } from './queries'
 
 // Details whose values are enum members with their own translations.
@@ -119,7 +119,10 @@ export function AuditPage() {
                 <TableCell>
                   {t(`audit.targets.${entry.target_type}`, { defaultValue: entry.target_type })}
                 </TableCell>
-                <TableCell className="max-w-80 text-xs break-words whitespace-normal text-muted-foreground">
+                <TableCell
+                  className="max-w-80 text-xs break-words whitespace-normal text-muted-foreground"
+                  title={detailIds(entry.details)}
+                >
                   {summarizeDetails(entry.details, words)}
                 </TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">

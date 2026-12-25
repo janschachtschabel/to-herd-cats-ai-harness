@@ -157,4 +157,8 @@
     outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
   }
+  /* A field that fills its bar keeps its frame inside, or it lies over the edge. */
+  .focus-inset:focus-visible {
+    outline-offset: -6px !important;
+  }
 }

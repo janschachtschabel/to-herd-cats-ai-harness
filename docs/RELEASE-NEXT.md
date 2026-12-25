@@ -80,3 +80,19 @@ Für den Betrieb:
 - Die Verwaltung hat eine eigene Seitenleiste, geordnet nach Themen, mit „Zurück zur App“.
 - „Meine Aufgaben“ heißt jetzt „Automatische Aufgaben“, damit es nicht mit den Tickets
   verwechselt wird. Keine Migration, keine neue Einstellung.
+
+## Einfacher zu bedienen
+
+Die ganze App wurde aus Sicht von Laien durchgesehen
+([Befunde](superpowers/reviews/2026-12-25-bedienbarkeit.md)):
+
+- Ein Bereich hat statt zehn nur noch wenige Reiter: Board, Epics, Sprints und Vorrat
+  stehen unter „Tickets“, Skills und Aufgaben unter „KI“. Die KI-Einstellungen sind in drei
+  Gruppen geordnet.
+- Agenten haben auf ihrer Karte einen Weg, „Einrichten“, statt zwei.
+- Im Kalender stehen Sprints nicht mehr an jedem Tag, kurze Termine sind lesbar, und auf
+  dem Handy kommen die Termine vor den Einstellungen.
+- Das Protokoll nennt Dinge beim Namen statt mit Kennungen; Texte sagen
+  „Hintergrunddienst“ statt „Worker“.
+- Eine unbekannte Adresse zeigt weiter die Seitenleiste. Keine Migration, keine neue
+  Einstellung.

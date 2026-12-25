@@ -1,6 +1,6 @@
 {
   "nav": {
-    "ai": "AI",
+    "ai": "AI settings",
     "agents": "Agents"
   },
   "ai": {
@@ -11,7 +11,10 @@
       "assignments": "Assignments",
       "usage": "Usage",
       "budgets": "Budgets",
-      "index": "Semantic index"
+      "index": "Semantic index",
+      "models": "Models",
+      "limits": "Usage and limits",
+      "tools": "External tools (MCP)"
     },
     "kinds": {
       "openai": "OpenAI",
@@ -261,7 +264,7 @@
       },
       "semantic": "Search uses the semantic index besides full text.",
       "fullTextOnly": "No index of this model is ready yet: search works with full text alone.",
-      "none": "No index yet. The worker begins the first one by itself once it holds the model.",
+      "none": "No index yet. The background service begins the first one by itself once it holds the model.",
       "generationsLabel": "Generations of the index",
       "generation": "Generation {{number}}",
       "states": {
@@ -276,7 +279,7 @@
       "progress": "{{done}} of {{total}} sources ({{percent}} %)",
       "sources_one": "{{count}} source indexed when it was built",
       "sources_other": "{{count}} sources indexed when it was built",
-      "failed": "{{failed}} of {{total}} sources could not be indexed, too many to use it. What was in use before stays in use. The worker's log says why; “Rebuild index” starts over.",
+      "failed": "{{failed}} of {{total}} sources could not be indexed, too many to use it. What was in use before stays in use. The background service's log says why; “Rebuild index” starts over.",
       "retried_one": "{{count}} source could not be indexed and is tried again hourly, for a day at most; until then search finds it by its words alone.",
       "retried_other": "{{count}} sources could not be indexed and are tried again hourly, for a day at most; until then search finds them by their words alone.",
       "reindex": "Rebuild index",
@@ -284,7 +287,7 @@
       "reindexBusy": "A generation is being built; a new one can start once it is done.",
       "reindexNoModel": "Possible once the model is on this server.",
       "confirmTitle": "Rebuild the semantic index?",
-      "confirmText": "The worker embeds every page, ticket and converted file again. That takes a while and uses the server's processor; search keeps working with the index in use meanwhile.",
+      "confirmText": "The background service embeds every page, ticket and converted file again. That takes a while and uses the server's processor; search keeps working with the index in use meanwhile.",
       "install": {
         "missing": "The model is not installed yet: search finds words, but not yet what is meant.",
         "running": "The model is being downloaded. You can leave this page; it goes on in the background.",

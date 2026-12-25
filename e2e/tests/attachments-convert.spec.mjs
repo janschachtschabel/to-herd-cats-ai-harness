@@ -25,7 +25,7 @@ test.describe.configure({ mode: "serial" });
 
 const SPACE = "Dateien Nord";
 const WORD = "Silberreiherkiste";
-const DONE = "Als Markdown verfügbar";
+const DONE = "Text ist lesbar und durchsuchbar";
 
 let anna;
 let ben;

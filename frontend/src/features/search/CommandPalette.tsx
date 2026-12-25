@@ -101,7 +101,7 @@ export function CommandPalette({
             aria-autocomplete="list"
             aria-label={t('search.input')}
             placeholder={t('search.placeholder')}
-            className="h-12 flex-1 bg-transparent text-sm outline-none"
+            className="focus-inset h-12 min-w-0 flex-1 rounded-sm bg-transparent px-2 text-sm"
             value={text}
             onChange={(event) => {
               setText(event.target.value)

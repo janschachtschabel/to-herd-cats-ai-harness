@@ -67,20 +67,21 @@ describe('external agents', () => {
     expect(within(card).getByText('Extern über MCP')).toBeInTheDocument()
     expect(within(card).queryByText(/Modell/)).not.toBeInTheDocument()
     expect(within(card).queryByRole('link', { name: 'Läufe' })).not.toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: 'Stufe, Werkzeuge, Token' })).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Einrichten' })).toBeInTheDocument()
   })
 
   test('an external agent is changed without model fields, at its version', async () => {
     const agent = makeExternalAgent()
     const api = mockApi({
-      ...shell,
-      'GET /api/ai/connections': page([]),
+      ...agentPage(),
       'GET /api/agents': page([agent]),
       [`PATCH /api/agents/${agent.id}`]: (call) => ({ ...agent, ...(call.body as object) }),
     })
     const { user } = await renderApp('/admin/agents')
     const card = await screen.findByRole('article', { name: 'Codi' })
-    await user.click(within(card).getByRole('button', { name: 'Bearbeiten' }))
+    expect(within(card).queryByRole('button', { name: 'Bearbeiten' })).toBeNull()
+    await user.click(within(card).getByRole('link', { name: 'Einrichten' }))
+    await user.click(await screen.findByRole('button', { name: 'Name und Status' }))
     const dialog = await screen.findByRole('dialog', { name: 'Codi bearbeiten' })
     expect(within(dialog).queryByLabelText('Modell')).not.toBeInTheDocument()
     await user.clear(within(dialog).getByLabelText('Name'))

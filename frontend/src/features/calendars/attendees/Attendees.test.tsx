@@ -72,19 +72,9 @@ describe('attendees', () => {
     expect(rows[2]).toHaveTextContent('Agent')
     // A person of the system is told in the activity view: never „nicht zugestellt“.
     expect(rows[0]).not.toHaveTextContent('nicht zugestellt')
-    // The event's file, to pass on to the address (plan M10 Task 7b).
-    const file = within(dialog).getByRole('link', { name: 'Termin als .ics-Datei herunterladen' })
-    expect(file).toHaveAttribute('href', '/api/events/ev-1.ics')
-  })
-
-  test('without an address outside the system there is no file to pass on', async () => {
-    eventApi({ 'GET /api/events/ev-1/attendees': page([lea, helper]) })
-    const { dialog } = await openEvent()
-    await within(dialog).findByRole('list', { name: 'Eingeladene' })
-    // The event's own export stays (task 12b); the hint to pass it on does not.
-    expect(
-      within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
-    ).toBeNull()
+    // The event's file, to pass on to the address (plan M10 Task 7b), stands there once.
+    const files = within(dialog).getAllByRole('link', { name: /\.ics-Datei/ })
+    expect(files.map((file) => file.getAttribute('href'))).toEqual(['/api/events/ev-1.ics'])
   })
 
   test('an address the linked Google calendar tells is „über Google zugestellt“', async () => {
@@ -96,9 +86,7 @@ describe('attendees', () => {
     expect(rows[1]).toHaveTextContent('über Google zugestellt')
     expect(rows[1]).not.toHaveTextContent('nicht zugestellt')
     // Nothing to pass on by hand.
-    expect(
-      within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
-    ).toBeNull()
+    expect(rows[1]).not.toHaveTextContent('selbst weiter')
   })
 
   // Module review M10b, C-2: until the round has sent the event, Google has not invited
@@ -116,9 +104,6 @@ describe('attendees', () => {
     expect(row()).toHaveTextContent('wird über Google zugestellt')
     expect(row()).not.toHaveTextContent('nicht zugestellt')
     expect(row()).not.toHaveTextContent('selbst weiter')
-    expect(
-      within(dialog).queryByRole('link', { name: 'Termin als .ics-Datei herunterladen' }),
-    ).toBeNull()
     delivery = 'provider'
     for (const queryKey of calendarEventKeys('space-team'))
       await queryClient.invalidateQueries({ queryKey })

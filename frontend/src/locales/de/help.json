@@ -38,13 +38,13 @@
     }
   },
   "backup": {
-    "workerHint": "Die Sicherung macht der Hintergrunddienst (Worker); läuft er nicht, bleibt sie auf „wartet“.",
+    "workerHint": "Die Sicherung macht der Hintergrunddienst; läuft er nicht, bleibt sie auf „wartet“.",
     "plan": {
       "title": "Plan der automatischen Sicherung",
       "daily": "Automatisch gesichert wird täglich um {{at}} Uhr (UTC).",
       "cron": "Automatisch gesichert wird nach dem Zeitplan „{{cron}}“ (cron, UTC).",
-      "keep": "Es bleiben die Archive der letzten {{daily}} Tage, {{weekly}} Wochen und {{monthly}} Monate; ältere löscht der Worker. Hochgeladene Archive bleiben.",
-      "offsite": "Ob eine Kopie jedes Archivs an einen zweiten Ort (Offsite, restic) geht, stellt der Betrieb beim Sicherungsdienst ein (HERD_BACKUP_OFFSITE_REPOSITORY); diese Seite sieht es nicht."
+      "keep": "Es bleiben die Archive der letzten {{daily}} Tage, {{weekly}} Wochen und {{monthly}} Monate; ältere löscht der Hintergrunddienst. Hochgeladene Archive bleiben.",
+      "offsite": "Ob eine Kopie jedes Archivs an einen zweiten Ort (restic) geht, stellt der Betrieb beim Sicherungsdienst ein (HERD_BACKUP_OFFSITE_REPOSITORY); diese Seite sieht es nicht."
     },
     "archives": {
       "uploadHint": "Ein .tar-Archiv dieser Software, höchstens {{max}}.",
