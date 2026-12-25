@@ -10,7 +10,7 @@
     },
     "agent": {
       "title": "When the agent works",
-      "description": "It always answers when someone writes to it, mentions it or gives it a ticket. With automations it also works by itself: once, on a schedule, or as a regular look at what matters.",
+      "description": "It always answers when someone writes to it, mentions it or gives it a ticket. With automations it also works by itself: once, on a schedule, as a regular look at what matters, or when pages, events, e-mail or tickets change.",
       "empty": "No automations yet. The agent works only when someone asks it.",
       "draft": "An agent can take on automations only once it is active."
     },

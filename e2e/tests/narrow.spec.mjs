@@ -3,6 +3,7 @@
 // readable, a code block wider than the screen is reached from the keyboard, and the
 // button in an error box keeps the page's text colour in the dark theme.
 import { expect, test } from "@playwright/test";
+import { aiBasics } from "./ai-helpers.mjs";
 import { OWNER, call, pageUrl, publishedPage, signIn } from "./helpers.mjs";
 import { person } from "./messaging-helpers.mjs";
 
@@ -50,6 +51,16 @@ for (const [path, shown] of [
     await page.close();
   });
 }
+
+test("an agent's page fits a phone: nothing cut off, no sideways scrolling", async () => {
+  const { hilda } = await aiBasics(owner);
+  const page = await owner.newPage();
+  await page.goto(`/admin/agents/${hilda.id}`);
+  await expect(page.locator("#agent-tasks")).toBeVisible();
+  expect(await cutOff(page)).toBeNull();
+  expect(await sideways(page)).toBe(0);
+  await page.close();
+});
 
 test("a person's name and position are read in words, not letters", async () => {
   const { id } = await person(owner, {
