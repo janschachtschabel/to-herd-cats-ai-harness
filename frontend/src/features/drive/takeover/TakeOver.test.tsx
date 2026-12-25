@@ -58,7 +58,7 @@ describe('taking a Drive file over as a page', () => {
     await show(makeDriveLink())
     expect(
       await screen.findByText(
-        'Ist die Datei oder ein Ordner darüber irgendwo für KI gesperrt, wird die neue Seite es auch.',
+        'Ist die Datei, ein Ordner darüber oder die übergeordnete Seite für KI gesperrt, wird die neue Seite es auch.',
       ),
     ).toBeInTheDocument()
   })

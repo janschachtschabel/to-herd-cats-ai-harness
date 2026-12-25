@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
+import type { DragEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ConversationPane } from '@/features/messaging/conversation/ConversationPane'
@@ -62,8 +63,14 @@ function OpenChat({
     void navigate({ to: '/chat', replace: true })
     queryClient.removeQueries({ queryKey: messagingKeys.conversation(chatId) })
   }
+  // Files may land anywhere on the chat; without this the browser would open them and leave.
+  const onDrag = (event: DragEvent) => {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+    if (event.type === 'drop') files?.onFiles([...event.dataTransfer.files])
+  }
   return (
-    <>
+    <div className="flex min-h-0 flex-1 flex-col" onDragOver={onDrag} onDrop={onDrag}>
       <header className="mb-2 border-b pb-3">
         <div className="flex items-center gap-2">
           <Button size="icon" variant="ghost" asChild className="lg:hidden">
@@ -99,6 +106,6 @@ function OpenChat({
         composerLabel={t('assistant.composer')}
         extra={files}
       />
-    </>
+    </div>
   )
 }

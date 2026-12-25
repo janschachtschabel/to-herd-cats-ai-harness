@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.agents.actor import run_actor
 from app.modules.agents.approvals.gate import settle_ended
 from app.modules.agents.approvals.repository import WaitedRepository
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.executor_repository import Claimed, RunSteps
 from app.modules.agents.fresh_start_repository import FreshStartRepository
@@ -101,6 +102,7 @@ async def close(
     await steps.event(STOP_SEQ, EventKind.STOP, stop)
     await WaitedRepository(session, claimed.org_id).expire_pending(run.id)
     await settle_ended(session, run)
+    await AskRepository(session, claimed.org_id).end(run.id)
     await steps.done(run, reason.value)
     if claimed.automation_id is not None:
         await automation_runs.ended(session, claimed.org_id, claimed.automation_id, reason)

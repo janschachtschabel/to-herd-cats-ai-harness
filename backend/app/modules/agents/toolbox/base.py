@@ -113,6 +113,7 @@ ActionOf = Callable[[AsyncSession, Actor, dict[str, Any]], Awaitable[Action]]
 # token's person or agent; `near.PER_PERSON` counts them) and the arguments.
 Units = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 Ahead = Callable[[Units, uuid.UUID, uuid.UUID, Any], Awaitable[object | None]]
+UnderWay = Callable[[ToolContext], Awaitable[bool]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -183,7 +184,9 @@ class ToolSpec:
     `remote`: an external tool, `outside`: one that asks a provider (`run` is never
     called for either). `ahead`: what the call computes before its transaction opens,
     never anything that reads for the caller or changes something (`search`: the
-    query's vector); `run` finds it in `ctx.ahead`."""
+    query's vector); `run` finds it in `ctx.ahead`. `under_way`: whether the call did
+    its work already and only comes back for what it waits for: no release is asked
+    again (`ask_agent`)."""
 
     name: str
     description: str
@@ -199,6 +202,7 @@ class ToolSpec:
     remote: RemoteTool | None = None
     outside: OutsideTool | None = None
     ahead: Ahead | None = None
+    under_way: UnderWay | None = None
 
     async def needs(
         self, session: AsyncSession, actor: Actor, args: dict[str, Any]

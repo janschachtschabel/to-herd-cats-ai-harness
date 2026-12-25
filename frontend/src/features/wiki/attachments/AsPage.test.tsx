@@ -57,7 +57,7 @@ describe('a page made from a converted file', () => {
     expect(within(dialog).getByLabelText('Titel')).toHaveValue('bericht 2026.final')
     expect(
       within(dialog).getByText(
-        'Ist die Datei, ihre Seite oder ihr Bereich für KI gesperrt, wird die neue Seite es auch.',
+        'Ist die Datei, ihre Seite, ihr Bereich oder die übergeordnete Seite für KI gesperrt, wird die neue Seite es auch.',
       ),
     ).toBeInTheDocument()
   })

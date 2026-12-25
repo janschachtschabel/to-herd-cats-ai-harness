@@ -10305,6 +10305,10 @@
       "FilesPageOut": {
         "description": "The page a file goes to when no other is chosen; upload to\n`/api/pages/{page_id}/attachments`.",
         "properties": {
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
           "page_id": {
             "format": "uuid",
             "title": "Page Id",
@@ -10317,7 +10321,8 @@
         },
         "required": [
           "page_id",
-          "title"
+          "title",
+          "no_ai"
         ],
         "title": "FilesPageOut",
         "type": "object"

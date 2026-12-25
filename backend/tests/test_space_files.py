@@ -70,6 +70,26 @@ async def test_the_files_of_all_pages_newest_first(member_client: AsyncClient) -
     assert await _names(member_client, space_id, q="B_") == ["b_1.txt"]
 
 
+def _page_out(page_id: str, title: str, no_ai: bool = False) -> dict[str, object]:
+    return {"page_id": page_id, "title": title, "no_ai": no_ai}
+
+
+async def test_the_page_says_when_no_ai_reads_what_is_put_there(owner: AsyncClient) -> None:
+    body = {"kind": "team", "name": "Akten", "ai_policy": "none"}
+    space = (await owner.post("/api/spaces", json=body)).json()
+    url = f"/api/spaces/{space['id']}/files/page"
+    made = (await owner.post(url)).json()
+    assert made["no_ai"] is True  # the whole space is locked
+    body = {"version": space["version"], "ai_policy": "open"}
+    r = await owner.patch(f"/api/spaces/{space['id']}", json=body)
+    assert r.status_code == 200, r.text
+    assert (await owner.post(url)).json()["no_ai"] is False
+    page = (await owner.get(f"/api/pages/{made['page_id']}")).json()
+    lock = {"version": page["version"], "no_ai": True}
+    assert (await owner.put(f"/api/pages/{page['id']}/ai-lock", json=lock)).status_code == 200
+    assert (await owner.post(url)).json()["no_ai"] is True
+
+
 async def test_files_are_seen_as_their_pages_are(
     owner: AsyncClient, member_client: AsyncClient, member: User
 ) -> None:
@@ -123,7 +143,7 @@ async def test_a_trashed_page_for_files_is_replaced_a_renamed_one_kept(
     page = (await member_client.get(f"/api/pages/{page_id}")).json()
     body = {"title": "Kram", "version": page["version"]}
     page = (await member_client.patch(f"/api/pages/{page_id}", json=body)).json()
-    assert (await member_client.post(url)).json() == {"page_id": page_id, "title": "Kram"}
+    assert (await member_client.post(url)).json() == _page_out(page_id, "Kram")
     await member_client.post(f"/api/pages/{page_id}/trash", json={"version": page["version"]})
     assert (await member_client.post(url)).json()["page_id"] != page_id
 
@@ -145,13 +165,13 @@ async def test_a_page_titled_so_already_takes_the_files(member_client: AsyncClie
     url = f"/api/spaces/{space_id}/files/page"
     files = await _page(member_client, space_id, "Files")
     page_id = await _page(member_client, space_id, "Ablage")
-    assert (await member_client.post(url)).json() == {"page_id": page_id, "title": "Ablage"}
+    assert (await member_client.post(url)).json() == _page_out(page_id, "Ablage")
     assert files != page_id
     # It is the one from now on, whatever it is called later.
     page = (await member_client.get(f"/api/pages/{page_id}")).json()
     body = {"title": "Kram", "version": page["version"]}
     assert (await member_client.patch(f"/api/pages/{page_id}", json=body)).is_success
-    assert (await member_client.post(url)).json() == {"page_id": page_id, "title": "Kram"}
+    assert (await member_client.post(url)).json() == _page_out(page_id, "Kram")
 
 
 async def test_only_a_live_published_page_at_the_top_is_taken(member_client: AsyncClient) -> None:

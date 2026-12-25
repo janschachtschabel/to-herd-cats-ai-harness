@@ -20,6 +20,7 @@ from app.core.pagination import PageParams, decode_cursor, encode_cursor
 from app.modules.audit.recorder import record
 from app.modules.tags.models import SubjectType
 from app.modules.tags.repository import tag_repository
+from app.modules.wiki.ai_lock import AiLockService
 from app.modules.wiki.attachments import AttachmentService
 from app.modules.wiki.events import PAGE_RESTORED, PAGE_TRASHED, page_event
 from app.modules.wiki.models import MAX_DEPTH, Page, PageStatus
@@ -58,7 +59,8 @@ class PageTrash:
     async def restore(self, actor: Actor, page_id: uuid.UUID) -> Page:
         """Back to its parent if that is outside the trash, else to the top level;
         409 `page.path_taken` if a page holds that path now, 409 `page.parent_draft`
-        if published pages would come back below a draft."""
+        if published pages would come back below a draft. Below a page locked for AI all
+        of it comes back locked (`ai_lock.py`)."""
         pages = self.reader.subtree(actor)
         page = await self._trashed(actor, pages, page_id)
         await self.reader.require_in_space(actor, Action.PAGE_TRASH, page)
@@ -86,6 +88,9 @@ class PageTrash:
         touch(page, actor)
         await self.session.flush()
         await pages.restore_below([p.id for p in below], old_path, new_path)
+        if parent is not None and parent.no_ai:  # locked since, maybe with its branch
+            await AiLockService(self.session).set_branch(actor, page, True)
+            await self.session.refresh(page)
         details = {"pages": 1 + len(below)}
         await record(self.session, actor, "page.restored", "page", page.id, details)
         await page_event(self.session, actor, PAGE_RESTORED, page)

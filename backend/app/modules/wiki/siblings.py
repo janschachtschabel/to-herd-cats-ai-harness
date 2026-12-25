@@ -14,10 +14,22 @@ class Siblings:
 
     def __init__(self) -> None:
         self.made: set[uuid.UUID] = set()  # the pages created with it
+        self._held: set[uuid.UUID] = set()  # of these, those below a lock that was there
         self._locked: set[uuid.UUID] = set()
         self._parents: dict[uuid.UUID, Page | None] = {}
         self._slugs: dict[uuid.UUID | None, set[str]] = {}
         self._orders: dict[uuid.UUID | None, int] = {}
+
+    def locks(self, parent: Page) -> bool:
+        """Whether a page made below `parent` is locked for AI with it: below one that
+        was there before, and below those made under such a one. A lock the import itself
+        brought holds for its own page alone: there the archive says which are locked."""
+        return parent.no_ai and (parent.id not in self.made or parent.id in self._held)
+
+    def note(self, page: Page, *, held: bool) -> None:
+        self.made.add(page.id)
+        if held:
+            self._held.add(page.id)
 
     async def lock(self, pages: PageRepository, space_id: uuid.UUID) -> None:
         """The space's tree lock, taken once (it holds until the transaction ends)."""

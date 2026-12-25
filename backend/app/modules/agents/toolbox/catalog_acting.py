@@ -277,5 +277,6 @@ ACTING: tuple[ToolSpec, ...] = (
         2,
         WRITE,
         explicit=True,
+        under_way=asking_agents.under_way,
     ),
 )

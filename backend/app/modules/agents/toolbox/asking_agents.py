@@ -12,11 +12,17 @@ the chat goes on.
 
 What the chat read must be allowed at the asked agent's model (`reads_allowed_at`), and
 under the personal mark the person releases the question first (`writing.effect`); under
-the outside mark too (`policy.watched`: a `WRITE` tool). The answer carries what the
-agent read into the chat's run (`carried.judge`): its spaces' AI policy, the outside
-mark, the personal mark."""
+the outside mark too (`policy.watched`: a `WRITE` tool). With the answer the chat has read
+what the agent read for it (`_take_over`): spaces, pages, tickets, drafts, files and the
+marks, journaled with the call, so where the chat may write afterwards (the leak rule,
+drafts) and what stops it (a page locked since) are as if it had read them itself. What
+stood behind the agent's earlier answers counts for the AI policy alone, as in any run.
+
+A question under way is past its release: `under_way` lets the call come back for the
+answer without the gate (`ToolSpec.under_way`), which would call the release used."""
 
 import uuid
+from dataclasses import fields
 from datetime import timedelta
 from typing import Annotated
 
@@ -26,10 +32,12 @@ from app.core.authorship import VIA_TOKEN_CHARS, Authorship
 from app.core.models_base import utcnow
 from app.modules.agents import outside_mark
 from app.modules.agents.ask_models import RunAsk
-from app.modules.agents.asks import AskRepository
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.carried import judge
 from app.modules.agents.models import Agent
+from app.modules.agents.past_runs_repository import PastRunRepository
 from app.modules.agents.read_policy import reads_allowed_at
+from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.run_models import Run, RunState, StopReason
 from app.modules.agents.run_repository import RunRepository
@@ -98,6 +106,14 @@ async def list_agents(ctx: ToolContext, args: ListAgentsArgs) -> ToolResult:
     if len(lines) < len(agents):
         lines.append("[more agents than shown here]")
     return ToolResult(SOURCE, "\n".join(lines) or NONE)
+
+
+async def under_way(ctx: ToolContext) -> bool:
+    """Whether this call asked already and only comes back for the answer."""
+    if ctx.call is None:
+        return False
+    repo = AskRepository(ctx.session, ctx.run.org_id)
+    return await repo.of_call(ctx.run.id, ctx.call.step, ctx.call.id) is not None
 
 
 async def ask_agent(ctx: ToolContext, args: AskAgentArgs) -> ToolResult | Wait:
@@ -196,8 +212,24 @@ async def _answered(
     judged = await judge(ctx.session, ctx.run.org_id, {asked.id}, ctx.location)
     if asked.id in judged.refused:
         return refusal(SOURCE, KEPT, attrs)
-    ctx.reads.own_spaces |= judged.spaces_of({asked.id})
+    spaces = await _take_over(ctx, asked)
+    if spaces is None:
+        return refusal(SOURCE, KEPT, attrs)
     ctx.reads.personal = ctx.reads.personal or answer.personal
     if judged.outside:
         outside_mark.note(ctx.reads)
-    return ToolResult(SOURCE, answer.body_md, attrs)
+    return ToolResult(SOURCE, answer.body_md, attrs, spaces=frozenset(spaces))
+
+
+async def _take_over(ctx: ToolContext, asked: Run) -> set[uuid.UUID] | None:
+    """What the asked run read is read by this one too; the spaces it read. None, and
+    nothing noted, where the chat may not read one of them (any more)."""
+    org_id = ctx.run.org_id
+    read = (await PastRunRepository(ctx.session, org_id).reads({asked.id}))[asked.id]
+    if read.spaces:
+        seen = await ReadRepository(ctx.session, org_id).still_visible(ctx.actor, read.spaces)
+        if seen != read.spaces:
+            return None
+    for name in (field.name for field in fields(read)):
+        setattr(ctx.reads, name, getattr(ctx.reads, name) | getattr(read, name))
+    return read.spaces

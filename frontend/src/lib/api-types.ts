@@ -11153,6 +11153,8 @@ export interface components {
          *     `/api/pages/{page_id}/attachments`.
          */
         FilesPageOut: {
+            /** No Ai */
+            no_ai: boolean;
             /**
              * Page Id
              * Format: uuid

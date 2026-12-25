@@ -11,6 +11,9 @@ as a heartbeat or in response to events in the space, limited by daily budgets. 
 M7 (specification 5.4, 5.6, 6.3, 7.4, 8, 9 and 11, as far as built); from M8 external
 tools and external agents.
 
+For questions of one's own nobody needs an agent: the [AI chat](CHAT.md) is there for
+everyone with a model, and it can ask the agents here.
+
 The AI connection itself (connections, keys, outgoing calls, who uses which model,
 usage, AI policy per space and the AI lock) is described in
 [`AI.md`](AI.md). Proposals in the wiki: [`WIKI.md`](WIKI.md#proposals-since-m6),

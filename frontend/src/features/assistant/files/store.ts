@@ -10,6 +10,8 @@ export interface ChatFile {
   key: string
   name: string
   attachment: Attachment | null
+  /** No AI reads what lies in the place it went to (the page or the space is locked). */
+  locked: boolean
   error: unknown
 }
 
@@ -59,7 +61,13 @@ async function upload(
   const entries = files.map((file) => ({ file, key: `f${++counter}` }))
   change(queryClient, chatId, (now) => [
     ...now,
-    ...entries.map(({ file, key }) => ({ key, name: file.name, attachment: null, error: null })),
+    ...entries.map(({ file, key }) => ({
+      key,
+      name: file.name,
+      attachment: null,
+      locked: false,
+      error: null,
+    })),
   ])
   const settle = (key: string, found: Partial<ChatFile>) => {
     if (session.aborted) return
@@ -72,7 +80,8 @@ async function upload(
     if (!waits?.some((f) => f.key === key)) continue
     try {
       const page = await onceAdmitted(() => loosePage(spaceId), waiting)
-      settle(key, { attachment: await uploadAttachment(page.page_id, file, waiting) })
+      const attachment = await uploadAttachment(page.page_id, file, waiting)
+      settle(key, { attachment, locked: page.no_ai })
     } catch (error) {
       settle(key, { error })
     }

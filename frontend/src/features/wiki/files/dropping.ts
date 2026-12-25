@@ -6,7 +6,7 @@ import { uploadAttachment } from '../attachments/queries'
 import { invalidateTree } from '../queries'
 import { filesKey } from './queries'
 
-type LoosePage = Schemas['FilesPageOut']
+type LoosePage = Pick<Schemas['FilesPageOut'], 'page_id' | 'title'>
 
 /** Files put into a space at once: how far they are, then what became of them. */
 export interface Drop {

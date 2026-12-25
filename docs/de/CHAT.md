@@ -107,7 +107,7 @@ Programme gleichermaßen. Was Menschen sehen, ändern sie nicht.
 | Dein Postfach | ist für KI zu, bis du es im Profil öffnest |
 
 Eine neue Seite unter einer gesperrten ist von Anfang an gesperrt, ebenso eine dorthin
-verschobene. Ein gesperrter Bereich trägt in der Liste der Bereiche und an seinen Seiten ein
+verschobene, importierte oder aus dem Papierkorb zurückgeholte. Ein gesperrter Bereich trägt in der Liste der Bereiche und an seinen Seiten ein
 Zeichen mit Text.
 
 Ein Bereich kann auch nur für KI offen sein, die auf eurem eigenen Rechner läuft („nur

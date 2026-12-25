@@ -225,7 +225,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   Verzeichnis nicht nennt, sobald es Sperren nennt. Wird die eigene Datei einer
   gesperrten Seite übersprungen (etwa weil sie zu groß ist) oder ist sie nicht lesbar,
   kommen ihre Anhänge und die leere Seite für ihre Unterseiten gesperrt an. Das Ergebnis sagt, wie viele Seiten
-  und Dateien gesperrt ankamen. Ein Export aus der Zeit vor dieser Änderung nennt keine
+  und Dateien gesperrt ankamen. Was ein Import unter eine schon gesperrte Seite legt, kommt
+  auf jeder Ebene ebenfalls gesperrt an. Ein Export aus der Zeit vor dieser Änderung nennt keine
   Sperren: Prüfen Sie die Seiten nach dem Import selbst.
 - **Versionen von Agenten:** Schreibt ein Agent (oder wird sein Vorschlag angenommen),
   hat die Version die Quelle `agent`, den Agenten als Autor, den Lauf (`run_id`) und

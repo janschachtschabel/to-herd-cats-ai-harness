@@ -103,7 +103,8 @@ Für den Betrieb:
   nach Rückfrage ändert oder ohne; anfangs mit Rückfrage. Verbrauch und Budgets zählen für
   die fragende Person.
 - KI-Sperren: beim Anlegen eines Bereichs wählbar, eine Seite auf Wunsch mit allem darunter;
-  neue und verschobene Seiten unter einer gesperrten sind gesperrt; gesperrte Bereiche tragen
+  neue, verschobene, importierte und wiederhergestellte Seiten unter einer gesperrten sind
+  gesperrt; gesperrte Bereiche tragen
   ein Zeichen in der Liste und an ihren Seiten.
 - Die Suche eines Agenten zeigt nur noch Treffer, die er mit seinen Werkzeugen auch lesen darf.
 - Revision `e5a9c3f7b1d4` (nur erweiternd). Keine neue Einstellung. Den Chat erst einschalten,

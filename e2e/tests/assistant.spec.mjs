@@ -101,7 +101,7 @@ test("a file and a question: the chat reads the file and answers", async () => {
   expect(await stubLog(owner.request)).toContain(files.items[0].id);
   await shot(page, "answer");
   // It is no conversation among the messages.
-  await expect(page.getByText("Noch keine Direktnachrichten.")).toBeVisible();
+  expect((await call(paula, "GET", "/api/dms")).items).toHaveLength(0);
 });
 
 test("the chat asks an AI member and goes on with its answer", async () => {

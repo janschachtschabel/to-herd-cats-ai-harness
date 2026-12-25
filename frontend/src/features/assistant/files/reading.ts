@@ -20,7 +20,7 @@ interface Asked {
 export function readingOf(file: ChatFile, asked?: Asked): Reading {
   if (file.error) return 'refused'
   if (!file.attachment) return 'uploading'
-  if (file.attachment.no_ai) return 'locked'
+  if (file.locked || file.attachment.no_ai) return 'locked'
   const conversion = file.attachment.conversion
   if (!conversion || conversion.switched_off) return 'unreadable'
   const state = asked?.state ?? conversion.state

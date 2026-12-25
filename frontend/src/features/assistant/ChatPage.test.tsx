@@ -93,7 +93,7 @@ describe('the AI chat', () => {
     })
     const api = chatApi({
       extra: {
-        'POST /api/spaces/:id/files/page': { page_id: 'loose', path: 'ablage' },
+        'POST /api/spaces/:id/files/page': { page_id: 'loose', title: 'Ablage', no_ai: false },
         'POST /api/pages/:id/attachments': { status: 201, body: attachment },
       },
     })
@@ -114,6 +114,26 @@ describe('the AI chat', () => {
     await waitFor(() =>
       expect(screen.queryByRole('list', { name: 'Angefügte Dateien' })).not.toBeInTheDocument(),
     )
+  })
+
+  test('files dropped anywhere on the chat are attached, never opened by the browser', async () => {
+    const api = chatApi({
+      extra: {
+        'POST /api/spaces/:id/files/page': { page_id: 'loose', title: 'Ablage', no_ai: true },
+        'POST /api/pages/:id/attachments': {
+          status: 201,
+          body: makeAttachment({ id: 'file-2', filename: 'Plan.txt' }),
+        },
+      },
+    })
+    await renderApp(`/chat/${ID}`)
+    const title = await screen.findByRole('heading', { level: 1, name: chat.title ?? '' })
+    const dropped = { dataTransfer: { files: [makeFile('Plan.txt')], types: ['Files'] } }
+    expect(fireEvent.dragOver(title, dropped)).toBe(false) // the browser's own way is off
+    expect(fireEvent.drop(title, dropped)).toBe(false)
+    expect(await screen.findByText('Plan.txt')).toBeInTheDocument()
+    await waitFor(() => expect(api.find('POST', '/api/pages/loose/attachments')).toHaveLength(1))
+    expect(await screen.findByText(/gesperrt/)).toBeInTheDocument()
   })
 
   test('renaming sends the version; deleting asks and leads back to the start', async () => {

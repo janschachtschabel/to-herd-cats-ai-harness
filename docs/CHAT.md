@@ -100,7 +100,8 @@ alike. They do not change what people see.
 | A Google Drive link | the lock at the link; it holds for that file in every space |
 | Your mailbox | is closed for AI until you open it in your profile |
 
-A new page below a locked page is locked from the start, and so is a page moved there. A
+A new page below a locked page is locked from the start, and so is a page moved,
+imported or brought back from the trash there. A
 locked space carries a sign with words in the list of spaces and on its pages.
 
 A space can also be open only for AI that runs on your own machine ("only certain

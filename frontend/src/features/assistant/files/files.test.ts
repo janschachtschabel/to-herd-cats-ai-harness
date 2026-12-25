@@ -8,6 +8,7 @@ const file = (overrides: Partial<ChatFile> = {}): ChatFile => ({
   key: 'f1',
   name: 'a.txt',
   attachment: makeAttachment({ id: 'a-1', filename: 'a.txt' }),
+  locked: false,
   error: null,
   ...overrides,
 })
@@ -48,5 +49,7 @@ describe('files of a chat', () => {
     expect(readingOf(converted('queued', true))).toBe('unreadable')
     expect(readingOf(file({ attachment: makeAttachment({ conversion: null }) }))).toBe('unreadable')
     expect(readingOf(file({ attachment: makeAttachment({ no_ai: true }) }))).toBe('locked')
+    // The page for loose files, or one's whole space, is locked.
+    expect(readingOf({ ...converted('done'), locked: true })).toBe('locked')
   })
 })

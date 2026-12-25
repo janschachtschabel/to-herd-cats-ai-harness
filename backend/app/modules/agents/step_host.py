@@ -212,7 +212,8 @@ class RunHost:
             started = time.perf_counter()
             with caused_by(run.id):  # what the tool emits names the run (plan M7)
                 held = None
-                if grant == Grant.CONFIRM:  # under the mark: personal (L2)
+                back = spec.under_way is not None and await spec.under_way(ctx)
+                if grant == Grant.CONFIRM and not back:  # under the mark: personal (L2)
                     held = await gate(ctx, spec, args, personal=await owes_release(ctx, args))
                 if isinstance(held, ToolResult | Wait):
                     result: ToolResult | Wait = held

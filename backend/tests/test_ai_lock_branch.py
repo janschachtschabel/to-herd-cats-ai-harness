@@ -2,6 +2,8 @@
 page's lock reaches the pages below it when asked to, and what is made or moved below a
 locked page is locked with it."""
 
+import io
+import zipfile
 from typing import Any
 
 import pytest
@@ -115,3 +117,44 @@ async def test_an_import_keeps_what_the_archive_says(
     )
     assert r.status_code == 200, r.text
     assert r.json()["locked"] == 1, r.text
+
+
+async def test_a_page_restored_below_a_page_locked_since_is_locked(
+    wiki: Wiki, branch: list[dict[str, Any]]
+) -> None:
+    top, middle, leaf, _ = branch
+    r = await wiki.admin.post(
+        f"/api/pages/{middle['id']}/trash", json={"version": middle["version"]}
+    )
+    assert r.status_code < 300, r.text
+    assert (await _lock(wiki.admin, top)).status_code == 200
+    assert (await wiki.admin.post(f"/api/pages/{middle['id']}/restore")).status_code == 200
+    assert await _locked(wiki.admin, middle, leaf) == [True, True]
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"personal/neu.md": "# Neu\nx", "personal/neu/tief.md": "# Tief\ny"},
+        {".obsidian/app.json": "{}", "Personal/Neu.md": "x", "Personal/Neu/Tief.md": "y"},
+    ],
+    ids=["markdown", "vault"],
+)
+async def test_what_is_imported_below_a_locked_page_is_locked_at_every_level(
+    wiki: Wiki, files: dict[str, str]
+) -> None:
+    top = await new_page(wiki.admin, wiki.space_id, "Personal")
+    assert (await _lock(wiki.admin, top)).status_code == 200
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as archive:
+        for name, text in files.items():
+            archive.writestr(name, text)
+    r = await wiki.admin.post(
+        f"/api/spaces/{wiki.space_id}/import",
+        content=packed.getvalue(),
+        headers={"content-type": "application/zip"},
+    )
+    assert r.status_code == 200 and r.json()["locked"] == 2, r.text
+    tree = (await wiki.admin.get(f"/api/spaces/{wiki.space_id}/pages/tree")).json()
+    pages = tree if isinstance(tree, list) else tree["items"]
+    assert len(pages) == 3 and all(await _locked(wiki.admin, *pages))

@@ -139,13 +139,12 @@ class PageService:
         creator may publish an own draft, as `publish` allows. `by`: written for an
         agent (`authorship.py`), which becomes the page's creator. `no_ai`: locked for AI
         from its first moment (a Drive file taken over that is locked, plan M11 task 6);
-        below a page locked for AI it always is (`ai_lock.py`), except below one the same
-        import made: there the archive says which pages are locked."""
+        below a page locked for AI it always is (`ai_lock.py`, `Siblings.locks`)."""
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
         pages = self.repo(actor)
         siblings = siblings or Siblings()
         await siblings.lock(pages, space_id)
-        parent_path = None
+        parent_path, held = None, False
         if parent_id is not None:
             parent = await siblings.parent(pages, space_id, parent_id)
             if parent is None:
@@ -153,7 +152,7 @@ class PageService:
             if depth_of(parent.path) >= MAX_DEPTH:
                 raise ValidationFailed(code="page.too_deep")
             parent_path = parent.path
-            no_ai = no_ai or (parent.no_ai and parent.id not in siblings.made)
+            held = siblings.locks(parent)
             publish = publish and parent.status == PageStatus.PUBLISHED
         taken = await siblings.slugs(pages, space_id, parent_id)
         slug = (
@@ -174,7 +173,7 @@ class PageService:
                 sort_order=sort_order,
                 content_md=content_md,
                 properties=properties,
-                no_ai=no_ai,
+                no_ai=no_ai or held,
                 status=PageStatus.PUBLISHED if publish else PageStatus.DRAFT,
                 published_at=published_at,
                 reviewed_at=published_at,  # publishing counts as a review (`review.py`)
@@ -187,7 +186,7 @@ class PageService:
         await VersionService(self.session).record(
             page, actor, source, session_key=session_key, first=True, by=by
         )
-        siblings.made.add(page.id)
+        siblings.note(page, held=held)
         details = {"space_id": str(space_id), "path": page.path}
         await record(self.session, actor, "page.created", "page", page.id, details)
         timeline = source != VersionSource.IMPORT  # an import emits no events

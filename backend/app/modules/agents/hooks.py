@@ -67,6 +67,7 @@ class _Hooks:
             return None
         if conversation.chat and conversation.title is None:
             conversation.title = chat_title(message.body_md)
+            conversation.version += 1  # a rename begun before is told (409)
         if message.parent_id is not None:
             return RunStart(None, Refusal.THREAD_REPLY.value, agent.id)
         why = await refusal(session, actor, agent)

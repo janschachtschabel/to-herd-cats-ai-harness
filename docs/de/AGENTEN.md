@@ -11,6 +11,9 @@ einer Person zu einem Zeitpunkt, wiederkehrend, als Heartbeat oder auf Ereigniss
 Bereich hin, begrenzt durch Tagesbudgets. Stand: M7 (Spezifikation 5.4, 5.6, 6.3, 7.4,
 8, 9 und 11, soweit gebaut); aus M8 externe Werkzeuge und externe Agenten.
 
+Für eigene Fragen braucht niemand einen Agenten: Der [KI-Chat](CHAT.md) steht allen mit
+einem Modell offen und kann die Agenten hier fragen.
+
 Die KI-Anbindung selbst (Verbindungen, Schlüssel, ausgehende Aufrufe, wer welches
 Modell nutzt, Verbrauch, KI-Richtlinie je Bereich und KI-Sperre) steht in
 [`KI.md`](KI.md). Vorschläge im Wiki: [`WIKI.md`](WIKI.md#vorschläge-seit-m6),
