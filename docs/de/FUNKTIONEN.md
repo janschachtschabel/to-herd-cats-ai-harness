@@ -107,8 +107,9 @@ Mehr: [Agenten](AGENTEN.md), [MCP](MCP.md).
 
 ## Verwaltung und Sicherungen
 
-Eigentümer und Admins verwalten Personen, Anmeldung, Gruppen, KI, Integrationen und
-Sicherungen an einem Ort. Sicherungen laufen nach Zeitplan und lassen sich im Browser
+Eigentümer und Admins verwalten Personen, Teams, Anmeldung, KI, Integrationen und
+Sicherungen an einem Ort. Ein Team wie „IT“ oder „Marketing“ bekommt seine Personen und
+seinen Bereich in einem Schritt. Sicherungen laufen nach Zeitplan und lassen sich im Browser
 einspielen. Mehr: [Sicherung](SICHERUNG.md), [Konfiguration](KONFIGURATION.md).
 
 ![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](../images/tour/de/34-administration.webp)

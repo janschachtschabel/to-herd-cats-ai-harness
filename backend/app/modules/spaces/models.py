@@ -47,6 +47,7 @@ class Space(UuidPk, OrgScoped, Base):
         UniqueConstraint("org_id", "owner_user_id"),
         CheckConstraint("kind IN ('open', 'team', 'personal')", name="kind"),
         CheckConstraint("(kind = 'personal') = (owner_user_id IS NOT NULL)", name="personal_owner"),
+        CheckConstraint("kind <> 'personal' OR team_id IS NULL", name="personal_no_team"),
         CheckConstraint("ai_policy IN ('any', 'restricted', 'none')", name="ai_policy"),
         CheckConstraint(
             f"allowed_locations <@ ARRAY[{_LOCATIONS}]::varchar[] "
@@ -73,6 +74,10 @@ class Space(UuidPk, OrgScoped, Base):
     # The person a personal space belongs to; NULL for every other kind.
     owner_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("app_user.id")
+    )
+    # The team it belongs to, always a member of it too (`spaces/teams.py`); NULL: none.
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("user_group.id", ondelete="SET NULL"), index=True
     )
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     # What AI may receive of the space's content (spec 7.3, `modules/ai/policy.py`);

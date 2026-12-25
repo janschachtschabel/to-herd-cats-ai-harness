@@ -41,6 +41,7 @@ for (const [path, shown] of [
   ["/admin/system", "table"],
   ["/profile", "#presentation-heading"],
   ["/team", "main li a"],
+  ["/admin/groups", "main header button"],
 ]) {
   test(`${path} fits a phone: nothing cut off, no sideways scrolling`, async () => {
     const page = await owner.newPage();

@@ -11,9 +11,12 @@ import {
   LoadMore,
   PageHeader,
 } from '@/features/shared/states'
+import { useTeams } from '@/features/teams/queries'
+import { TeamSelect } from '@/features/teams/TeamSelect'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { PersonAvatar } from './PersonAvatar'
 import { usePeople } from './queries'
+import { namesOf } from './teams'
 
 /** The team: everybody with their picture and position; a card leads to the profile. */
 export function TeamPage() {
@@ -21,7 +24,12 @@ export function TeamPage() {
   const me = useMe()
   const [text, setText] = useState('')
   const q = useDebouncedValue(text.trim())
-  const people = usePeople(q)
+  const [teamId, setTeamId] = useState<string | null>(null)
+  const teams = useTeams()
+  const people = usePeople(q, teamId)
+  // Away only once it is known that there are none: the choice asks for the teams itself,
+  // so hiding it while they load or after a failure would ask without end.
+  const noTeams = !teams.isPending && !teams.isError && teams.items.length === 0
   return (
     <div>
       <PageHeader
@@ -33,15 +41,27 @@ export function TeamPage() {
           </Button>
         }
       />
-      <Input
-        type="search"
-        className="mb-4 max-w-sm"
-        value={text}
-        maxLength={100}
-        onChange={(event) => setText(event.target.value)}
-        aria-label={t('people.search')}
-        placeholder={t('people.search')}
-      />
+      <div className="mb-4 flex flex-wrap items-start gap-3">
+        <Input
+          type="search"
+          className="max-w-sm"
+          value={text}
+          maxLength={100}
+          onChange={(event) => setText(event.target.value)}
+          aria-label={t('people.search')}
+          placeholder={t('people.search')}
+        />
+        {(!noTeams || teamId !== null) && (
+          <div className="flex min-w-48 flex-col gap-1.5">
+            <TeamSelect
+              none={t('people.allTeams')}
+              aria-label={t('people.byTeam')}
+              value={teamId}
+              onChange={setTeamId}
+            />
+          </div>
+        )}
+      </div>
       {people.isPending ? (
         <LoadingState />
       ) : people.isError ? (
@@ -67,6 +87,11 @@ export function TeamPage() {
                   {person.position && (
                     <span className="block truncate text-sm text-muted-foreground">
                       {person.position}
+                    </span>
+                  )}
+                  {person.teams.length > 0 && (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {t('people.teams', { teams: namesOf(person.teams) })}
                     </span>
                   )}
                 </span>

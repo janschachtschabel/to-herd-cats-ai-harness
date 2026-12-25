@@ -8,6 +8,7 @@ import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { GroupDialog } from './GroupDialog'
 import { GroupMembers } from './GroupMembers'
 import { useDeleteGroup, useGroup } from './queries'
+import { TeamSpaces } from './TeamSpaces'
 
 export function GroupPage({ groupId }: { groupId: string }) {
   const { t } = useTranslation()
@@ -31,7 +32,10 @@ export function GroupPage({ groupId }: { groupId: string }) {
       </Link>
       <PageHeader
         title={group.data.name}
-        description={group.data.description || t('groups.fallbackDescription')}
+        description={
+          group.data.description ||
+          t(group.data.is_team ? 'teams.fallbackDescription' : 'groups.fallbackDescription')
+        }
         actions={
           <>
             <Button variant="outline" onClick={() => setEditing(true)}>
@@ -49,17 +53,20 @@ export function GroupPage({ groupId }: { groupId: string }) {
           </>
         }
       />
+      {group.data.is_team && <TeamSpaces team={group.data} />}
       <section aria-labelledby="group-members-heading">
         <h2 id="group-members-heading" className="mb-3 text-base font-semibold">
           {t('groups.members.title')}
         </h2>
-        <GroupMembers groupId={groupId} />
+        <GroupMembers groupId={groupId} isTeam={group.data.is_team} />
       </section>
       <GroupDialog open={editing} group={group.data} onOpenChange={setEditing} />
       <ConfirmDialog
         open={deleting}
-        title={t('groups.delete.title')}
-        text={t('groups.delete.text', { name: group.data.name })}
+        title={t(group.data.is_team ? 'teams.delete.title' : 'groups.delete.title')}
+        text={t(group.data.is_team ? 'teams.delete.text' : 'groups.delete.text', {
+          name: group.data.name,
+        })}
         confirmLabel={t('actions.delete')}
         destructive
         pending={remove.isPending}

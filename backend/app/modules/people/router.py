@@ -19,9 +19,12 @@ async def list_people(
     query: Annotated[PeopleQuery, Query()], actor: ActorDep, session: SessionDep
 ) -> Page[TeamPersonOut]:
     """The active people of the organisation by name, as they present themselves."""
-    page = await PeopleService(session).search(actor, query)
+    service = PeopleService(session)
+    page = await service.search(actor, query)
+    teams = await service.teams_of(actor, page.items)
     return Page[TeamPersonOut](
-        items=[TeamPersonOut.of(user) for user in page.items], next_cursor=page.next_cursor
+        items=[TeamPersonOut.of(user, teams.get(user.id, [])) for user in page.items],
+        next_cursor=page.next_cursor,
     )
 
 
@@ -29,7 +32,10 @@ async def list_people(
 async def read_person(
     person_id: uuid.UUID, actor: ActorDep, session: SessionDep
 ) -> PersonProfileOut:
-    return PersonProfileOut.of(await PeopleService(session).get(actor, person_id))
+    service = PeopleService(session)
+    user = await service.get(actor, person_id)
+    teams = await service.teams_of(actor, [user])
+    return PersonProfileOut.of(user, teams.get(user.id, []))
 
 
 @router.get(

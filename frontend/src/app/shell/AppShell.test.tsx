@@ -15,7 +15,7 @@ describe('shell', () => {
     await renderApp('/spaces')
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     expect(within(nav).getByRole('heading', { name: 'Verwaltung' })).toBeInTheDocument()
-    for (const name of ['Personen', 'Gruppen', 'Protokoll']) {
+    for (const name of ['Personen', 'Teams und Gruppen', 'Protokoll']) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
     }
   })
