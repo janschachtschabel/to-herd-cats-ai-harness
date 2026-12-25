@@ -1,0 +1,160 @@
+"""Links to files, as a vault writes them and as the app does.
+
+In a page a file is `/api/attachments/<id>`, so that page view and live editor show it; in
+the vault it is `![[Bild.png|300]]`. A file that is embedded but no picture the app shows
+keeps that in the link's title: `[a.pdf](/api/attachments/<id> "embed")`. What names no
+file of the vault, or stands in code, stays as written."""
+
+import re
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass
+from urllib.parse import quote, unquote
+
+from app.modules.wiki.vault import code
+from app.modules.wiki.vault.names import key
+
+EMBED = "embed"
+_UUID = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+_LABEL = r"\[((?:[^\[\]\\\n]|\\.){0,1000})\]"
+_WIKI = re.compile(r"(?<!\\)(!?)\[\[([^\[\]\n]{1,1500})\]\]")
+_LINK = re.compile(
+    rf"(?<!\\)(!?){_LABEL}\((<[^<>\n]{{1,1500}}>|[^\s()<>]{{1,1500}})(?: \"([^\"\n]{{0,500}})\")?\)"
+)
+_OURS = re.compile(
+    rf"(?<!\\)(!?){_LABEL}\(/api/attachments/({_UUID})(#[^\s()\"]{{0,200}})?(?: \"({EMBED})\")?\)"
+)
+_ESCAPE = re.compile(r"\\([!-/:-@\[-`{-~])")
+_SCHEME = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*:")
+_PIPE = re.compile(r"\\?\|")
+
+
+@dataclass(frozen=True, slots=True)
+class FileRef:
+    id: uuid.UUID
+    name: str
+    image: bool  # shown in the page
+
+
+class Files:
+    """The files of a vault by path, found as Obsidian finds them."""
+
+    def __init__(self, paths: Mapping[str, FileRef]) -> None:
+        self._by_path = {key(path): ref for path, ref in paths.items()}
+        self._by_name: dict[str, list[str]] = {}
+        for path in sorted(paths, key=lambda p: (p.count("/"), p)):  # the nearest to the top
+            self._by_name.setdefault(key(path.rpartition("/")[2]), []).append(path)
+        self._path_of = {ref.id: path for path, ref in paths.items()}
+
+    def spelled(self, file_id: uuid.UUID) -> tuple[str, str] | None:
+        """(the shortest name that finds the file, its path)."""
+        path = self._path_of.get(file_id)
+        if path is None:
+            return None
+        name = path.rpartition("/")[2]
+        return (name if len(self._by_name[key(name)]) == 1 else path), path
+
+    def find(self, target: str, folder: str) -> FileRef | None:
+        target = target.strip().removeprefix("/")
+        for path in (_joined(folder, target), target):
+            if path and (ref := self._by_path.get(key(path))):
+                return ref
+        named = self._by_name.get(key(target.rpartition("/")[2]), [])
+        tail = key("/" + target.lstrip("./"))
+        fitting = [path for path in named if key("/" + path).endswith(tail)]
+        return self._by_path[key(fitting[0])] if fitting else None
+
+
+def from_vault(markdown: str, files: Files, folder: str) -> str:
+    """The text of a note in `folder` with its files linked as the app links them."""
+
+    def wiki(match: re.Match[str]) -> str:
+        target, *rest = _PIPE.split(match[2])
+        path, hash_, part = target.partition("#")
+        ref = files.find(path, folder) if "." in path else None
+        if ref is None:
+            return match[0]
+        label = "|".join(rest) or ref.name
+        fragment = quote(f"{hash_}{part}", safe="#=&") if part else ""
+        return _ours(bool(match[1]), label, ref, fragment)
+
+    def link(match: re.Match[str]) -> str:
+        target = match[3].strip("<>")
+        if target.startswith(("/api/", "#")) or _SCHEME.match(target):
+            return match[0]
+        path, hash_, part = target.partition("#")
+        ref = files.find(unquote(path), folder) if "." in path else None
+        if ref is None:
+            return match[0]
+        return _ours(bool(match[1]), match[2], ref, f"{hash_}{part}")
+
+    return code.replace(code.replace(markdown, _LINK, link), _WIKI, wiki)
+
+
+def _ours(embedded: bool, label: str, ref: FileRef, fragment: str) -> str:
+    shown = embedded and ref.image
+    title = f' "{EMBED}"' if embedded and not shown else ""
+    return f"{'!' if shown else ''}[{label}](/api/attachments/{ref.id}{fragment}{title})"
+
+
+def to_vault(markdown: str, files: Files, renamed: Mapping[str, str] | None = None) -> str:
+    """The text of a page as the vault's note; `renamed`: titles (by `names.key`) of pages
+    whose file has another name."""
+
+    def ours(match: re.Match[str]) -> str:
+        found = files.spelled(uuid.UUID(match[3]))
+        if found is None:
+            return match[0]
+        name, path = found
+        embedded = "!" if match[1] or match[5] else ""
+        fragment = match[4] or ""
+        label = _ESCAPE.sub(r"\1", match[2])
+        if re.search(r"[\[\]]", label):
+            return f"{embedded}[{match[2]}]({quote(path)}{fragment})"
+        pipe = "\\|" if _in_table(match) else "|"
+        filename = path.rpartition("/")[2]
+        alias = "" if label in ("", filename) else pipe + label.replace("|", pipe)
+        return f"{embedded}[[{name}{unquote(fragment)}{alias}]]"
+
+    def page(match: re.Match[str]) -> str:
+        target, *rest = _PIPE.split(match[2])
+        title, hash_, part = target.partition("#")
+        stem = (renamed or {}).get(key(title.strip()))
+        if stem is None:
+            return match[0]
+        pipe = "\\|" if _in_table(match) else "|"
+        label = pipe.join(rest) if rest else title.strip()
+        return f"{match[1]}[[{stem}{hash_}{part}{pipe}{label}]]"
+
+    if renamed:
+        markdown = code.replace(markdown, _WIKI, page)
+    return code.replace(markdown, _OURS, ours)
+
+
+def named(markdown: str, files: Files, folder: str) -> set[uuid.UUID]:
+    """The files the text of a note links or embeds."""
+    return linked(from_vault(markdown, files, folder))
+
+
+def linked(markdown: str) -> set[uuid.UUID]:
+    """The attachments the text of a page links."""
+    where = code.Code(markdown)
+    return {uuid.UUID(m[3]) for m in _OURS.finditer(markdown) if not where.holds(m.start())}
+
+
+def _in_table(match: re.Match[str]) -> bool:
+    line = match.string[match.string.rfind("\n", 0, match.start()) + 1 : match.start()]
+    return line.lstrip(" \t>").startswith("|")
+
+
+def _joined(folder: str, target: str) -> str | None:
+    """`target` seen from `folder`, None when it leaves the vault."""
+    path = folder.split("/") if folder else []
+    for part in target.split("/"):
+        if part == "..":
+            if not path:
+                return None
+            path.pop()
+        elif part not in ("", "."):
+            path.append(part)
+    return "/".join(path)

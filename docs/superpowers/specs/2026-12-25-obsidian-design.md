@@ -45,7 +45,7 @@ Import, Export und Abgleich benutzen dieselbe Abbildung (`wiki/vault/`).
   ersetzt.
 - Eigenschaften bleiben als Text, wie sie geschrieben wurden (`page.properties`, höchstens
   20.000 Zeichen), ohne die Schlüssel, die die App selbst führt: `tags`, `title`
-  (nur wenn der Dateiname aus ihm entstand), `status: draft`/`published`, `no_ai`.
+  (nur wenn der Dateiname aus ihm entstand), `status: draft`, `no_ai`.
 - Tags der Seite = Tags der Eigenschaften und `#tags` im Text. Leerzeichen in Namen
   werden im Vault `-`. Wer keine Tags anlegen darf, behält unbekannte in den
   Eigenschaften.
