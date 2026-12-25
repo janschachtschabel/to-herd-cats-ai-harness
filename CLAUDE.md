@@ -270,7 +270,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   only, never `$x$`; one rule `wiki/formula/find.ts` for the page (`remarkFormulas`) and
   the editor, whose document keeps text and code (`insert/formulaView.ts` draws by
   decorations, no node of its own); KaTeX is loaded on demand by `formula/render.ts`
-  alone (`trust` off, bounds), its fonts stay files (`vite.config.ts`, CSP). e2e
+  alone (`trust` off; `formula/limits.ts`: definitions refused in KaTeX's macro table, depth
+  and elements judged before any DOM, a budget per page; `turns.ts`), nothing painted beyond
+  its box (`wiki-prose.css`); pasted HTML goes through `insert/pastedHtml.ts` (a copied
+  formula by its `data-latex`), never through the shared schema; its fonts stay files (`vite.config.ts`, CSP). e2e
   `formulas.spec.mjs`; run by path (`tests/formulas.spec.mjs`).
   e2e `visual-editor.spec.mjs`; `docker-server-smoke.sh` opens a page live through
   Traefik.

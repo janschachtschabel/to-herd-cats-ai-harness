@@ -509,7 +509,12 @@ saves exactly what is there. In the live editor:
   language `math`. Only that is a formula; amounts such as "5 $ and 10 $" and the notation
   `$x^2$` stay text. The export holds the same notation; messages and tickets show it as
   code. What the display (KaTeX) does not understand appears as its source, and so does a
-  formula of more than 5,000 characters.
+  formula of more than 5,000 characters, one with definitions of its own (`\def`,
+  `\newcommand` and the like), one nested very deeply and, on a page with very many
+  formulas (some 900 short ones), every further one. So no formula can hold up the browser;
+  nor does it paint anything beyond its own place. A formula copied from a page becomes a
+  formula again in the visual editor and its source in the Markdown editor; a double click
+  selects the whole of it.
 - **Passed through unchanged:** what the editor cannot show (raw HTML, reference
   links, footnotes, linked images and the like) appears there as a code block and is
   written back on saving exactly as it came. The same goes for every block that the

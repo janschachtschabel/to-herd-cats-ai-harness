@@ -154,6 +154,19 @@
     overflow-x: auto;
     overflow-y: hidden;
   }
+  /* Nothing a formula moves or stretches is painted over the page around it. The margin
+     leaves room for what ordinary signs reach beyond their measured height; the padding,
+     taken back at once, is that room where a browser does not know the margin. */
+  .formula .katex-base {
+    margin: -0.2em;
+    padding: 0.2em;
+    overflow: clip;
+    overflow-clip-margin: 0.3em;
+  }
+  /* A formula is copied whole: its source goes with it (`insert/pastedHtml.ts`). */
+  .wiki-prose .formula {
+    user-select: all;
+  }
   .formula-source {
     display: none;
   }

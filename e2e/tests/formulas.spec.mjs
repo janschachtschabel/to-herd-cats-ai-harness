@@ -2,7 +2,7 @@
 // as formulas in the editor, to the other person in it and on the page.
 import { expect, test } from "@playwright/test";
 import { OWNER, call, publishedPage, signIn, teamSpace } from "./helpers.mjs";
-import { newLineAtEnd } from "./live-typing-helpers.mjs";
+import { clickInto, newLineAtEnd, openLive, toEndOfBlock } from "./live-typing-helpers.mjs";
 
 test("a formula is inserted, seen by both, changed, deleted and read on the page", async ({
   browser,
@@ -95,5 +95,81 @@ test("a formula is inserted, seen by both, changed, deleted and read on the page
       "```math\n\\int_0^1 x\\,dx\n```\n\nEnde",
   );
   expect(problems).toEqual([]);
+  await anna.close();
+});
+
+test("what is copied from the page is pasted as the page's own Markdown", async ({ browser }) => {
+  const anna = await browser.newContext();
+  await signIn(anna, OWNER);
+  await anna.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const space = await teamSpace(anna, "Kopieren");
+  const image = "/api/attachments/01900000-0000-7000-8000-000000000000?inline=1";
+  const text =
+    `Es gilt $\`E = mc^2\`$ immer.\n\nBild ![Zelt](${image}) da, [mehr](/spaces/${space.id}).\n\n` +
+    "```math\n\\frac{a}{b}\n```\n\nEnde";
+  const source = await publishedPage(anna, space.id, "Quelle", text);
+  const target = await publishedPage(anna, space.id, "Ziel", "Anfang");
+  const page = await anna.newPage();
+  await page.goto(`/spaces/${space.id}/p/${source.path}`);
+  const formulas = page.locator(".wiki-prose .formula");
+  await expect(formulas.locator(".katex-html")).toHaveCount(2);
+  await page.evaluate(() => getSelection().selectAllChildren(document.querySelector(".wiki-prose")));
+  await page.keyboard.press("Control+c");
+
+  const tab = await anna.newPage();
+  const { editor } = await openLive(tab, space, target, "Ziel");
+  await newLineAtEnd(tab, editor);
+  await tab.keyboard.press("Control+v");
+  await expect(editor.locator(".formula .katex-html")).toHaveCount(2);
+
+  // One formula alone, taken by a double click.
+  await page.bringToFront();
+  await formulas.first().dblclick();
+  await page.keyboard.press("Control+c");
+  await tab.bringToFront();
+  await clickInto(tab, editor, "Ende"); // a click into the middle would open a formula
+  await toEndOfBlock(tab);
+  await tab.keyboard.press("Enter");
+  await tab.keyboard.press("Control+v");
+  await expect(editor.locator(".formula .katex-html")).toHaveCount(3);
+  await tab.getByRole("button", { name: "Fertig" }).click();
+  await expect(tab).not.toHaveURL(/view=/);
+  const stored = await call(anna, "GET", `/api/pages/${target.id}`);
+  expect(stored.content_md).toBe(`Anfang\n\n${text}\n\n$\`E = mc^2\`$`);
+  await anna.close();
+});
+
+test("a formula paints nothing over the page around it, and none makes it hang", async ({
+  browser,
+}) => {
+  const anna = await browser.newContext();
+  await signIn(anna, OWNER);
+  const space = await teamSpace(anna, "Grenzen");
+  const moved = "\\rlap{\\smash{\\raisebox{20em}{\\colorbox{red}{\\rule{20em}{5em}}}}}";
+  const bomb = `\\def\\a{${"x".repeat(2500)}}${"\\a".repeat(400)}`;
+  const deep = `${"\\sqrt{".repeat(400)}x${"}".repeat(400)}`;
+  const doc = await publishedPage(
+    anna,
+    space.id,
+    "Fremd",
+    [moved, bomb, deep, "y"].map((latex) => `$\`${latex}\`$`).join("\n\n"),
+  );
+  const tab = await anna.newPage();
+  await tab.goto(`/spaces/${space.id}/p/${doc.path}`);
+  // The bomb and the nested one stand there as their source, the others are drawn.
+  await expect(tab.locator(".wiki-prose .katex-html")).toHaveCount(2);
+  const above = () =>
+    tab.evaluate(() => {
+      const top = document.querySelector(".formula .katex-base").getBoundingClientRect().top - 10;
+      const over = [];
+      for (let y = 5; y < top; y += 10)
+        for (let x = 5; x < innerWidth; x += 10)
+          if (document.elementFromPoint(x, y)?.closest(".katex")) over.push([x, y]);
+      return over.length;
+    });
+  await tab.evaluate(() => scrollTo(0, 0));
+  expect(await above()).toBe(0);
+  await tab.getByRole("link", { name: "Bearbeiten", exact: true }).click();
+  await expect(tab).toHaveURL(/view=live/);
   await anna.close();
 });

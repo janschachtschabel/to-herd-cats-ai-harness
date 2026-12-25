@@ -4,6 +4,7 @@
 import { Extension } from '@tiptap/core'
 import { NodeSelection, Plugin, TextSelection, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
+import { pageBudget } from '../../formula/limits'
 import { showFormula } from '../../formula/render'
 import { formulaBeside, formulasInBlock, isFormulaBlock, selectedFormula } from './formulaCommands'
 
@@ -58,7 +59,9 @@ function widget(
 function decorations(state: EditorState, options: FormulaViewOptions): DecorationSet {
   const { doc, selection } = state
   const found: Decoration[] = []
+  const affordable = pageBudget() // beyond it the source stays, as on the page
   function add(from: number, to: number, latex: string, block: boolean) {
+    if (!affordable(latex)) return
     const { anchor, head } = selection
     const whole = selection.from <= from && to <= selection.to
     const inside = [anchor, head].some((pos) => from < pos && pos < to)
