@@ -70,6 +70,9 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
     Dateien auf den Text ziehen tut dasselbe. Was du einfügst, wird ein Anhang der Seite.
     **Fertig** wartet, bis jede Datei im Text angekommen ist. Bilder in einem aus Word
     kopierten Text kommen nicht mit: füge sie einzeln ein. Ein Bild kann kein Link sein.
+
+  Werkzeugleiste, Statusanzeige und **Fertig** bleiben beim Scrollen oben im Fenster. Auf
+  dem Handy ist die Werkzeugleiste eine Zeile, die sich seitlich schieben lässt.
 - **Er ist ein gemeinsamer Editor** (dieses Dokument nennt ihn auch Live-Editor): Alle,
   die die Seite so geöffnet haben, sehen die Änderungen der anderen sofort, dazu Namen und Cursor (Name und
   Farbe setzt der Server aus der Anmeldung; niemand kann sich als jemand anderes
@@ -101,12 +104,17 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
 - **Generationen:** Speichern im Markdown-Editor, Wiederherstellen einer Version,
   Verschieben und Papierkorb beenden eine laufende Live-Sitzung. Die offenen
   Live-Editoren melden „Die Seite wurde außerhalb der Live-Sitzung geändert“, laden den
-  neuen Stand und arbeiten in einer neuen Sitzung weiter. Wer dabei einen anderen Text
-  hatte, kann ihn als Markdown kopieren. Ein alter Live-Stand überschreibt den neuen
-  nie; bis die offenen Editoren das Ende bemerken, vergehen bis zu 5 s.
+  neuen Stand und arbeiten in einer neuen Sitzung weiter. Ein alter Live-Stand
+  überschreibt den neuen nie; bis die offenen Editoren das Ende bemerken, vergehen bis zu
+  5 s.
+- **Text, den der Server nie bestätigt hat** (etwa während einer Unterbrechung getippt),
+  geht am Ende seiner Sitzung nicht still verloren: Was sie auch beendet hat, der Editor
+  bleibt offen und bietet den Text als Markdown zum Kopieren an. Beim Verlassen wird
+  gefragt, bis er kopiert ist.
 - Verliert jemand während der Live-Bearbeitung das Schreibrecht (Rolle, Deaktivierung,
   Abmeldung durch einen Administrator), wird seine Verbindung getrennt und sein Editor
-  schreibgeschützt; seine ungespeicherten Eingaben werden verworfen. Eine normale
+  schreibgeschützt; seine ungespeicherten Eingaben werden nicht gespeichert, nur zum
+  Kopieren angeboten. Eine normale
   Abmeldung oder abgelaufene Sitzung ist kein Rechteentzug: Was die Person getippt hat,
   wird zuerst gespeichert, dann endet nur ihre Verbindung.
 

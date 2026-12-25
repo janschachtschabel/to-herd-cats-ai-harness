@@ -64,6 +64,9 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
     on the text does the same. What you insert becomes an attachment of the page.
     **Done** waits until every file has arrived in the text. Pictures inside text copied
     from Word do not come along: insert them on their own. A picture cannot be a link.
+
+  The toolbar, the status and **Done** stay at the top of the window while you scroll. On
+  a phone the toolbar is one row that scrolls sideways.
 - **It is a shared editor** (this document also calls it the live editor): everyone who
   has the page open this way sees the others' changes at once, along with names and
   cursors (the server sets name and colour from the sign-in; nobody can pose as someone else or overwrite someone
@@ -90,13 +93,15 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   within a few seconds, it keeps trying and offers the Markdown editor meanwhile.
 - **Generations:** saving in the Markdown editor, restoring a version, moving and the
   trash end a running live session. The open live editors report "The page was changed
-  outside the live session", load the new state and carry on in a new session. Anyone
-  who had a different text at that moment can copy it as Markdown. An old live state
+  outside the live session", load the new state and carry on in a new session. An old live state
   never overwrites the new one; it takes up to 5 s for the open editors to notice the
   end.
+- **Text the server never confirmed** (typed while the connection was down, for example)
+  is not thrown away silently when its session ends: whatever ended it, the editor stays
+  open and offers the text as Markdown to copy. Leaving asks until you copied it.
 - If someone loses the right to write during live editing (role, deactivation, being
   signed out by an administrator), their connection is closed and their editor becomes
-  read-only; their unsaved input is discarded. A normal sign-out or an expired session
+  read-only; their unsaved input is not saved, only offered for copying. A normal sign-out or an expired session
   is not a loss of rights: what the person typed is saved first, then only their
   connection ends.
 

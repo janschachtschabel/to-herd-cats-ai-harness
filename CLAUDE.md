@@ -261,6 +261,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   tables, links, images and files (`wiki/collab/insert/`, also pasted and dropped ones);
   every action of it calls `markInput(editor)` first, else the load guard drops the
   change; no extension that may change the document is configured in the browser alone.
+  Text the server never confirmed is offered whatever ends the document
+  (`useLiveSession.keepUnconfirmed`), so an open editor stays mounted through failed
+  refetches (`PageScreen`, `WikiLayout`). Its tools stand in the sticky
+  `collab/EditorBar` (no ancestor below `main` may clip). Heading ids and the contents
+  list come from `wiki/headings.ts` alone. e2e `visual-editor-long.spec.mjs`.
   Formulas (plan `2026-12-25-formeln-im-wiki.md`): `` $`x`$ `` and ```` ```math ````
   only, never `$x$`; one rule `wiki/formula/find.ts` for the page (`remarkFormulas`) and
   the editor, whose document keeps text and code (`insert/formulaView.ts` draws by

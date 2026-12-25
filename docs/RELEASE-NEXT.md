@@ -45,6 +45,23 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   dreimal so schnell auf. Dafür findet die Suche nach Bedeutung geringfügig weniger (die
   Antwort unter den ersten zehn: 89,8 statt 91,6 %).
 
+## Behoben
+
+- **Text aus einer Unterbrechung geht nicht mehr still verloren.** Hat jemand die Seite
+  geändert, während die eigene Verbindung weg war, bietet der visuelle Editor den nicht
+  gespeicherten Text jetzt immer zum Kopieren an und fragt beim Verlassen, solange er nicht
+  kopiert ist ([`WIKI.md`](de/WIKI.md#zwei-editoren)).
+- **Werkzeugleiste, Status und „Fertig“ bleiben sichtbar**, auch in langen Seiten und auf
+  dem Handy.
+- Das Inhaltsverzeichnis einer Wiki-Seite zeigt Überschriften so, wie sie auf der Seite
+  stehen, Formeln gesetzt; seine Links führen auch bei gleichnamigen Überschriften an die
+  richtige Stelle.
+- Tabellen im Wiki trennen Wörter nicht mehr mitten im Wort; breite Tabellen lassen sich
+  seitlich schieben.
+- Der Markdown-Editor passt auf ein Handy.
+- Eine Wiki-Seite wird vollständig gedruckt, ohne Seitenleiste, Seitenbaum und Knöpfe.
+  Tickets, Drive-Links und Anhänge der Seite werden nicht mitgedruckt.
+
 ## Einstellungen
 
 Keine neuen. Im Chart genügen mit `embedding.existingClaim` jetzt 2 GiB für den Worker
