@@ -32,7 +32,7 @@ einschaltet; im Docker-Server-Stack gibt es sie nicht.
 ### Dateien durchsuchbar (M5 Rest)
 
 - **Ein Register der Umwandler** (M5 Rest Task 1): Text, Markdown, CSV und HTML werden
-  an einer Stelle zu Markdown (`backend/app/modules/conversion/`), für Drive und bald
+  an einer Stelle zu Markdown (`backend/app/modules/conversion/`), für Drive und
   für Anhänge; eine Umwandlung kann in einem Kindprozess unter einer CPU- und
   Speichergrenze laufen. Sichtbar: Eine CSV-Datei aus Drive lässt sich jetzt als Seite
   übernehmen (als Tabelle, wie ein Google Sheet; getrennt durch Komma, Semikolon oder
@@ -374,15 +374,21 @@ Vorher sichern ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)). Dann:
    `migrate.vector_missing` ab, und die alte Version läuft weiter. Jeder mitgelieferte
    Stack legt sie mit `python -m app.stack db-owner` selbst an.
 2. **Bereitstellen.** Der Docker-Server-Stack mit leerem `HERD_IMAGE_TAG` holt 1.2.0 beim
-   nächsten Bereitstellen; wer `1.1` oder `1.1.0` eingetragen hat, ändert den Wert. Die
-   Migration läuft vor den neuen Prozessen von selbst.
+   nächsten Bereitstellen; wer `1.1` oder `1.1.0` eingetragen hat, ändert den Wert.
+   Zwei Änderungen stecken in seiner `docker-compose.yml`, nicht im Abbild (das Profil
+   `port` startet, `host.docker.internal`): Wer die Datei selbst heruntergeladen hat, holt
+   sie vorher neu. Die Compose-Referenz: `git checkout v1.2.0`, dann im Ordner
+   `deploy/compose` `docker compose up -d --build --wait`. Helm: `helm upgrade` mit dem
+   Chart 1.2.0. Die Migration läuft vor den neuen Prozessen von selbst.
 3. **Wer will, danach:** PDF und Office mit der Rolle `convert`
    ([`WIKI.md`](de/WIKI.md#pdf--und-office-dateien-die-rolle-convert)), die Suche nach
    Bedeutung ([`KI.md`](de/KI.md#der-semantische-index)). Beide brauchen mehr Speicher
    (oben, „Einstellungen“).
 
 Ein Prozess von 1.1.0 läuft gegen die neue Datenbank weiter, bis er ersetzt ist; Anhänge,
-die er dabei speichert, reiht der neue Worker später ein. Endgültig zurück auf 1.1.0 geht
+die er dabei speichert, reiht der neue Worker später ein. Geprobt am 25.12.2026 mit den
+Demo-Daten: 1.1.0 lief auf dem neuen Schema weiter, danach fand 1.2.0 auch die Dateien, die
+1.1.0 vor und nach der Migration gespeichert hatte. Endgültig zurück auf 1.1.0 geht
 es wie immer nur mit der Sicherung von vorher. Ein Archiv lässt sich nur in eine Datenbank
 mit der Erweiterung `vector` einspielen (`restore.vector_missing`).
 
@@ -406,7 +412,7 @@ nicht anwendbar, 4 Lücken als dokumentierte Abweichungen
 ([`SICHERHEIT.md`](de/SICHERHEIT.md)). Dazu:
 
 - Die Suche nach Bedeutung findet Verwandtes, nicht sicher eine Antwort: Gemessen gehen
-  4,2 % der Antworten verloren, und 16 % der Texte einer anderen Frage kommen durch
+  4,2 % der Antworten verloren, und 12,3 % der Texte einer anderen Frage kommen durch
   ([`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest)).
 - Die Rolle `convert` liest rund 23 bis 37 Seiten einer PDF mit Text je Minute und 16 bis
   23 gescannte (4 vCPU, [`STECKBRIEF.md`](STECKBRIEF.md#gemessen-hybride-suche-m5-rest));

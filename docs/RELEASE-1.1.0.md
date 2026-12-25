@@ -1,13 +1,13 @@
 # to-herd-cats-ai 1.1.0
 
-**Vorbereitet bis vor den Tag.** 1.1.0 ist die erste veröffentlichte Freigabe; den Tag
-`v1.1.0` setzt nur Jan (die Schritte stehen am Ende, [„Übergabe an Jan“](#übergabe-an-jan)):
+**Veröffentlicht am 24.12.2026** (Tag `v1.1.0` auf `f1d3b02`). 1.1.0 ist die erste
+veröffentlichte Freigabe:
 
 - `backend/pyproject.toml`, `version` und `appVersion` des Charts und die drei
   `package.json` stehen auf **1.1.0**, der Docker-Server-Stack nennt als Image `latest`; `backend/alembic/RELEASED` nennt den Head `f9d5b3a7c1e4` (die Migration
   der Einrichtung im Browser, die nach dem Schlusspaket in 1.1.0 kam)
   (`check_migrations --require-released-head` und `check-chart-version.sh v1.1.0` sind
-  grün). Image und Chart mit dieser Nummer erscheinen erst, wenn der Tag gesetzt ist.
+  grün).
 - Den Tag `v1.0.0` gibt es nicht: Jan hat am 18.11.2026 entschieden, dass getaggt wird,
   wenn die ganze App fertig ist, und dass es nur einen Tag gibt, `v1.1.0` (Schlusspaket
   Entscheidung 18; 1.1.0 und nicht 2.0.0, weil seit 1.0.0 nichts Unverträgliches
