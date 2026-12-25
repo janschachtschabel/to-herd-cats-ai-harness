@@ -24,6 +24,9 @@
   `secret_ref`; user name, hosts and ports live with the mailbox): its plaintext comes
   only from `credentials.password_for`, never as a header. A space connector is in no
   list of shared ones (`scope = 'shared'` alone names those).
+- `backup`: the Google Drive the organisation's backups are copied to
+  (`modules/backup_drive`), OAuth only and always `shared`: it is the organisation's,
+  never a person's or a space's.
 """
 
 import uuid
@@ -58,6 +61,7 @@ class Purpose(StrEnum):
     CALENDAR = "calendar"
     DRIVE = "drive"
     MAIL = "mail"
+    BACKUP = "backup"
 
 
 class ConnectorScope(StrEnum):
@@ -135,11 +139,13 @@ class Connector(UuidPk, OrgScoped, Timestamps, Base):
         # The target of `mcp_server`'s (connector_id, purpose) foreign key (R13a-8).
         UniqueConstraint("id", "purpose"),
         CheckConstraint(
-            "purpose = 'mcp' OR (scope IN ('personal', 'space') AND mcp_server_id IS NULL)",
+            "purpose = 'mcp' OR (mcp_server_id IS NULL"
+            " AND (scope = 'shared') = (purpose = 'backup'))",
             name="purpose_personal",
         ),
         CheckConstraint("scope <> 'space' OR purpose IN ('drive', 'mail')", name="space_purpose"),
         CheckConstraint("auth_kind <> 'password' OR purpose = 'mail'", name="password_purpose"),
+        CheckConstraint("purpose <> 'backup' OR auth_kind = 'oauth'", name="backup_oauth"),
         # An OAuth connector connects through an app of its own purpose.
         ForeignKeyConstraint(
             ["oauth_client_id", "purpose"],

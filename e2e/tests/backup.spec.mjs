@@ -18,14 +18,19 @@ test("the owner makes a backup, and a manipulated archive fails the check", asyn
   await expect(page.getByRole("heading", { name: "Sicherung", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sicherung" })).toBeVisible();
 
+  // Backups of other files (`backup-drive.spec.mjs`) may be listed already.
+  const before = (await call(context, "GET", "/api/backups")).items.map((r) => r.id);
   await page.getByRole("button", { name: "Jetzt sichern" }).click();
+  let run;
+  await expect(async () => {
+    const { items } = await call(context, "GET", "/api/backups");
+    run = items.find((r) => r.trigger === "admin" && !before.includes(r.id));
+    expect(run?.state).toBe("ok");
+  }).toPass({ timeout: 120_000 });
   const runs = page.getByRole("region", { name: "Sicherungen" });
   const made = runs.getByRole("row").filter({ hasText: "Verwaltung" }).first();
-  await expect(made).toContainText("gelungen", { timeout: 120_000 });
-
-  const { items } = await call(context, "GET", "/api/backups");
-  const run = items.find((r) => r.trigger === "admin" && r.state === "ok");
-  expect(run?.archive).toBeTruthy();
+  await expect(made).toContainText("gelungen");
+  expect(run.archive).toBeTruthy();
   const name = run.archive;
   const archives = page.getByRole("region", { name: "Archive" });
   await expect(archives.getByRole("cell", { name, exact: true })).toBeVisible();

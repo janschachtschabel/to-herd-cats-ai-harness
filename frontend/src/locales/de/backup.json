@@ -216,6 +216,98 @@
         "submit": "Demo-Daten laden",
         "starting": "Wird gestartet …"
       }
+    },
+    "drive": {
+      "title": "Kopien in Google Drive",
+      "description": "Zusätzlich zu den Archiven oben kann jede neue Sicherung von selbst in ein Google-Konto kopiert werden. Sie wird vorher hier verschlüsselt; Google sieht nur Dateien, die ohne den Wiederherstellungsschlüssel niemand öffnen kann.",
+      "more": "Schritt für Schritt einrichten",
+      "consent": {
+        "connected": "Google ist verbunden. Die neueste Sicherung wird gleich kopiert.",
+        "denied": "Bei Google wurde nicht zugestimmt. Verbunden ist nichts Neues.",
+        "failed": "Die Verbindung zu Google ist nicht zustande gekommen. Meist stimmt das Client-Secret nicht: Trag es unter „Client-Secret ändern …“ neu ein und verbinde noch einmal.",
+        "invalid": "Diese Anfrage war abgelaufen oder schon benutzt. Bitte noch einmal verbinden.",
+        "issuer_mismatch": "Die Antwort kam nicht von Google. Verbunden ist nichts.",
+        "other_account": "Das war ein anderes Google-Konto als bisher. Verbunden ist nichts Neues."
+      },
+      "app": {
+        "title": "Google-App",
+        "none": "Google verlangt für die Verbindung eine eigene App (einen OAuth-Client) in der Google Cloud Console. Lege sie dort einmal an und trage ihre Client-ID und ihr Client-Secret hier ein.",
+        "open": "Google-App eintragen …",
+        "dialogTitle": "Google-App eintragen",
+        "dialogText": "Beides steht in der Google Cloud Console beim OAuth-Client. Danach zeigt diese Seite die Weiterleitungsadresse, die du dort eintragen musst. Bewahre Client-ID und Client-Secret mit dem Wiederherstellungsschlüssel auf: Eine neue Installation findet die Kopien nur mit derselben App.",
+        "clientIdLabel": "Client-ID",
+        "secretLabel": "Client-Secret",
+        "required": "Bitte ausfüllen.",
+        "submit": "Eintragen",
+        "clientId": "Client-ID: {{id}}",
+        "copy": "Weiterleitungsadresse kopieren",
+        "removeOpen": "Google-App entfernen …",
+        "removeTitle": "Google-App entfernen?",
+        "removeText": "Client-ID und Client-Secret werden hier gelöscht. Kopien in Google Drive bleiben dort, aber eine andere App sieht sie nicht.",
+        "remove": "Entfernen",
+        "secretOpen": "Client-Secret ändern …",
+        "secretTitle": "Client-Secret ändern",
+        "secretText": "Das neue Secret gilt für denselben Client. Client-ID und Weiterleitungsadresse bleiben, wie sie sind."
+      },
+      "connection": {
+        "none": "Kein Google-Konto verbunden: Es wird nichts kopiert.",
+        "waiting": "Der Zugang zu Google fehlt oder gilt nicht mehr: Es wird nichts kopiert, bis du wieder verbindest.",
+        "connect": "Mit Google verbinden",
+        "again": "Neu verbinden",
+        "disconnectOpen": "Trennen …",
+        "disconnectTitle": "Google-Konto trennen?",
+        "disconnectText": "Neue Sicherungen werden dann nicht mehr kopiert. Die Kopien in Google Drive und der Wiederherstellungsschlüssel bleiben. Google widerruft dabei den Zugang dieses Kontos für die ganze Google-App: Nutzt du denselben Client auch für Kalender, Drive oder Gmail, muss dieses Konto dort neu verbunden werden.",
+        "disconnect": "Trennen"
+      },
+      "state": {
+        "last": "Zuletzt kopiert: {{name}} am {{at}} ({{size}}).",
+        "never": "Es wurde noch keine Sicherung kopiert.",
+        "copy": "Wird kopiert: {{done}} von {{total}}.",
+        "fetch": "Wird zurückgeholt: {{done}} von {{total}}.",
+        "fetchWaits": "{{name}} wird gleich zurückgeholt.",
+        "fetched": "{{name}} ist zurückgeholt und geprüft. Es steht oben bei den Archiven als hochgeladen, mit dem Zeitpunkt des Zurückholens, und lässt sich dort einspielen.",
+        "failed": "Das Kopieren ist gescheitert: {{reason}}",
+        "again": "Nächster Versuch: {{at}}.",
+        "fetchFailed": "Das Zurückholen ist gescheitert: {{reason}}",
+        "unknown": "unbekannter Grund ({{code}}).",
+        "copyNow": "Jetzt kopieren",
+        "copyHint": "Kopiert die neueste Sicherung, falls ihre Kopie noch fehlt. Sonst geschieht das nach jeder Sicherung von selbst."
+      },
+      "keep": {
+        "label": "Aufbewahrte Kopien",
+        "hint": "So viele Kopien dieser Installation bleiben in Google Drive; ältere werden dort gelöscht.",
+        "invalid": "Bitte eine Zahl von 1 bis {{max}}."
+      },
+      "key": {
+        "title": "Wiederherstellungsschlüssel",
+        "text": "Wer diesen Schlüssel hat, kann die Kopien öffnen. Bewahre ihn außerhalb dieser Installation auf, zum Beispiel im Passwortmanager oder ausgedruckt, nie in demselben Google Drive.",
+        "label": "Wiederherstellungsschlüssel",
+        "notSaved": "Bewahre den Wiederherstellungsschlüssel an einem anderen Ort auf. Geht diese Installation verloren, öffnet ohne ihn niemand die Kopien.",
+        "saved": "Der Wiederherstellungsschlüssel ist laut Bestätigung vom {{at}} an einem anderen Ort aufbewahrt.",
+        "show": "Schlüssel ansehen …",
+        "reveal": "Schlüssel anzeigen",
+        "copy": "Wiederherstellungsschlüssel kopieren",
+        "confirm": "Ich habe ihn aufbewahrt",
+        "unreadable": "Diese Installation kann ihren Wiederherstellungsschlüssel nicht mehr lesen, weil HERD_SECRET_KEY ein anderer ist als damals. Neue Kopien sind erst mit einem neuen Schlüssel möglich.",
+        "renewOpen": "Neuen Schlüssel erzeugen …",
+        "renewTitle": "Neuen Wiederherstellungsschlüssel erzeugen?",
+        "renewText": "Neue Kopien werden damit verschlüsselt. Die bisherigen Kopien öffnet weiterhin nur der alte Schlüssel: Wirf ihn nicht weg. Sie werden auch nicht mehr von selbst aufgeräumt; lösche sie in Google Drive, wenn du sie nicht mehr brauchst. Lässt sich HERD_SECRET_KEY zurücksetzen, ist das der bessere Weg.",
+        "renew": "Neuen Schlüssel erzeugen"
+      },
+      "copies": {
+        "title": "Kopien zurückholen",
+        "text": "Eine zurückgeholte Kopie wird entschlüsselt, geprüft und steht dann oben bei den Archiven. Eingespielt wird dabei nichts.",
+        "show": "Kopien anzeigen",
+        "reload": "Liste neu laden",
+        "empty": "In Google Drive liegen keine Kopien, die diese Google-App angelegt hat.",
+        "otherKey": "mit einem anderen Schlüssel verschlüsselt",
+        "fetch": "Zurückholen",
+        "fetchWithKey": "Zurückholen …",
+        "fetchLabel": "{{name}} zurückholen",
+        "keyTitle": "Mit dem Schlüssel zurückholen",
+        "keyText": "{{name}} wurde mit einem anderen Wiederherstellungsschlüssel verschlüsselt. Gib den Schlüssel von damals ein.",
+        "keyHint": "Groß- und Kleinschreibung, Leerzeichen und Bindestriche spielen keine Rolle."
+      }
     }
   },
   "errors": {
@@ -242,6 +334,35 @@
       "running": "Es werden gerade Demo-Daten geladen.",
       "step_failed": "Ein Schritt wurde von der App abgelehnt.",
       "worker_missing": "Läuft der Worker? Er hat die Sicherung davor nicht aufgenommen oder die Einträge nicht geschrieben, jeweils binnen 60 Sekunden."
+    },
+    "backup_drive": {
+      "app_exists": "Eine Google-App ist schon eingetragen.",
+      "app_required": "Zuerst muss eine Google-App eingetragen werden.",
+      "not_connected": "Es ist kein Google-Konto verbunden.",
+      "version_conflict": "Jemand anderes hat das inzwischen geändert.",
+      "key_unreadable": "Der Wiederherstellungsschlüssel lässt sich hier nicht mehr lesen.",
+      "key_readable": "Der Wiederherstellungsschlüssel ist lesbar; ein neuer wird nicht gebraucht.",
+      "key_required": "Diese Kopie braucht den Wiederherstellungsschlüssel, mit dem sie verschlüsselt wurde.",
+      "fetch_running": "Es wird schon eine Kopie zurückgeholt.",
+      "copy_gone": "Diese Kopie liegt nicht mehr in Google Drive.",
+      "no_directory": "Es gibt kein beschreibbares Sicherungsverzeichnis (HERD_BACKUP_DIR).",
+      "drive_full": "In Google Drive ist kein Platz mehr. Gelöscht wird dafür nichts: Schaffe Platz oder verringere die Zahl der aufbewahrten Kopien.",
+      "upload_lost": "Google hat das begonnene Hochladen verworfen.",
+      "checksum": "Bei Google kam etwas anderes an, als gesendet wurde.",
+      "no_space": "Im Sicherungsverzeichnis ist nicht genug Platz.",
+      "copy_invalid": "Die Kopie ist kein gültiges Sicherungsarchiv.",
+      "disk": "Das Sicherungsverzeichnis lässt sich nicht lesen oder beschreiben.",
+      "failed": "Ein unerwarteter Fehler; Näheres steht im Protokoll des Workers.",
+      "restored": "Eine Sicherung wurde in diese Installation eingespielt. Verbinde Google neu, damit wieder kopiert wird.",
+      "app_secret_unreadable": "Das Client-Secret der Google-App lässt sich hier nicht mehr lesen, weil HERD_SECRET_KEY ein anderer ist als damals. Setze den alten zurück, oder trag das Secret unter „Client-Secret ändern …“ neu ein."
+    },
+    "sealing": {
+      "key_invalid": "Das ist kein Wiederherstellungsschlüssel. Prüfe die Eingabe auf Tippfehler.",
+      "key_wrong": "Dieser Schlüssel gehört nicht zu dieser Kopie.",
+      "damaged": "Die Kopie ist beschädigt oder verändert worden."
     }
+  },
+  "activity": {
+    "backupDrive": "Die Sicherungen werden nicht mehr nach Google Drive kopiert. Sieh in der Verwaltung unter Sicherung nach."
   }
 }

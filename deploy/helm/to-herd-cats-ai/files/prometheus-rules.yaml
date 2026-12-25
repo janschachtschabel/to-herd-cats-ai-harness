@@ -276,6 +276,16 @@ groups:
         annotations:
           summary: "The last backup of {{ $labels.namespace }}/{{ $labels.job }} did not reach the offsite repository"
           description: "The archive on the backups volume is good (backup list: offsite=failed). restic could not reach or open the repository, or init, backup, forget or check failed: check the repository, its password and the storage's credentials in the backup's own Secret (backup.offsite.existingSecret) or backup.env, and run restic snapshots by hand with them."
+      # The copies in Google Drive (docs/BACKUP.md): five in a row failed, or Google refused
+      # the access, for an hour. Without a connection the gauge is 0 and nothing fires.
+      - alert: HerdBackupDriveFailing
+        expr: max by (namespace, job) (herd_backup_drive_failing) > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "The backups of {{ $labels.namespace }}/{{ $labels.job }} no longer reach Google Drive"
+          description: "The archives on the backups volume are good; only their encrypted copies in Google Drive are missing. The administration, Backups, Google Drive names the reason: reconnect when Google refused the access (an app in testing loses it after seven days), make room when the Drive is full, or wait when Google could not be reached."
       # No good backup ever, for 26 hours of a worker exporting the gauge: the backup job
       # never ran or never succeeded (a fresh installation without the CronJob or the
       # compose service, a wrong schedule).

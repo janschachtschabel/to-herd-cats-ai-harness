@@ -25,6 +25,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from app.core.clock import Clock
@@ -33,6 +34,8 @@ from app.core.db import make_engine
 from app.core.storage import Storage
 from app.core.storage_tombstone_repository import TombstoneRepository
 from app.modules.audit.recorder import record_system
+from app.modules.backup_drive.models import BackupDrive, DriveState
+from app.modules.backup_drive.restored import Running
 from app.modules.maintenance.repository import stay_on, stay_on_sql
 from app.modules.maintenance.service import MaintenanceService
 from app.modules.wiki.attachments_repository import stored_keys
@@ -63,6 +66,20 @@ async def old_files(conn: AsyncConnection) -> set[str]:
         keys = await TombstoneRepository(session).keys() | await stored_keys(session)
         await session.commit()
     return keys
+
+
+async def drive_running(conn: AsyncConnection) -> Running | None:
+    """This installation's copies in Google Drive as they stand (`backup_drive/restored.py`);
+    None where they were never set up, or in a database from before there were some."""
+    known = await conn.scalar(text("SELECT to_regclass('public.backup_drive')"))
+    found = None
+    if known is not None:
+        asked = select(BackupDrive.source_id, BackupDrive.connector_id, BackupDrive.state)
+        found = (await conn.execute(asked)).first()
+    await conn.commit()
+    if found is None:
+        return None
+    return Running(found[0], active=found[1] is not None and found[2] == DriveState.ACTIVE)
 
 
 async def put_back(plan: Plan, storage: Storage) -> int:

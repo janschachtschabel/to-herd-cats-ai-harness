@@ -31,7 +31,10 @@ the origin it was given for in the audit entry, never the secret.
   `mail` also takes a `password` (an IMAP/SMTP account's, `enc:` only); its origin is
   `scheme://host:port` (`origins.mail_origin_of`). Who reaches these connectors is
   `connectors/reach.py`'s (the OAuth callback of a space's connector checks the space's
-  right again, `oauth/flow.py`)."""
+  right again, `oauth/flow.py`).
+- `backup` (plan backup nach Google Drive): the one Google Drive the organisation's
+  backups are copied to (`create_shared`, `backup.manage` alone; its routes answer 404
+  without it, `modules/backup_drive`)."""
 
 import uuid
 from urllib.parse import urlsplit
@@ -56,6 +59,7 @@ from app.modules.connectors.origins import InvalidOrigin, mail_origin_of, origin
 from app.modules.connectors.reach import (
     personal_repository,
     require_right,
+    shared_repository,
     space_repository,
 )
 from app.modules.connectors.repository import ConnectorRepository
@@ -70,6 +74,7 @@ __all__ = [
     "Rule",
     "create_for_space",
     "create_personal",
+    "create_shared",
     "personal_repository",
     "require_right",
     "rule_for",
@@ -203,6 +208,32 @@ async def create_for_space(
         kind,
         where,
         secret=secret,
+        oauth_client_id=oauth_client_id,
+    )
+
+
+async def create_shared(
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    purpose: Purpose,
+    origin: str,
+    oauth_client_id: uuid.UUID,
+) -> Connector:
+    """The organisation's new OAuth connector of `purpose` (`backup` alone; checks
+    `backup.manage`), through an app of that purpose."""
+    repo = await shared_repository(session, actor, purpose)
+    where = _origin(AuthKind.OAUTH, origin, False)
+    await _check_client(session, actor, purpose, oauth_client_id)
+    return await _store(
+        session,
+        actor,
+        repo,
+        ConnectorScope.SHARED,
+        purpose,
+        AuthKind.OAUTH,
+        where,
+        secret=None,
         oauth_client_id=oauth_client_id,
     )
 

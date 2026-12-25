@@ -13,7 +13,7 @@ reads no rule of a new type (it asks for the types it knows); it lists one with 
 error, so make such rules only once every process runs the new release.
 
 Revision ID: d3b7f1a5c9e2
-Revises: c6e8a0b2d4f1
+Revises: c8d2f4a6b9e1
 Create Date: 2027-05-20 09:00:00.000000
 """
 
@@ -24,7 +24,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "d3b7f1a5c9e2"
-down_revision: str | None = "c6e8a0b2d4f1"
+down_revision: str | None = "c8d2f4a6b9e1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 contract_of = "a4c6e8b0d2f7"

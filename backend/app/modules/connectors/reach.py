@@ -7,6 +7,7 @@ them.
   (`drive.moderate`, `mail.moderate`) in the space as it is now; to disconnect one,
   `rule.space_use` alone (review M11 R1-4): a moderator lets a space's access go while
   the organisation's switch is off, as decision 5 lets existing ones rest.
+- The organisation's (`backup` alone): `backup.manage`, to connect and to disconnect.
 - By id (`space_connector`): a connector of a space the person cannot read answers like
   an unknown id, judged before any right (review M11 R1-2), so no refusal tells a real
   id from an unknown one."""
@@ -23,6 +24,7 @@ from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import (
     ConnectorRepository,
     personal_of,
+    shared_of,
     space_of,
     standing_of,
 )
@@ -49,7 +51,7 @@ def not_mcp(purpose: Purpose) -> None:
     """An MCP connector is made and reached through `ConnectorService` (its names and
     `ai.use`'s 404); asking this module for one is a programming error."""
     if purpose == Purpose.MCP:
-        raise ValueError("purposes serves calendar, drive and mail connectors, not mcp ones")
+        raise ValueError("purposes serves people's and spaces' connectors, not mcp ones")
 
 
 async def personal_repository(
@@ -60,6 +62,17 @@ async def personal_repository(
     not_mcp(purpose)
     await require_use(session, actor, purpose)
     return personal_of(session, actor.org_id, actor.principal.id, purpose)
+
+
+async def shared_repository(
+    session: AsyncSession, actor: Actor, purpose: Purpose
+) -> ConnectorRepository:
+    """The organisation's one kind of connector that is neither `mcp` nor somebody's: the
+    backups' (`Purpose.BACKUP`), after checking `rule.use` (`backup.manage`)."""
+    if purpose != Purpose.BACKUP:
+        raise ValueError("only the backups' connector belongs to the organisation")
+    await require_use(session, actor, purpose)
+    return shared_of(session, actor.org_id, purpose)
 
 
 async def space_repository(

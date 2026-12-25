@@ -484,6 +484,7 @@ Inventory (our own code uses only these methods, all from proven libraries):
 | ID token | verify RS256, ES256 | the provider's JWKS | `oidc/id_token.py` (PyJWT) |
 | Checksums, fingerprints | SHA-256 | – | Attachments, backup, MCP tools |
 | Offsite backup | restic (AES-256, Poly1305) | `HERD_BACKUP_OFFSITE_PASSWORD` | `ops/offsite.py` |
+| Backup copies in Google Drive | AES-256-GCM in chunks of 1 MiB, each bound to its place and to the end of the file | a recovery key of 160 random bits, stored `enc:`; per file a key of its own through HKDF-SHA256 with a random salt | `ops/sealing.py` (`cryptography`) |
 | Transport | TLS at the ingress (B1), https outwards | – | `core/egress.py` |
 
 **Lifecycle of `HERD_SECRET_KEY`:** a random value of at least 32 characters
@@ -514,6 +515,7 @@ TOTP signs in with a recovery code or has an admin reset TOTP).
 | API, worker (the agents' tools) | Google Drive API, Gmail API | https through `core/egress.py` (optionally through `HERD_AI_EGRESS_PROXY`), no redirects | The connection's OAuth access token, only to the origins of its access (`google.origin_refused` otherwise, nothing sent) |
 | API, worker (intake, the agents' tools) | IMAP and SMTP servers of the mailboxes | TCP through `core/egress_tcp.py` (never through the proxy), TLS or STARTTLS; only ports 993, 143, 465, 587 and public addresses, except for hosts from `HERD_MAIL_ALLOWED_HOSTS`; in the chart `mail.egress` | The mailbox's user name and password as `AUTH PLAIN`, only in the encrypted channel |
 | App (role `all`, only after "Install model"), the command `fetch-embedding-model` | huggingface.co and its file hosts | https; the app through `HERD_AI_EGRESS_PROXY` where set; fixed addresses of one pinned revision, every file checked against its SHA-256 | none; nothing of the installation is sent |
+| Worker (copies), API (listing copies) | Google Drive API, for backup copies only ([`BACKUP.md`](BACKUP.md#copies-in-google-drive)) | https through `core/egress.py` (optionally through `HERD_AI_EGRESS_PROXY`), no redirects | The OAuth access token of the one connection (`drive.file`: only files the app made), only to Google's origin; content leaves only encrypted |
 | Worker | restic repository | The repository's protocol | `HERD_BACKUP_OFFSITE_PASSWORD` and the storage's credentials |
 | all processes | OTLP collector (optional) | `OTEL_EXPORTER_OTLP_ENDPOINT` | as operations decide |
 
@@ -533,8 +535,8 @@ check again.
 | Class | Examples | Protection |
 |---|---|---|
 | Sign-in secrets | Passwords, session, access, feed and collab tokens, internal token, `HERD_SECRET_KEY` | Only a hash stored (argon2id or SHA-256) or only in the environment; never in logs, URLs, errors or the audit; access and feed tokens shown once |
-| Third-party credentials | AI keys, client secrets, connector tokens; in the calendar the subscriptions' addresses, CalDAV app passwords and Google tokens of the calendar accesses, client secrets of the Google apps; since M11 mailbox passwords and Google tokens for Drive and Gmail | `enc:` (Fernet) or an `env:` reference; plaintext only at the moment of the call and only to the entered origin; of a subscription the app shows only the host, of an account never the identifier (only an HMAC digest, `calendar_account.identity_digest`) |
-| Content | Pages, messages and DMs, tickets, attachments, runs, skills, memory; since M11 mails (never stored, only those taken over as a ticket or message, and drafts) and titles of Drive links | Per organisation, rights filtered in SQL; never in logs, outbox, `NOTIFY` or metrics; to AI only by policy and `no_ai`; admin inspection of DMs only audited; backups in the volume unencrypted (operations' storage), offsite encrypted |
+| Third-party credentials | AI keys, client secrets, connector tokens; in the calendar the subscriptions' addresses, CalDAV app passwords and Google tokens of the calendar accesses, client secrets of the Google apps; since M11 mailbox passwords and Google tokens for Drive and Gmail; the Google token of the backup copies | `enc:` (Fernet) or an `env:` reference; plaintext only at the moment of the call and only to the entered origin; of a subscription the app shows only the host, of an account never the identifier (only an HMAC digest, `calendar_account.identity_digest`) |
+| Content | Pages, messages and DMs, tickets, attachments, runs, skills, memory; since M11 mails (never stored, only those taken over as a ticket or message, and drafts) and titles of Drive links | Per organisation, rights filtered in SQL; never in logs, outbox, `NOTIFY` or metrics; to AI only by policy and `no_ai`; admin inspection of DMs only audited; backups in the volume unencrypted (operations' storage), offsite and in Google Drive encrypted |
 | Personal master data | Name, email, roles, OIDC subject, addresses in the audit | Per organisation; logs name only IDs; retention by the catalogue `core/retention.py` |
 | Operational data | Logs, metrics, traces | Only IDs, codes, numbers, route templates; paths with `code`/`state` are excluded from tracing |
 

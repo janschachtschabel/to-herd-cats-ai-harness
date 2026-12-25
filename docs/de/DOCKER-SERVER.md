@@ -338,8 +338,14 @@ Spalte `error` und `docker compose logs --tail 50 backup`.
 
 ### Sicherungen und Schlüssel außer Haus
 
-Die Archive liegen auf demselben Server. Geht der Server verloren, sind sie mit weg. Kopiere
-sie deshalb regelmäßig auf deinen eigenen Rechner, **immer beide Dateien** jeder
+Die Archive liegen auf demselben Server. Geht der Server verloren, sind sie mit weg.
+
+**Von selbst, nach Google Drive:** Verbinde unter Verwaltung → Sicherung, „Kopien in Google
+Drive“, ein Google-Konto; jede neue Sicherung wird dann verschlüsselt dorthin kopiert. Eine
+Variable in der `.env` braucht es nicht
+([Kopien in Google Drive](SICHERUNG.md#kopien-in-google-drive)).
+
+**Von Hand:** Kopiere sie regelmäßig auf deinen eigenen Rechner, **immer beide Dateien** jeder
 Sicherung (`.tar` und `.manifest.json`; ohne die Beschreibung lässt sich das Archiv
 nicht einspielen). Auf deinem Rechner (Linux, macOS oder Windows mit PowerShell), mit
 der IP-Adresse des Servers:
@@ -377,6 +383,10 @@ docker compose exec app python -m app.ops restore apply /backups/<archiv>.tar \
 
 Die Einzelheiten stehen in [`SICHERUNG.md`](SICHERUNG.md) („Einspielen in eine
 laufende Installation“, „In der Verwaltung“).
+
+**Der Server ist verloren, und die Sicherungen wurden nach Google Drive kopiert?** Dann ist
+der Weg über die Verwaltung kürzer: [Server verloren, Kopien in Google
+Drive](SICHERUNG.md#server-verloren-kopien-in-google-drive).
 
 **Auf einem neuen Server** (oder wenn die App nicht mehr startet) wird in eine **leere**
 Datenbank eingespielt; die Schritte unten leeren sie. Die Einzelheiten und alle Meldungen stehen in [`SICHERUNG.md`](SICHERUNG.md)

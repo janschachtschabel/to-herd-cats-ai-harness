@@ -22,6 +22,7 @@ from app.modules.audit.models import AuditLog
 from app.modules.auth.models import UserSession
 from app.modules.automations.event_models import AutomationEvent
 from app.modules.automations.models import Automation, AutomationFiring
+from app.modules.backup_drive.models import BackupDrive
 from app.modules.backups.models import BackupRun
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
@@ -83,6 +84,7 @@ from app.modules.wiki.models import Attachment, Page, PageVersion
 
 __all__ = [
     "AttachmentConversion",
+    "BackupDrive",
     "BackupRun",
     "DemoLoad",
     "Maintenance",

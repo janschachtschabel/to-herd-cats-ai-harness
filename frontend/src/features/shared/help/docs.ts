@@ -55,6 +55,11 @@ export const ANCHORS = {
     en: 'in-the-administration',
     de: 'in-der-verwaltung',
   },
+  backupDrive: {
+    doc: 'backup',
+    en: 'copies-in-google-drive',
+    de: 'kopien-in-google-drive',
+  },
   demoData: { doc: 'backup', en: 'demo-data', de: 'demo-daten' },
 } as const satisfies Record<string, Anchor>
 

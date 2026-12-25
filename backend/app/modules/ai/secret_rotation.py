@@ -2,8 +2,9 @@
 with the old key in `HERD_SECRET_KEY_PREVIOUS`, every `enc:` reference (AI
 connections; connectors, shared and personal, with their OAuth access and refresh
 tokens; OAuth client secrets; open OAuth flows' verifiers; OIDC providers' client
-secrets; people's TOTP secrets; calendar subscriptions' addresses) is rotated in one
-transaction; if any cannot be decrypted, nothing changes. The values are never shown;
+secrets; people's TOTP secrets; calendar subscriptions' addresses; the recovery keys of
+the backup copies in Google Drive) is rotated in one transaction; if any cannot be
+decrypted, nothing changes. The values are never shown;
 a failure names only the table and the row's id. Not here: a linked calendar account's
 identity digest (a keyed digest, no reference; `calendars/sync/identity.py` keeps it
 anew under the current key, or learns it anew under an unknown one)."""
@@ -14,6 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import secrets
 from app.modules.ai.repository import encrypted_connections
+from app.modules.backup_drive.keys import text_of
+from app.modules.backup_drive.models import BackupDrive
+from app.modules.backup_drive.repository import all_drives
 from app.modules.calendars.subscription_repository import all_subscriptions
 from app.modules.connectors.repository import encrypted_connectors
 from app.modules.oauth.repository import all_flows, encrypted_clients
@@ -33,6 +37,12 @@ def _rotated(table: str, row_id: uuid.UUID, ref: str) -> str:
         return secrets.rotate(ref)
     except secrets.SecretUnavailable:
         raise RotationFailed(table, row_id) from None
+
+
+def _given_up(drive: BackupDrive, ref: str) -> bool:
+    """No account is connected and the key was lost with another HERD_SECRET_KEY: it
+    must not hold up everyone else's secrets."""
+    return drive.connector_id is None and text_of(ref) is None
 
 
 async def rotate_secrets(session: AsyncSession) -> int:
@@ -69,5 +79,11 @@ async def rotate_secrets(session: AsyncSession) -> int:
             "calendar_subscription", subscription.id, subscription.url_ref
         )
         count += 1
+    for drive in await all_drives(session):
+        for name in ("key_ref", "fetch_key_ref"):
+            ref = getattr(drive, name)
+            if ref is not None and not _given_up(drive, ref):
+                setattr(drive, name, _rotated("backup_drive", drive.id, ref))
+                count += 1
     await session.flush()
     return count

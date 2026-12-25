@@ -33,6 +33,7 @@ def exported_names() -> set[str]:
     from app.modules.agents import external_metrics
     from app.modules.ai.budget_metrics import budget_stops
     from app.modules.automations.metrics import automation_metrics
+    from app.modules.backup_drive.gauges import backup_drive_gauges
     from app.modules.backups.metrics import backup_metrics
     from app.modules.calendars.gauges import calendar_gauges
     from app.modules.drive.gauges import drive_gauges
@@ -50,6 +51,7 @@ def exported_names() -> set[str]:
     create_internal_app()
     for register in (worker_metrics, run_metrics, automation_metrics, backup_metrics):
         register()
+    backup_drive_gauges()
     calendar_gauges()
     mail_gauges()
     drive_gauges()

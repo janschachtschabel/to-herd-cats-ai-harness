@@ -20,7 +20,8 @@ What changes compared with 1.0.0: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German
    subscription addresses and the access of connected calendars stay unreadable after a
    restore.
 3. For a copy off site, set `HERD_BACKUP_OFFSITE_REPOSITORY` and
-   `HERD_BACKUP_OFFSITE_PASSWORD` (restic, encrypted).
+   `HERD_BACKUP_OFFSITE_PASSWORD` (restic, encrypted), or connect a Google account in the
+   administration ([Copies in Google Drive](#copies-in-google-drive)).
 4. Watch the alerts `HerdBackupTooOld`, `HerdBackupFailing` and `HerdOffsiteBackupFailing`
    (Prometheus, chart).
 5. Restore: most simply **while running** with
@@ -462,6 +463,149 @@ repository and password, e.g. `RESTIC_COMPRESSION`). The database password, the 
 and AI keys never reach restic; the password is never in an argument list. restic's
 output is not logged, only the step and the exit status (`backup.offsite_failed`).
 
+## Copies in Google Drive
+
+In addition to the archives in the volume (and to restic, if operations set it up), the app
+can copy every new backup into a Google account by itself. The owner sets this up under
+**Administration → Backup**, "Copies in Google Drive"; no setting of the installation is
+needed, and in the root `docker-compose.yml` and the Compose reference nothing has to be
+prepared. With the Helm chart two things have to hold: the worker reaches the backup
+directory (a claim that can be shared, as for [Backup in the
+administration](#in-the-administration)), and, with `networkPolicy.enabled`, Google is
+reachable through `networkPolicy.aiEgress`. Without a connected account nothing changes and
+nothing is sent.
+
+**What Google sees.** Files the app encrypted before sending them (AES-256-GCM), in a folder
+"To Herd Cats Backups": their names (with the time and the app's version) and their sizes,
+never their content. Only the **recovery key** opens them. The app asks Google for
+`drive.file` alone: it sees and changes only files it made itself, nothing else in the Drive.
+
+### Setting it up
+
+It takes about 15 minutes, once.
+
+1. At Google, follow [Setting up Google](GOOGLE.md) up to step 3: a project, the **Google
+   Drive API** enabled, the consent screen, a client of the type **Web application**. As
+   the scope add `https://www.googleapis.com/auth/drive.file`. Google does not count it as
+   sensitive, so no security assessment is needed. Set the audience to **Internal**, or
+   **External** and **In production**: in testing Google ends the access after seven days,
+   and the copies stop. A client for the backups alone is best: see
+   [The client](GOOGLE.md#3-the-client).
+2. In the app: **"Enter the Google app …"** with the client ID and the client secret. Then
+   **"Copy redirect address"** and add it at Google to the client's **Authorised redirect
+   URIs**.
+3. **"Connect Google"** and give consent at Google. The newest backup is copied right away.
+4. **"View key …"**: keep the recovery key outside this installation (password manager,
+   on paper), never in the same Google Drive, and press **"I have kept it"**. Until then
+   the page keeps reminding you.
+
+**Keep together, away from the server:** the recovery key, the client ID and client
+secret of the Google app, and `HERD_SECRET_KEY` ([Secrets and keys](#secrets-and-keys)).
+Google shows a copy only to the app that made it, so a new installation finds the copies
+only with the same client ID.
+
+### What then happens by itself
+
+- The worker looks for a new backup every 5 minutes and copies the newest good one. If
+  several were made meanwhile, only the newest goes. **"Copy now"** does not wait.
+- After every copy the oldest ones go: the newest 14 stay ("Copies kept", 1 to 90).
+  Cleared are only copies this installation made with its present recovery key; those of
+  another installation, those from before a restore into another one, and those under an
+  earlier recovery key stay until you delete them in Google Drive. Google
+  deletes cleared copies for good, not into the trash.
+- A broken line goes on where it broke. A restart of the worker begins the copy anew.
+- If a copy fails, the app tries again after 5 minutes, then less and less often, at most
+  every 6 hours. After the fifth failure in a row, or when Google refuses the access, every
+  owner is told in the activity, and the page names the reason. A full Drive is said, and
+  nothing is deleted to make room.
+- Maintenance mode pauses copying.
+
+**"Disconnect …"** ends the access and leaves the copies and the recovery key as they are.
+Google revokes the access of this account for the whole client: if calendars, Drive or Gmail
+use the same client with the same account, they have to be connected again too.
+
+**After a restore into the running installation** copying goes on when the archive holds the
+connection. An archive from before Google was connected does not: the owners are told in the
+activity, and the app and the connection have to be set up again.
+
+**If connecting fails** although you consented at Google, the client secret is usually wrong:
+**"Change client secret …"** enters it anew; client ID and redirect address stay.
+
+### Fetching a copy back
+
+- **In this installation:** "Fetch copies back" → **"Show copies"** → **"Fetch back"**. The
+  copy is decrypted, checked and then stands among the archives above, as uploaded and with
+  the time it was fetched; there you check and restore it like any other. Fetching itself
+  restores nothing.
+- **In a new installation, after losing the server:** [step by step
+  below](#server-lost-copies-in-google-drive).
+- **Without the Google app:** [with the command line](#decrypting-a-copy-by-hand).
+
+**If the recovery key can no longer be read here** (the page says so; `HERD_SECRET_KEY` is
+another one than before), put the old `HERD_SECRET_KEY` back or press **"Make a new key
+…"**. New copies then use the new key; the old ones still need the old one.
+
+### Server lost, copies in Google Drive
+
+You need what you kept away from the server: the old `HERD_SECRET_KEY`, the recovery key, and
+the client ID and client secret of the Google app. The commands are for the root
+`docker-compose.yml`, in the project's folder.
+
+1. **Deploy the app on the new server** as the first time
+   ([Installation with Docker](DOCKER-SERVER.md)), best under the same domain. Do not set up
+   anything in the browser yet.
+2. **Put the old `HERD_SECRET_KEY` back.** The command asks for it; the input stays
+   invisible:
+
+   ```bash
+   docker compose stop app backup
+   docker compose run --rm --no-deps init set-secret-key
+   docker compose up -d
+   ```
+
+   Restoring in the administration needs this key: with another one it stops with
+   `restore.secret_key_mismatch`. If the old key is lost, take the way
+   [by hand](#decrypting-a-copy-by-hand) and restore with `--without-secrets`
+   ([Without the key](#without-the-key)).
+3. **Open the app and go through the setup wizard.** Name and password are only for the way
+   there: the restore replaces them with those from the backup.
+4. **Administration → Backup, "Copies in Google Drive":** "Enter the Google app …" with **the
+   same client ID and client secret** as before. Another client does not see the copies.
+5. **"Copy redirect address"** and add it at Google to the client's Authorised redirect URIs.
+   Leave the old address there: it is needed again in step 8.
+6. **"Connect Google"** with the same Google account. Then "Fetch copies back" → **"Show
+   copies"** → **"Fetch back …"** at the newest one, and enter the old recovery key.
+7. **Restore the copy** once it stands among the archives above (as uploaded, with the time it
+   was fetched): "Restore …" ([In the administration](#in-the-administration)). Afterwards
+   everybody signs in with the password from the backup.
+8. **"Connect again"** at "Copies in Google Drive". The page asks for it so that two
+   installations never clear each other's copies. The app is now the one from the backup, with
+   its old redirect address. If Google refuses it (`redirect_uri_mismatch`), the domain is
+   another one than before: copy the address shown now and add it at Google. You can remove the
+   address of step 5 at Google. If the page shows no app at all, the backup is from before
+   Google was connected (the very first copy): enter the app and connect as in steps 4 to 6.
+
+### Decrypting a copy by hand
+
+Without the Google app, or if you do not want to connect anything: download the file
+(`….tar.enc`) in the browser from Google Drive and decrypt it on the command line. The
+recovery key is asked for and never on the command line; no database is needed.
+
+In the project's folder, with the file in a new folder `copies` beside it (the app's user,
+10001, writes the result there):
+
+```bash
+sudo chown 10001:10001 copies
+docker compose run --rm --no-deps -v "$PWD/copies:/copies" \
+  --entrypoint "python -m app.ops" app \
+  backup decrypt /copies/herd-….tar.enc --out /copies/herd-….tar
+sudo chown "$USER" copies/*.tar
+```
+
+The last line makes the archive yours, so that you can upload it: it is readable by its owner
+only, as it is no longer encrypted. Then upload it under Administration → Backup and restore it
+there, or restore it on the command line ([Restore](DOCKER-SERVER.md#restore)).
+
 ## Retention per table
 
 Every table has a rule in the catalogue `backend/app/core/retention.py`; a test
@@ -517,6 +661,8 @@ be scraped) and reports:
 | `herd_backup_last_bytes` | size of the last successful archive |
 | `herd_backup_offsite_last_success_timestamp_seconds` | last successful backup that reached the restic repository |
 | `herd_backup_offsite_last_failure_timestamp_seconds` | last successful backup whose offsite step failed |
+| `herd_backup_drive_last_success_timestamp_seconds` | the last copy that reached Google Drive (0: none yet) |
+| `herd_backup_drive_failing` | connections whose copies no longer get through (five failures in a row, or no access) |
 | `herd_backup_alert_after_seconds` | `HERD_BACKUP_ALERT_AFTER_HOURS` in seconds |
 
 Alerts (the chart's `files/prometheus-rules.yaml`, `metrics.prometheusRule.enabled`;
@@ -527,6 +673,7 @@ checked with `promtool test rules` and `scripts/check_alert_metrics.py`):
 | `HerdBackupTooOld` | the last successful backup is older than `HERD_BACKUP_ALERT_AFTER_HOURS` (`backup.alertAfterHours`, 26), for 10 minutes | critical |
 | `HerdBackupFailing` | the last backup failed (more recent than the last successful one); gone with the next successful one | warning |
 | `HerdOffsiteBackupFailing` | the last successful backup did not reach the restic repository | warning |
+| `HerdBackupDriveFailing` | the copies have not reached Google Drive for an hour after five failures in a row, or Google refuses the access | warning |
 | `HerdBackupNeverRan` | no successful backup for 26 hours since a worker has reported the metric (job missing, schedule does not fire) | critical |
 
 ## Operations: Compose and Helm
@@ -1006,8 +1153,9 @@ The archive has `enc:` values in these columns (the manifest counts them per col
 `ai_connection.secret_ref` (AI connections), `connector.secret_ref` and
 `connector.refresh_token_ref` (connectors of the MCP servers), `oauth_client.client_secret_ref`
 (OAuth clients), `oidc_provider.client_secret_ref` (sign-in providers),
-`user_totp.secret_ref` (second factor) and `calendar_subscription.url_ref` (addresses
-of calendar subscriptions); connectors and OAuth clients include the access of connected
+`user_totp.secret_ref` (second factor), `calendar_subscription.url_ref` (addresses
+of calendar subscriptions) and `backup_drive.key_ref` (the recovery key of the copies in
+Google Drive); connectors and OAuth clients include the access of connected
 calendars (CalDAV app passwords, Google tokens) and the calendar's Google apps.
 Without a matching
 `HERD_SECRET_KEY`, `restore check` refuses with `restore.secret_key_mismatch` or
@@ -1025,6 +1173,10 @@ Without a matching
   personal connectors;
 - `env:` references are not affected, they need only the variable at the target
   (`restore.env_missing:<NAME>` warns if it is missing).
+
+For the [copies in Google Drive](#copies-in-google-drive) this means: nothing is copied until
+an owner enters the app's client secret anew with **"Change client secret …"**, presses **"Make
+a new key …"** and connects again. The copies made so far need the old recovery key.
 
 In the calendar ([`CALENDAR.md`](CALENDAR.md)) this means:
 

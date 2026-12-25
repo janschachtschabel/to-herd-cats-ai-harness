@@ -20,6 +20,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.auth.sessions_router import router as own_sessions_router
 from app.modules.auth.write_limits import COUNTED
 from app.modules.automations import router as automations_router
+from app.modules.backup_drive.router import router as backup_drive_router
 from app.modules.backups.router import router as backups_router
 from app.modules.calendars import availability_router as calendar_availability
 from app.modules.calendars import event_router as calendar_events
@@ -236,6 +237,7 @@ def api_router() -> APIRouter:
     api.include_router(skill_library.skill_library, dependencies=COUNTED)
     api.include_router(skill_assignments.agent_skills)
     api.include_router(skill_proposals.skill_proposals, dependencies=COUNTED)
+    api.include_router(backup_drive_router, dependencies=COUNTED)
     api.include_router(backups_router)
     api.include_router(demo_router)
     api.include_router(system_info_router)  # a read, not counted

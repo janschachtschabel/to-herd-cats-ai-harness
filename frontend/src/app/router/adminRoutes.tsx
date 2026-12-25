@@ -3,7 +3,7 @@ import { adminLinks } from '@/app/shell/nav'
 import { hasPermission } from '@/features/auth/queries'
 import { adminRoute, requirePermission } from './adminBase'
 import { adminAiRoutes } from './adminAiRoutes'
-import { usersSearch } from './search'
+import { backupSearch, usersSearch } from './search'
 
 const UsersPage = lazyRouteComponent(() => import('@/features/admin/users/UsersPage'), 'UsersPage')
 const GroupsPage = lazyRouteComponent(
@@ -138,8 +138,21 @@ const calendarSettingsRoute = createRoute({
 const backupRoute = createRoute({
   getParentRoute: () => adminRoute,
   path: '/backup',
-  loader: ({ context }) => requirePermission(context.me, 'backup.manage'),
-  component: BackupPage,
+  validateSearch: backupSearch,
+  loader: async ({ context }) => {
+    requirePermission(context.me, 'backup.manage')
+    await BackupPage.preload?.()
+  },
+  component: function BackupRoute() {
+    const { status } = backupRoute.useSearch()
+    const navigate = backupRoute.useNavigate()
+    return (
+      <BackupPage
+        status={status}
+        onStatusShown={() => void navigate({ search: {}, replace: true })}
+      />
+    )
+  },
 })
 
 /** What the operator configured (plan Schlusspaket decision 15): `audit.read`. */

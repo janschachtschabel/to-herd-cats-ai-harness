@@ -329,8 +329,13 @@ the reason is given by the column `error` and `docker compose logs --tail 50 bac
 
 ### Backups and keys off site
 
-The archives are on the same server. If the server is lost, they are gone with it. So copy
-them regularly to your own computer, **always both files** of each backup (`.tar` and
+The archives are on the same server. If the server is lost, they are gone with it.
+
+**By itself, into Google Drive:** under Administration → Backup, "Copies in Google Drive",
+connect a Google account; every new backup is then copied there, encrypted. It needs no
+variable in the `.env` ([Copies in Google Drive](BACKUP.md#copies-in-google-drive)).
+
+**By hand:** copy them regularly to your own computer, **always both files** of each backup (`.tar` and
 `.manifest.json`; without the description the archive cannot be restored). On your
 computer (Linux, macOS or Windows with PowerShell), with the server's IP address:
 
@@ -366,6 +371,10 @@ docker compose exec app python -m app.ops restore apply /backups/<archive>.tar \
 
 The details are in [`BACKUP.md`](BACKUP.md) ("Restoring into a running installation",
 "In the administration").
+
+**Server lost, and the backups were copied to Google Drive?** Then the way through the
+administration is shorter: [Server lost, copies in Google
+Drive](BACKUP.md#server-lost-copies-in-google-drive).
 
 **On a new server** (or when the app no longer starts) the restore goes into an **empty**
 database; the steps below empty it. The details and all messages are in [`BACKUP.md`](BACKUP.md)

@@ -230,6 +230,9 @@ Neither sends your content to an outside service: both run on your own server.
 - **"Back up now"** makes an archive at once; **"Download"** fetches one. Keep one outside
   the server now and then, together with the installation's key: without the key, the
   stored secrets of an archive cannot be read again.
+- **"Copies in Google Drive"** copies every new backup, encrypted, into a Google account by
+  itself. Keep its recovery key away from the server
+  ([Copies in Google Drive](BACKUP.md#copies-in-google-drive)).
 - **"Upload archive"** and restoring replace everything in the installation with the
   archive's state; the app makes a backup of the current state first
   ([In the administration](BACKUP.md#in-the-administration)).

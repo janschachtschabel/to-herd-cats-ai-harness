@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
 from app.modules.audit.recorder import record_system
+from app.modules.backup_drive.restored import Running, settle
 from app.modules.backups.repository import (
     IN_RESTORED_ARCHIVE,
     BackupRunRepository,
@@ -43,8 +44,11 @@ async def finish_restore(
     revision_to: str,
     clock: Clock,
     replaced: dict[str, Any] | None = None,
+    drive_copies: Running | None = None,
 ) -> None:
-    """`replaced`: the replace's own details for the audit entry (`ops/replace.py`)."""
+    """`replaced`: the replace's own details for the audit entry (`ops/replace.py`);
+    `drive_copies`: the replaced installation's copies in Google Drive
+    (`backup_drive/restored.py`)."""
     await clear_tables(session, CLEARED_AFTER_RESTORE)
     runs = BackupRunRepository(session)
     await runs.interrupt_running(
@@ -55,6 +59,7 @@ async def finish_restore(
     org_id = await runs.installation_org()
     if org_id is None:
         return
+    await settle(session, org_id, drive_copies)
     details = {"archive": archive_name, "revision_from": revision_from, "revision_to": revision_to}
     details |= replaced or {}
     await record_system(session, org_id, "backup.restored", "organization", org_id, details)
