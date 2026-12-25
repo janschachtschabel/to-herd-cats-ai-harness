@@ -554,7 +554,7 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   Quelltext da, ebenso eine Formel über 5.000 Zeichen, eine mit eigenen Definitionen
   (`\def`, `\newcommand` und Ähnliches), eine sehr tief verschachtelte und auf einer Seite
   mit sehr vielen Formeln (etwa 900 kurzen) alle weiteren. So kann keine Formel den Browser
-  aufhalten; über ihren Platz hinaus malt sie auch nichts. Eine Formel, aus einer Seite
+  aufhalten; sie malt auch nicht über die Seite um sie herum. Eine Formel, aus einer Seite
   kopiert, wird im visuellen Editor wieder zur Formel, im Markdown-Editor zu ihrem
   Quelltext; ein Doppelklick wählt sie ganz aus.
 - **Unverändert durchgereicht:** Was der Editor nicht darstellen kann (rohes HTML,
@@ -572,7 +572,8 @@ Markdown-Editor speichert genau, was dasteht. Im Live-Editor gilt:
   `<name@example.org>`, Zeichen mit Markdown-Bedeutung im Text werden maskiert (aus
   `[x]` wird `\[x\]`, Wiki-Links ausgenommen). Die Seitenansicht zeigt danach dasselbe;
   der Diff der Versionen zeigt die Schreibweise als Änderung, aber erst, wenn jemand
-  live etwas geändert hat.
+  live etwas geändert hat. Offene Vorschläge zu dieser Seite muss danach vielleicht
+  jemand von Hand zusammenführen, denn sie werden Zeile für Zeile verglichen.
 - **Wiki-Links** `[[Titel]]` gelten nur im Text, wie die Seitenansicht sie liest: in
   Code, Codeblöcken und in Link-Texten sind sie keine. Ein `(` direkt nach `]]` wird
   maskiert, damit kein Link daraus wird.

@@ -512,7 +512,7 @@ saves exactly what is there. In the live editor:
   formula of more than 5,000 characters, one with definitions of its own (`\def`,
   `\newcommand` and the like), one nested very deeply and, on a page with very many
   formulas (some 900 short ones), every further one. So no formula can hold up the browser;
-  nor does it paint anything beyond its own place. A formula copied from a page becomes a
+  nor does it paint over the page around it. A formula copied from a page becomes a
   formula again in the visual editor and its source in the Markdown editor; a double click
   selects the whole of it.
 - **Passed through unchanged:** what the editor cannot show (raw HTML, reference
@@ -529,7 +529,8 @@ saves exactly what is there. In the live editor:
   (`©`), addresses in text as `<https://…>` or `<name@example.org>`, characters with a
   Markdown meaning in text are escaped (`[x]` becomes `\[x\]`, wiki links excepted).
   The page view then shows the same; the version diff shows the spelling as a change,
-  but only once someone has changed something live.
+  but only once someone has changed something live. Open proposals to that page may then
+  need resolving by hand, as they are merged line by line.
 - **Wiki links** `[[Title]]` count only in text, as the page view reads them: in code,
   code blocks and link texts they are none. A `(` right after `]]` is escaped so that
   it does not become a link.
