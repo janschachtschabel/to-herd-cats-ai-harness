@@ -38,3 +38,21 @@ test('a formula opens no address, and one that makes no sense shows its source',
   await waitFor(() => expect(body.querySelector('.katex-error')).toHaveTextContent('\\frac{a'))
   expect(body.querySelector('a')).toBeNull()
 })
+
+test('a formula that defines something or nests without end shows its source', async () => {
+  const deep = `${'x^{'.repeat(200)}x${'}'.repeat(200)}`
+  await show(`$\`\\def\\a{xx}\\a\`$\n\n$\`${deep}\`$\n\n$\`y\`$\n`)
+  const body = await page()
+  await waitFor(() => expect(body.querySelectorAll('math')).toHaveLength(1))
+  expect(body.querySelector('.katex-error')).toHaveTextContent('\\def\\a{xx}\\a')
+  expect(body.querySelectorAll('.formula')[1]!.innerHTML).toBe(deep)
+})
+
+test('beyond what a page may cost, formulas stay their source', async () => {
+  const long = `x${'+x'.repeat(2_400)}`
+  await show(`${`\`\`\`math\n${long}\n\`\`\`\n\n`.repeat(13)}Ende $\`y\`$ hier\n`)
+  const body = await page()
+  expect(body.querySelectorAll('.formula')).toHaveLength(12)
+  expect(body.querySelectorAll('pre')).toHaveLength(1)
+  expect(body).toHaveTextContent('Ende $y$ hier')
+})

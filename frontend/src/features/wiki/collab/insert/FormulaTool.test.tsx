@@ -55,6 +55,15 @@ test('the page shows formulas in place of their source, unless the caret is insi
   expect(markdownOf(editor)).toBe('Es gilt $`x^2`$, 5 $ und 10 $\n\n```math\na\n```\n\nEnde')
 })
 
+test('beyond what a page may cost, the source stands in the editor too', async () => {
+  const dom = await page(
+    `Anfang\n\n${`\`\`\`math\n${'x'.repeat(4_900)}\n\`\`\`\n\n`.repeat(13)}$\`y\`$`,
+  )
+  expect(dom.querySelectorAll('.formula-live')).toHaveLength(12)
+  expect(dom.querySelectorAll('pre:not(.formula-source)')).toHaveLength(1)
+  expect(dom.querySelector('p code')).toBeVisible()
+})
+
 test('building blocks and a preview; what cannot be read is refused in words', async () => {
   await page('Es gilt ')
   renderTools(<Tool />)

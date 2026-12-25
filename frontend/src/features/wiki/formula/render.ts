@@ -1,6 +1,6 @@
-import type Katex from 'katex'
-
-type Library = typeof Katex
+import type { Library } from './katex'
+import { fits, MAX_LENGTH, settings } from './limits'
+import { inTurn } from './turns'
 
 let library: Library | null = null
 let loading: Promise<Library> | null = null
@@ -16,50 +16,62 @@ function load(): Promise<Library> {
   return loading
 }
 
-// A page is another person's text: nothing in a formula may open an address, load a
-// file, grow over the page or keep the browser busy.
-const LIMITS = { trust: false, maxSize: 20, maxExpand: 500, strict: 'ignore' } as const
-const MAX_LENGTH = 5_000
+/** The formula as KaTeX would draw it, not in the page yet; null when it is beyond what
+ *  one may cost. `strict`: throws where KaTeX does not understand it, which else stays as
+ *  written, marked as an error. */
+function drawn(katex: Library, latex: string, block: boolean, strict: boolean) {
+  const drawing = katex.__renderToDomTree(latex, {
+    ...settings(katex, block),
+    throwOnError: strict,
+  })
+  return fits(drawing) ? drawing : null
+}
 
-/** Whether KaTeX understands the formula; true as well when it could not be loaded, as
- *  nothing can be said against the formula then. */
-export async function understood(latex: string): Promise<boolean> {
+/** Whether the formula can be shown (some only on a line of their own, `block`); true as
+ *  well when KaTeX could not be loaded, as nothing can be said against it then. */
+export async function understood(latex: string, block: boolean): Promise<boolean> {
   if (latex.length > MAX_LENGTH) return false
+  let katex: Library
   try {
-    const katex = await load()
-    try {
-      katex.renderToString(latex, { ...LIMITS, throwOnError: true })
-      return true
-    } catch {
-      return false
-    }
+    katex = await load()
   } catch {
     return true
   }
-}
-
-function draw(katex: Library, element: HTMLElement, latex: string, block: boolean) {
   try {
-    // What it does not understand stays as written, marked as an error.
-    katex.render(latex, element, { ...LIMITS, displayMode: block, throwOnError: false })
+    return drawn(katex, latex, block, true) !== null
   } catch {
-    element.textContent = latex
+    return false
   }
 }
 
-const shown = new WeakMap<HTMLElement, string>()
+/** What each element is to show, for a turn that comes late. */
+const shown = new WeakMap<HTMLElement, object>()
 
-/** Shows the formula in the element: its source until KaTeX is there, and for good when
- *  it does not come or the formula is too long. */
+/** Shows the formula in the element: its source until KaTeX is there and it is its turn,
+ *  and for good when KaTeX does not come or the formula costs too much. */
 export function showFormula(element: HTMLElement, latex: string, block: boolean) {
-  shown.set(element, latex)
-  if (library && latex.length <= MAX_LENGTH) return draw(library, element, latex, block)
-  element.textContent = latex
-  if (latex.length > MAX_LENGTH) return
-  load().then(
-    (katex) => {
-      if (shown.get(element) === latex) draw(katex, element, latex, block)
-    },
-    () => {}, // the source stands there
-  )
+  const wanted = {}
+  shown.set(element, wanted)
+  const draw = (katex: Library) => {
+    if (shown.get(element) !== wanted) return
+    try {
+      const drawing = drawn(katex, latex, block, false)
+      if (drawing) return element.replaceChildren(drawing.toNode())
+    } catch {
+      // Nested beyond KaTeX's own means.
+    }
+    element.textContent = latex
+  }
+  const source = () => (element.textContent = latex)
+  if (latex.length > MAX_LENGTH) source()
+  else if (library) {
+    const katex = library
+    if (!inTurn(() => draw(katex))) source()
+  } else {
+    source()
+    load().then(
+      (katex) => void inTurn(() => draw(katex)),
+      () => {}, // the source stands there
+    )
+  }
 }
