@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { Link } from '@tanstack/react-router'
 import { BotOff, Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -17,8 +18,42 @@ import { CreateSpaceDialog } from './CreateSpaceDialog'
 import { groupByKind, isOwnPersonal } from './display'
 import { useSpaces } from './queries'
 import { SpaceIcon } from './SpaceIcon'
+import { spacesByTeam } from './teams'
 
-function SpaceRow({ space, own }: { space: Space; own: boolean }) {
+interface Section {
+  key: string
+  title: string
+  hint: string
+  spaces: Space[]
+  /** Holds open and closed spaces, so an open one says so itself. */
+  mixed: boolean
+}
+
+/** By kind; once a space belongs to a team, by team, the personal ones last. */
+function sectionsOf(t: TFunction, spaces: readonly Space[], meId: string | undefined): Section[] {
+  const kinds = groupByKind(spaces, meId)
+  const byKind = (group: (typeof kinds)[number]): Section => ({
+    key: group.kind,
+    title: t(`spaces.kinds.${group.kind}.plural`),
+    hint: t(`spaces.kinds.${group.kind}.hint`),
+    spaces: group.spaces,
+    mixed: false,
+  })
+  if (!spaces.some((space) => space.team)) return kinds.map(byKind)
+  const shared = kinds.filter((group) => group.kind !== 'personal')
+  return [
+    ...spacesByTeam(shared.flatMap((group) => group.spaces)).map((group) => ({
+      key: group.team?.id ?? 'no-team',
+      title: group.team?.name ?? t('spaces.noTeam.title'),
+      hint: group.team ? t('spaces.ofTeam') : t('spaces.noTeam.hint'),
+      spaces: group.spaces,
+      mixed: true,
+    })),
+    ...kinds.filter((group) => group.kind === 'personal').map(byKind),
+  ]
+}
+
+function SpaceRow({ space, own, showOpen }: { space: Space; own: boolean; showOpen: boolean }) {
   const { t } = useTranslation()
   return (
     <li>
@@ -43,6 +78,9 @@ function SpaceRow({ space, own }: { space: Space; own: boolean }) {
             <BotOff aria-hidden />
             {t('ai.lock.locked')}
           </Badge>
+        )}
+        {showOpen && space.kind === 'open' && (
+          <Badge variant="outline">{t('spaces.kinds.open.label')}</Badge>
         )}
         {space.my_role && <Badge variant="secondary">{t(`roles.${space.my_role}`)}</Badge>}
       </Link>
@@ -79,17 +117,20 @@ export function SpacesPage() {
         <EmptyState text={t('spaces.empty')} />
       ) : (
         <div className="flex flex-col gap-8">
-          {groupByKind(spaces.items, me?.user.id).map((group) => (
-            <section key={group.kind} aria-labelledby={`kind-${group.kind}`}>
-              <h2 id={`kind-${group.kind}`} className="mb-1 text-sm font-semibold">
-                {t(`spaces.kinds.${group.kind}.plural`)}
+          {sectionsOf(t, spaces.items, me?.user.id).map((section) => (
+            <section key={section.key} aria-labelledby={`spaces-${section.key}`}>
+              <h2 id={`spaces-${section.key}`} className="mb-1 text-sm font-semibold wrap-anywhere">
+                {section.title}
               </h2>
-              <p className="mb-3 text-sm text-muted-foreground">
-                {t(`spaces.kinds.${group.kind}.hint`)}
-              </p>
+              <p className="mb-3 text-sm text-muted-foreground">{section.hint}</p>
               <ul className="card-grid gap-2">
-                {group.spaces.map((space) => (
-                  <SpaceRow key={space.id} space={space} own={isOwnPersonal(space, me?.user.id)} />
+                {section.spaces.map((space) => (
+                  <SpaceRow
+                    key={space.id}
+                    space={space}
+                    own={isOwnPersonal(space, me?.user.id)}
+                    showOpen={section.mixed}
+                  />
                 ))}
               </ul>
             </section>

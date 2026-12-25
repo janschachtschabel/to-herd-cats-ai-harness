@@ -79,6 +79,7 @@ from app.modules.skills import transfer_router as skill_transfer
 from app.modules.spaces.router import router as spaces_router
 from app.modules.system_info.router import router as system_info_router
 from app.modules.tags.router import router as tags_router
+from app.modules.teams.router import router as teams_router
 from app.modules.tickets import link_router as ticket_links
 from app.modules.tickets import my_board_router as my_board
 from app.modules.tickets import router as tickets
@@ -112,6 +113,7 @@ def api_router() -> APIRouter:
     api.include_router(users_router)
     api.include_router(oidc_admin.user_identities)
     api.include_router(groups_router)
+    api.include_router(teams_router)
     api.include_router(spaces_router)
     api.include_router(wiki.space_pages, dependencies=COUNTED)
     api.include_router(wiki.pages, dependencies=COUNTED)

@@ -13,7 +13,7 @@ check that admits every row the old one did, a new table. The previous release n
 takes up a run of the assistant (it joins the agent's connection).
 
 Revision ID: e5a9c3f7b1d4
-Revises: d3b7f1a5c9e2
+Revises: f3a5c7e9b1d4
 Create Date: 2027-05-27 09:00:00.000000
 """
 
@@ -24,7 +24,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "e5a9c3f7b1d4"
-down_revision: str | None = "d3b7f1a5c9e2"
+down_revision: str | None = "f3a5c7e9b1d4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 contract_of = "a4c6e8b0d2f7"

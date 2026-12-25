@@ -111,8 +111,8 @@ allows it, they also give the app's own AI members work and fetch the answer. Mo
 
 ## Administration and backups
 
-Owners and admins manage people, sign-in, groups, AI, integrations and backups in one
-place. Backups run on a schedule and can be restored from the browser.
+Owners and admins manage people, teams, sign-in, AI, integrations and backups in one
+place. A team such as "IT" or "Marketing" gets its people and its space in one step. Backups run on a schedule and can be restored from the browser.
 More: [Backup](BACKUP.md), [Configuration](CONFIGURATION.md).
 
 ![The administration's overview: a card for each area a person may open](images/tour/en/34-administration.webp)

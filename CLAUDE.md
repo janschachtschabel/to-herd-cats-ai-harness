@@ -2890,6 +2890,18 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - Frontend `features/people` (`/team`, `/team/$personId`, `PersonAvatar`, `PersonName`),
     `features/profile/presentation`, `features/wiki/files` (`/spaces/$spaceId/files`);
     `peopleKeys.all` is in live's resync. Demo `app/demo/people.py`; e2e `people.spec.mjs`.
+- Teams (design and plan `2026-12-25-teams*.md`; migration `f3a5c7e9b1d4`, no setting): a
+  team is a `user_group` with `is_team`, a space names its one team (`space.team_id`, never a
+  personal space's). It gives no right: the group's membership in the space does, so a team
+  holding a space is always its member (`spaces/teams.SpaceTeams`: placing adds the
+  membership, removing it or the team ends the placing, each audited `space.updated`).
+  `POST /api/teams` (`modules/teams`) makes group, people and space through their own services
+  in one transaction. Lock order: rights (`require`, whose access audit is a lock) → the
+  organisation's groups (`lock_writes`) → the space's row → memberships
+  (`tests/test_team_races.py`). Who is in a plain group is never shown by `/api/people` or
+  `/api/teams`. Frontend `features/teams`; `spaces/teams.spacesByTeam` is the one ordering
+  of spaces; a change of a group, its people or a team goes through
+  `teams/queries.invalidateTeams`. e2e `teams.spec.mjs`.
 - Obsidian (spec and plan `2026-12-25-obsidian*.md`, documents `OBSIDIAN.md`; migration
   `c6e8a0b2d4f1`, no setting):
   - `modules/wiki/vault/`: what a page is as a note and back, shared by import, export and

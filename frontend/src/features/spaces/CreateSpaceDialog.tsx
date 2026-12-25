@@ -19,6 +19,7 @@ import type { Schemas } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
 import { cn } from '@/lib/utils'
 import { useCreateSpace } from './queries'
+import { SpaceTeamField } from './SpaceTeamField'
 
 type Values = Schemas['SpaceCreate']
 const schema = bodySchema('SpaceCreate')
@@ -27,9 +28,12 @@ const CREATABLE = ['open', 'team'] as const
 export function CreateSpaceDialog({
   open,
   onOpenChange,
+  team = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** The team chosen to begin with. */
+  team?: Schemas['TeamRef'] | null
 }) {
   const { t } = useTranslation()
   return (
@@ -39,20 +43,33 @@ export function CreateSpaceDialog({
           <DialogTitle>{t('spaces.create.title')}</DialogTitle>
           <DialogDescription>{t('spaces.create.description')}</DialogDescription>
         </DialogHeader>
-        {open && <CreateSpaceForm onDone={() => onOpenChange(false)} />}
+        {open && <CreateSpaceForm team={team} onDone={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-function CreateSpaceForm({ onDone }: { onDone: () => void }) {
+function CreateSpaceForm({
+  team,
+  onDone,
+}: {
+  team: Schemas['TeamRef'] | null
+  onDone: () => void
+}) {
   const { t } = useTranslation()
   const kindId = useId()
   const navigate = useNavigate()
   const create = useCreateSpace()
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { kind: 'team', name: '', description: null, icon: null, ai_policy: 'any' },
+    defaultValues: {
+      kind: 'team',
+      name: '',
+      description: null,
+      icon: null,
+      team_id: team?.id ?? null,
+      ai_policy: 'any',
+    },
   })
   const kind = useWatch({ control: form.control, name: 'kind' })
   const locked = useWatch({ control: form.control, name: 'ai_policy' }) === 'none'
@@ -121,6 +138,7 @@ function CreateSpaceForm({ onDone }: { onDone: () => void }) {
           />
         )}
       </Field>
+      <SpaceTeamField control={form.control} name="team_id" current={team} />
       <HelpSwitch
         checked={locked}
         onChange={(on) => form.setValue('ai_policy', on ? 'none' : 'any')}

@@ -6745,6 +6745,27 @@ export interface paths {
         patch: operations["update_tag_api_tags__tag_id__patch"];
         trace?: never;
     };
+    "/api/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Teams */
+        get: operations["list_teams_api_teams_get"];
+        put?: never;
+        /**
+         * Create Team
+         * @description The team, its people and its space in one step (`group.manage`).
+         */
+        post: operations["create_team_api_teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ticket-statuses/{status_id}": {
         parameters: {
             query?: never;
@@ -11343,6 +11364,11 @@ export interface components {
         GroupCreate: {
             /** Description */
             description?: string | null;
+            /**
+             * Is Team
+             * @default false
+             */
+            is_team?: boolean;
             /** Name */
             name: string;
         };
@@ -11391,7 +11417,10 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** GroupOut */
+        /**
+         * GroupOut
+         * @description `is_team`: a team of the organisation, which spaces can belong to.
+         */
         GroupOut: {
             /** Description */
             description: string | null;
@@ -11400,6 +11429,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Team */
+            is_team: boolean;
             /** Name */
             name: string;
             /** Version */
@@ -11409,6 +11440,8 @@ export interface components {
         GroupUpdateIn: {
             /** Description */
             description?: string | null;
+            /** Is Team */
+            is_team?: boolean | null;
             /** Name */
             name?: string | null;
             /** Version */
@@ -13775,6 +13808,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[TeamOut] */
+        Page_TeamOut_: {
+            /** Items */
+            items: components["schemas"]["TeamOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[TeamPersonOut] */
         Page_TeamPersonOut_: {
             /** Items */
@@ -13966,9 +14006,21 @@ export interface components {
             photo_tag: string | null;
             /** Position */
             position: string;
+            /** Teams */
+            teams: components["schemas"]["PersonTeamOut"][];
         };
         /** PersonRefOut */
         PersonRefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** PersonTeamOut */
+        PersonTeamOut: {
             /**
              * Id
              * Format: uuid
@@ -15449,6 +15501,7 @@ export interface components {
          * @description `personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).
          *     `ai_policy`: what AI may receive of it, from its first moment, so a space for
          *     sensitive knowledge is never open; `allowed_locations` as in `SpaceUpdate`.
+         *     `team_id`: the team it belongs to, which becomes a member that may edit.
          */
         SpaceCreate: {
             /** @default any */
@@ -15465,6 +15518,8 @@ export interface components {
             kind: components["schemas"]["SpaceKind"];
             /** Name */
             name: string;
+            /** Team Id */
+            team_id?: string | null;
         };
         /**
          * SpaceFileOut
@@ -15547,6 +15602,7 @@ export interface components {
          *     `agent_write_policy`: whether agents propose page changes (`propose`) or may write
          *     pages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not
          *     reviewed for that many days are due for review (null: off; plan M7 decision 11).
+         *     `team`: the team the space belongs to, a member of it too (null: none).
          */
         SpaceOut: {
             agent_write_policy: components["schemas"]["AgentWritePolicy"];
@@ -15570,6 +15626,7 @@ export interface components {
             owner_user_id: string | null;
             /** Review Interval Days */
             review_interval_days: number | null;
+            team: components["schemas"]["TeamRef"] | null;
             /** Version */
             version: number;
         };
@@ -15594,6 +15651,8 @@ export interface components {
             name?: string | null;
             /** Review Interval Days */
             review_interval_days?: number | null;
+            /** Team Id */
+            team_id?: string | null;
             /** Version */
             version: number;
         };
@@ -16027,9 +16086,48 @@ export interface components {
             model: string;
         };
         /**
+         * TeamCreate
+         * @description A team with its people and its space in one step. Without `space_id` it gets a
+         *     team space of its own name; `create_space` false: no space yet. `role`: what the
+         *     team's people may do there.
+         */
+        TeamCreate: {
+            /** Create Space */
+            create_space?: boolean | null;
+            /** Description */
+            description?: string | null;
+            /** Member Ids */
+            member_ids?: string[];
+            /** Name */
+            name: string;
+            /** @default editor */
+            role?: components["schemas"]["SpaceRole"];
+            /** Space Id */
+            space_id?: string | null;
+        };
+        /**
+         * TeamMade
+         * @description `space`: the team's new or chosen space (null: none).
+         */
+        TeamMade: {
+            space: components["schemas"]["SpaceOut"] | null;
+            team: components["schemas"]["GroupOut"];
+        };
+        /** TeamOut */
+        TeamOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * TeamPersonOut
          * @description A colleague as the team sees them. Deliberately no e-mail address and no role.
          *     `photo_tag`: the picture's tag for `/api/people/{id}/photo?tag=` (null: none).
+         *     `teams`: the teams they are in; never a plain group.
          */
         TeamPersonOut: {
             /**
@@ -16043,6 +16141,18 @@ export interface components {
             photo_tag: string | null;
             /** Position */
             position: string;
+            /** Teams */
+            teams: components["schemas"]["PersonTeamOut"][];
+        };
+        /** TeamRef */
+        TeamRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** TestOut */
         TestOut: {
@@ -28798,6 +28908,7 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
                 q?: string;
+                team_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -29976,6 +30087,8 @@ export interface operations {
                 cursor?: string | null;
                 /** @description false: leave out other people's personal spaces */
                 include_others_personal?: boolean;
+                /** @description only this team's spaces */
+                team_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -31475,6 +31588,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_teams_api_teams_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TeamOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_team_api_teams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMade"];
                 };
             };
             /** @description Validation Error */

@@ -139,8 +139,10 @@ class DemoRepository:
         return await self._count(query)
 
     async def agents(self, org_id: uuid.UUID) -> int:
-        """Agents of any kind (review RW2-6)."""
-        return await self._count(select(func.count()).where(Agent.org_id == org_id))
+        """Agents of any kind (review RW2-6), but the chat's built-in one: switching the
+        chat on makes no installation used."""
+        query = select(func.count()).where(Agent.org_id == org_id, Agent.assistant.is_(False))
+        return await self._count(query)
 
     async def _count(self, query: Any) -> int:
         return int(await self.session.scalar(query) or 0)

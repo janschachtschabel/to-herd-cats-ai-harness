@@ -2,6 +2,8 @@
 
 from sqlalchemy import func, select
 
+from app.demo.repository import DemoRepository
+from app.modules.agents.models import Agent
 from app.modules.agents.run_models import Run, StopReason
 from app.modules.ai.models import UsageRecord
 from tests.factories_assistant import CHATS, Chatting, chatting, open_chat, set_up
@@ -85,3 +87,23 @@ async def test_switched_off_the_chats_stay_readable_and_deletable(chatting: Chat
     said = await chatting.bench.say("Hallo?", dm=chatting.chat)
     assert said["agent_run"]["id"] is None
     assert (await alice.delete(f"{CHATS}/{chatting.chat}")).status_code == 204
+
+
+async def test_the_built_in_agent_joins_no_space_and_counts_as_none_in_the_demo(
+    chatting: Chatting,
+) -> None:
+    bench = chatting.bench
+    session = bench.session
+    built_in = await session.scalar(select(Agent).where(Agent.assistant))
+    assert built_in is not None
+    body = {"member_type": "agent", "member_id": str(built_in.id), "role": "editor"}
+    space = (
+        await bench.people.admin.post("/api/spaces", json={"kind": "team", "name": "T"})
+    ).json()
+    r = await bench.people.admin.put(f"/api/spaces/{space['id']}/members", json=body)
+    assert (r.status_code, r.json()["error"]["code"]) == (404, "agent.not_found"), r.text
+    org = built_in.org_id
+    others = await session.scalar(
+        select(func.count()).select_from(Agent).where(Agent.org_id == org, Agent.id != built_in.id)
+    )
+    assert await DemoRepository(session).agents(org) == others

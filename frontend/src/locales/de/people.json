@@ -37,7 +37,10 @@
       "pictureSet": "Dein neues Bild ist gespeichert.",
       "pictureGone": "Dein Bild ist entfernt.",
       "notAPicture": "Diese Datei kann dein Browser nicht als Bild öffnen. Nimm zum Beispiel ein JPEG oder PNG."
-    }
+    },
+    "allTeams": "Alle Teams",
+    "byTeam": "Nach Team filtern",
+    "teams": "Teams: {{teams}}"
   },
   "errors": {
     "people": {

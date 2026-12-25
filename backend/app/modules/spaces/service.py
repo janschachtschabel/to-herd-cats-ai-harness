@@ -17,21 +17,20 @@ from typing import Any
 from sqlalchemy import Select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, can, my_roles, require, visible_space_ids
+from app.core.access import Action, Actor, require, visible_space_ids
 from app.core.access_events import access_changed
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.permissions import SpaceRole
 from app.core.principal import Principal, PrincipalType
-from app.modules.agents.models import AgentStatus
-from app.modules.agents.repository import AgentRepository
-from app.modules.agents.standing import owned_by
 from app.modules.ai.models import AiPolicy, DataLocation
 from app.modules.audit.recorder import changes, record, snapshot
 from app.modules.groups.repository import GroupRepository
+from app.modules.spaces.member_names import member_name, sees_agents
 from app.modules.spaces.models import Space, SpaceKind
 from app.modules.spaces.repository import NamedMember, SpaceRepository
 from app.modules.spaces.schemas import SpaceUpdate
+from app.modules.spaces.teams import SpaceTeams
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 
@@ -44,6 +43,7 @@ class SpaceService:
         self.spaces = SpaceRepository(session)
         self.users = UserRepository(session)
         self.groups = GroupRepository(session)
+        self.teams = SpaceTeams(session)
 
     async def create(
         self,
@@ -55,12 +55,15 @@ class SpaceService:
         *,
         ai_policy: AiPolicy = AiPolicy.ANY,
         allowed_locations: Sequence[DataLocation] = (),
+        team_id: uuid.UUID | None = None,
+        team_role: SpaceRole = SpaceRole.EDITOR,
     ) -> Space:
         """`ai_policy` with its `allowed_locations` (checked by `SpaceCreate`) holds from
         the space's first moment."""
         if kind == SpaceKind.PERSONAL:
             raise ValidationFailed(code="spaces.kind_not_allowed")
         await require(self.session, actor, Action.SPACE_CREATE)
+        team = await self.teams.held(actor.org_id, team_id) if team_id else None
         space = await self._insert(
             actor.org_id,
             kind,
@@ -72,7 +75,12 @@ class SpaceService:
         )
         await self.spaces.set_member(space.id, actor.principal, SpaceRole.ADMIN)
         details = {"kind": kind, "name": name, "ai_policy": ai_policy}
+        if team is not None:
+            details["team_id"] = str(team.id)
         await self._audit(actor, "space.created", space.id, details)
+        if team is not None:
+            await self.teams.place(actor, space, team, team_role)
+            await self.session.flush()
         return space
 
     async def create_personal(self, user: User) -> Space:
@@ -97,13 +105,6 @@ class SpaceService:
         await require(self.session, actor, Action.SPACE_READ, space_id)
         return await self._space(actor.org_id, space_id)
 
-    async def my_roles(
-        self, actor: Actor, spaces: Sequence[Space]
-    ) -> dict[uuid.UUID, SpaceRole | None]:
-        """The caller's role in each of `spaces`, for display."""
-        roles = await my_roles(self.session, actor, [s.id for s in spaces])
-        return {s.id: roles.get(s.id) for s in spaces}
-
     async def list_visible(
         self,
         actor: Actor,
@@ -111,14 +112,18 @@ class SpaceService:
         *,
         include_others_personal: bool = True,
         among: Select[uuid.UUID] | None = None,
+        team_id: uuid.UUID | None = None,
     ) -> Page[Space]:
         """Every space the actor may read, their own personal one first; without
         `include_others_personal`, other people's personal spaces (which admins may
-        read) are left out; with `among`, only the spaces it selects."""
+        read) are left out; with `among`, only the spaces it selects; with
+        `team_id`, only the team's."""
         after = decode_id_cursor(params.cursor) if params.cursor else None
         ids = visible_space_ids(actor)
         if among is not None:
             ids = ids.where(Space.id.in_(among))
+        if team_id is not None:
+            ids = ids.where(Space.team_id == team_id)
         rows = await self.spaces.page_among(
             ids,
             after,
@@ -132,11 +137,12 @@ class SpaceService:
         self, actor: Actor, space_id: uuid.UUID, data: SpaceUpdate, version: int
     ) -> Space:
         await require(self.session, actor, Action.SPACE_MANAGE, space_id)
+        team = await self.teams.held(actor.org_id, data.team_id) if data.team_id else None
         space = _found(await self.spaces.get_for_update(actor.org_id, space_id))
         if space.version != version:
             raise Conflict(code="spaces.version_conflict")
         fields = ("name", "description", "icon", "ai_policy", "allowed_locations")
-        before = snapshot(space, (*fields, "agent_write_policy", "review_interval_days"))
+        before = snapshot(space, (*fields, "agent_write_policy", "review_interval_days", "team_id"))
         if data.name is not None:
             space.name = data.name
         if "description" in data.model_fields_set:
@@ -155,6 +161,8 @@ class SpaceService:
         ):
             space.review_interval_days = interval
             space.review_checked_on = None  # the daily pass looks again at its next round
+        if "team_id" in data.model_fields_set:
+            await self.teams.place(actor, space, team)
         space.version += 1
         await self.session.flush()
         if changed := changes(before, space):
@@ -167,7 +175,7 @@ class SpaceService:
         await require(self.session, actor, Action.SPACE_READ, space_id)
         after = decode_id_cursor(params.cursor) if params.cursor else None
         rows = await self.spaces.member_page(
-            space_id, after, params.limit + 1, with_agents=await self._sees_agents(actor)
+            space_id, after, params.limit + 1, with_agents=await sees_agents(self.session, actor)
         )
         return id_page(rows, params.limit, lambda row: row.member.member_id)
 
@@ -182,7 +190,7 @@ class SpaceService:
         """Add a person, a group or an agent, or change their role."""
         await self._members_changeable(actor, space_id)
         principal = Principal(member_type, member_id)
-        name = await self._name_of(actor, principal)
+        name = await member_name(self.session, actor, principal)
         member = await self.spaces.set_member(space_id, principal, role)
         await self._audit(actor, "space.member_set", space_id, {**_member(principal), "role": role})
         await self._access_changed(actor, space_id, principal)
@@ -193,11 +201,16 @@ class SpaceService:
     ) -> None:
         await self._members_changeable(actor, space_id)
         principal = Principal(member_type, member_id)
+        # A group may be the space's team: the row first (`spaces/teams.py`).
+        is_group = member_type == PrincipalType.GROUP
+        space = await self.spaces.get_for_update(actor.org_id, space_id) if is_group else None
         # Agents exist only for those who may see them: the same 404 as for no member.
-        hidden = member_type == PrincipalType.AGENT and not await self._sees_agents(actor)
+        hidden = member_type == PrincipalType.AGENT and not await sees_agents(self.session, actor)
         if hidden or not await self.spaces.remove_member(space_id, principal):
             raise NotFound(code="spaces.member_not_found")
         await self._audit(actor, "space.member_removed", space_id, _member(principal))
+        if space is not None:
+            await self.teams.left(actor, space, member_id)
         await self._access_changed(actor, space_id, principal)
 
     async def _access_changed(
@@ -226,40 +239,6 @@ class SpaceService:
         space = await self._space(actor.org_id, space_id)
         if space.kind == SpaceKind.PERSONAL:
             raise Conflict(code="spaces.personal_members_fixed")
-
-    async def _sees_agents(self, actor: Actor) -> bool:
-        return await can(self.session, actor, Action.AI_USE) or await can(
-            self.session, actor, Action.AGENT_MANAGE
-        )
-
-    async def _name_of(self, actor: Actor, principal: Principal) -> str:
-        """The person's, group's or agent's name; 404 unless it exists in the
-        organisation (an agent also for someone who may not see agents, a draft agent
-        for someone without `agent.manage`)."""
-        org_id = actor.org_id
-        if principal.type == PrincipalType.USER:
-            if (user := await self.users.get(org_id, principal.id)) is None:
-                raise NotFound(code="users.not_found")
-            return user.name
-        if principal.type == PrincipalType.AGENT:
-            agent = await AgentRepository(self.session, org_id).get(principal.id)
-            if agent is None or not await self._sees_agents(actor):
-                raise NotFound(code="agent.not_found")
-            manages = await can(self.session, actor, Action.AGENT_MANAGE)
-            draft = agent.status == AgentStatus.DRAFT
-            if draft and not manages:
-                raise NotFound(code="agent.not_found")  # a draft: as for `visible_agent`
-            if agent.owner_user_id is not None:  # a personal agent stays at home
-                if not (manages or owned_by(agent, actor)):
-                    raise NotFound(code="agent.not_found")
-                raise ValidationFailed(code="agent.personal_space_only")
-            return agent.name
-        # Under the groups lock: a deletion running now finishes first (and then the
-        # group is gone), or waits until this membership is committed and deletes it.
-        await self.groups.lock_writes(org_id)
-        if (group := await self.groups.get_current(org_id, principal.id)) is None:
-            raise NotFound(code="groups.not_found")
-        return group.name
 
     async def _insert(
         self,

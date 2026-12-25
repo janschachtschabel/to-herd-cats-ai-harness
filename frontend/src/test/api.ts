@@ -180,6 +180,7 @@ export function makeSpace(overrides: Partial<Space> = {}): Space {
     allowed_locations: [],
     agent_write_policy: 'propose',
     review_interval_days: null,
+    team: null,
     ...overrides,
   }
 }

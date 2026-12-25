@@ -78,6 +78,30 @@ describe('space members', () => {
   })
 })
 
+describe('the team of a space', () => {
+  test('taking it out of the members says that the space leaves the team', async () => {
+    const space = makeSpace({ my_role: 'admin', team: { id: 'it', name: 'IT' } })
+    mockApi({
+      'GET /api/auth/me': makeMe(['directory.read']),
+      'GET /api/spaces': page([space]),
+      'GET /api/spaces/:id': space,
+      'GET /api/spaces/:id/pages/tree': page([]),
+      'GET /api/spaces/:id/members': page([
+        { member_type: 'group', member_id: 'it', role: 'editor', name: 'IT' },
+        { member_type: 'group', member_id: 'ma', role: 'viewer', name: 'Marketing' },
+      ]),
+      'GET /api/directory': page([]),
+    })
+    const { user } = await renderApp(`/spaces/${space.id}/settings`)
+    await user.click(await screen.findByRole('button', { name: 'IT entfernen' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('nicht mehr zu diesem Team')
+    await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
+    await user.click(screen.getByRole('button', { name: 'Marketing entfernen' }))
+    expect(await screen.findByRole('dialog')).not.toHaveTextContent('Team')
+  })
+})
+
 describe('the space rules line (R4)', () => {
   test('every member reads what holds for AI, agents and reviews', async () => {
     const space = makeSpace({
