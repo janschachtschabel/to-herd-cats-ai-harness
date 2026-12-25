@@ -6,6 +6,7 @@
 // runs only with HERD_COLLAB_INTEGRATION=1.
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
+import { randomInt } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -22,14 +23,25 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const BACKEND = join(HERE, "..", "..", "backend");
 const SERVER = join(HERE, "..", "server.mjs");
 
-export function freePort() {
+const FIRST_PORT = 15_000;
+const PORTS = 15_000; // up to 30,000: below what Linux and macOS give outgoing connections
+
+function isFree(port) {
   return new Promise((resolve) => {
     const server = createServer();
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
   });
+}
+
+/** A free port outside the system's range for outgoing connections: a server binds its
+ * port seconds after it was picked (it migrates first), and one of that range may
+ * meanwhile be taken by any connection, this process's own polling included. */
+export async function freePort() {
+  for (;;) {
+    const port = FIRST_PORT + randomInt(PORTS);
+    if (await isFree(port)) return port;
+  }
 }
 
 function psqlOn(url, sql) {
@@ -86,9 +98,10 @@ export async function startBackend() {
   const base = `http://127.0.0.1:${publicPort}`;
   const internalBase = `http://127.0.0.1:${internalPort}`;
   const verbose = process.env.HERD_IT_VERBOSE ? "inherit" : "ignore";
+  const said = process.env.HERD_IT_VERBOSE ? "inherit" : "pipe";
   const backend = spawn("uv", ["run", "--no-sync", "python", "-m", "app.launch"], {
     cwd: BACKEND,
-    stdio: verbose,
+    stdio: ["ignore", said, said],
     env: {
       ...process.env,
       HERD_ROLE: "all",
@@ -104,12 +117,22 @@ export async function startBackend() {
       HERD_LOG_FORMAT: "text",
     },
   });
-  await until(
-    async () =>
-      (await healthy(`${internalBase}/ready`)) &&
-      (await healthy(`http://127.0.0.1:${collabPort}/health`)),
-    60_000,
-  );
+  let output = "";
+  for (const stream of [backend.stdout, backend.stderr])
+    stream?.setEncoding("utf8").on("data", (text) => (output = (output + text).slice(-4000)));
+  try {
+    await until(async () => {
+      if (backend.exitCode !== null || backend.signalCode !== null)
+        throw new Error("the backend ended before it was ready");
+      return (
+        (await healthy(`${internalBase}/ready`)) &&
+        (await healthy(`http://127.0.0.1:${collabPort}/health`))
+      );
+    }, 60_000);
+  } catch (error) {
+    backend.kill("SIGTERM");
+    throw new Error(`${error.message}\n${output}`, { cause: error });
+  }
   const clients = [];
   const collabs = [];
 

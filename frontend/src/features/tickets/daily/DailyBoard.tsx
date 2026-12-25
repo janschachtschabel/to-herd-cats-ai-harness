@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -63,9 +64,12 @@ export function DailyBoard({
         // `relative`: the cells' screen-reader counts (`sr-only`, absolute) stay inside
         // this scroll box instead of widening the page (375 px).
         <div className="relative -mx-1 overflow-x-auto px-1 pb-3">
-          <div className="flex w-max min-w-full flex-col gap-3">
+          <div
+            className="flex min-w-[calc(var(--columns)*16.75rem)] flex-col gap-3 xl:min-w-[calc(var(--columns)*12.75rem)]"
+            style={{ '--columns': daily.data.columns.length } as CSSProperties}
+          >
             <div
-              className="grid auto-cols-[16rem] grid-flow-col gap-3 text-xs text-muted-foreground"
+              className="grid auto-cols-fr grid-flow-col gap-3 text-xs text-muted-foreground"
               aria-hidden
             >
               {daily.data.columns.map((column) => (

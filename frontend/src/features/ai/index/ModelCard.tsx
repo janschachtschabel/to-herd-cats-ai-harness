@@ -27,7 +27,7 @@ export function ModelCard({ state }: { state: State }) {
       <p className="mt-1 text-sm [overflow-wrap:anywhere]">
         <code>{state.model}</code>
       </p>
-      <p className="mt-2 text-sm" role="status">
+      <p className="mt-2 max-w-3xl text-sm" role="status">
         {install.running
           ? t(install.cancelling ? 'ai.index.install.cancelling' : 'ai.index.install.running')
           : state.model_present
@@ -39,14 +39,14 @@ export function ModelCard({ state }: { state: State }) {
                 })}
       </p>
       {install.load_problem ? (
-        <p className="mt-2 text-sm" role="alert">
+        <p className="mt-2 max-w-3xl text-sm" role="alert">
           {t(`ai.index.loadProblems.${install.load_problem}`, {
             ...known,
             defaultValue: t('ai.index.loadProblems.other'),
           })}
         </p>
       ) : state.model_present ? (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           {state.semantic ? t('ai.index.semantic') : t('ai.index.fullTextOnly')}
         </p>
       ) : null}
@@ -109,17 +109,21 @@ function Installing({ state, known }: { state: State; known: Record<string, stri
   return (
     <div className="mt-3 flex flex-col items-start gap-2">
       {install.error && !state.model_present ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="max-w-3xl text-sm text-destructive" role="alert">
           {t(`errors.${install.error}`)}
         </p>
       ) : null}
-      {obstacle ? <p className="text-sm">{t(`ai.index.obstacles.${obstacle}`, known)}</p> : null}
+      {obstacle ? (
+        <p className="max-w-3xl text-sm">{t(`ai.index.obstacles.${obstacle}`, known)}</p>
+      ) : null}
       {state.model_present ? null : (
         <>
           <Button disabled={obstacle !== null} onClick={() => ask('install')}>
             {install.error ? t('ai.index.install.retry') : t('ai.index.install.start')}
           </Button>
-          <p className="text-sm text-muted-foreground">{t('ai.index.install.help', known)}</p>
+          <p className="max-w-3xl text-sm text-muted-foreground">
+            {t('ai.index.install.help', known)}
+          </p>
         </>
       )}
       {state.model_present || install.installed ? (

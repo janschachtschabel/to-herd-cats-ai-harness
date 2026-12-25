@@ -20,9 +20,9 @@ export function DriveSearchPage({ q, onSearch }: { q: string; onSearch: (q: stri
     onSearch(text.trim())
   }
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={t('drive.search.title')} description={t('drive.search.description')} />
-      <form role="search" className="mb-4 flex gap-2" onSubmit={submit}>
+      <form role="search" className="mb-4 flex max-w-3xl gap-2" onSubmit={submit}>
         <Input
           aria-label={t('drive.search.input')}
           maxLength={200}

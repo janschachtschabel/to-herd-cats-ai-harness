@@ -16,14 +16,16 @@ export function CalendarSettingsPage() {
         title={t('calendar.admin.pageTitle')}
         description={t('calendar.admin.pageDescription')}
       />
-      {settings.isPending ? (
-        <LoadingState rows={3} />
-      ) : settings.isError ? (
-        <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
-      ) : (
-        <CalendarSettingsForm settings={settings.data} />
-      )}
-      <CalendarApps />
+      <div className="section-grid">
+        {settings.isPending ? (
+          <LoadingState rows={3} />
+        ) : settings.isError ? (
+          <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+        ) : (
+          <CalendarSettingsForm settings={settings.data} />
+        )}
+        <CalendarApps />
+      </div>
       <AccountOverview />
     </div>
   )

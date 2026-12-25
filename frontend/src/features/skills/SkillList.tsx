@@ -45,7 +45,7 @@ export function SkillList({
                 <Badge variant="secondary">{t('skills.state.archived')}</Badge>
               )}
             </div>
-            <p className="text-muted-foreground">{skill.description}</p>
+            <p className="max-w-4xl text-muted-foreground">{skill.description}</p>
             <SkillAuthor author={skill.author} />
           </li>
         ))}

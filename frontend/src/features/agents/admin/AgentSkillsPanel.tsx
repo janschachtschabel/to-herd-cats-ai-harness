@@ -50,7 +50,7 @@ export function AgentSkillsPanel({ agentId, onReload }: { agentId: string; onRel
                   >
                     {skill.name}
                   </Link>
-                  <p className="text-muted-foreground">{skill.description}</p>
+                  <p className="max-w-4xl text-muted-foreground">{skill.description}</p>
                   {reason && (
                     <Badge variant="destructive" className="mt-1 h-auto whitespace-normal">
                       {t(`agents.skills.unavailable.${reason}`)}

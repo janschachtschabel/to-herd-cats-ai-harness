@@ -20,7 +20,7 @@ export function AdminHome() {
   return (
     <div>
       <PageHeader title={t('adminHome.title')} description={t('adminHome.description')} />
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="card-grid gap-3">
         {hasPermission(me, 'backup.manage') && (
           // The first owner's next steps (plan Einrichtungsassistent, Task 4), kept here.
           <li>

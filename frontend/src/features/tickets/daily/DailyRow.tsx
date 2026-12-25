@@ -68,7 +68,7 @@ export function DailyRow({
           {t('tickets.daily.summary', { count, changed })}
         </span>
       </div>
-      <div className="grid auto-cols-[16rem] grid-flow-col gap-3">
+      <div className="grid auto-cols-fr grid-flow-col gap-3">
         {row.cells.map((cell) => (
           <DailyCell key={cell.status_id} cell={cell} person={name} row={row} context={context} />
         ))}
@@ -116,7 +116,7 @@ function DailyCell({
           <span aria-hidden className={cn('size-2 rounded-full', CATEGORY_DOT[status.category])} />
         )}
         <span className="truncate">{status?.name}</span>
-        <span className="ml-auto flex items-center gap-2 text-muted-foreground tabular-nums">
+        <span className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-muted-foreground tabular-nums">
           {cell.changed > 0 && (
             <span className="text-amber-800 dark:text-amber-300">
               {t('tickets.daily.cellChanged', { count: cell.changed })}

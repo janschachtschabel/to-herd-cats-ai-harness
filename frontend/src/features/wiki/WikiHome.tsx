@@ -57,7 +57,7 @@ export function WikiHome() {
       <h2 id="wiki-home-heading" className="mb-3 text-base font-semibold">
         {t('wiki.home.title')}
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="card-grid gap-3">
         {top.map((node) => (
           <li key={node.id}>
             <Link

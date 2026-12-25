@@ -69,7 +69,7 @@ export function TicketView({
         </nav>
         <TicketTitle ticket={ticket} editable={abilities.edit} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <TicketDescription ticket={ticket} editable={abilities.edit} />
           <TicketChildren ticket={ticket} />

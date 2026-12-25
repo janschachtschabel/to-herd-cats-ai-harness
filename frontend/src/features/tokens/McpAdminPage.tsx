@@ -27,7 +27,7 @@ export function McpAdminPage() {
         description={t('tokens.admin.description')}
       />
       <AiAdminTabs />
-      <div className="flex max-w-3xl flex-col gap-8">
+      <div className="section-grid">
         {settings.isPending ? (
           <LoadingState rows={2} />
         ) : settings.isError ? (

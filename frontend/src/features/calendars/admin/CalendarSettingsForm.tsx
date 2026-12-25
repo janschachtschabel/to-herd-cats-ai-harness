@@ -62,7 +62,7 @@ export function CalendarSettingsForm({ settings }: { settings: CalendarSettings 
     <form
       onSubmit={submit}
       aria-labelledby={`${id}-title`}
-      className="flex max-w-2xl flex-col gap-4 rounded-lg border p-4"
+      className="flex flex-col gap-4 rounded-lg border p-4"
     >
       <div>
         <h2 id={`${id}-title`} className="text-base font-semibold">

@@ -130,7 +130,10 @@ export function CatalogPage() {
         ) : catalog.items.length === 0 ? (
           <EmptyState text={t('mcp.catalog.empty')} />
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2" aria-label={t('mcp.catalog.listLabel')}>
+          <ul
+            className="card-grid gap-3 [--card-min:26rem]"
+            aria-label={t('mcp.catalog.listLabel')}
+          >
             {catalog.items.map((entry) => (
               <li key={entry.id}>
                 <EntryCard entry={entry} onInstall={() => setInstalling(entry)} />
