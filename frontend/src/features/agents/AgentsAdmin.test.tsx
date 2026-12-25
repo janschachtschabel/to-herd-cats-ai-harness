@@ -105,7 +105,7 @@ describe('agents administration', () => {
       })
       await renderApp(path)
       expect(await screen.findByText(/durch Aufgaben aktiv/)).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Zu „Meine Aufgaben“' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: 'Zu „Automatische Aufgaben“' })).toHaveAttribute(
         'href',
         '/automations',
       )

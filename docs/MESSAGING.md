@@ -17,8 +17,9 @@ specification (sections 4.3, 5.3, 5.5, 6) and in plan M3
 
 ### Conversations and who sees them
 
-Above the spaces, the sidebar shows "Activity", "Channels" and "Direct", each with a
-counter for unread items (mentions highlighted).
+The sidebar shows "Activity" at the top and the groups "Channels" and "Direct messages",
+each entry with a counter for unread items (mentions highlighted). A conversation with
+something unread stays visible while its group is folded.
 
 | Conversation | seen by | written by |
 |---|---|---|

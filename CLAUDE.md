@@ -306,6 +306,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   by itself (waiting or queued uploads) ends with the person who began it: it takes
   `lib/signedIn.whileSignedIn()` at its start; `lib/rateLimit.onceAdmitted` does, and asks
   the server who is signed in before it sends again.
+- Sidebar (`frontend/src/app/shell`, spec `2026-12-25-seitenleiste-und-bedienbarkeit-design.md`):
+  search and activity fixed at the top, then groups that fold (`groups/NavGroup`, its
+  entries in `parts`, an optional subheading each); the memory (`groups/memory.ts`, ids
+  only, localStorage `herd.sidebar:<person>`) keeps the person's own choices, else the
+  three groups used last are open. A folded group still shows the page one is on and what
+  waits; what waits is never cut. Within `/admin` the sidebar is `SidebarAdmin`'s; a new
+  admin page goes into `nav.ts` under one of `ADMIN_THEMES`.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

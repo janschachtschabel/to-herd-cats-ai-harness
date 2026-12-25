@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { SidebarSpaces } from '@/app/shell/SidebarSpaces'
+import { MemoryContext, useSidebarMemory } from '@/app/shell/groups/useMemory'
+import { SpacesSection } from '@/app/shell/SidebarSpaces'
 import { GroupsPage } from '@/features/admin/groups/GroupsPage'
 import { TeamSpaces } from '@/features/admin/groups/TeamSpaces'
 import { LinkPicker } from '@/features/calendars/accounts/LinkPicker'
@@ -14,6 +15,14 @@ import { renderWithRouter } from '@/test/withRouter'
 
 // Audit 9: a further page that fails hides no list anywhere; the failure is said and
 // asking again asks for that page alone.
+
+function Spaces() {
+  return (
+    <MemoryContext value={useSidebarMemory('p-1')}>
+      <SpacesSection />
+    </MemoryContext>
+  )
+}
 
 const noop = vi.fn()
 const FAILED = /Auf dem Server ist ein Fehler aufgetreten/
@@ -48,7 +57,7 @@ const cases = [
   {
     name: 'the spaces of the sidebar',
     path: '/api/spaces',
-    ui: <SidebarSpaces />,
+    ui: <Spaces />,
     item: (name: string) => makeSpace({ id: name, name }),
     more: 'Weitere Bereiche',
     again: 'Weitere Bereiche',

@@ -185,7 +185,7 @@
     },
     "tasksHint": {
       "text": "Agenten antworten, wenn man sie anschreibt, erwähnt oder ihnen ein Ticket gibt. Von selbst werden sie durch Aufgaben aktiv: einmal, nach Zeitplan oder auf Ereignisse hin. Aufgaben legst du auf der Seite des Agenten an („Einrichten“).",
-      "link": "Zu „Meine Aufgaben“"
+      "link": "Zu „Automatische Aufgaben“"
     }
   },
   "errors": {

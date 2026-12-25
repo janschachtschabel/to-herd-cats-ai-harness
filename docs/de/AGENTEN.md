@@ -238,7 +238,7 @@ anspricht. Es gibt vier Arten:
 | Heartbeat | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
 | Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
 
-**Meine Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
+**Automatische Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
 Lauf; der Reiter **Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
 soweit man sie sieht; die Seite eines Agenten zeigt seine unter **Wann der Agent aktiv
 wird**, mit „Neue Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt

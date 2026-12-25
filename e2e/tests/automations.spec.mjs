@@ -216,7 +216,7 @@ test("a person without AI sees no automation at all", async ({ browser }) => {
     await page.goto(`/c/${takt.id}`);
     await expect(system(page, started()).first()).toBeVisible(); // the terms of before
     await expect(page.getByRole("link", { name: "Aufgabe ansehen" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Meine Aufgaben" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Automatische Aufgaben" })).toHaveCount(0);
     await page.goto(`/spaces/${space.id}`);
     const tabs = page.getByRole("navigation", { name: "Ansichten des Bereichs" });
     await expect(tabs.getByRole("link", { name: "Board" })).toBeVisible();

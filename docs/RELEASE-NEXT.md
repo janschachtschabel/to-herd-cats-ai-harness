@@ -82,3 +82,13 @@ Für den Betrieb:
   ruht, und die Kopien bleiben in Google Drive.
 - Gegen nachgebildete Google-Dienste geprüft; die Probe mit einem echten Google-Konto steht
   aus.
+
+## Übersichtlichere Seitenleiste
+
+- Die Gruppen der Seitenleiste lassen sich auf- und zuklappen. Offen sind die zuletzt
+  benutzten; was man selbst auf- oder zuklappt, bleibt so. Eine zugeklappte Gruppe zeigt
+  weiter die aktuelle Seite und alles, was wartet; lange Listen zeigen zuerst das zuletzt
+  Benutzte.
+- Die Verwaltung hat eine eigene Seitenleiste, geordnet nach Themen, mit „Zurück zur App“.
+- „Meine Aufgaben“ heißt jetzt „Automatische Aufgaben“, damit es nicht mit den Tickets
+  verwechselt wird. Keine Migration, keine neue Einstellung.
