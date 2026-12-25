@@ -370,7 +370,7 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   `docker-compose.yml` in der Wurzel und `deploy/compose/compose.yml`), hat Verwaltung →
   KI → Semantischer Index den Knopf „Modell installieren“ (`ai.manage`). Bevor etwas
   geladen wird, sagt die Seite, was kommt, woher, und wie viel Platte und Speicher es
-  braucht und dieser Server hat; reicht eines davon nicht, bleibt der Knopf aus. Dann
+  braucht und auf diesem Server frei ist; reicht eines davon nicht, bleibt der Knopf aus. Dann
   holt die App die Dateien dieser Fassung von huggingface.co (über
   `HERD_AI_EGRESS_PROXY`, wo einer gesetzt ist), prüft jede gegen die Prüfsummen des
   Commits und die mitgelieferten und zeigt den Fortschritt; abbrechen geht jederzeit.
@@ -379,11 +379,20 @@ beteiligt. Ohne das Modell arbeitet alles wie bisher, nur mit Volltext.
   Update des Containers erhalten. „Modell entfernen“ löscht es; dann sucht die App nur
   mit Volltext, und der Index wartet. Ohne den Knopfdruck wird nichts geladen. Ein
   abgebrochenes Laden hinterlässt nichts, was als Modell gilt. Protokolliert als
-  `embedding_model.install_started`, `.install_cancelled` und `.removed`.
+  `embedding_model.install_started`, `.install_cancelled`, `.load_retried` und `.removed`.
 - **Zu wenig Speicher:** Das installierte Modell wird nur geladen, solange 1.024 MiB
-  frei sind (der Speicher des Servers und das Limit des Containers zählen beide). Sonst sagt es die
-  Seite, die Suche geht nach Wörtern, und die App sieht alle 5 Minuten wieder nach; der
-  Server läuft nicht an seine Grenze.
+  frei sind (der Speicher des Servers und das Limit des Containers zählen beide, mit
+  cgroup v1 und v2). Sonst sagt es die Seite, die Suche geht nach Wörtern, und die App
+  sieht alle 5 Minuten wieder nach; der Server läuft nicht an seine Grenze.
+- **Wird die App beim Laden des Modells doch einmal beendet**, lädt sie das installierte
+  Modell beim nächsten Start nicht von selbst, damit sie nicht immer wieder ausfällt:
+  Eine Marke, die Datei `loading` neben dem Modell, bleibt zurück (ein gewöhnliches
+  Beenden hinterlässt keine). Die Seite sagt es und bietet „Modell noch einmal laden“ und
+  „Modell entfernen“ an; bis dahin geht die Suche nach Wörtern. Von Hand, falls die Seite
+  nicht erreichbar ist: Löschen Sie das Verzeichnis `embedding-model` im Datenverzeichnis
+  (`/data` im Container), beim Stack in der Wurzel mit `docker compose run --rm --no-deps
+  --entrypoint rm app -r /data/embedding-model`, und starten Sie die App. Ihre Inhalte
+  bleiben unberührt.
 - **Das Modell mit einem Kommando laden**, für mehrere Prozesse (`compose.nodes.yml`,
   das Chart) oder einen Server ohne Weg zu huggingface.co: `python -m app.stack
   fetch-embedding-model --into /models` holt und prüft dieselben Dateien, schreibt jede

@@ -45,6 +45,18 @@ Zurückbau braucht `contract_of` einer freigegebenen Revision
   dreimal so schnell auf. Dafür findet die Suche nach Bedeutung geringfügig weniger (die
   Antwort unter den ersten zehn: 89,8 statt 91,6 %).
 
+## Behoben
+
+- **Semantischer Index, zu wenig Speicher:** Das Speicherlimit eines Containers zählt jetzt
+  auch auf älteren Servern (cgroup v1, etwa RHEL 8 oder Ubuntu 20.04). Wird die App beim
+  Laden des installierten Modells trotzdem beendet, lädt sie es beim nächsten Start nicht
+  wieder von selbst, sondern läuft ohne es weiter; die Seite sagt es und bietet „Modell noch
+  einmal laden“ und „Modell entfernen“ an ([`KI.md`](de/KI.md#der-semantische-index)).
+- Die Seite „Semantischer Index“ zeigt vor der Installation immer, wie viel Speicherplatz
+  und Arbeitsspeicher nötig und wie viel frei ist, sagt, während das Modell geladen wird,
+  dass es noch lädt, und erfährt ohne Neuladen, wenn das nicht gelingt. Sie duzt jetzt wie
+  der Rest der App.
+
 ## Einstellungen
 
 Keine neuen. Im Chart genügen mit `embedding.existingClaim` jetzt 2 GiB für den Worker
@@ -58,6 +70,9 @@ und 2 GiB für die API (je mindestens 1,5 GiB).
   (im Chart tut es `embedding.fetch` von selbst; einen selbst gefüllten Claim füllen Sie
   neu). Bis dahin und bis der neue Index steht, sucht die App nach Wörtern; der Alarm
   `HerdIndexLagging` erinnert daran. Die alten Vektoren werden nie mit neuen gemischt.
+- Wer mit `HERD_MODEL_DIR` von dieser Fassung auf 1.2.0 zurückgeht, holt das Modell mit dem
+  Abbild von 1.2.0 noch einmal und drückt dort einmal „Neu indexieren“: 1.2.0 ersetzt den
+  neueren Index nicht von selbst und sucht bis dahin ohne Hinweis nur nach Wörtern.
 
 ## Bekannte Grenzen
 

@@ -3489,7 +3489,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `.memory_low`, …); a cancel, a failure and a killed process (`tidy` at the start) leave
     nothing with a manifest. Such a model is loaded only while `embedder.LOAD_MEMORY` is
     free (`core/memory.available`, host and cgroup; `embedder.why_not` words it), looked at
-    again after `RETRY_SECONDS`. No new setting or volume in any stack. Frontend
+    again after `RETRY_SECONDS`. `load_mark.py`: a mark beside it over the load and one
+    longest text (`TRIAL`); found at a later start (the process was killed), the model is not
+    loaded (`search.load_interrupted`) until `POST …/model/load` (`try_again`); an orderly
+    stop leaves none. `install.loading`: not decided yet, the page polls. No new setting or
+    volume in any stack. Frontend
     `features/ai/index/ModelCard.tsx`; tests `test_model_install.py`.
   - `python -m app.stack fetch-embedding-model [--into /models] [--optional]
     [--print-hashes]` fetches the revision's files from huggingface.co, each checked

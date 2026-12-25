@@ -362,7 +362,7 @@ works as before, with full text alone.
   `docker-compose.yml` in the root and `deploy/compose/compose.yml`), Administration → AI
   → Semantic index has the button "Install model" (`ai.manage`). Before anything is
   fetched the page says what comes, from where, and how much disk and memory it needs and
-  this server has; the button stays off while either is short. The app then fetches the
+  this server has free; the button stays off while either is short. The app then fetches the
   files of that revision from huggingface.co (through `HERD_AI_EGRESS_PROXY` where one is
   set), checks each against the commit's hashes and the ones it carries itself, and shows
   how far it is; it can be cancelled. No setting and no restart: the worker finds the
@@ -370,11 +370,19 @@ works as before, with full text alone.
   so it stays when the container is updated. "Remove model" deletes it; search is full text alone
   then, and the index waits. Nothing is fetched unless somebody presses the button. An
   interrupted fetch leaves nothing behind that counts as a model. Audited as
-  `embedding_model.install_started`, `.install_cancelled` and `.removed`.
+  `embedding_model.install_started`, `.install_cancelled`, `.load_retried` and `.removed`.
 - **Too little memory:** the installed model is loaded only while 1,024 MiB are free
-  (the server's memory and the container's limit both count). Otherwise the page says so, the search
-  goes by words, and the app looks again every 5 minutes; the server is not driven into
-  its limit.
+  (the server's memory and the container's limit both count, with cgroup v1 and v2).
+  Otherwise the page says so, the search goes by words, and the app looks again every 5
+  minutes; the server is not driven into its limit.
+- **If the app goes down while it loads the model** all the same, it does not load the
+  installed model by itself at the next start, so that it does not go down again and
+  again: a mark, the file `loading` beside the model, stays behind (an ordinary stop
+  leaves none). The page says so and offers "Load the model again" and "Remove model";
+  until then the search goes by words. By hand, should the page be out of reach: delete
+  the directory `embedding-model` in the data directory (`/data` in the container), for
+  the stack in the root `docker compose run --rm --no-deps --entrypoint rm app -r
+  /data/embedding-model`, and start the app. Your content is not touched.
 - **Fetching the model by command**, for several processes (`compose.nodes.yml`, the
   chart) or a server without a way to huggingface.co: `python -m app.stack
   fetch-embedding-model --into /models` fetches and checks the same files, writes each
