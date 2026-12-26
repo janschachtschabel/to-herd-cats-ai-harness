@@ -44,9 +44,15 @@ export function TicketView({
             label={t('tickets.view.breadcrumbs')}
             current={<span className="font-mono">{ticket.key}</span>}
           >
-            <Link to="/tickets">{t('tickets.title')}</Link>
+            <Link to="/tickets" activeOptions={{ exact: true }}>
+              {t('tickets.title')}
+            </Link>
             {space.data && (
-              <Link to="/spaces/$spaceId" params={{ spaceId: space.data.id }}>
+              <Link
+                to="/spaces/$spaceId"
+                params={{ spaceId: space.data.id }}
+                activeOptions={{ exact: true }}
+              >
                 {space.data.name}
               </Link>
             )}

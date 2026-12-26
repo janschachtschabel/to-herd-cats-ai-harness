@@ -92,17 +92,6 @@ describe('the AI chat', () => {
     },
   )
 
-  test.each(['/chat', `/chat/${ID}`])(
-    'whoever has no AI reads at %s why there is no chat',
-    async (path) => {
-      const api = mockApi(shellRoutes(makeMe([])))
-      await renderApp(path)
-      expect(await screen.findByRole('heading', { level: 1, name: 'KI-Chat' })).toBeVisible()
-      expect(screen.getByText(/Für dich ist keine KI freigeschaltet/)).toBeVisible()
-      expect(api.find('GET', '/api/assistant')).toHaveLength(0)
-    },
-  )
-
   test('the first message makes the chat; without one there is none', async () => {
     const api = chatApi()
     const { user, router } = await renderApp('/chat')

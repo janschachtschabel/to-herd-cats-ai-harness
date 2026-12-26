@@ -329,6 +329,26 @@ both languages. The interface review against unslop (CC BY 4.0) is
   offers „Eigenschaften“ only where a page has properties. What a module keeps in the tab's
   memory of a person's writing registers `lib/signedIn.forgetWithPerson`. A space's name in a
   list or select is `features/spaces/useSpaceName` (one's own is „Mein Bereich“).
+- Interface rules taken from Astryx (review and spec `2026-12-26-oberflaeche-mit-astryx*.md`;
+  rules only: its library and code are not used, a change of the component library is
+  Jan's to decide):
+  - A button of an icon alone needs an `aria-label` and gets its hint from it
+    (`data-slot="hint"`, hidden from assistive technology); never a `title` beside it.
+  - `lib/notify.notify` tells a success one would not see otherwise, never what the page
+    shows anyway nor an error of a form; what can be taken back goes through
+    `lib/undo.notifyWithUndo` (a refused undo is a lasting notice).
+  - Times are `shared/When` (in a sentence `useWhen`), days `shared/dayLabel`; deadlines,
+    expiry, audit, backups, conflicts and technical logs keep date and time.
+  - An empty list is `EmptyState` with an icon of its kind, without a second create button;
+    one empty only through a search or filter is `shared/FilteredEmpty`. A page below another
+    has `shared/Breadcrumbs`, a long one `shared/PageSections`.
+  - Actions one seldom needs go into a menu named „Weitere Aktionen für …“ (`UserActions`,
+    `drive/links/LinkMenu`), never a row of text buttons; a button beside a field is
+    `outline`, `ghost` only for cancelling and for icons.
+  - A message's author is `messaging/conversation/AuthorPicture` (`author.photo_tag`, only
+    for who may read `directory.read`, and one's own). Text cut from a page or message is
+    `search/snippet.plainSnippet`. A release names what it is about in words
+    (`approvals/ApprovalWords`), never the call's arguments.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

@@ -96,7 +96,12 @@ describe('what a token wrote, and tickets waiting for an external agent', () => 
     expect(within(line).getByText('über Token „Pipeline“')).toBeInTheDocument()
     expect(within(line).getAllByText('Von einer KI geschrieben')).toHaveLength(1)
     const crumbs = screen.getByRole('navigation', { name: 'Wo das Ticket steht' })
-    expect(within(crumbs).getByText('über Token „Claude Code Laptop“')).toBeInTheDocument()
+    expect(within(crumbs).getByRole('link', { name: 'Tickets' })).not.toHaveAttribute(
+      'aria-current',
+    )
+    expect(
+      within(crumbs.parentElement!).getByText('über Token „Claude Code Laptop“'),
+    ).toBeInTheDocument()
   })
 
   test("an external agent's comment through its token offers no run sources", async () => {

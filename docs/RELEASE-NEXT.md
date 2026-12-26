@@ -8,4 +8,27 @@ Jede Revision nach `a7c1e5d9f3b8` ist nur erweiternd (`scripts/check_migrations.
 Zurückbau braucht `contract_of` einer freigegebenen Revision
 ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
-Noch nichts.
+## Bedienoberfläche
+
+Durchgesehen anhand der Gestaltungsregeln von Metas offenem Designsystem Astryx
+([Befunde](superpowers/reviews/2026-12-26-oberflaeche-mit-astryx.md)). Übernommen sind
+Regeln, nicht die Bibliothek: keine neue Abhängigkeit, keine neue Einstellung, keine
+Revision.
+
+- Jede Schaltfläche, die nur aus einem Zeichen besteht, sagt beim Darüberfahren und bei
+  der Tastatur in Worten, was sie tut.
+- Was gelungen ist, ohne dass man es sonst sähe, meldet eine kurze Notiz unten am Rand; wo
+  es geht, mit „Rückgängig“.
+- Zeiten stehen so, wie man sie sagt („vor 5 Minuten“, „gestern“); die genaue Zeit zeigt
+  das Darüberfahren. Fristen, Audit und Sicherungen behalten Datum und Uhrzeit.
+- Nachrichten zeigen das Bild ihrer Verfasser. Die Aktivität ist nach Tagen gegliedert, und
+  ein Klick auf die ganze Zeile öffnet den Eintrag.
+- Suchauszüge zeigen Text statt Markdown-Zeichen.
+- E-Mail: „Neue E-Mail“ steht oben auf der Seite, Posteingang und Entwürfe sind Reiter.
+- Leere Listen sagen, ob es nichts gibt oder nur der Filter nichts findet, und setzen ihn
+  zurück. Lange Seiten haben Sprungmarken, Unterseiten einen Pfad nach oben.
+- Seltene Aktionen stehen in einem Menü „Weitere Aktionen“: in der Personenverwaltung und an
+  Drive-Verknüpfungen.
+- Freigaben nennen Titel, Bereich und Status in Worten statt der Kennungen des Aufrufs.
+- Der Fortschritt eines Epics sagt, wofür seine Farben stehen.
+- Wer keine KI (mehr) hat und den KI-Chat öffnet, liest warum, statt „nicht gefunden“.

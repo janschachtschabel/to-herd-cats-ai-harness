@@ -17,7 +17,9 @@ das zuletzt Benutzte; „Weitere anzeigen“ zeigt den Rest. Das merkt sich dein
 für dich. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Hat
 eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
 Aufgaben und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
-sie zu finden. Dein Profil
+sie zu finden. Fährst du über ein
+Zeichen, steht dort in Worten, was es tut; über einer Zeit wie „vor 5 Minuten“ die genaue.
+Dein Profil
 (Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
 Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md); die kurze Fassung:
 [die App auf einen Blick](FUNKTIONEN.md).
@@ -78,7 +80,8 @@ wie sie sind, und ein Ordner deines Vaults kann mit einem Bereich gleich bleiben
 schreibst du an zwei bis neun Personen. Auf jede Nachricht kannst du in einem
 **Thread** antworten, mit `@Name` jemanden erwähnen und mit einem Zeichen reagieren.
 Jede Seite und jede Aufgabe hat eine eigene Diskussion. Unter **Aktivität** findest du,
-was dich betrifft: Erwähnungen, Antworten, Einladungen und Erinnerungen. Mehr in
+was dich betrifft, nach Tagen: Erwähnungen, Antworten, Einladungen und Erinnerungen. Ein
+Klick auf eine Zeile führt dorthin. Mehr in
 [NACHRICHTEN.md](NACHRICHTEN.md#bedienung).
 
 ![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../images/tour/de/11-channel-thread.webp)

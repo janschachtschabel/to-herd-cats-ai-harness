@@ -20,6 +20,7 @@ export function PageTrail({ page }: { page: WikiPage }) {
             key={node.id}
             to="/spaces/$spaceId/p/$"
             params={{ spaceId: space.id, _splat: node.path }}
+            activeOptions={{ exact: true }}
           >
             {node.title}
           </Link>
