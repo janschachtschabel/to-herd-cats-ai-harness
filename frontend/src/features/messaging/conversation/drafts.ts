@@ -1,6 +1,9 @@
+import { forgetWithPerson } from '@/lib/signedIn'
+
 /** What one has typed but not sent, per conversation and thread, in this tab's memory
- *  (gone with the tab, never stored elsewhere). */
+ *  (gone with the tab or once somebody else signs in, never stored elsewhere). */
 const drafts = new Map<string, string>()
+forgetWithPerson(() => drafts.clear())
 
 export function draftKey(conversationId: string, parentId: string | null): string {
   return `${conversationId}:${parentId ?? ''}`
