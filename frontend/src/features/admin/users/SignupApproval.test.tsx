@@ -56,10 +56,10 @@ describe('self-registered accounts awaiting approval (plan M9 task 5b)', () => {
     expect(screen.getByRole('cell', { name: /Nina Neu/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Nina Neu freigeben' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('Nina Neu kann sich danach als Mitglied anmelden')
     await user.click(within(dialog).getByRole('button', { name: 'Freigeben' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.find('POST', '/api/admin/users/nina/approve')[0]?.body).toEqual({ version: 3 })
     expect(await screen.findByText('Niemand wartet auf Freigabe.')).toBeInTheDocument()
     await waitFor(() =>
@@ -77,7 +77,7 @@ describe('self-registered accounts awaiting approval (plan M9 task 5b)', () => {
     })
     const { user } = await renderApp('/admin/users?filter=pending')
     await user.click(await screen.findByRole('button', { name: 'Nina Neu ablehnen' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('wird gelöscht')
     expect(dialog).toHaveTextContent('Die Adresse ist danach wieder frei')
     await user.click(within(dialog).getByRole('button', { name: 'Ablehnen' }))
@@ -96,9 +96,8 @@ describe('self-registered accounts awaiting approval (plan M9 task 5b)', () => {
     })
     await renderApp('/admin/users')
     expect(await screen.findByRole('button', { name: 'Nina Neu freigeben' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Nina Neu reaktivieren' })).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /Nina Neu überall abmelden/ }),
+      screen.queryByRole('button', { name: 'Weitere Aktionen für Nina Neu' }),
     ).not.toBeInTheDocument()
   })
 

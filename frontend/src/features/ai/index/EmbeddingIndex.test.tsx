@@ -46,10 +46,12 @@ describe('the semantic index in the AI administration', () => {
     const list = screen.getByRole('list', { name: 'Generationen des Index' })
     expect(within(list).getByRole('heading', { name: /Generation 1 · in Gebrauch/ })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Neu indexieren' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Semantischen Index neu aufbauen?' })
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Semantischen Index neu aufbauen?',
+    })
     expect(api.calls.some((c) => c.method === 'POST')).toBe(false)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Neu indexieren' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(1)
     expect(
       await screen.findByRole('progressbar', { name: 'Fortschritt von Generation 2' }),
@@ -121,7 +123,7 @@ describe('the semantic index in the AI administration', () => {
     })
     await renderApp('/admin/ai/index')
     await userEvent.click(await screen.findByRole('button', { name: 'Neu indexieren' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Neu indexieren' }))
     expect(
       await within(dialog).findByText(

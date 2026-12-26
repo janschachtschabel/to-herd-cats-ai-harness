@@ -192,7 +192,7 @@ describe('MCP administration', () => {
     expect(await screen.findByText('claim_ticket')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await user.click(within(laptop).getByRole('button', { name: 'Laptop widerrufen' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Token widerrufen?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Token widerrufen?' })
     await user.click(within(confirm).getByRole('button', { name: 'Widerrufen' }))
     await waitFor(() =>
       expect(api.find('DELETE', `/api/ai/mcp/tokens/${person.id}`)).toHaveLength(1),

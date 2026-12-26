@@ -79,7 +79,8 @@
       "mineDescription": "What is assigned to you and not done yet.",
       "allDescription": "The tickets of every space you may see.",
       "emptyMine": "Nothing open is assigned to you right now.",
-      "empty": "No tickets for these filters."
+      "empty": "No tickets for these filters.",
+      "noMatch": "No ticket matches these filters."
     },
     "create": {
       "open": "New ticket",
@@ -122,7 +123,11 @@
       "tickets": "Linked tickets",
       "addTicket": "Link a ticket",
       "noTickets": "No tickets linked to this page yet.",
-      "unlinkTicket": "Unlink {{key}}"
+      "unlinkTicket": "Unlink {{key}}",
+      "pageRemoved": "“{{title}}” is no longer linked.",
+      "pageRestored": "“{{title}}” is linked again.",
+      "ticketRemoved": "{{key}} is no longer linked.",
+      "ticketRestored": "{{key}} is linked again."
     },
     "pick": {
       "page": "Find a page by its title or content.",

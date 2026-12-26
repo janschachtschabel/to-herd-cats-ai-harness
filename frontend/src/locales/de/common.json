@@ -3,7 +3,8 @@
     "name": "To Herd Cats"
   },
   "common": {
-    "actions": "Aktionen"
+    "actions": "Aktionen",
+    "onThisPage": "Auf dieser Seite"
   },
   "actions": {
     "cancel": "Abbrechen",
@@ -19,7 +20,8 @@
     "copyFailed": "Kopieren ging nicht: Markiere den Text und kopiere ihn selbst.",
     "loading": "Wird geladen …",
     "loadingMore": "Lädt …",
-    "traceId": "Trace-ID {{traceId}}"
+    "traceId": "Trace-ID {{traceId}}",
+    "resetFilters": "Filter zurücksetzen"
   },
   "forms": {
     "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst.",
@@ -334,8 +336,10 @@
       "action": "Überall abmelden",
       "openNamed": "{{name}} überall abmelden",
       "title": "Überall abmelden?",
-      "text": "Alle Sitzungen von {{name}} enden sofort auf jedem Gerät. {{name}} kann sich gleich wieder anmelden."
-    }
+      "text": "Alle Sitzungen von {{name}} enden sofort auf jedem Gerät. {{name}} kann sich gleich wieder anmelden.",
+      "done": "{{name}} ist überall abgemeldet."
+    },
+    "more": "Weitere Aktionen für {{name}}"
   },
   "groups": {
     "title": "Teams und Gruppen",

@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AgentBadge } from '@/features/agents/AgentBadge'
+import { When } from '@/features/shared/When'
 import { ViaToken } from '@/features/tokens/ViaToken'
 import { VisibleRunLink } from '@/features/runs/RunBits'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import type { VersionSummary, WikiPage } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
 import { DiffView } from './DiffView'
@@ -22,7 +22,7 @@ import { VersionLabelDialog } from './VersionLabelDialog'
  *  versions; restoring one (as a new version) and naming one. The whole history needs
  *  page.edit (PageScreen shows it only then; review M2 R16). */
 export function VersionsPanel({ page }: { page: WikiPage }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { space, abilities } = useWiki()
   const versions = useVersions(page.id)
   const restore = useRestoreVersion(page)
@@ -102,7 +102,7 @@ export function VersionsPanel({ page }: { page: WikiPage }) {
                   <td className="py-2 pr-2">
                     <div>{v.author.name ?? t('wiki.versions.unknownAuthor')}</div>
                     <div className="text-xs text-muted-foreground">
-                      {formatDateTime(v.created_at, i18n.language)}
+                      <When at={v.created_at} />
                     </div>
                   </td>
                   <td className="py-2">

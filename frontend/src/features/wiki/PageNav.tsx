@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import type { WikiPage } from '@/lib/api'
 import { Formula } from './formula/Formula'
 import type { Heading } from './headings'
@@ -8,30 +8,24 @@ import { ancestorsOf } from './tree'
 import { useWiki } from './WikiContext'
 
 /** The pages above this one, each a link. */
-export function Breadcrumbs({ page }: { page: WikiPage }) {
+export function PageTrail({ page }: { page: WikiPage }) {
   const { t } = useTranslation()
   const { space, nodes } = useWiki()
   const chain = ancestorsOf(nodes, page.id)
   return (
-    <nav aria-label={t('wiki.page.breadcrumbs')} className="mb-2 text-sm text-muted-foreground">
-      <ol className="flex flex-wrap items-center gap-1">
+    <div className="mb-2">
+      <Breadcrumbs label={t('wiki.page.breadcrumbs')} current={page.title}>
         {chain.map((node) => (
-          <li key={node.id} className="flex items-center gap-1">
-            <Link
-              to="/spaces/$spaceId/p/$"
-              params={{ spaceId: space.id, _splat: node.path }}
-              className="hover:text-foreground hover:underline"
-            >
-              {node.title}
-            </Link>
-            <ChevronRight aria-hidden className="size-3.5" />
-          </li>
+          <Link
+            key={node.id}
+            to="/spaces/$spaceId/p/$"
+            params={{ spaceId: space.id, _splat: node.path }}
+          >
+            {node.title}
+          </Link>
         ))}
-        <li aria-current="page" className="text-foreground">
-          {page.title}
-        </li>
-      </ol>
-    </nav>
+      </Breadcrumbs>
+    </div>
   )
 }
 

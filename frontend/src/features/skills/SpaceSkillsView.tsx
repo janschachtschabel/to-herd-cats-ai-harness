@@ -87,6 +87,7 @@ export function SpaceSkillsView({ view = 'skills' }: { view?: SkillsView }) {
           <SkillList
             filter={{ spaceId: space.id, state, q }}
             spaceNames={new Map([[space.id, space.name]])}
+            onReset={() => setSearch('')}
           />
         </>
       )}

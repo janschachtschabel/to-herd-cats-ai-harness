@@ -44,8 +44,8 @@ import { driveText, mailText, signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
 import { plainMentions } from '@/features/messaging/mentions'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
+import { When } from '@/features/shared/When'
 import type { ActivityEntry } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useMarkActivityDone, useMarkActivityRead } from './queries'
 
@@ -101,7 +101,7 @@ export function ActivityItem({
   entry: ActivityEntry
   spaceNames: ReadonlyMap<string, string>
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const me = useMe()
   const open = useOpenMessage()
   const navigate = useNavigate()
@@ -214,7 +214,7 @@ export function ActivityItem({
           </p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <time dateTime={entry.created_at}>{formatDateTime(entry.created_at, i18n.language)}</time>
+          <When at={entry.created_at} />
           {entry.done_at && <Badge variant="secondary">{t('activity.done')}</Badge>}
         </p>
       </div>

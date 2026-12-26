@@ -23,16 +23,19 @@ describe('resetting a person’s two-factor sign-in', () => {
     expect(within(leaRow).getByLabelText('Zwei-Faktor-Anmeldung eingeschaltet')).toBeInTheDocument()
     const maxRow = screen.getByRole('cell', { name: /Max Muster/ }).closest('tr')!
     expect(within(maxRow).queryByText('2FA')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Zwei-Faktor von Max Muster zurücksetzen' }),
-    ).not.toBeInTheDocument()
+    const reset = { name: 'Zwei-Faktor zurücksetzen' }
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen für Max Muster' }))
+    await screen.findByRole('menuitem', { name: 'Deaktivieren' })
+    expect(screen.queryByRole('menuitem', reset)).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
 
-    await user.click(screen.getByRole('button', { name: 'Zwei-Faktor von Lea Löwe zurücksetzen' }))
-    const dialog = await screen.findByRole('dialog')
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen für Lea Löwe' }))
+    await user.click(await screen.findByRole('menuitem', reset))
+    const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('wirklich Lea Löwe fragt')
     await user.click(within(dialog).getByRole('button', { name: 'Zurücksetzen' }))
     await waitFor(() => expect(api.find('POST', '/api/admin/users/lea/totp/reset')).toHaveLength(1))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     await waitFor(() => expect(within(leaRow).queryByText('2FA')).not.toBeInTheDocument())
   })
 })

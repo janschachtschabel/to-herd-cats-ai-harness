@@ -192,7 +192,7 @@ describe('a subscription', () => {
       }),
     )
     await user.click(within(dialog).getByRole('button', { name: 'Abo beenden …' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Abo „Feiertage“ beenden?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Abo „Feiertage“ beenden?' })
     await user.click(within(confirm).getByRole('button', { name: 'Abo beenden' }))
     await waitFor(() =>
       expect(api.find('DELETE', '/api/calendar-subscriptions/sub-1')[0]?.query.get('version')).toBe(

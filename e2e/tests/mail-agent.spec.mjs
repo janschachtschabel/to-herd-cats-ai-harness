@@ -75,7 +75,7 @@ test("Anna opens her mailbox to her agents in the profile", async () => {
   const row = page.getByRole("listitem", { name: LABEL, exact: true });
   await expect(row.getByText("Deine Agenten lesen dieses Postfach nicht.")).toBeVisible();
   await row.getByRole("button", { name: "Für Agenten öffnen …" }).click();
-  const dialog = page.getByRole("dialog", { name: "Postfach für deine Agenten öffnen?" });
+  const dialog = page.getByRole("alertdialog", { name: "Postfach für deine Agenten öffnen?" });
   await dialog.getByRole("button", { name: "Öffnen", exact: true }).click();
   await expect(row.getByText("Deine Agenten dürfen dieses Postfach lesen.")).toBeVisible();
 });

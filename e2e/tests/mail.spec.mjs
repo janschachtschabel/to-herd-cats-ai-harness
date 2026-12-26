@@ -55,7 +55,7 @@ test("Anna connects a team mailbox and switches its intake on after reading who 
   await expect(row.getByText(/Verbunden/)).toBeVisible();
 
   await row.getByRole("button", { name: "Eingang einschalten …" }).click();
-  const dialog = page.getByRole("dialog", { name: "Eingang als Tickets einschalten?" });
+  const dialog = page.getByRole("alertdialog", { name: "Eingang als Tickets einschalten?" });
   await expect(
     dialog.getByText(/Alle, die in diesem Bereich Tickets lesen, lesen dann diese Post/),
   ).toBeVisible();
@@ -146,7 +146,7 @@ test("Anna answers the customer: one mail reaches the SMTP stub", async () => {
   await expect(editor.getByLabel("An")).toHaveValue(/kerstin@kunde\.example/);
   await editor.getByLabel("Text").fill("Guten Tag Frau Kunde,\nwir kommen am Donnerstag.");
   await editor.getByRole("button", { name: "Senden …" }).click();
-  const confirm = page.getByRole("dialog", { name: "Mail senden?" });
+  const confirm = page.getByRole("alertdialog", { name: "Mail senden?" });
   await expect(confirm.getByRole("list", { name: "An" })).toContainText("kerstin@kunde.example");
   await confirm.getByRole("button", { name: "Jetzt senden" }).click();
   // Sending saves first, so the editor also holds the "Gespeichert." status.

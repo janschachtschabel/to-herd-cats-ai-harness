@@ -2,10 +2,12 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import i18n from '@/lib/i18n'
+import { clearNotices } from '@/lib/notify'
 import '@/lib/schemas'
 
 afterEach(() => {
   cleanup()
+  clearNotices()
   vi.restoreAllMocks()
   localStorage.clear()
   document.documentElement.className = ''

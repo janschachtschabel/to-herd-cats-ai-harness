@@ -103,7 +103,11 @@ export function SkillsAdminPage({ view = 'skills' }: { view?: SkillsView }) {
           <SkillToolbar search={search} state={state} onSearch={setSearch} onState={setState}>
             {scopeSelect}
           </SkillToolbar>
-          <SkillList filter={{ ...scopeFilter(scope), state, q }} spaceNames={names} />
+          <SkillList
+            filter={{ ...scopeFilter(scope), state, q }}
+            spaceNames={names}
+            onReset={() => setSearch('')}
+          />
         </>
       )}
       <SkillFormDialog

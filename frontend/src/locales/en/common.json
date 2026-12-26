@@ -3,7 +3,8 @@
     "name": "To Herd Cats"
   },
   "common": {
-    "actions": "Actions"
+    "actions": "Actions",
+    "onThisPage": "On this page"
   },
   "actions": {
     "cancel": "Cancel",
@@ -19,7 +20,8 @@
     "copyFailed": "Copying did not work: select the text and copy it yourself.",
     "loading": "Loading …",
     "loadingMore": "Loading …",
-    "traceId": "Trace ID {{traceId}}"
+    "traceId": "Trace ID {{traceId}}",
+    "resetFilters": "Reset filters"
   },
   "forms": {
     "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself.",
@@ -334,8 +336,10 @@
       "action": "Sign out everywhere",
       "openNamed": "Sign {{name}} out everywhere",
       "title": "Sign out everywhere?",
-      "text": "Every session of {{name}} ends on every device at once. {{name}} can sign in again right away."
-    }
+      "text": "Every session of {{name}} ends on every device at once. {{name}} can sign in again right away.",
+      "done": "{{name}} is signed out everywhere."
+    },
+    "more": "More actions for {{name}}"
   },
   "groups": {
     "title": "Teams and groups",

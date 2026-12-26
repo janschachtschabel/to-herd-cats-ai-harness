@@ -22,7 +22,7 @@ test.describe("focus after a dialog closes (G4-2)", () => {
     const open = page.getByRole("button", { name: `Tag „${name}“ löschen` });
     await open.focus();
     await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Löschen" }).click();
     await expect(dialog).toBeHidden();

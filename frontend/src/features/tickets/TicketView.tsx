@@ -6,6 +6,7 @@ import { ticketTarget } from '@/features/drive/target'
 import { useMe } from '@/features/auth/queries'
 import { MailRefs } from '@/features/mail/refs/MailRefs'
 import { DiscussionPanel } from '@/features/messaging/discussion/DiscussionPanel'
+import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import { useSpace } from '@/features/spaces/queries'
 import { ViaToken } from '@/features/tokens/ViaToken'
 import type { Ticket } from '@/lib/api'
@@ -38,27 +39,18 @@ export function TicketView({
   return (
     <article aria-labelledby="ticket-title" className="flex flex-col gap-6">
       <div>
-        <nav
-          aria-label={t('tickets.view.breadcrumbs')}
-          className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
-        >
-          <Link to="/tickets" className="hover:underline">
-            {t('tickets.title')}
-          </Link>
-          <span aria-hidden>/</span>
-          {space.data && (
-            <>
-              <Link
-                to="/spaces/$spaceId"
-                params={{ spaceId: space.data.id }}
-                className="hover:underline"
-              >
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <Breadcrumbs
+            label={t('tickets.view.breadcrumbs')}
+            current={<span className="font-mono">{ticket.key}</span>}
+          >
+            <Link to="/tickets">{t('tickets.title')}</Link>
+            {space.data && (
+              <Link to="/spaces/$spaceId" params={{ spaceId: space.data.id }}>
                 {space.data.name}
               </Link>
-              <span aria-hidden>/</span>
-            </>
-          )}
-          <span className="font-mono">{ticket.key}</span>
+            )}
+          </Breadcrumbs>
           <KindLabel kind={ticket.kind} />
           {ticket.via_token && (
             <>
@@ -66,7 +58,7 @@ export function TicketView({
               <ViaToken name={ticket.via_token} />
             </>
           )}
-        </nav>
+        </div>
         <TicketTitle ticket={ticket} editable={abilities.edit} />
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">

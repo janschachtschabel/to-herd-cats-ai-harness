@@ -94,7 +94,7 @@ describe('skills', () => {
     await user.click(within(versions).getByRole('button', { name: 'Version 1 ansehen' }))
     expect(await screen.findByRole('heading', { name: 'Früher' })).toBeInTheDocument()
     await user.click(within(versions).getByRole('button', { name: 'Version 1 wiederherstellen' }))
-    const confirm = await screen.findByRole('dialog')
+    const confirm = await screen.findByRole('alertdialog')
     await user.click(within(confirm).getByRole('button', { name: 'Wiederherstellen' }))
     await waitFor(() =>
       expect(api.find('POST', `/api/skills/${skill.id}/versions/1/restore`)[0]?.body).toEqual({

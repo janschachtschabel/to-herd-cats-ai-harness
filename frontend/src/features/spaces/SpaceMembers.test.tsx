@@ -46,7 +46,9 @@ describe('space members', () => {
     await waitFor(() => expect(api.find('PUT', `/api/spaces/${space.id}/members`)).toHaveLength(1))
 
     await user.selectOptions(select, 'Verwalter')
-    const dialog = await screen.findByRole('dialog', { name: 'Lea Löwe zum Verwalter machen?' })
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Lea Löwe zum Verwalter machen?',
+    })
     expect(api.find('PUT', `/api/spaces/${space.id}/members`)).toHaveLength(1)
     await user.click(within(dialog).getByRole('button', { name: 'Verwalter machen' }))
     await waitFor(() =>
@@ -62,14 +64,14 @@ describe('space members', () => {
     const { api, space } = setUp()
     const { user } = await renderApp(`/spaces/${space.id}/settings`)
     await user.selectOptions(await screen.findByLabelText('Rolle von Mia Muster'), 'Leser')
-    let dialog = await screen.findByRole('dialog', {
+    let dialog = await screen.findByRole('alertdialog', {
       name: 'Deine eigene Rolle auf „Leser“ setzen?',
     })
     await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
     expect(api.find('PUT', `/api/spaces/${space.id}/members`)).toHaveLength(0)
 
     await user.click(screen.getByRole('button', { name: 'Lea Löwe entfernen' }))
-    dialog = await screen.findByRole('dialog', { name: 'Lea Löwe aus dem Bereich entfernen?' })
+    dialog = await screen.findByRole('alertdialog', { name: 'Lea Löwe aus dem Bereich entfernen?' })
     expect(dialog).toHaveTextContent('bleibt')
     await user.click(within(dialog).getByRole('button', { name: 'Entfernen' }))
     await waitFor(() =>
@@ -94,11 +96,11 @@ describe('the team of a space', () => {
     })
     const { user } = await renderApp(`/spaces/${space.id}/settings`)
     await user.click(await screen.findByRole('button', { name: 'IT entfernen' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('nicht mehr zu diesem Team')
     await user.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
     await user.click(screen.getByRole('button', { name: 'Marketing entfernen' }))
-    expect(await screen.findByRole('dialog')).not.toHaveTextContent('Team')
+    expect(await screen.findByRole('alertdialog')).not.toHaveTextContent('Team')
   })
 })
 

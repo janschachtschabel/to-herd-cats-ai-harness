@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
+import { FilteredEmpty } from '@/features/shared/FilteredEmpty'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { SkillAuthor } from './SkillAuthor'
 import { useSkills, type SkillFilter } from './queries'
@@ -9,10 +10,13 @@ import { useSkills, type SkillFilter } from './queries'
 export function SkillList({
   filter,
   spaceNames,
+  onReset,
 }: {
   filter: SkillFilter
   /** Names of spaces by id, to say where a space's skill belongs. */
   spaceNames?: ReadonlyMap<string, string>
+  /** Empties the search. */
+  onReset: () => void
 }) {
   const { t } = useTranslation()
   const skills = useSkills(filter)
@@ -21,7 +25,11 @@ export function SkillList({
     return <ErrorState error={skills.error} onRetry={() => void skills.refetch()} />
   }
   if (skills.items.length === 0) {
-    return <EmptyState text={filter.q ? t('skills.list.noMatch') : t('skills.list.empty')} />
+    return filter.q ? (
+      <FilteredEmpty text={t('skills.list.noMatch')} onReset={onReset} />
+    ) : (
+      <EmptyState text={t('skills.list.empty')} />
+    )
   }
   return (
     <>

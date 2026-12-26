@@ -229,7 +229,7 @@ describe('budgets in the AI administration', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Budget Person: Lea Löwe entfernen' }),
     )
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Entfernen' }))
     await waitFor(() => expect(api.find('DELETE', `/api/ai/budgets/${budget.id}`)).toHaveLength(1))
     expect(api.find('DELETE', `/api/ai/budgets/${budget.id}`)[0]!.query.get('version')).toBe('4')

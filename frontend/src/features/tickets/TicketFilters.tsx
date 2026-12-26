@@ -23,6 +23,13 @@ export function TicketFilters({
   const { t } = useTranslation()
   const [text, setText] = useState(search.q ?? '')
   const q = useDebouncedValue(text.trim(), 300)
+  // An address that changed from elsewhere (a reset, the browser's "back") wins over the
+  // text in the field; one's own typing arriving there does not.
+  const [known, setKnown] = useState(search.q)
+  if (search.q !== known) {
+    setKnown(search.q)
+    if ((search.q ?? '') !== q) setText(search.q ?? '')
+  }
   const tags = useQuery({ ...spaceTagsQuery(search.space ?? ''), enabled: !!search.space })
   // The typed text goes into the address once it rests; the selects change at once.
   const latest = useRef({ search, onChange })

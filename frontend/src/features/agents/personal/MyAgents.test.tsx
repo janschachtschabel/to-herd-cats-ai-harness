@@ -122,7 +122,7 @@ describe('my agents', () => {
       }),
     )
     await user.click(within(card).getByRole('button', { name: 'Agent Notizfuchs löschen' }))
-    const confirm = await screen.findByRole('dialog')
+    const confirm = await screen.findByRole('alertdialog')
     await user.click(within(confirm).getByRole('button', { name: 'Löschen' }))
     await waitFor(() => expect(api.find('DELETE', `/api/agents/${OWN}`)).toHaveLength(1))
     expect(api.find('DELETE', `/api/agents/${OWN}`)[0]!.query.get('version')).toBe('3')

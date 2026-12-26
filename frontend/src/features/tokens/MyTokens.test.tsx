@@ -134,7 +134,7 @@ describe('my access tokens', () => {
     await user.keyboard('{Escape}')
 
     await user.click(screen.getByRole('button', { name: 'Laptop widerrufen' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Token widerrufen?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Token widerrufen?' })
     expect(api.find('DELETE', `/api/tokens/${token.id}`)).toHaveLength(0)
     await user.click(within(confirm).getByRole('button', { name: 'Widerrufen' }))
     await waitFor(() => expect(api.find('DELETE', `/api/tokens/${token.id}`)).toHaveLength(1))

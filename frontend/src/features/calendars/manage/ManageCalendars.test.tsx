@@ -166,7 +166,7 @@ describe('changing a calendar', () => {
   test('archiving asks first and names the version; a default offers no archiving', async () => {
     const api = manageApi({ 'DELETE /api/calendars/cal-team': { status: 204 } })
     const { user } = await rowAction('Apfel', 'Archivieren …')
-    const dialog = await screen.findByRole('dialog', { name: 'Kalender „Apfel“ archivieren?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Kalender „Apfel“ archivieren?' })
     // its events go for everyone, the invited too (review M10c-C-2/C-3)
     expect(
       within(dialog).getByText(/Termine werden für alle gelöscht, auch für eingeladene Personen/),

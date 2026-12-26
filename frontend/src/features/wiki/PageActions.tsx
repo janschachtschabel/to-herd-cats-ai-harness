@@ -27,13 +27,14 @@ import {
 import { PageAiLockDialog } from '@/features/ai/PageAiLockDialog'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import type { WikiPage } from '@/lib/api'
+import { notifyWithUndo } from '@/lib/undo'
 import { canPublish } from './abilities'
 import { MovePageDialog } from './MovePageDialog'
 import { PropertiesDialog } from './properties/PropertiesDialog'
 import { usePublishPage } from './queries'
 import { RenamePageDialog } from './RenamePageDialog'
 import { pageExportUrl } from './transfer/queries'
-import { useTrashPage } from './trash/queries'
+import { useRestorePage, useTrashPage } from './trash/queries'
 import { useWiki } from './WikiContext'
 import { WikiError } from './WikiError'
 
@@ -47,6 +48,7 @@ export function PageActions({ page }: { page: WikiPage }) {
   const [open, setOpen] = useState<Open>(null)
   const publish = usePublishPage(page)
   const trash = useTrashPage(page)
+  const restore = useRestorePage(page.space_id)
   const canLockAi = abilities.moderate // governance: `page.moderate`, no `ai.use` needed
   const close = (next: boolean) => !next && setOpen(null)
   const params = { spaceId: space.id, _splat: page.path }
@@ -169,6 +171,12 @@ export function PageActions({ page }: { page: WikiPage }) {
               onSuccess: () => {
                 setOpen(null)
                 void navigate({ to: '/spaces/$spaceId', params: { spaceId: space.id } })
+                notifyWithUndo(t, {
+                  id: `trash:${page.id}`,
+                  text: t('wiki.trash.done', { title: page.title }),
+                  undone: t('wiki.trash.restored', { title: page.title }),
+                  undo: () => restore.mutateAsync(page.id),
+                })
               },
             })
           }

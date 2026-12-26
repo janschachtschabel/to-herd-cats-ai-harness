@@ -116,7 +116,7 @@ describe('choosing calendars and their modes', () => {
     // CA2: what each mode does is read with the select.
     expect(mode).toHaveAccessibleDescription(/Nur Verfügbarkeit: nur belegte Zeiten/)
     await user.selectOptions(mode, 'read_only')
-    const leaving = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
+    const leaving = await screen.findByRole('alertdialog', { name: 'Nur noch lesen?' })
     expect(leaving).toHaveTextContent('nur noch beim Kalenderdienst')
     expect(leaving).toHaveTextContent('gehen verloren')
     expect(api.find('PATCH', '/api/calendar/links/link-work')).toHaveLength(0)
@@ -127,9 +127,9 @@ describe('choosing calendars and their modes', () => {
         version: 4,
       }),
     )
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     await user.selectOptions(mode, 'busy_only')
-    const ask = await screen.findByRole('dialog', { name: 'Nur Verfügbarkeit abgleichen?' })
+    const ask = await screen.findByRole('alertdialog', { name: 'Nur Verfügbarkeit abgleichen?' })
     expect(api.find('PATCH', '/api/calendar/links/link-work')).toHaveLength(1)
     await user.click(within(ask).getByRole('button', { name: 'Umstellen' }))
     await waitFor(() => expect(api.find('PATCH', '/api/calendar/links/link-work')).toHaveLength(2))
@@ -145,7 +145,7 @@ describe('choosing calendars and their modes', () => {
       within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' }),
       'read_only',
     )
-    const ask = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
+    const ask = await screen.findByRole('alertdialog', { name: 'Nur noch lesen?' })
     await user.click(within(ask).getByRole('button', { name: 'Umstellen' }))
     expect(
       await within(ask).findByRole('button', { name: 'Aktuelle Fassung laden' }),

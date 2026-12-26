@@ -1,3 +1,4 @@
+import { Inbox, type LucideIcon } from 'lucide-react'
 import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -16,10 +17,20 @@ export function LoadingState({ rows = 4 }: { rows?: number }) {
   )
 }
 
-export function EmptyState({ text, children }: { text: string; children?: ReactNode }) {
+/** Nothing here (yet): why, and what one can do about it (`children`). */
+export function EmptyState({
+  text,
+  icon: Icon = Inbox,
+  children,
+}: {
+  text: string
+  icon?: LucideIcon
+  children?: ReactNode
+}) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-      <p>{text}</p>
+      <Icon aria-hidden className="size-6 opacity-60" />
+      <p className="max-w-prose">{text}</p>
       {children}
     </div>
   )

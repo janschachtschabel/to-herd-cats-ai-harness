@@ -25,7 +25,7 @@ describe('R12b-4: a refused „Ausschalten“ says so in the dialog that asked',
     const { form, user } = await openSettings()
     await user.click(within(form).getByRole('checkbox', { name: /Feeds für andere Kalender-Apps/ }))
     await user.click(within(form).getByRole('button', { name: 'Speichern' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Feeds ausschalten?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Feeds ausschalten?' })
     await user.click(within(confirm).getByRole('button', { name: 'Ausschalten' }))
     // The modal dialog hides everything behind it from assistive technology, so the
     // refusal has to be readable where the person is: in an alert one can reach.

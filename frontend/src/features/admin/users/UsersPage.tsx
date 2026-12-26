@@ -20,8 +20,9 @@ import {
   LoadMore,
   PageHeader,
 } from '@/features/shared/states'
+import { When } from '@/features/shared/When'
 import type { User } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
+import { notify } from '@/lib/notify'
 import { CreateUserDialog } from './CreateUserDialog'
 import { EditUserDialog } from './EditUserDialog'
 import {
@@ -33,6 +34,7 @@ import {
 } from './queries'
 import { SignupDecisionDialog, type SignupDecision } from './SignupDecisionDialog'
 import { TotpResetDialog } from './TotpResetDialog'
+import { UserActions } from './UserActions'
 import { UsersViewTabs, type UsersFilter } from './UsersViewTabs'
 
 function StatusBadge({ user }: { user: User }) {
@@ -47,7 +49,7 @@ function StatusBadge({ user }: { user: User }) {
 
 /** Everyone (`all`) or the self-registered accounts awaiting approval (`pending`). */
 export function UsersPage({ filter = 'all' }: { filter?: UsersFilter }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const everyone = useUsers(filter === 'all')
   const waiting = usePendingUsers(filter === 'pending')
   const users = filter === 'pending' ? waiting : everyone
@@ -67,6 +69,16 @@ export function UsersPage({ filter = 'all' }: { filter?: UsersFilter }) {
       { userId: toggling.id, active: !toggling.is_active },
       { onSuccess: () => setToggling(null) },
     )
+  }
+
+  const confirmSignOut = () => {
+    if (!signingOut) return
+    signOut.mutate(signingOut.id, {
+      onSuccess: () => {
+        notify({ text: t('users.signOut.done', { name: signingOut.name }) })
+        setSigningOut(null)
+      },
+    })
   }
 
   return (
@@ -125,85 +137,23 @@ export function UsersPage({ filter = 'all' }: { filter?: UsersFilter }) {
                   </div>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {user.last_login_at
-                    ? formatDateTime(user.last_login_at, i18n.language)
-                    : t('users.neverLoggedIn')}
+                  {user.last_login_at ? <When at={user.last_login_at} /> : t('users.neverLoggedIn')}
                 </TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t('users.edit.openNamed', { name: user.name })}
-                      onClick={() => setEditing(user)}
-                    >
-                      {t('actions.edit')}
-                    </Button>
-                    {user.awaiting_approval_since ? (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t('users.pending.approve.openNamed', { name: user.name })}
-                          onClick={() => setDeciding({ user, approve: true })}
-                        >
-                          {t('users.pending.approve.action')}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t('users.pending.reject.openNamed', { name: user.name })}
-                          onClick={() => setDeciding({ user, approve: false })}
-                        >
-                          {t('users.pending.reject.action')}
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        {user.totp_enabled && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t('totp.admin.resetNamed', { name: user.name })}
-                            onClick={() => setResetting(user)}
-                          >
-                            {t('totp.admin.reset')}
-                          </Button>
-                        )}
-                        {user.is_active && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t('users.signOut.openNamed', { name: user.name })}
-                            onClick={() => {
-                              signOut.reset()
-                              setSigningOut(user)
-                            }}
-                          >
-                            {t('users.signOut.action')}
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t(
-                            user.is_active
-                              ? 'users.deactivate.openNamed'
-                              : 'users.reactivate.openNamed',
-                            { name: user.name },
-                          )}
-                          onClick={() => {
-                            setActive.reset()
-                            setToggling(user)
-                          }}
-                        >
-                          {user.is_active
-                            ? t('users.deactivate.action')
-                            : t('users.reactivate.action')}
-                        </Button>
-                      </>
-                    )}
-                  </div>
+                  <UserActions
+                    user={user}
+                    onEdit={() => setEditing(user)}
+                    onDecide={(approve) => setDeciding({ user, approve })}
+                    onResetTotp={() => setResetting(user)}
+                    onSignOut={() => {
+                      signOut.reset()
+                      setSigningOut(user)
+                    }}
+                    onToggle={() => {
+                      setActive.reset()
+                      setToggling(user)
+                    }}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -243,9 +193,7 @@ export function UsersPage({ filter = 'all' }: { filter?: UsersFilter }) {
         destructive
         pending={signOut.isPending}
         error={signOut.error}
-        onConfirm={() =>
-          signingOut && signOut.mutate(signingOut.id, { onSuccess: () => setSigningOut(null) })
-        }
+        onConfirm={confirmSignOut}
         onOpenChange={(open) => !open && setSigningOut(null)}
       />
     </div>

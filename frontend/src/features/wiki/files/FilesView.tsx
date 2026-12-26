@@ -7,8 +7,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
+import { FilteredEmpty } from '@/features/shared/FilteredEmpty'
+import { When } from '@/features/shared/When'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
-import { formatBytes, formatDateTime } from '@/lib/format'
+import { formatBytes } from '@/lib/format'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { PageOptions } from '../PageParentSelect'
 import { buildTree, flattenTree, isMemory } from '../tree'
@@ -97,7 +99,11 @@ export function FilesView() {
       ) : files.isError ? (
         <ErrorState error={files.error} onRetry={() => void files.refetch()} />
       ) : files.items.length === 0 ? (
-        <EmptyState text={q ? t('wiki.files.noMatch') : t('wiki.files.empty')} />
+        q ? (
+          <FilteredEmpty text={t('wiki.files.noMatch')} onReset={() => setText('')} />
+        ) : (
+          <EmptyState text={t('wiki.files.empty')} />
+        )
       ) : (
         <ul className="flex flex-col divide-y rounded-lg border">
           {files.items.map((file) => (
@@ -124,8 +130,7 @@ export function FilesView() {
               </div>
               {file.no_ai && <AiLockBadge moderates={abilities.moderate} />}
               <span className="text-xs text-muted-foreground">
-                {formatBytes(file.size, i18n.language)} ·{' '}
-                {formatDateTime(file.created_at, i18n.language)}
+                {formatBytes(file.size, i18n.language)} · <When at={file.created_at} />
               </span>
             </li>
           ))}

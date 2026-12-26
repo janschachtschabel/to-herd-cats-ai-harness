@@ -1,6 +1,6 @@
 import { Editor, getSchema, type JSONContent } from '@tiptap/core'
 import { prosemirrorJSONToYDoc } from '@tiptap/y-tiptap'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'vitest'
 import { FIELD, liveExtensions } from '@collab/editor.mjs'
@@ -85,11 +85,15 @@ test('one step back and forward again', async () => {
   expect(jsonToMarkdown(e.getJSON())).toBe(bold)
 })
 
-test('every tool says its name on hover too', () => {
+test('every tool says its name on hover too, once', async () => {
   render(<Toolbar editor={withLink()} disabled={false} />)
   for (const button of screen.getAllByRole('button')) {
-    expect(button).toHaveAttribute('title', button.getAttribute('aria-label'))
+    expect(button).not.toHaveAttribute('title')
   }
+  await userEvent.hover(screen.getByRole('button', { name: 'Fett' }))
+  await waitFor(() =>
+    expect(document.querySelector('[data-slot="hint"]')).toHaveTextContent('Fett'),
+  )
 })
 
 test('a table is inserted, then changed from the menu in its place', async () => {

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorState, LoadMore } from '@/features/shared/states'
 import type { SearchHit, Ticket } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
+import { notifyWithUndo } from '@/lib/undo'
 import { PickDialog } from './PickDialog'
 import { useLinkPage, useTicketPages } from './queries'
 
@@ -16,6 +17,22 @@ export function LinkedPages({ ticket, editable }: { ticket: Ticket; editable: bo
   const pages = useTicketPages(ticket.number)
   const link = useLinkPage()
   const [picking, setPicking] = useState(false)
+  // Gone from the list at once, without a question before: so there is a way back.
+  const remove = (page: { id: string; title: string }) => {
+    const change = { number: ticket.number, pageId: page.id }
+    link.mutate(
+      { ...change, link: false },
+      {
+        onSuccess: () =>
+          notifyWithUndo(t, {
+            id: `unlink:${ticket.number}:${page.id}`,
+            text: t('tickets.links.pageRemoved', { title: page.title }),
+            undone: t('tickets.links.pageRestored', { title: page.title }),
+            undo: () => link.mutateAsync({ ...change, link: true }),
+          }),
+      },
+    )
+  }
   return (
     <section aria-labelledby="ticket-pages" className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
@@ -60,9 +77,7 @@ export function LinkedPages({ ticket, editable }: { ticket: Ticket; editable: bo
                   size="icon-xs"
                   aria-label={t('tickets.links.removePage', { title: page.title })}
                   disabled={link.isPending}
-                  onClick={() =>
-                    link.mutate({ number: ticket.number, pageId: page.id, link: false })
-                  }
+                  onClick={() => remove(page)}
                 >
                   <X aria-hidden />
                 </Button>

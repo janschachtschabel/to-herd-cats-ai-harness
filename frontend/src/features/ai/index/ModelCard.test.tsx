@@ -38,7 +38,9 @@ describe('installing the model', () => {
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Modell installieren' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Embedding-Modell installieren?' })
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Embedding-Modell installieren?',
+    })
     expect(dialog).toHaveTextContent('einmalig 300 MB von huggingface.co')
     expect(api.calls.some((c) => c.method === 'POST')).toBe(false)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Modell installieren' }))
@@ -132,9 +134,9 @@ describe('installing the model', () => {
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Modell entfernen' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Embedding-Modell entfernen?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Embedding-Modell entfernen?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Modell entfernen' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.calls.filter((c) => c.method === 'DELETE')).toHaveLength(1)
   })
 
@@ -169,11 +171,11 @@ describe('installing the model', () => {
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: 'Modell installieren' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Modell installieren' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Installation abbrechen' }))
     await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument())
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   test('the focus goes to the card once its button is gone', async () => {

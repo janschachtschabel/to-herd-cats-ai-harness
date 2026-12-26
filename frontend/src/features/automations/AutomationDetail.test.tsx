@@ -229,7 +229,7 @@ describe('one automation', () => {
     })
     const { user, router } = await renderApp(`/automations/${automation.id}`)
     await user.click(await screen.findByRole('button', { name: 'Löschen' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Aufgabe löschen?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Aufgabe löschen?' })
     expect(
       within(dialog).getByText(/Ihre bisherigen Läufe bleiben als Verlauf erhalten/),
     ).toBeInTheDocument()

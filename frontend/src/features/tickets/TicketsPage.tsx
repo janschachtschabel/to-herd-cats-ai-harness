@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { FilteredEmpty } from '@/features/shared/FilteredEmpty'
 import {
   EmptyState,
   ErrorState,
@@ -13,7 +14,7 @@ import { useSidebarSpaces } from '@/features/spaces/queries'
 import { cn } from '@/lib/utils'
 import { ticketAbilities } from './abilities'
 import { CreateTicketDialog } from './CreateTicketDialog'
-import { isMine, type TicketSearch } from './filters'
+import { isMine, isNarrowed, type TicketSearch } from './filters'
 import { useTickets } from './queries'
 import { TicketFilters } from './TicketFilters'
 import { TicketRows } from './TicketRows'
@@ -34,6 +35,7 @@ export function TicketsPage({
   const creatable = spaces.items.filter((space) => ticketAbilities(space.my_role).create)
   const names = useMemo(() => new Map(spaces.items.map((s) => [s.id, s.name])), [spaces.items])
   const mine = isMine(search)
+  const reset = () => onSearch({ who: search.who, sort: search.sort })
 
   const tab = (active: boolean, label: string, next: TicketSearch) => (
     <button
@@ -74,6 +76,8 @@ export function TicketsPage({
         <LoadingState />
       ) : tickets.isError ? (
         <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />
+      ) : tickets.items.length === 0 && isNarrowed(search) ? (
+        <FilteredEmpty text={t('tickets.list.noMatch')} onReset={reset} />
       ) : tickets.items.length === 0 ? (
         <EmptyState text={mine ? t('tickets.list.emptyMine') : t('tickets.list.empty')} />
       ) : (

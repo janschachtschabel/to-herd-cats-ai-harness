@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button'
 import { useSetAttachmentAiLock } from '@/features/ai/lockQueries'
 import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
+import { When } from '@/features/shared/When'
 import { ErrorState, LoadMore } from '@/features/shared/states'
 import type { Attachment, WikiPage } from '@/lib/api'
 import { copyText } from '@/lib/clipboard'
-import { formatBytes, formatDateTime } from '@/lib/format'
+import { formatBytes } from '@/lib/format'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
 import { ConversionActions, ConversionState } from './ConversionState'
@@ -83,8 +84,7 @@ export function Attachments({ page }: { page: WikiPage }) {
               </a>
               {attachment.no_ai && <AiLockBadge moderates={canLockAi} />}
               <span className="text-xs text-muted-foreground">
-                {formatBytes(attachment.size, i18n.language)} ·{' '}
-                {formatDateTime(attachment.created_at, i18n.language)}
+                {formatBytes(attachment.size, i18n.language)} · <When at={attachment.created_at} />
               </span>
               <ConversionActions attachment={attachment} page={page} canEdit={abilities.edit} />
               <Button

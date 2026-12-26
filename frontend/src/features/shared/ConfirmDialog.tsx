@@ -46,6 +46,8 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        // A question to answer before going on, and announced as one.
+        role="alertdialog"
         onOpenAutoFocus={() => {
           const at = document.activeElement
           opener.current = at instanceof HTMLElement && at !== document.body ? at : null

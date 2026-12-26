@@ -191,7 +191,7 @@ describe('a server’s tools', () => {
       within(row).getByRole('combobox', { name: 'Einstufung von save_project' }),
       'read',
     )
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(/nicht als nur lesend/)).toBeInTheDocument()
     expect(api.find('PATCH', `/api/ai/mcp-servers/${SRV}/tools/t-write`)).toHaveLength(0)
     await user.click(within(dialog).getByRole('button', { name: 'Als lesend einstufen' }))

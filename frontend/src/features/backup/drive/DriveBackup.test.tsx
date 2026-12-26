@@ -129,7 +129,7 @@ describe('copies of the backups in Google Drive', () => {
     )
     expect(section.getByRole('button', { name: 'Mit Google verbinden' })).toBeDisabled()
     await user.click(section.getByRole('button', { name: 'Neuen Schlüssel erzeugen …' }))
-    const dialog = within(await screen.findByRole('dialog'))
+    const dialog = within(await screen.findByRole('alertdialog'))
     expect(dialog.getByText(/öffnet weiterhin nur der alte Schlüssel/)).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Neuen Schlüssel erzeugen' }))
     await waitFor(() =>
@@ -207,7 +207,7 @@ describe('copies of the backups in Google Drive', () => {
     })
     expect(section.queryByRole('button', { name: 'Google-App entfernen …' })).toBeNull()
     await user.click(section.getByRole('button', { name: 'Trennen …' }))
-    const dialog = within(await screen.findByRole('dialog'))
+    const dialog = within(await screen.findByRole('alertdialog'))
     expect(dialog.getByText(/Kopien in Google Drive und der/)).toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: 'Trennen' }))
     await waitFor(() => expect(api.find('DELETE', '/api/backups/drive/connect')).toHaveLength(1))

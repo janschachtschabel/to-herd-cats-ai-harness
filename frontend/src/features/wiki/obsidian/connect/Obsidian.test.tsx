@@ -85,9 +85,9 @@ test('a new key is shown once and closing asks first', async () => {
   expect(sent?.body).toEqual({ space_id: 'space-1', name: 'Laptop' })
 
   await user.keyboard('{Escape}')
-  const asked = await screen.findByRole('dialog', { name: 'Schlüssel übernommen?' })
+  const asked = await screen.findByRole('alertdialog', { name: 'Schlüssel übernommen?' })
   await user.click(within(asked).getByRole('button', { name: 'Trotzdem schließen' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(document.body.innerHTML).not.toContain(secret)
 })
 
@@ -96,7 +96,7 @@ test('a connection is ended after a question', async () => {
     'DELETE /api/obsidian/connections/c-1': null,
   })
   await user.click(await within(dialog).findByRole('button', { name: '„Laptop“ beenden' }))
-  const asked = await screen.findByRole('dialog', { name: 'Verbindung beenden?' })
+  const asked = await screen.findByRole('alertdialog', { name: 'Verbindung beenden?' })
   await user.click(within(asked).getByRole('button', { name: 'Beenden' }))
   await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
 })

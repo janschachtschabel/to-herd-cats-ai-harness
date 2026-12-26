@@ -121,7 +121,7 @@ test("the key made in the dialog connects a vault", async () => {
   }
   await dialog.getByRole("button", { name: "Fertig" }).click();
   await dialog.getByRole("button", { name: "„Tablet“ beenden" }).click();
-  const asked = tab.getByRole("dialog", { name: "Verbindung beenden?" });
+  const asked = tab.getByRole("alertdialog", { name: "Verbindung beenden?" });
   await asked.getByRole("button", { name: "Beenden" }).click();
   await expect(dialog.getByRole("article", { name: "Tablet" })).toContainText("beendet");
   expect(await tab.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

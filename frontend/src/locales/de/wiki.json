@@ -178,7 +178,9 @@
       "purgeTitle": "Endgültig löschen?",
       "purgeText": "„{{title}}“ wird mit allen Unterseiten, Versionen und Anhängen gelöscht. Das lässt sich nicht rückgängig machen.",
       "confirmTitle": "In den Papierkorb legen?",
-      "confirmText": "„{{title}}“ und alle Unterseiten kommen in den Papierkorb. Moderatoren können sie wiederherstellen."
+      "confirmText": "„{{title}}“ und alle Unterseiten kommen in den Papierkorb. Moderatoren können sie wiederherstellen.",
+      "done": "„{{title}}“ liegt im Papierkorb.",
+      "restored": "„{{title}}“ ist wiederhergestellt."
     },
     "attachments": {
       "title": "Anhänge",

@@ -3,9 +3,9 @@ import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
+import { When } from '@/features/shared/When'
 import { Field } from '@/features/shared/forms'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
-import { formatDateTime } from '@/lib/format'
 import { SkillAuthor } from '../SkillAuthor'
 import { SKILL_PROPOSAL_STATES, skillProposalTitle, skillProposalWhere } from './display'
 import { useSkillProposals, type SkillProposalFilter, type SkillProposalState } from './queries'
@@ -21,7 +21,7 @@ export function SkillProposalList({
   spaceNames?: ReadonlyMap<string, string>
   children?: ReactNode
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [state, setState] = useState<SkillProposalState>('open')
   const proposals = useSkillProposals({ ...filter, state })
   return (
@@ -71,7 +71,7 @@ export function SkillProposalList({
               <p className="break-words">{proposal.reason}</p>
               <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <SkillAuthor author={proposal.author} />
-                <span>{formatDateTime(proposal.created_at, i18n.language)}</span>
+                <When at={proposal.created_at} />
               </p>
             </li>
           ))}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LoadingState } from '@/features/shared/states'
+import { useWhen } from '@/features/shared/When'
 import { formatDateTime } from '@/lib/format'
 import type { WikiPage } from '@/lib/api'
 import { PageTickets } from '@/features/tickets/links/PageTickets'
@@ -17,7 +18,7 @@ import { Attachments } from './attachments/Attachments'
 import { MarkdownContent } from './MarkdownContent'
 import { extractHeadings } from './headings'
 import { PageActions } from './PageActions'
-import { Breadcrumbs, TableOfContents } from './PageNav'
+import { PageTrail, TableOfContents } from './PageNav'
 import { PropertyList } from './properties/PropertyList'
 import { ReviewDueNotice } from './review/ReviewDueNotice'
 import { PageTags } from './tags/PageTags'
@@ -34,6 +35,7 @@ const PageDiscussion = lazy(() =>
  *  its discussion beside it when opened (`?discussion=true` opens it at once). */
 export function PageView({ page }: { page: WikiPage }) {
   const { t, i18n } = useTranslation()
+  const when = useWhen()
   const { space, titles, abilities, createPage } = useWiki()
   const headings = useMemo(
     () => extractHeadings(page.content_md, titles),
@@ -48,7 +50,7 @@ export function PageView({ page }: { page: WikiPage }) {
   const [discussing, setDiscussing] = useState(search.discussion === true)
   return (
     <article aria-labelledby="page-title">
-      <Breadcrumbs page={page} />
+      <PageTrail page={page} />
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="page-title" className="text-2xl font-semibold tracking-tight break-words">
@@ -59,8 +61,8 @@ export function PageView({ page }: { page: WikiPage }) {
             {page.no_ai && <AiLockBadge moderates={abilities.moderate} />}
             <PageTags page={page} />
             <PageProposalsHint pageId={page.id} />
-            <span>
-              {t('wiki.page.updated', { when: formatDateTime(page.updated_at, i18n.language) })}
+            <span title={formatDateTime(page.updated_at, i18n.language)}>
+              {t('wiki.page.updated', { when: when(page.updated_at) })}
             </span>
             <AgentWritten page={page} />
           </div>

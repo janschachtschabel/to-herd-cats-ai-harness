@@ -44,7 +44,7 @@ async function confirmFor(name: string) {
   const user = userEvent.setup()
   screen.getByRole('button', { name }).focus()
   await user.keyboard('{Enter}')
-  const dialog = await screen.findByRole('dialog')
+  const dialog = await screen.findByRole('alertdialog')
   await user.click(screen.getByRole('button', { name: 'Löschen' }))
   await waitFor(() => expect(dialog).not.toBeInTheDocument())
   return user

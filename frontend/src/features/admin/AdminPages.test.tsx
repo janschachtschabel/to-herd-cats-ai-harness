@@ -120,8 +120,9 @@ describe('administration', () => {
       }),
     )
 
-    await user.click(screen.getByRole('button', { name: 'Lea Löwe deaktivieren' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Person deaktivieren?' })
+    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen für Lea Löwe' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Deaktivieren' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Person deaktivieren?' })
     await user.click(within(confirm).getByRole('button', { name: 'Deaktivieren' }))
     await waitFor(() =>
       expect(api.find('POST', `/api/admin/users/${lea.id}/deactivate`)).toHaveLength(1),
@@ -137,13 +138,16 @@ describe('administration', () => {
       'POST /api/admin/users/:id/sign-out': { status: 204 },
     })
     const { user } = await renderApp('/admin/users')
-    await user.click(await screen.findByRole('button', { name: 'Lea Löwe überall abmelden' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Überall abmelden?' })
+    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen für Lea Löwe' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Überall abmelden' }))
+    const confirm = await screen.findByRole('alertdialog', { name: 'Überall abmelden?' })
     await user.click(within(confirm).getByRole('button', { name: 'Überall abmelden' }))
     await waitFor(() =>
       expect(api.find('POST', `/api/admin/users/${lea.id}/sign-out`)).toHaveLength(1),
     )
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // Nothing in the list shows it, so a notice does.
+    expect(await screen.findByText('Lea Löwe ist überall abgemeldet.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   test('an admin editing their own account sees the change as themselves', async () => {
