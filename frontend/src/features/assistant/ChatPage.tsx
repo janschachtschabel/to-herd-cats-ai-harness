@@ -1,19 +1,19 @@
 import { useNavigate } from '@tanstack/react-router'
 import { MessageSquarePlus } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
 import { ApiError } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { ChatList } from './ChatList'
 import { ChatOff } from './ChatOff'
+import { ChatStart, StartHeader } from './ChatStart'
 import { ChatView } from './ChatView'
-import { ChatWelcome } from './ChatWelcome'
-import { useAssistant, useStartChat } from './queries'
+import { useAssistant } from './queries'
 
-/** The AI chat: my chats beside the open one, or how to begin. On a small screen one of
- *  the two at a time. */
+/** The AI chat: my chats beside the open one, or beside the field that begins a new one.
+ *  On a small screen an open chat stands alone, and the start has my chats below it. */
 export function ChatPage({
   chatId,
   thread,
@@ -26,52 +26,43 @@ export function ChatPage({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const assistant = useAssistant()
-  const start = useStartChat()
-  const open = (id: string) => void navigate({ to: '/chat/$chatId', params: { chatId: id } })
+  const field = useRef<HTMLTextAreaElement>(null)
 
   if (assistant.isPending && assistant.fetchStatus !== 'idle') return <LoadingState />
   if (assistant.isError && !(assistant.error instanceof ApiError && assistant.error.status === 404))
     return <ErrorState error={assistant.error} onRetry={() => void assistant.refetch()} />
   if (!assistant.data) return <EmptyState text={t('assistant.none')} />
-  const { available, can_set_up: canSetUp, areas } = assistant.data
+  const { available, can_set_up: canSetUp, without_tools: withoutTools } = assistant.data
+  const areas = withoutTools ? [] : assistant.data.areas
+  const begin = () => {
+    if (chatId) void navigate({ to: '/chat', state: { chatFocus: 'field' } })
+    else field.current?.focus()
+  }
   // Chats already held stay readable while the chat is switched off.
   return (
-    <div className="flex h-[calc(100dvh-7rem)] min-h-80 gap-6">
+    <div
+      className={cn(
+        'flex gap-6 lg:h-[calc(100dvh-7rem)] lg:min-h-80 lg:flex-row',
+        chatId ? 'h-[calc(100dvh-7rem)] min-h-80' : 'flex-col',
+      )}
+    >
       <aside
         aria-label={t('assistant.chats.title')}
         className={cn(
-          'min-h-0 w-full flex-col gap-3 lg:flex lg:w-72 lg:shrink-0 lg:border-r lg:pr-4',
-          chatId ? 'hidden' : 'flex',
+          'min-h-0 w-full flex-col gap-3 lg:order-none lg:flex lg:w-72 lg:shrink-0 lg:border-r lg:pr-4',
+          chatId ? 'hidden' : 'order-last flex',
         )}
       >
-        <div className={cn(!chatId && 'lg:hidden')}>
-          {!chatId && (
-            <PageHeader title={t('assistant.title')} description={t('assistant.intro')} />
-          )}
-        </div>
         {available && (
-          <Button
-            type="button"
-            disabled={start.isPending}
-            onClick={() => start.mutate(undefined, { onSuccess: (chat) => open(chat.id) })}
-          >
+          <Button type="button" className={cn(!chatId && 'max-lg:hidden')} onClick={begin}>
             <MessageSquarePlus aria-hidden />
             {t('assistant.chats.new')}
           </Button>
         )}
-        {!available && !chatId && (
-          <div className="lg:hidden">
-            <ChatOff canSetUp={canSetUp} />
-          </div>
-        )}
-        {start.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(t, start.error)}
-          </p>
-        )}
+        <h2 className="text-base font-semibold">{t('assistant.chats.title')}</h2>
         <ChatList chatId={chatId} />
       </aside>
-      <div className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex', chatId ? 'flex' : 'hidden')}>
+      <div className={cn('min-w-0 flex-1 flex-col lg:min-h-0', chatId ? 'flex min-h-0' : '')}>
         {chatId ? (
           <ChatView
             key={chatId}
@@ -82,10 +73,10 @@ export function ChatPage({
             available={available}
           />
         ) : (
-          <div className="overflow-y-auto">
-            <PageHeader title={t('assistant.title')} description={t('assistant.intro')} />
+          <div className="lg:h-full lg:overflow-y-auto">
+            <StartHeader />
             {available ? (
-              <ChatWelcome areas={areas} onStarted={open} />
+              <ChatStart areas={areas} withoutTools={withoutTools} field={field} />
             ) : (
               <ChatOff canSetUp={canSetUp} />
             )}

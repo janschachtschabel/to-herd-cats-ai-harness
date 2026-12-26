@@ -93,6 +93,7 @@ export function shellRoutes(me: Me, spaces: Space[] = []) {
       agent_id: null,
       name: 'KI-Chat',
       areas: [],
+      without_tools: false,
     },
   }
 }

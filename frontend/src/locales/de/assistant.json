@@ -43,7 +43,8 @@
     "welcome": {
       "can": "Was der Chat hier kann",
       "onlyTalk": "Der Chat antwortet auf Fragen und hilft beim Formulieren. Zugriff auf Inhalte der App hat er nicht.",
-      "files": "Dateien fügst du unten mit der Büroklammer an. Sie liegen dann in deinem eigenen Bereich, den nur du siehst.",
+      "withoutTools": "Dein KI-Modell kann in der App nichts nachschlagen: keine Seiten, Dateien, Tickets oder Termine. Es antwortet nur aus dem, was es selbst weiß und was du schreibst.",
+      "files": "Dateien fügst du mit der Büroklammer neben dem Eingabefeld an. Sie liegen dann in deinem eigenen Bereich, den nur du siehst.",
       "rights": "Der Chat sieht nie mehr als du selbst. Für KI gesperrte Bereiche, Seiten und Dateien bleiben ihm verborgen.",
       "examples": "Zum Einstieg",
       "areas": {
@@ -76,7 +77,7 @@
         "converting": "Wird in Text umgewandelt …",
         "readable": "Bereit, die KI kann sie lesen",
         "unreadable": "Hochgeladen, aber die KI kann diese Datei nicht lesen",
-        "locked": "Für KI gesperrt, die KI kann sie nicht lesen"
+        "locked": "Für diese KI gesperrt, sie kann die Datei nicht lesen"
       }
     },
     "areas": {
@@ -126,6 +127,8 @@
       "intro": "Ein Chat für alle, denen ein KI-Modell zugeordnet ist. Er arbeitet mit den Rechten der Person, die fragt, und hält sich an alle KI-Sperren.",
       "docs": "Anleitung zum KI-Chat",
       "model": "Jede Person chattet mit dem Modell, das ihr zugeordnet ist; ihr Verbrauch und ihre Budgets zählen wie sonst.",
+      "withoutTools": "Dein eigenes KI-Modell kann keine Werkzeuge nutzen: Der Chat antwortet dir nur aus dem, was das Modell selbst weiß. Was du hier unter „Was der Chat darf“ einstellst, wirkt nur mit Modellen, die Werkzeuge können.",
+      "toolsNeeded": "Was du unten erlaubst, kann der Chat nur mit einem Modell, das Werkzeuge nutzt (an der KI-Verbindung eingestellt). Mit anderen Modellen führt er nur Gespräche und sagt das auf seiner Startseite.",
       "modelLink": "Zu den Zuordnungen",
       "general": "Allgemein",
       "generalHint": "Ob es den Chat gibt, wie er heißt und was er beachten soll.",

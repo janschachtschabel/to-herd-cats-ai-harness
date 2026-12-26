@@ -87,6 +87,7 @@
       "label": "Message to {{name}}",
       "send": "Send",
       "hint": "Enter sends, Shift+Enter starts a new line, @ mentions someone. Markdown works.",
+      "hintAlone": "Enter sends, Shift+Enter starts a new line. Markdown works.",
       "tooLong_one": "At most {{count}} character.",
       "tooLong_other": "At most {{count}} characters.",
       "notNotified_one": "Not notified: {{names}} – cannot see this conversation.",

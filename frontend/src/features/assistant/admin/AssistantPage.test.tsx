@@ -25,6 +25,24 @@ const routes = (given: Record<string, unknown>) =>
   } as Parameters<typeof mockApi>[0])
 
 describe('setting the AI chat up', () => {
+  test('it says that the areas need a model with tools, and when one’s own has none', async () => {
+    routes({
+      'GET /api/auth/me': makeMe(['agent.manage', 'ai.use']),
+      'GET /api/admin/assistant': settings({ enabled: true, name: 'KI-Chat', version: 1 }),
+      'GET /api/assistant': {
+        available: true,
+        can_set_up: true,
+        agent_id: 'agent-chat',
+        name: 'KI-Chat',
+        areas: [],
+        without_tools: true,
+      },
+    })
+    await renderApp('/admin/assistant')
+    expect(await screen.findByText(/nur mit einem Modell, das Werkzeuge nutzt/)).toBeVisible()
+    expect(await screen.findByText(/Dein eigenes KI-Modell kann keine Werkzeuge/)).toBeVisible()
+  })
+
   test('the first saving sends every area as shown', async () => {
     const api = routes({
       'GET /api/admin/assistant': settings(),

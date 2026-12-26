@@ -10,7 +10,8 @@ export interface ChatFile {
   key: string
   name: string
   attachment: Attachment | null
-  /** No AI reads what lies in the place it went to (the page or the space is locked). */
+  /** The chat does not read what lies in the place it went to (the page is locked, or the
+   *  space is closed to the model that answers me). */
   locked: boolean
   error: unknown
 }

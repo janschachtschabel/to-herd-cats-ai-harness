@@ -87,6 +87,7 @@
       "label": "Nachricht an {{name}}",
       "send": "Senden",
       "hint": "Eingabe sendet, Umschalt+Eingabe beginnt eine neue Zeile, @ erwähnt jemanden. Markdown geht.",
+      "hintAlone": "Eingabe sendet, Umschalt+Eingabe beginnt eine neue Zeile. Markdown geht.",
       "tooLong_one": "Höchstens {{count}} Zeichen.",
       "tooLong_other": "Höchstens {{count}} Zeichen.",
       "notNotified_one": "Nicht benachrichtigt: {{names}} – kann dieses Gespräch nicht sehen.",
