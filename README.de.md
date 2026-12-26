@@ -100,7 +100,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 ### Personen und ihr eigener Bereich
 
 - **Profile**: Jede Person stellt sich dem Team mit Bild, Name, Position und ein paar
-  Sätzen vor; die Seite „Team“ zeigt alle, und ein Klick auf den Namen an einer Nachricht
+  Sätzen vor; die Seite „Personen“ zeigt alle, und ein Klick auf den Namen an einer Nachricht
   führt zum Profil.
 - **Ein eigener Bereich**: Jede Person hat „Mein Bereich“ für Notizen, Seiten und
   Dateien. Nur sie und die Administratoren können ihn sehen.

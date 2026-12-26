@@ -1,15 +1,15 @@
 {
   "nav": {
-    "team": "Team"
+    "people": "Personen"
   },
   "people": {
-    "title": "Team",
+    "title": "Personen",
     "description": "Wer hier arbeitet, und wofür.",
     "introduceYourself": "Dich vorstellen",
     "search": "Nach Name oder Position suchen",
     "empty": "Dazu passt niemand.",
     "you": "{{name}} (du)",
-    "back": "Zurück zum Team",
+    "back": "Zurück zu den Personen",
     "message": "Nachricht schreiben",
     "edit": "Profil bearbeiten",
     "left": "Dieses Konto ist deaktiviert.",
@@ -23,8 +23,8 @@
     "own": {
       "title": "Dein Profil",
       "editTitle": "Dein Profil bearbeiten",
-      "whoSees": "Alle im Team sehen dein Bild, deinen Namen, deine Position und deine Vorstellung. Gäste sehen das Profil nicht.",
-      "view": "So sieht dich das Team",
+      "whoSees": "Alle Kolleginnen und Kollegen sehen dein Bild, deinen Namen, deine Position und deine Vorstellung. Gäste sehen das Profil nicht.",
+      "view": "So sehen dich die anderen",
       "noPosition": "Noch keine Position angegeben",
       "noIntroduction": "Noch keine Vorstellung. Schreib in ein paar Sätzen, woran du arbeitest und wobei man dich fragen kann.",
       "nameHint": "So heißt du überall in der App, zum Beispiel bei deinen Nachrichten.",

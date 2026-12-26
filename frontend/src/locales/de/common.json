@@ -202,7 +202,7 @@
         "hint": "Für alle Mitglieder der Organisation lesbar."
       },
       "team": {
-        "label": "Team",
+        "label": "Nur für Mitglieder",
         "plural": "Team-Bereiche",
         "hint": "Nur für die Mitglieder des Bereichs sichtbar."
       },
@@ -376,7 +376,7 @@
     "edit": "Team bearbeiten",
     "fallbackDescription": "Mitglieder und Bereiche dieses Teams.",
     "isTeam": "Als Team führen",
-    "isTeamHelp": "Dem Team können Bereiche gehören, und es steht auf der Seite „Team“ bei seinen Personen. Ohne Haken bleibt eine einfache Gruppe: Ihre Bereiche gehören dann zu keinem Team, der Zugang der Personen bleibt.",
+    "isTeamHelp": "Dem Team können Bereiche gehören, und es steht auf der Seite „Personen“ bei seinen Personen. Ohne Haken bleibt eine einfache Gruppe: Ihre Bereiche gehören dann zu keinem Team, der Zugang der Personen bleibt.",
     "create": {
       "open": "Team anlegen",
       "title": "Team anlegen",

@@ -537,7 +537,7 @@
       },
       "kind": {
         "open": "Offen",
-        "team": "Team",
+        "team": "Nur für Mitglieder",
         "personal": "Persönlich",
         "agent": "Für einen Agenten",
         "internal": "In der App",

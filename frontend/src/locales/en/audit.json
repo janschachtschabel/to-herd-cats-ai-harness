@@ -537,7 +537,7 @@
       },
       "kind": {
         "open": "Open",
-        "team": "Team",
+        "team": "Members only",
         "personal": "Personal",
         "agent": "For an agent",
         "internal": "In the app",

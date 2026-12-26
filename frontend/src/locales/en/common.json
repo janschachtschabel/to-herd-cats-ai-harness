@@ -202,7 +202,7 @@
         "hint": "Readable by every member of the organisation."
       },
       "team": {
-        "label": "Team",
+        "label": "Members only",
         "plural": "Team spaces",
         "hint": "Visible only to the space's members."
       },
@@ -376,7 +376,7 @@
     "edit": "Edit team",
     "fallbackDescription": "Members and spaces of this team.",
     "isTeam": "Keep as a team",
-    "isTeamHelp": "Spaces can belong to the team, and the “Team” page shows it with its people. Without the tick it is a plain group: its spaces then belong to no team, and its people keep their access.",
+    "isTeamHelp": "Spaces can belong to the team, and the “People” page shows it with its people. Without the tick it is a plain group: its spaces then belong to no team, and its people keep their access.",
     "create": {
       "open": "Create team",
       "title": "Create team",

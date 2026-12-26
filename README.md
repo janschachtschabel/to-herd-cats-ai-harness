@@ -92,7 +92,7 @@ desktop and on the phone.
 ### People and their own space
 
 - **Profiles**: everyone introduces themselves to the team with a picture, name, position
-  and a few sentences; the page "Team" lists everybody, and a click on the name at a
+  and a few sentences; the page "People" lists everybody, and a click on the name at a
   message leads to the profile.
 - **A space of your own**: each person has "My space" for notes, pages and files. Only
   they and the administrators can see it.
