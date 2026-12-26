@@ -95,6 +95,7 @@ export function SpacesPage() {
   const canCreate = usePermission('space.create')
   const spaces = useSpaces()
   const [creating, setCreating] = useState(false)
+  const shared = spaces.items.filter((space) => space.kind !== 'personal')
 
   return (
     <div>
@@ -111,7 +112,9 @@ export function SpacesPage() {
         }
       />
       {/* A fresh installation holds the one shipped space besides the personal ones. */}
-      {spaces.items.filter((space) => space.kind !== 'personal').length <= 1 && <StartCard />}
+      {!spaces.isPending && !spaces.isError && shared.length <= 1 && (
+        <StartCard spaceId={shared[0]?.id} />
+      )}
       {spaces.isPending ? (
         <LoadingState />
       ) : spaces.isError ? (

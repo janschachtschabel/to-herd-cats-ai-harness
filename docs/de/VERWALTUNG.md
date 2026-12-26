@@ -47,7 +47,7 @@ Jede Rolle im Bereich hat alles der Rolle über ihr in dieser Tabelle:
 |---|---|
 | **Leser** | liest Seiten, Tickets und Kalender; schreibt und reagiert in den Kanälen des Bereichs; öffnet Drive-Dateien über die Verbindung des Bereichs |
 | **Autor** | schreibt und bearbeitet Seiten (auch Entwürfe) und Tickets, nimmt sich ein freies Ticket, legt Termine an und ändert sie; liest und sendet aus dem Team-Postfach |
-| **Moderator** | veröffentlicht Entwürfe anderer, leert den Papierkorb und holt daraus zurück, die Schlagwörter und Skills des Bereichs; verwaltet Kanäle und löscht Beiträge anderer; weist Tickets zu; legt Kalender an, importiert und archiviert sie; verbindet Drive und Team-Postfach des Bereichs und schaltet dessen Eingang |
+| **Moderator** | veröffentlicht Entwürfe anderer, leert den Papierkorb und holt daraus zurück, die Tags und Skills des Bereichs; verwaltet Kanäle und löscht Beiträge anderer; weist Tickets zu; legt Kalender an, importiert und archiviert sie; verbindet Drive und Team-Postfach des Bereichs und schaltet dessen Eingang |
 | **Verwalter** | Einstellungen und Mitglieder des Bereichs: wer mit welcher Rolle dazugehört, die KI-Richtlinie, die Schreibregel für Agenten, der Prüfabstand |
 
 Mitglieder und Administratoren lesen jeden **offenen** Bereich (wie „Allgemein“) als Leser,

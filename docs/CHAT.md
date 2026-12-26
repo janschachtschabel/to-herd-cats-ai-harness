@@ -130,7 +130,7 @@ as all [agents](AI-AGENTS.md): rights, locks, budgets, releases, the run journal
 after a lost worker are the same. It differs in three things: it runs on the asking person's
 model, it reads with her roles (never with an administrator's power over other spaces), and
 it is no colleague: it stands in no directory, cannot be mentioned, given a ticket or an
-automation, and is not reachable through `/mcp`.
+automatic task, and is not reachable through `/mcp`.
 
 A chat is a conversation of the person with it (`conversation.chat`). Routes:
 `GET /api/assistant`, `GET|POST /api/assistant/chats`, `PATCH|DELETE

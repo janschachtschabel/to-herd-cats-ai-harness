@@ -6,6 +6,7 @@ import { useSidebarSpaces } from '@/features/spaces/queries'
 import type { Schemas } from '@/lib/api'
 import type { AutomationValues, FieldErrors } from './form'
 import { useWatchableSpaces } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 /** The space a rule in my DM listens to: one that I and the chosen agent both read. One
  *  chosen before (stored, or the space the form was opened in) that the agent does not
@@ -22,15 +23,15 @@ export function WatchField({
   watched?: Schemas['NamedOut'] | null
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const mine = useSidebarSpaces()
   const spaces = useWatchableSpaces(values.agent?.id ?? null)
   const known = values.agent !== null && !spaces.isPending && !spaces.isError
   const chosen = values.watchSpaceId
   const other = chosen !== '' && !spaces.items.some((space) => space.id === chosen)
-  const name =
-    mine.items.find((space) => space.id === chosen)?.name ??
-    (watched?.id === chosen ? watched.name : null) ??
-    t('automations.place.unnamed')
+  const found =
+    mine.items.find((space) => space.id === chosen) ?? (watched?.id === chosen ? watched : null)
+  const name = (found && nameOf(found)) ?? t('automations.place.unnamed')
   const unread = other && known && !spaces.hasMore
   const none = known && spaces.items.length === 0
   return (
@@ -51,7 +52,7 @@ export function WatchField({
             {other && <option value={chosen}>{name}</option>}
             {spaces.items.map((space) => (
               <option key={space.id} value={space.id}>
-                {space.name}
+                {nameOf(space)}
               </option>
             ))}
           </NativeSelect>

@@ -8,6 +8,7 @@ import { CreateTokenDialog } from './CreateTokenDialog'
 import { useMyTokens, type CreatedToken } from './queries'
 import { SecretDialog } from './SecretDialog'
 import { TokenList } from './TokenList'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 const MINE = { kind: 'mine' } as const
 
@@ -15,11 +16,12 @@ const MINE = { kind: 'mine' } as const
  *  once, with how to connect), revoke, recent calls. */
 export function MyTokensPage() {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const tokens = useMyTokens()
   const spaces = useSpaces()
   const [creating, setCreating] = useState(false)
   const [shown, setShown] = useState<CreatedToken | null>(null)
-  const names = new Map(spaces.items.map((space) => [space.id, space.name]))
+  const names = new Map(spaces.items.map((space) => [space.id, nameOf(space)]))
   return (
     <div>
       <PageHeader

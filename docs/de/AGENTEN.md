@@ -1009,7 +1009,7 @@ Gedächtnisseite, ein Skill oder Skill-Vorschlag, eine Übergabe, auch `post_mes
 ins eigene Gespräch, wo andere mitlesen) wartet auf die **Freigabe der fragenden
 Person**, die genau den Inhalt zeigt,
 der geschrieben würde (die Freigabekarte trägt `personal: true`, ihre Angaben stehen
-offen; im Lauf einer Automatisierung oder Ereignisregel gibt die Eigentümerin frei).
+offen; im Lauf einer automatischen Aufgabe, auch einer Ereignisregel, gibt die Eigentümerin frei).
 Gibt sie frei, läuft genau dieser Aufruf, und was so geschrieben wird, ist nicht
 markiert: Sie hat entschieden, es zu veröffentlichen. Lehnt sie ab, sieht das Modell
 die Ablehnung. Der **einzige** Ort, an den ein markierter Lauf ohne Freigabe schreibt,
@@ -1019,7 +1019,7 @@ ihr persönlicher Bereich und ein Teambereich, in dem sie heute allein Mitglied 
 und auch das Gedächtnis des Agenten (Review M8 4, Befunde K1 und K2; die Ausnahme aus
 Review M8 3, Befund H7, ist zurückgenommen): Was dort steht, trägt keine Marke, ein
 Teambereich kann später Mitglieder bekommen, und ein Gedächtnis liest jeder spätere
-Lauf des Agenten (auch der einer Automation oder einer nach „Neu beginnen“) ohne
+Lauf des Agenten (auch der einer automatischen Aufgabe oder einer nach „Neu beginnen“) ohne
 Marke. So steht nirgends ohne Marke, was sie nicht freigegeben hat. Zurückgehalten bleiben die eigene Antwort des Laufs und
 `ask_user`, wo andere mitlesen (Kanal, Thread einer Seite oder eines Tickets,
 Direktnachricht mit mehreren): Der Lauf endet dann statt mit seiner Antwort mit
@@ -1105,7 +1105,7 @@ Die Marke folgt dem Inhalt und ist gespeichert, nie nur im Gedächtnis eines Wor
   jedem Lauf, und unter der Marke wird nur Gedächtnis, was sie freigegeben hat (siehe
   oben). Ohne Markiertes im Kontext beginnen die Läufe ohne Marke. Offene Läufe
   des Gesprächs (wartend, laufend, auf Freigabe oder Antwort wartend; nicht die einer
-  Automation) werden abgebrochen, jeder mit seinem Hinweis im Gespräch, damit keiner,
+  automatischen Aufgabe) werden abgebrochen, jeder mit seinem Hinweis im Gespräch, damit keiner,
   der vor dem Schnitt begonnen hat oder gefragt wurde, nach ihm antwortet. Der Schnitt
   kommt von der Uhr der Datenbank und liegt nie vor einer Nachricht oder einem Lauf,
   die das Gespräch schon hat; „Neu beginnen“ und eine gleichzeitig gesendete Nachricht
@@ -1155,7 +1155,7 @@ genau diese Argumente. Mit der Marke gilt das auch für jedes **lesende** extern
 Werkzeug eines Servers, den der Lauf nicht über den eigenen Konnektor dieser Person
 nutzt (geteilter Konnektor oder keiner): Seine Argumente verlassen das System und
 können tragen, was nur sie lesen darf; sie gibt genau diese Argumente frei (in Läufen
-von Automationen und Ereignisregeln die Eigentümerin). Review M8 1, Befund 3.
+automatischer Aufgaben, auch von Ereignisregeln, die Eigentümerin). Review M8 1, Befund 3.
 
 Beispiele:
 
@@ -1750,7 +1750,7 @@ doppelte Stunde dauert seine echten Stunden. Ein Termin, den die Schleife mehr a
 15 Minuten zu spät und außerhalb der Stunden holt, wird `skipped_off_hours`. Die
 Anweisungen nennen dem Modell die Regel `HEARTBEAT_OK`; eine solche Antwort (nach
 Trimmen) wird nirgends zugestellt, nur `automation_firing.heartbeat_ok` vermerkt sie,
-und der Lauf endet `completed`. Deshalb schreibt der Termin eines Heartbeats den
+und der Lauf endet `completed`. Deshalb schreibt der Termin einer Kontrolle den
 Systemeintrag `automation.started` nicht beim Feuern, sondern erst der Lauf, wenn er
 etwas zuzustellen hat (Antwort, Karte, den Hinweis seines Endes).
 
@@ -2424,7 +2424,7 @@ Alarme in der PrometheusRule des Charts (mit promtool-Tests):
   1.000 zugleich brauchten mit einem Worker rund 100 s) oder scheitert immer wieder an
   einer Runde (`automations.pass_failed`, etwa die Datenbank nicht erreichbar; ein
   einzelner Termin, der scheitert, wird zurückgestellt: `automations.term_failed`). Ein Worker eines
-  älteren Releases kann Heartbeats und Ereignis-Regeln nicht feuern. Abhilfe: mehr
+  älteren Releases kann regelmäßige Kontrollen und Ereignis-Regeln nicht feuern. Abhilfe: mehr
   Worker, Log lesen.
 - `HerdAutomationsFailing` (seit M7): mindestens 5 Aufgaben mehr binnen einer Stunde
   wegen dreier Fehlschläge in Folge angehalten. Meist eine gemeinsame Ursache (Anbieter,
@@ -2459,7 +2459,7 @@ Workers: Ein langsamer Anbieter soll den Worker nicht als hängend erscheinen la
 | Vorschläge | `page_proposal`, `skill_proposal` |
 | Skills | `skill`, `skill_version` |
 | Gedächtnis | normale Wiki-Seiten, Zuordnung in `agent_memory` |
-| Aufgaben und ihr Protokoll | `automation` (Auftrag bzw. Checkliste, Termin, Zustand, Fehlschläge in Folge, beim Heartbeat Abstand und aktive Stunden, bei der Ereignis-Regel Art, Filter und Ruhezeit), `automation_firing` (je Termin: Ergebnis, Lauf, der Auftrag des gestarteten Laufs, ob ein Heartbeat `HEARTBEAT_OK` antwortete); der Lauf nennt seine Aufgabe (`run.automation_id`); Aktivitäten zu angehaltenen Aufgaben (`notification.automation_id`); die aufgenommenen Ereignisse einer Ereignis-Regel (`automation_event`: Objekt, IDs, Tiefe, der Termin, der sie nahm); der verursachende Lauf eines Ereignisses (`event_outbox.run_id`) |
+| Aufgaben und ihr Protokoll | `automation` (Auftrag bzw. Checkliste, Termin, Zustand, Fehlschläge in Folge, bei der regelmäßigen Kontrolle Abstand und aktive Stunden, bei der Ereignis-Regel Art, Filter und Ruhezeit), `automation_firing` (je Termin: Ergebnis, Lauf, der Auftrag des gestarteten Laufs, ob eine Kontrolle `HEARTBEAT_OK` antwortete); der Lauf nennt seine Aufgabe (`run.automation_id`); Aktivitäten zu angehaltenen Aufgaben (`notification.automation_id`); die aufgenommenen Ereignisse einer Ereignis-Regel (`automation_event`: Objekt, IDs, Tiefe, der Termin, der sie nahm); der verursachende Lauf eines Ereignisses (`event_outbox.run_id`) |
 
 Läufe und ihr Journal werden nicht automatisch gelöscht; sie gehen mit ihrem Gespräch
 bzw. Ticket (eine gelöschte Aufgabe behält ihre Läufe). Inhalte stehen nie in Logs,

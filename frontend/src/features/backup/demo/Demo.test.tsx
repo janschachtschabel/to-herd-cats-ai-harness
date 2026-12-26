@@ -201,6 +201,13 @@ describe('demo data in the backup page', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Demo-Daten' })).toHaveFocus())
   })
 
+  test('the section names no space, as its name follows the language chosen on loading', async () => {
+    mockApi(routes(makeDemo({ load: makeLoad({ state: 'done', agents: 'made' }) })))
+    await renderApp('/admin/backup')
+    expect(await screen.findByText(/Hilda und Otto/)).toBeInTheDocument()
+    expect(screen.queryByText(/Team (Nord|North)/)).toBeNull()
+  })
+
   test('while it runs the step is named and nothing can be started', async () => {
     mockApi(routes(makeDemo({ load: makeLoad() })))
     await renderApp('/admin/backup')

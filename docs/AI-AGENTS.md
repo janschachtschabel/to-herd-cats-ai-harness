@@ -6,7 +6,7 @@ Agents work like colleagues: they are members of spaces, can be addressed and
 mentioned, get tickets, propose changes or write them themselves (depending on their
 level), ask for a release before critical steps and keep a memory per space. Every run
 can be followed step by step and cancelled. Since M7 they also work without being
-prompted in a conversation: as an automation of a person at a point in time, recurring,
+prompted in a conversation: as an automatic task of a person at a point in time, recurring,
 as a regular check or in response to events in the space, limited by daily budgets. As of:
 M7 (specification 5.4, 5.6, 6.3, 7.4, 8, 9 and 11, as far as built); from M8 external
 tools and external agents.
@@ -200,10 +200,10 @@ it in the administration, with an entry in the audit log.
 An **external agent** (such as Claude Code or Codex, run by a team on its own machine or
 in a pipeline) is a team member like any agent: with a name, short introduction,
 responsible person and memberships in spaces. But it has **no model, no runs, no
-automations and no budget in the system**: it works from outside through the endpoint
+automatic tasks and no budget in the system**: it works from outside through the endpoint
 `/mcp` with an **agent token** (see [`MCP.md`](MCP.md#external-agents)).
 
-- Mentions, direct messages and automations start nothing for it; the answer to a
+- Mentions, direct messages and automatic tasks start nothing for it; the answer to a
   message names the reason `agent.external`.
 - A ticket assigned to it starts no run and gets no notice in the discussion: it is
   **awaiting pick-up** (`awaiting_pickup: true`, as long as it is open). The agent picks
@@ -219,7 +219,8 @@ automations and no budget in the system**: it works from outside through the end
 
 ### Automations: agents work without a prompt (since M7)
 
-An **automatic task** (automation) lets an agent work without anyone addressing it in a conversation.
+An **automatic task** (internally `automation`) lets an agent work without anyone
+addressing it in a conversation.
 There are four kinds:
 
 | Kind | when the agent works |
@@ -232,15 +233,15 @@ There are four kinds:
 **Automatic tasks** (sidebar) lists one's own with the next term and the last run; a
 space's **AI → Automatic tasks** shows those at its channels and tickets, as far as one sees
 them; an agent's page shows its own under **When the agent works**, with "New
-automatic task" right there. The view of an automation names the next
+automatic task" right there. The view of an automatic task names the next
 terms (in its time zone) and the **log** of every term: started (with a link to the
 run), silent (`HEARTBEAT_OK`) or skipped with a reason.
 
-- **Every automation belongs to a person**, the owner. Its run runs on her behalf: her
+- **Every automatic task belongs to a person**, the owner. Its run runs on her behalf: her
   rights ∩ those of the agent ∩ the audience of the place apply (as for every run, see
   [The audience rule](#the-audience-rule-who-reads-along)); the usage is booked to her,
   and releases and questions go to her.
-- **Every automation has a place** where the result goes: the owner's direct message
+- **Every automatic task has a place** where the result goes: the owner's direct message
   with the agent, a channel of a space (each term opens a thread of its own there with
   the entry "… automatic task started", in which one can also answer) or a ticket. In the
   channel the agent reads like a viewer of the space, drafts only in the direct message.
@@ -264,7 +265,7 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   [intake of a team mailbox](MAIL.md) counts, once it has made a ticket or a reply from a
   mail; the agent reads the ticket, and because its text comes from outside, everything
   it writes waits for your release. A **personal mailbox** never triggers anything, so
-  that its content does not leave it unnoticed; for that, make a recurring automation in
+  that its content does not leave it unnoticed; for that, make a recurring automatic task in
   your own direct message with the agent. **Quiet time** (default 5 minutes, at least 1): after a run the rule
   starts again at the earliest after the quiet time; what happens in between the next
   run gets together, with the count. **When no run can start now** (the previous one is
@@ -286,27 +287,27 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   to the budget of the owner (and of the agent), not to that of the person who triggered
   the event.
 - **Paused:** by hand, or by the system: when the owner may no longer carry out the
-  automation (no longer active, no AI any more, no longer reaches agent or place; for an
+  automatic task (no longer active, no AI any more, no longer reaches agent or place; for an
   event rule also when she no longer manages the space or, in her direct message, she or
   the agent no longer reads the watched space) or when three runs in a row did
   not finish. Whoever is affected gets an activity (always the owner while active;
   at a place in a space also the agent's responsible person and those who manage the
   space; for failures the owner alone). If the cause is that the agent no longer reads the
   watched space, the activity says exactly that: add it there again and resume the
-  automation. Rights never move silently:
-  whoever could create the automation herself can **take it over** and becomes the
+  automatic task. Rights never move silently:
+  whoever could create the automatic task herself can **take it over** and becomes the
   owner. A still open run of the previous owner is cancelled in the process (it would
-  otherwise hold the automation's lane, possibly until a release expires that nobody
+  otherwise hold the automatic task's lane, possibly until a release expires that nobody
   gives any more).
 - **Resume** makes up for a missed term once. **Run now** (only the owner, not for event
   rules) triggers a term out of turn, with the same checks. **Delete** removes the
-  automation; its runs stay visible. The row stays stored as history with its task (the
+  automatic task; its runs stay visible. The row stays stored as history with its task (the
   run and its log refer to it; every started term keeps a copy for 90 days), it is just
   no longer shown or carried out.
 - A term is **skipped** when the previous run is still working, the agent is paused, the
   place is archived or locked for this AI, a daily budget is reached, a regular check would
   come outside its hours after an outage or a chain would be too deep. After an outage
-  an automation runs once to catch up, not once per missed term.
+  an automatic task runs once to catch up, not once per missed term.
 
 **Daily budgets** (since M7) are set by admins for the organisation, a person or an
 agent ([`AI.md`](AI.md#budgets-apiaibudgets-aimanage)). Once one is reached, a run ends
@@ -355,8 +356,8 @@ after; each section is saved by itself:
    manage.
 4. **Skills**: assign existing ones or take some from the library; what you adopt here is
    assigned to the agent at once.
-5. **When the agent works**: its automations (once, recurring, regular check, on
-   changes). A draft cannot have any; activate the agent first. Without an automation it
+5. **When the agent works**: its automatic tasks (once, recurring, regular check, on
+   changes). A draft cannot have any; activate the agent first. Without an automatic task it
    works when someone writes to it, mentions it or gives it a ticket.
 6. **Autonomy level and tools**. The tools are folded; one line says how many the agent can
    use. Unfolded, each can be tightened by itself. What a personal agent never gets (from
@@ -407,7 +408,7 @@ level (1 or 2). A connection or a model, `personal: true` or a level above 2 are
 `null`. The profile (`/profile`) names `kind` as well, so that the interface offers no
 direct message. Memberships as for every agent (`PUT /api/spaces/{id}/members`,
 `member_type: agent`). An agent that has been given tokens is not deleted but paused
-(409 `agent.in_use`). Automations cannot be created for external agents (403
+(409 `agent.in_use`). Automatic tasks cannot be created for external agents (403
 `automation.not_allowed`). Its tokens: [`MCP.md`](MCP.md#external-agents). Tool grants
 (`agent_tool`) apply to it too, only to make things stricter: what is not `allow`,
 `/mcp` does not offer it (grants with `confirm` do not exist there).
@@ -664,11 +665,11 @@ page read), and the link's target as after reading it directly: the page as with
 as with `read_ticket` (review M11 R17-1; also for a search hit, by the link it names).
 Otherwise only through the **asking person's own connection**, and only where the run
 works for her alone: in her direct message alone with the agent or in one of her own
-automations (once, recurring, regular check), never in the run of an event rule and never in
-another person's automation. What comes through it sets the personal mark
+automatic tasks (once, recurring, regular check), never in the run of an event rule and never in
+another person's automatic task. What comes through it sets the personal mark
 (`read.personal`) and notes her personal space and the link's space as hers
 (`read.own_spaces`; a draft the link hangs on as a draft): the strictest policy counts
-them, every write elsewhere waits for her release (in an automation in a channel the
+them, every write elsewhere waits for her release (in an automatic task in a channel the
 answer there is held back too, `policy_blocked`).
 
 `search_drive` sends words of the model outside: only if the policy of everything the
@@ -710,8 +711,8 @@ Two reading tools of level 1 (plan M11 Task 18, decisions 19 and 20;
 
 They exist only for the **asking person's own mailbox** that she opened for her agents
 (`mailbox.ai_access`, in the profile, off by default), only in her direct message alone
-with the agent or in her own automation (never in the run of an event rule, never in
-another person's automation), as long as the AI policy of her personal space admits the
+with the agent or in her own automatic task (never in the run of an event rule, never in
+another person's automatic task), as long as the AI policy of her personal space admits the
 run's data location. **A team mailbox never exists for agents**; its mail reaches them
 only as tickets and messages that were taken over. Everything else answers like an
 unknown ID; the run of an event rule never sees her mailbox, not even alone with her
@@ -742,7 +743,7 @@ the space by themselves: every run that reads them is then marked
 for the release: what writes (effect `WRITE`, also of level 2 such as `create_ticket`,
 `comment_ticket`, `set_ticket_status`, `update_memory`, `post_message`) or goes outside
 (level 4, external tools) and is `allow` becomes `confirm` (the asking person, in an
-automation its owner, releases every call; `toolbox/policy.watched(..., outside=True)`).
+automatic task its owner, releases every call; `toolbox/policy.watched(..., outside=True)`).
 Proposals (effect `PROPOSE`, such as `propose_new_page`, `propose_page_change`,
 `propose_event`) stay free, as does reading. Stricter than the run of an event rule,
 which leaves level-2 writes free: this way no ticket and no comment launders a
@@ -776,7 +777,7 @@ Two tools (plan M11 Task 19, decisions 19, 20 and 22;
   named is `mail.mailbox_mismatch`, a ticket without a mail or without a mailbox
   `mail.no_origin`. At most 10 drafts per run (`mail.drafts_exhausted`).
 - **`send_mail`** (level 4, `write`, never looser than "Only after approval": also with
-  `allow` and in an automation, where the owner releases; `draft_id`): a draft that is
+  `allow` and in an automatic task, where the owner releases; `draft_id`): a draft that is
   not open is a tool error before any card (`mail.draft_not_open`). The release binds
   the draft at its `version` and the `route_version` of its mailbox: the card shows the
   person asked (and only her) sender, recipients, subject and the whole text of exactly
@@ -944,7 +945,7 @@ a ticket and its fields, a page, a proposal, a memory page, a skill or skill pro
 handover, also `post_message` into the own conversation where others read along) waits
 for the **release of the asking person**, which shows exactly the content that would be
 written (the release card carries `personal: true`, its details are shown openly; in the
-run of an automation or event rule the owner releases). If she releases, exactly this
+run of an automatic task, an event rule's included, the owner releases). If she releases, exactly this
 call runs, and what is written this way is not marked: she decided to publish it. If she
 rejects, the model sees the rejection. The **only** place a marked run writes to without
 a release is its own conversation alone with her (her direct message with the agent);
@@ -952,7 +953,7 @@ what stands there is marked (`personal`). Every other place waits for her releas
 her personal space and a team space of which she is the only member today, and also the
 agent's memory (review M8 4, findings K1 and K2; the exception from review M8 3, finding
 H7, is withdrawn): what stands there carries no mark, a team space can get members
-later, and a memory is read by every later run of the agent (also that of an automation
+later, and a memory is read by every later run of the agent (also that of an automatic task
 or one after "Start afresh") without a mark. So nothing she has not released stands
 anywhere without a mark. Held back remain the run's own answer and `ask_user` where
 others read along (channel, thread of a page or a ticket, direct message with several):
@@ -1031,7 +1032,7 @@ The mark follows the content and is stored, never only in a worker's memory (rev
   memory: it is in every run, and under the mark only what she has released becomes
   memory (see above). Without anything marked in the context the runs begin without a
   mark. Open runs of the conversation (queued, running, waiting for a release or an
-  answer; not those of an automation) are cancelled, each with its notice in the
+  answer; not those of an automatic task) are cancelled, each with its notice in the
   conversation, so that none that began or was asked before the cut answers after it.
   The cut comes from the database clock and never lies before a message or a run the
   conversation already has; "Start afresh" and a message of the person sent at the same
@@ -1078,7 +1079,7 @@ they always wait for the asking person's release of exactly these arguments. Wit
 mark this also holds for every **reading** external tool of a server the run does not
 use through this person's own connector (shared connector or none): its arguments leave
 the system and can carry what only she may read; she releases exactly these arguments
-(in runs of automations and event rules the owner). Review M8 1, finding 3.
+(in runs of automatic tasks, event rules included, the owner). Review M8 1, finding 3.
 
 Examples:
 
@@ -1170,11 +1171,11 @@ A personal agent belongs to a person (`owner_user_id`).
 
 ### Managing automations (since M7)
 
-**Who sees an automation:** whoever has `agent.manage`, all of the organisation;
+**Who sees an automatic task:** whoever has `agent.manage`, all of the organisation;
 otherwise only with `ai.use`, and then one's own, those of the agents one is responsible
 for, and those with a place in a space one manages (`space.manage`). The same rule
 (`automations/sight.py`) applies to the API, the live events and the activities about an
-automation. What one does not see answers like an unknown ID (404).
+automatic task. What one does not see answers like an unknown ID (404).
 
 **What one reads of it:** the task, the name of the channel and the number of the ticket
 only whoever owns it, and whoever may read its place now (channel or ticket by the rules
@@ -1187,24 +1188,24 @@ Whoever reads the place only with an admin right reads it in full and is noted
 | Action | who |
 |---|---|
 | create | whoever has `ai.use`, reaches the agent and may write at the place; in the channel and on the ticket the agent must be a member of the space; event rules only whoever manages the space, or in her own direct message whoever reads the watched space (the agent must read it too); personal agents only their owner, in her direct message or her personal space |
-| change, run now | only the owner (whoever changes is responsible for the task), as long as she could create the automation herself |
+| change, run now | only the owner (whoever changes is responsible for the task), as long as she could create the automatic task herself |
 | pause, resume, delete | the owner, those who manage the space of its place, `agent.manage` |
 | take over | whoever sees it and could create it herself (an event rule at a channel or ticket therefore only whoever manages the space) |
 | view, log | whoever sees it |
 
 Whoever sees it but may not take the action (such as the agent's responsible person)
 gets 403 `automation.not_allowed`; the interface offers only what the answer names in
-`abilities`. Resuming works only as long as the owner could carry out the automation
+`abilities`. Resuming works only as long as the owner could carry out the automatic task
 again; otherwise only taking it over remains.
 
 **Upper bound:** at most `HERD_AI_AUTOMATIONS_MAX` (default 20, 0 to 1,000) active or
-paused automations per owner; done and deleted ones do not count. The limit also applies
-when a done one-off automation gets a new point in time (it is then active again) and on
+paused automatic tasks per owner; done and deleted ones do not count. The limit also applies
+when a done one-off automatic task gets a new point in time (it is then active again) and on
 taking over (409 `automation.limit`). Whoever only reads in the space but has `ai.use`
-and reaches the agent can put automations up to this limit into every channel the agent
+and reaches the agent can put automatic tasks up to this limit into every channel the agent
 is a member of; those who manage the space see, pause and delete them.
 **Budgets** limit the usage per day for the organisation, a person or an agent
-([`AI.md`](AI.md#budgets-apiaibudgets-aimanage)); automations have no budget of their
+([`AI.md`](AI.md#budgets-apiaibudgets-aimanage)); automatic tasks have no budget of their
 own, their usage counts for their owner and their agent.
 
 ### Managing skills (`/api/skills`)
@@ -1487,7 +1488,7 @@ model, carries out tools through the services and commits every step:
 Why no DBOS: a tool and its journal entry are in the same transaction of the
 application database; so every effect within the database happens exactly once. A tool
 for durable workflows with a state store of its own does not guarantee this
-(specification E10, changed in M6). The schedules of the automations (M7) also do
+(specification E10, changed in M6). The schedules of the automatic tasks (M7) also do
 without DBOS: [Automations in the worker](#automations-in-the-worker-m7).
 
 ### What happens when the worker restarts
@@ -1518,7 +1519,7 @@ without DBOS: [Automations in the worker](#automations-in-the-worker-m7).
   `HerdWorkerAbsent`).
 - **Maintenance mode** (M9b, restoring an archive while running,
   [`BACKUP.md`](BACKUP.md#restoring-into-a-running-installation-maintenance-mode)): the
-  worker takes up no runs, fires no automations and delivers no events; it hands back
+  worker takes up no runs, fires no automatic tasks and delivers no events; it hands back
   runs in progress as on SIGTERM. After the maintenance a worker takes them up again,
   provided the restored archive contains them (a run whose lease was still valid in the
   archive waits until it ends).
@@ -1527,9 +1528,9 @@ without DBOS: [Automations in the worker](#automations-in-the-worker-m7).
 
 **The due loop.** Every worker (also in `all`, not part of `/ready`) looks for due terms
 every 5 s and keeps working without a pause as long as it finds full batches (50). Per
-term **one** transaction: the automation locked with `FOR UPDATE SKIP LOCKED` (the most
+term **one** transaction: the automatic task locked with `FOR UPDATE SKIP LOCKED` (the most
 overdue first), the run (`queued`, triggering person = the owner, lane `lane_id` = the
-automation) or the note "skipped", the row in the log `automation_firing` and the next
+automatic task) or the note "skipped", the row in the log `automation_firing` and the next
 term. In every round it also fires due reminders of events (M10, likewise one
 transaction each, [`CALENDAR.md`](CALENDAR.md#reminders)).
 
@@ -1551,22 +1552,22 @@ due loop never calls the network. Details:
   and real commits (tests) and with three worker processes and 1,000 terms due at the
   same time ([fact sheet](STECKBRIEF.md#automatisierung-m7) (German)). It needs neither a
   leader nor a scheduler outside the database.
-- **Terms** are computed from "now": after an outage an automation runs once to catch
+- **Terms** are computed from "now": after an outage an automatic task runs once to catch
   up. Clock change: a local time that does not exist falls on the next valid point in
   time (02:30 → 03:00), a doubled one runs once (the first time); hourly terms run in
   both doubled hours, they lie one real hour apart. In the form a typed doubled time of a
-  one-off automation is the first; a stored point in time in the second stays as long as
+  one-off automatic task is the first; a stored point in time in the second stays as long as
   date, time and zone show it. Saving refuses two of the next five terms closer than 15
   minutes. The time comes from a clock (`core/clock.py`) that the tests set.
 - **Checks of a term**, in this order: agent not active → `skipped_paused_agent`; the
-  owner may no longer carry out the automation → **paused** (`owner`; the term is not
+  owner may no longer carry out the automatic task → **paused** (`owner`; the term is not
   logged and stays due); the agent may not run for another reason (responsible person
   inactive, connection unavailable, personal agents switched off) →
   `skipped_paused_agent`; the place is archived or its AI policy does not admit the
   connection → `skipped_policy`; a daily budget of the owner, the agent or the
-  organisation is reached → `skipped_budget`; the automation's previous run is still
+  organisation is reached → `skipped_budget`; the automatic task's previous run is still
   open (in the queue, running or waiting for an answer) → `skipped_busy`. A one-off
-  automation is done after its term, even if it was skipped.
+  automatic task is done after its term, even if it was skipped.
 - "May carry out" (`automations/standing.py`): `ai.use`; the agent not in draft and
   reachable (a personal one only for its owner); direct message: the owner alone with
   exactly this agent; channel and ticket thread: read, `channel.post` in the space (on
@@ -1579,11 +1580,11 @@ due loop never calls the network. Details:
   the same time took 104 s with one worker, 48–65 s with three (fact sheet). More
   workers share the terms.
 - **A term that cannot be fired** (its transaction fails, such as on an error or a
-  broken row) holds up no other: the loop sets the automation aside in a transaction of
+  broken row) holds up no other: the loop sets the automatic task aside in a transaction of
   its own (next attempt after 1, 2, 4 … minutes, at most after an hour;
-  `automation.term_errors` counts the failures in a row, the automation's view names
+  `automation.term_errors` counts the failures in a row, the automatic task's view names
   them) and carries on with the next term. A logged term resets the count. In the log
-  `automations.term_failed` (automation ID and error type), counted in
+  `automations.term_failed` (automatic task ID and error type), counted in
   `herd_automation_terms_set_aside_total`. Likewise the review pass skips a space whose
   step fails for the rest of the round (`wiki.review_step_failed`). Firing, review pass
   and cleanup run in every round, whatever the others do. Likewise the parts of the
@@ -1597,35 +1598,35 @@ due loop never calls the network. Details:
 - Up to three database connections (firing, gauges, buried files); errors in the log as
   `automations.pass_failed` or `automations.metrics_failed` (only the error type).
 
-**The run of an automation** is a run like any other (journal, releases, questions,
+**The run of an automatic task** is a run like any other (journal, releases, questions,
 cancelling, limits, resumption), with these particulars:
 
 - It begins with the task as the owner's word, as the only turn; it gets nothing of what
   came before at the place (its tools read the place, framed as untrusted input). The
-  instructions say that a scheduled automation of the owner asks. It reads the task from
+  instructions say that a scheduled automatic task of the owner asks. It reads the task from
   its term (`automation_firing.instruction`, copied on firing): if the owner changes the
   task while the run waits or is resumed, it carries on with the old one.
 - Place of the answer: in the direct message at the top level; in the channel the root
   of the thread per term is a system entry `automation.started` (the owner as the actor,
-  the automation by `automation_id`, never the task text; the messages' trigger function
-  admits it at the top of the channel only if it names a term of an automation of this
+  the automatic task by `automation_id`, never the task text; the messages' trigger function
+  admits it at the top of the channel only if it names a term of an automatic task of this
   channel, and it accepts answers), with the answer and the cards in it; in the ticket
   thread the same entry stands at the top and the answer at the top too. The place of the
   answer is never derived from the lane.
-- Releases and questions go to the owner (`run.user_id`). A run of an automation queues
+- Releases and questions go to the owner (`run.user_id`). A run of an automatic task queues
   no follow-up run after its end for messages that came meanwhile; nor does a run that a
   daily budget stopped.
 - Failures: `automation.failures` counts runs in a row that do not end `completed`; a
   completed one resets, a cancelled one or one stopped by a budget does not count and does
-  not reset; at the third the automation pauses (`failing`). Resuming and taking over
+  not reset; at the third the automatic task pauses (`failing`). Resuming and taking over
   reset the counter.
-- Activities about pausing: reason `automation`, bound to the automation
+- Activities about pausing: reason `automation`, bound to the automatic task
   (`notification.automation_id`; every pause reports anew), the agent as author, no
   conversation; `owner` to the agent's responsible person and those who manage the space
   (role `admin` through a membership; for a direct message only the responsible person),
   `failing` to the owner. An entry is listed only as long as the person still sees the
-  automation.
-- Taking over (`POST /api/automations/{id}/take-over`): locks the automation, checks
+  automatic task.
+- Taking over (`POST /api/automations/{id}/take-over`): locks the automatic task, checks
   `version` and "could create it", sets the owner, lets it run again (a missed term
   once), audits `automation.taken_over` (from, to).
 
@@ -1640,7 +1641,7 @@ real hours. A term the loop picks up more than 15 minutes late and outside the h
 becomes `skipped_off_hours`. The instructions name the rule `HEARTBEAT_OK` to the model;
 such an answer (after trimming) is delivered nowhere, only
 `automation_firing.heartbeat_ok` notes it, and the run ends `completed`. Therefore a
-heartbeat's term does not write the system entry `automation.started` on firing; only
+regular check's term does not write the system entry `automation.started` on firing; only
 the run does, when it has something to deliver (answer, card, the notice of its end).
 
 **Event rule.** An outbox handler (`automation_events`) passes every event of the kinds
@@ -1683,7 +1684,7 @@ in a fixed order:
    longer than 7 days.
 7. **Release in the run:** in the run of an event rule every level-3 tool whose grant
    is `allow` is treated like `confirm` (`toolbox/policy.watched`, checked by the step
-   host on every call; `Working.event_rule` from the automation's kind). The release goes
+   host on every call; `Working.event_rule` from the automatic task's kind). The release goes
    to the owner (the run's asking person). Level 2 stays unchanged (review M7, finding
    8), except for external tools: even a reading one waits for the owner there (review
    M8 1, finding 5).
@@ -1691,11 +1692,11 @@ in a fixed order:
 The terms the handler fires go through the same checks (`term.fire`) and count in the
 same metric as soon as its delivery is committed.
 
-**Live.** Every change of an automation (API, pausing by the system, taking over) and
+**Live.** Every change of an automatic task (API, pausing by the system, taking over) and
 every logged term write an outbox event `automation.updated` (only the ID) in their
 transaction; the handler `automation_live` turns it into an SSE event
 `automation.changed` (`automation_id`, `space_id`, `null` for a direct message) per
-person who sees the automation now, also for a deleted one. An event that waits in a
+person who sees the automatic task now, also for a deleted one. An event that waits in a
 quiet time reports nothing.
 
 ### Automations API (M7)
@@ -1719,7 +1720,7 @@ names, never with the task text (`automation.created`, `automation.updated`,
   `heartbeat` (`interval_minutes`, `active_days` 1 = Monday to 7, `active_from`,
   `active_until`, `time_zone`), `event` (`event_type`, `quiet_seconds` 60 to 86,400,
   default 300, for `ticket.created` optionally `filter_tag_id` and
-  `filter_ticket_kind`). At most `HERD_AI_AUTOMATIONS_MAX` active or paused automations
+  `filter_ticket_kind`). At most `HERD_AI_AUTOMATIONS_MAX` active or paused automatic tasks
   per owner (409 `automation.limit`; counted under a lock per person).
 - `POST /api/automations/preview` with `{"schedule"}`: `{"terms": [...]}`, the next
   five terms (once: the one; event rule: none), without saving; with the errors of
@@ -1729,7 +1730,7 @@ names, never with the task text (`automation.created`, `automation.updated`,
   `GET /api/spaces/{space_id}/automations`: those with a place in the space that one
   sees (whoever may not read the space: 404 `space.not_found`). Without `ai.use` and
   without `agent.manage`: 404 `ai.not_found`.
-- `GET /api/automations/{id}`: the automation with agent, owner, place (`type`,
+- `GET /api/automations/{id}`: the automatic task with agent, owner, place (`type`,
   `conversation_id`, `space_id`, `name`, `ticket_number`), schedule fields,
   `next_due_at`, the next five terms (`upcoming`), the last term (`last_run`: outcome,
   run, its state and stop reason, `heartbeat_ok`), `version` and `abilities` (`edit`,
@@ -1737,7 +1738,7 @@ names, never with the task text (`automation.created`, `automation.updated`,
   now).
 - `PATCH /api/automations/{id}` with `{"version", "instruction"?, "schedule"?}`: the
   kind stays (422 `automation.kind_immutable`); a new schedule computes the next term
-  anew, a done one-off automation with a new point in time becomes active again. A run
+  anew, a done one-off automatic task with a new point in time becomes active again. A run
   already running carries on with the old task.
 - `POST /api/automations/{id}/pause` and `/resume` with `{"version"}`: pausing only an
   active one (409 `automation.not_active`), resuming only a paused one (409
@@ -1753,7 +1754,7 @@ names, never with the task text (`automation.created`, `automation.updated`,
 - `POST /api/automations/{id}/take-over` with `{"version"}`: see
   [Automations in the worker](#automations-in-the-worker-m7); 403 `automation.not_allowed` for
   whoever could not create it.
-- `DELETE /api/automations/{id}?version=n` (204): the automation gets the state
+- `DELETE /api/automations/{id}?version=n` (204): the automatic task gets the state
   `deleted` and is gone for the API and the activities; its runs and their journal stay
   as history, the log until its [retention period](#retention). An open run is not
   cancelled, it ends as it would have ended (cancel through the run view).
@@ -2155,8 +2156,8 @@ person's release:
   `message.created` of the card, `notification.created`).
 - The responsible person does not step in for the asking one: a run whose person is no
   longer active ends before every tool call with `rights_revoked`, so it never asks.
-  Runs of automations also have an asking person (the owner); if she can no longer carry
-  out the automation, the automation pauses instead of passing on releases
+  Runs of automatic tasks also have an asking person (the owner); if she can no longer carry
+  out the automatic task, the automatic task pauses instead of passing on releases
   ([Automations in the worker](#automations-in-the-worker-m7)).
 
 ### Limits
@@ -2181,7 +2182,7 @@ person's release:
 | memory | 8,000 characters per page, 4,000 characters together in the context |
 | answer to a question | 4,000 characters |
 | personal agents | `HERD_AI_PERSONAL_AGENTS_MAX`, default 5, 0 to 100 |
-| automations per person | `HERD_AI_AUTOMATIONS_MAX`, default 20, 0 to 1,000 (done and deleted ones do not count) |
+| automatic tasks per person | `HERD_AI_AUTOMATIONS_MAX`, default 20, 0 to 1,000 (done and deleted ones do not count) |
 | open runs | one per thread, conversation, page or ticket |
 | tool step | 5 s waiting for a lock, 20 s per statement (then `tool_timeout` for the model) |
 
@@ -2193,7 +2194,7 @@ person's release:
 | `HERD_RUN_LEASE_SECONDS` | 30 | worker | lease of a running run (at least 3), renewed every third; determines how quickly a crash is caught |
 | `HERD_AI_APPROVAL_HOURS` | 72 | worker | waiting time for a release or answer (at most 720) |
 | `HERD_AI_PERSONAL_AGENTS_MAX` | 5 | API | personal agents per person (0 to 100) |
-| `HERD_AI_AUTOMATIONS_MAX` | 20 | API | automations per owner (0 to 1,000; done and deleted ones do not count) |
+| `HERD_AI_AUTOMATIONS_MAX` | 20 | API | automatic tasks per owner (0 to 1,000; done and deleted ones do not count) |
 | `HERD_SECRET_KEY`, `HERD_SECRET_KEY_PREVIOUS` | – | API, worker | key for `enc:` secrets ([`AI.md`](AI.md#keys)) |
 | `HERD_AI_EGRESS_PROXY` | – | API, worker | proxy for provider calls ([`AI.md`](AI.md#outgoing-calls-ssrf-guard)) |
 | `HERD_AI_CHECK_TIMEOUT_SECONDS` | 20 | API | time limit for the connection test and the model list |
@@ -2236,11 +2237,11 @@ counts from the database every 10 s, labels are only enumeration values, never c
 | `herd_runs_oldest_queued_seconds` | gauge | age of the oldest queued run |
 | `herd_runs_stuck` | gauge | running runs with an expired lease or whose current take-up (`taken_at`) lies further back than any run may; a run that runs again after a long wait does not count |
 | `herd_runs_waiting` | gauge | runs waiting for a release or an answer |
-| `herd_automation_firings_total{outcome}` | counter | terms of automations this worker fired (due loop and event rule handler, counted after the commit), per outcome: `started`, `skipped_busy`, `skipped_paused_agent`, `skipped_budget`, `skipped_policy`, `skipped_off_hours`, `skipped_depth`, `paused_owner` |
+| `herd_automation_firings_total{outcome}` | counter | terms of automatic tasks this worker fired (due loop and event rule handler, counted after the commit), per outcome: `started`, `skipped_busy`, `skipped_paused_agent`, `skipped_budget`, `skipped_policy`, `skipped_off_hours`, `skipped_depth`, `paused_owner` |
 | `herd_automation_terms_set_aside_total` | counter | terms the due loop of this worker could not fire (their transaction failed) and set aside (since review M7) |
-| `herd_automations_due` | gauge | active automations whose term has come and that no worker has fired yet |
+| `herd_automations_due` | gauge | active automatic tasks whose term has come and that no worker has fired yet |
 | `herd_automations_oldest_due_seconds` | gauge | waiting time of the oldest due term (0 without one) |
-| `herd_automations_paused{reason}` | gauge | paused automations per reason (`manual`, `owner`, `failing`) |
+| `herd_automations_paused{reason}` | gauge | paused automatic tasks per reason (`manual`, `owner`, `failing`) |
 | `herd_budget_stops_total{scope}` | counter | runs this worker ended at a reached daily budget, per scope (`user`, `agent`, `organisation`); skipped terms count as `skipped_budget` above |
 | `herd_calendar_reminders_total{outcome}` | counter | reminders of events the due loop of this worker fired (counted after the commit), per outcome: `sent`, `past` (occurrence over, skipped), `gone` (the person no longer sees the event; deleted), `set_aside` (firing failed, due again after a wait) ([`CALENDAR.md`](CALENDAR.md#reminders)) |
 | `herd_calendar_subscription_fetches_total{outcome}` | counter | fetches of calendar subscriptions by this worker's subscription loop (counted after the commit), per outcome: `fetched`, `not_modified` (304), `unchanged` (the first empty answer: nothing written), `failed` (as a code on the subscription), `paused` (the fifth failure in a row), `busy` (write gate full, due again a minute later) ([`CALENDAR.md`](CALENDAR.md#the-fetch-in-the-worker)) |
@@ -2275,8 +2276,8 @@ Alerts in the chart's PrometheusRule (with promtool tests):
   once took about 100 s with one worker) or fails again and again on a round
   (`automations.pass_failed`, such as the database unreachable; a single term that fails
   is set aside: `automations.term_failed`). A worker of an older release cannot fire
-  heartbeats and event rules. Remedy: more workers, read the log.
-- `HerdAutomationsFailing` (since M7): at least 5 more automations paused within an hour
+  regular checks and event rules. Remedy: more workers, read the log.
+- `HerdAutomationsFailing` (since M7): at least 5 more automatic tasks paused within an hour
   because of three failures in a row. Usually a common cause (provider, key, tool; see
   `HerdRunsFailing`); afterwards the owners or those who manage the spaces resume them.
 - `HerdExternalToolsFailing` (since M8): more than half of the external calls sent in
@@ -2285,7 +2286,7 @@ Alerts in the chart's PrometheusRule (with promtool tests):
   administration, read `mcp.tool_call` in the worker's log; the other MCP alerts in
   [`MCP.md`](MCP.md#metrics-and-alerts).
 - In addition, as before, `HerdWorkerAbsent` (also covers "no worker fires
-  automations": then the gauges are missing), `HerdWorkerStalled`, `HerdNotReady`.
+  automatic tasks": then the gauges are missing), `HerdWorkerStalled`, `HerdNotReady`.
 
 There is no alert for waiting runs whose deadline has passed without the run loop having
 ended them (`HerdRunsWaitingExpired`): no metric counts such runs (`herd_runs_waiting`
@@ -2307,15 +2308,15 @@ provider should not make the worker look hung.
 | proposals | `page_proposal`, `skill_proposal` |
 | skills | `skill`, `skill_version` |
 | memory | ordinary wiki pages, assignment in `agent_memory` |
-| automations and their log | `automation` (task or checklist, term, state, failures in a row, for a heartbeat interval and active hours, for an event rule kind, filter and quiet time), `automation_firing` (per term: outcome, run, the task of the run started, whether a heartbeat answered `HEARTBEAT_OK`); the run names its automation (`run.automation_id`); activities about paused automations (`notification.automation_id`); the events an event rule took up (`automation_event`: object, IDs, depth, the term that took them); the run that caused an event (`event_outbox.run_id`) |
+| automatic tasks and their log | `automation` (task or checklist, term, state, failures in a row, for a regular check interval and active hours, for an event rule kind, filter and quiet time), `automation_firing` (per term: outcome, run, the task of the run started, whether a regular check answered `HEARTBEAT_OK`); the run names its automatic task (`run.automation_id`); activities about paused automatic tasks (`notification.automation_id`); the events an event rule took up (`automation_event`: object, IDs, depth, the term that took them); the run that caused an event (`event_outbox.run_id`) |
 
 Runs and their journal are not deleted automatically; they go with their conversation
-or ticket (a deleted automation keeps its runs). Content is never in logs, outbox,
+or ticket (a deleted automatic task keeps its runs). Content is never in logs, outbox,
 `NOTIFY` or metrics: there are only IDs, counters and codes there.
 
 ### Retention
 
-The automations' log grows with every term (`automation_firing`) and every event taken
+The automatic tasks' log grows with every term (`automation_firing`) and every event taken
 up (`automation_event`). The due loop of every worker deletes once a minute, in batches
 of at most 1,000 rows (one transaction each, rows of another worker skipped):
 
@@ -2342,7 +2343,7 @@ of at most 1,000 rows (one transaction each, rows of another worker skipped):
 
 The periods are in the retention catalogue `app/core/retention.py` (one rule per table,
 see [`BACKUP.md`](BACKUP.md#retention-per-table)), not settings. Consequence: an
-automation that has not fired for 90 days no longer shows a last run (its runs stay in
+automatic task that has not fired for 90 days no longer shows a last run (its runs stay in
 the run list).
 
 ### API overview
@@ -2358,7 +2359,7 @@ the run list).
   `agent.responsible_inactive`, `agent.connection_unavailable`,
   `agent.personal_disabled`, `agent.external` (an external agent, M8),
   `run.thread_reply`, `run.waiting`.
-- Automations: [Automations API (M7)](#automations-api-m7); budgets:
+- Automatic tasks: [Automations API (M7)](#automations-api-m7); budgets:
   [`AI.md`](AI.md#budgets-apiaibudgets-aimanage).
 - Live: `run.progress` (`conversation_id`, `run_id`, `step`), `card.changed`,
   `proposal.changed`, `skill_proposal.changed`, `automation.changed`
@@ -2387,12 +2388,12 @@ the run list).
   worker that crashes afterwards or loses its lease is paid but not booked; and if, on
   the completion of a step, both storing the step and booking afterwards in a transaction
   of its own fail, this one call is missing ([`AI.md`](AI.md#usage-apiaiusage)).
-- **Releases go only to the asking person**, also for automations (the owner). There is
+- **Releases go only to the asking person**, also for automatic tasks (the owner). There is
   no substitute through the responsible person (specification 5.4, changed in M7): if
-  the owner can no longer carry out the automation, it pauses, and someone takes it over
+  the owner can no longer carry out the automatic task, it pauses, and someone takes it over
   explicitly. If the asking person is no longer active, a running run ends before the
   next tool call with `rights_revoked`.
-- **Automations (M7):**
+- **Automatic tasks (M7):**
   - A rule does not react to its own effect only if its run concerns the same object;
     the effect on another object can trigger it again, until depth 3 ends the chain.
   - Filters of `ticket.created` read the ticket at delivery; a tag set only afterwards
@@ -2404,9 +2405,9 @@ the run list).
     come one after another per worker (1,000 in about 100 s with one worker).
   - The budget check with an organisation budget reads every usage row of the day (with
     100,000 rows about 60–80 ms per model call, fact sheet); there is no daily sum.
-  - An automation in a direct message pauses as soon as the owner is no longer alone
+  - An automatic task in a direct message pauses as soon as the owner is no longer alone
     there with the agent.
-  - A deleted automation does not cancel its open run (that is done in the run view).
+  - A deleted automatic task does not cancel its open run (that is done in the run view).
 - **Skills are only their SKILL.md**: additional files (references, templates, scripts)
   are not taken over on import, and fields such as `license` are lost on export.
 - A run waiting for a release holds its thread (or the conversation or ticket) for up to
@@ -2442,13 +2443,13 @@ follows an older one. All migrations only expand, but:
 - M7: stop reason `budget` (migration `e7a9c1b3d5f7`, only the check widened, plus the
   new table `ai_budget` and an index). A pod without M7 never writes it and checks no
   budgets; run view and run list fail there on such a run until it is replaced.
-- M7, run of an automation (migration `f2a4c6e8b0d1`): pause reasons `owner` and
+- M7, run of an automatic task (migration `f2a4c6e8b0d1`): pause reasons `owner` and
   `failing`, log outcomes `skipped_budget` and `skipped_policy`, the activity reason
   `automation` (without a conversation) and system entries `automation.started` at the
   top of a channel (the messages' trigger function admits them if they name a term of an
-  automation of this channel). A pod of the previous release writes none of this; its
-  activity view fails on such an entry, and a worker without the run of automations ends
-  their runs after its attempts with `error`. Automations come into being only with this
+  automatic task of this channel). A pod of the previous release writes none of this; its
+  activity view fails on such an entry, and a worker without the run of automatic tasks ends
+  their runs after its attempts with `error`. Automatic tasks come into being only with this
   release (administration API); replace workers promptly.
 - M7, heartbeats (migration `c665b1a02d23`): the kind `heartbeat` with interval and
   active hours, the outcome `skipped_off_hours` and `automation_firing.heartbeat_ok`. A
@@ -2463,8 +2464,8 @@ follows an older one. All migrations only expand, but:
   promptly.
 - M7, administration API (migration `8c4e1a7f3b26`): the state `deleted` (only the
   checks widened). A pod of the previous release does not know it: its loop and its event
-  rule handler do not grab a deleted automation (it is not active), but its activity view
-  still lists entries about deleted automations. A downgrade deletes deleted automations
+  rule handler do not grab a deleted automatic task (it is not active), but its activity view
+  still lists entries about deleted automatic tasks. A downgrade deletes deleted automatic tasks
   for good.
 - M7, review interval (migration `d4f6b8a0c2e4`): fields on space and page, the activity
   reason `review_due` ([`WIKI.md`](WIKI.md#review-interval-outdated-pages-since-m7)); the
@@ -2481,7 +2482,7 @@ follows an older one. All migrations only expand, but:
 - M7 in summary: replace workers first and promptly. A worker of the previous release
   grabs terms it does not know and rolls them back (they stay due until a new worker
   fires them); `HerdAutomationsLagging` reports it if it takes long. During the rollout
-  API pods of the previous release cannot show activities about automations, about the
+  API pods of the previous release cannot show activities about automatic tasks, about the
   review interval and runs with stop reason `budget`.
 - The migration of the lanes (`b2d4f6a8c0e1`) replaces the index "one run in the queue
   per conversation" that a release before it relies on when queuing
@@ -2523,7 +2524,7 @@ follows an older one. All migrations only expand, but:
   asked) is locked for AI; this is intended ([`AI.md`](AI.md)).
 - **Many waiting runs** (`herd_runs_waiting`): releases are left lying; the asking
   people's "Releases" list shows them.
-- **Automation does not run:** the automation's log (skipped with a reason?), its state
+- **Automatic task does not run:** the automatic task's log (skipped with a reason?), its state
   (paused with a reason?), then `herd_automations_oldest_due_seconds` and
   `automations.pass_failed` in the workers' log. "Skipped: a daily budget was reached":
   the budgets in the AI administration; the day's usage is shown there.

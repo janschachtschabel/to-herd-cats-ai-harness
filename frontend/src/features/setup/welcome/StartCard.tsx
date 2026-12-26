@@ -1,15 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { usePermission } from '@/features/auth/queries'
-import { useDemo } from '@/features/backup/demo/queries'
+import { useStillEmpty } from './queries'
 
-/** On the spaces page of an owner whose installation is still empty (the API's `fresh`):
- *  the way to the first steps, which only the setup wizard leads to by itself. */
-export function StartCard() {
+/** On the spaces page of an owner whose installation is still empty: the way to the first
+ *  steps, which only the setup wizard leads to by itself. `spaceId`: the shared space. */
+export function StartCard({ spaceId }: { spaceId: string | undefined }) {
   const { t } = useTranslation()
-  const owner = usePermission('backup.manage')
-  const demo = useDemo(owner)
-  if (!owner || !demo.data?.fresh) return null
+  if (!useStillEmpty(spaceId)) return null
   return (
     <Link
       to="/welcome"

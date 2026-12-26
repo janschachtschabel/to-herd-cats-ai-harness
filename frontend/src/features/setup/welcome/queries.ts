@@ -1,10 +1,13 @@
-import { hasPermission } from '@/features/auth/queries'
+import { useQuery } from '@tanstack/react-query'
+import { hasPermission, usePermission } from '@/features/auth/queries'
 import { oidcProvidersQuery } from '@/features/admin/oidc/queries'
 import { useUsers } from '@/features/admin/users/queries'
 import { useConnections } from '@/features/ai/queries'
 import { useDemo } from '@/features/backup/demo/queries'
 import { useArchives } from '@/features/backup/queries'
 import { useTotpStatus } from '@/features/profile/totp/queries'
+import { useTickets } from '@/features/tickets/queries'
+import { treeQuery } from '@/features/wiki/queries'
 import type { Me } from '@/lib/api'
 import { usePaged } from '@/lib/paging'
 import type { WelcomeData } from './cards'
@@ -32,4 +35,21 @@ export function useWelcomeData(me: Me): WelcomeData {
     archives: count(archives),
     demo: demo.data,
   }
+}
+
+/** Whether the installation is still empty, for its owner; `spaceId` is the one shared
+ *  space there is. The demo data's `fresh` says it. Where the demo is switched off (null),
+ *  the lists do: one person, no ticket and no page. Unknown or unreadable: not empty. */
+export function useStillEmpty(spaceId: string | undefined): boolean {
+  const owner = usePermission('backup.manage')
+  const seesPeople = usePermission('user.manage')
+  const demo = useDemo(owner)
+  const byLists = owner && seesPeople && demo.data === null
+  const people = useUsers(byLists)
+  const tickets = useTickets({ who: 'all', state: 'all' }, byLists)
+  const pages = useQuery({ ...treeQuery(spaceId ?? ''), enabled: byLists && !!spaceId })
+  if (!byLists) return owner && demo.data?.fresh === true
+  const loaded = !people.isPending && !people.isError && !tickets.isPending && !tickets.isError
+  const noPage = !spaceId || pages.data?.length === 0
+  return loaded && people.items.length === 1 && tickets.items.length === 0 && noPage
 }

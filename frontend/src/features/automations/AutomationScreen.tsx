@@ -13,6 +13,7 @@ import { LastRun, NextTerm } from './AutomationList'
 import { agentName, placeText, scheduleText, stateText, termText, titleText } from './display'
 import { FiringLog } from './FiringLog'
 import { useAutomation, type Automation } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 /** One automation, as its route shows it; one the reader may not see (or that is
  *  gone) says so in words, as the API answers 404 for both. */
@@ -200,11 +201,12 @@ function AutomationDetail({ automation }: { automation: Automation }) {
 
 function EventDetails({ automation }: { automation: Automation }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const minutes = Math.round((automation.quiet_seconds ?? 0) / 60)
   return (
     <span className="text-muted-foreground">
       {automation.watch_space &&
-        `${t('automations.detail.watch', { space: automation.watch_space.name ?? t('automations.place.unnamed') })} · `}
+        `${t('automations.detail.watch', { space: nameOf(automation.watch_space) ?? t('automations.place.unnamed') })} · `}
       {t('automations.detail.quiet', { count: minutes })}
       {automation.filter_ticket_kind &&
         ` · ${t('automations.detail.filterKind', { kind: t(`tickets.kinds.${automation.filter_ticket_kind}`) })}`}

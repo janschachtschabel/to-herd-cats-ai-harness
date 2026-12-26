@@ -19,6 +19,7 @@ import type { Attachment, Space } from '@/lib/api'
 import { useLockNote } from '../links/useLockNote'
 import type { DriveLink } from '../queries'
 import { useCopyFile } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 type Made = { file: Attachment; page: string }
 
@@ -89,6 +90,7 @@ function CopyForm({
   onSend: (pageId: string, title: string) => void
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const home = spaces.some((space) => space.id === link.space_id)
   const [spaceId, setSpaceId] = useState(home ? link.space_id : (spaces[0]?.id ?? ''))
   const [pageId, setPageId] = useState(home ? (link.page_id ?? '') : '')
@@ -118,7 +120,7 @@ function CopyForm({
           >
             {spaces.map((space) => (
               <option key={space.id} value={space.id}>
-                {space.name}
+                {nameOf(space)}
               </option>
             ))}
           </NativeSelect>
