@@ -4,6 +4,7 @@
 titles that links between them name by the file."""
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Self
 
@@ -13,6 +14,7 @@ from app.modules.wiki.vault import names
 CONFIG = ".obsidian"
 PATH = f"{CONFIG}/to-herd-cats.json"
 MAX_BYTES = 4 * 1024 * 1024
+_NO_TITLE = re.compile("[\x00\n\r\ud800-\udfff]")
 
 
 LOOSE = ""  # the page of a file that belongs to the page for loose files
@@ -76,4 +78,7 @@ def _mark(said: object) -> FileMark:
 
 
 def _is_title(title: object) -> bool:
-    return isinstance(title, str) and 0 < len(title) <= MAX_TITLE_CHARS and "\n" not in title
+    """One line that a page can store."""
+    return (
+        isinstance(title, str) and 0 < len(title) <= MAX_TITLE_CHARS and not _NO_TITLE.search(title)
+    )

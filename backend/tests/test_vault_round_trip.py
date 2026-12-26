@@ -1,10 +1,12 @@
 """A space made in the app, out as a vault and into another space: the same pages, files,
 locks and drafts, and the same archive once more."""
 
+import json
 import re
 import uuid
 from typing import Any
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -199,3 +201,14 @@ async def test_an_archive_of_an_earlier_release_still_arrives(
     made = await pages(session, wiki.space)
     assert files["b.png"].page_id == made["A"].id
     assert made["B"].sort_order < made["A"].sort_order
+
+
+@pytest.mark.parametrize("title", ["A\x00B", "A\ud800B", "A\rB", "A\nB"])
+async def test_a_title_no_page_can_have_does_not_break_the_import(
+    wiki: Wiki, session: AsyncSession, other: Space, title: str
+) -> None:
+    """Only a damaged marker says one: the link stays as written."""
+    about = json.dumps({"files": {}, "order": [], "titles": {"ziel": title, "gut": "Gut?"}})
+    notes = {"Ziel.md": "x", "Gut.md": "y", "N.md": "[[Ziel]] [[Gut]]"}
+    await bring(wiki.admin, other, {marker.PATH: about, **notes})
+    assert (await pages(session, other))["N"].content_md == "[[Ziel]] [[Gut?]]"
