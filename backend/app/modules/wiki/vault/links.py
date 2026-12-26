@@ -40,10 +40,14 @@ class FileRef:
 
 
 class Files:
-    """The files of a vault by path, found as Obsidian finds them."""
+    """The files of a vault by path, found as Obsidian finds them; `before`: also by the
+    paths they had where they came from, whose names not every system takes."""
 
-    def __init__(self, paths: Mapping[str, FileRef]) -> None:
+    def __init__(
+        self, paths: Mapping[str, FileRef], before: Mapping[str, FileRef] | None = None
+    ) -> None:
         self._paths = paths
+        self._before: Files | None = Files(before) if before else None
         self._by_path = {key(path): ref for path, ref in paths.items()}
         self._by_name: dict[str, list[str]] = {}
         for path in sorted(paths, key=lambda p: (p.count("/"), p)):  # the nearest to the top
@@ -51,7 +55,9 @@ class Files:
         self._path_of = {ref.id: path for path, ref in paths.items()}
 
     def also(self, paths: Mapping[str, FileRef]) -> Self:
-        return type(self)({**self._paths, **paths})
+        found = type(self)({**self._paths, **paths})
+        found._before = self._before
+        return found
 
     def spelled(self, file_id: uuid.UUID) -> tuple[str, str] | None:
         """(the shortest name that finds the file, its path)."""
@@ -69,18 +75,28 @@ class Files:
         named = self._by_name.get(key(target.rpartition("/")[2]), [])
         tail = key("/" + target.lstrip("./"))
         fitting = [path for path in named if key("/" + path).endswith(tail)]
-        return self._by_path[key(fitting[0])] if fitting else None
+        if fitting:
+            return self._by_path[key(fitting[0])]
+        return self._before.find(target, folder) if self._before else None
 
 
-def from_vault(markdown: str, files: Files, folder: str) -> str:
-    """The text of a note in `folder` with its files linked as the app links them."""
+def from_vault(
+    markdown: str, files: Files, folder: str, titles: Mapping[str, str] | None = None
+) -> str:
+    """The text of a note in `folder` with its files linked as the app links them;
+    `titles`: of pages whose file has another name, by that name (`names.key`)."""
 
     def wiki(match: re.Match[str]) -> str:
         target, *rest = _PIPE.split(match[2])
         path, hash_, part = target.partition("#")
         ref = files.find(path, folder) if "." in path else None
         if ref is None:
-            return match[0]
+            title = (titles or {}).get(key(path.strip()))
+            if title is None:
+                return match[0]
+            alias = "|".join(rest)
+            alias = "" if alias == title else alias
+            return f"{match[1]}{_wiki(match, title + hash_ + part, alias)}"
         label = "|".join(rest) or ref.name
         fragment = quote(f"{hash_}{part}", safe="#=&") if part else ""
         return _ours(bool(match[1]), label, ref, fragment)

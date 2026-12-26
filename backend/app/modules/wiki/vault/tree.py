@@ -7,6 +7,7 @@ vault only the folder shows. A file lies where the vault put it, one from the ap
 `_attachments/<page>/`."""
 
 import hashlib
+import re
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass, replace
@@ -56,12 +57,11 @@ class VaultTree:
         self.files = {file.id: file for file in files}
         self.file_path: dict[uuid.UUID, str] = {}
         self._file_at: dict[str, uuid.UUID] = {}
+        self._stored_at: dict[str, uuid.UUID] = {}
         self._place_files(files)
         self.links = Files(
-            {
-                path: FileRef(id_, names.leaf(path), filetypes.is_picture(self.files[id_].mime))
-                for id_, path in self.file_path.items()
-            }
+            {path: self._ref(id_, path) for id_, path in self.file_path.items()},
+            {path: self._ref(id_, path) for path, id_ in self._stored_at.items()},
         )
 
     @classmethod
@@ -71,6 +71,9 @@ class VaultTree:
         tree = cls(session, actor, await rows.pages(), await rows.files())
         tree.files_page = await rows.files_page()
         return tree
+
+    def _ref(self, id_: uuid.UUID, path: str) -> FileRef:
+        return FileRef(id_, names.leaf(path), filetypes.is_picture(self.files[id_].mime))
 
     def _place(self, parent: uuid.UUID | None, folder: str) -> None:
         todo = [(parent, folder)]
@@ -110,7 +113,7 @@ class VaultTree:
         # Those with a place of their own first: a file from the app gives way.
         for file in sorted(files, key=lambda f: (f.vault_path is None, f.id)):
             if file.vault_path is not None:
-                folder, name = names.split(file.vault_path)
+                folder, name = names.split(names.fitting(file.vault_path))
             else:
                 folder = names.join(ATTACHMENTS, self.path.get(file.page_id, ""))
                 name = names.file_name(file.filename)
@@ -120,6 +123,8 @@ class VaultTree:
             path = names.join(folder, name)
             self.file_path[file.id] = path
             self._file_at[names.key(path)] = file.id
+            if file.vault_path is not None and file.vault_path != path:
+                self._stored_at.setdefault(names.key(file.vault_path), file.id)
 
     # --- asking --------------------------------------------------------------------
 
@@ -127,7 +132,9 @@ class VaultTree:
         return self._page_at.get(names.key(path + names.NOTE))
 
     def file_at(self, path: str) -> uuid.UUID | None:
-        return self._file_at.get(names.key(path))
+        """By its path here, else by the one it came with (`names.fitting`)."""
+        at = names.key(path)
+        return self._file_at.get(at) or self._stored_at.get(at)
 
     def is_folder(self, page_id: uuid.UUID) -> bool:
         """Whether the page is no note, only the folder of others."""
@@ -135,7 +142,7 @@ class VaultTree:
         if page.filled or page_id == self.files_page:
             return not page.filled
         plain = page.status == PageStatus.PUBLISHED and not page.no_ai
-        return plain and names.stem_of(page.title) == page.title and page_id in self.children
+        return plain and names.leaf(self.path[page_id]) == page.title and page_id in self.children
 
     def entry(self, id_: uuid.UUID) -> Entry:
         if (file := self.files.get(id_)) is not None:
@@ -178,7 +185,7 @@ class VaultTree:
 
         def said(text: str) -> notes.Note:
             note = notes.read_note(text, stem)
-            body = from_vault(note.body, self.links, folder)
+            body = from_vault(note.body, self.links, folder, self.titles)
             return notes.said(note, to_vault(body, self.links, self._renamed, self._note_names))
 
         one, other = said(mine), said(theirs)
@@ -225,3 +232,18 @@ class VaultTree:
             if title != stem and count[names.key(title)] == 1:
                 found[names.key(title)] = stem
         return found
+
+    @cached_property
+    def titles(self) -> dict[str, str]:
+        """The way back from `_renamed`: the title of the page by its note's name, where
+        one note alone has the name and a link can hold the title."""
+        leaves: dict[str, list[str]] = defaultdict(list)
+        for id_, path in self.path.items():
+            leaves[names.key(names.leaf(path))].append(self.pages[id_].title.strip())
+        return {
+            leaf: titles[0]
+            for leaf, titles in leaves.items()
+            if len(titles) == 1
+            and names.key(titles[0]) in self._renamed
+            and not re.search(r"[|#^\[\]\\\n]", titles[0])
+        }
