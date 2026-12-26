@@ -55,7 +55,7 @@ test("Anna connects a team mailbox and switches its intake on after reading who 
   await expect(row.getByText(/Verbunden/)).toBeVisible();
 
   await row.getByRole("button", { name: "Eingang einschalten …" }).click();
-  const dialog = page.getByRole("dialog", { name: "Eingang als Tickets einschalten?" });
+  const dialog = page.getByRole("alertdialog", { name: "Eingang als Tickets einschalten?" });
   await expect(
     dialog.getByText(/Alle, die in diesem Bereich Tickets lesen, lesen dann diese Post/),
   ).toBeVisible();

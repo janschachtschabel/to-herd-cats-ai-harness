@@ -30,7 +30,12 @@
       "titleExternal": "Release asked: external tool {{tool}}",
       "externalArgs": "These arguments go to the external server exactly as shown:",
       "externalArgsLabel": "Arguments for the external server",
-      "externalArgsHidden": "Only the person asked sees the arguments."
+      "externalArgsHidden": "Only the person asked sees the arguments.",
+      "words": {
+        "title": "Title: {{value}}",
+        "space": "Space: {{value}}",
+        "status": "New status: {{value}}"
+      }
     },
     "state": {
       "pending": "Waiting for a decision",

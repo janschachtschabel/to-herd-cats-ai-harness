@@ -1,16 +1,16 @@
 import { FileText, Hash, MessageSquare, Paperclip, SquareKanban, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AgentBadge } from '@/features/agents/AgentBadge'
+import { When } from '@/features/shared/When'
 import { StatusBadge } from '@/features/tickets/parts'
 import { ticketKey } from '@/features/tickets/refs'
-import { formatDateTime } from '@/lib/format'
 import { Highlight } from './Highlight'
 import type { AnyHit } from './queries'
 
 /** One hit of the palette: a page (title, space), a converted file (name, its page,
  *  space), a ticket (key, title, status, space) or a message (where, who, when). */
 export function SearchHitRow({ hit }: { hit: AnyHit }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   if (hit.type === 'ticket') {
     return (
       <>
@@ -100,9 +100,7 @@ export function SearchHitRow({ hit }: { hit: AnyHit }) {
           </span>
           {hit.author?.type === 'agent' && <AgentBadge />}
         </span>
-        <time dateTime={hit.created_at} className="shrink-0 text-xs text-muted-foreground">
-          {formatDateTime(hit.created_at, i18n.language)}
-        </time>
+        <When at={hit.created_at} className="shrink-0 text-xs text-muted-foreground" />
       </div>
       <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
         <Highlight snippet={hit.snippet} />

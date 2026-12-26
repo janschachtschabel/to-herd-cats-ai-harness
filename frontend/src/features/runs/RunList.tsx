@@ -5,8 +5,8 @@ import { AgentBadge } from '@/features/agents/AgentBadge'
 import { STOP_REASONS_ALL, stopText } from '@/features/agents/display'
 import type { Run } from '@/features/agents/queries'
 import { formatCost } from '@/features/ai/usage/period'
+import { When } from '@/features/shared/When'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
-import { formatDateTime } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { durationMs, formatDuration, placeText, RUN_STATES } from './display'
 import type { RunFilters } from './queries'
@@ -86,7 +86,7 @@ function RunRow({ run, showAgent, now }: { run: Run; showAgent: boolean; now: nu
         <p className="mt-1 text-sm text-muted-foreground">{stopText(t, run.stop_reason)}</p>
       )}
       <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-        <time dateTime={run.created_at}>{formatDateTime(run.created_at, i18n.language)}</time>
+        <When at={run.created_at} />
         <span>{formatDuration(t, durationMs(run, now))}</span>
         <span>{t('runs.list.steps', { count: run.steps })}</span>
         {cost !== null && <span>{t('runs.list.cost', { cost })}</span>}

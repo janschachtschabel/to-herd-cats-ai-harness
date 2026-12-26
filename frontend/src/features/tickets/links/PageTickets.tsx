@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ErrorState, LoadMore } from '@/features/shared/states'
 import type { TicketHit, WikiPage } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
+import { notifyWithUndo } from '@/lib/undo'
 import { TicketRows } from '../TicketRows'
 import { PickDialog } from './PickDialog'
 import { useLinkPage, usePageTickets } from './queries'
@@ -18,6 +19,21 @@ export function PageTickets({ page, editable }: { page: WikiPage; editable: bool
   const link = useLinkPage()
   const [picking, setPicking] = useState(false)
   if (!editable && !tickets.isPending && !tickets.isError && tickets.items.length === 0) return null
+  const remove = (ticket: { number: number; key: string }) => {
+    const change = { number: ticket.number, pageId: page.id }
+    link.mutate(
+      { ...change, link: false },
+      {
+        onSuccess: () =>
+          notifyWithUndo(t, {
+            id: `unlink:${ticket.number}:${page.id}`,
+            text: t('tickets.links.ticketRemoved', { key: ticket.key }),
+            undone: t('tickets.links.ticketRestored', { key: ticket.key }),
+            undo: () => link.mutateAsync({ ...change, link: true }),
+          }),
+      },
+    )
+  }
   return (
     <section aria-labelledby="page-tickets" className="mt-8 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -54,11 +70,8 @@ export function PageTickets({ page, editable }: { page: WikiPage; editable: bool
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t('tickets.links.unlinkTicket', { key: ticket.key })}
-                    title={t('tickets.links.unlinkTicket', { key: ticket.key })}
                     disabled={link.isPending}
-                    onClick={() =>
-                      link.mutate({ number: ticket.number, pageId: page.id, link: false })
-                    }
+                    onClick={() => remove(ticket)}
                   >
                     <X aria-hidden />
                   </Button>

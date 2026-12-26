@@ -1,8 +1,9 @@
 import { Settings } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { SpaceDriveAccount } from '@/features/drive/accounts/SpaceDriveAccount'
+import { PageSections } from '@/features/shared/PageSections'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { SpaceTags } from '@/features/tags/SpaceTags'
 import { ticketAbilities } from '@/features/tickets/abilities'
@@ -22,6 +23,7 @@ export function SpacePage({ spaceId }: { spaceId: string }) {
   const space = useSpace(spaceId)
   const { abilities } = useWiki()
   const [editing, setEditing] = useState(false)
+  const sections = useRef<HTMLDivElement>(null)
 
   if (space.isPending) return <LoadingState />
   if (space.isError) return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
@@ -49,19 +51,24 @@ export function SpacePage({ spaceId }: { spaceId: string }) {
         </p>
       )}
       <SpaceRules space={data} />
-      <section aria-labelledby="members-heading">
-        <h3 id="members-heading" className="mb-3 text-base font-semibold">
-          {t('spaces.members.title')}
-        </h3>
-        {data.kind === 'personal' && (
-          <p className="mb-3 text-sm text-muted-foreground">{t('spaces.members.personalFixed')}</p>
-        )}
-        <SpaceMembers spaceId={spaceId} editable={canEditMembers(data)} />
-      </section>
-      {abilities.moderate && <SpaceTags spaceId={spaceId} />}
-      {ticketAbilities(data.my_role).manageStatuses && <StatusSettings spaceId={spaceId} />}
-      <SpaceDriveAccount space={data} />
-      <SpaceMailboxes space={data} />
+      <PageSections within={sections} level="h3" />
+      <div ref={sections} className="mt-4">
+        <section aria-labelledby="members-heading">
+          <h3 id="members-heading" className="mb-3 text-base font-semibold">
+            {t('spaces.members.title')}
+          </h3>
+          {data.kind === 'personal' && (
+            <p className="mb-3 text-sm text-muted-foreground">
+              {t('spaces.members.personalFixed')}
+            </p>
+          )}
+          <SpaceMembers spaceId={spaceId} editable={canEditMembers(data)} />
+        </section>
+        {abilities.moderate && <SpaceTags spaceId={spaceId} />}
+        {ticketAbilities(data.my_role).manageStatuses && <StatusSettings spaceId={spaceId} />}
+        <SpaceDriveAccount space={data} />
+        <SpaceMailboxes space={data} />
+      </div>
       {canEditSettings(data) && (
         <SpaceSettingsDialog space={data} open={editing} onOpenChange={setEditing} />
       )}

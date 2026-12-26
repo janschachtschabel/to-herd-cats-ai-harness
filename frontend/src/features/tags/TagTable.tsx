@@ -50,7 +50,6 @@ export function TagTable({ scope, tags }: { scope: TagScope; tags: Tag[] }) {
                   size="icon"
                   variant="ghost"
                   aria-label={t('tags.edit.open', { name: tag.name })}
-                  title={t('tags.edit.open', { name: tag.name })}
                   onClick={() => setEditing(tag)}
                 >
                   <Pencil aria-hidden />
@@ -59,7 +58,6 @@ export function TagTable({ scope, tags }: { scope: TagScope; tags: Tag[] }) {
                   size="icon"
                   variant="ghost"
                   aria-label={t('tags.delete.open', { name: tag.name })}
-                  title={t('tags.delete.open', { name: tag.name })}
                   onClick={() => {
                     remove.reset()
                     setDeleting(tag)

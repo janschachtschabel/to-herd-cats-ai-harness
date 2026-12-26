@@ -64,7 +64,7 @@ describe('the calendar administration', () => {
     const { user } = await renderApp('/admin/calendar')
     const row = await screen.findByRole('listitem', { name: 'Google' })
     await user.click(within(row).getByRole('button', { name: 'Entfernen …' }))
-    const ask = await screen.findByRole('dialog', { name: '„Google“ entfernen?' })
+    const ask = await screen.findByRole('alertdialog', { name: '„Google“ entfernen?' })
     await user.click(within(ask).getByRole('button', { name: 'Entfernen' }))
     await waitFor(() =>
       expect(
@@ -88,7 +88,7 @@ describe('the calendar administration', () => {
     const row = await screen.findByRole('listitem', { name: 'Google' })
     const before = api.find('GET', '/api/admin/calendar/oauth-clients').length
     await user.click(within(row).getByRole('button', { name: 'Entfernen …' }))
-    const ask = await screen.findByRole('dialog', { name: '„Google“ entfernen?' })
+    const ask = await screen.findByRole('alertdialog', { name: '„Google“ entfernen?' })
     await user.click(within(ask).getByRole('button', { name: 'Entfernen' }))
     expect(
       await within(ask).findByRole('button', { name: 'Aktuelle Fassung laden' }),

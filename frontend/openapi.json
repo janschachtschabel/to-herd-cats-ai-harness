@@ -13531,7 +13531,7 @@
         "type": "object"
       },
       "MessageAuthorOut": {
-        "description": "Who wrote a message, with the name to show (null if unknown).",
+        "description": "Who wrote a message, with the name to show (null if unknown). `photo_tag`:\nthe tag of a person's picture (`/api/people/{id}/photo?tag=`; null: none, or none\nthe reader may see).",
         "properties": {
           "id": {
             "format": "uuid",
@@ -13548,6 +13548,17 @@
               }
             ],
             "title": "Name"
+          },
+          "photo_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Tag"
           },
           "type": {
             "$ref": "#/components/schemas/PrincipalType"

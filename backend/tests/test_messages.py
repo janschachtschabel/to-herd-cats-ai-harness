@@ -18,8 +18,10 @@ from app.core.outbox import EventOutbox
 from app.modules.audit.models import AuditLog
 from app.modules.messaging.models import Conversation, Message, MessageKind
 from app.modules.spaces.models import Space, SpaceKind
+from app.modules.users.models import User
 from tests.conftest import json_lines
 from tests.factories_messaging import Chat, post, send
+from tests.test_profile_presentation import put_photo
 
 
 def _message(message_id: object) -> str:
@@ -30,7 +32,12 @@ async def test_viewers_post_and_everyone_who_sees_reads(chat: Chat) -> None:
     message = await post(chat.viewer, chat.channel_id, "Hallo **alle**")
     assert message["kind"] == "human" and message["body_md"] == "Hallo **alle**"
     viewer = chat.users["viewer"]
-    assert message["author"] == {"type": "user", "id": str(viewer.id), "name": viewer.name}
+    assert message["author"] == {
+        "type": "user",
+        "id": str(viewer.id),
+        "name": viewer.name,
+        "photo_tag": None,
+    }
     assert message["system"] is None
     assert message["conversation_id"] == chat.channel_id and message["parent_id"] is None
     assert (message["reply_count"], message["last_reply_at"]) == (0, None)
@@ -50,6 +57,29 @@ async def test_guests_post_only_where_they_are_members(
     space = await make_space(SpaceKind.TEAM, members=[(guest, "viewer")])
     mine = (await owner.post(f"/api/spaces/{space.id}/channels", json={"name": "g"})).json()
     assert (await send(guest_client, mine["id"], "Hallo")).status_code == 201
+
+
+async def test_a_message_shows_its_authors_picture_as_the_team_page_does(
+    member_client: AsyncClient, member: User, guest_client: AsyncClient, guest: User, make_space
+) -> None:
+    space = await make_space(SpaceKind.TEAM, members=[(member, "moderator"), (guest, "viewer")])
+    channels = f"/api/spaces/{space.id}/channels"
+    channel = (await member_client.post(channels, json={"name": "bilder"})).json()
+    tags = {}
+    for client, user in ((member_client, member), (guest_client, guest)):
+        tags[str(user.id)] = (await put_photo(client)).json()["user"]["photo_tag"]
+        await post(client, channel["id"], "Hallo")
+
+    async def seen(client: AsyncClient) -> dict[str, str | None]:
+        items = (await client.get(f"/api/conversations/{channel['id']}/messages")).json()["items"]
+        return {m["author"]["id"]: m["author"]["photo_tag"] for m in items}
+
+    assert None not in tags.values()
+    assert await seen(member_client) == tags
+    # A guest does not read the directory: only their own picture.
+    assert await seen(guest_client) == {str(member.id): None, str(guest.id): tags[str(guest.id)]}
+    guest.is_active = False
+    assert (await seen(member_client))[str(guest.id)] is None
 
 
 async def test_outsiders_neither_read_nor_write(chat: Chat) -> None:

@@ -131,7 +131,7 @@ describe('teams', () => {
     const { user, router } = await renderApp(`/admin/groups/${ID}`)
     await user.click(await screen.findByRole('button', { name: 'Löschen' }))
     await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Löschen' }),
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Löschen' }),
     )
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/groups'))
     expect(api.find('GET', `/api/admin/groups/${ID}`)).toHaveLength(1)

@@ -719,6 +719,7 @@
         "input": "Eingabe",
         "output": "Ausgabe"
       }
-    }
+    },
+    "noMatch": "Kein Eintrag passt zu diesen Filtern."
   }
 }

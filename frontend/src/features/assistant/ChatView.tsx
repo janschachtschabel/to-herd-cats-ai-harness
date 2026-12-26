@@ -69,8 +69,14 @@ function OpenChat({
     <div className="flex min-h-0 flex-1 flex-col" {...fileDrop(files?.onFiles)}>
       <header className="mb-2 border-b pb-3">
         <div className="flex items-center gap-2">
-          <Button size="icon" variant="ghost" asChild className="lg:hidden">
-            <Link to="/chat" aria-label={t('assistant.chats.all')}>
+          <Button
+            size="icon"
+            variant="ghost"
+            asChild
+            className="lg:hidden"
+            aria-label={t('assistant.chats.all')}
+          >
+            <Link to="/chat">
               <ArrowLeft aria-hidden />
             </Link>
           </Button>

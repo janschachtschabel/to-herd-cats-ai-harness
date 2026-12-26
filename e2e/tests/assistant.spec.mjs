@@ -139,7 +139,7 @@ test("a branch locked for AI is out of the chat's reach, pages made below it lat
   await admin.goto(pageUrl(space, top));
   await admin.getByRole("button", { name: "Weitere Aktionen" }).click();
   await admin.getByRole("menuitem", { name: "Für KI sperren" }).click();
-  const dialog = admin.getByRole("dialog");
+  const dialog = admin.getByRole("alertdialog");
   await expect(dialog.getByRole("checkbox", { name: "Auch alle Seiten darunter" })).toBeChecked();
   await shot(admin, "lock");
   await dialog.getByRole("button", { name: "Für KI sperren" }).click();
@@ -183,7 +183,7 @@ test("a new chat begins in the field; after a deletion one stands at the heading
   const doomed = await call(paula, "POST", "/api/assistant/chats");
   await page.goto(`/chat/${doomed.id}`);
   await page.getByRole("button", { name: "Chat löschen" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Chat löschen" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Chat löschen" }).click();
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByRole("heading", { level: 1, name: "KI-Chat" })).toBeFocused();
 });

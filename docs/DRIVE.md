@@ -170,7 +170,7 @@ operation (Task 21). Demonstrated in [`demo/m11.md`](demo/m11.md) (German). M5 r
   for AI (even if only the same file elsewhere, its page or a folder above it is
   locked), does not exist for agents. Through a space's connection an agent reads what
   was attached through it; through your own connection only when it works for you
-  alone (in your direct message with it or in your own automation), and what it reads
+  alone (in your direct message with it or in your own automatic task), and what it reads
   that way it passes on nowhere else without a release. What that means in detail:
   [`AI-AGENTS.md`](AI-AGENTS.md#reading-drive-since-m11).
 

@@ -143,7 +143,7 @@ test("its owner deactivated, an automation pauses; the responsible person is tol
       .getByRole("group", { name: "Aktionen" })
       .getByRole("button", { name: "Übernehmen" })
       .click();
-    const confirm = page.getByRole("dialog", { name: "Aufgabe übernehmen?" });
+    const confirm = page.getByRole("alertdialog", { name: "Aufgabe übernehmen?" });
     await confirm.getByRole("button", { name: "Übernehmen" }).click();
     // Hers now: she may change it (only an owner may), and it runs again.
     const actions = page.getByRole("group", { name: "Aktionen" });

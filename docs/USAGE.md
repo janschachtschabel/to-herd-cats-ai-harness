@@ -15,7 +15,8 @@ open. A folded group still shows the page you are on and whatever waits for you,
 unread messages. A long group first shows what you used last; "Show more" shows the rest.
 Your browser remembers this for you alone. **Ctrl+K** opens the search and the command palette from anywhere. If your installation has the
 search model, a question in your own words finds pages, tickets and files that say it
-differently; put words in "quotation marks" to find exactly them. You reach your profile
+differently; put words in "quotation marks" to find exactly them. Point at a symbol to read in words what it does, and at a time such as
+"5 minutes ago" to read the exact one. You reach your profile
 (language, time zone, password, second factor) through the menu at the top right.
 Every view in a picture: [the tour in pictures](TOUR.md); the short version:
 [the app at a glance](FEATURES.md).
@@ -70,8 +71,8 @@ files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5
 **Channels** belong to a space and are for all its readers; **direct messages** you
 write to two to nine people. You can answer any message in a **thread**, mention someone
 with `@Name` and react with a symbol. Every page and every ticket has a discussion of its
-own. Under **Activity** you find what concerns you: mentions, replies, invitations and
-reminders. More in [MESSAGING.md](MESSAGING.md#use).
+own. Under **Activity** you find what concerns you, day by day: mentions, replies,
+invitations and reminders. A click on a row takes you there. More in [MESSAGING.md](MESSAGING.md#use).
 
 ![A channel with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
 

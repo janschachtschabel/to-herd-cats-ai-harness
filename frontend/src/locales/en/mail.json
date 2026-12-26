@@ -13,7 +13,8 @@
       "drafts": "Drafts",
       "newDraft": "New mail",
       "resting": "This mailbox is resting ({{state}}). Reading and sending work again once it is connected.",
-      "pick": "Pick a mail from the list."
+      "pick": "Pick a mail from the list.",
+      "views": "Views of the mailbox"
     },
     "search": {
       "label": "Search the mailbox",

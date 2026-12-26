@@ -50,22 +50,49 @@ export interface Subjects {
 const UUID = /^[0-9a-fA-F-]{36}$/
 const KEY = /^[A-Za-z]+-(\d{1,9})$/
 
-export function subjectsOf(approval: Pick<Approval, 'args' | 'summary'>): Subjects {
-  const named: Record<string, string> = {}
-  if (approval.args) {
-    for (const [key, value] of Object.entries(approval.args)) {
-      if (typeof value === 'string') named[key] = value
-    }
-  } else if (approval.summary !== null) {
-    const list = approval.summary.split(': ').slice(1).join(': ')
-    for (const part of list.split(', ')) {
-      const at = part.indexOf('=')
-      if (at > 0) named[part.slice(0, at)] = part.slice(at + 1)
-    }
+type Named = Record<string, string>
+
+function namedInArgs(args: Record<string, unknown>): Named {
+  const named: Named = {}
+  for (const [key, value] of Object.entries(args)) {
+    if (typeof value === 'string') named[key] = value
   }
+  return named
+}
+
+/** What the server's summary names (`tool: k=v, ...`). */
+function namedInSummary(summary: string | null): Named {
+  const named: Named = {}
+  const list = (summary ?? '').split(': ').slice(1).join(': ')
+  for (const part of list.split(', ')) {
+    const at = part.indexOf('=')
+    if (at > 0) named[part.slice(0, at)] = part.slice(at + 1)
+  }
+  return named
+}
+
+export function subjectsOf(approval: Pick<Approval, 'args' | 'summary'>): Subjects {
+  const named = approval.args ? namedInArgs(approval.args) : namedInSummary(approval.summary)
   const page = named.page_id && UUID.test(named.page_id) ? named.page_id : null
   const key = named.key ? KEY.exec(named.key) : null
   return { pageId: page, ticketNumber: key ? Number(key[1]) : null }
+}
+
+/** What a card says of a call in words. The status is the summary's: the server found
+ *  its name, where an argument may be an id. */
+export function wordsOf(approval: Pick<Approval, 'args' | 'summary'>): {
+  title: string | null
+  spaceId: string | null
+  status: string | null
+} {
+  const found = namedInSummary(approval.summary)
+  const args = approval.args ? namedInArgs(approval.args) : found
+  const spaceId = args.space_id ?? null
+  return {
+    title: args.title?.trim() || null,
+    spaceId: spaceId && UUID.test(spaceId) ? spaceId : null,
+    status: found.status ?? null,
+  }
 }
 
 /** The arguments worth reading beside the diff (a page's full new text is the diff). */

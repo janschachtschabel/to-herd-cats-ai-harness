@@ -1,8 +1,9 @@
 import { useNavigate } from '@tanstack/react-router'
-import { MessageSquarePlus } from 'lucide-react'
+import { BotOff, MessageSquarePlus } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/features/shared/states'
 import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
 import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -31,7 +32,14 @@ export function ChatPage({
   if (assistant.isPending && assistant.fetchStatus !== 'idle') return <LoadingState />
   if (assistant.isError && !(assistant.error instanceof ApiError && assistant.error.status === 404))
     return <ErrorState error={assistant.error} onRetry={() => void assistant.refetch()} />
-  if (!assistant.data) return <EmptyState text={t('assistant.none')} />
+  if (!assistant.data) {
+    return (
+      <>
+        <PageHeader title={t('assistant.title')} />
+        <EmptyState icon={BotOff} text={t('assistant.none')} />
+      </>
+    )
+  }
   const { available, can_set_up: canSetUp, without_tools: withoutTools } = assistant.data
   const areas = withoutTools ? [] : assistant.data.areas
   const begin = () => {

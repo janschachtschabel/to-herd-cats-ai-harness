@@ -145,7 +145,9 @@ describe('wiki editing', () => {
     expect(api.find('GET', `/api/pages/${server.id}/diff`)[0]?.query.toString()).toBe('from=2&to=3')
     await user.click(screen.getByRole('button', { name: 'Version 1 wiederherstellen' }))
     await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Wiederherstellen' }),
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Wiederherstellen',
+      }),
     )
     await waitFor(() =>
       expect(api.find('POST', `/api/pages/${server.id}/versions/1/restore`)[0]?.body).toEqual({

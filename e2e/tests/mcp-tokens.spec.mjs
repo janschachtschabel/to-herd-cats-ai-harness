@@ -114,7 +114,7 @@ test("a token made in the UI is shown once, reads only its spaces over /mcp, and
   // Revoked in the UI, the token answers like an unknown one.
   await row.getByRole("button", { name: "Claude Code Laptop widerrufen" }).click();
   await page
-    .getByRole("dialog", { name: "Token widerrufen?" })
+    .getByRole("alertdialog", { name: "Token widerrufen?" })
     .getByRole("button", { name: "Widerrufen" })
     .click();
   await expect(row.getByText("Widerrufen", { exact: true }).first()).toBeVisible();

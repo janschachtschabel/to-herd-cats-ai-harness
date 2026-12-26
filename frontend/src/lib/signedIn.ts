@@ -6,6 +6,7 @@ let stay = new AbortController()
 /** The last person known, kept while nobody is signed in. */
 let last: string | null = null
 const forgets: (() => void)[] = []
+const leaves: (() => void)[] = []
 
 /** For whatever a module keeps in this tab's memory of what a person wrote: `forget` is
  *  called before anybody else is signed in here, as a sign-in does not load the page anew.
@@ -14,12 +15,19 @@ export function forgetWithPerson(forget: () => void): void {
   forgets.push(forget)
 }
 
+/** For what must not outlast the person at the screen, whoever comes next: `end` is
+ *  called on signing out too. */
+export function endWithPerson(end: () => void): void {
+  leaves.push(end)
+}
+
 /** Told by the app whenever it learns who is signed in (`features/auth/watch.ts`). */
 export function noteSignedIn(id: string | null): void {
   if (id === person) return
   person = id
   stay.abort()
   stay = new AbortController()
+  for (const end of leaves) end()
   if (id === null || id === last) return
   last = id
   for (const forget of forgets) forget()

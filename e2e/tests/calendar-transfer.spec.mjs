@@ -173,7 +173,7 @@ test("a feed shows its token once and serves the calendar to a client with HTTP 
   await expect(used.getByText("noch nie")).toHaveCount(0);
   await used.getByRole("button", { name: "Feed „Projektplan“ widerrufen" }).click();
   await page
-    .getByRole("dialog", { name: "Feed widerrufen?" })
+    .getByRole("alertdialog", { name: "Feed widerrufen?" })
     .getByRole("button", { name: "Widerrufen" })
     .click();
   await expect(used.getByText(/^Widerrufen am/)).toBeVisible();

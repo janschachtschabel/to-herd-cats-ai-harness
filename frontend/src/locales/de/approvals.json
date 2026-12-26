@@ -30,7 +30,12 @@
       "titleExternal": "Freigabe erbeten: externes Werkzeug {{tool}}",
       "externalArgs": "Diese Argumente gehen genau so an den externen Server:",
       "externalArgsLabel": "Argumente für den externen Server",
-      "externalArgsHidden": "Die Argumente sieht nur die gefragte Person."
+      "externalArgsHidden": "Die Argumente sieht nur die gefragte Person.",
+      "words": {
+        "title": "Titel: {{value}}",
+        "space": "Bereich: {{value}}",
+        "status": "Neuer Status: {{value}}"
+      }
     },
     "state": {
       "pending": "Wartet auf Entscheidung",

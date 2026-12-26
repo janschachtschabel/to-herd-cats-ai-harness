@@ -148,7 +148,7 @@ describe('shared connectors', () => {
     })
     const { user } = await renderApp('/admin/ai/connectors')
     await user.click(await screen.findByRole('button', { name: 'GitHub-Token löschen' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
     expect(await within(dialog).findByText(/Ein Server nutzt diesen Konnektor/)).toBeVisible()
   })

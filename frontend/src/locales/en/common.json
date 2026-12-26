@@ -3,7 +3,9 @@
     "name": "To Herd Cats"
   },
   "common": {
-    "actions": "Actions"
+    "actions": "Actions",
+    "onThisPage": "On this page",
+    "breadcrumbs": "Where you are"
   },
   "actions": {
     "cancel": "Cancel",
@@ -19,7 +21,8 @@
     "copyFailed": "Copying did not work: select the text and copy it yourself.",
     "loading": "Loading …",
     "loadingMore": "Loading …",
-    "traceId": "Trace ID {{traceId}}"
+    "traceId": "Trace ID {{traceId}}",
+    "resetFilters": "Reset filters"
   },
   "forms": {
     "changedMeanwhile": "Someone else changed meanwhile: {{fields}}. What you typed stays; saving sends only what you changed yourself.",
@@ -334,14 +337,15 @@
       "action": "Sign out everywhere",
       "openNamed": "Sign {{name}} out everywhere",
       "title": "Sign out everywhere?",
-      "text": "Every session of {{name}} ends on every device at once. {{name}} can sign in again right away."
-    }
+      "text": "Every session of {{name}} ends on every device at once. {{name}} can sign in again right away.",
+      "done": "{{name}} is signed out everywhere."
+    },
+    "more": "More actions for {{name}}"
   },
   "groups": {
     "title": "Teams and groups",
     "description": "A team brings people and their spaces together, for example IT or Marketing. A group only brings people together, so that you can add them to spaces at once.",
     "empty": "No teams or groups yet.",
-    "back": "All teams and groups",
     "fields": {
       "name": "Name",
       "description": "Description"
@@ -528,5 +532,16 @@
     "lostChunk": "Part of the app could not be loaded.",
     "lostChunkText": "A new version may have come out meanwhile. Reload the app to carry on.",
     "reload": "Reload"
+  },
+  "notices": {
+    "label": "Notices ({hotkey})",
+    "one": "Notice",
+    "close": "Close notice",
+    "undo": "Undo"
+  },
+  "when": {
+    "now": "just now",
+    "today": "today, {{time}}",
+    "yesterday": "yesterday, {{time}}"
   }
 }

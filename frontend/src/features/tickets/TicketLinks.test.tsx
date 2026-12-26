@@ -146,6 +146,11 @@ describe('tickets on a wiki page', () => {
       await within(section).findByText('Noch keine Tickets mit dieser Seite verknüpft.'),
     ).toBeInTheDocument()
     expect(api.find('DELETE', `/api/tickets/42/pages/${urlaub.id}`)).toHaveLength(1)
+    // Taken back from the notice, without searching for it again.
+    expect(await screen.findByText('HC-42 ist nicht mehr verknüpft.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Rückgängig' }))
+    expect(await screen.findByText('HC-42 ist wieder verknüpft.')).toBeInTheDocument()
+    expect(api.find('PUT', `/api/tickets/42/pages/${urlaub.id}`)).toHaveLength(2)
   })
 
   test('a refused link says why inside the picker', async () => {

@@ -12,6 +12,7 @@ import type { DriveLink } from '../queries'
 import { FolderBrowser } from '../pick/FolderBrowser'
 import { Details } from './Details'
 import { FileActions } from './FileActions'
+import { LinkMenu } from './LinkMenu'
 
 type Open = 'details' | 'content' | null
 
@@ -33,7 +34,8 @@ export function LinkRow({
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState<Open>(null)
   const [detaching, setDetaching] = useState(false)
-  const { refreshTitle, rewalk, lock, detach } = useLinkMutations()
+  const mutations = useLinkMutations()
+  const { refreshTitle, rewalk, lock, detach } = mutations
   const folder = link.kind === 'folder'
   const Icon = folder ? Folder : FileText
   const toggle = (which: Open) => setOpen((was) => (was === which ? null : which))
@@ -77,40 +79,14 @@ export function LinkRow({
           </Button>
         )}
         {!folder && <FileActions link={link} fileId={null} file={link} />}
-        {editable && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={refreshTitle.isPending}
-            onClick={() => refreshTitle.mutate(link)}
-          >
-            {t('drive.links.refreshTitle')}
-          </Button>
-        )}
-        {editable && folder && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={rewalk.isPending}
-            onClick={() => rewalk.mutate(link)}
-          >
-            {t('drive.links.rewalk')}
-          </Button>
-        )}
-        {abilities.moderate && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={lock.isPending}
-            onClick={() => lock.mutate({ link, noAi: !link.no_ai })}
-          >
-            {link.no_ai ? t('drive.links.unlock') : t('drive.links.lock')}
-          </Button>
-        )}
-        {editable && (!link.no_ai || abilities.moderate) && (
-          <Button size="sm" variant="ghost" onClick={() => setDetaching(true)}>
-            {t('drive.links.detach')}
-          </Button>
+        {(editable || abilities.moderate) && (
+          <LinkMenu
+            link={link}
+            abilities={abilities}
+            editable={editable}
+            mutations={mutations}
+            onDetach={() => setDetaching(true)}
+          />
         )}
       </div>
       {folder && link.walked_at && (

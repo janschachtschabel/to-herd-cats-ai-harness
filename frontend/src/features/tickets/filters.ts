@@ -58,6 +58,12 @@ export function listQuery(search: TicketSearch) {
   }
 }
 
+/** Whether anything narrows the list besides "mine" or "all". */
+export function isNarrowed(search: TicketSearch): boolean {
+  const { state, space, kind, priority, tag, q } = search
+  return [state, space, kind, priority, tag, q].some((value) => value !== undefined)
+}
+
 /** Whether the list shows the default "my tickets" (nothing chosen). */
 export function isMine(search: TicketSearch): boolean {
   return search.who !== 'all'

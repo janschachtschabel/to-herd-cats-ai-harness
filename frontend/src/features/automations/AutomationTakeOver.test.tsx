@@ -68,7 +68,7 @@ describe('one automation', () => {
         .map((b) => b.textContent),
     ).toEqual(['Übernehmen', 'Löschen'])
     await user.click(within(actions).getByRole('button', { name: 'Übernehmen' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Aufgabe übernehmen?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Aufgabe übernehmen?' })
     expect(
       within(dialog).getByText(/gehört dann dir: Sie läuft mit deinen Rechten/),
     ).toBeInTheDocument()

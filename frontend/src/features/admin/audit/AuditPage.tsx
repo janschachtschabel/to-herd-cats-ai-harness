@@ -12,6 +12,7 @@ import {
 import { useUsers } from '@/features/admin/users/queries'
 import { usePermission } from '@/features/auth/queries'
 import { Field } from '@/features/shared/forms'
+import { FilteredEmpty } from '@/features/shared/FilteredEmpty'
 import {
   EmptyState,
   ErrorState,
@@ -104,7 +105,11 @@ export function AuditPage() {
       ) : entries.isError ? (
         <ErrorState error={entries.error} onRetry={() => void entries.refetch()} />
       ) : entries.items.length === 0 ? (
-        <EmptyState text={t('audit.empty')} />
+        filter.actorId || filter.action ? (
+          <FilteredEmpty text={t('audit.noMatch')} onReset={() => setFilter({})} />
+        ) : (
+          <EmptyState text={t('audit.empty')} />
+        )
       ) : (
         <Table>
           <TableHeader>

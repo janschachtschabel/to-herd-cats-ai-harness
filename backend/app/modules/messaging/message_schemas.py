@@ -71,11 +71,14 @@ class ReactionOut(BaseModel):
 
 
 class MessageAuthorOut(BaseModel):
-    """Who wrote a message, with the name to show (null if unknown)."""
+    """Who wrote a message, with the name to show (null if unknown). `photo_tag`:
+    the tag of a person's picture (`/api/people/{id}/photo?tag=`; null: none, or none
+    the reader may see)."""
 
     type: PrincipalType
     id: uuid.UUID
     name: str | None
+    photo_tag: str | None = None
 
 
 class PersonNameOut(BaseModel):
@@ -195,7 +198,10 @@ class MessageOut(BaseModel):
         author = None
         if message.author_id is not None:
             author = MessageAuthorOut(
-                type=PrincipalType(message.author_type), id=message.author_id, name=view.author_name
+                type=PrincipalType(message.author_type),
+                id=message.author_id,
+                name=view.author_name,
+                photo_tag=view.author_photo,
             )
         return cls(
             id=message.id,

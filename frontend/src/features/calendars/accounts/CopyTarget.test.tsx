@@ -201,7 +201,7 @@ describe('the target for invitations', () => {
       within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' }),
       'read_only',
     )
-    const ask = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
+    const ask = await screen.findByRole('alertdialog', { name: 'Nur noch lesen?' })
     await user.click(within(ask).getByRole('button', { name: 'Umstellen' }))
     await waitFor(() =>
       expect(api.find('GET', '/api/calendar/accounts').length).toBeGreaterThan(before),
@@ -220,7 +220,7 @@ describe('the target for invitations', () => {
     const row = await screen.findByRole('listitem', { name: 'Arbeit' })
     const mode = within(row).getByRole('combobox', { name: 'Abgleich für Arbeit' })
     await user.selectOptions(mode, 'read_only')
-    const ask = await screen.findByRole('dialog', { name: 'Nur noch lesen?' })
+    const ask = await screen.findByRole('alertdialog', { name: 'Nur noch lesen?' })
     await user.click(within(ask).getByRole('button', { name: 'Umstellen' }))
     expect(await within(ask).findByRole('alert')).toBeInTheDocument()
     expect(mode).toHaveValue('two_way')

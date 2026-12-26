@@ -1,8 +1,7 @@
 {
   "agents": {
     "admin": {
-      "open": "Set up",
-      "back": "All agents"
+      "open": "Set up"
     },
     "level": {
       "title": "Autonomy level",

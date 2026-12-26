@@ -6,14 +6,15 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import type { TrashedPage } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
+import { useWhen } from '@/features/shared/When'
 import { useWiki } from '../WikiContext'
 import { WikiError } from '../WikiError'
 import { usePurgePage, useRestorePage, useTrashList } from './queries'
 
 /** Pages put into the trash (one row per batch: the page and what was below it). */
 export function TrashPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const when = useWhen()
   const navigate = useNavigate()
   const { space, abilities } = useWiki()
   const list = useTrashList(space.id)
@@ -46,7 +47,7 @@ export function TrashPage() {
                 <p className="text-xs text-muted-foreground">
                   {item.path} ·{' '}
                   {t('wiki.trash.trashedAt', {
-                    when: formatDateTime(item.trashed_at, i18n.language),
+                    when: when(item.trashed_at),
                   })}
                 </p>
               </div>

@@ -55,6 +55,20 @@ describe('ticket list', () => {
     expect(asked.query.get('space_id')).toBeNull()
   })
 
+  test('filters that match nothing lead back to the whole list, the typed text too', async () => {
+    mockApi({
+      ...shellRoutes(makeMe([]), [team, open]),
+      'GET /api/tickets/counts': { assigned_open: 0 },
+      'GET /api/tickets': page([]),
+    })
+    const { router, user } = await renderApp('/tickets?who=all&kind=bug&q=Login')
+    await user.click(await screen.findByRole('button', { name: 'Filter zurücksetzen' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({ who: 'all' }))
+    expect(
+      screen.getByRole('searchbox', { name: 'Titel oder Beschreibung durchsuchen' }),
+    ).toHaveValue('')
+  })
+
   test('the sidebar counts my unfinished tickets, capped at 99+', async () => {
     listApi()
     await renderApp('/tickets')

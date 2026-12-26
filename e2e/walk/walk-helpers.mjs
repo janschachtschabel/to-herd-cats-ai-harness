@@ -65,10 +65,13 @@ export function watch(page, findings, who) {
   return state;
 }
 
-/** Waits until no loading placeholder shows (skeletons carry role=status „Wird geladen …“). */
+/** Waits until no loading placeholder shows (skeletons carry role=status
+ *  „Wird geladen …“, a small box says it as text). */
 export async function settled(page) {
   const loading = page.getByRole("status", { name: /^(Wird geladen …|Loading …)$/ });
   await expect(loading).toHaveCount(0, { timeout: 30_000 });
+  const said = page.getByText(/^(Wird geladen …|Loading …)$/).filter({ visible: true });
+  await expect(said).toHaveCount(0, { timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
 }
 

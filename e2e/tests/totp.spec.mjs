@@ -114,8 +114,9 @@ test("an admin resets the TOTP of someone who lost the device; the password then
   await page.goto("/admin/users");
   const row = page.getByRole("row").filter({ hasText: TOM.email });
   await expect(row.getByLabel("Zwei-Faktor-Anmeldung eingeschaltet")).toBeVisible();
-  await row.getByRole("button", { name: "Zwei-Faktor von Tom zurücksetzen" }).click();
-  const dialog = page.getByRole("dialog", {
+  await row.getByRole("button", { name: "Weitere Aktionen für Tom" }).click();
+  await page.getByRole("menuitem", { name: "Zwei-Faktor zurücksetzen" }).click();
+  const dialog = page.getByRole("alertdialog", {
     name: "Zwei-Faktor-Anmeldung von Tom zurücksetzen?",
   });
   await dialog.getByRole("button", { name: "Zurücksetzen" }).click();

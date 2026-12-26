@@ -40,7 +40,6 @@ export function SprintTickets({ sprint, editable }: { sprint: Sprint; editable: 
               size="icon-sm"
               disabled={put.isPending}
               aria-label={t('tickets.sprints.removeTicket', { key: ticket.key })}
-              title={t('tickets.sprints.removeTicket', { key: ticket.key })}
               onClick={() => put.mutate({ tickets: [ticket], sprintId: null })}
             >
               <Undo2 aria-hidden />

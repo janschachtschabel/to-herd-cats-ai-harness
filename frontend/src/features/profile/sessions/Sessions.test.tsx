@@ -66,7 +66,7 @@ describe('own sessions in the profile', () => {
     const section = await screen.findByRole('region', { name: 'Angemeldete Geräte' })
     await within(section).findAllByRole('listitem')
     await user.click(within(section).getByRole('button', { name: 'Alle anderen abmelden' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Alle anderen abmelden' }))
     await waitFor(() =>
       expect(api.find('POST', '/api/auth/me/sessions/sign-out-others')).toHaveLength(1),

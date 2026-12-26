@@ -53,7 +53,7 @@ describe('"Neu beginnen" in her DM alone with an agent (module review M8 3, H2)'
     const { dm, api } = open({})
     const { user } = await renderApp(`/c/${dm.id}`)
     await user.click(await screen.findByRole('button', { name: 'Neu beginnen' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent(
       /bekommt Hilda in diesem Gespräch nichts mehr von dem, was davor war/,
     )

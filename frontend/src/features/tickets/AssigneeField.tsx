@@ -70,7 +70,7 @@ export function AssigneeField({
             {release && (
               <Button
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 disabled={save.isPending}
                 onClick={() => save.mutate({ assignee: null })}
               >
@@ -80,7 +80,11 @@ export function AssigneeField({
               </Button>
             )}
             {abilities.assign && (
-              <Button size="sm" variant="ghost" onClick={() => setPicking((open) => !open)}>
+              <Button
+                size="sm"
+                variant={picking ? 'ghost' : 'outline'}
+                onClick={() => setPicking((open) => !open)}
+              >
                 {picking ? t('actions.cancel') : t('tickets.assign.choose')}
               </Button>
             )}

@@ -3,7 +3,9 @@
     "name": "To Herd Cats"
   },
   "common": {
-    "actions": "Aktionen"
+    "actions": "Aktionen",
+    "onThisPage": "Auf dieser Seite",
+    "breadcrumbs": "Wo du bist"
   },
   "actions": {
     "cancel": "Abbrechen",
@@ -19,7 +21,8 @@
     "copyFailed": "Kopieren ging nicht: Markiere den Text und kopiere ihn selbst.",
     "loading": "Wird geladen …",
     "loadingMore": "Lädt …",
-    "traceId": "Trace-ID {{traceId}}"
+    "traceId": "Trace-ID {{traceId}}",
+    "resetFilters": "Filter zurücksetzen"
   },
   "forms": {
     "changedMeanwhile": "Inzwischen hat jemand anderes geändert: {{fields}}. Deine Eingaben bleiben stehen; gespeichert wird nur, was du selbst änderst.",
@@ -334,14 +337,15 @@
       "action": "Überall abmelden",
       "openNamed": "{{name}} überall abmelden",
       "title": "Überall abmelden?",
-      "text": "Alle Sitzungen von {{name}} enden sofort auf jedem Gerät. {{name}} kann sich gleich wieder anmelden."
-    }
+      "text": "Alle Sitzungen von {{name}} enden sofort auf jedem Gerät. {{name}} kann sich gleich wieder anmelden.",
+      "done": "{{name}} ist überall abgemeldet."
+    },
+    "more": "Weitere Aktionen für {{name}}"
   },
   "groups": {
     "title": "Teams und Gruppen",
     "description": "Ein Team fasst Personen und ihre Bereiche zusammen, zum Beispiel IT oder Marketing. Eine Gruppe fasst nur Personen zusammen, um sie gemeinsam zu Bereichen hinzuzufügen.",
     "empty": "Noch keine Teams und Gruppen.",
-    "back": "Alle Teams und Gruppen",
     "fields": {
       "name": "Name",
       "description": "Beschreibung"
@@ -528,5 +532,16 @@
     "lostChunk": "Ein Teil der App ließ sich nicht laden.",
     "lostChunkText": "Vielleicht gibt es inzwischen eine neue Version. Lade die App neu, um weiterzumachen.",
     "reload": "Neu laden"
+  },
+  "notices": {
+    "label": "Meldungen ({hotkey})",
+    "one": "Meldung",
+    "close": "Meldung schließen",
+    "undo": "Rückgängig"
+  },
+  "when": {
+    "now": "gerade eben",
+    "today": "heute, {{time}}",
+    "yesterday": "gestern, {{time}}"
   }
 }

@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import { ApprovalDecision } from './ApprovalDecision'
 import { ApprovalSubject } from './ApprovalSubject'
+import { ApprovalWords } from './ApprovalWords'
 import { useReleasable } from './releasable'
 import { CardFrame, CardState, type Tone } from './CardFrame'
 import { approvalView, externalToolOf, mayDecide, type ApprovalView } from './display'
@@ -40,7 +41,7 @@ function Decider({ approval, meId }: { approval: Approval; meId: string | undefi
 }
 
 /** A release card that the API showed: what the agent wants to do (the tool in words,
- *  the server's summary, links to what it would change, the diff; for an external
+ *  its title, space and status, links to what it would change, the diff; for an external
  *  tool "server · tool" and, for the person asked, the exact arguments), who decides, its
  *  state (waiting, approved and run, stale because the object changed, rejected with
  *  its reason, expired), the decision for the person asked, and a link to the run.
@@ -69,18 +70,12 @@ export function ApprovalCardView({ approval }: { approval: Approval }) {
       }
       state={<CardState tone={TONE[view]}>{t(`approvals.state.${view}`)}</CardState>}
     >
-      {approval.summary !== null ? (
-        <p
-          className={
-            external !== null
-              ? 'text-sm font-medium break-words'
-              : 'font-mono text-xs break-words text-muted-foreground'
-          }
-        >
-          {approval.summary}
-        </p>
-      ) : (
+      {approval.summary === null ? (
         <p className="text-xs text-muted-foreground">{t('approvals.card.summaryRedacted')}</p>
+      ) : external !== null ? (
+        <p className="text-sm font-medium break-words">{approval.summary}</p>
+      ) : (
+        <ApprovalWords approval={approval} />
       )}
       {approval.personal && (
         <p className="rounded-md border border-sky-300 bg-sky-50 px-2 py-1 text-xs text-sky-900 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-100">

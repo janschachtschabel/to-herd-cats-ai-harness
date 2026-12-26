@@ -91,7 +91,7 @@ describe('ai settings of content', () => {
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Für KI sperren' }))
     // X7: locking asks first and says what it does and who lifts it.
-    const asking = await screen.findByRole('dialog', { name: 'Diese Seite für KI sperren?' })
+    const asking = await screen.findByRole('alertdialog', { name: 'Diese Seite für KI sperren?' })
     expect(asking).toHaveTextContent('wer in diesem Bereich moderiert')
     expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)).toHaveLength(0)
     await user.click(within(asking).getByRole('button', { name: 'Für KI sperren' }))
@@ -122,7 +122,9 @@ describe('ai settings of content', () => {
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     await user.click(await screen.findByRole('menuitem', { name: 'KI-Sperre aufheben' }))
     // Unlocking opens the page for AI, so it asks too, and reaches the branch on request.
-    const asking = await screen.findByRole('dialog', { name: 'KI-Sperre dieser Seite aufheben?' })
+    const asking = await screen.findByRole('alertdialog', {
+      name: 'KI-Sperre dieser Seite aufheben?',
+    })
     expect(api.find('PUT', `/api/pages/${current.id}/ai-lock`)).toHaveLength(0)
     await user.click(within(asking).getByRole('checkbox', { name: 'Auch alle Seiten darunter' }))
     await user.click(within(asking).getByRole('button', { name: 'KI-Sperre aufheben' }))

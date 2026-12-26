@@ -99,7 +99,7 @@ describe('changing a Google app (M10b-C-4)', () => {
     const { user } = await renderApp('/admin/calendar')
     const row = await screen.findByRole('listitem', { name: 'Google' })
     await user.click(within(row).getByRole('button', { name: 'Entfernen …' }))
-    const ask = await screen.findByRole('dialog', { name: '„Google“ entfernen?' })
+    const ask = await screen.findByRole('alertdialog', { name: '„Google“ entfernen?' })
     await user.click(within(ask).getByRole('button', { name: 'Entfernen' }))
     const said = await within(ask).findByRole('alert')
     expect(said).toHaveTextContent('3 verbundene Konten nutzen diese App noch.')

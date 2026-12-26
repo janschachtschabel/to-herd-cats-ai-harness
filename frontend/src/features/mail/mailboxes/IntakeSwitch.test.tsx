@@ -40,7 +40,7 @@ describe('the intake switch', () => {
     const row = await screen.findByRole('listitem', { name: 'Support' })
     expect(within(row).getByText(WARNING)).toBeInTheDocument()
     await user.click(within(row).getByRole('button', { name: 'Eingang einschalten …' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(WARNING)).toBeInTheDocument()
     expect(mocked.find('PATCH', '/api/mailboxes/box-team')).toHaveLength(0)
     await user.click(within(dialog).getByRole('button', { name: 'Einschalten' }))

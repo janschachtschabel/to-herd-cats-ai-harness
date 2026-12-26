@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useMe } from '@/features/auth/queries'
 import { useOpenDm } from '@/features/messaging/queries'
+import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import { SaveError } from '@/features/shared/forms'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { PersonAvatar } from './PersonAvatar'
@@ -32,9 +33,11 @@ export function PersonPage({ personId }: { personId: string }) {
   return (
     <div>
       {seesOthers && (
-        <Link to="/team" className="text-sm text-muted-foreground hover:underline">
-          {t('people.back')}
-        </Link>
+        <Breadcrumbs label={t('common.breadcrumbs')} current={name}>
+          <Link to="/team" activeOptions={{ exact: true }}>
+            {t('people.title')}
+          </Link>
+        </Breadcrumbs>
       )}
       <header className="mt-4 mb-6 flex flex-wrap items-center gap-5">
         <PersonAvatar person={person.data} className="size-24 text-3xl" />

@@ -50,7 +50,7 @@ describe('the calendar settings of the administration', () => {
     const { form, user } = await openSettings()
     await user.click(within(form).getByRole('checkbox', { name: /Feeds für andere Kalender-Apps/ }))
     await user.click(within(form).getByRole('button', { name: 'Speichern' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Feeds ausschalten?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Feeds ausschalten?' })
     expect(api.find('PUT', '/api/admin/calendar-settings')).toHaveLength(0)
     await user.click(within(confirm).getByRole('button', { name: 'Ausschalten' }))
     await waitFor(() =>

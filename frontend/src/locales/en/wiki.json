@@ -178,7 +178,9 @@
       "purgeTitle": "Delete for good?",
       "purgeText": "“{{title}}” is deleted with all subpages, versions and attachments. This cannot be undone.",
       "confirmTitle": "Move to the trash?",
-      "confirmText": "“{{title}}” and all its subpages go to the trash. Moderators can restore them."
+      "confirmText": "“{{title}}” and all its subpages go to the trash. Moderators can restore them.",
+      "done": "“{{title}}” is in the trash.",
+      "restored": "“{{title}}” is restored."
     },
     "attachments": {
       "title": "Attachments",

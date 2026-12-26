@@ -1,14 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { When } from '@/features/shared/When'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { ApiError } from '@/lib/api'
-import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useChats } from './queries'
 
 /** My chats, the most recently active first. */
 export function ChatList({ chatId }: { chatId: string | undefined }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const chats = useChats()
   if (chats.isPending) return <LoadingState />
   // A chat nobody has set up yet has none of mine.
@@ -34,7 +34,7 @@ export function ChatList({ chatId }: { chatId: string | undefined }) {
             >
               <span className="block truncate">{chat.title ?? t('assistant.chats.untitled')}</span>
               <span className="block text-xs font-normal text-muted-foreground">
-                {formatDateTime(chat.last_message_at ?? chat.created_at, i18n.language)}
+                <When at={chat.last_message_at ?? chat.created_at} />
               </span>
             </Link>
           </li>

@@ -96,7 +96,7 @@ test("someone from an allowed domain registers through Google, waits for approva
   await adminPage.getByRole("link", { name: /Wartet auf Freigabe/ }).click();
   await expect(adminPage).toHaveURL(/filter=pending/);
   await adminPage.getByRole("button", { name: "Clara Neu freigeben" }).click();
-  const dialog = adminPage.getByRole("dialog");
+  const dialog = adminPage.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Freigeben" }).click();
   await expect(dialog).toBeHidden();
   await expect(adminPage.getByText("Niemand wartet auf Freigabe.")).toBeVisible();

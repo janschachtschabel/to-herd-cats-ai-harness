@@ -2,10 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NativeSelect } from '@/components/ui/native-select'
+import { When } from '@/features/shared/When'
 import { Field } from '@/features/shared/forms'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { useWiki } from '@/features/wiki/WikiContext'
-import { formatDateTime } from '@/lib/format'
 import { PROPOSAL_STATES, proposalTitle } from './display'
 import { ProposalAuthor } from './ProposalAuthor'
 import { useProposals, type ProposalState } from './queries'
@@ -13,7 +13,7 @@ import { useProposals, type ProposalState } from './queries'
 /** A space's proposals for its page editors: the open ones first (the tab counts
  *  them), the decided ones by state. Moderators decide on each proposal's own page. */
 export function ProposalsView() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { space, nodes, abilities } = useWiki()
   const [state, setState] = useState<ProposalState>('open')
   const proposals = useProposals(space.id, state, abilities.edit)
@@ -68,7 +68,7 @@ export function ProposalsView() {
               <p>{proposal.reason}</p>
               <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <ProposalAuthor proposal={proposal} />
-                <span>{formatDateTime(proposal.created_at, i18n.language)}</span>
+                <When at={proposal.created_at} />
               </p>
             </li>
           ))}

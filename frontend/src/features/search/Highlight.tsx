@@ -1,11 +1,13 @@
+import { plainSnippet } from './snippet'
+
 const START = '⟦'
 const STOP = '⟧'
 
-/** A search snippet with the server's markers `⟦…⟧` shown as <mark>; everything is
- *  rendered as text, so HTML in a snippet is never interpreted. */
+/** A search snippet with the server's markers `⟦…⟧` shown as <mark>; its
+ *  Markdown reads as plain text, and HTML in a snippet is never interpreted. */
 export function Highlight({ snippet }: { snippet: string }) {
   const parts: { text: string; hit: boolean }[] = []
-  let rest = snippet
+  let rest = plainSnippet(snippet)
   while (rest) {
     const start = rest.indexOf(START)
     if (start === -1) {

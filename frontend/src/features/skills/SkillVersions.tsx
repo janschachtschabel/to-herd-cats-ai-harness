@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
+import { When } from '@/features/shared/When'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { MarkdownContent } from '@/features/wiki/MarkdownContent'
-import { formatDateTime } from '@/lib/format'
 import { SkillAuthor } from './SkillAuthor'
 import {
   useRestoreSkillVersion,
@@ -18,7 +18,7 @@ import {
 /** A skill's versions, newest first: who and when, the text of one on request, and
  *  (for those who manage the skill) restoring one as a new version. */
 export function SkillVersions({ skill, manage }: { skill: SkillDetail; manage: boolean }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const versions = useSkillVersions(skill.id)
   const restore = useRestoreSkillVersion(skill.id)
   const [viewing, setViewing] = useState<number | null>(null)
@@ -44,7 +44,7 @@ export function SkillVersions({ skill, manage }: { skill: SkillDetail; manage: b
                   <p className="max-w-4xl text-muted-foreground">{v.description}</p>
                   <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <SkillAuthor author={v.author} />
-                    {formatDateTime(v.created_at, i18n.language)}
+                    <When at={v.created_at} />
                   </p>
                 </div>
                 <div className="flex gap-1">

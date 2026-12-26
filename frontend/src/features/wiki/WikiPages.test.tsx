@@ -142,6 +142,24 @@ describe('wiki', () => {
     expect(within(menu).queryByRole('menuitem', { name: 'In den Papierkorb' })).toBeNull()
   })
 
+  test.each([
+    ['takes it back', { ...child }, '„Urlaub“ ist wiederhergestellt.'],
+    ['says why it cannot', apiError(409, 'page.parent_draft'), /übergeordnete Seite/],
+  ])('the notice after trashing a page %s', async (_what, answer, said) => {
+    const api = wikiApi('moderator', undefined, {
+      'POST /api/pages/:id/trash': child,
+      'POST /api/pages/:id/restore': answer,
+    })
+    const { user } = await renderApp(`/spaces/${space.id}/p/start/urlaub`)
+    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'In den Papierkorb' }))
+    const ask = await screen.findByRole('alertdialog')
+    await user.click(within(ask).getByRole('button', { name: 'In den Papierkorb' }))
+    await user.click(await screen.findByRole('button', { name: 'Rückgängig' }))
+    expect(await screen.findByText(said)).toBeInTheDocument()
+    expect(api.find('POST', `/api/pages/${child.id}/restore`)).toHaveLength(1)
+  })
+
   test("an editor cannot publish someone else's draft; a moderator can", async () => {
     const draft = { ...child, status: 'draft' as const }
     wikiApi('editor', [root, draft])

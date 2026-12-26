@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,7 @@ import { hasPermission, useMe } from '@/features/auth/queries'
 import { SaveError } from '@/features/shared/forms'
 import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { TabRow, tabLook } from '@/features/shared/TabRow'
 import { spaceQuery } from '@/features/spaces/queries'
 import { mailboxAbilities } from '../abilities'
 import { DraftEditor } from '../drafts/DraftEditor'
@@ -50,20 +51,24 @@ export function MailPage({
     ...spaceQuery(chosen?.space_id ?? ''),
     enabled: Boolean(chosen?.space_id),
   })
-  const header = (
-    <PageHeader title={t('mail.page.title')} description={t('mail.page.description')} />
+  const header = (actions?: ReactNode) => (
+    <PageHeader
+      title={t('mail.page.title')}
+      description={t('mail.page.description')}
+      actions={actions}
+    />
   )
   if (mailboxes.isPending)
     return (
       <>
-        {header}
+        {header()}
         <LoadingState rows={3} />
       </>
     )
   if (mailboxes.isError) {
     return (
       <>
-        {header}
+        {header()}
         <ErrorState error={mailboxes.error} onRetry={() => void mailboxes.refetch()} />
       </>
     )
@@ -72,7 +77,7 @@ export function MailPage({
   if (!box) {
     return (
       <>
-        {header}
+        {header()}
         {hasPermission(me, 'mail.connect') ? (
           <EmptyState text={t('mail.page.none')}>
             <Link to="/profile" className="underline underline-offset-2">
@@ -90,41 +95,36 @@ export function MailPage({
   const go = (next: MailSearch) => onNavigate({ mailbox: box.id, ...next })
   return (
     <>
-      {header}
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        {readable.length > 1 && (
-          <label className="flex max-w-80 min-w-0 flex-col gap-1 text-sm">
-            {t('mail.page.mailbox')}
-            <NativeSelect value={box.id} onChange={(e) => onNavigate({ mailbox: e.target.value })}>
-              {readable.map((one) => (
-                <option key={one.id} value={one.id}>
-                  {mailboxName(t, one)}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-        )}
-        <div role="group" className="flex gap-1">
-          <Button
-            size="sm"
-            variant={view === 'inbox' ? 'secondary' : 'ghost'}
-            aria-pressed={view === 'inbox'}
-            onClick={() => go({ view: 'inbox' })}
-          >
-            {t('mail.page.inbox')}
-          </Button>
-          <Button
-            size="sm"
-            variant={view === 'drafts' ? 'secondary' : 'ghost'}
-            aria-pressed={view === 'drafts'}
-            onClick={() => go({ view: 'drafts' })}
-          >
-            {t('mail.page.drafts')}
-          </Button>
-        </div>
-        {abilities.send && usable(box) && (
+      {header(
+        abilities.send && usable(box) && (
           <NewDraft mailboxId={box.id} onMade={(draft) => go({ view: 'drafts', draft })} />
-        )}
+        ),
+      )}
+      {readable.length > 1 && (
+        <label className="mb-4 flex max-w-80 min-w-0 flex-col gap-1 text-sm">
+          {t('mail.page.mailbox')}
+          <NativeSelect value={box.id} onChange={(e) => onNavigate({ mailbox: e.target.value })}>
+            {readable.map((one) => (
+              <option key={one.id} value={one.id}>
+                {mailboxName(t, one)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      )}
+      <div className="mb-4">
+        <TabRow label={t('mail.page.views')}>
+          {(['inbox', 'drafts'] as const).map((one) => (
+            <Link
+              key={one}
+              to="/mail"
+              search={{ mailbox: box.id, view: one }}
+              {...tabLook(view === one ? 'page' : 'none')}
+            >
+              {t(`mail.page.${one}`)}
+            </Link>
+          ))}
+        </TabRow>
       </div>
       {!usable(box) ? (
         <p className="text-sm text-muted-foreground">
@@ -208,7 +208,6 @@ function NewDraft({ mailboxId, onMade }: { mailboxId: string; onMade: (draftId: 
   return (
     <div className="flex flex-col gap-1">
       <Button
-        size="sm"
         disabled={create.isPending}
         onClick={() =>
           create.mutate(

@@ -74,7 +74,7 @@ describe('mail in the administration', () => {
       name: 'Bereich Vertrieb: vertrieb@example.com',
     })
     await user.click(within(shared).getByRole('button', { name: 'Trennen' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Trennen' }))
     await waitFor(() =>
       expect(mocked.find('POST', '/api/admin/mailboxes/box-2/disconnect')).toHaveLength(1),
@@ -104,7 +104,7 @@ describe('mail in the administration', () => {
     })
     const row = screen.getByRole('listitem', { name: 'Firmen-Gmail' })
     await user.click(within(row).getByRole('button', { name: 'Entfernen' }))
-    const ask = await screen.findByRole('dialog')
+    const ask = await screen.findByRole('alertdialog')
     await user.click(within(ask).getByRole('button', { name: 'Entfernen' }))
     expect(
       await within(ask).findByText(/Über diese App laufen noch Gmail-Postfächer/),

@@ -16,7 +16,7 @@ from typing import Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, space_ids_with
+from app.core.access import Action, can, space_ids_with
 from app.core.actor import Actor
 from app.core.principal import SYSTEM_ID, PrincipalType
 from app.modules.ai.models import BudgetScope
@@ -111,6 +111,7 @@ class MessageView:
     mentions: list[uuid.UUID]
     reactions: list[ReactionSummary]
     author_name: str | None = None
+    author_photo: str | None = None  # the picture's tag
     system: SystemEntry | None = None
 
 
@@ -213,16 +214,33 @@ async def message_views(
         sprints=await tickets.sprint_names(_refs(present, SPRINT_KEYS)),
         pages=await PageReader(session).titles(actor, _refs(present, PAGE_KEYS)),
     )
+    photos = await _photos(session, actor, messages)
     return [
         MessageView(
             m,
             mentions.get(m.id, []),
             reactions.get(m.id, []),
             author_name=_author_name(m, names.people, agent_names),
+            author_photo=photos.get(m.author_id) if m.author_id else None,
             system=_system_entry(bodies[m.id], names, set(agent_names)),
         )
         for m in messages
     ]
+
+
+async def _photos(
+    session: AsyncSession, actor: Actor, messages: Sequence[Message]
+) -> dict[uuid.UUID, str]:
+    """The pictures' tags of the authors, as the team page tells them: to whoever reads
+    the directory, to anyone else only their own."""
+    authors = {
+        m.author_id
+        for m in messages
+        if m.author_id is not None and m.author_type == PrincipalType.USER
+    }
+    if not await can(session, actor, Action.DIRECTORY_READ):
+        authors &= {actor.principal.id}
+    return await UserRepository(session).photo_tags(actor.org_id, authors)
 
 
 def _author_name(

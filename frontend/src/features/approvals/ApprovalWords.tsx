@@ -1,0 +1,29 @@
+import { useTranslation } from 'react-i18next'
+import { useSpace } from '@/features/spaces/queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
+import { wordsOf } from './display'
+import type { Approval } from './queries'
+
+/** The space a call names, by its name. Nothing for one the reader cannot open. */
+function SpaceWord({ spaceId }: { spaceId: string }) {
+  const { t } = useTranslation()
+  const space = useSpace(spaceId)
+  const nameOf = useSpaceName()
+  if (!space.data) return null
+  return <li>{t('approvals.card.words.space', { value: nameOf(space.data) })}</li>
+}
+
+/** What a call of ours is about, in words: its title, space and new status. Page and
+ *  ticket are linked and every argument stands in full below (`ApprovalSubject`). */
+export function ApprovalWords({ approval }: { approval: Approval }) {
+  const { t } = useTranslation()
+  const { title, spaceId, status } = wordsOf(approval)
+  if (!title && !spaceId && !status) return null
+  return (
+    <ul className="flex flex-col gap-0.5 text-sm break-words">
+      {title && <li>{t('approvals.card.words.title', { value: title })}</li>}
+      {spaceId && <SpaceWord spaceId={spaceId} />}
+      {status && <li>{t('approvals.card.words.status', { value: status })}</li>}
+    </ul>
+  )
+}

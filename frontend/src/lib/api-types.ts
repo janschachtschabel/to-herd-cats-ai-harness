@@ -12455,7 +12455,9 @@ export interface components {
         };
         /**
          * MessageAuthorOut
-         * @description Who wrote a message, with the name to show (null if unknown).
+         * @description Who wrote a message, with the name to show (null if unknown). `photo_tag`:
+         *     the tag of a person's picture (`/api/people/{id}/photo?tag=`; null: none, or none
+         *     the reader may see).
          */
         MessageAuthorOut: {
             /**
@@ -12465,6 +12467,8 @@ export interface components {
             id: string;
             /** Name */
             name: string | null;
+            /** Photo Tag */
+            photo_tag?: string | null;
             type: components["schemas"]["PrincipalType"];
         };
         /**

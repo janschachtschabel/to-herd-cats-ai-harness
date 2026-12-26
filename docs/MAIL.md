@@ -195,7 +195,7 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   mailboxes can be opened for your own agents with "Open to agents …" (after a
   question; default: closed, "Close to agents" acts at once). An agent then searches
   and reads in it, but only when you ask it in your direct message alone with it or in
-  your own automation, never for anyone else and never in the run of an event rule.
+  your own automatic task, never for anyone else and never in the run of an event rule.
   What it reads there stays with the person: everything it then wants to write
   elsewhere waits for her release of exactly that text. A **team mailbox can never be
   opened**; its mail reaches agents only as tickets and messages that someone or the
@@ -333,7 +333,7 @@ For developers: `backend/app/modules/mail/` (`mailboxes.py`, `mailbox_changes.py
   to 9 database connections. `HERD_MAIL_POLL_MINUTES` (worker only, default 5,
   1–1,440, chart `mail.pollMinutes`): this often the intake asks a mailbox. It rests
   during maintenance. A mail server that does not answer holds up no reminder and no
-  automation. A round does wait for its slowest mailbox (up to 60 s), though, before it
+  automatic task. A round does wait for its slowest mailbox (up to 60 s), though, before it
   takes the next ones: with many team mailboxes on slow servers, a mailbox can come up
   later than after `HERD_MAIL_POLL_MINUTES`; `herd_mail_poll_lag_seconds` shows that
   (measured with 100 mailboxes in M11 Task 23). Back-off after a failure: 5 minutes,

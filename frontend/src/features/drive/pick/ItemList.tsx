@@ -1,4 +1,4 @@
-import { FileText, Folder } from 'lucide-react'
+import { ChevronRight, FileText, Folder } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -117,7 +117,7 @@ export function Trail({
       </Button>
       {steps.map((step, i) => (
         <span key={step.id} className="flex items-center gap-1">
-          <span aria-hidden>/</span>
+          <ChevronRight aria-hidden className="size-3" />
           {i === steps.length - 1 ? (
             <span aria-current="location">{step.name}</span>
           ) : (

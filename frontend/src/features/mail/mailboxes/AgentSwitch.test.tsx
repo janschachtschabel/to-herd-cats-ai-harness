@@ -38,7 +38,7 @@ describe('her mailbox opened to her agents', () => {
     expect(within(row).getByText('Deine Agenten lesen dieses Postfach nicht.')).toBeInTheDocument()
     expect(within(row).getByText(WARNING)).toBeInTheDocument()
     await user.click(within(row).getByRole('button', { name: 'Für Agenten öffnen …' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText(WARNING)).toBeInTheDocument()
     expect(mocked.find('PATCH', '/api/mailboxes/box-1')).toHaveLength(0)
     await user.click(within(dialog).getByRole('button', { name: 'Öffnen' }))

@@ -143,13 +143,13 @@ describe('the run page', () => {
     })
     const { user } = await renderApp(`/runs/${run.id}`)
     await user.click(await screen.findByRole('button', { name: 'Lauf abbrechen' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Lauf abbrechen?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Lauf abbrechen?' })
     await user.click(within(dialog).getByRole('button', { name: 'Ja, Lauf abbrechen' }))
     expect(
       await within(dialog).findByText('Der Lauf ist schon zu Ende gegangen.'),
     ).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Ja, Lauf abbrechen' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(api.find('POST', `/api/runs/${run.id}/cancel`)).toHaveLength(2)
     expect(await screen.findByText(/Abbruch angefordert/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Lauf abbrechen' })).toBeNull()

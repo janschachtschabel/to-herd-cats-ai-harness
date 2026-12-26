@@ -1,8 +1,8 @@
 import { Paperclip } from 'lucide-react'
 import { useRef, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { When } from '@/features/shared/When'
 import { EmptyState, LoadMore, LoadingState } from '@/features/shared/states'
-import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useInbox, useMailSearch, type ListedMail } from '../queries'
 import { AskFailed } from './ListState'
@@ -93,7 +93,7 @@ function MailRow({
   current: boolean
   onOpen: (remoteId: string) => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const sender = mail.sender
   const when = mail.date ?? mail.received_at
   return (
@@ -126,7 +126,7 @@ function MailRow({
         </span>
         {when && (
           <span className="shrink-0 text-xs text-muted-foreground">
-            {formatDateTime(when, i18n.language)}
+            <When at={when} />
           </span>
         )}
       </span>

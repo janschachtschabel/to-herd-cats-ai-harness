@@ -69,7 +69,7 @@ describe('system-wide tags', () => {
     expect(await screen.findByRole('cell', { name: 'Dringend' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Tag „Dringend“ löschen' }))
-    dialog = await screen.findByRole('dialog', { name: 'Tag löschen?' })
+    dialog = await screen.findByRole('alertdialog', { name: 'Tag löschen?' })
     await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
     expect(await screen.findByText('Noch keine systemweiten Tags.')).toBeInTheDocument()
   })
@@ -155,7 +155,7 @@ describe('tags of a space', () => {
     expect(await within(section).findByRole('cell', { name: 'Team' })).toBeInTheDocument()
     expect(within(section).queryByRole('cell', { name: 'System' })).toBeNull()
     await user.click(within(section).getByRole('button', { name: 'Tag „Team“ löschen' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Tag löschen?' })
+    const dialog = await screen.findByRole('alertdialog', { name: 'Tag löschen?' })
     await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
     await waitFor(() => expect(api.find('DELETE', `/api/tags/${own.id}`)).toHaveLength(1))
   })

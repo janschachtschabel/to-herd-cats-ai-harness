@@ -39,7 +39,6 @@ export function TreeTagFilter() {
             size="icon"
             variant="ghost"
             aria-label={t('wiki.tagFilter.clear')}
-            title={t('wiki.tagFilter.clear')}
             onClick={() => filterByTag(null)}
           >
             <X aria-hidden />

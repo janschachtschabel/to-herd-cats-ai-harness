@@ -137,7 +137,7 @@ describe('agents administration', () => {
       }),
     )
     await user.click(within(card).getByRole('button', { name: 'Agent Hilda löschen' }))
-    const confirm = await screen.findByRole('dialog')
+    const confirm = await screen.findByRole('alertdialog')
     await user.click(within(confirm).getByRole('button', { name: 'Löschen' }))
     expect(await within(confirm).findByText(/Pausiere ihn stattdessen/)).toBeInTheDocument()
   })

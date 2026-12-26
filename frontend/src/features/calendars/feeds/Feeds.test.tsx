@@ -85,16 +85,18 @@ describe('feeds', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Feed anlegen' }))
     await within(dialog).findByRole('region', { name: 'Zugang zum neuen Feed' })
     await user.keyboard('{Escape}')
-    const ask = await screen.findByRole('dialog', { name: 'Passwort nicht mehr anzeigen?' })
+    const ask = await screen.findByRole('alertdialog', { name: 'Passwort nicht mehr anzeigen?' })
     await user.click(within(ask).getByRole('button', { name: 'Abbrechen' }))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Passwort nicht mehr anzeigen?' })).toBeNull(),
+      expect(
+        screen.queryByRole('alertdialog', { name: 'Passwort nicht mehr anzeigen?' }),
+      ).toBeNull(),
     )
     expect(within(dialog).getByDisplayValue(SECRET)).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    const again = await screen.findByRole('dialog', { name: 'Passwort nicht mehr anzeigen?' })
+    const again = await screen.findByRole('alertdialog', { name: 'Passwort nicht mehr anzeigen?' })
     await user.click(within(again).getByRole('button', { name: 'Trotzdem schließen' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(screen.queryByDisplayValue(SECRET)).toBeNull()
     // Opened again, the list is there and the token is not.
     await user.click(screen.getByRole('button', { name: 'Kalender verwalten' }))
@@ -162,7 +164,7 @@ describe('feeds', () => {
     expect(within(gone).getByText(/^Widerrufen am/)).toBeInTheDocument()
     expect(within(gone).queryByRole('button', { name: /widerrufen/ })).toBeNull()
     await user.click(within(mine).getByRole('button', { name: 'Feed „Meine Termine“ widerrufen' }))
-    const confirm = await screen.findByRole('dialog', { name: 'Feed widerrufen?' })
+    const confirm = await screen.findByRole('alertdialog', { name: 'Feed widerrufen?' })
     await user.click(within(confirm).getByRole('button', { name: 'Widerrufen' }))
     await waitFor(() => expect(api.find('DELETE', '/api/calendar/feeds/feed-1')).toHaveLength(1))
   })

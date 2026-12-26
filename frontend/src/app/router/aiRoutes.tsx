@@ -201,19 +201,12 @@ const oauthDoneRoute = createRoute({
   },
 })
 
-/** The chat's page: for people with AI, and for whoever may switch the chat on. */
-function requireAiOrManager(me: Me): void {
-  if (!hasPermission(me, 'ai.use') && !hasPermission(me, 'agent.manage')) throw notFound()
-}
-
-/** The AI chat: my chats and how to begin; one chat, a message's thread beside it. */
+/** The AI chat: my chats and how to begin; one chat, a message's thread beside it.
+ *  Whoever has no AI (any more) reads why there is no chat, and whom to ask. */
 const chatRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/chat',
-  loader: async ({ context }) => {
-    requireAiOrManager(context.me)
-    await ChatPage.preload?.()
-  },
+  loader: () => ChatPage.preload?.(),
   component: function ChatRoute() {
     return <ChatPage />
   },
@@ -222,10 +215,7 @@ const openChatRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/chat/$chatId',
   validateSearch: messageSearch,
-  loader: async ({ context }) => {
-    requireAiOrManager(context.me)
-    await ChatPage.preload?.()
-  },
+  loader: () => ChatPage.preload?.(),
   component: function OpenChatRoute() {
     const { chatId } = openChatRoute.useParams()
     const { thread, message } = openChatRoute.useSearch()

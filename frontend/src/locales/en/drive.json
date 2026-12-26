@@ -132,7 +132,8 @@
       "detachTitle": "Detach “{{title}}”?",
       "detachText": "The link is removed. The file at Google stays as it is.",
       "walked": "Subfolders read on {{when}}",
-      "walkedPart": "Subfolders only partly read on {{when}}"
+      "walkedPart": "Subfolders only partly read on {{when}}",
+      "more": "More actions for “{{title}}”"
     },
     "details": {
       "noAccess": "You have no access to this file. You see only its title.",
