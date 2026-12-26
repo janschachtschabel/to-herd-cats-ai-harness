@@ -37,3 +37,22 @@ export function differing(a: SettingsValue, b: SettingsValue): string[] {
   const areas = Object.keys({ ...a.areas, ...b.areas }) as Area[]
   return [...fields, ...areas.filter((x) => a.areas[x] !== b.areas[x]).map((x) => `areas.${x}`)]
 }
+
+/** What was changed after `sent` went out, over the `saved` row; null when nothing was. */
+export function typedSince(
+  sent: SettingsValue,
+  now: SettingsValue,
+  saved: SettingsValue,
+): SettingsValue | null {
+  const since = differing(sent, now)
+  if (since.length === 0) return null
+  const areas = (Object.entries(now.areas) as [Area, Mode | ''][]).filter(([area]) =>
+    since.includes(`areas.${area}`),
+  )
+  return {
+    enabled: since.includes('enabled') ? now.enabled : saved.enabled,
+    name: since.includes('name') ? now.name : saved.name,
+    instructions: since.includes('instructions') ? now.instructions : saved.instructions,
+    areas: { ...saved.areas, ...Object.fromEntries(areas) },
+  }
+}

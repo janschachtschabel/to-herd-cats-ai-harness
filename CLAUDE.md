@@ -317,13 +317,19 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `AiAdminTabs`); the worker is the „Hintergrunddienst“, offsite the „Zweiter Ort“, and a
   `HERD_*` name stands only where the reader must set it (`locales/plainWords.test.ts`);
   the audit log shows no ids but in the cell's title, and names every target and detail
-  (`features/admin/audit/names.ts`); a way that is switched off is told only to who can
-  switch it on.
+  (`features/admin/audit/names.ts`) and every fixed value (`values.ts`, `audit.words.*`),
+  objects as "name: value" lists, never JSON (`tests/test_audit_value_names.py`: a new enum
+  member needs its word); a way that is switched off is told only to who can switch it on.
+  `/team` is named „Personen“/“People”, a space of kind `team` „Nur für Mitglieder“ (a „Team“
+  is only a `user_group` with `is_team`). `components/ui/dropdown-menu.tsx` alone sets a
+  menu's width. `MessageList` scrolls within its own list, never the window. The page menu
+  offers „Eigenschaften“ only where a page has properties.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
-  `section-grid` with `section-group` columns (`src/index.css`); board columns share the
-  width (`flex-1 basis-0`, a minimum, never a fixed width). `e2e/tests/wide.spec.mjs` holds
+  `section-grid`, boxes of very different heights `section-columns` (CSS columns ≥ 28rem, no
+  box torn; `src/index.css`); the profile's boxes are `features/shared/ProfileSection`. Board
+  columns share the width (`flex-1 basis-0`, a minimum, never a fixed width). `e2e/tests/wide.spec.mjs` holds
   views to 1536, 1920 and 2560 px (add a page there), `narrow.spec.mjs` to 390 px.
 - Messaging: outbox in `core/outbox.py` (`emit()` in the changing transaction, ids
   only), dispatcher and role `worker` in `app/worker/`, handlers per module
@@ -408,7 +414,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
   the ticket's id only; a personal mailbox never triggers anything, J3). A rule stands in
   its owner's DM only with `watch_space_id`, elsewhere only without. `COLLECTED` kinds
   always wait a quiet time. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
-  `event_repository` and the form's `eventForm.ts`.
+  `event_repository` and the form's `eventForm.ts`. Only a STARTED term takes a rule's waiting
+  events (`Fired.again`); a skipped one leaves them and looks again after a quiet time (budget:
+  the next UTC day), the same skip in a row logged once; at most `event_models.MAX_WAITING`
+  wait, 7 days (`upkeep_repository.delete_waiting_too_long`). The owner is told of every pause;
+  `standing.lost_by_agent` words "the agent no longer reads the space". The spaces a rule in
+  one's own DM may watch: `automations/watchable.py`. `activity_repository.ActivityEntry` is
+  built positionally: new fields go last. On the agent's page `useSectionDraft.sent()` keeps
+  what was typed during a save: never clear a draft unconditionally on success.
 - Automations (`modules/automations`): terms and schedules (`term.py`, `terms.py`,
   `schedule.py`, `heartbeat_terms.py`), firing one term (`firing.py`, `runs.py`),
   heartbeats, event rules (`event_rules.py`, handler in `handlers.py`), pausing and
@@ -2932,12 +2945,26 @@ both languages. The interface review against unslop (CC BY 4.0) is
     (`ToolSpec.under_way`: a call that went out is never asked for a release again). The
     answer brings everything the asked run read into `ctx.reads` (spaces, pages, marks), so
     the leak rule, policy and marks hold as if the chat had read it. `closing.close` deletes
-    a run's rows.
+    a run's rows. `control_repository.due_waiting` leaves out runs with an unanswered `run_ask`.
+  - What the chat had read travels with its question (`question_reads`, migration
+    `a7c1e5d9f3b8`: ids, `released`; cascade with the message). A run given the question (its
+    trigger, the history window, `read_conversation`, `search_past_runs`) notes it in
+    `Reads.told` (journaled), judged by `agents/told.py` at every check: policy, AI locks, trash
+    and the outside mark hold whatever was released; a release lifts only who may read. The
+    refused trigger ends the run `policy_blocked`, an earlier refused question is left out; an
+    answer resting on one never leaves over `/mcp`. A new way to hand a run a message asks
+    `told` too; a new kind of read goes into `step_records.reads_content` and
+    `past_runs_repository.event_reads`.
+  - A chat is made with its first message: `ChatStart` (`/chat`) alone POSTs
+    `/api/assistant/chats`. The field is `messaging/conversation/ComposerField` (role `textbox`
+    in a chat). `messaging/dating.py` holds an untitled chat's row `FOR NO KEY UPDATE` from its
+    first read; a row gone meanwhile is 404. A model without tools: `AssistantOut.without_tools`.
   - Files go to the person's own page for loose files; `FilesPageOut.no_ai` says when no AI
     reads there.
 - Lock for AI down the tree: `ai_lock.AiLockService.set_branch`; whatever comes below a locked
   page (made, moved, imported: `siblings.locks`; restored: `trash.restore`) is locked with it.
-  A new way to put a page somewhere asks the parent too.
+  A new way to put a page somewhere asks the parent too; a restore asks up through trashed
+  parents (`_locked_above`).
 - Obsidian (spec and plan `2026-12-25-obsidian*.md`, documents `OBSIDIAN.md`; migration
   `c6e8a0b2d4f1`, no setting):
   - `modules/wiki/vault/`: what a page is as a note and back, shared by import, export and
@@ -2956,6 +2983,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
     dependency at run time): `engine.ts` holds the sync over the ports of `model.ts`
     and never imports `obsidian` (tests with `fakes.ts`, `stub.mjs`). Nothing is deleted after a failed or partial list; a
     conflict keeps both texts.
+  - Files change their page only through `vault/tree_repository.hand_over`, whose one UPDATE keeps
+    the AI lock of the page left; a draft takes no file; `PageTrash.trash` hands files a live
+    page shows to that page. The marker names each file's page and effective lock. Export →
+    import → export gives the same archive (`tests/test_vault_round_trip.py`). `names.fitting`
+    cleans a path handed out; the plugin (`paths.fitting`) and `features/wiki/obsidian/stem.ts`
+    reckon the same: change them together. Whatever the plugin writes here goes through
+    `locally(…)`: its failure is that file's, never the run's end. Only a copy named like a
+    conflict that neither `known` nor the app has is held back.
   - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation
     as text (`collab/callout.mjs`). e2e `obsidian.spec.mjs`; private path
     `test_private_path_obsidian.py`.
@@ -4065,8 +4100,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     audit filter groups actions by area (`features/admin/audit/actions.ts`,
     `AUDIT_ACTIONS`); `tests/test_audit_action_names.py` scans the backend's
     `record`/`record_system` calls and fails when the written actions and that list
-    differ. One word for a Google app's secret: „Client-Secret“. Automations outside
-    their pages are „Aufgaben für Agenten“.
+    differ. One word for a Google app's secret: „Client-Secret“. Automations are
+    „automatische Aufgaben“/“automatic tasks” everywhere in the interface, the heartbeat kind
+    „Regelmäßige Kontrolle“/“Regular check” (technical names stay). Also: Tags (never
+    „Schlagwörter“), Demo-Daten, roles Autoren/Moderatoren.
   - Asking first: removing a space member, giving „Verwalter“ and lowering one's own
     role (`spaces/memberQuestions.ts`), locking a page for AI. Every space shows its
     AI policy, agent write policy and review interval to its members (`SpaceRules`).
@@ -4219,7 +4256,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
     tells the owners (`Running`, read before the swap) (`restored.py`, from
     `ops/restore_after.py`). Backoff 5 min to 6 h; owners told once (reason
     `backup_drive`) at a refused access or the fifth failure. Gauges in `gauges.py`,
-    alert `HerdBackupDriveFailing`.
+    alert `HerdBackupDriveFailing`. A `next_at` beyond `models.LONGEST_WAIT` counts as due (a
+    clock that ran ahead: a longer wait raises that constant), a copy dated beyond
+    `copying.AHEAD` takes no place of the `keep`.
   - No key, token, file id, archive name or address in a log, audit, outbox or metric
     (`tests/test_private_path_backup_drive.py`). Tests `test_backup_drive_*.py`, fixture
     `bench` in `tests/factories_backup_drive.py`, stub `tests/support/google_upload_stub.py`
