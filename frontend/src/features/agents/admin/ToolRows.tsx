@@ -16,55 +16,62 @@ interface RowProps {
   tool: AgentTool
   /** The agent's level (an external tool above it is held back until it is raised). */
   level: number
+  /** The AI chat's: no word about levels, it has none. */
+  chat: boolean
   choice: AnyChoice | undefined
   onChoose: (choice: AnyChoice) => void
 }
 
+/** What holds now, beside the name: a column of its own would cut the choice off on a
+ *  narrow screen. */
 function Effective({ tool }: { tool: AgentTool }) {
   const { t } = useTranslation()
   return (
-    <td className="py-2 pr-3">
-      <Badge variant={GRANT_VARIANT[tool.effective]}>
-        {t(`agents.tools.grants.${tool.effective}`)}
-      </Badge>
-    </td>
+    <Badge variant={GRANT_VARIANT[tool.effective]}>
+      {t(`agents.tools.grants.${tool.effective}`)}
+    </Badge>
   )
 }
 
 /** A tool of the catalog: its level's default, tightened only. */
-export function BuiltInToolRow({ tool, choice, onChoose }: RowProps) {
+export function BuiltInToolRow({ tool, chat, choice, onChoose }: RowProps) {
   const { t } = useTranslation()
   const name = t(`agents.tools.names.${tool.name}`, { defaultValue: tool.name })
   const choices = entryChoices(tool)
   return (
     <tr className="align-top">
-      <th scope="row" className="py-2 pr-3 text-left font-normal">
+      <th scope="row" className="py-2 pr-3 text-left font-normal wrap-anywhere">
         <span className="font-medium">{name}</span>
         <span className="mt-0.5 flex flex-wrap gap-1">
+          <Effective tool={tool} />
           <Badge variant="outline">{t(`agents.tools.effects.${tool.effect}`)}</Badge>
-          <Badge variant="outline">{t('agents.tools.fromLevel', { level: tool.level })}</Badge>
+          {!chat && (
+            <Badge variant="outline">{t('agents.tools.fromLevel', { level: tool.level })}</Badge>
+          )}
         </span>
       </th>
-      <Effective tool={tool} />
-      <td className="py-2">
-        {choices.length === 0 ? (
-          <span className="text-xs text-muted-foreground">
-            {t('agents.tools.unavailable', { level: tool.level })}
-          </span>
-        ) : (
-          <NativeSelect
-            aria-label={t('agents.tools.entryFor', { name })}
-            className="min-w-44"
-            value={choice ?? choiceOf(tool.entry)}
-            onChange={(e) => onChoose(e.target.value as AnyChoice)}
-          >
-            {choices.map((value) => (
-              <option key={value} value={value}>
-                {t(`agents.tools.choices.${value}`)}
-              </option>
-            ))}
-          </NativeSelect>
-        )}
+      <td className="w-px py-2">
+        <div className="w-48">
+          {choices.length === 0 ? (
+            <span className="text-xs text-muted-foreground">
+              {t('agents.tools.unavailable', { level: tool.level })}
+            </span>
+          ) : (
+            <NativeSelect
+              aria-label={t('agents.tools.entryFor', { name })}
+              value={choice ?? choiceOf(tool.entry)}
+              onChange={(e) => onChoose(e.target.value as AnyChoice)}
+            >
+              {choices.map((value) => (
+                <option key={value} value={value}>
+                  {value === 'default'
+                    ? t(`agents.tools.choices.default.${tool.default}`)
+                    : t(`agents.tools.choices.${value}`)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </div>
       </td>
     </tr>
   )
@@ -74,16 +81,19 @@ export function BuiltInToolRow({ tool, choice, onChoose }: RowProps) {
  *  for the asking person's release; one that is not usable now (not approved, changed,
  *  or its server off) keeps its entry but is never offered to a run, and neither is one
  *  the bound on all external definitions of a model call leaves out (`left_out`). */
-export function ExternalToolRow({ tool, level, choice, onChoose }: RowProps) {
+export function ExternalToolRow({ tool, level, chat, choice, onChoose }: RowProps) {
   const { t } = useTranslation()
   const name = tool.external?.tool_name ?? tool.name
   return (
     <tr className="align-top">
-      <th scope="row" className="py-2 pr-3 text-left font-normal">
-        <span className="font-mono text-sm font-medium break-words">{name}</span>
+      <th scope="row" className="py-2 pr-3 text-left font-normal wrap-anywhere">
+        <span className="font-mono text-sm font-medium">{name}</span>
         <span className="mt-0.5 flex flex-wrap gap-1">
+          <Effective tool={tool} />
           <Badge variant="outline">{t(`agents.tools.effects.${tool.effect}`)}</Badge>
-          <Badge variant="outline">{t('agents.tools.fromLevel', { level: tool.level })}</Badge>
+          {!chat && (
+            <Badge variant="outline">{t('agents.tools.fromLevel', { level: tool.level })}</Badge>
+          )}
           {tool.external?.usable === false && (
             <Badge variant="destructive">{t('agents.tools.external.unusable')}</Badge>
           )}
@@ -107,20 +117,20 @@ export function ExternalToolRow({ tool, level, choice, onChoose }: RowProps) {
           </span>
         )}
       </th>
-      <Effective tool={tool} />
-      <td className="py-2">
-        <NativeSelect
-          aria-label={t('agents.tools.entryFor', { name })}
-          className="min-w-44"
-          value={choice ?? externalChoiceOf(tool.entry)}
-          onChange={(e) => onChoose(e.target.value as AnyChoice)}
-        >
-          {externalChoices(tool).map((value) => (
-            <option key={value} value={value}>
-              {t(`agents.tools.external.choices.${value}`)}
-            </option>
-          ))}
-        </NativeSelect>
+      <td className="w-px py-2">
+        <div className="w-48">
+          <NativeSelect
+            aria-label={t('agents.tools.entryFor', { name })}
+            value={choice ?? externalChoiceOf(tool.entry)}
+            onChange={(e) => onChoose(e.target.value as AnyChoice)}
+          >
+            {externalChoices(tool).map((value) => (
+              <option key={value} value={value}>
+                {t(`agents.tools.external.choices.${value}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
       </td>
     </tr>
   )

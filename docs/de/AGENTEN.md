@@ -7,7 +7,7 @@ sich ansprechen und erwähnen, bekommen Tickets, schlagen Änderungen vor oder s
 sie selbst (je nach Stufe), fragen bei kritischen Schritten nach einer Freigabe und
 führen je Bereich ein Gedächtnis. Jeder Lauf ist Schritt für Schritt einsehbar und
 lässt sich abbrechen. Seit M7 arbeiten sie auch ohne Anstoß im Gespräch: als Aufgabe
-einer Person zu einem Zeitpunkt, wiederkehrend, als Heartbeat oder auf Ereignisse im
+einer Person zu einem Zeitpunkt, wiederkehrend, als regelmäßige Kontrolle oder auf Ereignisse im
 Bereich hin, begrenzt durch Tagesbudgets. Stand: M7 (Spezifikation 5.4, 5.6, 6.3, 7.4,
 8, 9 und 11, soweit gebaut); aus M8 externe Werkzeuge und externe Agenten.
 
@@ -231,20 +231,20 @@ arbeitet von außen über den Endpunkt `/mcp` mit einem **Agenten-Token** (siehe
 
 ### Aufgaben: Agenten arbeiten ohne Anstoß (seit M7)
 
-Eine **Aufgabe** lässt einen Agenten arbeiten, ohne dass ihn jemand im Gespräch
+Eine **automatische Aufgabe** lässt einen Agenten arbeiten, ohne dass ihn jemand im Gespräch
 anspricht. Es gibt vier Arten:
 
 | Art | wann der Agent arbeitet |
 |---|---|
 | Einmalig | einmal zu einem Zeitpunkt |
 | Wiederkehrend | nach einem Zeitplan (Cron) in einer Zeitzone, etwa werktags um 9 Uhr; höchstens alle 15 Minuten |
-| Heartbeat | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
+| Regelmäßige Kontrolle | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
 | Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
 
 **Automatische Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
 Lauf; **KI → Automatische Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
 soweit man sie sieht; die Seite eines Agenten zeigt seine unter **Wann der Agent aktiv
-wird**, mit „Neue Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt
+wird**, mit „Neue automatische Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt
 die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: gestartet
 (mit Link zum Lauf), still (`HEARTBEAT_OK`) oder übersprungen mit Grund.
 
@@ -257,10 +257,10 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   einen eigenen Thread mit dem Eintrag „Aufgabe … gestartet“, in dem man auch antworten
   kann) oder ein Ticket. Im Kanal liest der Agent wie ein Betrachter des Bereichs,
   Entwürfe nur in der Direktnachricht. Der Auftrag selbst erscheint am Ort nicht.
-- **Heartbeat:** Ist nichts zu tun, antwortet der Agent genau `HEARTBEAT_OK`; dann
+- **Regelmäßige Kontrolle** (intern `heartbeat`): Ist nichts zu tun, antwortet der Agent genau `HEARTBEAT_OK`; dann
   erscheint nirgends etwas (keine Nachricht, keine Aktivität), nur das Protokoll
-  vermerkt „nichts zu melden“. Alles andere kommt an den Ort. Solange ein Heartbeat
-  noch nichts zugestellt hat, zeigt der Ort auch kein „arbeitet …“: Sein Fortschritt
+  vermerkt „nichts zu melden“. Alles andere kommt an den Ort. Solange sie
+  noch nichts zugestellt hat, zeigt der Ort auch kein „arbeitet …“: Ihr Fortschritt
   geht live nur an die Eigentümerin (ihre Laufansicht folgt ihm).
 - **Ereignis-Regeln** gibt es in zwei Formen. An einem Kanal oder Ticket eines Bereichs
   legen sie nur dessen Verwaltende an. In der **eigenen Direktnachricht** mit dem Agenten
@@ -281,7 +281,12 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   verlässt; dafür legt man eine wiederkehrende Aufgabe in der eigenen Direktnachricht mit
   dem Agenten an. **Ruhezeit** (Standard 5 Minuten,
   mindestens 1): Nach einem Lauf startet die Regel frühestens nach der Ruhezeit
-  wieder; was dazwischen geschieht, bekommt der nächste Lauf als Anzahl, nicht einzeln.
+  wieder; was dazwischen geschieht, bekommt der nächste Lauf zusammen, mit der Anzahl.
+  **Kann gerade kein Lauf starten** (der vorige arbeitet noch oder wartet auf eine
+  Antwort, ein Tagesbudget ist erreicht, der Agent ruht, der Ort ist gesperrt), geht
+  nichts verloren: Was geschehen ist, wartet auf den nächsten Lauf, längstens 7 Tage und
+  höchstens die neuesten 1.000 Ereignisse. Das Protokoll nennt den Grund einmal, nicht bei
+  jedem neuen Versuch.
   **Tiefe:** Lösen Agenten mit ihren Läufen weitere Regeln aus, endet die Kette bei
   Tiefe 3 (Übergaben zählen mit); eine Regel reagiert nie auf das, was ihr eigener Lauf
   an seinem Objekt getan hat. **Freigabe:** Was ein anderer ins Objekt schreibt (der Titel
@@ -300,8 +305,11 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   ausführen darf (nicht mehr aktiv, keine KI mehr, erreicht Agent oder Ort nicht mehr;
   bei einer Ereignis-Regel auch, wenn sie den Bereich nicht mehr verwaltet oder, in ihrer
   Direktnachricht, sie oder der Agent den beobachteten Bereich nicht mehr liest) oder wenn drei Läufe in Folge nicht zu Ende kamen. Wer betroffen ist, bekommt eine
-  Aktivität (die verantwortliche Person des Agenten und die Verwaltenden des Bereichs
-  bzw. bei Fehlschlägen die Eigentümerin). Rechte wandern nie still: Wer die Aufgabe
+  Aktivität (immer die Eigentümerin, solange sie aktiv ist; an einem Ort in einem Bereich
+  auch die verantwortliche Person des Agenten und die Verwaltenden des Bereichs, bei
+  Fehlschlägen nur die Eigentümerin). Liegt es daran, dass der Agent den beobachteten
+  Bereich nicht mehr liest, sagt die Aktivität genau das: Nimm ihn dort wieder auf und
+  setze die Aufgabe fort. Rechte wandern nie still: Wer die Aufgabe
   selbst anlegen dürfte, kann sie **übernehmen** und wird Eigentümerin. Ein noch offener
   Lauf der bisherigen Eigentümerin wird dabei abgebrochen (er hielte sonst die Bahn der
   Aufgabe, womöglich bis eine Freigabe verfällt, die niemand mehr gibt).
@@ -313,7 +321,7 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   angezeigt und ausgeführt wird sie nicht mehr.
 - **Übersprungen** wird ein Termin, wenn der vorige Lauf noch arbeitet, der Agent
   angehalten ist, der Ort archiviert oder für diese KI gesperrt ist, ein Tagesbudget
-  erreicht ist, ein Heartbeat nach einem Ausfall außerhalb seiner Stunden käme oder eine
+  erreicht ist, eine regelmäßige Kontrolle nach einem Ausfall außerhalb ihrer Stunden käme oder eine
   Kette zu tief wäre. Nach einem Ausfall läuft eine Aufgabe einmal nach, nicht einmal je
   verpasstem Termin.
 
@@ -366,12 +374,14 @@ danach öffnet; jeder Abschnitt wird für sich gespeichert:
    Agent nur die aufgeführten Bereiche, auch von den offenen. Für schon vorhandene Agenten
    ist er an. Ein Agent sieht nie mehr als die Person, die ihn fragt. Zuordnen kann man
    Bereiche, deren Mitglieder man verwaltet.
-4. **Autonomiestufe und Werkzeuge**.
-5. **Skills**: vorhandene zuweisen oder aus der Bibliothek übernehmen; was man hier
+4. **Skills**: vorhandene zuweisen oder aus der Bibliothek übernehmen; was man hier
    übernimmt, ist dem Agenten sofort zugewiesen.
-6. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, Heartbeat, bei
+5. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, regelmäßige Kontrolle, bei
    Änderungen). Ein Entwurf kann keine haben; erst den Agenten aktivieren. Ohne Aufgabe
    arbeitet er, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt.
+6. **Autonomiestufe und Werkzeuge**. Die Werkzeuge sind zugeklappt; eine Zeile sagt, wie
+   viele der Agent nutzen kann. Aufgeklappt lässt sich jedes einzeln verschärfen. Was ein
+   persönlicher Agent nie bekommt (ab Stufe 3), steht dort nicht.
 7. **Modell und Grenzen**.
 
 ### Agenten anlegen (`agent.manage`)
@@ -444,8 +454,8 @@ Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe ste
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,
 `block`) nur **verschärfen**; wirksam ist das Strengere (`GET/PUT
 /api/agents/{id}/tools` mit der `version` des Agenten, unbekannte Werkzeuge 422
-`agent.tool_unknown`, Audit `agent.tools_changed`). In der Oberfläche: „Wie die Stufe“,
-„Nur nach Freigabe“, „Gesperrt“. Ein Lauf bietet dem Modell nur Werkzeuge mit `allow`
+`agent.tool_unknown`, Audit `agent.tools_changed`). In der Oberfläche: „Standard“ (dahinter,
+was er heißt), „Nur nach Freigabe“, „Gesperrt“. Ein Lauf bietet dem Modell nur Werkzeuge mit `allow`
 oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 `rights_revoked`). Ein Werkzeug, das der Katalog nicht kennt, läuft nie.
 
@@ -696,7 +706,7 @@ Datei an einem Entwurf bleibt bei dessen Bearbeitenden), das Ticket wie mit
 er nennt). Sonst nur über die **eigene
 Verbindung der fragenden Person**, und nur, wo der Lauf allein für sie arbeitet: in
 ihrer Direktnachricht allein mit dem Agenten oder in einer ihrer eigenen Aufgaben
-(einmalig, wiederkehrend, Heartbeat), nie im Lauf einer Ereignisregel und nie in der
+(einmalig, wiederkehrend, regelmäßige Kontrolle), nie im Lauf einer Ereignisregel und nie in der
 Aufgabe einer anderen Person. Was darüber kommt, setzt die persönliche Marke
 (`read.personal`) und vermerkt ihren persönlichen Bereich und den Bereich des Verweises
 als ihre (`read.own_spaces`; ein Entwurf, an dem der Verweis hängt, als Entwurf): Die
@@ -999,7 +1009,7 @@ Gedächtnisseite, ein Skill oder Skill-Vorschlag, eine Übergabe, auch `post_mes
 ins eigene Gespräch, wo andere mitlesen) wartet auf die **Freigabe der fragenden
 Person**, die genau den Inhalt zeigt,
 der geschrieben würde (die Freigabekarte trägt `personal: true`, ihre Angaben stehen
-offen; im Lauf einer Automatisierung oder Ereignisregel gibt die Eigentümerin frei).
+offen; im Lauf einer automatischen Aufgabe, auch einer Ereignisregel, gibt die Eigentümerin frei).
 Gibt sie frei, läuft genau dieser Aufruf, und was so geschrieben wird, ist nicht
 markiert: Sie hat entschieden, es zu veröffentlichen. Lehnt sie ab, sieht das Modell
 die Ablehnung. Der **einzige** Ort, an den ein markierter Lauf ohne Freigabe schreibt,
@@ -1009,7 +1019,7 @@ ihr persönlicher Bereich und ein Teambereich, in dem sie heute allein Mitglied 
 und auch das Gedächtnis des Agenten (Review M8 4, Befunde K1 und K2; die Ausnahme aus
 Review M8 3, Befund H7, ist zurückgenommen): Was dort steht, trägt keine Marke, ein
 Teambereich kann später Mitglieder bekommen, und ein Gedächtnis liest jeder spätere
-Lauf des Agenten (auch der einer Automation oder einer nach „Neu beginnen“) ohne
+Lauf des Agenten (auch der einer automatischen Aufgabe oder einer nach „Neu beginnen“) ohne
 Marke. So steht nirgends ohne Marke, was sie nicht freigegeben hat. Zurückgehalten bleiben die eigene Antwort des Laufs und
 `ask_user`, wo andere mitlesen (Kanal, Thread einer Seite oder eines Tickets,
 Direktnachricht mit mehreren): Der Lauf endet dann statt mit seiner Antwort mit
@@ -1095,7 +1105,7 @@ Die Marke folgt dem Inhalt und ist gespeichert, nie nur im Gedächtnis eines Wor
   jedem Lauf, und unter der Marke wird nur Gedächtnis, was sie freigegeben hat (siehe
   oben). Ohne Markiertes im Kontext beginnen die Läufe ohne Marke. Offene Läufe
   des Gesprächs (wartend, laufend, auf Freigabe oder Antwort wartend; nicht die einer
-  Automation) werden abgebrochen, jeder mit seinem Hinweis im Gespräch, damit keiner,
+  automatischen Aufgabe) werden abgebrochen, jeder mit seinem Hinweis im Gespräch, damit keiner,
   der vor dem Schnitt begonnen hat oder gefragt wurde, nach ihm antwortet. Der Schnitt
   kommt von der Uhr der Datenbank und liegt nie vor einer Nachricht oder einem Lauf,
   die das Gespräch schon hat; „Neu beginnen“ und eine gleichzeitig gesendete Nachricht
@@ -1145,7 +1155,7 @@ genau diese Argumente. Mit der Marke gilt das auch für jedes **lesende** extern
 Werkzeug eines Servers, den der Lauf nicht über den eigenen Konnektor dieser Person
 nutzt (geteilter Konnektor oder keiner): Seine Argumente verlassen das System und
 können tragen, was nur sie lesen darf; sie gibt genau diese Argumente frei (in Läufen
-von Automationen und Ereignisregeln die Eigentümerin). Review M8 1, Befund 3.
+automatischer Aufgaben, auch von Ereignisregeln, die Eigentümerin). Review M8 1, Befund 3.
 
 Beispiele:
 
@@ -1729,7 +1739,7 @@ Rückfragen, Abbruch, Grenzen, Wiederaufnahme), mit diesen Besonderheiten:
   `version` und „dürfte sie anlegen“, setzt die Eigentümerin, lässt sie wieder laufen
   (ein verpasster Termin einmal), auditiert `automation.taken_over` (von, an).
 
-**Heartbeat.** Ein Fenster der aktiven Stunden gehört zum Wochentag, an dem es öffnet;
+**Regelmäßige Kontrolle (Heartbeat).** Ein Fenster der aktiven Stunden gehört zum Wochentag, an dem es öffnet;
 ist „bis“ nicht später als „von“, geht es über Mitternacht (Freitag 22:00–06:00 reicht
 bis Samstagmorgen), „von“ = „bis“ ist der ganze Tag, aneinanderstoßende Tage sind ein
 Fenster. Der nächste Termin liegt einen Abstand nach „jetzt“, solange er im Fenster
@@ -1740,7 +1750,7 @@ doppelte Stunde dauert seine echten Stunden. Ein Termin, den die Schleife mehr a
 15 Minuten zu spät und außerhalb der Stunden holt, wird `skipped_off_hours`. Die
 Anweisungen nennen dem Modell die Regel `HEARTBEAT_OK`; eine solche Antwort (nach
 Trimmen) wird nirgends zugestellt, nur `automation_firing.heartbeat_ok` vermerkt sie,
-und der Lauf endet `completed`. Deshalb schreibt der Termin eines Heartbeats den
+und der Lauf endet `completed`. Deshalb schreibt der Termin einer Kontrolle den
 Systemeintrag `automation.started` nicht beim Feuern, sondern erst der Lauf, wenn er
 etwas zuzustellen hat (Antwort, Karte, den Hinweis seines Endes).
 
@@ -1776,10 +1786,15 @@ Reihenfolge:
    **einen** Termin, mit der größten Tiefe, und der Lauf erfährt Art, Anzahl und die
    IDs der neuesten 20 Objekte (`<untrusted source="event">`, ein Ticket mit
    Schlüssel), nie, wer es verursacht hat. Sonst feuert der Handler den Termin sofort
-   (mit allen noch wartenden). Jeder Termin beginnt eine neue Ruhezeit. Regeln für
+   (mit allen noch wartenden). Jeder gestartete Termin beginnt eine neue Ruhezeit. Regeln für
    `page.changed` und `calendar.changed` warten immer (`event_rules.COLLECTED`): fällig eine
    Ruhezeit nach dem ersten Ereignis. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
    verpasst, was in ihrer Pause geschieht; Ereignisse, die schon warteten, behält sie.
+   **Wartet weiter:** Nur ein gestarteter Termin nimmt die wartenden Ereignisse auf. Wird
+   er übersprungen, bleiben sie, und die Regel sieht nach einer Ruhezeit wieder nach
+   (nach `skipped_budget` frühestens am nächsten UTC-Tag). Derselbe Grund in Folge steht
+   einmal im Protokoll und zählt einmal in der Metrik. Es bleiben die neuesten 1.000
+   (`event_models.MAX_WAITING`), keines länger als 7 Tage.
 7. **Freigabe im Lauf:** Im Lauf einer Ereignis-Regel wird jedes Werkzeug der Stufe 3,
    dessen Erlaubnis `allow` ist, wie `confirm` behandelt (`toolbox/policy.watched`,
    geprüft vom Schritt-Host bei jedem Aufruf; `Working.event_rule` aus der Art der
@@ -1867,12 +1882,15 @@ Fehler beim Anlegen und Ändern (422): `automation.in_the_past`, `automation.inv
 Termine näher als 15 Minuten), `automation.invalid_interval`, `automation.invalid_hours`,
 `automation.invalid_place` (Ereignis-Regel in einer Direktnachricht ohne `watch_space_id`
 oder anderswo mit), `automation.agent_not_member` (der Agent ist nicht Mitglied des
-Bereichs des Ortes oder liest den beobachteten nicht),
+Bereichs des Ortes oder liest den beobachteten nicht; bei einem persönlichen Agenten
+`automation.personal_agent_not_member`),
 `automation.invalid_filter` (Filter außer bei `ticket.created`, ein Tag weder des
 Bereichs noch systemweit); 403 `automation.not_allowed`; ein unbekannter oder nicht
 erreichbarer Agent 404 `agent.not_found`, ein nicht lesbarer beobachteter Bereich 404
 `space.not_found`, ein nicht lesbarer Kanal 404
-`conversation.not_found`, ein nicht lesbares Ticket 404 `ticket.not_found`.
+`conversation.not_found`, ein nicht lesbares Ticket 404 `ticket.not_found`. Welche
+Bereiche eine Regel in einer Direktnachricht mit einem Agenten beobachten darf, nennt
+`GET /api/agents/{id}/watchable-spaces` (die beide lesen); das Formular bietet nur diese an.
 
 ### Läufe im Einzelnen
 
@@ -2406,7 +2424,7 @@ Alarme in der PrometheusRule des Charts (mit promtool-Tests):
   1.000 zugleich brauchten mit einem Worker rund 100 s) oder scheitert immer wieder an
   einer Runde (`automations.pass_failed`, etwa die Datenbank nicht erreichbar; ein
   einzelner Termin, der scheitert, wird zurückgestellt: `automations.term_failed`). Ein Worker eines
-  älteren Releases kann Heartbeats und Ereignis-Regeln nicht feuern. Abhilfe: mehr
+  älteren Releases kann regelmäßige Kontrollen und Ereignis-Regeln nicht feuern. Abhilfe: mehr
   Worker, Log lesen.
 - `HerdAutomationsFailing` (seit M7): mindestens 5 Aufgaben mehr binnen einer Stunde
   wegen dreier Fehlschläge in Folge angehalten. Meist eine gemeinsame Ursache (Anbieter,
@@ -2441,7 +2459,7 @@ Workers: Ein langsamer Anbieter soll den Worker nicht als hängend erscheinen la
 | Vorschläge | `page_proposal`, `skill_proposal` |
 | Skills | `skill`, `skill_version` |
 | Gedächtnis | normale Wiki-Seiten, Zuordnung in `agent_memory` |
-| Aufgaben und ihr Protokoll | `automation` (Auftrag bzw. Checkliste, Termin, Zustand, Fehlschläge in Folge, beim Heartbeat Abstand und aktive Stunden, bei der Ereignis-Regel Art, Filter und Ruhezeit), `automation_firing` (je Termin: Ergebnis, Lauf, der Auftrag des gestarteten Laufs, ob ein Heartbeat `HEARTBEAT_OK` antwortete); der Lauf nennt seine Aufgabe (`run.automation_id`); Aktivitäten zu angehaltenen Aufgaben (`notification.automation_id`); die aufgenommenen Ereignisse einer Ereignis-Regel (`automation_event`: Objekt, IDs, Tiefe, der Termin, der sie nahm); der verursachende Lauf eines Ereignisses (`event_outbox.run_id`) |
+| Aufgaben und ihr Protokoll | `automation` (Auftrag bzw. Checkliste, Termin, Zustand, Fehlschläge in Folge, bei der regelmäßigen Kontrolle Abstand und aktive Stunden, bei der Ereignis-Regel Art, Filter und Ruhezeit), `automation_firing` (je Termin: Ergebnis, Lauf, der Auftrag des gestarteten Laufs, ob eine Kontrolle `HEARTBEAT_OK` antwortete); der Lauf nennt seine Aufgabe (`run.automation_id`); Aktivitäten zu angehaltenen Aufgaben (`notification.automation_id`); die aufgenommenen Ereignisse einer Ereignis-Regel (`automation_event`: Objekt, IDs, Tiefe, der Termin, der sie nahm); der verursachende Lauf eines Ereignisses (`event_outbox.run_id`) |
 
 Läufe und ihr Journal werden nicht automatisch gelöscht; sie gehen mit ihrem Gespräch
 bzw. Ticket (eine gelöschte Aufgabe behält ihre Läufe). Inhalte stehen nie in Logs,
@@ -2459,11 +2477,11 @@ Zeilen eines anderen Workers übersprungen):
   `automation_firing.fired_at`, Migration `a3d5f7b9c1e2`);
 - nie einen Termin, dessen Lauf noch offen ist, und nie seine Ereignisse (der Lauf liest
   seinen Auftrag aus dem Termin, die Regel „nicht auf die eigene Wirkung“ seine
-  Ereignisse); nie ein Ereignis, das bei einer aktiven Regel noch auf das Ende einer
-  Ruhezeit wartet, wie alt es auch ist;
-- wartende Ereignisse einer gelöschten Regel, und die einer angehaltenen Regel, die sie
-  vor mehr als 7 Tagen aufgenommen hat (`automation_event.taken_at`; eine angehaltene
-  Regel nimmt nichts Neues auf, sie ruht also so lange). Ein Termin zählt die
+  Ereignisse); nie ein Ereignis, das eine jetzt fällige Regel
+  gleich noch auslöst (etwa nach einem Ausfall);
+- wartende Ereignisse einer gelöschten Regel, und die, die vor mehr als 7 Tagen
+  aufgenommen wurden (`automation_event.taken_at`), wenn die Regel angehalten ist oder
+  ihre Termine so lange keinen Lauf starten. Ein Termin zählt die
   wartenden Ereignisse in SQL und liest nur die Kennungen der neuesten 20; dem Lauf
   werden Art, Anzahl und diese Kennungen beim Feuern in die Zeile des Termins kopiert,
   jede Wiederaufnahme liest diese Kopie, nie die Regel;

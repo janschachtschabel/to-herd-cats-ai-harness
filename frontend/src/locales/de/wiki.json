@@ -476,7 +476,8 @@
       "action": "Eigenschaften …",
       "label": "Eigenschaften als YAML",
       "hint": "Eine Eigenschaft je Zeile, zum Beispiel „status: aktiv“. Tags, Titel und Freigabe stehen hier nicht: Sie gehören zur Seite.",
-      "none": "leer"
+      "none": "leer",
+      "description": "Eigenschaften sind Zusatzangaben, die eine Notiz aus Obsidian mitgebracht hat. Beim Abgleich und beim Export gehen sie wieder dorthin zurück. In der App stehen sie über dem Text."
     },
     "obsidian": {
       "menu": "Mit Obsidian verbinden …",

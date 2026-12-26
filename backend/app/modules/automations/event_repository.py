@@ -176,6 +176,26 @@ class EventRuleRepository:
             )
         )
 
+    async def keep_newest_waiting(self, automation_id: uuid.UUID, limit: int) -> None:
+        """Only the newest `limit` waiting events stay with the rule."""
+        older = (
+            select(AutomationEvent.event_id)
+            .where(
+                AutomationEvent.org_id == self.org_id,
+                AutomationEvent.automation_id == automation_id,
+                AutomationEvent.firing_id.is_(None),
+            )
+            .order_by(cast(AutomationEvent.event_id, Text).desc())
+            .offset(limit)
+        )
+        await self.session.execute(
+            delete(AutomationEvent).where(
+                AutomationEvent.org_id == self.org_id,
+                AutomationEvent.automation_id == automation_id,
+                AutomationEvent.event_id.in_(older),
+            )
+        )
+
     async def assign(
         self, automation_id: uuid.UUID, firing_id: uuid.UUID, only: uuid.UUID | None = None
     ) -> None:

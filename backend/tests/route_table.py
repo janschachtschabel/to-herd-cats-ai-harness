@@ -558,6 +558,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", "/api/automations/{automation_id}", "automation"),
     ("GET", "/api/automations", "ai"),
     ("GET", "/api/agents/{agent_id}/automations", "agent"),
+    ("GET", "/api/agents/{agent_id}/watchable-spaces", "agent"),
     ("GET", "/api/spaces/{space_id}/automations", "space"),
     ("GET", "/api/automations/{automation_id}/firings", "automation"),
     ("PATCH", "/api/automations/{automation_id}", "automation"),

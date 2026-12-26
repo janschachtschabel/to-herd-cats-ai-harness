@@ -12,19 +12,19 @@ import { useSectionDraft } from './useSectionDraft'
 const MAX_INSTRUCTIONS = 20_000
 const LABELS = { instructions: 'agents.fields.instructions' }
 
+const stored = ({ instructions, version }: Agent) => ({ value: { instructions }, version })
+
 /** What the agent is told: its task, its tone, its limits. Saves by itself. */
 export function InstructionsForm({ agent, onReload }: { agent: Agent; onReload: () => void }) {
   const { t } = useTranslation()
   const save = useUpdateAgent(agent.id)
-  const draft = useSectionDraft(
-    { value: { instructions: agent.instructions }, version: agent.version },
-    save.error,
-  )
+  const draft = useSectionDraft(stored(agent), save.error)
   const text = draft.value.instructions
   const problem = bodySchema('AgentUpdate').safeParse({ version: 0, instructions: text }).error
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate(draft.body(), { onSuccess: draft.clear })
+    const settle = draft.sent()
+    save.mutate(draft.body(), { onSuccess: (saved) => settle(stored(saved)) })
   }
   return (
     <SetupSection

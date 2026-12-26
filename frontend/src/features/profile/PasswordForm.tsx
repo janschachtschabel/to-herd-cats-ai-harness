@@ -31,7 +31,6 @@ export function PasswordForm() {
       aria-label={t('profile.password.title')}
       className="flex flex-col gap-4"
     >
-      <h2 className="text-base font-medium">{t('profile.password.title')}</h2>
       <Field label={t('profile.password.current')} error={errors.current_password?.message}>
         {(props) => (
           <Input

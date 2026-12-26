@@ -165,6 +165,7 @@ class Executor:
             present = personal_mark.in_window(found.turns)  # the history it is given
             journal.reads.personal |= present
             journal.reads.own_spaces |= given.carried  # earlier answers' policy (RC18-1)
+            journal.reads.told |= given.told  # what a chat had read when it asked (told.py)
             journal.reads.outside |= given.outside or await outside_mark.judge_tickets(
                 session, org, [t for t in (where.work_item_id, claimed.work_item_id) if t]
             )  # a stranger's words in its window, or a ticket from outside (M11 d. 20)
@@ -210,7 +211,8 @@ class Executor:
         if dropped:  # after the take-up's transaction: counted, never named
             count_left_out(dropped)
         told = personal_mark.sections([spec.name for spec in tools], present)
-        sections = [*briefed.sections, *told]
+        told_first = briefing.of_assistant(agent, tools=bool(tools))
+        sections = [*told_first, *briefed.sections, *told]
         instructions = context.instructions(
             agent.name,
             agent.instructions,

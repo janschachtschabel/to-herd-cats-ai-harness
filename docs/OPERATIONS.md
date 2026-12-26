@@ -176,8 +176,8 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   code or at a revision its code does not know (a newer version has migrated ahead). It
   is not ready without a revision or at a known older one. That is why migrations must be
   compatible with the previous version: expand first, contract one version later at the
-  earliest. `backend/alembic/RELEASED` names the revision of the last release (since
-  1.2.0 `a4c6e8b0d2f7`, unchanged with 1.3.0; with 1.1.0 `f9d5b3a7c1e4`; set it to the head when tagging,
+  earliest. `backend/alembic/RELEASED` names the revision of the last release (with
+  1.4.0 `a7c1e5d9f3b8`, with 1.2.0 and 1.3.0 `a4c6e8b0d2f7`; set it to the head when tagging,
   `release.yml` checks it). `scripts/check_migrations.py` (CI job `backend`) refuses
   dropping, renaming and type changes in every later revision (`drop_*`,
   `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute` with
@@ -533,10 +533,11 @@ published release is therefore **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German), final package decision 18):
 its tag `v1.1.0` has stood on the commit `f1d3b02` since 24 December 2026, that of
 **1.2.0** ([`docs/RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German)) on `4495eff` since
-25 December. The next is **1.3.0** ([`docs/RELEASE-1.3.0.md`](RELEASE-1.3.0.md) (German)):
-versions and chart are set to it, `RELEASED` stays `a4c6e8b0d2f7`, as it brings no
-migration; Jan sets the tag `v1.3.0` on the commit of `main`
-that carries them. What comes after it is collected in
+25 December, and that of **1.3.0** ([`docs/RELEASE-1.3.0.md`](RELEASE-1.3.0.md) (German))
+on `6fc2d11` since the same day. The next is **1.4.0**
+([`docs/RELEASE-1.4.0.md`](RELEASE-1.4.0.md) (German)): versions and chart are set to it,
+`RELEASED` names `a7c1e5d9f3b8`; Jan sets the tag `v1.4.0` on the commit of `main` that
+carries them. What comes after it is collected in
 [`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md) (German).
 
 **Before tagging, by hand:**
@@ -581,10 +582,32 @@ one of the two aborts (whole-app review G3-3).
    runs before the pods or as the revision's job, see
    [Operating notes](#operating-notes)). Replace the workers first if they run
    separately.
-3. Back to the previous version only with the archive from step 1, into an empty
-   database ([`docs/BACKUP.md`](BACKUP.md#restore-into-an-empty-installation));
-   the old version does not restore a newer revision (`restore.archive_newer`), and
-   `--replace` is no use for this (it lifts the archive to the head of the running code).
+3. Going back to the previous version works only with the archive from step 1; the steps
+   are in the next section.
+
+### Going back to the previous version
+
+If the update brought a migration (the release note says so), the previous version no longer
+starts on the new database. The only way back is the backup from **before** the update, and
+the **previous** version must restore it: the new one would lift the archive to its own
+state while restoring, and so would `--replace`. What came into being since the update is
+not in that backup.
+
+1. While the new version is still running, back up the current state (`backup run` as
+   above). Later it no longer works: the previous version does not back up a newer database
+   (`backup.schema_ahead`).
+2. Stop the app and the backup: `docker compose stop app backup`.
+3. Set the previous version without starting it. Docker server stack: enter its number in
+   `.env` (such as `HERD_IMAGE_TAG=1.3.0`). Compose reference: `git checkout v1.3.0`, then
+   `docker compose build` in `deploy/compose`.
+4. Empty the database, check the archive from before the update and restore it, as
+   described in [`BACKUP.md`](BACKUP.md#procedure-in-compose) from "Empty the database" on,
+   or in [`DOCKER-SERVER.md`](DOCKER-SERVER.md#restore), step 5. Those commands now run
+   with the previous version.
+5. Start: `docker compose up -d`.
+
+The same in Kubernetes: after stopping, first set the image of the job that restores to the
+previous version, then run `helm upgrade` with the previous version's chart.
 
 **Signed out once after the update to M9:** over https the cookies have been called
 `__Host-herd_session` and `__Host-herd_oidc` since M9 (ASVS V3.3.3). The old cookie

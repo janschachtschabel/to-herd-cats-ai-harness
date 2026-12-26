@@ -86,7 +86,7 @@ export function ServersPage() {
       ) : servers.isError ? (
         <ErrorState error={servers.error} onRetry={() => void servers.refetch()} />
       ) : servers.items.length === 0 ? (
-        <EmptyState text={t('mcp.servers.empty')}>{add}</EmptyState>
+        <EmptyState text={t('mcp.servers.empty')} />
       ) : (
         <ul className="flex flex-col gap-3" aria-label={t('mcp.servers.listLabel')}>
           {servers.items.map((server) => (

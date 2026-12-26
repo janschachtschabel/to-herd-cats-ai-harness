@@ -451,6 +451,7 @@
       "workingThread_one": "{{name}} arbeitet im Thread der Nachricht … (Schritt {{count}})",
       "workingThread_other": "{{name}} arbeitet im Thread der Nachricht … (Schritt {{count}})",
       "waiting": "{{name}} wartet auf eine Freigabe oder eine Antwort.",
+      "waitingAgent": "{{name}} wartet auf die Antwort von {{agent}}.",
       "openThread": "Thread öffnen"
     },
     "header": {
@@ -559,6 +560,7 @@
     },
     "automation": {
       "owner": "Eine Aufgabe mit {{agent}} ist angehalten: Wer sie besitzt, darf sie nicht mehr ausführen. Wer sie anlegen dürfte, kann sie übernehmen.",
+      "agentLostSpace": "Eine Aufgabe mit {{agent}} ist angehalten: Der Agent liest den Bereich nicht mehr, auf den er achten soll. Nimm ihn dort wieder auf und setze die Aufgabe fort, oder wähle einen anderen Bereich.",
       "failing": "Eine Aufgabe mit {{agent}} ist angehalten: Drei Läufe in Folge kamen nicht zu Ende.",
       "manual": "Eine Aufgabe mit {{agent}} wurde von Hand angehalten.",
       "paused": "Eine Aufgabe mit {{agent}} ist angehalten.",

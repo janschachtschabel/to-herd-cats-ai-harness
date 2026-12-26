@@ -82,7 +82,7 @@
     }
   },
   "dmInspect": {
-    "personHint": "You then see whom she writes direct messages with; every opening is recorded in the audit log."
+    "personHint": "You then see whom this person writes direct messages with; every opening is recorded in the audit log."
   },
   "agents": {
     "admin": {
@@ -122,7 +122,7 @@
       "roleHint": "Owner: everything, backups too. Administrator: manages people, groups and settings; opens others' spaces only explicitly, and that is recorded in the audit log. Member: works in their spaces. Guest: only in spaces they are invited to, without their own connections and access tokens."
     },
     "edit": {
-      "toGuest": "As a guest her calendar feeds end at once (they do not come back), her calendar sync rests, and she can no longer use access tokens and connections."
+      "toGuest": "As a guest, the person's calendar feeds end at once and do not come back, their calendar sync rests, and they can no longer use access tokens and connections."
     }
   },
   "oidcAdmin": {

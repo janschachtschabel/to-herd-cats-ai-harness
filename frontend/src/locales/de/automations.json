@@ -16,11 +16,11 @@
     },
     "space": {
       "tab": "Automatische Aufgaben",
-      "title": "Aufgaben in diesem Bereich",
+      "title": "Automatische Aufgaben in diesem Bereich",
       "description": "Aufgaben und Ereignis-Regeln an Kanälen und Tickets des Bereichs, soweit du sie siehst.",
       "empty": "Hier gibt es keine Aufgabe, die du siehst."
     },
-    "create": "Neue Aufgabe",
+    "create": "Neue automatische Aufgabe",
     "list": {
       "label": "Aufgaben",
       "next": "Nächster Termin",
@@ -37,7 +37,7 @@
     "kinds": {
       "once": "Einmalig",
       "recurring": "Wiederkehrend",
-      "heartbeat": "Heartbeat",
+      "heartbeat": "Regelmäßige Kontrolle",
       "event": "Bei Änderungen"
     },
     "kindHints": {
@@ -54,6 +54,7 @@
     "paused": {
       "manual": "Von Hand angehalten",
       "owner": "Angehalten: Wer sie besitzt, darf sie nicht mehr ausführen",
+      "agentLostSpace": "Angehalten: Der Agent liest den beobachteten Bereich nicht mehr",
       "failing": "Angehalten: Drei Läufe in Folge kamen nicht zu Ende"
     },
     "place": {
@@ -136,7 +137,7 @@
       "lastRun": "Letzter Lauf",
       "quiet_one": "Ruhezeit: {{count}} Minute",
       "quiet_other": "Ruhezeit: {{count}} Minuten",
-      "filterTag": "Nur mit Schlagwort",
+      "filterTag": "Nur mit Tag",
       "filterKind": "Nur Tickets der Art {{kind}}",
       "log": "Protokoll",
       "logLabel": "Protokoll der Termine",
@@ -166,10 +167,11 @@
       "title": "Aufgabe übernehmen?",
       "text": "Sie gehört dann dir: Sie läuft mit deinen Rechten und in deinem Namen, ihre Läufe verbrauchen dein Budget, und Freigaben und Rückfragen gehen an dich. Eine angehaltene Aufgabe läuft wieder.",
       "confirm": "Übernehmen",
+      "agentLostSpace": "Fortsetzen geht erst, wenn der Agent den Bereich wieder liest (auf seiner Seite unter „Wissensbereiche“) oder die Aufgabe auf einen anderen Bereich achtet.",
       "ownerUnable": "Wer diese Aufgabe besitzt, darf sie nicht mehr ausführen; fortsetzen geht deshalb nicht. Wer sie selbst anlegen dürfte, kann sie übernehmen."
     },
     "form": {
-      "createTitle": "Neue Aufgabe",
+      "createTitle": "Neue automatische Aufgabe",
       "editTitle": "Aufgabe bearbeiten",
       "description": "Ein Agent erledigt sie ohne Anstoß im Gespräch, mit deinen Rechten am gewählten Ort.",
       "agent": "Agent",
@@ -219,12 +221,12 @@
       "hoursHint": "Liegt „bis“ vor „von“, reichen die aktiven Stunden über Mitternacht; sind beide gleich, ist der ganze Tag aktiv.",
       "heartbeatOk": "Antwortet der Agent genau mit HEARTBEAT_OK, bleibt es still: Nichts wird zugestellt, nur das Protokoll vermerkt es.",
       "event": "Ereignis",
-      "tag": "Nur Tickets mit Schlagwort",
-      "anyTag": "Jedes Schlagwort",
+      "tag": "Nur Tickets mit Tag",
+      "anyTag": "Alle Tags",
       "ticketKind": "Nur Tickets der Art",
       "anyKind": "Jede Art",
       "quiet": "Ruhezeit in Minuten",
-      "quietHint": "Innerhalb der Ruhezeit startet höchstens ein Lauf; weitere Ereignisse werden gezählt und dem nächsten Lauf als Anzahl mitgegeben.",
+      "quietHint": "Innerhalb der Ruhezeit startet höchstens ein Lauf; weitere Ereignisse warten und gehen zusammen an den nächsten Lauf.",
       "eventRights": "Der Lauf handelt mit deinen Rechten am Ort der Regel und schreibt nur in diesen Bereich.",
       "eventSight": "Er liest nur, was ein Betrachter des Bereichs sieht. Wer das Ereignis auslöst, gewinnt dadurch keine Rechte.",
       "preview": "Die nächsten Termine",
@@ -243,7 +245,10 @@
         "watch": "Bitte einen Wissensbereich wählen."
       },
       "watch": "Wissensbereich, auf den der Agent achtet",
-      "watchHint": "Du und der Agent müssen den Bereich lesen können. Welche Bereiche der Agent sieht, steht auf seiner Seite.",
+      "watchHint": "Zur Wahl stehen die Bereiche, die du und der Agent lesen. Welche der Agent sieht, steht auf seiner Seite.",
+      "watchAgentFirst": "Wähle zuerst einen Agenten: Zur Wahl stehen die Bereiche, die ihr beide lest.",
+      "watchUnread": "Der Agent liest den Bereich „{{space}}“ nicht. Wähle einen anderen Bereich oder Agenten.",
+      "watchEmpty": "Der Agent liest keinen Bereich, den du auch liest. Was er sieht, stellst du auf seiner Seite unter „Wissensbereiche“ ein.",
       "watchNone": "Bereich wählen …",
       "watchRights": "Das Ergebnis geht nur an dich, in deine Direktnachricht mit dem Agenten. Jeder Lauf zählt auf dein KI-Budget.",
       "collectHint": "So lange sammelt der Agent Änderungen, dann startet ein Lauf für alle zusammen. Eine längere Zeit spart KI-Kosten."
@@ -271,7 +276,8 @@
       "kind_immutable": "Die Art einer Aufgabe lässt sich nicht ändern.",
       "invalid_place": "An diesem Ort geht das nicht: Eine Aufgabe bei Änderungen braucht einen Kanal oder ein Ticket des Bereichs, oder deine Direktnachricht mit einem gewählten Wissensbereich.",
       "agent_not_member": "Der Agent kann diesen Bereich nicht lesen. Nimm ihn auf der Seite des Agenten unter „Wissensbereiche“ auf.",
-      "invalid_filter": "Dieser Filter passt nicht: Schlagwort und Art gibt es nur bei „Ticket angelegt“, und das Schlagwort muss zum Bereich gehören.",
+      "personal_agent_not_member": "Dein persönlicher Agent arbeitet nur in deinem eigenen Bereich. Auf offene Bereiche kann er achten, wenn du auf seiner Seite „Alle offenen Bereiche lesen“ einschaltest; für andere Bereiche brauchst du einen Agenten der Organisation.",
+      "invalid_filter": "Dieser Filter passt nicht: Tag und Art gibt es nur bei „Ticket angelegt“, und der Tag muss zum Bereich gehören.",
       "in_the_past": "Dieser Zeitpunkt liegt in der Vergangenheit.",
       "too_frequent": "Zu häufig: Zwischen zwei Terminen müssen mindestens 15 Minuten liegen.",
       "invalid_cron": "Diesen Cron-Ausdruck verstehen wir nicht. Er braucht fünf Felder.",

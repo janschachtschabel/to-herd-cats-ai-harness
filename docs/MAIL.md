@@ -144,7 +144,7 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   an hour), it stops and tells the moderators; "Check" or "Connect again" resumes it.
   If the mailbox gets another IMAP server, port or user name, the intake reads there
   only what arrives from then on, as after switching it on. An agent can start working
-  when the intake has taken in a mail (automation "On changes", event `mail.received`
+  when the intake has taken in a mail (automatic task "On changes", event `mail.received`
   with the ticket's id only, [`AI-AGENTS.md`](AI-AGENTS.md)); a personal mailbox never
   starts one.
   A mail that cannot be read or written three times is skipped; if the server is

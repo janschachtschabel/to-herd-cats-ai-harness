@@ -10,6 +10,7 @@ import { hasPermission, useMe } from '@/features/auth/queries'
 import { HelpLink } from '@/features/shared/help/HelpLink'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { AssistantForm } from './AssistantForm'
+import { useAssistant } from '../queries'
 import { useAssistantSettings } from './queries'
 
 /** The AI chat's settings: on or off, what it may do, and for the exact choice its
@@ -18,6 +19,7 @@ export function AssistantPage() {
   const { t } = useTranslation()
   const me = useMe()
   const settings = useAssistantSettings()
+  const mine = useAssistant()
   if (settings.isPending) return <LoadingState />
   if (settings.isError) {
     return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
@@ -26,6 +28,11 @@ export function AssistantPage() {
     <section className="flex flex-col gap-6">
       <PageHeader title={t('assistant.admin.title')} description={t('assistant.admin.intro')} />
       <div className="flex max-w-4xl flex-col gap-2 text-sm">
+        {mine.data?.without_tools && (
+          <p role="status" className="text-amber-800 dark:text-amber-300">
+            {t('assistant.admin.withoutTools')}
+          </p>
+        )}
         <p>
           {t('assistant.admin.model')}{' '}
           {hasPermission(me, 'ai.manage') && (
@@ -34,6 +41,7 @@ export function AssistantPage() {
             </Link>
           )}
         </p>
+        <p>{t('assistant.admin.toolsNeeded')}</p>
         <p>
           <HelpLink doc="chat">{t('assistant.admin.docs')}</HelpLink>
         </p>
@@ -60,7 +68,7 @@ function FineSettings({ agentId }: { agentId: string }) {
     <div className="flex flex-col gap-4">
       <p className="max-w-4xl text-sm text-muted-foreground">{t('assistant.admin.fine')}</p>
       <AgentSkillsPanel agent={agent.data} onReload={reload} />
-      <AgentToolsForm shown={tools.data} onReload={reload} />
+      <AgentToolsForm chat shown={tools.data} onReload={reload} />
     </div>
   )
 }

@@ -22,7 +22,7 @@ What arrives:
 - **Notes** become pages, **folders** become pages with subpages. A folder and a note of
   the same name (`Project/` and `Project.md`) become one page.
 - **Pictures and files** from anywhere in the vault are attached to the note that uses
-  them. Files no note uses go to a page of their folder.
+  them. Files no note uses go to the space's page for loose files ("Files").
 - **Links** lead to the right page, also with an alias (`[[Plan|our plan]]`) and to a
   heading (`[[Plan#Costs]]`). **Embeds** show the picture, with its size
   (`![[sketch.png|300]]`).
@@ -38,7 +38,8 @@ through the [plugin](#keeping-a-folder-and-a-space-in-step), which sends file by
 "Import/Export" → "Export for Obsidian (ZIP)". Unpack it and open the folder in Obsidian as
 a vault. Links, embeds, tags and properties are written the way Obsidian writes them. The
 same ZIP can be imported again without losing anything; it also remembers the order of the
-pages and which files are locked for AI. You get what you may read: readers get no drafts.
+pages, which page each file belongs to and which files are locked for AI. You get what you
+may read: readers get no drafts.
 
 ### Keeping a folder and a space in step
 
@@ -59,8 +60,8 @@ From then on, the plugin works while Obsidian is open: a few seconds after you w
 once a minute for what others changed in the app. The command "Sync now" does it at once.
 
 Only that one folder is sent. **Everything in it can be read by whoever reads the space.**
-Notes elsewhere in your vault never leave your device, and neither do hidden folders such
-as `.obsidian`.
+That includes a picture only a draft shows so far. Notes elsewhere in your vault never leave
+your device, and neither do hidden folders such as `.obsidian`.
 
 What happens when…
 
@@ -71,11 +72,17 @@ What happens when…
   written (`tags: [a]` or a list), nothing happens. Otherwise it is as if both changed it.
 - **…something in the app already has the name**, maybe something you may not see: the
   plugin says so and tries again as soon as the app's side changes.
+- **…this device cannot create, rename or delete a file** (the disk is full, for example):
+  the plugin names it, goes on with the others and tries again with the next run.
 - **…a backup was restored in the app:** the plugin notices and compares everything anew.
   Nothing is deleted; notes made since the backup go to the app again.
 - **…you delete a note:** it goes to the app's trash. A page deleted in the app goes to the
   trash you chose in Obsidian. **Pictures and other files have no trash in the app:** deleted
-  is deleted there.
+  is deleted there. When a page goes to the trash and another published page still shows its
+  picture, the picture belongs to that other page from then on. If only a draft shows it, it
+  stays with the page in the trash and is back when the page is restored.
+- **…you delete a note and give its name to another one:** the deleted one goes to the app's
+  trash, the other page gets the new name.
 - **…very many files are gone at once** (more than ten and more than half): the plugin stops
   and asks before it deletes anything. Losing the connection never deletes anything.
 - **…you may only read the space:** you get everything, and what you change stays in your
@@ -129,18 +136,26 @@ as long as it lets request bodies of the attachment size through.
   systems or Obsidian's links do not allow become a space, and the true title is then kept
   as `title` in the properties. Siblings of the same name get " 2", " 3" (upper and lower
   case do not count).
+- **File names that Windows or Android refuse** (`What is this?.png` from a Mac) are given
+  out everywhere without those characters: `What is this.png`. Links with the old name still
+  find the file.
 - **An empty page with subpages** is only a folder in the vault. Files uploaded in the app
   lie in `_attachments/`.
 - **Properties the app keeps itself:** `tags`, `title` (when the file's name could not hold
   it), `status: draft` and `no_ai`. They are written first; all others keep every character,
   at most 20,000. A note with `status: draft` becomes a draft.
-- **The AI lock:** import and sync lock, they never unlock.
+- **The AI lock:** import and sync lock, they never unlock. A file that comes to another page
+  stays locked if it was locked itself or through its old page.
 - **Versions:** every write names the version it read, else it is refused. Saves of one
   sitting (10 minutes) are one version of the page.
 - **Files:** what the app takes as an [attachment](WIKI.md#versions-trash-tags-attachments-search),
   up to 25 MiB each. Others stay in the vault and the plugin names them.
 - **A difference that remains:** a picture that arrives long after its note is shown once
   the note is saved again.
+- **Renamed and changed while Obsidian did not see it** (in the file manager with Obsidian
+  closed, for example): the app then takes the file for a new one and the old one for
+  deleted. If a picture was locked for AI, lock it again afterwards. Notes carry their lock in
+  their text (`no_ai: true`) and keep it.
 - **Not included:** Obsidian's own settings and plugins, and an entry in Obsidian's
   directory of community plugins. The plugin has the same licence as the app; its source is
   in `frontend/obsidian`.

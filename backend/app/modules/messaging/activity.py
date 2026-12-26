@@ -21,6 +21,7 @@ from app.core.outbox import emit
 from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
 from app.core.principal import PrincipalType
 from app.modules.automations.sight import sight_of as automation_sight_of
+from app.modules.automations.standing import lost_by_agent
 from app.modules.messaging.activity_repository import ActivityEntry, ActivityRepository
 from app.modules.messaging.agent_hooks import agent_hooks
 from app.modules.messaging.visibility import ConversationReader
@@ -59,7 +60,21 @@ class ActivityService:
     ) -> Page[ActivityEntry]:
         before = decode_id_cursor(params.cursor) if params.cursor else None
         rows = await (await self._repo(actor)).page(before, params.limit + 1, only_open=only_open)
-        return id_page(await self._named(actor, rows), params.limit, lambda e: e.notification.id)
+        named = await self._explained(actor, await self._named(actor, rows))
+        return id_page(named, params.limit, lambda e: e.notification.id)
+
+    async def _explained(
+        self, actor: Actor, rows: builtins.list[ActivityEntry]
+    ) -> builtins.list[ActivityEntry]:
+        """Automations paused as their agent no longer reads the space they watch."""
+        ids = {e.notification.automation_id for e in rows if e.automation_paused == "owner"}
+        lost = await lost_by_agent(self.session, actor.org_id, {i for i in ids if i is not None})
+        return [
+            dataclasses.replace(e, agent_lost_space=True)
+            if e.notification.automation_id in lost
+            else e
+            for e in rows
+        ]
 
     async def _named(
         self, actor: Actor, rows: Sequence[ActivityEntry]

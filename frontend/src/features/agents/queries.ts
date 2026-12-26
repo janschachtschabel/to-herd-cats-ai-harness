@@ -162,14 +162,22 @@ export function useActiveRun(conversationId: string): ActiveRun | null {
  *  put in words). Outside a direct message the run answers in the message's thread. */
 export function useNoteAgentRun(conversationId: string, inThreads: boolean) {
   const queryClient = useQueryClient()
-  return (written: Schemas['MessageWriteOut'] | null): string | null => {
-    const run = written?.agent_run
-    if (!written || !run) return null
-    if (run.id) {
-      const threadId = inThreads ? (written.parent_id ?? written.id) : null
-      setActiveRun(queryClient, conversationId, { runId: run.id, step: null, threadId })
-      return null
-    }
-    return run.reason
+  return (written: Schemas['MessageWriteOut'] | null) =>
+    noteAgentRun(queryClient, conversationId, inThreads, written)
+}
+
+export function noteAgentRun(
+  queryClient: QueryClient,
+  conversationId: string,
+  inThreads: boolean,
+  written: Schemas['MessageWriteOut'] | null,
+): string | null {
+  const run = written?.agent_run
+  if (!written || !run) return null
+  if (run.id) {
+    const threadId = inThreads ? (written.parent_id ?? written.id) : null
+    setActiveRun(queryClient, conversationId, { runId: run.id, step: null, threadId })
+    return null
   }
+  return run.reason
 }

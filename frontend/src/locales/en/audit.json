@@ -40,13 +40,13 @@
         "uploaded": "Attachment uploaded"
       },
       "automation": {
-        "created": "Automation created",
-        "deleted": "Automation deleted",
-        "paused": "Automation paused",
-        "resumed": "Automation resumed",
-        "run_now": "Automation run now",
-        "taken_over": "Automation taken over",
-        "updated": "Automation changed"
+        "created": "Automatic task created",
+        "deleted": "Automatic task deleted",
+        "paused": "Automatic task paused",
+        "resumed": "Automatic task resumed",
+        "run_now": "Automatic task run now",
+        "taken_over": "Automatic task taken over",
+        "updated": "Automatic task changed"
       },
       "backup": {
         "checked": "Archive checked",
@@ -452,7 +452,23 @@
       "allowed_domains": "Allowed domains",
       "password": "Password",
       "is_team": "As a team",
-      "team_id": "Team"
+      "team_id": "Team",
+      "again": "Connected again",
+      "areas": "What the chat may do",
+      "content_chars": "Length of the text",
+      "description_chars": "Length of the description",
+      "from_number": "From version",
+      "version_number": "Version",
+      "account_id": "Account",
+      "attachment_id": "Attachment",
+      "author_id": "Written by",
+      "backup_id": "Backup",
+      "conversation_id": "Conversation",
+      "inspection_id": "Inspection",
+      "message_id": "Message",
+      "page_id": "Page",
+      "subject_id": "Concerns",
+      "ticket_id": "Ticket"
     },
     "targets": {
       "access_token": "Access token",
@@ -460,7 +476,7 @@
       "ai_budget": "AI budget",
       "ai_connection": "AI connection",
       "attachment": "Attachment",
-      "automation": "Task for agents",
+      "automation": "Automatic task",
       "backup_drive": "Copies in Google Drive",
       "backup_run": "Backup",
       "calendar": "Calendar",
@@ -494,6 +510,215 @@
       "ticket": "Ticket",
       "ticket_status": "Ticket status"
     },
-    "ids": "Ids"
+    "ids": "Ids",
+    "words": {
+      "state": {
+        "active": "Active",
+        "archived": "Archived",
+        "deleted": "Deleted",
+        "discarded": "Discarded",
+        "done": "Done",
+        "draft": "Draft",
+        "failed": "Failed",
+        "gone": "Deleted at the provider",
+        "ok": "Working",
+        "paused": "Paused",
+        "queued": "Waiting",
+        "running": "Running",
+        "sending": "Being sent",
+        "sent": "Sent",
+        "too_large": "Too large",
+        "unknown": "Uncertain"
+      },
+      "status": {
+        "active": "Active",
+        "draft": "Draft",
+        "paused": "Paused"
+      },
+      "kind": {
+        "open": "Open",
+        "team": "Members only",
+        "personal": "Personal",
+        "agent": "For an agent",
+        "internal": "In the app",
+        "external": "External",
+        "openai": "OpenAI",
+        "openai_compatible": "OpenAI-compatible",
+        "b_api": "b-api",
+        "local": "Local",
+        "once": "Once",
+        "recurring": "Recurring",
+        "heartbeat": "Regular check",
+        "event": "On changes",
+        "imap": "IMAP",
+        "gmail": "Gmail",
+        "google": "Google",
+        "generic": "OpenID Connect"
+      },
+      "agents": {
+        "made": "created",
+        "skipped": "not created"
+      },
+      "move_open_to": {
+        "next": "Into the next sprint",
+        "backlog": "Back to the backlog"
+      },
+      "secret": {
+        "enc": "Stored encrypted",
+        "env": "From the server’s settings"
+      },
+      "purpose": {
+        "mcp": "External tools",
+        "calendar": "Calendar",
+        "drive": "Google Drive",
+        "mail": "Mail",
+        "backup": "Backup",
+        "chat": "Chat",
+        "embedding": "Search by meaning",
+        "both": "Chat and search by meaning"
+      },
+      "token_auth": {
+        "client_secret_post": "In the form",
+        "client_secret_basic": "In the request’s header"
+      },
+      "auth_kind": {
+        "bearer": "Bearer token",
+        "header": "Own header",
+        "oauth": "Sign-in at the provider",
+        "password": "Password"
+      },
+      "scope": {
+        "organisation": "Organisation",
+        "user": "Person",
+        "agent": "Agent",
+        "shared": "Everyone",
+        "personal": "One person",
+        "space": "One space",
+        "this": "This event only",
+        "following": "This and all following",
+        "all": "All events of the series"
+      },
+      "connector_scope": {
+        "none": "No access",
+        "shared": "Shared access",
+        "personal": "Personal access"
+      },
+      "ownership": {
+        "person": "A person",
+        "space": "A space"
+      },
+      "mode": {
+        "two_way": "Both ways",
+        "read_only": "Read only",
+        "busy_only": "Only busy or free",
+        "read": "Read only",
+        "write": "Read and write"
+      },
+      "spaces": {
+        "all": "all"
+      },
+      "via": {
+        "wizard": "Setup in the browser",
+        "cli": "Command on the server",
+        "admin": "Administration",
+        "schedule": "Schedule",
+        "pre_restore": "Before a restore",
+        "email": "Same e-mail address",
+        "profile": "Profile"
+      },
+      "reason": {
+        "restore": "A backup is being restored",
+        "switch_off": "Switched off in the administration",
+        "feeds_disabled": "Switched off in the administration",
+        "user_deactivated": "Person deactivated",
+        "user_deleted": "Person deleted",
+        "role_guest": "The person is now a guest",
+        "space_deleted": "Space deleted",
+        "calendar_archived": "Calendar archived",
+        "disconnected": "Disconnected by the person",
+        "by_admin": "Disconnected by the administration",
+        "failures": "Too many failures in a row",
+        "too_large": "Too large",
+        "gone": "Deleted at the provider"
+      },
+      "step": {
+        "backup": "Backup",
+        "people": "People",
+        "pages": "Pages",
+        "messaging": "Messages",
+        "tickets": "Tickets",
+        "sprints": "Sprints",
+        "calendar": "Calendar",
+        "agents": "Agents"
+      },
+      "outcome": {
+        "ok": "Worked",
+        "refused": "Refused",
+        "invalid": "Invalid request",
+        "failed": "Failed",
+        "started": "Started",
+        "skipped_busy": "Skipped: the previous run was not done",
+        "skipped_paused_agent": "Skipped: agent not available",
+        "skipped_budget": "Skipped: daily budget reached",
+        "skipped_policy": "Skipped: place closed to this AI",
+        "skipped_off_hours": "Skipped: outside the active hours",
+        "skipped_depth": "Skipped: too many tasks set off one after another"
+      },
+      "change": {
+        "import": "Imported",
+        "update": "Changed",
+        "delete": "Deleted"
+      },
+      "classification": {
+        "read": "Reading only",
+        "write": "Writing"
+      },
+      "provider": {
+        "google": "Google",
+        "caldav": "CalDAV server"
+      },
+      "category": {
+        "open": "Open",
+        "active": "In progress",
+        "review": "To review",
+        "done": "Done",
+        "cancelled": "Discarded"
+      },
+      "imap_security": {
+        "tls": "TLS",
+        "starttls": "STARTTLS"
+      },
+      "color": {
+        "blue": "Blue",
+        "green": "Green",
+        "amber": "Amber",
+        "red": "Red",
+        "violet": "Violet",
+        "teal": "Teal",
+        "pink": "Pink",
+        "slate": "Slate grey"
+      },
+      "areas": {
+        "off": "off",
+        "read": "read only",
+        "ask": "asks first",
+        "write": "without asking"
+      },
+      "tools": {
+        "allow": "allowed",
+        "confirm": "after approval",
+        "block": "blocked"
+      },
+      "smtp_security": {
+        "tls": "TLS",
+        "starttls": "STARTTLS"
+      }
+    },
+    "inner": {
+      "prices": {
+        "input": "Input",
+        "output": "Output"
+      }
+    }
   }
 }

@@ -41,11 +41,18 @@ async def progress(
     )
 
 
-Files = tuple[set[uuid.UUID], set[str], set[uuid.UUID]]
-"""The Drive links, the Drive file chains and the attachments a run read."""
+Files = tuple[set[uuid.UUID], set[str], set[uuid.UUID], set[uuid.UUID]]
+"""The Drive links, the Drive file chains and the attachments a run read, and the chats'
+questions it was given (`Reads.told`)."""
 
 DriveOnly = tuple[set[uuid.UUID], set[str]]
 """The Drive links and file chains alone (the form before attachments were noted)."""
+
+
+_NOTED = (
+    *("pages", "tickets", "drafts", "own_spaces", "drive_links", "drive_files"),
+    *("attachments", "told"),
+)
 
 
 def reply_content(step: int, reply: Reply) -> dict[str, object]:
@@ -59,6 +66,18 @@ def reply_content(step: int, reply: Reply) -> dict[str, object]:
         "duration_ms": reply.duration_ms,
         "model": reply.model,
     }
+
+
+def reads_content(reads: Reads) -> dict[str, object]:
+    """Everything `reads` hold, written as an event notes it
+    (`past_runs_repository.event_reads` reads it back)."""
+    read: dict[str, object] = {
+        name: sorted(str(one) for one in getattr(reads, name))
+        for name in _NOTED
+        if getattr(reads, name)
+    }
+    read |= {name: True for name in ("personal", "outside") if getattr(reads, name)}
+    return {"spaces": sorted(str(space) for space in reads.spaces), "read": read}
 
 
 def tool_content(
@@ -78,8 +97,8 @@ def tool_content(
     `personal`: its result came through the asking person's own connector (or holds
     her own rows); `own_spaces`: the spaces of her own rows it read (new to the run);
     `outside`: it brought the run something from outside (`outside_mark.py`);
-    `drive`: the Drive links, file chains and attachments it read (new to the run,
-    review G2-1, plan M5 rest task 5)."""
+    `drive`: the Drive links, file chains and attachments it read and the chats'
+    questions it was given (new to the run, review G2-1, plan M5 rest task 5)."""
     noted: dict[str, object] = {
         "pages": sorted(str(p) for p in read[0]),
         "tickets": sorted(str(t) for t in read[1]),
@@ -91,14 +110,16 @@ def tool_content(
         noted["own_spaces"] = sorted(str(s) for s in own_spaces)
     if outside:
         noted["outside"] = True
-    links, files, *rest = drive or (set(), set(), set())
-    attachments: set[uuid.UUID] = rest[0] if rest else set()
+    links, files, *rest = drive or (set(), set())
+    attachments, told = (*rest, set(), set())[:2]
     if links:
         noted["drive_links"] = sorted(str(link) for link in links)
     if files:
         noted["drive_files"] = sorted(files)
     if attachments:
         noted["attachments"] = sorted(str(a) for a in attachments)
+    if told:
+        noted["told"] = sorted(str(t) for t in told)
     content: dict[str, object] = {
         "step": step,
         "call_id": call.id,
@@ -128,13 +149,15 @@ def snapshot(reads: Reads) -> Snapshot:
         reads.own_spaces,
         reads.drive_links,
         reads.attachments,
+        reads.told,
     )
     return tuple(set(s) for s in sets), reads.personal, reads.outside, set(reads.drive_files)
 
 
 def drive_seen(reads: Reads) -> Files:
-    """The Drive links, Drive files and attachments the run has read so far (a copy)."""
-    return set(reads.drive_links), set(reads.drive_files), set(reads.attachments)
+    """`Files` as the run has read them so far (a copy)."""
+    links, files = set(reads.drive_links), set(reads.drive_files)
+    return links, files, set(reads.attachments), set(reads.told)
 
 
 def drive_new(reads: Reads, before: Files) -> Files:
@@ -143,6 +166,7 @@ def drive_new(reads: Reads, before: Files) -> Files:
         reads.drive_links - before[0],
         reads.drive_files - before[1],
         reads.attachments - before[2],
+        reads.told - before[3],
     )
 
 
@@ -157,6 +181,7 @@ def restore(reads: Reads, saved: Snapshot) -> None:
         reads.own_spaces,
         reads.drive_links,
         reads.attachments,
+        reads.told,
     )
     for now, then in zip(sets, saved[0], strict=True):
         now.clear()

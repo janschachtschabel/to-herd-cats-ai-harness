@@ -30,3 +30,10 @@ def test_a_repeated_id_gets_one_no_other_call_has() -> None:
 
 def test_a_numbered_id_still_fits_its_column() -> None:
     assert [len(i) <= 200 for i in _ids(distinct(_answer("x" * 200, "x" * 200)))] == [True, True]
+
+
+def test_an_id_longer_than_is_stored_becomes_a_short_one_of_its_own() -> None:
+    long = ["y" * 300, "y" * 301, "y" * 300]
+    first = _ids(distinct(_answer(*long)))
+    assert len(set(first)) == 3 and all(len(i) <= 200 for i in first)
+    assert _ids(distinct(_answer(*long))) == first  # the same again after a lost worker

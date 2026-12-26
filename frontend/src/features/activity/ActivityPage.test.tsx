@@ -88,7 +88,7 @@ describe('activity', () => {
       message_id: null,
       author: { type: 'agent', id: 'hilda', name: 'Hilda' },
       snippet: '',
-      automation: { id: 'au-1', paused_reason: 'owner' },
+      automation: { id: 'au-1', paused_reason: 'owner', agent_lost_space: false },
     })
     mockApi({ ...shellRoutes(makeMe(['ai.use'])), 'GET /api/activity': page([entry]) })
     await renderApp('/activity')

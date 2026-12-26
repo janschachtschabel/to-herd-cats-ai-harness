@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
+import { ApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useChats } from './queries'
@@ -10,7 +11,10 @@ export function ChatList({ chatId }: { chatId: string | undefined }) {
   const { t, i18n } = useTranslation()
   const chats = useChats()
   if (chats.isPending) return <LoadingState />
-  if (chats.isError) return <ErrorState error={chats.error} onRetry={() => void chats.refetch()} />
+  // A chat nobody has set up yet has none of mine.
+  const none = chats.error instanceof ApiError && chats.error.code === 'assistant.not_found'
+  if (chats.isError && !none)
+    return <ErrorState error={chats.error} onRetry={() => void chats.refetch()} />
   if (chats.items.length === 0) {
     return <p className="text-sm text-muted-foreground">{t('assistant.chats.empty')}</p>
   }

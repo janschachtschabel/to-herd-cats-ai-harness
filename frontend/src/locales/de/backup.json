@@ -93,6 +93,7 @@
       "title": "Installation ersetzen",
       "text": "Alles in dieser Installation wird durch den Stand des Archivs {{name}} ersetzt. Vorher wird der jetzige Stand gesichert. Während des Einspielens ist die Installation in Wartung; danach sind alle abgemeldet.",
       "confirm": "Tippe zur Bestätigung den Namen der Organisation ein: {{org}}",
+      "driveKey": "Kopien in Google Drive: Stammt das Archiv von vor dem Verbinden mit Google, verschwinden Verbindung und Wiederherstellungsschlüssel aus der App. Ohne diesen Schlüssel lassen sich die Kopien nicht öffnen. Sieh ihn dir vorher unter „Schlüssel ansehen …“ an und bewahre ihn außerhalb der App auf.",
       "submit": "Ersetzen",
       "started": "Einspielen läuft: Zuerst wird der jetzige Stand gesichert, dann beginnt die Wartung.",
       "failed": "Das letzte Einspielen ({{name}}) ist gescheitert: {{reason}}. Der bisherige Stand ist unverändert.",
@@ -161,7 +162,7 @@
     },
     "demo": {
       "title": "Demo-Daten",
-      "description": "Füllt die Installation mit Beispielinhalt zum Ausprobieren: drei Personen und den Bereich „Team Nord“.",
+      "description": "Füllt die Installation mit Beispielinhalt zum Ausprobieren: drei Personen und einen Bereich, in dem sie zusammenarbeiten.",
       "more": "Mehr dazu",
       "open": "Demo-Daten laden …",
       "lock": "Demo-Personen sperren",
@@ -173,7 +174,7 @@
       "interrupted": "Das Laden wurde unterbrochen (beim Schritt „{{step}}“): Der Prozess endete, oder seither wurde ein Archiv eingespielt. Was bis dahin entstand, bleibt.",
       "restored": "Stand vor den Demo-Daten wiederhergestellt: Die Sicherung vor dem Laden wurde eingespielt, von den Demo-Daten ist nichts geblieben.",
       "agents": {
-        "made": "Zwei Agenten (Hilda und Otto) sind Mitglieder von „Team Nord“, ohne Lauf.",
+        "made": "Zwei Agenten (Hilda und Otto) sind Mitglieder des Demo-Bereichs, ohne Lauf.",
         "skipped": "Agenten übersprungen: Es ist kein KI-Modell allen zugewiesen."
       },
       "people": {
@@ -198,23 +199,25 @@
       },
       "dialog": {
         "title": "Demo-Daten laden",
-        "text": "Das Laden dauert einige Minuten und läuft über die API wie im Browser; die Seite zeigt den Schritt.",
-        "made": "Was entsteht:",
-        "people": "drei Personen, die sich mit dem Passwort unten anmelden:",
-        "space": "der Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Tickets, Sprints und einem Kalender",
-        "agents": "zwei Agenten mit zwei Skills aus der Bibliothek, wenn ein KI-Modell allen zugewiesen ist",
-        "notMade": "Keine Verbindung nach außen, keine Agentenläufe, kein Schalter wird umgelegt.",
-        "fresh": "Diese Installation gilt als frisch: kein Ticket, keine Nachricht einer Person, kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb persönlicher Bereiche, keine Person außer der ersten Eigentümerin und kein Agent. KI-Verbindungen, Gruppen, Skills und Kalendertermine zählen nicht mit.",
-        "notFresh": "Frisch hieße: kein Ticket, keine Nachricht einer Person, kein Team- oder offener Bereich außer „Allgemein“, keine Seite außerhalb persönlicher Bereiche, keine Person außer der ersten Eigentümerin und kein Agent. Diese Installation hat schon Inhalte; die Demo-Daten kommen dazu.",
-        "noWayBack": "Es ist kein Sicherungsverzeichnis eingerichtet: Es wird ohne Sicherung geladen, und es gibt keinen automatischen Weg zurück, nur das Sperren der Demo-Personen.",
-        "backupFirst": "Vorher wird die Installation gesichert; mit diesem Archiv kommst du zum Stand vor den Demo-Daten zurück.",
-        "backupMissing": "Ohne vorhandenes, beschreibbares Sicherungsverzeichnis (HERD_BACKUP_DIR) lassen sich in eine Installation mit Inhalten keine Demo-Daten laden: Es gäbe keinen Weg zurück.",
+        "text": "Beispielinhalt zum Ausprobieren. Das Laden dauert einige Minuten; du siehst dabei, was gerade entsteht.",
+        "made": "Das bekommst du:",
+        "people": "drei Personen, die sich mit dem Passwort unten anmelden können:",
+        "space": "den Bereich „{{team}}“ mit Seiten, Kanälen, Nachrichten, Tickets, Sprints und einem Kalender",
+        "agents": "zwei KI-Agenten, falls schon ein KI-Modell für alle eingerichtet ist",
+        "notMade": "Es wird nichts nach außen gesendet, kein Agent beginnt zu arbeiten, und deine Einstellungen bleiben, wie sie sind.",
+        "fresh": "Die Installation ist noch leer.",
+        "notFresh": "Diese Installation hat schon Inhalte; die Demo-Daten kommen dazu.",
+        "noWayBack": "Hier kann gerade keine Sicherung angelegt werden. Geladene Demo-Daten lassen sich deshalb nicht in einem Schritt wieder entfernen; du kannst nur die Demo-Personen sperren.",
+        "backupFirst": "Vorher wird die Installation gesichert; mit dieser Sicherung kommst du zum Stand vor den Demo-Daten zurück.",
+        "backupMissing": "Hier kann gerade keine Sicherung angelegt werden, und ohne sie gäbe es keinen Weg zurück. In eine Installation mit Inhalten lassen sich dann keine Demo-Daten laden. Wer den Server betreibt, richtet dafür das Verzeichnis für Sicherungen ein (HERD_BACKUP_DIR).",
         "password": "Passwort der Demo-Personen",
-        "passwordHelp": "Mindestens 10 Zeichen; gilt für alle drei Personen, und es gelten die Passwortregeln der Anmeldung. Es wird nirgends gespeichert außer als Hash an den Konten.",
+        "passwordHelp": "Mindestens 10 Zeichen. Es gilt für alle drei Personen und folgt den Passwortregeln der Anmeldung.",
         "confirm": "Zur Bestätigung {{word}} eintippen",
         "confirmHelp": "Nötig, weil die Installation schon Inhalte hat: Die Demo-Daten mischen sich darunter.",
         "submit": "Demo-Daten laden",
-        "starting": "Wird gestartet …"
+        "starting": "Wird gestartet …",
+        "language": "Sprache der Demo-Daten",
+        "languageHelp": "In dieser Sprache entstehen Seiten, Tickets und Nachrichten. Sie lässt sich danach nicht mehr umstellen."
       }
     },
     "drive": {

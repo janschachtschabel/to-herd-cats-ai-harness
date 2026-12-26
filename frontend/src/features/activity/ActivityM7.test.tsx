@@ -6,14 +6,14 @@ import { renderApp } from '@/test/render'
 
 const HILDA = { type: 'agent' as const, id: 'hilda', name: 'Hilda' }
 
-function automationEntry(paused_reason: string | null) {
+function automationEntry(paused_reason: string | null, agent_lost_space = false) {
   return makeActivity({
     reason: 'automation',
     conversation: null,
     message_id: null,
     author: HILDA,
     snippet: '',
-    automation: { id: `au-${paused_reason}`, paused_reason },
+    automation: { id: `au-${paused_reason}`, paused_reason, agent_lost_space },
   })
 }
 
@@ -60,6 +60,18 @@ describe('activity entries of M7', () => {
         { timeout: 5000 },
       ),
     ).toBeInTheDocument()
+  })
+
+  test('paused as its agent no longer reads the space: that cause, not her rights', async () => {
+    mockApi({
+      ...shellRoutes(makeMe(['ai.use'])),
+      'GET /api/activity': page([automationEntry('owner', true)]),
+    })
+    await renderApp('/activity')
+    expect(
+      await screen.findByText(/Hilda ist angehalten: Der Agent liest den Bereich nicht mehr/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/darf sie nicht mehr ausführen/)).toBeNull()
   })
 
   test('a review that came due names the page and no author, and opens its thread', async () => {

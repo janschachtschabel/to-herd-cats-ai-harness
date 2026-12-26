@@ -301,6 +301,16 @@ into the installation, to try the app out with content. Whoever lacks the right 
 nothing of it: every route under `/api/admin/demo` answers like an unknown archive (404
 `backup.not_found`), admins included.
 
+**Where to find it:** also as the card "Demo data" of "First steps". The setup wizard leads
+there by itself; whoever made the first owner through environment variables signs in and
+finds "First steps" at the top of **Spaces** as long as the installation is empty, and
+always under **Administration**.
+
+**In which language:** the dialog asks for it, German or English, preset to the language of the
+owner's profile (`language` `de` or `en` in the request; without it the profile's). It
+applies to everything the demo writes and cannot be changed afterwards. In English the
+space is called "Team North".
+
 **What is made:** three people with addresses under `demo.example` (Anna, Ben and
 Clara; the owner types their password in the dialog, the app's password rules apply),
 the team space "Team Nord" with pages, channels, a direct message, a page discussion,
@@ -526,7 +536,11 @@ use the same client with the same account, they have to be connected again too.
 
 **After a restore into the running installation** copying goes on when the archive holds the
 connection. An archive from before Google was connected does not: the owners are told in the
-activity, and the app and the connection have to be set up again.
+activity, and the app and the connection have to be set up again. The **recovery key** goes
+from the app with it. The new setup gets a new one; the copies made before open only with the
+old one and stay in Google Drive until you delete them there. So look at the key **before**
+such a restore ("View key …") and keep it. If it has happened already, the backup the app
+made before the restore helps: restore that one, and connection and key are back.
 
 **If connecting fails** although you consented at Google, the client secret is usually wrong:
 **"Change client secret …"** enters it anew; client ID and redirect address stay.
@@ -1221,6 +1235,9 @@ shows it). With `docker compose run -v` exactly this name must stand before the 
 a bare `backups` mounts a new, empty volume, and the check reports
 `archive.format_unknown`.
 
+Going back to an older version follows the order in
+[OPERATIONS.md](OPERATIONS.md#going-back-to-the-previous-version).
+
 Check first, then back up, and only after that delete anything: if the check refuses
 (`restore.secret_key_mismatch`, `restore.tools_too_old`, `archive.*`), nothing is lost
 yet.
@@ -1273,7 +1290,8 @@ longer empty (`restore.target_not_empty`).
 
 Not run in a cluster; the names follow the chart (`<f>` is the full name, such as
 `herd-to-herd-cats-ai`). With the release whose image matches the archive's revision or
-is newer:
+is newer (going back to an older version: exactly with that one,
+[OPERATIONS.md](OPERATIONS.md#going-back-to-the-previous-version)):
 
 1. Check and back up while the app is still running (because of the pod affinity the job
    pod needs a running API pod): derive a job from the CronJob with `command`

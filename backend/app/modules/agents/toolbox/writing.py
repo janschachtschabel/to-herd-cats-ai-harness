@@ -58,6 +58,7 @@ from app.modules.agents.personal_mark import ReleaseFirst
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.scope import PlaceKind, organisation_audience, place_of, space_audience
+from app.modules.agents.told import behind
 from app.modules.agents.toolbox.base import NOT_FOUND, CallContext, ToolContext, WriteContext
 from app.modules.ai.models import AiPolicy
 from app.runtime.loop import ToolResult
@@ -190,15 +191,18 @@ async def into_own_conversation(ctx: CallContext, conversation_id: uuid.UUID) ->
 
 async def drafts_read(ctx: CallContext) -> set[uuid.UUID]:
     """The spaces of drafts the run read: noted when read, and pages it read that
-    are drafts now."""
+    are drafts now; those behind a chat's question it was given too (`told.py`)."""
     now = await ReadRepository(ctx.session, ctx.actor.org_id).draft_spaces(ctx.reads.pages)
-    return ctx.reads.drafts | now
+    told = await behind(ctx.session, ctx.actor.org_id, ctx.reads.told)
+    return ctx.reads.drafts | now | told.drafts
 
 
 async def spaces_read(ctx: CallContext) -> set[uuid.UUID]:
-    """The spaces the run read: where it read, and where its pages and tickets are now."""
+    """The spaces the run read: where it read, and where its pages and tickets are now;
+    those behind a chat's question it was given too (`told.py`)."""
     now = await ReadRepository(ctx.session, ctx.actor.org_id).now(ctx.reads)
-    return ctx.reads.spaces | now.spaces
+    told = await behind(ctx.session, ctx.actor.org_id, ctx.reads.told)
+    return ctx.reads.spaces | now.spaces | told.readers
 
 
 async def _within_limit(ctx: CallContext) -> bool:

@@ -13,8 +13,9 @@ NOTE = ".md"
 MAX_STEM_BYTES = 200
 FALLBACK = "Seite"
 
-_FORBIDDEN = re.compile(r'[\x00-\x1f\x7f\\/:*?"<>|#^\[\]\s]+')
+_FORBIDDEN = re.compile(r'[\x00-\x1f\x7f-\x9f\ufeff\\/:*?"<>|#^\[\]\s]+')
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\\]")
+_REFUSED = re.compile(r'[:*?"<>|]+')  # by Windows and Android, in any name
 _RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?")
 
 
@@ -29,17 +30,42 @@ def stem_of(title: str) -> str:
     return f"{text}_" if _RESERVED.fullmatch(text) else text
 
 
+def _numbered_stem(stem: str, count: int | str) -> str:
+    """`Plan` → `Plan 2`, never longer than `stem_of` leaves a name."""
+    return f"{_cut(stem, MAX_STEM_BYTES - len(f' {count}')).rstrip(' .')} {count}"
+
+
 def titled(stem: str, title: str) -> bool:
     """Whether the file `<stem>.md` may be the note of a page titled `title`: named so,
     or numbered beside another page of that title."""
     own, name = stem_of(title), stem_of(stem)
-    return name == own or re.fullmatch(re.escape(own) + r" [1-9]\d{0,3}", name) is not None
+    number = re.search(r" ([1-9]\d{0,3})$", name)
+    return name == own or (number is not None and name == _numbered_stem(own, number[1]))
 
 
 def file_name(filename: str) -> str:
     """An attachment's name as a vault takes it, its extension kept."""
     stem, dot, extension = filename.rpartition(".")
     return f"{stem_of(stem)}.{stem_of(extension)}" if dot and stem else stem_of(filename)
+
+
+def _fitting(part: str) -> str:
+    if not _REFUSED.search(part) and part == part.rstrip(" .") and not _RESERVED.fullmatch(part):
+        return part
+    name = _REFUSED.sub(" ", part).strip(" ").rstrip(" .")
+    stem, dot, extension = name.rpartition(".")
+    name = f"{stem.rstrip(' ')}{dot}{extension}"
+    if _RESERVED.fullmatch(name):
+        base, dot, rest = name.partition(".")
+        return f"{base}_{dot}{rest}"
+    return f"_{name}" if not name or name.startswith(".") else name
+
+
+def fitting(path: str) -> str:
+    """The path of a vault's file as every system can write it: a Mac's `Was ist das?.png`
+    is `Was ist das.png`. One that fits stays. The plugin reckons it too
+    (`frontend/obsidian/paths.ts`)."""
+    return "/".join(map(_fitting, path.split("/")))
 
 
 def key(path: str) -> str:
@@ -80,7 +106,7 @@ def free(name: str, taken: Container[str], folder: str = "", *, note: bool = Fal
     candidate, count = name, 1
     while key(f"{prefix}{candidate}{suffix}") in taken:
         count += 1
-        candidate = f"{name} {count}" if note else numbered(name, count)
+        candidate = _numbered_stem(name, count) if note else numbered(name, count)
     return candidate
 
 

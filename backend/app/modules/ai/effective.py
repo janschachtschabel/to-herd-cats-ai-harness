@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import SystemRole
 from app.modules.ai.assignment_repository import AssignmentRepository, Resolved
-from app.modules.ai.models import Purpose
+from app.modules.ai.models import DataLocation, Purpose
 
 CHAT_PURPOSES = frozenset({Purpose.CHAT, Purpose.BOTH})
 
@@ -24,6 +24,8 @@ class Effective:
     source: str
     connection_id: uuid.UUID
     model: str
+    location: DataLocation  # where what is sent to it is processed
+    supports_tools: bool
 
 
 def judge(resolved: Resolved | None) -> Effective | None:
@@ -38,7 +40,15 @@ def judge(resolved: Resolved | None) -> Effective | None:
         and resolved.connection_purpose in CHAT_PURPOSES
         and resolved.model_listed is True
     )
-    return Effective(resolved.source, resolved.connection_id, resolved.model) if usable else None
+    if not usable or resolved.data_location is None:
+        return None
+    return Effective(
+        resolved.source,
+        resolved.connection_id,
+        resolved.model,
+        DataLocation(resolved.data_location),
+        bool(resolved.supports_tools),
+    )
 
 
 async def effective_assignment(

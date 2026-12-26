@@ -13,18 +13,20 @@ import {
 import { errorMessage } from '@/lib/errors'
 import { ActivityItem } from './ActivityItem'
 import { useActivity, useReadAllActivity } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 /** "Activity" (spec 6.2): what concerns me, newest first. Each entry leads into its
  *  conversation (and counts as read); "done" puts it away. */
 export function ActivityPage() {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const [includeDone, setIncludeDone] = useState(false)
   const activity = useActivity(includeDone)
   const readAll = useReadAllActivity()
   const spaces = useSpaces()
   const spaceNames = useMemo(
-    () => new Map(spaces.items.map((space) => [space.id, space.name])),
-    [spaces.items],
+    () => new Map(spaces.items.map((space) => [space.id, nameOf(space)])),
+    [spaces.items, nameOf],
   )
   return (
     <div>

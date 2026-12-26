@@ -1,10 +1,12 @@
 """Pausing an automation by itself (plan M7 decisions 2 and 13), with an activity
 entry (reason `automation`, bound to the automation, ids only in its event):
 
-- `owner`: its owner no longer may run it (`standing.owner_may_run`): the agent's
-  responsible person learns of it, and at a place in a space also the people who
-  manage the space (in a DM, only the responsible person: nobody else sees it). One
-  of them, or anyone who could make it, may take it over (`takeover.py`).
+- `owner`: its owner no longer may run it (`standing.owner_may_run`): its owner learns
+  of it while active (somebody else may have caused it, e.g. taken the agent out of the
+  space the rule watches). At a place in a space also the agent's responsible person and
+  the people who manage the space: one of them, or anyone who could make it, may take
+  it over (`takeover.py`). In a DM nobody but the owner could, so the responsible person
+  hears of it only when the owner no longer acts.
 - `failing`: three runs in a row did not end `completed`: its owner learns of it.
 
 Its watchers hear of it (`live.changed`). Called in the transaction that found it
@@ -24,6 +26,7 @@ from app.modules.automations.models import Automation, PausedReason
 from app.modules.automations.repository import AutomationRepository
 from app.modules.messaging.notification_models import NotificationReason
 from app.modules.messaging.notification_repository import NotificationRepository
+from app.modules.users.repository import UserRepository
 
 
 async def pause(session: AsyncSession, automation: Automation, reason: PausedReason) -> None:
@@ -59,9 +62,13 @@ async def _told(
 ) -> set[uuid.UUID]:
     if reason == PausedReason.FAILING:
         return {automation.owner_user_id}
-    agent = await AgentRepository(session, automation.org_id).get(automation.agent_id)
-    told = {agent.responsible_user_id} if agent is not None else set()
+    owner = await UserRepository(session).get_current(automation.org_id, automation.owner_user_id)
+    told = {owner.id} if owner is not None and owner.is_active else set()
     place = await repo.place(automation)
+    if place.space_id is not None or not told:
+        agent = await AgentRepository(session, automation.org_id).get(automation.agent_id)
+        assert agent is not None  # the automation goes with its agent
+        told.add(agent.responsible_user_id)
     if place.space_id is not None:
         told |= set(await repo.managers(place.space_id))
     return told

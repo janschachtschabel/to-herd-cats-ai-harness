@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { useMe } from '@/features/auth/queries'
 import { Field, SaveError } from '@/features/shared/forms'
+import { useBackupDrive } from './drive/queries'
 import { useReplaceInstallation } from './queries'
 
 /** Replacing the whole installation, confirmed by typing the organisation's name (the
@@ -29,6 +30,7 @@ export function ReplaceDialog({
   const org = useMe()?.org.name ?? ''
   const [typed, setTyped] = useState('')
   const replace = useReplaceInstallation()
+  const drive = useBackupDrive().data?.copying
   const close = (open: boolean) => {
     if (!open) {
       setTyped('')
@@ -43,6 +45,11 @@ export function ReplaceDialog({
           <DialogTitle>{t('backup.replace.title')}</DialogTitle>
           <DialogDescription>{t('backup.replace.text', { name: archive ?? '' })}</DialogDescription>
         </DialogHeader>
+        {drive?.connected && (
+          <p role="note" className="text-sm">
+            {t('backup.replace.driveKey')}
+          </p>
+        )}
         <Field label={t('backup.replace.confirm', { org })}>
           {(props) => (
             <Input

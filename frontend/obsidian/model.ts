@@ -77,7 +77,8 @@ export interface Known {
   /** Of the app's content when both agreed (it writes a note a little differently). */
   remoteHash: string
   localPath: string
-  /** Where it lies now: a rename in Obsidian moves this alone. */
+  /** Where it lies now: a rename in Obsidian moves this alone. With a `/` at the end: it
+   *  is gone, and another file has its name (`follow.ts`). */
   at: string
   hash: string
   mtime: number
@@ -90,8 +91,9 @@ export interface State {
   /** The app's `restored` when `known` was written. */
   restored?: string | null
   known: Known[]
-  /** What the app does not take, by path, until the file changes. */
-  refused: Record<string, Stat & { code: string }>
+  /** What the app does not take, by path, until the file changes; `move`: its content is
+   *  there, only the new name is refused. */
+  refused: Record<string, Stat & { code: string; move?: boolean }>
 }
 
 export const emptyState = (): State => ({ seen: null, known: [], refused: {} })
@@ -110,6 +112,8 @@ export interface Report {
   conflicts: string[]
   /** What stays out of the app, with the reason's code. */
   refused: { path: string; code: string }[]
+  /** What this device could not write, rename or delete: tried again with every run. */
+  failed: string[]
   /** Changed here, but the person may only read the space. */
   readOnly: string[]
   /** Stopped before many deletions; the next run asks again. */

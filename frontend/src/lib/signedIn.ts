@@ -3,6 +3,16 @@ import { api, ApiError } from './api'
 /** Whom this tab knows as signed in; null for nobody, or as long as it is not known. */
 let person: string | null = null
 let stay = new AbortController()
+/** The last person known, kept while nobody is signed in. */
+let last: string | null = null
+const forgets: (() => void)[] = []
+
+/** For whatever a module keeps in this tab's memory of what a person wrote: `forget` is
+ *  called before anybody else is signed in here, as a sign-in does not load the page anew.
+ *  The same person finds it again, also after a session that ended by itself. */
+export function forgetWithPerson(forget: () => void): void {
+  forgets.push(forget)
+}
 
 /** Told by the app whenever it learns who is signed in (`features/auth/watch.ts`). */
 export function noteSignedIn(id: string | null): void {
@@ -10,6 +20,9 @@ export function noteSignedIn(id: string | null): void {
   person = id
   stay.abort()
   stay = new AbortController()
+  if (id === null || id === last) return
+  last = id
+  for (const forget of forgets) forget()
 }
 
 /** Aborted once the person signed in now no longer is. Take it when work begins that

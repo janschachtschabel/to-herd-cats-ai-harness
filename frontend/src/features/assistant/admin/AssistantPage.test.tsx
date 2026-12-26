@@ -25,6 +25,24 @@ const routes = (given: Record<string, unknown>) =>
   } as Parameters<typeof mockApi>[0])
 
 describe('setting the AI chat up', () => {
+  test('it says that the areas need a model with tools, and when one’s own has none', async () => {
+    routes({
+      'GET /api/auth/me': makeMe(['agent.manage', 'ai.use']),
+      'GET /api/admin/assistant': settings({ enabled: true, name: 'KI-Chat', version: 1 }),
+      'GET /api/assistant': {
+        available: true,
+        can_set_up: true,
+        agent_id: 'agent-chat',
+        name: 'KI-Chat',
+        areas: [],
+        without_tools: true,
+      },
+    })
+    await renderApp('/admin/assistant')
+    expect(await screen.findByText(/nur mit einem Modell, das Werkzeuge nutzt/)).toBeVisible()
+    expect(await screen.findByText(/Dein eigenes KI-Modell kann keine Werkzeuge/)).toBeVisible()
+  })
+
   test('the first saving sends every area as shown', async () => {
     const api = routes({
       'GET /api/admin/assistant': settings(),
@@ -88,5 +106,28 @@ describe('setting the AI chat up', () => {
         version: 5,
       }),
     )
+  })
+
+  test('its single tools stand folded and without a word about levels', async () => {
+    const id = '00000000-0000-7000-8000-0000000000c1'
+    const tool = (name: string, level: number, grant: string) => ({
+      ...{ name, level, effect: 'write', entry: null, default: grant, effective: grant },
+      ...{ external: null, via_mcp: false },
+    })
+    routes({
+      'GET /api/admin/assistant': settings({ agent_id: id, enabled: true, version: 1 }),
+      'GET /api/agents/:id': { id, name: 'KI-Chat', kind: 'internal', version: 1, level: 4 },
+      'GET /api/agents/:id/skills': { version: 1, skills: [] },
+      'GET /api/agents/:id/tools': {
+        ...{ agent_id: id, level: 4, max_level: 4, version: 1 },
+        tools: [tool('search', 1, 'allow'), tool('send_mail', 4, 'confirm')],
+      },
+    })
+    const { user } = await renderApp('/admin/assistant')
+    await user.click(await screen.findByText(/2 von 2 Werkzeugen nutzbar/))
+    const table = screen.getByRole('table', { name: 'Werkzeuge des Chats' })
+    const choice = within(table).getByRole('combobox', { name: 'Freigabe für E-Mail senden' })
+    expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('Standard (nach Freigabe)')
+    expect(screen.queryByText(/Stufe/)).toBeNull()
   })
 })

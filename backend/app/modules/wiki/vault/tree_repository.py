@@ -38,12 +38,6 @@ class FileRow:
     vault_path: str | None
 
 
-@dataclass(frozen=True, slots=True)
-class Showing:
-    id: uuid.UUID
-    no_ai: bool
-
-
 class VaultRepository:
     def __init__(self, session: AsyncSession, actor: Actor, space_id: uuid.UUID) -> None:
         self.session = session
@@ -98,9 +92,10 @@ class VaultRepository:
         return list(await self.session.scalars(stmt))
 
     async def stored(self, file_ids: list[uuid.UUID]) -> list[tuple[uuid.UUID, str, bool]]:
-        """(id, storage key, whether locked for AI) of those files the actor sees now."""
+        """(id, storage key, whether locked for AI, itself or with its page) of those files
+        the actor sees now."""
         rows = await self.session.execute(
-            select(Attachment.id, Attachment.storage_key, Attachment.no_ai)
+            select(Attachment.id, Attachment.storage_key, Attachment.no_ai | Page.no_ai)
             .join(Page, Page.id == Attachment.page_id)
             .where(self.seen, Attachment.space_id == self.space_id, Attachment.id.in_(file_ids))
         )
@@ -114,29 +109,77 @@ class VaultRepository:
             )
         )
 
-    async def showing(
-        self, file_ids: list[uuid.UUID], *, but: uuid.UUID
-    ) -> dict[uuid.UUID, Showing]:
-        """Of these files those that another page the actor sees shows, each with one such
-        page, a published one first."""
-        texts = [Page.content_md.contains(f"/api/attachments/{id_}") for id_ in file_ids]
-        rows = await self.session.execute(
-            select(Page.id, Page.no_ai, Page.content_md)
-            .where(self.seen, Page.space_id == self.space_id, Page.id != but, or_(*texts))
-            .order_by(Page.status != PageStatus.PUBLISHED, Page.id)
+    async def files_on(self, page_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+        """The files of these pages, whether they are in the trash or not."""
+        rows = await self.session.scalars(
+            select(Attachment.id).where(
+                Attachment.org_id == self.org_id,
+                Attachment.space_id == self.space_id,
+                Attachment.page_id.in_(page_ids),
+            )
         )
-        found: dict[uuid.UUID, Showing] = {}
-        for id_, no_ai, content in rows:
-            for file_id in links.linked(content) & set(file_ids):
-                found.setdefault(file_id, Showing(id_, no_ai))
+        return list(rows)
+
+    async def in_trash(self, file_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+        """Of these files those that belong to a page in the trash."""
+        rows = await self.session.scalars(
+            select(Attachment.id)
+            .join(Page, Page.id == Attachment.page_id)
+            .where(
+                Attachment.org_id == self.org_id,
+                Attachment.space_id == self.space_id,
+                Attachment.id.in_(list(file_ids)),
+                Page.trashed_at.is_not(None),
+            )
+        )
+        return set(rows)
+
+    async def shown(
+        self, *, files: set[uuid.UUID] | None = None, pages: list[uuid.UUID] | None = None
+    ) -> dict[uuid.UUID, uuid.UUID]:
+        """The files (of `files`) that published pages (of `pages`) show, each with one such
+        page, one open to AI first. Drafts do not count: they would hide a file."""
+        stmt = (
+            select(Page.id, Page.content_md)
+            .where(
+                self.seen,
+                Page.space_id == self.space_id,
+                Page.status == PageStatus.PUBLISHED,
+                Page.content_md.contains("/api/attachments/"),
+            )
+            .order_by(Page.no_ai, Page.id)
+        )
+        if pages is not None:
+            stmt = stmt.where(Page.id.in_(pages))
+        found: dict[uuid.UUID, uuid.UUID] = {}
+        for page_id, content in await self.session.execute(stmt):
+            for file_id in links.linked(content):
+                if files is None or file_id in files:
+                    found.setdefault(file_id, page_id)
         return found
 
-    async def hand_over(
-        self, file_ids: Iterable[uuid.UUID], page_id: uuid.UUID, *, lock: bool
-    ) -> None:
-        """The files belong to another page of the space now; `lock`: and AI may not read
-        them (never the other way)."""
-        values = {"no_ai": True} if lock else {}
+    async def lock(self, file_ids: list[uuid.UUID]) -> None:
+        """AI may not read these files from now on."""
+        await self.session.execute(
+            update(Attachment)
+            .where(
+                Attachment.org_id == self.org_id,
+                Attachment.space_id == self.space_id,
+                Attachment.id.in_(file_ids),
+                ~Attachment.no_ai,
+            )
+            .values(no_ai=True, version=Attachment.version + 1)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    async def hand_over(self, file_ids: Iterable[uuid.UUID], page_id: uuid.UUID) -> None:
+        """The files belong to another page of the space now. Locked for AI by the page they
+        leave or the one they come to, they are so themselves from then on."""
+        locked = exists().where(
+            Page.org_id == self.org_id,
+            or_(Page.id == Attachment.page_id, Page.id == page_id),
+            Page.no_ai,
+        )
         await self.session.execute(
             update(Attachment)
             .where(
@@ -144,6 +187,10 @@ class VaultRepository:
                 Attachment.space_id == self.space_id,
                 Attachment.id.in_(list(file_ids)),
             )
-            .values(page_id=page_id, version=Attachment.version + 1, **values)
+            .values(
+                page_id=page_id,
+                version=Attachment.version + 1,
+                no_ai=Attachment.no_ai | locked.correlate(Attachment),
+            )
             .execution_options(synchronize_session="fetch")
         )

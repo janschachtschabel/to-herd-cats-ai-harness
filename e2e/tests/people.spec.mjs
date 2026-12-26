@@ -51,7 +51,7 @@ test("a person presents herself; a colleague finds her and writes to her", async
 
   const his = await ben.newPage();
   await his.goto("/spaces");
-  await his.getByRole("link", { name: "Team", exact: true }).click();
+  await his.getByRole("link", { name: "Personen", exact: true }).click();
   await his.getByLabel("Nach Name oder Position suchen").fill("kranichpost");
   const cards = his.getByRole("main").getByRole("listitem");
   await expect(cards).toHaveCount(1);

@@ -65,6 +65,13 @@ test('a reader sees them and changes nothing', async () => {
   expect(screen.queryByRole('menuitem', { name: 'Eigenschaften …' })).toBeNull()
 })
 
+test('a page without any offers none: they come with a note from Obsidian', async () => {
+  const { user } = await open({ ...kranich, properties: '', property_list: [] })
+  await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen' }))
+  expect(await screen.findByRole('menuitem', { name: /^Umbenennen/ })).toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: 'Eigenschaften …' })).toBeNull()
+})
+
 test('an editor changes them at the version read', async () => {
   const { user, calls } = await open(kranich, 'editor', {
     'PUT /api/pages/:id/properties': { ...kranich, version: 2, property_list: [] },
@@ -72,6 +79,7 @@ test('an editor changes them at the version read', async () => {
   await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen' }))
   await user.click(await screen.findByRole('menuitem', { name: 'Eigenschaften …' }))
   const dialog = await screen.findByRole('dialog', { name: 'Eigenschaften' })
+  expect(dialog).toHaveAccessibleDescription(/aus Obsidian/)
   const text = within(dialog).getByRole('textbox')
   expect(text).toHaveValue(kranich.properties)
   await user.clear(text)

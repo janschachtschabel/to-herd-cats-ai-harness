@@ -82,7 +82,7 @@ desktop and on the phone.
   and single pages and files can be locked for AI.
 - **Skills and memory**: instructions in the SKILL.md format, a library of 40 ready
   skills, memory pages per agent and space, and a personal agent for each person.
-- **Automations**: one-off and recurring tasks for agents, rules on events, with budgets
+- **Automatic tasks**: one-off and recurring tasks for agents, rules on events, with budgets
   per organisation, person and agent.
 - **MCP** both ways: Claude Code, Codex and other clients use the app with an access
   token, and agents use the tools of outside MCP servers such as GitHub or GitLab.
@@ -92,7 +92,7 @@ desktop and on the phone.
 ### People and their own space
 
 - **Profiles**: everyone introduces themselves to the team with a picture, name, position
-  and a few sentences; the page "Team" lists everybody, and a click on the name at a
+  and a few sentences; the page "People" lists everybody, and a click on the name at a
   message leads to the profile.
 - **A space of your own**: each person has "My space" for notes, pages and files. Only
   they and the administrators can see it.

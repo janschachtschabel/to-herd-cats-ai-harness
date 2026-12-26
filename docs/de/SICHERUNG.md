@@ -307,6 +307,16 @@ Demo-Daten in die Installation, um die App mit Inhalt auszuprobieren. Wer das Re
 nicht hat, erfährt nichts davon: Jede Route unter `/api/admin/demo` antwortet wie ein
 unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
 
+**Wo man sie findet:** auch als Karte „Demo-Daten“ der „Ersten Schritte“. Der
+Einrichtungsdialog führt von selbst dorthin; wer die erste Person über Umgebungsvariablen
+angelegt hat, meldet sich an und findet „Erste Schritte“ oben in den **Bereichen**,
+solange die Installation leer ist, und immer unter **Verwaltung**.
+
+**In welcher Sprache:** Der Dialog fragt danach, Deutsch oder Englisch; voreingestellt
+ist die Sprache des Profils (`language` `de` oder `en` in der Anfrage; ohne Angabe die des
+Profils). Sie gilt für alles, was die Demo schreibt, und lässt sich danach nicht mehr
+umstellen. Auf Englisch heißt der Bereich „Team North“.
+
 **Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
@@ -543,7 +553,13 @@ verbunden werden.
 
 **Nach dem Einspielen in die laufende Installation** wird weiter kopiert, wenn das Archiv die
 Verbindung enthält. Ein Archiv von vor dem Verbinden enthält sie nicht: Die Inhaberinnen und
-Inhaber sehen es in der Aktivität, und App und Verbindung sind neu einzurichten.
+Inhaber sehen es in der Aktivität, und App und Verbindung sind neu einzurichten. Mit ihm
+verschwindet auch der **Wiederherstellungsschlüssel** aus der App. Die neue Einrichtung
+bekommt einen neuen; die Kopien von vorher lassen sich nur mit dem alten öffnen und bleiben
+in Google Drive, bis du sie dort löschst. Sieh dir den Schlüssel deshalb **vor** dem
+Einspielen an („Schlüssel ansehen …“) und bewahre ihn auf. Ist es schon geschehen, hilft
+die Sicherung, die die App vor dem Einspielen gemacht hat: Spiele sie ein, dann sind
+Verbindung und Schlüssel wieder da.
 
 **Scheitert das Verbinden**, obwohl du bei Google zugestimmt hast, stimmt meist das
 Client-Secret nicht: **„Client-Secret ändern …“** trägt es neu ein; Client-ID und
@@ -1267,6 +1283,9 @@ zeigt es). Bei `docker compose run -v` muss genau dieser Name vor dem Doppelpunk
 stehen: Ein bloßes `backups` hängt ein neues, leeres Volume ein, und die Prüfung meldet
 `archive.format_unknown`.
 
+Zurück auf eine ältere Version geht es in der Reihenfolge aus
+[BETRIEB.md](BETRIEB.md#zurück-auf-die-vorige-version).
+
 Erst prüfen, dann sichern, erst danach etwas löschen: Lehnt die Prüfung ab
 (`restore.secret_key_mismatch`, `restore.tools_too_old`, `archive.*`), ist noch nichts
 verloren.
@@ -1318,7 +1337,8 @@ einspielen“ wie oben. Nicht `docker compose up` vor dem Einspielen: der App-Di
 
 Nicht in einem Cluster ausgeführt; die Namen folgen dem Chart (`<f>` ist der
 vollständige Name, etwa `herd-to-herd-cats-ai`). Mit dem Release, dessen Image zur
-Revision des Archivs passt oder neuer ist:
+Revision des Archivs passt oder neuer ist (zurück auf eine ältere Version: genau mit dieser,
+[BETRIEB.md](BETRIEB.md#zurück-auf-die-vorige-version)):
 
 1. Prüfen und sichern, solange die App noch läuft (der Job-Pod braucht wegen der
    Pod-Affinität einen laufenden API-Pod): einen Job aus dem CronJob mit `command`

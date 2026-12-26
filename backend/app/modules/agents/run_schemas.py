@@ -62,7 +62,9 @@ class RunOut(BaseModel):
     when it ends unanswered; `stop_reason` once `done`; `cancel_requested`: someone
     asked it to stop. `trigger_message_id`: the message that asked (a DM's message or
     a mention; null for a run on a ticket assigned to the agent); `chain_depth`: the
-    handovers from agent to agent that led to it (0: a person asked it)."""
+    handovers from agent to agent that led to it (0: a person asked it).
+    `asked_agent`: the agent whose answer the waiting run (a chat's) waits for; null while
+    it waits for a person."""
 
     id: uuid.UUID
     agent_id: uuid.UUID
@@ -84,6 +86,7 @@ class RunOut(BaseModel):
     finished_at: datetime | None
     usage: RunUsageOut
     cancel_requested: bool
+    asked_agent: str | None
 
     @classmethod
     def of(cls, view: "RunView") -> "RunOut":
@@ -122,6 +125,7 @@ class RunOut(BaseModel):
                 cost=totals.cost,
             ),
             cancel_requested=row.cancel_requested,
+            asked_agent=row.asked_agent,
         )
 
 

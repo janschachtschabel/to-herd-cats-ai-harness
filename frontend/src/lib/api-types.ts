@@ -1097,6 +1097,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/{agent_id}/watchable-spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spaces To Watch
+         * @description The spaces an event rule in the caller's DM with the agent may watch: those both
+         *     read (404 `agent.not_found` for an agent she may not address).
+         */
+        get: operations["spaces_to_watch_api_agents__agent_id__watchable_spaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ai/assignments": {
         parameters: {
             query?: never;
@@ -7291,9 +7312,12 @@ export interface components {
          * ActivityAutomation
          * @description The automation a notification is about (it was paused: plan M7); its agent is
          *     the entry's `author`; `paused_reason` why it is paused now (`owner`, `failing`,
-         *     `manual`), null once it runs again.
+         *     `manual`), null once it runs again; `agent_lost_space`: `owner`, as its agent does not
+         *     read the space it watches.
          */
         ActivityAutomation: {
+            /** Agent Lost Space */
+            agent_lost_space: boolean;
             /**
              * Id
              * Format: uuid
@@ -8357,7 +8381,8 @@ export interface components {
         };
         /**
          * AssistantOut
-         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on.
+         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on;
+         *     `without_tools`: her model takes no tools, so the chat can use none of the areas.
          */
         AssistantOut: {
             /** Agent Id */
@@ -8370,6 +8395,8 @@ export interface components {
             can_set_up: boolean;
             /** Name */
             name: string | null;
+            /** Without Tools */
+            without_tools: boolean;
         };
         /**
          * AssistantSettingsIn
@@ -8644,7 +8671,8 @@ export interface components {
          *     now (none for an event rule, or once done). `redacted`: the caller sees it but
          *     may not read its place, so `instruction`, `place.name` and `place.ticket_number`
          *     are null (`words.py`). `term_errors`: terms in a row the due loop could not fire
-         *     and set aside (0: none).
+         *     and set aside (0: none). `agent_lost_space`: it is paused (`owner`) and its agent does
+         *     not read the space it watches.
          */
         AutomationOut: {
             abilities: components["schemas"]["AbilitiesOut"];
@@ -8655,6 +8683,8 @@ export interface components {
             /** Active Until */
             active_until: string | null;
             agent: components["schemas"]["NamedOut"];
+            /** Agent Lost Space */
+            agent_lost_space: boolean;
             /** Cron */
             cron: string | null;
             event_type: components["schemas"]["EventType"] | null;
@@ -9862,11 +9892,14 @@ export interface components {
          * DemoLoadIn
          * @description `people_password`: the three demo people's password (the app's password rules;
          *     422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the
-         *     typed word `demo.example`, needed where the installation is not fresh.
+         *     typed word `demo.example`, needed where the installation is not fresh. `language`: the
+         *     language of the content made; without it, that of the owner's profile.
          */
         DemoLoadIn: {
             /** Confirm */
             confirm?: string | null;
+            /** Language */
+            language?: ("de" | "en") | null;
             /**
              * People Password
              * Format: password
@@ -13656,6 +13689,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[NamedOut] */
+        Page_NamedOut_: {
+            /** Items */
+            items: components["schemas"]["NamedOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[ObsidianConnectionOut] */
         Page_ObsidianConnectionOut_: {
             /** Items */
@@ -14797,6 +14837,8 @@ export interface components {
          *     asked it to stop. `trigger_message_id`: the message that asked (a DM's message or
          *     a mention; null for a run on a ticket assigned to the agent); `chain_depth`: the
          *     handovers from agent to agent that led to it (0: a person asked it).
+         *     `asked_agent`: the agent whose answer the waiting run (a chat's) waits for; null while
+         *     it waits for a person.
          */
         RunOut: {
             /**
@@ -14806,6 +14848,8 @@ export interface components {
             agent_id: string;
             /** Agent Name */
             agent_name: string;
+            /** Asked Agent */
+            asked_agent: string | null;
             /**
              * Asker Id
              * Format: uuid
@@ -19668,6 +19712,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentToolsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spaces_to_watch_api_agents__agent_id__watchable_spaces_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                agent_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_NamedOut_"];
                 };
             };
             /** @description Validation Error */

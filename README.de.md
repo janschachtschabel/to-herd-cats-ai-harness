@@ -16,7 +16,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 ### Wissen und Dokumente
 
 - Ein **Wiki** in jedem Bereich: Seiten in einem Baum, in Markdown geschrieben oder live
-  gemeinsam bearbeitet, mit Versionen, Papierkorb, Schlagworten und einer Diskussion je
+  gemeinsam bearbeitet, mit Versionen, Papierkorb, Tags und einer Diskussion je
   Seite.
 - **Anhänge werden durchsuchbarer Text**: Text, Markdown, CSV und HTML immer; PDF, Word,
   Excel und PowerPoint, auch Scans, mit dem optionalen Umwandlungsdienst auf Ihrem
@@ -32,7 +32,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 ### Aufgaben und Projekte
 
 - **Tickets** als Epics, Stories, Aufgaben und Fehler, mit Schlüsseln wie `HC-12`,
-  Status je Bereich, zugewiesenen Personen, Schlagworten, Fälligkeiten und einem Thread
+  Status je Bereich, zugewiesenen Personen, Tags, Fälligkeiten und einem Thread
   je Ticket.
 - Ein **Board** zum Verschieben der Karten, **Sprints** mit Backlog, eine
   **Tagesansicht** mit dem, was sich seit dem letzten Arbeitstag geändert hat, und
@@ -89,7 +89,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - **Skills und Gedächtnis**: Anleitungen im SKILL.md-Format, eine Bibliothek mit 40
   fertigen Skills, Gedächtnisseiten je Agent und Bereich und ein persönlicher Agent für
   jede Person.
-- **Automatisierungen**: einmalige und wiederkehrende Aufgaben für Agenten, Regeln auf
+- **Automatische Aufgaben**: einmalige und wiederkehrende Aufgaben für Agenten, Regeln auf
   Ereignisse, mit Budgets je Organisation, Person und Agent.
 - **MCP** in beide Richtungen: Claude Code, Codex und andere Programme nutzen die App mit
   einem Zugangstoken, und Agenten nutzen die Werkzeuge fremder MCP-Server wie GitHub oder
@@ -100,7 +100,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 ### Personen und ihr eigener Bereich
 
 - **Profile**: Jede Person stellt sich dem Team mit Bild, Name, Position und ein paar
-  Sätzen vor; die Seite „Team“ zeigt alle, und ein Klick auf den Namen an einer Nachricht
+  Sätzen vor; die Seite „Personen“ zeigt alle, und ein Klick auf den Namen an einer Nachricht
   führt zum Profil.
 - **Ein eigener Bereich**: Jede Person hat „Mein Bereich“ für Notizen, Seiten und
   Dateien. Nur sie und die Administratoren können ihn sehen.

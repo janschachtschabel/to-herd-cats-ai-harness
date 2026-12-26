@@ -34,6 +34,8 @@ class Resolved:
     connection_enabled: bool | None
     connection_purpose: str | None
     model_listed: bool | None
+    data_location: str | None
+    supports_tools: bool | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,6 +208,8 @@ class AssignmentRepository:
                 AiConnection.enabled,
                 AiConnection.purpose,
                 AiConnection.models.has_key(first.c.model),
+                AiConnection.data_location,
+                AiConnection.supports_tools,
             )
             .select_from(User)
             .outerjoin(first, true())
@@ -215,7 +219,7 @@ class AssignmentRepository:
         row = (await self.session.execute(stmt)).one_or_none()
         if row is None:
             return None
-        role, active, rank, no_ai, connection_id, model, enabled, purpose, listed = row
+        role, active, rank, no_ai, connection_id, model, enabled, purpose, listed, *kind = row
         return Resolved(
             system_role=role,
             is_active=active,
@@ -226,4 +230,6 @@ class AssignmentRepository:
             connection_enabled=enabled,
             connection_purpose=purpose,
             model_listed=listed,
+            data_location=kind[0],
+            supports_tools=kind[1],
         )

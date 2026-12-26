@@ -39,7 +39,7 @@ for (const [path, shown] of [
   ["/admin/agents", "main header button"],
   ["/admin/ai/index", "#index-model"],
   ["/admin/system", "table"],
-  ["/profile", "#presentation-heading"],
+  ["/profile", "main section h2"],
   ["/team", "main li a"],
   ["/admin/groups", "main header button"],
 ]) {
@@ -59,6 +59,25 @@ test("an agent's page fits a phone: nothing cut off, no sideways scrolling", asy
   await page.goto(`/admin/agents/${hilda.id}`);
   await expect(page.locator("#agent-tasks")).toBeVisible();
   expect(await cutOff(page)).toBeNull();
+  // Its tools, unfolded: every choice whole within the window, nothing to scroll to.
+  await page.locator("summary", { hasText: "Werkzeugen nutzbar" }).click();
+  const tools = page.getByRole("table", { name: "Werkzeuge des Agenten" });
+  await expect(tools.getByRole("combobox").first()).toBeVisible();
+  const cut = await tools.evaluate((table) => {
+    const box = table.parentElement;
+    const right = Math.min(window.innerWidth, box.getBoundingClientRect().right);
+    const pen = document.createElement("canvas").getContext("2d");
+    return [...table.querySelectorAll("select")]
+      .filter((select) => {
+        const style = getComputedStyle(select);
+        pen.font = style.font;
+        const words = Math.max(...[...select.options].map((o) => pen.measureText(o.text).width));
+        const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return select.getBoundingClientRect().right > right + 0.5 || words > room;
+      })
+      .map((select) => select.getAttribute("aria-label"));
+  });
+  expect(cut).toEqual([]);
   expect(await sideways(page)).toBe(0);
   await page.close();
 });

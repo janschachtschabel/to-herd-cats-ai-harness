@@ -14,6 +14,7 @@ export function RunScreen({ runId }: { runId: string }) {
           step={item.step}
           call={item.call}
           askerName={run.data?.asker_name ?? ''}
+          askedAgent={run.data?.asked_agent ?? null}
         />
       )}
     />

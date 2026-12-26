@@ -96,4 +96,23 @@ describe('one automation', () => {
       ),
     ).toBeInTheDocument()
   })
+
+  test('paused as its agent no longer reads the space: says so, and what helps', async () => {
+    const automation = makeAutomation({
+      kind: 'event',
+      event_type: 'page.changed',
+      state: 'paused',
+      paused_reason: 'owner',
+      agent_lost_space: true,
+      watch_space: { id: 's-1', name: 'Redaktion' },
+      abilities: { ...ALL_ABILITIES, pause: false },
+    })
+    detailApi(automation)
+    await renderApp(`/automations/${automation.id}`)
+    expect(
+      await screen.findByText('Angehalten: Der Agent liest den beobachteten Bereich nicht mehr'),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Fortsetzen geht erst, wenn der Agent/)).toBeInTheDocument()
+    expect(screen.queryByText(/darf sie nicht mehr ausführen/)).toBeNull()
+  })
 })

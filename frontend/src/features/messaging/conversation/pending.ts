@@ -1,7 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { forgetWithPerson } from '@/lib/signedIn'
 
-/** A message on its way (or that did not get there), kept in this tab only. Its
- *  `clientId` is sent along, so sending again cannot post it twice. */
+/** A message on its way (or that did not get there), kept in this tab only and
+ *  for its writer alone. Its `clientId` is sent along, so sending again cannot post it twice. */
 export interface PendingMessage {
   clientId: string
   conversationId: string
@@ -42,10 +43,11 @@ export function getPending(clientId: string): PendingMessage | undefined {
   return pending.find((p) => p.clientId === clientId)
 }
 
-/** For tests: forget everything. */
+/** Forgets everything: somebody else is signed in, or a test ended. */
 export function clearPending(): void {
   publish([])
 }
+forgetWithPerson(clearPending)
 
 /** The pending messages of one conversation (top level) or one thread. */
 export function usePending(conversationId: string, parentId: string | null): PendingMessage[] {

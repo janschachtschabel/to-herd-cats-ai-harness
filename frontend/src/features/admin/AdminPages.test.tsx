@@ -1,7 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { User } from '@/lib/api'
-import { ADMIN_PERMISSIONS, apiError, type Call, makeMe, makeUser, mockApi, page } from '@/test/api'
+import {
+  ADMIN_PERMISSIONS,
+  apiError,
+  type Call,
+  makeEntry,
+  makeMe,
+  makeUser,
+  mockApi,
+  page,
+} from '@/test/api'
 import { renderApp } from '@/test/render'
 
 describe('administration', () => {
@@ -163,7 +172,7 @@ describe('administration', () => {
     const api = mockApi({
       'GET /api/auth/me': makeMe(ADMIN_PERMISSIONS),
       'GET /api/spaces': page([]),
-      'GET /api/admin/users': page([lea]),
+      'GET /api/directory': page([makeEntry({ id: lea.id, name: lea.name })]),
       'GET /api/admin/groups/:id': {
         id: 'g1',
         name: 'Redaktion',
@@ -178,10 +187,8 @@ describe('administration', () => {
     })
     const { user } = await renderApp('/admin/groups/g1')
     expect(await screen.findByText('Diese Gruppe hat noch keine Mitglieder.')).toBeInTheDocument()
-    await user.selectOptions(
-      screen.getByLabelText('Person hinzufügen'),
-      'Lea Löwe (lea@example.com)',
-    )
+    await user.type(screen.getByRole('combobox', { name: 'Person hinzufügen' }), 'Lea')
+    await user.click(await screen.findByRole('option', { name: /Lea Löwe/ }))
     await user.click(screen.getByRole('button', { name: 'Hinzufügen' }))
     expect(await screen.findByRole('cell', { name: 'Lea Löwe' })).toBeInTheDocument()
     expect(api.find('POST', '/api/admin/groups/g1/members')[0]?.body).toEqual({
@@ -224,7 +231,7 @@ describe('administration', () => {
     await user.selectOptions(screen.getByLabelText('Aktion'), 'Bereich angelegt')
     const row = (await screen.findByRole('cell', { name: 'Mia Muster' })).closest('tr')!
     expect(row).toHaveTextContent('Bereich angelegt')
-    const details = within(row).getByText('Art: Team, Name: Team Dienste')
+    const details = within(row).getByText('Art: Nur für Mitglieder, Name: Team Dienste')
     expect(details).toBeInTheDocument()
     await user.click(within(row).getByText('Kennungen'))
     expect(within(row).getByText('space: s1')).toBeVisible()

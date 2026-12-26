@@ -25,7 +25,7 @@ describe('system entries of M7', () => {
     await i18n.changeLanguage('en')
     expect(systemText(t, entry('page.review_due'))).toBe("The page's review is due.")
     expect(systemText(t, entry('automation.started', { id: 'u', name: 'Mia Muster' }))).toBe(
-      "Mia Muster's automation started.",
+      "Mia Muster's automatic task started.",
     )
   })
 

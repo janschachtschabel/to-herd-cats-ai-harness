@@ -5,6 +5,7 @@ import { Notice, Plugin, type TAbstractFile } from 'obsidian'
 import { AskModal } from './AskModal'
 import { apiFor } from './request'
 import { sync } from './engine'
+import { follow } from './follow'
 import { ApiError, type Report } from './model'
 import { SettingsTab } from './settings'
 import { Store, type Connection } from './store'
@@ -108,6 +109,7 @@ export default class HerdSync extends Plugin {
             new AskModal(this.app, this.t, connection, side, count, of).ask(),
           now: () => new Date(),
           word: this.t.word,
+          catchUp: () => this.catchUp(),
           save: () => {
             if (Date.now() - saved < SAVE_MS) return
             saved = Date.now()
@@ -124,7 +126,7 @@ export default class HerdSync extends Plugin {
       }
     } finally {
       this.local = undefined
-      for (const [from, to] of this.renames.splice(0)) this.follow(from, to)
+      this.catchUp()
       this.store.saveState(connection.space)
     }
   }
@@ -161,9 +163,16 @@ export default class HerdSync extends Plugin {
 
   private renamed(file: TAbstractFile, from: string) {
     if (this.local?.renaming.has(from)) return
-    if (this.running) this.renames.push([from, file.path])
-    else this.follow(from, file.path)
+    if (this.running) {
+      this.renames.push([from, file.path])
+      this.local?.follow(from, file.path)
+    } else this.follow(from, file.path)
     if (this.inside(file.path) || this.inside(from)) this.soon()
+  }
+
+  /** Renames made while a run looked elsewhere. */
+  private catchUp() {
+    for (const [from, to] of this.renames.splice(0)) this.follow(from, to)
   }
 
   /** What both sides know as `from` lies at `to` now: moved, not deleted and new. */
@@ -178,15 +187,12 @@ export default class HerdSync extends Plugin {
         continue
       }
       const root = `${folder}/`
-      const state = this.store.state(connection.space)
-      let any = false
-      for (const known of state.known) {
-        const path = moved(root + known.at)
-        if (path === root + known.at || !path.startsWith(root)) continue
-        known.at = path.slice(root.length)
-        any = true
+      const inside = (at: string) => {
+        const path = moved(root + at)
+        return path.startsWith(root) ? path.slice(root.length) : at
       }
-      if (any) this.store.saveState(connection.space)
+      if (follow(this.store.state(connection.space).known, inside))
+        this.store.saveState(connection.space)
     }
   }
 }

@@ -75,7 +75,7 @@ describe('ai administration', () => {
     expect(await screen.findByText(/Noch keine Verbindung eingerichtet/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'KI-Einstellungen' })).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole('button', { name: 'Verbindung einrichten' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Verbindung einrichten' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Name'), 'Stub')
     await user.selectOptions(within(dialog).getByLabelText('Art'), 'Lokal')

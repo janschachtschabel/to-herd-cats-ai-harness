@@ -88,7 +88,8 @@
     },
     "waiting": {
       "question": "Antworten kann {{name}}, auf der Karte im Gespräch.",
-      "approval": "Wartet auf die Entscheidung von {{name}}."
+      "approval": "Wartet auf die Entscheidung von {{name}}.",
+      "agent": "Sobald {{name}} geantwortet hat, geht es weiter. Du musst nichts tun."
     },
     "mail": {
       "label": "E-Mail, die gesendet würde",

@@ -22,7 +22,7 @@ export function TimeZoneSection() {
   const stored = me.user.time_zone ?? ''
   const value = change.isPending ? (change.variables.timeZone ?? '') : stored
   return (
-    <section className="mt-6 flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t('profile.timeZone.label')}</Label>
       <NativeSelect
         id={id}
@@ -54,6 +54,6 @@ export function TimeZoneSection() {
           </AlertAction>
         </Alert>
       )}
-    </section>
+    </div>
   )
 }

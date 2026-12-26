@@ -1,27 +1,23 @@
-import { SendHorizontal } from 'lucide-react'
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
-  type ClipboardEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import { noRunText } from '@/features/agents/display'
 import { useNoteAgentRun } from '@/features/agents/queries'
 import type { DirectoryEntry } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { insertMention, mentionsIn, typedMention, type Mentioned } from '../mentions'
+import { ComposerField, MAX_CHARS } from './ComposerField'
 import { draftKey, getDraft, setDraft } from './drafts'
 import { useConversationView } from './ConversationContext'
 import { useMentionCandidates } from './mentionCandidates'
 import { MentionPicker } from './MentionPicker'
 import { useSendMessage } from './queries'
-
-const MAX_CHARS = 20_000
 
 /** What a place adds to its composer (the AI chat: documents). */
 export interface ComposerExtra {
@@ -51,11 +47,14 @@ export function Composer({
   parentId = null,
   label,
   extra,
+  focus = false,
 }: {
   conversationId: string
   parentId?: string | null
   label: string
   extra?: ComposerExtra
+  /** Whoever just began this conversation goes on writing here. */
+  focus?: boolean
 }) {
   const { t } = useTranslation()
   const { conversation, meId } = useConversationView()
@@ -70,9 +69,10 @@ export function Composer({
   const noteRun = useNoteAgentRun(conversationId, conversation.kind !== 'dm')
   const area = useRef<HTMLTextAreaElement>(null)
   const listId = useId()
-  const hintId = useId()
 
-  const typing = typedMention(text, caret)
+  // A chat with the AI has nobody else in it to mention.
+  const mentions = !conversation.chat
+  const typing = mentions ? typedMention(text, caret) : null
   const pickerOpen = typing !== null && dismissed !== typing.start
   const people = useMentionCandidates(conversation, typing?.query ?? '', pickerOpen, meId)
   const options = pickerOpen ? people.items : []
@@ -96,6 +96,10 @@ export function Composer({
     area.current.focus()
     area.current.setSelectionRange(at, at)
   }, [text])
+
+  useEffect(() => {
+    if (focus) area.current?.focus()
+  }, [focus])
 
   const pick = (entry: DirectoryEntry) => {
     if (!typing) return
@@ -124,7 +128,6 @@ export function Composer({
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) return
     if (pickerOpen && options.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -142,19 +145,7 @@ export function Composer({
     if (pickerOpen && event.key === 'Escape') {
       event.preventDefault()
       setDismissed(typing.start)
-      return
     }
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      void submit()
-    }
-  }
-
-  const onPaste = (event: ClipboardEvent) => {
-    const files = [...event.clipboardData.files]
-    if (!extra || files.length === 0) return
-    event.preventDefault()
-    extra.onFiles(files)
   }
 
   return (
@@ -170,48 +161,32 @@ export function Composer({
           onHover={setActive}
         />
       )}
-      <div className="flex items-end gap-2">
-        {extra?.action}
-        <textarea
-          ref={area}
-          // A combobox while typing "@name": the people list is its popup.
-          role="combobox"
-          aria-expanded={pickerOpen}
-          aria-autocomplete="list"
-          aria-label={label}
-          aria-describedby={hintId}
-          aria-controls={pickerOpen ? listId : undefined}
-          aria-activedescendant={pickerOpen && options[active] ? `${listId}-${active}` : undefined}
-          aria-invalid={tooLong || undefined}
-          value={text}
-          rows={Math.min(8, Math.max(1, text.split('\n').length))}
-          placeholder={label}
-          className={cn(
-            'max-h-48 min-h-9 flex-1 resize-none rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
-            tooLong && 'border-destructive',
-          )}
-          onChange={(event) => {
-            setDismissed(null)
-            setText(event.target.value, event.target.selectionStart)
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-        />
-        <Button
-          size="icon"
-          aria-label={t('messaging.composer.send')}
-          disabled={!sendable}
-          onClick={() => void submit()}
-        >
-          <SendHorizontal aria-hidden />
-        </Button>
-      </div>
-      <p id={hintId} className="mt-1 text-xs text-muted-foreground">
-        {tooLong
-          ? t('messaging.composer.tooLong', { count: MAX_CHARS })
-          : t('messaging.composer.hint')}
-      </p>
+      <ComposerField
+        field={area}
+        label={label}
+        text={text}
+        tooLong={tooLong}
+        sendable={sendable}
+        hint={t(mentions ? 'messaging.composer.hint' : 'messaging.composer.hintAlone')}
+        action={extra?.action}
+        onSubmit={() => void submit()}
+        onFiles={extra?.onFiles}
+        onKeyDown={onKeyDown}
+        onChange={(event) => {
+          setDismissed(null)
+          setText(event.target.value, event.target.selectionStart)
+        }}
+        onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+        // A combobox while typing "@name": the people list is its popup.
+        {...(mentions && {
+          role: 'combobox',
+          'aria-expanded': pickerOpen,
+          'aria-autocomplete': 'list' as const,
+          'aria-controls': pickerOpen ? listId : undefined,
+          'aria-activedescendant':
+            pickerOpen && options[active] ? `${listId}-${active}` : undefined,
+        })}
+      />
       {noRun && (
         <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-400">
           {noRunText(t, noRun)}

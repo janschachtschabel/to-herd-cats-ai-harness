@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, unwrap, type Schemas } from '@/lib/api'
+import type { Locale } from '@/lib/i18n'
 import { backupKeys } from '../queries'
 
 export type Demo = Schemas['DemoOut']
@@ -14,8 +15,9 @@ const WHILE_RUNNING_MS = 5_000
 
 /** The demo data's state; null where the installation offers none (404: switched off
  *  by `HERD_DEMO_ENABLED`, or not an owner). A 4xx is never retried. */
-export function useDemo() {
+export function useDemo(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: demoKey,
     queryFn: async (): Promise<Demo | null> => {
       try {
@@ -34,6 +36,7 @@ export function useDemo() {
 export interface DemoLoadBody {
   people_password: string
   confirm?: string
+  language?: Locale
 }
 
 /** Start a load. `gcTime: 0`: the password leaves memory with the dialog. A 409

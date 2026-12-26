@@ -27,7 +27,7 @@ describe('the team', () => {
   test('the sidebar leads to everybody, with positions; a person to their profile', async () => {
     teamApi()
     const { user, router } = await renderApp('/spaces')
-    await user.click(await screen.findByRole('link', { name: 'Team' }))
+    await user.click(await screen.findByRole('link', { name: 'Personen' }))
     const ben = await screen.findByRole('link', { name: /Ben Wolf/ })
     expect(ben).toHaveTextContent('Vertrieb')
     expect(screen.getByRole('link', { name: 'Mia Muster (du)' })).toBeInTheDocument()
@@ -48,7 +48,7 @@ describe('the team', () => {
     teamApi([])
     await renderApp('/spaces')
     await screen.findByRole('heading', { name: 'Bereiche', level: 1 })
-    expect(screen.queryByRole('link', { name: 'Team' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Personen' })).toBeNull()
   })
 
   test('a message starts from the profile', async () => {

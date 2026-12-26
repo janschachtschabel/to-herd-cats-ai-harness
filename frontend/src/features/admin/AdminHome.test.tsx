@@ -24,7 +24,7 @@ describe('the administration overview', () => {
       'GET /api/spaces': page([]),
       'GET /api/admin/tags': page([]),
     })
-    await user.click(screen.getByRole('link', { name: /Schlagwörter, die überall/ }))
+    await user.click(screen.getByRole('link', { name: /Tags, die überall/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tags'))
   })
 

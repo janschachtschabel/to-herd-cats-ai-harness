@@ -100,7 +100,8 @@ function setup(shown: Tools, extra: Record<string, unknown> = {}) {
 describe('external tools in an agent’s grants', () => {
   test('after the catalog, grouped by server; unusable ones marked; writes always released', async () => {
     setup(tools())
-    await renderApp(`/admin/agents/${AGENT_ID}`)
+    const { user } = await renderApp(`/admin/agents/${AGENT_ID}`)
+    await user.click(await screen.findByText(/Werkzeugen nutzbar/))
     const table = await screen.findByRole('table', { name: 'Werkzeuge des Agenten' })
     const rows = within(table).getAllByRole('row')
     const labels = rows.map((row) => row.textContent ?? '')
@@ -147,7 +148,8 @@ describe('external tools in an agent’s grants', () => {
         : tool,
     )
     setup(shown)
-    await renderApp(`/admin/agents/${AGENT_ID}`)
+    const { user } = await renderApp(`/admin/agents/${AGENT_ID}`)
+    await user.click(await screen.findByText(/Werkzeugen nutzbar/))
     const table = await screen.findByRole('table', { name: 'Werkzeuge des Agenten' })
     const left = within(table).getByRole('row', { name: /list_issues/ })
     expect(within(left).getByText('Nicht im Modellaufruf')).toBeVisible()

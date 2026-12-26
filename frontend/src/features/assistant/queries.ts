@@ -6,6 +6,8 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { hasPermission, useMe } from '@/features/auth/queries'
+import { noteAgentRun } from '@/features/agents/queries'
+import { sendMessage } from '@/features/messaging/conversation/queries'
 import { messagingKeys } from '@/features/messaging/keys'
 import { api, unwrap, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
@@ -44,10 +46,23 @@ function refreshChats(queryClient: QueryClient) {
   return queryClient.invalidateQueries({ queryKey: assistantKeys.chats })
 }
 
-export function useStartChat() {
+/** Makes a chat and sends its first message there. Once the chat is made, the message is
+ *  the chat's: it shows as sending, or as failed with "send again". `onMade` also runs
+ *  when the person has left the page meanwhile. */
+export function useBeginChat(onMade: () => void) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => unwrap(await api.POST('/api/assistant/chats')),
+    mutationFn: async (_body: string) => unwrap(await api.POST('/api/assistant/chats')),
+    onSuccess: (chat, body) => {
+      onMade()
+      void sendMessage(queryClient, chat.id, null, body, []).then((written) => {
+        // No run began: the chat was switched off meanwhile, so ask how it stands.
+        if (noteAgentRun(queryClient, chat.id, false, written)) {
+          void queryClient.invalidateQueries({ queryKey: assistantKeys.state })
+        }
+        return refreshChats(queryClient)
+      })
+    },
     onSettled: () => refreshChats(queryClient),
   })
 }

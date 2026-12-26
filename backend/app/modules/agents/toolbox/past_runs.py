@@ -44,6 +44,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.access import visible_space_ids
 from app.core.errors import NotFound
+from app.modules.agents import told
 from app.modules.agents.actor import Reads
 from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.past_runs_repository import (
@@ -125,6 +126,7 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         ctx.reads.drive_files |= whole.drive_files
         ctx.reads.attachments |= whole.attachments  # a lock since blocks it here too
         ctx.reads.own_spaces |= whole.spaces | whole.own_spaces  # its run's, the policy
+        ctx.reads.told |= whole.told  # the chats' questions behind it (told.py)
         mark = (PERSONAL_LINE if personal else "") + (OUTSIDE_LINE if whole.outside else "")
         lines.append(mark + _line(hit, args.query))
         if len(lines) == HITS:
@@ -161,6 +163,9 @@ class _Checker:
             )
         )
         if now.blocked or not await may_read_drafts(ctx.session, ctx.actor, noted.drafts):
+            return None
+        if await told.refused(ctx.session, ctx.run.org_id, whole.told, ctx.location):
+            self.left_out += 1
             return None
         spaces = noted.spaces | now.spaces
         if not _words(hit) and not noted.spaces:  # a result that noted no space: never

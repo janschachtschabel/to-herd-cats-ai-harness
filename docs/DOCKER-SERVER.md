@@ -44,7 +44,7 @@ its default and effect is in [CONFIGURATION.md](CONFIGURATION.md).
 The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the release
 1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
 `HERD_IMAGE_TAG` (default `latest`) takes the newest release. What it contains is in
-[`RELEASE-1.3.0.md`](RELEASE-1.3.0.md) (German). The search by meaning is installed with a button in
+[`RELEASE-1.4.0.md`](RELEASE-1.4.0.md) (German). The search by meaning is installed with a button in
 the app ("The search by meaning", below); the text from PDF and Office files needs a
 service of its own and more memory, which this stack does not run.
 
@@ -210,7 +210,7 @@ quotes, **except `ADMIN_PASSWORD`**: put that in single quotes
 | `COMPOSE_PROFILES` | Only for a server **without** a Traefik: `caddy` (HTTPS of its own) or `port` (the app as HTTP for your own proxy), see [Ports](#ports-without-a-traefik-on-the-server). Compose reads this line itself. | none: Traefik serves the app, no port is published |
 | `HTTP_PORT`, `HTTPS_PORT` | With `caddy`: the server's ports for HTTP (redirects to HTTPS) and HTTPS. | `80`, `443` |
 | `APP_BIND`, `APP_PORT` | With `port`: address and port on which the app can be reached as HTTP. | `127.0.0.1`, `8080` |
-| `HERD_IMAGE_TAG` | Version of the image (`ghcr.io/janschachtschabel/to-herd-cats-ai`): empty `latest`, the newest release (every deployment pulls it again); `1.3` follows every `1.3.x`, `1.3.3` stays exactly there. | `latest` |
+| `HERD_IMAGE_TAG` | Version of the image (`ghcr.io/janschachtschabel/to-herd-cats-ai`): empty `latest`, the newest release (every deployment pulls it again); `1.4` follows every `1.4.x`, `1.4.0` stays exactly there. | `latest` |
 | `HERD_BACKUP_SCHEDULE` | When backups run, cron with five fields in UTC. | `30 2 * * *` (daily at 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | How many backups stay (the newest of each day, week, month). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | How large an archive may be that an owner uploads under Administration → Backup (bytes). | 2147483648 (2 GiB) |
@@ -289,12 +289,13 @@ proxy on the same server holds 80 and 443: the deployment then fails on the take
 2. With an empty `HERD_IMAGE_TAG` (default `latest`): redeploy the project in the
    manager (or in the project's folder `docker compose up -d`).
    Every deployment pulls the image again (`pull_policy: always`), so the newest
-   release. If you want to hold a version, enter it: `1.3` pulls only `1.3.x`, `1.3.0`
+   release. If you want to hold a version, enter it: `1.4` pulls only `1.4.x`, `1.4.0`
    stays exactly there; for a newer one, change the value and redeploy. If the registry
    (GHCR) cannot be reached right now, the deployment fails; the running app stays as
    it is. Try again later.
 3. The app migrates by itself at the start. Back to an older version only with the
-   backup from step 1 ([OPERATIONS.md](OPERATIONS.md#releases-and-updates)).
+   backup from step 1, in a fixed order
+   ([OPERATIONS.md](OPERATIONS.md#going-back-to-the-previous-version)).
    A stack of 1.0.0 in which the app was still connected as a superuser moves over
    without a manual step: `init` generates `db_owner_password`, `db-owner` creates
    `herd_owner` and hands everything over to it, and the app then connects as
@@ -378,7 +379,8 @@ Drive](BACKUP.md#server-lost-copies-in-google-drive).
 
 **On a new server** (or when the app no longer starts) the restore goes into an **empty**
 database; the steps below empty it. The details and all messages are in [`BACKUP.md`](BACKUP.md)
-("Restore"). In the project's folder, `<project>` is the project name, `<archive>` the
+("Restore"). Going back to an older version follows the order in
+[OPERATIONS.md](OPERATIONS.md#going-back-to-the-previous-version). In the project's folder, `<project>` is the project name, `<archive>` the
 backup's file name (e.g. `herd-20261116T023000Z-1.0.2`):
 
 1. **On a new server:** first deploy the stack as in step 1 above (without values). Then,
@@ -590,12 +592,16 @@ More: [AI.md](AI.md#the-semantic-index).
 If you want to see the app with content first, load the demo data after step 4: three
 people and the space "Team Nord" with pages, channels, messages, tickets, sprints and a
 calendar. Only the owner can do this (the first person, from the setup or from
-`ADMIN_EMAIL`), in the app, without a command line (also through the card
-"Demo data" of "First steps"):
+`ADMIN_EMAIL`), in the app, without a command line. The way is the same for both, also for
+an owner from `ADMIN_EMAIL` who never saw the setup wizard; a shortcut is the card
+"Demo data" of "First steps", which **Spaces** shows at the top as long as the
+installation is empty:
 
 1. Sign in as the owner, open **Administration → Backup**.
 2. In the section "Demo data", click **"Load demo data …"**.
-3. Type a password for the three demo people (at least 10 characters; it holds for all
+3. Choose the language of the demo data, German or English (preset to the language of
+   your profile; it cannot be changed afterwards).
+4. Type a password for the three demo people (at least 10 characters; it holds for all
    three and is stored nowhere except as a hash on the accounts) and click
    **"Load demo data"**.
 

@@ -57,7 +57,7 @@ describe('spaces', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Bereich anlegen' }))
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('radio', { name: /^Team/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /^Nur für Mitglieder/ }))
     // Pasted: typing it key by key renders the dialog twelve times and is not what is tested.
     await user.click(within(dialog).getByLabelText('Name'))
     await user.paste('Team Dienste')

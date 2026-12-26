@@ -111,3 +111,48 @@ test('a folder that differs in upper and lower case alone is the one that is the
   expect(await text('Team/Plan/Zwei.md')).toBe('2')
   expect(await text('Team/Leer/Drei.md')).toBe('3')
 })
+
+test('a rename while a run goes on is a move there, also with new text', async () => {
+  const id = remote.now.at('Plan/Idee.md')!.id
+  await app.vault.create('Team/Neu.md', 'neu')
+  let once = true
+  remote.now.before = (call) => {
+    if (!once || call !== 'write Neu.md') return
+    once = false
+    const note = app.vault.getFileByPath('Team/Plan/Idee.md')!
+    void app.vault.rename(note, 'Team/Plan/Gut.md').then(() => app.vault.modify(note, 'besser'))
+  }
+  await plugin.now()
+  await plugin.now()
+  expect(remote.now.at('Plan/Gut.md')).toMatchObject({ id, data: 'besser' })
+  expect(remote.now.paths()).toEqual(['Neu.md', 'Plan/Gut.md'])
+})
+
+test('the synced folder renamed while a run goes on: nothing is lost or made twice', async () => {
+  await app.vault.create('Team/Neu.md', 'neu')
+  let once = true
+  remote.now.before = (call) => {
+    if (!once || call !== 'write Neu.md') return
+    once = false
+    void app.vault.rename(app.vault.getFolderByPath('Team')!, 'Arbeit')
+  }
+  await plugin.now()
+  await plugin.now()
+  expect(remote.now.paths()).toEqual(['Neu.md', 'Plan/Idee.md'])
+  expect(app.vault.getFolderByPath('Team')).toBeNull()
+  expect(plugin.standing.get('space')!.error).toBeUndefined()
+})
+
+test('a note deleted and another given its name: one page, and the app is heard', async () => {
+  await remote.now.put('Plan/Neu.md', 'neu')
+  await plugin.now()
+  const { id } = remote.now.at('Plan/Neu.md')!
+  await app.vault.delete(app.vault.getFileByPath('Team/Plan/Idee.md')!)
+  await app.vault.rename(app.vault.getFileByPath('Team/Plan/Neu.md')!, 'Team/Plan/Idee.md')
+  await plugin.now()
+  expect(remote.now.paths()).toEqual(['Plan/Idee.md'])
+  expect(remote.now.at('Plan/Idee.md')).toMatchObject({ id, data: 'neu' })
+  await remote.now.put('Plan/Idee.md', 'neu, in der App')
+  await plugin.now()
+  expect(await text('Team/Plan/Idee.md')).toBe('neu, in der App')
+})

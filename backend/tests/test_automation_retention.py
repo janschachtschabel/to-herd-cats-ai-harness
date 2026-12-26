@@ -1,10 +1,9 @@
 """Retention of the automations' log (plan M7 task 11): the worker removes terms
 older than FIRING_RETENTION (with the events they took) and events a term took more
 than EVENT_RETENTION ago, in bounded batches, but never what a run still open may
-read (its term, the events its term took) and never an event that still waits for
-an active rule's quiet time to end, however old. Waiting events of a deleted rule go,
-and those a paused rule took in more than EVENT_RETENTION ago (review M7, finding
-11). Real commits (the due loop's own sessions)."""
+read (its term, the events its term took) and never an event a rule due now is about to
+fire, however old. Waiting events of a deleted rule go, and those taken in more than
+EVENT_RETENTION ago by a rule that is paused or whose terms start no run. Real commits (the due loop's own sessions)."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -178,11 +177,11 @@ async def test_the_cleanup_goes_in_bounded_batches_at_most_once_a_while(
     assert len((await _log(real_db))[0]) == 1
 
 
-async def test_waiting_events_of_a_deleted_rule_and_of_one_paused_long_go(
+async def test_waiting_events_of_a_deleted_rule_and_of_one_held_up_long_go(
     real_db: RealDb, make_real_client: MakeRealClient, openai_stub: OpenAIStub
 ) -> None:
     place = await _place(real_db, make_real_client, openai_stub)
-    rules = {name: await _rule(real_db, place) for name in ("gone", "long", "short", "busy")}
+    rules = {name: await _rule(real_db, place) for name in ("gone", "long", "short", "due", "held")}
     long_ago, lately = NOW - EVENT_RETENTION - timedelta(days=1), NOW - timedelta(days=1)
     async with real_db.database.session_factory() as session:
         for name, state in (("gone", "deleted"), ("long", "paused"), ("short", "paused")):
@@ -190,17 +189,23 @@ async def test_waiting_events_of_a_deleted_rule_and_of_one_paused_long_go(
             assert rule is not None
             rule.state = AutomationState(state)
             rule.paused_reason = PausedReason.MANUAL if state == "paused" else None
+        for name, wait in (("due", -1), ("held", 5)):
+            rule = await session.get(Automation, rules[name])
+            assert rule is not None
+            rule.next_due_at = NOW + timedelta(minutes=wait)
         session.add_all(
             [
                 _event(place, rules["gone"], None, lately),
                 _event(place, rules["long"], None, long_ago),
                 _event(place, rules["short"], None, lately),
-                _event(place, rules["busy"], None, long_ago),  # active: it fires them
+                _event(place, rules["due"], None, long_ago),  # it fires them now
+                _event(place, rules["held"], None, long_ago),  # its terms start no run
+                _event(place, rules["held"], None, lately),
             ]
         )
         await session.commit()
     loop = DueLoop(real_db.database, clock=SettableClock(NOW))
-    assert await loop.cleanup() == (0, 2, 0)
+    assert await loop.cleanup() == (0, 3, 0)
     async with real_db.database.session_factory() as session:
-        left = set(await session.scalars(select(AutomationEvent.automation_id)))
-    assert left == {rules["short"], rules["busy"]}
+        left = list(await session.scalars(select(AutomationEvent.automation_id)))
+    assert sorted(left) == sorted([rules["short"], rules["due"], rules["held"]])

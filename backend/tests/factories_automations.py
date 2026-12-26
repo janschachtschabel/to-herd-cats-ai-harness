@@ -198,7 +198,7 @@ async def ruled(
 
 async def fire(bench: Bench, at: datetime = T0) -> Fired:
     fired = await fire_next(bench.session, at)
-    assert fired is not None, "nothing was due"
+    assert isinstance(fired, Fired), "nothing fired"
     return fired
 
 

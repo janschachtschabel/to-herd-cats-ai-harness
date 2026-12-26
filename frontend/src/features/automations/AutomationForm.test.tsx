@@ -37,8 +37,10 @@ function formApi(extra: Record<string, unknown> = {}) {
 
 async function openForm(path = '/automations') {
   const rendered = await renderApp(path)
-  await rendered.user.click(await screen.findByRole('button', { name: 'Neue Aufgabe' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Neue Aufgabe' })
+  await rendered.user.click(
+    await screen.findByRole('button', { name: 'Neue automatische Aufgabe' }),
+  )
+  const dialog = await screen.findByRole('dialog', { name: 'Neue automatische Aufgabe' })
   return { ...rendered, dialog }
 }
 
@@ -123,7 +125,7 @@ describe('making an automation', () => {
     const api = formApi()
     const { user, dialog } = await openForm()
     await pickHilda(user, dialog)
-    await user.click(within(dialog).getByRole('radio', { name: /Heartbeat/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Regelmäßige Kontrolle/ }))
     expect(within(dialog).getByText(/genau mit HEARTBEAT_OK, bleibt es still/)).toBeInTheDocument()
     await user.type(within(dialog).getByRole('textbox', { name: 'Checkliste' }), 'Offene Tickets?')
     const interval = within(dialog).getByRole('spinbutton', { name: 'Abstand in Minuten' })

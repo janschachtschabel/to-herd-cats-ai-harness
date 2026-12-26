@@ -106,16 +106,16 @@ class DueCleanup:
     async def cleanup(self) -> tuple[int, int, int]:
         """Remove what the log no longer needs, batch by batch (one transaction each):
         events a term took more than EVENT_RETENTION ago, events waiting with a deleted
-        rule or (taken in more than EVENT_RETENTION ago) a paused one, then terms older
-        than FIRING_RETENTION; never what an open run may read, never what an active
-        rule still waits to fire. Then `/mcp`'s call rows older than MCP_CALL_RETENTION.
+        rule or (taken in more than EVENT_RETENTION ago) one that is paused or starts no
+        run, then terms older than FIRING_RETENTION; never what an open run may read, never
+        what a rule due now is about to fire. Then `/mcp`'s call rows older than MCP_CALL_RETENTION.
         How many terms, events and call rows."""
         now, limit = self.clock.now(), self.cleanup_batch
         events = await self._batches(
             lambda s: UpkeepRepository(s).delete_events_taken_before(now - EVENT_RETENTION, limit)
         )
         events += await self._batches(
-            lambda s: UpkeepRepository(s).delete_waiting_of_idle_rules(now - EVENT_RETENTION, limit)
+            lambda s: UpkeepRepository(s).delete_waiting_too_long(now - EVENT_RETENTION, now, limit)
         )
         terms = await self._batches(
             lambda s: UpkeepRepository(s).delete_terms_before(now - FIRING_RETENTION, limit)

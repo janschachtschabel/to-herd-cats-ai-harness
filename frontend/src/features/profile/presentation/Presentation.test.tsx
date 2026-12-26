@@ -34,7 +34,7 @@ describe('one presents oneself to the team', () => {
     const api = profileApi()
     const { user } = await renderApp('/profile')
     const own = await section()
-    expect(own.getByRole('link', { name: 'So sieht dich das Team' })).toHaveAttribute(
+    expect(own.getByRole('link', { name: 'So sehen dich die anderen' })).toHaveAttribute(
       'href',
       '/team/mia',
     )

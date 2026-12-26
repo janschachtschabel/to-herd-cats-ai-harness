@@ -12,7 +12,7 @@ import { SetupSection } from '@/features/agents/setup/SetupSection'
 import { bodySchema } from '@/lib/schemas'
 import type { AreaState, Mode } from '../queries'
 import { useSaveAssistantSettings, type AssistantSettings } from './queries'
-import { changedAreas, differing, valueOf, type SettingsValue } from './settings'
+import { changedAreas, differing, typedSince, valueOf, type SettingsValue } from './settings'
 
 const LABELS: Record<string, string> = {
   enabled: 'assistant.admin.enabled',
@@ -55,7 +55,18 @@ export function AssistantForm({
   const meanwhile = changes.length > 0 ? differing(opened.value, live.value) : []
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (problems.length === 0) save.mutate(body, { onSuccess: () => setDraft(null) })
+    if (problems.length > 0) return
+    const sent = value
+    save.mutate(body, {
+      // What was typed while the save was under way stays, over the row it made.
+      onSuccess: (row) => {
+        const saved = { value: valueOf(row, t('assistant.title')), version: row.version }
+        setDraft((now) => {
+          const later = now && typedSince(sent, now.value, saved.value)
+          return later ? { value: later, opened: saved } : null
+        })
+      },
+    })
   }
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">

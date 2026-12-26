@@ -12,12 +12,14 @@ what the chat reads for them goes to your AI provider, and somebody should decid
 
 ## For people
 
-"AI chat" stands in the sidebar for everyone who has an AI model assigned. Every chat is a
-conversation of its own with a title taken from its first message. You can rename a chat
-and delete it; deleting removes its messages for good.
+"AI chat" stands in the sidebar for everyone who has an AI model assigned. It opens on a
+start page with a text field: write your question, attach files if you like, and send it. The
+chat is made with this first message and takes its title from it. "New chat" leads back to
+this page. You can rename a chat and delete it; deleting removes its messages for good.
 
-What the chat can do in your installation is listed on its start page, with a few questions
-to begin with. Useful to know:
+What the chat can do in your installation is listed on the start page, with a few questions
+to begin with: a click writes one into the field, where you can finish it before you send it.
+Useful to know:
 
 - **It never sees more than you do.** It reads with your memberships. Spaces, pages and
   files locked for AI stay hidden from it, for you as for everyone.
@@ -26,12 +28,16 @@ to begin with. Useful to know:
   and inviting people from outside always wait for your release.
 - **Your chats are yours.** Nobody else sees them in a list. An administrator can open one
   only through the inspection, which is logged and shown to you, as for direct messages.
+- **Not every model can look things up.** If yours cannot use tools, the start page says so:
+  the chat then answers only from what the model knows itself and what you write.
+- **When the chat is switched off**, the entry in the sidebar stays as long as you have chats:
+  you can still read and delete them.
 
 ### Documents
 
 Attach files with the paperclip, by dropping them or by pasting them. They are uploaded to
 your own space (page "Files"), which only you see, and linked in the message. Before you send,
-each file says whether the AI can read it:
+each file says whether the AI you chat with can read it:
 
 - Text, Markdown, CSV and HTML files work everywhere.
 - **PDF, Word, Excel and PowerPoint** need the optional conversion service; without it the
@@ -47,7 +53,8 @@ returns." Your question and the agent's answer then stand in your direct message
 agent, and the chat waits for it and goes on with the answer. It asks only agents you may
 address yourself. If it has read something before that not everybody may see, you release the
 question first. Does the agent need a release from you first, or longer than 15 minutes,
-the chat tells you where the answer will appear.
+the chat tells you where the answer will appear. While it waits, the chat and its run say for
+which agent.
 
 While the chat waits, a further message of yours there is taken up once it is done.
 
@@ -57,6 +64,10 @@ While the chat waits, a further message of yours there is taken up once it is do
 the people who are to chat: [Connecting a language model](AI.md#connecting-a-language-model).
 Everyone chats with the model assigned to **them**; usage and
 [budgets](AI.md#budgets-apiaibudgets-aimanage) count for them as always.
+
+What you allow below needs a model that can use tools; whether it can is set at the
+[AI connection](AI.md#connecting-a-language-model). With any other model the chat only talks,
+and its start page says so.
 
 Set the name, notes that hold in every chat (tone, abbreviations) and, per area, what the
 chat may do:
@@ -81,12 +92,16 @@ The settings mean:
 - **Without asking**: it changes things right away when asked to, within the person's rights
   and the rules of each space.
 
-Below, "Skills and single tools" is for finer settings: assign [skills](AI-AGENTS.md#skills),
+Below, the skills and, folded, the single tools are for finer settings: assign [skills](AI-AGENTS.md#skills),
 or release tools of connected [MCP servers](MCP.md). If you set a single tool, its area shows
 "Set one by one" until you choose a setting for the area again.
 
 Switching the chat off deletes nothing: people can still read and delete their chats, but
 get no answers. Changes to the settings are in the audit log ("AI chat set").
+
+When you update from 1.3.0 with several app processes side by side, turn the chat on only once
+every one of them runs the new release: a process of 1.3.0 shows the AI chats among the direct
+messages.
 
 ## Keeping knowledge from AI
 
@@ -119,7 +134,7 @@ as all [agents](AI-AGENTS.md): rights, locks, budgets, releases, the run journal
 after a lost worker are the same. It differs in three things: it runs on the asking person's
 model, it reads with her roles (never with an administrator's power over other spaces), and
 it is no colleague: it stands in no directory, cannot be mentioned, given a ticket or an
-automation, and is not reachable through `/mcp`.
+automatic task, and is not reachable through `/mcp`.
 
 A chat is a conversation of the person with it (`conversation.chat`). Routes:
 `GET /api/assistant`, `GET|POST /api/assistant/chats`, `PATCH|DELETE
@@ -131,3 +146,16 @@ A question to an agent carries what the chat has read. So it is asked only if th
 the agent's connection. When the chat read something of the person's own (calendar, mailbox),
 something from outside, a draft or a space not open to everybody, she releases the question
 first.
+
+What the chat had read is stored with the question (`question_reads`: ids only, deleted with the
+message) and judged at every step of the asked agent, and again in every later run that is given
+the question from the history of that direct message. So these hold even after the chat was
+deleted:
+
+- If a space the chat had read is not open to the asked agent's model, or was locked since, or a
+  page or file of it was locked for AI or put into the trash, the agent does not get the
+  question. A release does not change that: it decides who may read the text, never what a
+  model may be given.
+- Without a release the agent writes nothing from it to where others read who may not see what
+  the chat had read.
+- An answer that rests on such a question is not handed out over `/mcp`; it stands in the app.

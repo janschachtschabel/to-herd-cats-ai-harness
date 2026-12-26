@@ -19,6 +19,7 @@ from app.core.pagination import Page, PageParams
 from app.core.principal import PrincipalType, SystemRole
 from app.modules.agents.models import Agent, AgentStatus
 from app.modules.agents.repository import AgentRepository
+from app.modules.ai.effective import effective_assignment
 from app.modules.assistant.areas import Area, Mode, modes_of
 from app.modules.assistant.repository import ChatRepository
 from app.modules.assistant.setup import not_found
@@ -32,6 +33,7 @@ class Standing:
     can_set_up: bool
     agent: Agent | None
     modes: dict[Area, Mode | None]
+    without_tools: bool  # her model can use none of the areas
 
 
 class ChatService:
@@ -45,12 +47,15 @@ class ChatService:
         uses = await _uses(self.session, actor)
         if not (uses or manages):
             raise not_found()
+        own = await effective_assignment(self.session, actor.org_id, actor.principal.id)
+        bare = own is not None and not own.supports_tools
         repo = AgentRepository(self.session, actor.org_id)
         agent = await repo.assistant()
         if agent is None:
-            return Standing(False, manages, None, {})
+            return Standing(False, manages, None, {}, bare)
         modes = modes_of(await repo.tool_entries(agent.id))
-        return Standing(uses and agent.status == AgentStatus.ACTIVE, manages, agent, modes)
+        available = uses and agent.status == AgentStatus.ACTIVE
+        return Standing(available, manages, agent, modes, bare)
 
     async def list(self, actor: Actor, params: PageParams) -> Page[DmEntry]:
         """Her chats, the most recently active first; also while the chat is off."""

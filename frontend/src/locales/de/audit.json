@@ -40,13 +40,13 @@
         "uploaded": "Anhang hochgeladen"
       },
       "automation": {
-        "created": "Aufgabe für Agenten angelegt",
-        "deleted": "Aufgabe für Agenten gelöscht",
-        "paused": "Aufgabe für Agenten angehalten",
-        "resumed": "Aufgabe für Agenten fortgesetzt",
-        "run_now": "Aufgabe für Agenten sofort ausgeführt",
-        "taken_over": "Aufgabe für Agenten übernommen",
-        "updated": "Aufgabe für Agenten geändert"
+        "created": "Automatische Aufgabe angelegt",
+        "deleted": "Automatische Aufgabe gelöscht",
+        "paused": "Automatische Aufgabe angehalten",
+        "resumed": "Automatische Aufgabe fortgesetzt",
+        "run_now": "Automatische Aufgabe sofort ausgeführt",
+        "taken_over": "Automatische Aufgabe übernommen",
+        "updated": "Automatische Aufgabe geändert"
       },
       "backup": {
         "checked": "Archiv geprüft",
@@ -108,10 +108,10 @@
         "fresh_start": "Unterhaltung mit Agent neu begonnen"
       },
       "demo": {
-        "load_failed": "Laden der Beispieldaten gescheitert",
-        "load_requested": "Beispieldaten angefordert",
-        "loaded": "Beispieldaten geladen",
-        "people_locked": "Beispielpersonen gesperrt"
+        "load_failed": "Laden der Demo-Daten gescheitert",
+        "load_requested": "Demo-Daten angefordert",
+        "loaded": "Demo-Daten geladen",
+        "people_locked": "Demo-Personen gesperrt"
       },
       "drive": {
         "account_identity_relearned": "Drive-Verbindung neu erkannt",
@@ -421,7 +421,7 @@
       "step": "Schritt",
       "subject": "Betreff",
       "supports_tools": "Kann Werkzeuge nutzen",
-      "tag_ids": "Schlagwörter",
+      "tag_ids": "Tags",
       "text": "Text",
       "title": "Titel",
       "token_auth": "Art der Anmeldung",
@@ -452,7 +452,23 @@
       "allowed_domains": "Erlaubte Domains",
       "password": "Passwort",
       "is_team": "Als Team",
-      "team_id": "Team"
+      "team_id": "Team",
+      "again": "Erneut verbunden",
+      "areas": "Was der Chat darf",
+      "content_chars": "Länge des Textes",
+      "description_chars": "Länge der Beschreibung",
+      "from_number": "Aus Fassung",
+      "version_number": "Fassung",
+      "account_id": "Konto",
+      "attachment_id": "Anhang",
+      "author_id": "Verfasst von",
+      "backup_id": "Sicherung",
+      "conversation_id": "Unterhaltung",
+      "inspection_id": "Einsicht",
+      "message_id": "Nachricht",
+      "page_id": "Seite",
+      "subject_id": "Betrifft",
+      "ticket_id": "Ticket"
     },
     "targets": {
       "access_token": "Zugangstoken",
@@ -460,7 +476,7 @@
       "ai_budget": "KI-Budget",
       "ai_connection": "KI-Verbindung",
       "attachment": "Anhang",
-      "automation": "Aufgabe für Agenten",
+      "automation": "Automatische Aufgabe",
       "backup_drive": "Kopien in Google Drive",
       "backup_run": "Sicherung",
       "calendar": "Kalender",
@@ -490,10 +506,219 @@
       "proposal": "Vorschlag",
       "skill": "Skill",
       "sprint": "Sprint",
-      "tag": "Schlagwort",
+      "tag": "Tag",
       "ticket": "Ticket",
       "ticket_status": "Ticket-Status"
     },
-    "ids": "Kennungen"
+    "ids": "Kennungen",
+    "words": {
+      "state": {
+        "active": "Aktiv",
+        "archived": "Archiviert",
+        "deleted": "Gelöscht",
+        "discarded": "Verworfen",
+        "done": "Fertig",
+        "draft": "Entwurf",
+        "failed": "Fehlgeschlagen",
+        "gone": "Beim Anbieter gelöscht",
+        "ok": "In Ordnung",
+        "paused": "Angehalten",
+        "queued": "Wartet",
+        "running": "Läuft",
+        "sending": "Wird gesendet",
+        "sent": "Gesendet",
+        "too_large": "Zu groß",
+        "unknown": "Ungewiss"
+      },
+      "status": {
+        "active": "Aktiv",
+        "draft": "Entwurf",
+        "paused": "Pausiert"
+      },
+      "kind": {
+        "open": "Offen",
+        "team": "Nur für Mitglieder",
+        "personal": "Persönlich",
+        "agent": "Für einen Agenten",
+        "internal": "In der App",
+        "external": "Extern",
+        "openai": "OpenAI",
+        "openai_compatible": "OpenAI-kompatibel",
+        "b_api": "b-api",
+        "local": "Lokal",
+        "once": "Einmalig",
+        "recurring": "Wiederkehrend",
+        "heartbeat": "Regelmäßige Kontrolle",
+        "event": "Bei Änderungen",
+        "imap": "IMAP",
+        "gmail": "Gmail",
+        "google": "Google",
+        "generic": "OpenID Connect"
+      },
+      "agents": {
+        "made": "angelegt",
+        "skipped": "nicht angelegt"
+      },
+      "move_open_to": {
+        "next": "In den nächsten Sprint",
+        "backlog": "Zurück in den Vorrat"
+      },
+      "secret": {
+        "enc": "Verschlüsselt gespeichert",
+        "env": "Aus den Einstellungen des Servers"
+      },
+      "purpose": {
+        "mcp": "Externe Werkzeuge",
+        "calendar": "Kalender",
+        "drive": "Google Drive",
+        "mail": "E-Mail",
+        "backup": "Sicherung",
+        "chat": "Chat",
+        "embedding": "Suche nach Bedeutung",
+        "both": "Chat und Suche nach Bedeutung"
+      },
+      "token_auth": {
+        "client_secret_post": "Im Formular",
+        "client_secret_basic": "Im Kopf der Anfrage"
+      },
+      "auth_kind": {
+        "bearer": "Bearer-Token",
+        "header": "Eigene Kopfzeile",
+        "oauth": "Anmeldung beim Anbieter",
+        "password": "Passwort"
+      },
+      "scope": {
+        "organisation": "Organisation",
+        "user": "Person",
+        "agent": "Agent",
+        "shared": "Alle",
+        "personal": "Eine Person",
+        "space": "Einen Bereich",
+        "this": "Nur diesen Termin",
+        "following": "Diesen und alle folgenden",
+        "all": "Alle Termine der Serie"
+      },
+      "connector_scope": {
+        "none": "Ohne Zugang",
+        "shared": "Geteilter Zugang",
+        "personal": "Persönlicher Zugang"
+      },
+      "ownership": {
+        "person": "Einer Person",
+        "space": "Einem Bereich"
+      },
+      "mode": {
+        "two_way": "In beide Richtungen",
+        "read_only": "Nur lesen",
+        "busy_only": "Nur belegt oder frei",
+        "read": "Nur lesen",
+        "write": "Lesen und schreiben"
+      },
+      "spaces": {
+        "all": "alle"
+      },
+      "via": {
+        "wizard": "Einrichtung im Browser",
+        "cli": "Befehl auf dem Server",
+        "admin": "Verwaltung",
+        "schedule": "Zeitplan",
+        "pre_restore": "Vor dem Einspielen",
+        "email": "Gleiche E-Mail-Adresse",
+        "profile": "Profil"
+      },
+      "reason": {
+        "restore": "Sicherung wird eingespielt",
+        "switch_off": "In der Verwaltung ausgeschaltet",
+        "feeds_disabled": "In der Verwaltung ausgeschaltet",
+        "user_deactivated": "Person deaktiviert",
+        "user_deleted": "Person gelöscht",
+        "role_guest": "Person ist jetzt Gast",
+        "space_deleted": "Bereich gelöscht",
+        "calendar_archived": "Kalender archiviert",
+        "disconnected": "Selbst getrennt",
+        "by_admin": "Von der Verwaltung getrennt",
+        "failures": "Zu viele Fehler hintereinander",
+        "too_large": "Zu groß",
+        "gone": "Beim Anbieter gelöscht"
+      },
+      "step": {
+        "backup": "Sicherung",
+        "people": "Personen",
+        "pages": "Seiten",
+        "messaging": "Nachrichten",
+        "tickets": "Tickets",
+        "sprints": "Sprints",
+        "calendar": "Kalender",
+        "agents": "Agenten"
+      },
+      "outcome": {
+        "ok": "Gelungen",
+        "refused": "Abgelehnt",
+        "invalid": "Ungültige Anfrage",
+        "failed": "Fehlgeschlagen",
+        "started": "Gestartet",
+        "skipped_busy": "Ausgelassen: voriger Lauf noch nicht fertig",
+        "skipped_paused_agent": "Ausgelassen: Agent nicht verfügbar",
+        "skipped_budget": "Ausgelassen: Tagesbudget erreicht",
+        "skipped_policy": "Ausgelassen: Ort für diese KI gesperrt",
+        "skipped_off_hours": "Ausgelassen: außerhalb der aktiven Stunden",
+        "skipped_depth": "Ausgelassen: zu viele Aufgaben hintereinander ausgelöst"
+      },
+      "change": {
+        "import": "Importiert",
+        "update": "Geändert",
+        "delete": "Gelöscht"
+      },
+      "classification": {
+        "read": "Nur lesend",
+        "write": "Schreibend"
+      },
+      "provider": {
+        "google": "Google",
+        "caldav": "CalDAV-Server"
+      },
+      "category": {
+        "open": "Offen",
+        "active": "In Arbeit",
+        "review": "Zur Prüfung",
+        "done": "Erledigt",
+        "cancelled": "Verworfen"
+      },
+      "imap_security": {
+        "tls": "TLS",
+        "starttls": "STARTTLS"
+      },
+      "color": {
+        "blue": "Blau",
+        "green": "Grün",
+        "amber": "Bernstein",
+        "red": "Rot",
+        "violet": "Violett",
+        "teal": "Petrol",
+        "pink": "Pink",
+        "slate": "Schiefergrau"
+      },
+      "areas": {
+        "off": "aus",
+        "read": "nur lesen",
+        "ask": "mit Rückfrage",
+        "write": "ohne Rückfrage"
+      },
+      "tools": {
+        "allow": "erlaubt",
+        "confirm": "nach Freigabe",
+        "block": "gesperrt"
+      },
+      "smtp_security": {
+        "tls": "TLS",
+        "starttls": "STARTTLS"
+      }
+    },
+    "inner": {
+      "prices": {
+        "input": "Eingabe",
+        "output": "Ausgabe"
+      }
+    }
   }
 }

@@ -35,7 +35,7 @@ class VaultExport:
 
     async def write(self, zipped: zipfile.ZipFile) -> None:
         tree = await VaultTree.load(self.session, self.actor, self.space_id)
-        about = marker.Marker(order=tree.order())
+        about = marker.Marker(order=tree.order(), titles=tree.titles)
         notes = [id_ for id_ in tree.path if not tree.is_folder(id_)]
         for ids in batched(notes, BATCH, strict=False):
             closed = await self._closed()
@@ -53,9 +53,11 @@ class VaultExport:
             files = await self.rows.stored(list(ids))
             await self.session.commit()
             for id_, key, no_ai in files:
-                path = tree.file_path[id_]
+                path, home = tree.file_path[id_], tree.files[id_].page_id
                 if await copy_stored(self.storage, key, path, zipped):
-                    about.files[path] = no_ai or closed
+                    loose = home == tree.files_page and not tree.pages[home].filled
+                    named = marker.LOOSE if loose else tree.path[home]
+                    about.files[path] = marker.FileMark(no_ai or closed, named)
         await asyncio.to_thread(zipped.writestr, marker.PATH, about.dump())
 
     async def _closed(self) -> bool:

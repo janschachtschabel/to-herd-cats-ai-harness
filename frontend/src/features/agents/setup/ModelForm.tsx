@@ -33,17 +33,15 @@ const valueOf = (agent: Agent) => ({
   max_runtime_seconds: agent.max_runtime_seconds,
 })
 
+const stored = (agent: Agent) => ({ value: valueOf(agent), version: agent.version })
+
 /** Which model answers, who is responsible, and how far one run may go (an agent of the
  *  organisation; a personal one takes all of it from its owner). */
 export function ModelForm({ agent, onReload }: { agent: Agent; onReload: () => void }) {
   const { t } = useTranslation()
   const connections = useConnections(hasPermission(useMe(), 'ai.manage'))
   const save = useUpdateAgent(agent.id)
-  const draft = useSectionDraft(
-    { value: valueOf(agent), version: agent.version },
-    save.error,
-    TOGETHER,
-  )
+  const draft = useSectionDraft(stored(agent), save.error, TOGETHER)
   const { value } = draft
   const hintId = useId()
   const [picked, setPicked] = useState<DirectoryEntry | null>(null)
@@ -63,7 +61,8 @@ export function ModelForm({ agent, onReload }: { agent: Agent; onReload: () => v
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate(draft.body(), { onSuccess: draft.clear })
+    const settle = draft.sent()
+    save.mutate(draft.body(), { onSuccess: (saved) => settle(stored(saved)) })
   }
   return (
     <SetupSection

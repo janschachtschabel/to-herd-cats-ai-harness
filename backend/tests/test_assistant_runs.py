@@ -1,11 +1,14 @@
 """An answer in the AI chat: with the person's rights, on the person's language model."""
 
+import uuid
+
 from sqlalchemy import select
 
 from app.core.permissions import SpaceRole
 from app.modules.agents.executor_repository import claim
 from app.modules.agents.run_models import RunState, StopReason
-from app.modules.ai.models import AiPolicy, UsageRecord
+from app.modules.ai.models import AiPolicy, DataLocation, UsageRecord
+from app.modules.spaces.models import Space
 from tests.factories_agents import LEASE
 from tests.factories_assistant import (
     Chatting,
@@ -136,3 +139,42 @@ async def test_writing_waits_for_the_person_s_release(
     assert r.status_code == 200, r.text
     assert await chatting.run() == StopReason.COMPLETED
     assert [t["title"] for t in (await alice.get("/api/tickets")).json()["items"]] == ["Drucker"]
+
+
+async def test_a_model_without_tools_is_told_that_it_can_look_nothing_up(
+    chatting: Chatting,
+) -> None:
+    bench = chatting.bench
+    alice = bench.people.alice
+    assert (await alice.get("/api/assistant")).json()["without_tools"] is False
+    await chatting.ask("Hallo", {"content": "Da."})
+    await chatting.run()
+    assert "with your tools" in chatting.heard()
+    bench.connection.supports_tools = False
+    await bench.session.flush()
+    assert (await alice.get("/api/assistant")).json()["without_tools"] is True
+    bench.stub.state.log.clear()
+    chat = await open_chat(bench)
+    await chatting.ask("Hallo", {"content": "Da."}, chat=chat)
+    assert await chatting.run() == StopReason.COMPLETED
+    assert "You have no tools here" in chatting.heard()
+    assert "read_attachment" not in chatting.heard()
+
+
+async def test_a_file_put_into_a_chat_is_judged_by_the_asker_s_own_model(
+    chatting: Chatting,
+) -> None:
+    """Her space open to models on one's own computers alone: the stub's is none."""
+    bench = chatting.bench
+    alice, own = bench.people.alice, bench.people.users["alice"].id
+    spaces = (await alice.get("/api/spaces?limit=100")).json()["items"]
+    [space_id] = [s["id"] for s in spaces if s["owner_user_id"] == str(own)]
+    url = f"/api/spaces/{space_id}/files/page"
+    assert (await alice.post(url)).json()["no_ai"] is False
+    space = await bench.session.get_one(Space, uuid.UUID(space_id))
+    space.ai_policy, space.allowed_locations = AiPolicy.RESTRICTED, ["local"]
+    await bench.session.flush()
+    assert (await alice.post(url)).json()["no_ai"] is True
+    bench.connection.data_location = DataLocation.LOCAL
+    await bench.session.flush()
+    assert (await alice.post(url)).json()["no_ai"] is False

@@ -95,7 +95,7 @@
         },
         "demo": {
           "title": "Demo data",
-          "text": "For trying things out: three people, a team space with pages, tickets, messages and appointments. A fresh installation loads them directly, with no way back; one that already holds content gets a backup first.",
+          "text": "For trying things out: three people and a team space with pages, tickets, messages and events, in German or English. Where possible, a backup is made first, so that you can go back.",
           "action": "To the demo data",
           "doc": "Demo data",
           "unavailable": "The installation already holds content and cannot make a backup right now; without a backup the demo data are not loaded."
@@ -110,7 +110,8 @@
         "signIn": "Sign-in, second factor and providers",
         "backup": "Backup and restore",
         "configuration": "The server's settings"
-      }
+      },
+      "start": "New here? Invite people, connect AI, make a backup or load demo data to try things out."
     }
   },
   "errors": {

@@ -19,6 +19,7 @@ import { useTree } from '../queries'
 import { buildTree, flattenTree } from '../tree'
 import { titleFrom } from './conversion'
 import { useAttachmentAsPage } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 type Made = Schemas['AttachmentPageOut']
 
@@ -96,6 +97,7 @@ function AsPageForm({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const home = spaces.some((space) => space.id === page.space_id)
   const [spaceId, setSpaceId] = useState(home ? page.space_id : (spaces[0]?.id ?? ''))
   const [parentId, setParentId] = useState<string | null>(home ? page.id : null)
@@ -130,7 +132,7 @@ function AsPageForm({
           >
             {spaces.map((space) => (
               <option key={space.id} value={space.id}>
-                {space.name}
+                {nameOf(space)}
               </option>
             ))}
           </NativeSelect>

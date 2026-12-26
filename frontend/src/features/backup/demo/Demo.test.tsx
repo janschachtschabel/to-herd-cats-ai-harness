@@ -83,18 +83,23 @@ describe('demo data in the backup page', () => {
     expect(field).toHaveValue('')
     expect(field).toHaveAccessibleDescription(/Passwortregeln/)
     expect(within(dialog).queryByLabelText(/demo\.example/)).not.toBeInTheDocument()
-    expect(within(dialog).getByText(/gilt als frisch/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/noch leer/)).toBeInTheDocument()
     // A backup directory means a backup comes first, fresh or not.
     expect(within(dialog).getByText(/Vorher wird die Installation gesichert/)).toBeInTheDocument()
     await user.type(field, PASSWORD)
     await user.click(within(dialog).getByRole('button', { name: 'Demo-Daten laden' }))
     await waitFor(() => expect(api.find('POST', '/api/admin/demo')).toHaveLength(1))
-    expect(api.find('POST', '/api/admin/demo')[0]?.body).toEqual({ people_password: PASSWORD })
+    expect(api.find('POST', '/api/admin/demo')[0]?.body).toEqual({
+      people_password: PASSWORD,
+      language: 'de',
+    })
   })
 
   test('fresh without a backup directory says there is no way back', async () => {
     const { dialog } = await openDialog(makeDemo({ backup_possible: false }))
-    expect(within(dialog).getByText(/keinen automatischen Weg zurück/)).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/lassen sich deshalb nicht in einem Schritt wieder entfernen/),
+    ).toBeInTheDocument()
     expect(within(dialog).queryByText(/Vorher wird die Installation gesichert/)).toBeNull()
   })
 
@@ -114,6 +119,7 @@ describe('demo data in the backup page', () => {
     await waitFor(() => expect(api.find('POST', '/api/admin/demo')).toHaveLength(1))
     expect(api.find('POST', '/api/admin/demo')[0]?.body).toEqual({
       people_password: PASSWORD,
+      language: 'de',
       confirm: 'demo.example',
     })
   })
@@ -129,8 +135,22 @@ describe('demo data in the backup page', () => {
     for (const text of [/anna\.nord@demo\.example/, /„Team Nord“/, /Seiten/, /Tickets/, /Kalender/])
       expect(within(dialog).getAllByText(text).length).toBeGreaterThan(0)
     expect(
-      within(dialog).getByText(/Keine Verbindung nach außen, keine Agentenläufe/),
+      within(dialog).getByText(/Es wird nichts nach außen gesendet, kein Agent beginnt/),
     ).toBeInTheDocument()
+  })
+
+  test('the language is the profile’s until another is chosen', async () => {
+    const { dialog, user, api } = await openDialog(makeDemo(), {
+      'GET /api/auth/me': makeMe(OWNER, { locale: 'de' }),
+    })
+    const language = within(dialog).getByLabelText('Sprache der Demo-Daten')
+    expect(language).toHaveValue('de')
+    await user.selectOptions(language, 'English')
+    expect(within(dialog).getByText(/„Team North“/)).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Passwort der Demo-Personen'), PASSWORD)
+    await user.click(within(dialog).getByRole('button', { name: 'Demo-Daten laden' }))
+    await waitFor(() => expect(api.find('POST', '/api/admin/demo')).toHaveLength(1))
+    expect(api.find('POST', '/api/admin/demo')[0]?.body).toMatchObject({ language: 'en' })
   })
 
   test('a refused password is worded with its rule and the input stays out of the page', async () => {
@@ -179,6 +199,13 @@ describe('demo data in the backup page', () => {
     await user.type(within(dialog).getByLabelText('Passwort der Demo-Personen'), PASSWORD)
     await user.click(within(dialog).getByRole('button', { name: 'Demo-Daten laden' }))
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Demo-Daten' })).toHaveFocus())
+  })
+
+  test('the section names no space, as its name follows the language chosen on loading', async () => {
+    mockApi(routes(makeDemo({ load: makeLoad({ state: 'done', agents: 'made' }) })))
+    await renderApp('/admin/backup')
+    expect(await screen.findByText(/Hilda und Otto/)).toBeInTheDocument()
+    expect(screen.queryByText(/Team (Nord|North)/)).toBeNull()
   })
 
   test('while it runs the step is named and nothing can be started', async () => {

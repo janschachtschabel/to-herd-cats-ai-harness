@@ -116,7 +116,12 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   history; readers see only the current published version, never draft states or
   their authors.
 - **Trash:** pages moved to the trash take their subpages with them; restoring puts
-  them at the end of their siblings.
+  them at the end of their siblings. A file that another published page still shows belongs
+  to that page from then on and stays visible there. If only pages locked for AI show it, the
+  file itself is locked for AI too and stays so after a restore; the lock can be lifted at
+  the attachment. A file that only drafts still show stays with the page in the trash: the
+  drafts show it again once the page is restored. A restored page shows its files again,
+  also those that went into the trash with another page meanwhile.
 - **Tags:** system-wide tags (Administration → Tags) exist in every space, space tags
   (the space's settings) only there. Name and colour can be changed; a deleted tag
   disappears from all pages.
@@ -194,8 +199,9 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 - **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
   (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
   ([OBSIDIAN.md](OBSIDIAN.md)).
-- **Properties:** a page can carry properties like a note's (`status: active`); they are
-  listed above the text and changed under "More actions" → "Properties …".
+- **Properties:** a page can carry properties like a note's (`status: active`). They
+  come with a note from Obsidian, stand above the text and are changed under "More
+  actions" → "Properties …"; a page without properties does not offer the entry.
 - **The AI lock travels with the export:** a page locked for AI has `no_ai: true` in its
   front matter, and `_attachments/manifest.json` lists the ids of locked files under
   `no_ai`. In a space with the AI policy "none" every page and file counts as locked. An

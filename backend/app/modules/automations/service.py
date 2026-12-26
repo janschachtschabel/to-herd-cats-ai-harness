@@ -46,6 +46,7 @@ from app.modules.automations.repository import AutomationRepository
 from app.modules.automations.schedule import COLUMNS, Planned, Schedule, plan, upcoming_of
 from app.modules.automations.schemas import AutomationCreate, AutomationUpdate
 from app.modules.automations.sight import AutomationSight, sight_of
+from app.modules.automations.standing import lost_by_agent
 from app.modules.automations.words import WordsReader
 from app.modules.messaging.models import Conversation
 
@@ -68,6 +69,7 @@ class AutomationView:
     may_control: bool
     abilities: Abilities
     redacted: bool  # its words and its place's names withheld (`words.py`)
+    agent_lost_space: bool  # paused as its agent no longer reads the space it watches
 
 
 async def hold_room(session: AsyncSession, org_id: uuid.UUID, owner_id: uuid.UUID) -> None:
@@ -232,6 +234,7 @@ class AutomationService:
         now = self.clock.now()
         reader = AbilityReader(self.session, actor)
         words = WordsReader(self.session, actor)
+        lost = await lost_by_agent(self.session, actor.org_id, {r.automation.id for r in rows})
         views = []
         for row in rows:
             owner = row.automation.owner_user_id == sight.person_id
@@ -239,7 +242,8 @@ class AutomationService:
             abilities = await reader.of(row, owner=owner, control=control)
             upcoming = upcoming_of(row.automation, now)
             redacted = not await words.shown(row.place, owner=owner)
-            views.append(AutomationView(row, upcoming, owner, control, abilities, redacted))
+            gone = row.automation.id in lost
+            views.append(AutomationView(row, upcoming, owner, control, abilities, redacted, gone))
         return views
 
     async def _page(

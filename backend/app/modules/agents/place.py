@@ -24,14 +24,16 @@ agent's own earlier answers its turns; whatever else is in the thread or the DM
 (`runtime/context.py`). Where more than the asker read (anything but a DM alone with
 the agent), `asker` names them for the instructions (review M6 finding 2). A message
 from a mail (the kind `mail`, or one a person took over: `outside_mark.py`) is always
-context, named as an e-mail from outside, even the asker's own (plan M11 decision 20).
+context, named as an e-mail from outside, even the asker's own (plan M11 decision 20). A
+question the person's chat asked in her name names its message (`Turn.told`, `told.py`).
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.executor_repository import Claimed
 from app.modules.agents.outside_mark import FROM_OUTSIDE, messages_from_outside
 from app.modules.agents.read_repository import ReadRepository, Said
@@ -125,7 +127,14 @@ async def _asked(reads: ReadRepository, claimed: Claimed) -> Asked | None:
             return None
     ids = [s.message_id for s in said if s.message_id is not None]
     outside = await messages_from_outside(reads.session, claimed.org_id, ids)
-    turns = [_turn(s, claimed, s.message_id in outside) for s in said]
+    questions = await AskRepository(reads.session, claimed.org_id).questions(ids)
+    turns = [
+        replace(
+            _turn(s, claimed, s.message_id in outside),
+            told=s.message_id if s.message_id in questions else None,
+        )
+        for s in said
+    ]
     return Asked(turns, root.id if root is not None else None)
 
 

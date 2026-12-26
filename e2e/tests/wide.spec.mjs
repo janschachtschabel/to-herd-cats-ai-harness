@@ -47,7 +47,7 @@ const views = () => [
   [`/spaces/${space.id}/board`, "main article, main li"],
   [`/spaces/${space.id}/board?group=assignee`, "main section h3"],
   ["/spaces", "main li a"],
-  ["/profile", "#presentation-heading"],
+  ["/profile", "main section h2"],
   ["/calendar?view=month", "[role=grid]"],
   ["/admin/integrations", "main form"],
   ["/admin/ai/index", "#index-model"],

@@ -12,9 +12,12 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, case, exists, func, select
+from sqlalchemy import ScalarSelect, Select, case, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
+from app.modules.agents.ask_models import RunAsk
+from app.modules.agents.ask_repository import unanswered
 from app.modules.agents.models import Agent
 from app.modules.agents.run_control_models import RunCancelRequest
 from app.modules.agents.run_models import Run, RunState, StopReason
@@ -63,6 +66,7 @@ class RunRow:
     asker_name: str
     place: Place
     cancel_requested: bool
+    asked_agent: str | None  # the agent whose answer the run waits for
 
 
 class RunViewRepository:
@@ -93,6 +97,7 @@ class RunViewRepository:
                 case((shown, Conversation.page_id)),
                 case((shown, number)),
                 asked,
+                _asked_agent(self.org_id),
             )
             .join(Agent, Agent.id == Run.agent_id)
             .join(User, User.id == Run.user_id)
@@ -117,8 +122,19 @@ class RunViewRepository:
                 asker_name,
                 Place(ConversationKind(kind), run.conversation_id, space_id, page_id, ticket),
                 bool(cancel),
+                asked_agent,
             )
-            for run, agent_name, asker_name, kind, space_id, page_id, ticket, cancel in result
+            for (
+                run,
+                agent_name,
+                asker_name,
+                kind,
+                space_id,
+                page_id,
+                ticket,
+                cancel,
+                asked_agent,
+            ) in result
         ]
 
     async def totals(self, run_ids: list[uuid.UUID]) -> dict[uuid.UUID, RunTotals]:
@@ -142,6 +158,26 @@ class RunViewRepository:
             for run_id, calls, t_in, t_out, cached, cost in await self.session.execute(stmt)
             if run_id is not None
         }
+
+
+def _asked_agent(org_id: uuid.UUID) -> ScalarSelect[str | None]:
+    """The name of the agent the run asked and waits for; NULL while it waits for a person
+    (a release of the question too: only a question that went out has its `run_ask`)."""
+    other = aliased(Agent)
+    return (
+        select(other.name)
+        .join(RunAsk, RunAsk.agent_id == other.id)
+        .where(
+            other.org_id == org_id,
+            RunAsk.run_id == Run.id,
+            Run.state == RunState.WAITING,
+            unanswered(),
+        )
+        .order_by(RunAsk.created_at)
+        .limit(1)
+        .correlate(Run)
+        .scalar_subquery()
+    )
 
 
 def _filtered[T: tuple[object, ...]](stmt: Select[T], found: RunFilter) -> Select[T]:

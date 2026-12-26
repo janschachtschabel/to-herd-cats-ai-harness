@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import type { TreeNode } from '@/lib/api'
 import { readPageLink } from './links'
 import { pageNamed, pageNames } from './names'
+import { numberedStem, stemOf } from './stem'
 
 const node = (id: string, title: string, parent_id: string | null = null) =>
   ({ id, title, parent_id, path: `p/${id}` }) as TreeNode
@@ -35,4 +36,31 @@ test('a title with a sign of the notation is still a title', () => {
   })
   expect(readPageLink('Neu|Wort', names)).toEqual({ words: 'Wort', href: 'wiki-missing:Neu' })
   expect(readPageLink('Bär#^x-1', names).href).toBe('wiki:p%2Fe#%5Ex-1')
+})
+
+test('pages whose file names are one are found by the number the vault gives them', () => {
+  const alike = pageNames([
+    node('3', 'Soll|Ist'),
+    node('2', 'Soll/Ist'),
+    node('1', 'Soll Ist'),
+    node('4', 'Unter', '2'),
+    node('6', 'Plan', '1'),
+    node('5', 'Plan', '1'),
+  ])
+  expect(pageNamed('Soll Ist', alike)).toBe('p/1')
+  expect(pageNamed('Soll Ist 2', alike)).toBe('p/2') // the older one, as on the server
+  expect(pageNamed('Soll Ist 3', alike)).toBe('p/3')
+  expect(pageNamed('Soll Ist 2/Unter', alike)).toBe('p/4')
+  expect(pageNamed('Soll Ist/Plan 2', alike)).toBe('p/6')
+})
+
+test('a file is named as the server names it', () => {
+  expect(['.x.', 'a: b?', 'con', '???', 'Ä'.repeat(150)].map(stemOf)).toEqual([
+    'x',
+    'a b',
+    'con_',
+    'Seite',
+    'Ä'.repeat(100),
+  ])
+  expect(numberedStem('Ä'.repeat(100), 2)).toBe(`${'Ä'.repeat(99)} 2`)
 })

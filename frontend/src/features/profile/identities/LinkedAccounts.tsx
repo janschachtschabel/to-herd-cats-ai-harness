@@ -7,6 +7,7 @@ import { useSignInError } from '@/features/auth/signInError'
 import { useSignInProviders } from '@/features/auth/queries'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { SaveError } from '@/features/shared/forms'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { formatDateTime } from '@/lib/format'
 import {
@@ -36,13 +37,10 @@ export function LinkedAccounts({ linked, linkError }: { linked?: string; linkErr
   const proofs = providers.filter((p) => linkedKeys.has(p.key))
   if (providers.length === 0 && identities.items.length === 0 && !identities.isPending) return null
   return (
-    <section className="mt-8 flex flex-col gap-3 border-t pt-6" aria-labelledby="linked-accounts">
-      <div>
-        <h2 id="linked-accounts" className="text-base font-semibold">
-          {t('profile.identities.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('profile.identities.description')}</p>
-      </div>
+    <ProfileSection
+      title={t('profile.identities.title')}
+      description={t('profile.identities.description')}
+    >
       {linked && !refused && (
         <Alert>
           <AlertDescription>
@@ -163,6 +161,6 @@ export function LinkedAccounts({ linked, linkError }: { linked?: string; linkErr
         }
         onOpenChange={(open) => !open && setUnlinking(null)}
       />
-    </section>
+    </ProfileSection>
   )
 }

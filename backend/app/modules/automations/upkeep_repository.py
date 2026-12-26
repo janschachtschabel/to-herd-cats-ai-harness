@@ -4,9 +4,10 @@ Nothing of it is shown to anyone.
 
 The log's retention (`DueLoop.cleanup`): the events a term took go EVENT_RETENTION after
 that term, terms older than FIRING_RETENTION go with their events; never a term whose
-run is still open, never an event still waiting for an active rule's quiet time to end.
-Events waiting with a deleted rule go, and those a paused rule took in more than
-EVENT_RETENTION ago. The periods are the retention catalogue's (`core/retention.py`).
+run is still open. Events waiting with a deleted rule go, and those taken in more than
+EVENT_RETENTION ago by a rule that is paused, or whose terms start no run (far beyond the
+longest quiet time); never those a rule overdue now is about to fire (after an outage). The
+periods are the retention catalogue's (`core/retention.py`).
 """
 
 from datetime import datetime
@@ -69,7 +70,7 @@ class UpkeepRepository:
     async def delete_events_taken_before(self, cutoff: datetime, limit: int) -> int:
         """Up to `limit` events taken by a term fired before `cutoff` whose run has
         ended (or that started none). An event still waiting for its quiet time's end
-        has no term and is never among them."""
+        has no term and is not among them."""
         rows = cast(Select[Any], select(AutomationEvent.automation_id, AutomationEvent.event_id))
         doomed = locked_batch(
             rows.join(AutomationFiring, AutomationFiring.id == AutomationEvent.firing_id)
@@ -84,18 +85,16 @@ class UpkeepRepository:
         )
         return int((await self.session.execute(stmt)).rowcount)  # type: ignore[attr-defined]
 
-    async def delete_waiting_of_idle_rules(self, cutoff: datetime, limit: int) -> int:
-        """Up to `limit` events still waiting with a rule that will not fire them:
-        a deleted one, or a paused one that took them in before `cutoff` (a paused
-        rule takes in nothing new, so it has been paused about that long)."""
+    async def delete_waiting_too_long(self, cutoff: datetime, now: datetime, limit: int) -> int:
+        """Up to `limit` events still waiting with a deleted rule, or taken in before
+        `cutoff` by one that is paused or not due at `now` (its terms start no run)."""
         rows = cast(Select[Any], select(AutomationEvent.automation_id, AutomationEvent.event_id))
-        idle = or_(
-            Automation.state == AutomationState.DELETED,
-            and_(Automation.state == AutomationState.PAUSED, AutomationEvent.taken_at < cutoff),
-        )
+        gone = Automation.state == AutomationState.DELETED
+        held = or_(Automation.state == AutomationState.PAUSED, Automation.next_due_at > now)
+        too_long = or_(gone, and_(held, AutomationEvent.taken_at < cutoff))
         doomed = locked_batch(
             rows.join(Automation, Automation.id == AutomationEvent.automation_id)
-            .where(AutomationEvent.firing_id.is_(None), idle)
+            .where(AutomationEvent.firing_id.is_(None), too_long)
             .limit(limit)
             .with_for_update(of=AutomationEvent, skip_locked=True),
             "doomed_waiting",

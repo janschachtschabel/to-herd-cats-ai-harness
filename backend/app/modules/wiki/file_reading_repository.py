@@ -66,13 +66,11 @@ class FileReadingRepository:
             bool(row.truncated) and state == ConversionState.DONE,
         )
 
-    async def open_count(self, attachment_ids: set[uuid.UUID]) -> int:
-        """How many of them are still there and not locked for AI (their own lock)."""
-        if not attachment_ids:
-            return 0
+    async def still_open(self, attachment_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+        """Those of them still there and not locked for AI (their own lock)."""
         stmt = select(Attachment.id).where(
             Attachment.org_id == self.org_id,
             Attachment.id.in_(sorted(attachment_ids)),
             Attachment.no_ai.is_(False),
         )
-        return len(list(await self.session.scalars(stmt)))
+        return set(await self.session.scalars(stmt))

@@ -15,6 +15,7 @@ import type { Schemas, Space } from '@/lib/api'
 import { useLockNote } from '../links/useLockNote'
 import type { DriveLink } from '../queries'
 import { useTakeOver } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 type TakenOver = Schemas['DriveTakeOverOut']
 
@@ -43,6 +44,7 @@ export function TakeOverDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const takeOver = useTakeOver(link.id)
   const lockNote = useLockNote(link)
   const ownSpace = spaces.find((space) => space.id === link.space_id)
@@ -78,7 +80,7 @@ export function TakeOverDialog({
                 >
                   {spaces.map((space) => (
                     <option key={space.id} value={space.id}>
-                      {space.name}
+                      {nameOf(space)}
                     </option>
                   ))}
                 </NativeSelect>

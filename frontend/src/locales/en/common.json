@@ -154,7 +154,8 @@
       "hint": "At least 10 characters, not known from data breaches and without your name. Other signed-in devices are signed out.",
       "submit": "Change password",
       "changed": "Password changed. Other sessions are signed out."
-    }
+    },
+    "languageAndZone": "Language and time zone"
   },
   "userMenu": {
     "profile": "Profile and settings",
@@ -202,7 +203,7 @@
         "hint": "Readable by every member of the organisation."
       },
       "team": {
-        "label": "Team",
+        "label": "Members only",
         "plural": "Team spaces",
         "hint": "Visible only to the space's members."
       },
@@ -321,7 +322,7 @@
       "action": "Deactivate",
       "openNamed": "Deactivate {{name}}",
       "title": "Deactivate person?",
-      "text": "{{name}} is signed out at once and can no longer sign in. Her calendar feeds end for good; calendar sync, Drive and mail connections rest, her access tokens do not work, and agents she is responsible for do not work. Memberships stay. To undo: “Reactivate” (she makes the feeds anew)."
+      "text": "{{name}} is signed out at once and can no longer sign in. Their calendar feeds end for good; calendar sync, Drive and mail connections rest, their access tokens do not work, and agents they are responsible for do not work. Memberships stay. To undo: “Reactivate” (they make the feeds anew)."
     },
     "reactivate": {
       "action": "Reactivate",
@@ -364,19 +365,17 @@
       "removeNamed": "Remove {{name}}",
       "add": "Add person",
       "choose": "Please choose …",
-      "addSubmit": "Add",
-      "morePeople": "Load more people"
+      "addSubmit": "Add"
     }
   },
   "teams": {
     "badge": "Team",
     "more": "Load more teams",
     "gone": "Team no longer exists",
-    "membersEmpty": "This team has no people yet.",
     "edit": "Edit team",
     "fallbackDescription": "Members and spaces of this team.",
     "isTeam": "Keep as a team",
-    "isTeamHelp": "Spaces can belong to the team, and the “Team” page shows it with its people. Without the tick it is a plain group: its spaces then belong to no team, and its people keep their access.",
+    "isTeamHelp": "Spaces can belong to the team, and the “People” page shows it with its people. Without the tick it is a plain group: its spaces then belong to no team, and its people keep their access.",
     "create": {
       "open": "Create team",
       "title": "Create team",
@@ -408,10 +407,10 @@
       "roleHint": "Holds for everyone in the team. You can change it later in the space under “Members and settings”."
     },
     "roles": {
-      "viewer": "Reader: read, and write in channels",
-      "editor": "Author: also create and edit pages, tickets and events",
-      "moderator": "Moderator: also publish, delete and assign",
-      "admin": "Manager: also change members and settings"
+      "viewer": "May read everything and write in the channels.",
+      "editor": "May read, write in the channels, and create and edit pages, tickets and events.",
+      "moderator": "May read, create and edit content, publish and delete pages, and assign tickets.",
+      "admin": "May read, edit all content, and change the space’s members and settings."
     },
     "spaces": {
       "title": "The team’s spaces",
@@ -421,6 +420,11 @@
     "delete": {
       "title": "Delete team?",
       "text": "The team “{{name}}” is deleted. Its people lose the access they have only through the team. The spaces and what they hold stay and then belong to no team."
+    },
+    "members": {
+      "title": "People",
+      "addHint": "Whoever is in the team has access to all its spaces.",
+      "empty": "This team has no people yet."
     }
   },
   "tags": {
@@ -510,11 +514,6 @@
       "member_type": "Kind",
       "kind": "Kind",
       "locale": "Language"
-    },
-    "kinds": {
-      "open": "open",
-      "team": "team",
-      "personal": "personal"
     }
   },
   "directory": {
