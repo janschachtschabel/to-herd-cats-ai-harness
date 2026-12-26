@@ -110,10 +110,13 @@ export function PageActions({ page }: { page: WikiPage }) {
                   <TextCursorInput aria-hidden />
                   {t('wiki.actions.rename')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setOpen('properties')}>
-                  <ListTree aria-hidden />
-                  {t('wiki.properties.action')}
-                </DropdownMenuItem>
+                {/* They come with a note from Obsidian: nobody starts them here. */}
+                {page.properties !== '' && (
+                  <DropdownMenuItem onSelect={() => setOpen('properties')}>
+                    <ListTree aria-hidden />
+                    {t('wiki.properties.action')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => setOpen('move')}>
                   <FolderInput aria-hidden />
                   {t('wiki.actions.move')}
