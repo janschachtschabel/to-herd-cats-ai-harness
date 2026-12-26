@@ -60,6 +60,7 @@ export interface AdminLink {
     | '/admin/audit'
     | '/admin/dm-inspect'
     | '/admin/ai'
+    | '/admin/assistant'
     | '/admin/agents'
     | '/admin/skills'
     | '/admin/calendar'
@@ -74,6 +75,7 @@ export interface AdminLink {
     | 'nav.audit'
     | 'nav.dmInspect'
     | 'nav.ai'
+    | 'nav.assistant'
     | 'nav.agents'
     | 'nav.skills'
     | 'nav.calendarSettings'
@@ -96,6 +98,12 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
     permission: 'dm.inspect',
   },
   { theme: 'ai', to: '/admin/ai', labelKey: 'nav.ai', permission: 'ai.manage' },
+  {
+    theme: 'ai',
+    to: '/admin/assistant',
+    labelKey: 'nav.assistant',
+    permission: 'agent.manage',
+  },
   { theme: 'ai', to: '/admin/agents', labelKey: 'nav.agents', permission: 'agent.manage' },
   { theme: 'ai', to: '/admin/skills', labelKey: 'nav.skills', permission: 'skill.manage' },
   {

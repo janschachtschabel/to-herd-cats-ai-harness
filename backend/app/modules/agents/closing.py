@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.agents.actor import run_actor
 from app.modules.agents.approvals.gate import settle_ended
 from app.modules.agents.approvals.repository import WaitedRepository
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.executor_repository import Claimed, RunSteps
 from app.modules.agents.fresh_start_repository import FreshStartRepository
@@ -33,7 +34,7 @@ from app.modules.agents.notices import announce, notice, notify
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import EventKind, Run, StopReason
 from app.modules.agents.run_repository import RunRepository
-from app.modules.agents.standing import refusal
+from app.modules.agents.standing import queued_for, refusal
 from app.modules.automations import runs as automation_runs
 from app.modules.messaging import threads
 from app.modules.messaging.models import MAX_BODY_CHARS, Message
@@ -101,6 +102,7 @@ async def close(
     await steps.event(STOP_SEQ, EventKind.STOP, stop)
     await WaitedRepository(session, claimed.org_id).expire_pending(run.id)
     await settle_ended(session, run)
+    await AskRepository(session, claimed.org_id).end(run.id)
     await steps.done(run, reason.value)
     if claimed.automation_id is not None:
         await automation_runs.ended(session, claimed.org_id, claimed.automation_id, reason)
@@ -145,6 +147,7 @@ async def _follow_up(session: AsyncSession, steps: RunSteps, run: Run) -> None:
     person = await run_actor(session, run.org_id, run.user_id, run.agent_id)
     if agent is None or person is None or await refusal(session, person, agent) is not None:
         return
+    uses = await queued_for(session, run.org_id, agent, run.user_id)
     await RunRepository(session, run.org_id).enqueue(
-        run.agent_id, run.user_id, run.conversation_id, message_id
+        run.agent_id, run.user_id, run.conversation_id, message_id, uses
     )

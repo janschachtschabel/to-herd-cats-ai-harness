@@ -213,7 +213,7 @@
         "title": "Title",
         "titleHelp": "Left empty: the file name without its extension.",
         "willLock": "The file or its page is locked for AI: the new page will be too.",
-        "mayLock": "If the file, its page or its space is locked for AI, the new page will be too.",
+        "mayLock": "If the file, its page, its space or the page above the new one is locked for AI, the new page will be too.",
         "truncatedNote": "The file’s text was shortened: the new page holds only its beginning.",
         "submit": "Create page",
         "made": "The draft “{{title}}” has been created.",

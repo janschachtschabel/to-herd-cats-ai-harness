@@ -84,7 +84,7 @@ async def run_actor(
         return None
     principal = Principal.user(user.id)
     groups = await GroupRepository(session).group_ids_for(principal)
-    roles = await AgentRepository(session, org_id).roles(agent_id)
+    roles = await AgentRepository(session, org_id).roles_in_run(agent_id, principal, groups)
     if conversation_id is None:
         return Actor(org_id, principal, user.system_role, groups, ReadScope.of(roles))
     place = await place_of(session, org_id, conversation_id, user.id)
@@ -109,7 +109,7 @@ async def allowed_actor(
     actor = await run_actor(session, org_id, user_id, agent.id, conversation_id)
     if actor is None or not owned_by(agent, actor) or not await can(session, actor, Action.AI_USE):
         return None
-    if await agent_refusal(session, org_id, agent) is not None:
+    if await agent_refusal(session, org_id, agent, user_id) is not None:
         return None
     repo = ReadRepository(session, org_id)
     spaces = reads.spaces | (await repo.now(reads)).spaces

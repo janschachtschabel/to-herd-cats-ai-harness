@@ -45,6 +45,10 @@ const AgentAdminPage = lazyRouteComponent(
   'AgentAdminPage',
 )
 
+const AssistantPage = lazyRouteComponent(
+  () => import('@/features/assistant/admin/AssistantPage'),
+  'AssistantPage',
+)
 const SkillsAdminPage = lazyRouteComponent(
   () => import('@/features/skills/SkillsAdminPage'),
   'SkillsAdminPage',
@@ -152,6 +156,17 @@ const agentRoute = createRoute({
   },
 })
 
+/** The AI chat for everyone (`agent.manage`): on or off, and what it may do. */
+const assistantRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/assistant',
+  loader: async ({ context }) => {
+    requirePermission(context.me, 'agent.manage')
+    await AssistantPage.preload?.()
+  },
+  component: AssistantPage,
+})
+
 /** Every skill of the organisation (`skill.manage`); `?view=proposals`: the
  *  proposals for skills. */
 const skillsRoute = createRoute({
@@ -181,6 +196,7 @@ export const adminAiRoutes = [
   mcpServerRoute,
   mcpConnectorsRoute,
   mcpCatalogRoute,
+  assistantRoute,
   agentsRoute,
   agentRoute,
   skillsRoute,

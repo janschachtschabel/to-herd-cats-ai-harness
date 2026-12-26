@@ -51,6 +51,7 @@ KEPT_IN = frozenset(
         *("search_past_runs", "invite_external"),
         *("list_drive_links", "search_drive", "read_drive_file"),
         *("search_mail", "read_mail", "draft_mail", "send_mail"),
+        *("list_agents", "ask_agent"),  # the AI chat's alone, which no token reaches
     }
 )
 # What `list_tree` named (`toolbox/listing.py`): the journal notes no page of a list,

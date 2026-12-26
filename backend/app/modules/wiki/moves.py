@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Action, Actor
 from app.core.errors import Conflict, ValidationFailed
 from app.modules.audit.recorder import record
+from app.modules.wiki.ai_lock import AiLockService
 from app.modules.wiki.events import PAGE_MOVED, page_event
 from app.modules.wiki.models import MAX_DEPTH, Page, PageStatus
 from app.modules.wiki.subtree_repository import SubtreeRepository
@@ -38,7 +39,8 @@ class PageMoves:
         version: int,
     ) -> Page:
         """Under `new_parent_id` (None: the top level), at `position` among the
-        siblings (0 first; None: at the end, or where it is if the parent stays)."""
+        siblings (0 first; None: at the end, or where it is if the parent stays). Below a
+        page locked for AI it is locked with everything below it (`ai_lock.py`)."""
         page = await self.reader.readable(actor, page_id)
         await self.reader.require_in_space(actor, Action.PAGE_EDIT, page)
         pages = self.reader.subtree(actor)
@@ -50,12 +52,14 @@ class PageMoves:
         check_version(page, version)
         old_path = page.path
         reparent = new_parent_id != page.parent_id
-        if reparent:
-            await self._reparent(pages, page, new_parent_id)
+        parent = await self._reparent(pages, page, new_parent_id) if reparent else None
         await self._place(pages, page, position, append=reparent)
         page.collab_generation += 1
         touch(page, actor)
         await self.session.flush()
+        if parent is not None and parent.no_ai:
+            await AiLockService(self.session).set_branch(actor, page, True)
+            await self.session.refresh(page)
         details = {"from": old_path, "to": page.path}
         await record(self.session, actor, "page.moved", "page", page.id, details)
         await page_event(self.session, actor, PAGE_MOVED, page)
@@ -63,7 +67,9 @@ class PageMoves:
 
     async def _reparent(
         self, pages: SubtreeRepository, page: Page, new_parent_id: uuid.UUID | None
-    ) -> None:
+    ) -> Page | None:
+        """The page and its descendants go below `new_parent_id`; the new parent."""
+        parent = None
         parent_path = None
         if new_parent_id is not None:
             parent = await pages.live(new_parent_id)
@@ -88,6 +94,7 @@ class PageMoves:
         page.parent_id, page.slug, page.path = new_parent_id, slug, new_path
         await self.session.flush()  # the page first: its descendants follow it
         await pages.rewrite_descendant_paths(page.space_id, old_path, new_path)
+        return parent
 
     async def _place(
         self, pages: SubtreeRepository, page: Page, position: int | None, *, append: bool

@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import { MemoryContext, useSidebarMemory } from '@/app/shell/groups/useMemory'
 import { SpacesSection } from '@/app/shell/SidebarSpaces'
 import { GroupsPage } from '@/features/admin/groups/GroupsPage'
+import { ChatList } from '@/features/assistant/ChatList'
 import { TeamSpaces } from '@/features/admin/groups/TeamSpaces'
 import { LinkPicker } from '@/features/calendars/accounts/LinkPicker'
 import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
@@ -43,6 +44,14 @@ const cases = [
       <TeamSpaces team={{ id: 'it', name: 'IT', description: null, is_team: true, version: 1 }} />
     ),
     item: (name: string) => makeSpace({ id: name, name }),
+    more: 'Mehr laden',
+    again: 'Erneut versuchen',
+  },
+  {
+    name: 'the chats with the AI',
+    path: '/api/assistant/chats',
+    ui: <ChatList chatId={undefined} />,
+    item: (title: string) => ({ id: title, title, created_at: '2026-12-25T10:00:00Z' }),
     more: 'Mehr laden',
     again: 'Erneut versuchen',
   },

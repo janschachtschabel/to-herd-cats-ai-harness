@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { Link } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { BotOff, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -73,6 +73,12 @@ function SpaceRow({ space, own, showOpen }: { space: Space; own: boolean; showOp
             </span>
           )}
         </span>
+        {space.ai_policy === 'none' && (
+          <Badge variant="outline">
+            <BotOff aria-hidden />
+            {t('ai.lock.locked')}
+          </Badge>
+        )}
         {showOpen && space.kind === 'open' && (
           <Badge variant="outline">{t('spaces.kinds.open.label')}</Badge>
         )}

@@ -213,7 +213,7 @@
         "title": "Titel",
         "titleHelp": "Leer gelassen: der Dateiname ohne Endung.",
         "willLock": "Die Datei oder ihre Seite ist für KI gesperrt: die neue Seite wird es auch.",
-        "mayLock": "Ist die Datei, ihre Seite oder ihr Bereich für KI gesperrt, wird die neue Seite es auch.",
+        "mayLock": "Ist die Datei, ihre Seite, ihr Bereich oder die übergeordnete Seite für KI gesperrt, wird die neue Seite es auch.",
         "truncatedNote": "Der Text der Datei wurde gekürzt: die neue Seite enthält nur seinen Anfang.",
         "submit": "Seite anlegen",
         "made": "Der Entwurf „{{title}}“ ist angelegt.",

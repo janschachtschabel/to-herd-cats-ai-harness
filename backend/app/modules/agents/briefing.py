@@ -17,6 +17,16 @@ from app.modules.agents.toolbox.skill_tools import listing
 from app.modules.ai.models import DataLocation
 from app.modules.skills.runs import skills_for_run
 
+# What the organisation's assistant is, before whatever an administrator adds.
+ASSISTANT = (
+    "You are the organisation's general assistant in a chat with one person. You act with "
+    "that person's own rights: you find and read what they may read. Answer in the "
+    "language they write in. Search the organisation's knowledge with your tools before "
+    "you answer questions about it, and name the pages, files or tickets you used; say so "
+    "when you found nothing. A link /api/attachments/<id> in a message is a file: read it "
+    "with read_attachment and that id; if it is not converted yet, say so."
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Briefing:
@@ -34,5 +44,6 @@ async def brief(
 ) -> Briefing:
     skills = listing(await skills_for_run(session, actor, agent.id, location))
     remembered = await memory.for_run(session, actor, agent.id, location, place_space)
-    sections = [s for s in (skills, remembered.text) if s is not None]
+    base = ASSISTANT if agent.assistant else None
+    sections = [s for s in (base, skills, remembered.text) if s is not None]
     return Briefing(sections, remembered.spaces, remembered.pages)

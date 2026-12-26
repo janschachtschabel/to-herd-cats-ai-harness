@@ -160,6 +160,12 @@ class AiLockIn(BaseModel):
     version: int
 
 
+class PageAiLockIn(AiLockIn):
+    """`with_children`: every page below it too."""
+
+    with_children: bool = False
+
+
 class PropertiesIn(BaseModel):
     """The page's further properties, YAML as an Obsidian note has it between its `---`
     lines; kept as written even where it is no YAML. `version` as read (stale → 409)."""

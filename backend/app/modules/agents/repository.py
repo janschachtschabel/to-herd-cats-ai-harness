@@ -4,16 +4,16 @@ memberships; every statement is scoped by the organisation."""
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import delete, exists, false, func, or_, select
+from sqlalchemy import and_, delete, exists, false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import OPEN_SPACE_FLOOR, SpaceRole
-from app.core.principal import PrincipalType
+from app.core.principal import Principal, PrincipalType
 from app.modules.agents.models import Agent, AgentKind, AgentStatus, AgentTool
 from app.modules.agents.run_models import Run
 from app.modules.ai.models import AiConnection
 from app.modules.calendars.attendee_models import CalendarEventAttendee
-from app.modules.messaging.models import ConversationParticipant
+from app.modules.messaging.models import Conversation, ConversationParticipant
 from app.modules.spaces.models import Space, SpaceKind, SpaceMember
 from app.modules.tokens.models import AccessToken
 from app.modules.users.models import User
@@ -45,7 +45,8 @@ class AgentRepository:
         self, after: uuid.UUID | None, limit: int, *, owner: uuid.UUID | None = None
     ) -> list[Agent]:
         """All agents, or with `owner` only that person's personal agents."""
-        stmt = select(Agent).where(Agent.org_id == self.org_id).order_by(Agent.id).limit(limit)
+        stmt = select(Agent).where(Agent.org_id == self.org_id, ~Agent.assistant)
+        stmt = stmt.order_by(Agent.id).limit(limit)
         if owner is not None:
             stmt = stmt.where(Agent.owner_user_id == owner)
         if after is not None:
@@ -61,6 +62,7 @@ class AgentRepository:
             .where(
                 Agent.org_id == self.org_id,
                 Agent.kind == AgentKind.INTERNAL,
+                ~Agent.assistant,
                 Agent.status == AgentStatus.ACTIVE,
                 or_(Agent.owner_user_id.is_(None), owned),
             )
@@ -202,6 +204,41 @@ class AgentRepository:
             roles[sid] = max(roles.get(sid, OPEN_SPACE_FLOOR), OPEN_SPACE_FLOOR)
         return roles
 
+    async def roles_in_run(
+        self, agent_id: uuid.UUID, principal: Principal, groups: frozenset[uuid.UUID]
+    ) -> dict[uuid.UUID, SpaceRole]:
+        """The roles a run reads with: the agent's, or for the assistant the asking
+        person's own, by her memberships (of her own or a group) and the open spaces,
+        never by an admin's power over other spaces."""
+        if not await self.session.scalar(select(Agent.assistant).where(Agent.id == agent_id)):
+            return await self.roles(agent_id)
+        hers = or_(
+            and_(
+                SpaceMember.member_type == PrincipalType.USER,
+                SpaceMember.member_id == principal.id,
+            ),
+            and_(SpaceMember.member_type == PrincipalType.GROUP, SpaceMember.member_id.in_(groups)),
+        )
+        member = (
+            select(SpaceMember.space_id, SpaceMember.role)
+            .join(Space, Space.id == SpaceMember.space_id)
+            .where(Space.org_id == self.org_id, hers)
+        )
+        roles: dict[uuid.UUID, SpaceRole] = {}
+        for sid, role in await self.session.execute(member):
+            roles[sid] = max(roles.get(sid, SpaceRole(role)), SpaceRole(role))
+        open_spaces = select(Space.id).where(
+            Space.org_id == self.org_id, Space.kind == SpaceKind.OPEN
+        )
+        for sid in await self.session.scalars(open_spaces):
+            roles[sid] = max(roles.get(sid, OPEN_SPACE_FLOOR), OPEN_SPACE_FLOOR)
+        return roles
+
+    async def assistant(self) -> Agent | None:
+        """The organisation's assistant (`modules/assistant`), if it was ever set up."""
+        stmt = select(Agent).where(Agent.org_id == self.org_id, Agent.assistant)
+        return await self.session.scalar(stmt.execution_options(populate_existing=True))
+
     async def member_space_ids(self, agent_id: uuid.UUID) -> set[uuid.UUID]:
         """The spaces the agent is a member of (not the open ones it reads)."""
         stmt = (
@@ -247,3 +284,14 @@ class AgentRepository:
             )
         )
         return await self.session.scalar(stmt)
+
+    async def title_chat(self, chat: Conversation, title: str | None) -> None:
+        """The title a chat gets by itself; a name the person gave meanwhile stays."""
+        stmt = update(Conversation).where(
+            Conversation.org_id == self.org_id,
+            Conversation.id == chat.id,
+            Conversation.title.is_(None),
+        )
+        values = {"title": title, "version": Conversation.version + 1}
+        await self.session.execute(stmt.values(values).execution_options(synchronize_session=False))
+        await self.session.refresh(chat)

@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
+import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import type { Schemas } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
 import { cn } from '@/lib/utils'
@@ -67,9 +68,11 @@ function CreateSpaceForm({
       description: null,
       icon: null,
       team_id: team?.id ?? null,
+      ai_policy: 'any',
     },
   })
   const kind = useWatch({ control: form.control, name: 'kind' })
+  const locked = useWatch({ control: form.control, name: 'ai_policy' }) === 'none'
   const errors = form.formState.errors
 
   const onSubmit = form.handleSubmit((values) =>
@@ -136,6 +139,12 @@ function CreateSpaceForm({
         )}
       </Field>
       <SpaceTeamField control={form.control} name="team_id" current={team} />
+      <HelpSwitch
+        checked={locked}
+        onChange={(on) => form.setValue('ai_policy', on ? 'none' : 'any')}
+        label={t('ai.lock.newSpace')}
+        help={t('ai.lock.newSpaceHelp')}
+      />
       <SaveError error={create.error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onDone}>

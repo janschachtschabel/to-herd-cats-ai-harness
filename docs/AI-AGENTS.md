@@ -11,6 +11,9 @@ as a heartbeat or in response to events in the space, limited by daily budgets. 
 M7 (specification 5.4, 5.6, 6.3, 7.4, 8, 9 and 11, as far as built); from M8 external
 tools and external agents.
 
+For questions of one's own nobody needs an agent: the [AI chat](CHAT.md) is there for
+everyone with a model, and it can ask the agents here.
+
 The AI connection itself (connections, keys, outgoing calls, who uses which model,
 usage, AI policy per space and the AI lock) is described in
 [`AI.md`](AI.md). Proposals in the wiki: [`WIKI.md`](WIKI.md#proposals-since-m6),
@@ -811,7 +814,7 @@ Approved tools of external MCP servers ([`MCP.md`](MCP.md#external-mcp-servers))
 in the same list, after the catalog, with `external` (server ID and name, tool ID and
 name, `usable`, `left_out`). The list has no pages but a fixed upper bound: it is a
 document with the agent's version that `PUT` replaces as a whole, and pages would split
-that. Shown are the 38 tools of the catalog, the approved external tools (at most 200
+that. Shown are the 40 tools of the catalog, the approved external tools (at most 200
 per organisation, see [`MCP.md`](MCP.md#external-mcp-servers)) and tools with an entry (at
 most 100 per `PUT`); only these are read in SQL. Their name in the run and in the
 entries is `ext_<tool ID, all 32 hex characters>_<name>` (at most 64 characters, the ID

@@ -37,6 +37,7 @@ from app.modules.agents.agent_checks import (
     check_level,
     check_responsible,
     external_invalid,
+    not_built_in,
     require_agents,
     usable_connection,
 )
@@ -195,6 +196,7 @@ class AgentService:
 
     async def update(self, actor: Actor, agent_id: uuid.UUID, data: AgentUpdate) -> Agent:
         agent = await self._current(actor, agent_id, data.version)
+        not_built_in(agent)
         given = data.model_fields_set - {"version"}
         if agent.external and (
             {"connection_id", "model"} & given
@@ -250,6 +252,7 @@ class AgentService:
 
     async def delete(self, actor: Actor, agent_id: uuid.UUID, version: int) -> None:
         agent = await self._current(actor, agent_id, version)
+        not_built_in(agent)
         repo = self.repo(actor)
         if await repo.in_use(agent.id):
             raise Conflict(code="agent.in_use")

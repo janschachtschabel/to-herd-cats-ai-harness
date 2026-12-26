@@ -84,6 +84,13 @@ nichts den Server. Sie öffnet sich überall mit Strg K.
 
 ![Die Suche nach „Kranich“: ein Ticket, eine übernommene Mail und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 
+## KI-Chat
+
+Alle mit KI können sofort fragen, ohne einen Agenten einzurichten: nach dem Wissen, nach
+angefügten Dokumenten, Tickets, Kalendern und E-Mails; auch die Agenten kann er fragen. Die
+Verwaltung stellt je Gebiet ein, was er darf. Bereiche, Seiten und Dateien lassen sich für KI
+sperren. Mehr: [KI-Chat](CHAT.md).
+
 ## KI-Kolleginnen und -Kollegen
 
 Agenten sind Mitglieder von Bereichen wie Menschen. Man erwähnt sie, gibt ihnen Tickets

@@ -109,6 +109,13 @@ verbinden. Mehr in [KALENDER.md](KALENDER.md#für-personen-den-kalender-benutzen
 
 ![Ein Termin einer Serie mit Eingeladenen, ihren Antworten und einer Erinnerung](../images/tour/de/23-calendar-event.webp)
 
+## KI-Chat
+
+Hat eure Verwaltung ihn eingeschaltet, ist **KI-Chat** in der Seitenleiste der kürzeste Weg
+zur KI: Frag nach allem, was in der App steht, füg Dokumente an oder lass Tickets, Termine und
+E-Mails heraussuchen. Er sieht nicht mehr als du und fragt, bevor er etwas ändert. Mehr in
+[CHAT.md](CHAT.md#für-personen).
+
 ## KI-Kollegen
 
 Wenn deine Organisation KI eingerichtet hat, arbeiten **Agenten** wie Kolleginnen mit:

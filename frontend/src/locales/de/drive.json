@@ -197,7 +197,7 @@
       "otherSpace": "Die neue Seite liegt in einem anderen Bereich als die Verknüpfung: wer dort lesen darf, liest ihren Inhalt, auch ohne Zugang bei Google.",
       "willLock": "Die Datei ist für KI gesperrt: die neue Seite wird es auch.",
       "willLockSpace": "Der Bereich der Verknüpfung lässt keine KI zu: die neue Seite und ihre Verknüpfung zur Datei werden für KI gesperrt. Agenten lesen die Datei dann auch in anderen Bereichen nicht mehr.",
-      "mayLock": "Ist die Datei oder ein Ordner darüber irgendwo für KI gesperrt, wird die neue Seite es auch.",
+      "mayLock": "Ist die Datei, ein Ordner darüber oder die übergeordnete Seite für KI gesperrt, wird die neue Seite es auch.",
       "submit": "Übernehmen",
       "made": "Die Seite „{{title}}“ ist angelegt.",
       "madeLocked": "Sie ist für KI gesperrt.",

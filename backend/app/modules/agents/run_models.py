@@ -133,6 +133,7 @@ class Run(UuidPk, OrgScoped, Base):
         Index("ix_run_open", "created_at", postgresql_where=text("state <> 'done'")),
         Index("ix_run_waiting", "wait_until", postgresql_where=text("state = 'waiting'")),
         Index("ix_run_agent_id", "agent_id"),
+        Index("ix_run_connection_id", "connection_id"),
         Index("ix_run_trigger_message_id", "trigger_message_id"),
         Index("ix_run_work_item_id", "work_item_id"),
         Index("ix_run_automation_id", "automation_id"),
@@ -175,6 +176,11 @@ class Run(UuidPk, OrgScoped, Base):
     # The access token whose `/mcp` call began the run: that token alone may ask for it
     # there (`mcp_tools/agent_runs.py`). No foreign key: tokens are revoked, not deleted.
     token_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    # The connection a run of the assistant was queued for (its asking person's then), so
+    # that the connection's limit of runs at once counts it; NULL: the agent's own.
+    connection_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("ai_connection.id", ondelete="SET NULL")
+    )
     state: Mapped[RunState] = mapped_column(String(16), nullable=False)
     stop_reason: Mapped[StopReason | None] = mapped_column(String(32))
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

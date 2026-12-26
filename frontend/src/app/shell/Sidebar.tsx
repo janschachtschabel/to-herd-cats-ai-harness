@@ -2,6 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SidebarChat } from '@/features/assistant/SidebarChat'
 import { useMe } from '@/features/auth/queries'
 import { useOpenSearch } from '@/features/search/SearchContext'
 import { MemoryContext, useSidebarMemory } from './groups/useMemory'
@@ -90,7 +91,14 @@ function Sections({ personId }: { personId: string }) {
   return (
     <MemoryContext value={memory}>
       <nav ref={nav} aria-label={t('nav.label')} className="flex min-h-0 flex-1 flex-col">
-        {!inAdmin && <div className="shrink-0 px-2">{sections.filter(isPinned).map(render)}</div>}
+        {!inAdmin && (
+          <div className="shrink-0 px-2">
+            <div className="pt-3 empty:hidden">
+              <SidebarChat />
+            </div>
+            {sections.filter(isPinned).map(render)}
+          </div>
+        )}
         {/* `relative`: hidden texts (`sr-only`) of entries below the fold stay in this
             box; without it they make the whole page scroll. */}
         <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-4">

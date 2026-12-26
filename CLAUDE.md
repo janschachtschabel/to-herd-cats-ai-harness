@@ -142,7 +142,7 @@ Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (leve
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
-rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 38 tools.
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 40 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
@@ -2915,6 +2915,29 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `/api/teams`. Frontend `features/teams`; `spaces/teams.spacesByTeam` is the one ordering
   of spaces; a change of a group, its people or a team goes through
   `teams/queries.invalidateTeams`. e2e `teams.spec.mjs`.
+- AI chat (spec and plan `2026-12-25-ki-chat*.md`, documents `CHAT.md`; migration
+  `e5a9c3f7b1d4`, no setting; `modules/assistant`, frontend `features/assistant`):
+  - One built-in agent per organisation (`agent.assistant`) on the ordinary run loop, off until
+    an admin turns it on (`/admin/assistant`). It runs on the asker's own
+    `effective_assignment` and reads with her roles; it is in no directory, mention, agent
+    list, membership, automation, token or `/mcp` (409 `agent.built_in` where one tries). A
+    chat is a DM with `conversation.chat` (place `ALONE`, never in `GET /api/dms`), really
+    deleted, 409 while a run is open.
+  - What it may do is stored as `agent_tool` rows alone; `assistant/areas` maps areas and modes
+    (off, read, ask, write) to tools: a new catalog tool goes into an area there, or is named
+    as left out.
+  - `ask_agent` (`agents/toolbox/asking_agents.py`, SQL `ask_repository.py`): the question is a
+    message of hers in her DM with the agent; the chat's run waits (`run_ask`,
+    `asks.settle_due`) and the call runs again when the answer is there
+    (`ToolSpec.under_way`: a call that went out is never asked for a release again). The
+    answer brings everything the asked run read into `ctx.reads` (spaces, pages, marks), so
+    the leak rule, policy and marks hold as if the chat had read it. `closing.close` deletes
+    a run's rows.
+  - Files go to the person's own page for loose files; `FilesPageOut.no_ai` says when no AI
+    reads there.
+- Lock for AI down the tree: `ai_lock.AiLockService.set_branch`; whatever comes below a locked
+  page (made, moved, imported: `siblings.locks`; restored: `trash.restore`) is locked with it.
+  A new way to put a page somewhere asks the parent too.
 - Obsidian (spec and plan `2026-12-25-obsidian*.md`, documents `OBSIDIAN.md`; migration
   `c6e8a0b2d4f1`, no setting):
   - `modules/wiki/vault/`: what a page is as a note and back, shared by import, export and

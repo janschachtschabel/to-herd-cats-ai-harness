@@ -2,6 +2,7 @@ import { useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/r
 import { useCallback, useEffect, useMemo } from 'react'
 import type { Conversation, Page } from '@/lib/api'
 import { userKeys } from '@/features/admin/users/queries'
+import { assistantKeys } from '@/features/assistant/keys'
 import { agentKeys } from '@/features/agents/keys'
 import { approvalKeys } from '@/features/approvals/queries'
 import { automationEventKeys, automationKeys } from '@/features/automations/queries'
@@ -39,6 +40,12 @@ const ASKS_A_PROVIDER: ReadonlySet<unknown> = new Set([
   ...COUNTED_CALENDAR_ROOTS,
 ])
 
+/** An open chat with the AI that has no title yet: its first message gives it one. */
+function isUntitledChat(queryClient: QueryClient, id: string): boolean {
+  const open = queryClient.getQueryData<Conversation>(messagingKeys.conversation(id))
+  return open?.chat === true && open.title === null
+}
+
 function isKnownChannel(queryClient: QueryClient, conversationId: string): boolean {
   const data = queryClient.getQueryData<InfiniteData<Page<Conversation>>>(messagingKeys.channels)
   return data?.pages?.some((page) => page.items.some((c) => c.id === conversationId)) ?? false
@@ -56,6 +63,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         ticketKeys.all,
         agentKeys.runs,
         agentKeys.allRunEvents,
+        assistantKeys.all,
         proposalKeys.all,
         approvalKeys.all,
         skillProposalKeys.all,
@@ -79,7 +87,12 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       if (event.parentId) keys.push(messagingKeys.replies(conversation, event.parentId))
       keys.push(messagingKeys.message(conversation))
       // A direct message moves up its list (or appears: someone wrote to me first).
-      if (!isKnownChannel(queryClient, conversation)) keys.push(messagingKeys.dms)
+      if (!isKnownChannel(queryClient, conversation)) {
+        keys.push(messagingKeys.dms, assistantKeys.chats)
+      }
+      if (isUntitledChat(queryClient, conversation)) {
+        keys.push(messagingKeys.conversation(conversation))
+      }
       // An agent's answer or stop notice: the run shown with progress is done.
       if (event.type === 'message.created') keys.push(agentKeys.runs, agentKeys.allRunEvents)
       return keys

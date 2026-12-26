@@ -62,8 +62,19 @@ class SpaceOut(BaseModel):
         )
 
 
+def _fitting(
+    policy: AiPolicy, locations: list[DataLocation] | None
+) -> list[DataLocation]:  # sorted, each once
+    found = sorted(set(locations or ()))
+    if (policy == AiPolicy.RESTRICTED) != bool(found):
+        raise ValueError("restricted needs allowed_locations, and only restricted has them")
+    return found
+
+
 class SpaceCreate(BaseModel):
     """`personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).
+    `ai_policy`: what AI may receive of it, from its first moment, so a space for
+    sensitive knowledge is never open; `allowed_locations` as in `SpaceUpdate`.
     `team_id`: the team it belongs to, which becomes a member that may edit."""
 
     kind: SpaceKind
@@ -71,6 +82,13 @@ class SpaceCreate(BaseModel):
     description: str | None = Field(default=None, max_length=1000)
     icon: str | None = Field(default=None, max_length=32)
     team_id: uuid.UUID | None = None
+    ai_policy: AiPolicy = AiPolicy.ANY
+    allowed_locations: list[DataLocation] = Field(default=[], max_length=3)
+
+    @model_validator(mode="after")
+    def _locations_fit_the_policy(self) -> "SpaceCreate":
+        self.allowed_locations = _fitting(self.ai_policy, self.allowed_locations)
+        return self
 
 
 class SpaceUpdate(BaseModel):
@@ -106,10 +124,7 @@ class SpaceUpdate(BaseModel):
             if "allowed_locations" in self.model_fields_set:
                 raise ValueError("allowed_locations needs ai_policy")
             return self
-        locations = sorted(set(self.allowed_locations or ()))
-        if (self.ai_policy == AiPolicy.RESTRICTED) != bool(locations):
-            raise ValueError("restricted needs allowed_locations, and only restricted has them")
-        self.allowed_locations = locations
+        self.allowed_locations = _fitting(self.ai_policy, self.allowed_locations)
         return self
 
 

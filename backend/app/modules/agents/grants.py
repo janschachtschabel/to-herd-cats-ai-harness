@@ -35,6 +35,7 @@ from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.agents.toolbox.external import every_external, tool_id_of
 from app.modules.agents.toolbox.external_bound import left_out
 from app.modules.agents.toolbox.policy import (
+    ASSISTANT_ONLY,
     FREE_LEVEL,
     Grant,
     default_grant,
@@ -88,10 +89,10 @@ class GrantService:
     ) -> AgentTools:
         await self.agents.get(actor, agent_id)  # 404 for those who do not manage agents
         externals = {spec.name for spec, _ in await every_external(self.session, actor.org_id)}
-        unknown = sorted(set(entries) - set(CATALOG) - externals)
+        agent = await self.agents.current(actor, agent_id, version)
+        unknown = sorted(set(entries) - {spec.name for spec in _catalog(agent)} - externals)
         if unknown:
             raise ValidationFailed(code="agent.tool_unknown", details={"tools": unknown})
-        agent = await self.agents.current(actor, agent_id, version)
         repo = AgentRepository(self.session, actor.org_id)
         await repo.replace_tool_entries(agent.id, {k: v.value for k, v in entries.items()})
         agent.version += 1
@@ -102,7 +103,7 @@ class GrantService:
 
     async def _shown(self, actor: Actor, agent: Agent) -> AgentTools:
         stored = await AgentRepository(self.session, actor.org_id).tool_entries(agent.id)
-        tools = [_grant(agent, spec, stored, None)[1] for spec in CATALOG.values()]
+        tools = [_grant(agent, spec, stored, None)[1] for spec in _catalog(agent)]
         named = {i for name in stored if (i := tool_id_of(name)) is not None}
         externals = [
             _grant(agent, spec, stored, usable)
@@ -123,6 +124,11 @@ class GrantService:
         if agent.external:  # it proposes at most (plan M8 decision 11)
             return EXTERNAL_MAX_LEVEL
         return MAX_LEVEL if may_grant_level(actor, MAX_LEVEL) else FREE_LEVEL
+
+
+def _catalog(agent: Agent) -> list[ToolSpec]:
+    """The catalog's tools the agent can have at all."""
+    return [s for s in CATALOG.values() if agent.assistant or s.name not in ASSISTANT_ONLY]
 
 
 def _grant(

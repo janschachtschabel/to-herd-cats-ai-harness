@@ -52,6 +52,10 @@ class SpaceFiles:
         )
         return id_page([SpaceFile(*row) for row in rows], params.limit, lambda f: f.attachment.id)
 
+    async def closed_to_ai(self, actor: Actor, page: Page) -> bool:
+        """Whether no AI reads what is put on the page: it is locked, or its space is."""
+        return page.no_ai or await self.reader.repo(actor).closed_to_ai(page.space_id)
+
     async def page(self, actor: Actor, space_id: uuid.UUID) -> Page:
         """The space's page for loose files; if there is none, one titled so is taken, else
         one is made now."""

@@ -48,6 +48,7 @@ def nameable(
     clause = and_(
         Agent.org_id == org_id,
         Agent.status != AgentStatus.DRAFT,
+        ~Agent.assistant,  # no colleague: reached through its chats alone
         or_(Agent.owner_user_id.is_(None), Agent.owner_user_id == viewer),
     )
     if space_id is None:

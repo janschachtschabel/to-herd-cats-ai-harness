@@ -187,7 +187,7 @@ class PageImport:
         )
         self.made[page.path] = page
         self.result.created += 1
-        self.result.locked += no_ai
+        self.result.locked += page.no_ai
         return page
 
     async def _tag(self, page: Page, names: list[str]) -> None:

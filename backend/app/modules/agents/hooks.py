@@ -33,10 +33,11 @@ from app.core.authorship import Authorship
 from app.core.permissions import SPACE_ACTION_MIN_ROLE
 from app.core.principal import PrincipalType
 from app.modules.agents import control, triggers
+from app.modules.agents.chat_title import chat_title
 from app.modules.agents.models import AgentStatus
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.run_repository import RunRepository
-from app.modules.agents.standing import Refusal, owned_by, refusal, visible_agent
+from app.modules.agents.standing import Refusal, owned_by, queued_for, refusal, visible_agent
 from app.modules.messaging.agent_hooks import RunStart, register_agent_hooks
 from app.modules.messaging.models import Conversation, ConversationKind, Message
 from app.modules.tickets.agent_hooks import register_assignee_hooks
@@ -64,6 +65,10 @@ class _Hooks:
         agent = await AgentRepository(session, actor.org_id).of_conversation(conversation.id)
         if agent is None:
             return None
+        if conversation.chat and conversation.title is None:
+            await AgentRepository(session, actor.org_id).title_chat(
+                conversation, chat_title(message.body_md)
+            )
         if message.parent_id is not None:
             return RunStart(None, Refusal.THREAD_REPLY.value, agent.id)
         why = await refusal(session, actor, agent)
@@ -72,7 +77,9 @@ class _Hooks:
         runs = RunRepository(session, actor.org_id)
         if await runs.waiting(conversation.id):
             return RunStart(None, Refusal.RUN_WAITING.value, agent.id)
-        run_id = await runs.enqueue(agent.id, actor.principal.id, conversation.id, message.id)
+        me = actor.principal.id
+        uses = await queued_for(session, actor.org_id, agent, me)
+        run_id = await runs.enqueue(agent.id, me, conversation.id, message.id, uses)
         return RunStart(run_id, None, agent.id)
 
     async def names(
@@ -95,6 +102,8 @@ class _Assignees:
         repo = AgentRepository(session, actor.org_id)
         agent = await repo.get(agent_id)
         if agent is None or agent.status == AgentStatus.DRAFT or not owned_by(agent, actor):
+            return False
+        if agent.assistant:  # answers in its chats alone
             return False
         return await _works_on_tickets(repo, agent_id, space_id)
 

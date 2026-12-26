@@ -171,9 +171,12 @@ class DmRepository:
         ]
         await self.session.execute(insert(ConversationParticipant).values(rows))
 
-    async def page(self, after: tuple[uuid.UUID, uuid.UUID] | None, limit: int) -> list[ListedDm]:
-        """The actor's DMs, by last activity."""
-        return await _dm_page(self.session, visible_conversations(self.scope), after, limit)
+    async def page(
+        self, after: tuple[uuid.UUID, uuid.UUID] | None, limit: int, *, chats: bool = False
+    ) -> list[ListedDm]:
+        """The actor's DMs (or, with `chats`, her chats), by last activity."""
+        which = and_(visible_conversations(self.scope), Conversation.chat.is_(chats))
+        return await _dm_page(self.session, which, after, limit)
 
     async def participants(
         self, conversation_ids: Sequence[uuid.UUID]

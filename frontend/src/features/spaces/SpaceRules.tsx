@@ -1,3 +1,4 @@
+import { BotOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Space } from '@/lib/api'
 
@@ -16,12 +17,20 @@ export function SpaceRules({ space }: { space: Space }) {
       ? t('spaces.rules.noReview')
       : t('spaces.rules.reviewDays', { count: space.review_interval_days })
   return (
-    <p className="mb-4 text-sm text-muted-foreground">
-      {t('spaces.rules.line', {
-        ai,
-        write: t(`spaces.agentWrite.values.${space.agent_write_policy}`),
-        review,
-      })}
-    </p>
+    <div className="mb-4 text-sm text-muted-foreground">
+      {space.ai_policy === 'none' && (
+        <p className="mb-1 flex items-center gap-1.5 font-medium text-foreground">
+          <BotOff className="size-4 shrink-0" aria-hidden />
+          {t('ai.lock.spaceLocked')}
+        </p>
+      )}
+      <p>
+        {t('spaces.rules.line', {
+          ai,
+          write: t(`spaces.agentWrite.values.${space.agent_write_policy}`),
+          review,
+        })}
+      </p>
+    </div>
   )
 }

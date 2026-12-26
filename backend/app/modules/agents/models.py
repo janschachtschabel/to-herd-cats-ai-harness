@@ -74,7 +74,7 @@ class Agent(UuidPk, OrgScoped, Timestamps, Base):
         CheckConstraint(f"level BETWEEN 1 AND {MAX_LEVEL}", name="level"),
         CheckConstraint(_in("kind", AgentKind), name="kind"),
         CheckConstraint(
-            "kind = 'external' OR (connection_id IS NOT NULL AND model IS NOT NULL)",
+            "kind = 'external' OR assistant OR (connection_id IS NOT NULL AND model IS NOT NULL)",
             name="internal_target",
         ),
         CheckConstraint(
@@ -82,6 +82,12 @@ class Agent(UuidPk, OrgScoped, Timestamps, Base):
             f" AND owner_user_id IS NULL AND level <= {EXTERNAL_MAX_LEVEL})",
             name="external_fields",
         ),
+        CheckConstraint(
+            "NOT assistant OR (kind = 'internal' AND owner_user_id IS NULL"
+            " AND connection_id IS NULL AND model IS NULL)",
+            name="assistant_fields",
+        ),
+        Index("uq_agent_assistant", "org_id", unique=True, postgresql_where=text("assistant")),
         Index("ix_agent_connection_id", "connection_id"),
         Index("ix_agent_owner_user_id", "owner_user_id"),
     )
@@ -92,7 +98,7 @@ class Agent(UuidPk, OrgScoped, Timestamps, Base):
     )
     intro: Mapped[str] = mapped_column(String(MAX_INTRO_CHARS), nullable=False, default="")
     instructions: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    # NULL only for an external agent (`kind`).
+    # NULL only for an external agent (`kind`) and the assistant (`assistant`).
     connection_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("ai_connection.id", ondelete="RESTRICT")
     )
@@ -117,6 +123,12 @@ class Agent(UuidPk, OrgScoped, Timestamps, Base):
     # 2026: "not every agent shall see everything"); `AgentRepository.roles`.
     reads_open_spaces: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    # The organisation's one built-in assistant, behind the AI chat everyone with AI has
+    # (`modules/assistant`): it runs on the asking person's assignment and reads with her
+    # roles; it is no colleague (no directory, mention, ticket, automation or `/mcp`).
+    assistant: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 

@@ -1,0 +1,133 @@
+# The AI chat
+
+**English** · [Deutsch](de/CHAT.md)
+
+The AI chat is the direct way to the AI: open it, ask, get an answer. Nobody has to create
+or choose an agent for it. It reads documents, knows the knowledge of the app and can
+work with tickets, calendars, mail and the rest, as far as the administration allows it and
+the person asking may do so herself.
+
+It is **switched off** after the installation: from the moment it is on, what people ask and
+what the chat reads for them goes to your AI provider, and somebody should decide that.
+
+## For people
+
+"AI chat" stands in the sidebar for everyone who has an AI model assigned. Every chat is a
+conversation of its own with a title taken from its first message. You can rename a chat
+and delete it; deleting removes its messages for good.
+
+What the chat can do in your installation is listed on its start page, with a few questions
+to begin with. Useful to know:
+
+- **It never sees more than you do.** It reads with your memberships. Spaces, pages and
+  files locked for AI stay hidden from it, for you as for everyone.
+- **It asks before it changes something**, unless the administration set it otherwise: a
+  card in the chat shows what it is about to do, and you release or refuse it. Sending mail
+  and inviting people from outside always wait for your release.
+- **Your chats are yours.** Nobody else sees them in a list. An administrator can open one
+  only through the inspection, which is logged and shown to you, as for direct messages.
+
+### Documents
+
+Attach files with the paperclip, by dropping them or by pasting them. They are uploaded to
+your own space (page "Files"), which only you see, and linked in the message. Before you send,
+each file says whether the AI can read it:
+
+- Text, Markdown, CSV and HTML files work everywhere.
+- **PDF, Word, Excel and PowerPoint** need the optional conversion service; without it the
+  file is stored, but the chat cannot read it. How to run it:
+  [PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert).
+
+Taking a file out of a message leaves it in your space. You delete it there, under "Files".
+
+### Asking AI agents
+
+If it is allowed, the chat can ask your [AI agents](AI-AGENTS.md): "Ask Hilda how we handle
+returns." Your question and the agent's answer then stand in your direct message with that
+agent, and the chat waits for it and goes on with the answer. It asks only agents you may
+address yourself. If it has read something before that not everybody may see, you release the
+question first. Does the agent need a release from you first, or longer than 15 minutes,
+the chat tells you where the answer will appear.
+
+While the chat waits, a further message of yours there is taken up once it is done.
+
+## For the administration
+
+"Administration → AI chat" (right `agent.manage`). You need an AI connection and a model for
+the people who are to chat: [Connecting a language model](AI.md#connecting-a-language-model).
+Everyone chats with the model assigned to **them**; usage and
+[budgets](AI.md#budgets-apiaibudgets-aimanage) count for them as always.
+
+Set the name, notes that hold in every chat (tone, abbreviations) and, per area, what the
+chat may do:
+
+| Area | Read | Change |
+|---|---|---|
+| Knowledge and files | search, pages, files | propose changes, change pages |
+| Tickets and tasks | search, read | create, comment, set the status, assign |
+| Calendar | events, free times | propose, create, change events, invite |
+| Mail | the person's own mailboxes she opened for AI | draft, send (always released) |
+| Google Drive | linked files | – |
+| Messages into channels | – | write |
+| Asking AI agents | – | ask |
+| Memory | – | keep notes in the person's own space |
+
+The settings mean:
+
+- **Off**: the chat has no tool for it, and the search shows it no hits of that kind.
+- **Read only**: it finds and reads, and changes nothing.
+- **Asks before every change**: proposals and drafts are made at once, every change waits for
+  the person's release. This is what everything is set to at first.
+- **Without asking**: it changes things right away when asked to, within the person's rights
+  and the rules of each space.
+
+Below, "Skills and single tools" is for finer settings: assign [skills](AI-AGENTS.md#skills),
+or release tools of connected [MCP servers](MCP.md). If you set a single tool, its area shows
+"Set one by one" until you choose a setting for the area again.
+
+Switching the chat off deletes nothing: people can still read and delete their chats, but
+get no answers. Changes to the settings are in the audit log ("AI chat set").
+
+## Keeping knowledge from AI
+
+These locks hold for the AI chat, the agents, the search by meaning and connected programs
+alike. They do not change what people see.
+
+| What | Where |
+|---|---|
+| A whole space, with its pages, files, tickets, calendars and messages | when creating the space "Lock for AI", later in the space's settings under "AI policy" |
+| A page, on request with everything below it | "More actions → Lock for AI" on the page (moderators) |
+| A single file | the lock beside the attachment |
+| A Google Drive link | the lock at the link; it holds for that file in every space |
+| Your mailbox | is closed for AI until you open it in your profile |
+
+A new page below a locked page is locked from the start, and so is a page moved,
+imported or brought back from the trash there. A
+locked space carries a sign with words in the list of spaces and on its pages.
+
+A space can also be open only for AI that runs on your own machine ("only certain
+locations"): see [AI policy](AI.md#ai-policy-per-space-and-ai-lock).
+
+What a lock cannot do: take back what the AI read before it was set. Earlier answers stay in
+the chats and conversations where they were given; an agent no longer gets to read them if
+they came from a space that is locked now.
+
+## How it works
+
+The chat is a built-in agent (`agent.assistant`, one per organisation) on the same run loop
+as all [agents](AI-AGENTS.md): rights, locks, budgets, releases, the run journal and going on
+after a lost worker are the same. It differs in three things: it runs on the asking person's
+model, it reads with her roles (never with an administrator's power over other spaces), and
+it is no colleague: it stands in no directory, cannot be mentioned, given a ticket or an
+automation, and is not reachable through `/mcp`.
+
+A chat is a conversation of the person with it (`conversation.chat`). Routes:
+`GET /api/assistant`, `GET|POST /api/assistant/chats`, `PATCH|DELETE
+/api/assistant/chats/{id}` and `GET|PUT /api/admin/assistant`; messages, live delivery and the
+run view are those of every conversation. The areas are stored as the agent's entries per tool
+(`agent_tool`) and read back from them.
+
+A question to an agent carries what the chat has read. So it is asked only if that may go to
+the agent's connection. When the chat read something of the person's own (calendar, mailbox),
+something from outside, a draft or a space not open to everybody, she releases the question
+first.

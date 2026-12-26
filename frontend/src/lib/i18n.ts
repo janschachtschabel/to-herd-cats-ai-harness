@@ -9,6 +9,7 @@ import deAutomations from '@/locales/de/automations.json'
 import deApprovals from '@/locales/de/approvals.json'
 import deMcp from '@/locales/de/mcp.json'
 import deAi from '@/locales/de/ai.json'
+import deAssistant from '@/locales/de/assistant.json'
 import de from '@/locales/de/common.json'
 import deMessaging from '@/locales/de/messaging.json'
 import deSignin from '@/locales/de/signin.json'
@@ -35,6 +36,7 @@ import enAutomations from '@/locales/en/automations.json'
 import enApprovals from '@/locales/en/approvals.json'
 import enMcp from '@/locales/en/mcp.json'
 import enAi from '@/locales/en/ai.json'
+import enAssistant from '@/locales/en/assistant.json'
 import en from '@/locales/en/common.json'
 import enMessaging from '@/locales/en/messaging.json'
 import enSignin from '@/locales/en/signin.json'
@@ -99,6 +101,7 @@ void i18n.use(initReactI18next).init({
         deMessaging,
         deTickets,
         deAi,
+        deAssistant,
         deAgents,
         deSkills,
         deProposals,
@@ -129,6 +132,7 @@ void i18n.use(initReactI18next).init({
         enMessaging,
         enTickets,
         enAi,
+        enAssistant,
         enAgents,
         enSkills,
         enProposals,

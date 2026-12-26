@@ -53,6 +53,7 @@ UNCHECKED = {
     "read_conversation",
     "search_past_runs",
     "load_skill",
+    "list_agents",
     "ask_user",  # a question card in the run's own conversation
     "submit_result",  # the final answer, in the run's own conversation
 }
@@ -200,9 +201,11 @@ ALLOWED: dict[str, tuple[Call, str]] = {
 }
 
 
-# Refused after a draft too, proved on a mailbox of their own bench
+# Mail: refused after a draft too, proved on a mailbox of their own bench
 # (`test_agent_mail_drafting.test_after_a_draft_was_read_nothing_is_drafted_or_sent`).
-ELSEWHERE = {"draft_mail", "send_mail"}
+# `ask_agent`: waits for the person's release of exactly the question
+# (`test_assistant_asks_reach.test_a_question_after_closed_reading_waits_for_her`).
+ELSEWHERE = {"draft_mail", "send_mail", "ask_agent"}
 
 
 def test_every_tool_of_the_catalog_is_named() -> None:

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -44,6 +44,17 @@ export function ConversationScreen({
   if (conversation.isPending) return <LoadingState />
   if (conversation.isError) {
     return <ErrorState error={conversation.error} onRetry={() => void conversation.refetch()} />
+  }
+  if (conversation.data.chat) {
+    // A chat with the assistant has a page of its own (links from the activity end here).
+    return (
+      <Navigate
+        to="/chat/$chatId"
+        params={{ chatId: conversationId }}
+        search={{ thread, message }}
+        replace
+      />
+    )
   }
   return <OpenConversation conversation={conversation.data} thread={thread} message={message} />
 }

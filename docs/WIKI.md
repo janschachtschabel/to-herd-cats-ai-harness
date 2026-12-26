@@ -204,7 +204,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   manifest does not list once it names locks. If a locked page's own file is skipped (too
   large, say) or cannot be read, its attachments and the empty page made for its subpages
   arrive locked. The result says how many pages and files
-  arrived locked. An export made before this change does not name any locks: check the
+  arrived locked. What an import puts below a page that is locked already arrives locked too,
+  at every level. An export made before this change does not name any locks: check the
   pages yourself after importing one.
 - **Versions by agents:** when an agent writes (or its proposal is accepted), the
   version has the source `agent`, the agent as author, the run (`run_id`) and the AI

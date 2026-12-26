@@ -41,6 +41,14 @@ const ONE_THING: Record<string, unknown> = {
       },
     ],
   },
+  'GET /api/admin/assistant': {
+    agent_id: null,
+    enabled: false,
+    name: null,
+    instructions: '',
+    areas: [{ area: 'wiki', mode: 'ask', modes: ['off', 'read', 'ask', 'write'] }],
+    version: 0,
+  },
   'GET /api/agents/:id': {
     id: ID,
     name: 'Hilda',

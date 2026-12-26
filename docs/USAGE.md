@@ -100,6 +100,13 @@ calendar or a CalDAV calendar. More in
 
 ![An event of a series with invitees, their answers and a reminder](images/tour/en/23-calendar-event.webp)
 
+## AI chat
+
+If your administration switched it on, **AI chat** in the sidebar is the shortest way to
+the AI: ask about anything the app knows, attach documents, or let it find tickets, events
+and mail. It sees no more than you do and asks before it changes something. More in
+[CHAT.md](CHAT.md#for-people).
+
 ## AI colleagues
 
 If your organisation has set up AI, **agents** work alongside you like colleagues: you

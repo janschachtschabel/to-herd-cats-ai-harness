@@ -87,6 +87,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_admin_assistant_get"];
+        /** Set Settings */
+        put: operations["set_settings_api_admin_assistant_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/audit": {
         parameters: {
             query?: never;
@@ -2159,6 +2177,59 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Assistant */
+        get: operations["get_assistant_api_assistant_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Chats */
+        get: operations["list_chats_api_assistant_chats_get"];
+        put?: never;
+        /** Open Chat */
+        post: operations["open_chat_api_assistant_chats_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/chats/{chat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Chat */
+        delete: operations["delete_chat_api_assistant_chats__chat_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Chat */
+        patch: operations["rename_chat_api_assistant_chats__chat_id__patch"];
         trace?: never;
     };
     "/api/attachments/{attachment_id}": {
@@ -8241,6 +8312,21 @@ export interface components {
             uploaded: boolean;
         };
         /**
+         * Area
+         * @enum {string}
+         */
+        Area: "wiki" | "tickets" | "calendar" | "mail" | "drive" | "channels" | "agents" | "memory";
+        /**
+         * AreaOut
+         * @description `mode` null: single tools of the area were set by hand.
+         */
+        AreaOut: {
+            area: components["schemas"]["Area"];
+            mode: components["schemas"]["Mode"] | null;
+            /** Modes */
+            modes: components["schemas"]["Mode"][];
+        };
+        /**
          * AssigneeIn
          * @description A person, or (plan M6 decision 7) an agent: assigning an agent needs `ai.use`
          *     and `ticket.assign`, and starts its work on the ticket.
@@ -8266,6 +8352,58 @@ export interface components {
             default: components["schemas"]["TargetOut"] | null;
             /** Personal Agents */
             personal_agents: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AssistantOut
+         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on.
+         */
+        AssistantOut: {
+            /** Agent Id */
+            agent_id: string | null;
+            /** Areas */
+            areas: components["schemas"]["AreaOut"][];
+            /** Available */
+            available: boolean;
+            /** Can Set Up */
+            can_set_up: boolean;
+            /** Name */
+            name: string | null;
+        };
+        /**
+         * AssistantSettingsIn
+         * @description `areas`: the areas to set; one left out stays as it is.
+         */
+        AssistantSettingsIn: {
+            /** Areas */
+            areas?: {
+                [key: string]: components["schemas"]["Mode"];
+            };
+            /** Enabled */
+            enabled: boolean;
+            /** Instructions */
+            instructions: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * AssistantSettingsOut
+         * @description `version` 0: never set up; the areas are then what a first saving gives.
+         */
+        AssistantSettingsOut: {
+            /** Agent Id */
+            agent_id: string | null;
+            /** Areas */
+            areas: components["schemas"]["AreaOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Instructions */
+            instructions: string;
+            /** Name */
+            name: string | null;
             /** Version */
             version: number;
         };
@@ -8975,6 +9113,35 @@ export interface components {
             version: number;
         };
         /**
+         * ChatOut
+         * @description `title` null: nothing was written there yet.
+         */
+        ChatOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Message At */
+            last_message_at: string | null;
+            /** Title */
+            title: string | null;
+            /** Version */
+            version: number;
+        };
+        /** ChatRename */
+        ChatRename: {
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * CheckIn
          * @description `model`: which model (route) to try; left out, the connection's standard model.
          */
@@ -9400,12 +9567,19 @@ export interface components {
          *     `inspections` of it; both are empty for other kinds. `page_id`: a page thread's
          *     page (null for other kinds). `fresh_start_at`: where the person started her DM
          *     alone with an agent afresh (its agent sees nothing from before; null: never).
+         *     `chat`: one of the caller's chats with the assistant (`/api/assistant/chats`), with
+         *     its `title`.
          */
         ConversationOut: {
             /** Archived At */
             archived_at: string | null;
             /** Can Post */
             can_post: boolean;
+            /**
+             * Chat
+             * @default false
+             */
+            chat?: boolean;
             /**
              * Created At
              * Format: date-time
@@ -9430,6 +9604,8 @@ export interface components {
             participants?: components["schemas"]["ParticipantOut"][];
             /** Space Id */
             space_id: string | null;
+            /** Title */
+            title?: string | null;
             /** Topic */
             topic: string | null;
             /** Version */
@@ -9861,6 +10037,11 @@ export interface components {
             /** Can Post */
             can_post: boolean;
             /**
+             * Chat
+             * @default false
+             */
+            chat?: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -9886,6 +10067,8 @@ export interface components {
             participants?: components["schemas"]["ParticipantOut"][];
             /** Space Id */
             space_id: string | null;
+            /** Title */
+            title?: string | null;
             /** Topic */
             topic: string | null;
             /** Version */
@@ -10970,6 +11153,8 @@ export interface components {
          *     `/api/pages/{page_id}/attachments`.
          */
         FilesPageOut: {
+            /** No Ai */
+            no_ai: boolean;
             /**
              * Page Id
              * Format: uuid
@@ -12444,6 +12629,11 @@ export interface components {
             via_token?: string | null;
         };
         /**
+         * Mode
+         * @enum {string}
+         */
+        Mode: "off" | "read" | "ask" | "write";
+        /**
          * ModelInstallOut
          * @description Installing the model from the administration (`model_install.py`).
          */
@@ -12960,6 +13150,21 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * PageAiLockIn
+         * @description `with_children`: every page below it too.
+         */
+        PageAiLockIn: {
+            /** No Ai */
+            no_ai: boolean;
+            /** Version */
+            version: number;
+            /**
+             * With Children
+             * @default false
+             */
+            with_children?: boolean;
+        };
         /** PageCreate */
         PageCreate: {
             /**
@@ -13231,6 +13436,13 @@ export interface components {
         Page_CatalogEntry_: {
             /** Items */
             items: components["schemas"]["CatalogEntry"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[ChatOut] */
+        Page_ChatOut_: {
+            /** Items */
+            items: components["schemas"]["ChatOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -15289,9 +15501,18 @@ export interface components {
         /**
          * SpaceCreate
          * @description `personal` is a valid kind but not one the API creates (422 spaces.kind_not_allowed).
+         *     `ai_policy`: what AI may receive of it, from its first moment, so a space for
+         *     sensitive knowledge is never open; `allowed_locations` as in `SpaceUpdate`.
          *     `team_id`: the team it belongs to, which becomes a member that may edit.
          */
         SpaceCreate: {
+            /** @default any */
+            ai_policy?: components["schemas"]["AiPolicy"];
+            /**
+             * Allowed Locations
+             * @default []
+             */
+            allowed_locations?: components["schemas"]["DataLocation"][];
             /** Description */
             description?: string | null;
             /** Icon */
@@ -17002,6 +17223,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_admin_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettingsOut"];
+                };
+            };
+        };
+    };
+    set_settings_api_admin_assistant_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettingsOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -21791,6 +22065,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HunkOut"][] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assistant_api_assistant_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantOut"];
+                };
+            };
+        };
+    };
+    list_chats_api_assistant_chats_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ChatOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_chat_api_assistant_chats_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+        };
+    };
+    delete_chat_api_assistant_chats__chat_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_chat_api_assistant_chats__chat_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
                 };
             };
             /** @description Validation Error */
@@ -27827,7 +28237,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AiLockIn"];
+                "application/json": components["schemas"]["PageAiLockIn"];
             };
         };
         responses: {

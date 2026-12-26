@@ -34,6 +34,8 @@ class RunRef:
     # An event rule's run: its trigger is someone else's doing, so it never uses what
     # is the person's own, wherever it sits (`own_things.person_of`, review R18-4).
     event_rule: bool = False
+    # The tools the run offers its model, by name (None: a tool called directly).
+    offered: frozenset[str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +66,11 @@ class CallContext:
         """The agent a caller acts as, where "me" means an agent rather than the
         actor (an agent token at `/mcp`); a run's "me" is its asker."""
         return None
+
+    def offers(self, tool: str) -> bool:
+        """Whether the caller has the tool too: `search` finds nothing of a kind whose
+        reading tool is switched off for the agent."""
+        return True
 
     async def alone_with(self) -> uuid.UUID | None:
         """The person the caller answers alone, if it does: a run in her DM alone with
@@ -152,6 +159,9 @@ class ToolContext(WriteContext):
 
     def binding(self) -> uuid.UUID:
         return self.run.id
+
+    def offers(self, tool: str) -> bool:
+        return self.run.offered is None or tool in self.run.offered
 
     def answers_in(self, conversation_id: uuid.UUID) -> bool:
         return conversation_id == self.run.conversation_id

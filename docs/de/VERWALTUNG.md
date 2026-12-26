@@ -182,7 +182,12 @@ ohne sie. Für KI:
 3. **Budgets**: eine Grenze je Tag für die Organisation, eine Person oder einen Agenten
    ([Budgets](KI.md#budgets-apiaibudgets-aimanage)); **Verbrauch** zeigt, was verbraucht
    wurde.
-4. **Verwaltung → Agenten**: „Agent anlegen“ fragt Name, Beschreibung und Status; alles
+4. **Verwaltung → KI-Chat**: den Chat einschalten, den alle mit einem Modell ohne Agenten
+   nutzen können, und je Gebiet festlegen, ob er liest, nach Rückfrage ändert oder gleich
+   ([KI-Chat](CHAT.md#für-die-verwaltung)). Was KI nicht sehen darf, sperren Sie an Ort und
+   Stelle: einen Bereich, eine Seite mit allem darunter, eine Datei ([Wissen vor KI
+   schützen](CHAT.md#wissen-vor-ki-schützen)).
+5. **Verwaltung → Agenten**: „Agent anlegen“ fragt Name, Beschreibung und Status; alles
    andere steht danach auf der Seite des Agenten: Anweisungen, die **Wissensbereiche**, die
    er sieht (auch, ob er die offenen Bereiche liest), Autonomiestufe (lesen, vorschlagen,
    schreiben) und Werkzeuge, Skills, wann er aktiv wird, und das Modell ([Einen Agenten
@@ -191,10 +196,10 @@ ohne sie. Für KI:
    Werkzeuge, die das Haus verlassen (E-Mail senden, Personen von außen einladen, einen
    externen Server aufrufen), warten immer auf die Freigabe einer Person
    ([Stufen und Werkzeugfreigaben](AGENTEN.md#stufen-und-werkzeugfreigaben)).
-5. **Verwaltung → Skills**: Anleitungen, die Agenten nutzen können. **„Aus Bibliothek …“**
+6. **Verwaltung → Skills**: Anleitungen, die Agenten nutzen können. **„Aus Bibliothek …“**
    bietet 40 fertige Skills (Besprechungsnotizen, Reviews, Recherche und mehr) zum
    Übernehmen an.
-6. **MCP** (wenn Sie es nutzen), in den KI-Seiten der Verwaltung: Zugang für Claude Code,
+7. **MCP** (wenn Sie es nutzen), in den KI-Seiten der Verwaltung: Zugang für Claude Code,
    Codex und andere Programme, externe Server, deren Werkzeuge Agenten aufrufen dürfen,
    und Verbindungen ([MCP](MCP.md)). Ein eigener Schalter, anfangs aus, lässt Personen
    aus einem solchen Programm [KI-Mitarbeiter

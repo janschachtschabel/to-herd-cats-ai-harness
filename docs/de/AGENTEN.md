@@ -11,6 +11,9 @@ einer Person zu einem Zeitpunkt, wiederkehrend, als Heartbeat oder auf Ereigniss
 Bereich hin, begrenzt durch Tagesbudgets. Stand: M7 (Spezifikation 5.4, 5.6, 6.3, 7.4,
 8, 9 und 11, soweit gebaut); aus M8 externe Werkzeuge und externe Agenten.
 
+Für eigene Fragen braucht niemand einen Agenten: Der [KI-Chat](CHAT.md) steht allen mit
+einem Modell offen und kann die Agenten hier fragen.
+
 Die KI-Anbindung selbst (Verbindungen, Schlüssel, ausgehende Aufrufe, wer welches
 Modell nutzt, Verbrauch, KI-Richtlinie je Bereich und KI-Sperre) steht in
 [`KI.md`](KI.md). Vorschläge im Wiki: [`WIKI.md`](WIKI.md#vorschläge-seit-m6),
@@ -864,7 +867,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 38 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 40 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist

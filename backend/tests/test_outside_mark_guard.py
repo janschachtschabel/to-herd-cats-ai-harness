@@ -17,7 +17,9 @@ MARKS = {  # their results show tickets, messages or mail
     "search_past_runs",
     "search_mail",
     "read_mail",
+    "ask_agent",  # another agent's answer, which may rest on them
 }
+IN_A_HELPER = {"ask_agent"}  # asked where the answer is given, beside the tool
 CARRIES_NONE = {  # why their results show no ticket's or message's words
     "read_page": "a page's text; it names no ticket (no tickets of a page are shown)",
     "read_attachment": "a file's converted text (as a page's)",
@@ -31,6 +33,7 @@ CARRIES_NONE = {  # why their results show no ticket's or message's words
     "search_drive": "Drive files",
     "read_drive_file": "a Drive file's text",
     "load_skill": "a skill",
+    "list_agents": "names and introductions of agents",
     "ask_user": "the asker's own answer",
     "submit_result": "the run's own result",
     "propose_page_change": "the run's own proposal",
@@ -57,6 +60,8 @@ def _source(name: str) -> str:
     spec = CATALOG[name]
     if spec.outside is not None:  # its record's module (the helpers it shares)
         return inspect.getsource(inspect.getmodule(spec.outside.record))  # type: ignore[arg-type]
+    if name in IN_A_HELPER:
+        return inspect.getsource(inspect.getmodule(spec.run))  # type: ignore[arg-type]
     return inspect.getsource(spec.run)
 
 

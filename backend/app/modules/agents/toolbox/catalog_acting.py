@@ -3,6 +3,7 @@ writing, each with its level and effect, in the order a run offers them."""
 
 from app.core.permissions import Action
 from app.modules.agents.toolbox import (
+    asking_agents,
     calendar_write_args,
     calendar_writing,
     conversation,
@@ -256,5 +257,26 @@ ACTING: tuple[ToolSpec, ...] = (
             settle=mail_send_tool.settle_send,
             settled=mail_send_tool.settled_send,
         ),
+    ),
+    ToolSpec(
+        "list_agents",
+        "List the AI members of the organisation the person may ask (ask_agent), with id, "
+        "name and introduction.",
+        asking_agents.ListAgentsArgs,
+        asking_agents.list_agents,
+        1,
+        explicit=True,
+    ),
+    ToolSpec(
+        "ask_agent",
+        "Ask an AI member (id from list_agents) and wait for its answer. The question and "
+        "the answer also stand in the person's direct messages with it. Use it when the "
+        "person asks for it, or when an agent's introduction names just what is needed.",
+        asking_agents.AskAgentArgs,
+        asking_agents.ask_agent,
+        2,
+        WRITE,
+        explicit=True,
+        under_way=asking_agents.under_way,
     ),
 )

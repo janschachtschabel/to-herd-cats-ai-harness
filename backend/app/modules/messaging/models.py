@@ -56,6 +56,7 @@ from app.core.principal import PrincipalType
 MAX_CHANNEL_NAME_CHARS = 80
 MAX_TOPIC_CHARS = 250
 MAX_BODY_CHARS = 20_000
+MAX_CHAT_TITLE_CHARS = 120
 
 
 MIN_DM_PEOPLE = 2
@@ -100,6 +101,9 @@ class Conversation(UuidPk, OrgScoped, Base):
         CheckConstraint(
             "(created_by_type IS NULL) = (created_by_id IS NULL)", name="created_by_pair"
         ),
+        CheckConstraint(
+            "(NOT chat OR kind = 'dm') AND (title IS NULL OR chat)", name="chat_fields"
+        ),
         Index("ix_conversation_space_id", "space_id"),
     )
 
@@ -112,6 +116,12 @@ class Conversation(UuidPk, OrgScoped, Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # A direct message's participants, as a hash (`dms.dm_key`); NULL for other kinds.
     dm_key: Mapped[str | None] = mapped_column(String(64))
+    # One of a person's chats with the assistant (`modules/assistant`): a DM she has many
+    # of, each with a key and a title of its own.
+    chat: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    title: Mapped[str | None] = mapped_column(String(MAX_CHAT_TITLE_CHARS))
     # A page thread's page; NULL for other kinds.
     page_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("page.id", ondelete="CASCADE")

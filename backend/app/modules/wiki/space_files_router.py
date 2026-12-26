@@ -31,6 +31,7 @@ class FilesPageOut(BaseModel):
 
     page_id: uuid.UUID
     title: str
+    no_ai: bool  # what lies there no AI reads: the page is locked, or the whole space is
 
 
 @space_files.get("", response_model=Page[SpaceFileOut])
@@ -54,5 +55,7 @@ async def list_space_files(
 @space_files.post("/page", response_model=FilesPageOut)
 async def files_page(space_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> FilesPageOut:
     """The space's page for loose files (`page.create`), made if there is none yet."""
-    page = await SpaceFiles(session).page(actor, space_id)
-    return FilesPageOut(page_id=page.id, title=page.title)
+    files = SpaceFiles(session)
+    page = await files.page(actor, space_id)
+    no_ai = await files.closed_to_ai(actor, page)
+    return FilesPageOut(page_id=page.id, title=page.title, no_ai=no_ai)

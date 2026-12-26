@@ -22,6 +22,7 @@ export function ConfirmDialog({
   pending,
   error,
   errorView,
+  children,
   onConfirm,
   onOpenChange,
 }: {
@@ -34,6 +35,8 @@ export function ConfirmDialog({
   error: unknown
   /** Shown instead of the standard error box (e.g. a feature's own conflict text). */
   errorView?: ReactNode
+  /** A choice that belongs to the question. */
+  children?: ReactNode
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
 }) {
@@ -60,6 +63,7 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{text}</DialogDescription>
         </DialogHeader>
+        {children}
         {errorView ?? <SaveError error={error} />}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

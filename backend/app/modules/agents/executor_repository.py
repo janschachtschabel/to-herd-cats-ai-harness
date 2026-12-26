@@ -92,6 +92,7 @@ async def claim(session: AsyncSession, lease: float) -> Claimed | None:
         == func.coalesce(Run.lane_id, Run.conversation_id),
         other.state.in_((RunState.RUNNING, RunState.WAITING)),
     )
+    uses = func.coalesce(Run.connection_id, Agent.connection_id)
     mine = aliased(Run)
     theirs = aliased(Agent)
     running_here = (
@@ -99,7 +100,7 @@ async def claim(session: AsyncSession, lease: float) -> Claimed | None:
         .select_from(mine)
         .join(theirs, theirs.id == mine.agent_id)
         .where(
-            theirs.connection_id == Agent.connection_id,
+            func.coalesce(mine.connection_id, theirs.connection_id) == uses,
             mine.state == RunState.RUNNING,
             mine.lease_until >= now,
         )
@@ -108,13 +109,14 @@ async def claim(session: AsyncSession, lease: float) -> Claimed | None:
     stmt = (
         select(Run)
         .join(Agent, Agent.id == Run.agent_id)
-        .join(AiConnection, AiConnection.id == Agent.connection_id)
+        # A run whose connection is gone is taken up too: it ends and says why.
+        .outerjoin(AiConnection, AiConnection.id == uses)
         .where(
             or_(
                 and_(Run.state == RunState.QUEUED, ~busy),
                 and_(Run.state == RunState.RUNNING, Run.lease_until < now),
             ),
-            running_here < AiConnection.max_concurrency,
+            or_(AiConnection.id.is_(None), running_here < AiConnection.max_concurrency),
         )
         .order_by(Run.created_at, Run.id)
         .limit(1)

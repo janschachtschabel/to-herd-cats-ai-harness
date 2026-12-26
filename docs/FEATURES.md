@@ -82,6 +82,13 @@ with Ctrl K from anywhere.
 
 ![The search for "Crane": a ticket, a mail taken over and the offer to search Drive](images/tour/en/25-search.webp)
 
+## AI chat
+
+Everyone with AI can ask right away, without setting up an agent: about the knowledge,
+attached documents, tickets, calendars and mail, and it can ask the agents too. The
+administration sets per area what it may do. Spaces, pages and files can be locked for AI.
+More: [AI chat](CHAT.md).
+
 ## AI colleagues
 
 Agents are members of spaces like people. You mention them, give them tickets or ask

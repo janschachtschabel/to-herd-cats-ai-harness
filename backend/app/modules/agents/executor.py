@@ -56,6 +56,7 @@ from dataclasses import replace
 from app.core import secrets
 from app.modules.agents import briefing, outside_mark, personal_mark, place, take_up
 from app.modules.agents.actor import Reads, allowed_actor
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.closing import PERSONAL_DETAIL, close
 from app.modules.agents.control_repository import ControlRepository
 from app.modules.agents.executor_repository import Claimed, RunSteps
@@ -143,7 +144,7 @@ class Executor:
             actor = await allowed_actor(session, org, user, agent, journal.reads, conversation)
             if actor is None:
                 return Outcome("rights_revoked")
-            uses = await run_target(session, org, agent)  # a personal agent: its owner's now
+            uses = await run_target(session, org, agent, user)  # may be a person's, as now
             assert uses is not None  # agent_refusal checked it
             connection = await steps.connection(uses.connection_id)
             assert connection is not None  # agent_refusal checked it
@@ -184,6 +185,8 @@ class Executor:
             if tools:  # some models take them only without reasoning
                 target = replace(target, extra_body=for_tools(target.model, target.extra_body))
             known = {spec.name for spec in tools}
+            if "ask_agent" not in known:  # switched off since: no call comes back for an answer
+                await AskRepository(session, org).end(claimed.id)
             if any(
                 is_external(c.name) and c.name not in known
                 for step in journal.steps

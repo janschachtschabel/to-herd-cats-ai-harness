@@ -31,6 +31,7 @@ PAIRS = {
     "docs/CALENDAR.md": "docs/de/KALENDER.md",
     "docs/AI.md": "docs/de/KI.md",
     "docs/AI-AGENTS.md": "docs/de/AGENTEN.md",
+    "docs/CHAT.md": "docs/de/CHAT.md",
     "docs/MCP.md": "docs/de/MCP.md",
     "docs/DRIVE.md": "docs/de/DRIVE.md",
     "docs/MAIL.md": "docs/de/MAIL.md",

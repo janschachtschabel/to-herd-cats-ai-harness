@@ -45,6 +45,8 @@ async def create_space(body: SpaceCreate, actor: ActorDep, session: SessionDep) 
         body.name,
         description=body.description,
         icon=body.icon,
+        ai_policy=body.ai_policy,
+        allowed_locations=body.allowed_locations,
         team_id=body.team_id,
     )
     return await space_out(session, actor, space)

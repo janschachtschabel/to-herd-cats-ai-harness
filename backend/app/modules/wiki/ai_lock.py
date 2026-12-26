@@ -3,6 +3,10 @@ space's policy. Set and lifted with `page.moderate` in the page's space; each is
 write that names the version it read (409 otherwise). Who may not read the page gets
 the same 404 as for an unknown id. What AI may read is decided in SQL
 (`ai/policy_filters.py`); a file on a locked page counts as locked too.
+
+A lock holds for the one page unless it is set `with_children`: then for every page below
+it. A page made or moved below a locked one is locked with it (`service.create`, `moves`),
+so knowledge kept from AI stays so as it grows; lifting is always somebody's own step.
 """
 
 import uuid
@@ -15,7 +19,7 @@ from app.modules.audit.recorder import record
 from app.modules.wiki.attachments import attachment_not_found
 from app.modules.wiki.attachments_repository import AttachmentRepository
 from app.modules.wiki.models import Attachment, Page
-from app.modules.wiki.visibility import PageReader, check_version, touch
+from app.modules.wiki.visibility import PageReader, check_version, page_not_found, touch
 
 
 class AiLockService:
@@ -23,7 +27,17 @@ class AiLockService:
         self.session = session
         self.reader = PageReader(session)
 
-    async def set_page(self, actor: Actor, page_id: uuid.UUID, no_ai: bool, version: int) -> Page:
+    async def set_page(
+        self,
+        actor: Actor,
+        page_id: uuid.UUID,
+        no_ai: bool,
+        version: int,
+        *,
+        with_children: bool = False,
+    ) -> Page:
+        if with_children:
+            return await self._set_branch(actor, page_id, no_ai, version)
         page = await self.reader.readable(actor, page_id, lock=True)
         await self.reader.require_in_space(actor, Action.PAGE_MODERATE, page)
         check_version(page, version)
@@ -33,6 +47,29 @@ class AiLockService:
             await self.session.flush()
             await record(self.session, actor, "page.ai_lock_set", "page", page.id, {"no_ai": no_ai})
         return page
+
+    async def _set_branch(
+        self, actor: Actor, page_id: uuid.UUID, no_ai: bool, version: int
+    ) -> Page:
+        seen = await self.reader.readable(actor, page_id)
+        await self.reader.require_in_space(actor, Action.PAGE_MODERATE, seen)
+        pages = self.reader.subtree(actor)
+        await pages.lock_tree(seen.space_id)
+        page = await pages.live(page_id, lock=True)
+        if page is None:
+            raise page_not_found()
+        check_version(page, version)
+        await self.set_branch(actor, page, no_ai)
+        await self.session.refresh(page)
+        return page
+
+    async def set_branch(self, actor: Actor, page: Page, no_ai: bool) -> None:
+        """The page and every page below it; the caller checked the right and holds the
+        tree lock."""
+        changed = await self.reader.subtree(actor).set_ai_lock(page.space_id, page.path, no_ai)
+        if changed:
+            details = {"no_ai": no_ai, "pages": changed}
+            await record(self.session, actor, "page.ai_lock_set", "page", page.id, details)
 
     async def lock_page(self, actor: Actor, page: Page) -> None:
         """The lock an editor's note asks for (`no_ai: true`, `vault/writing.py`): locking

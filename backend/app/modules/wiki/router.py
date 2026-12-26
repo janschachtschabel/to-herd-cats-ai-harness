@@ -12,8 +12,8 @@ from app.modules.wiki.ai_lock import AiLockService
 from app.modules.wiki.present import page_out, tree_out
 from app.modules.wiki.review import ReviewService
 from app.modules.wiki.schemas import (
-    AiLockIn,
     ExpectedVersion,
+    PageAiLockIn,
     PageCreate,
     PageMove,
     PageOut,
@@ -104,10 +104,12 @@ async def mark_page_reviewed(page_id: uuid.UUID, actor: ActorDep, session: Sessi
 
 @pages.put("/{page_id}/ai-lock", response_model=PageOut)
 async def set_page_ai_lock(
-    page_id: uuid.UUID, body: AiLockIn, actor: ActorDep, session: SessionDep
+    page_id: uuid.UUID, body: PageAiLockIn, actor: ActorDep, session: SessionDep
 ) -> PageOut:
     """`page.moderate` in its space; the page's `version` (stale → 409)."""
-    page = await AiLockService(session).set_page(actor, page_id, body.no_ai, body.version)
+    page = await AiLockService(session).set_page(
+        actor, page_id, body.no_ai, body.version, with_children=body.with_children
+    )
     return await page_out(session, actor, page)
 
 

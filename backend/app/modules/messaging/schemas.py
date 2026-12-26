@@ -94,7 +94,9 @@ class ConversationOut(BaseModel):
     `participants` and, on its own (`GET /conversations/{id}`), every admin
     `inspections` of it; both are empty for other kinds. `page_id`: a page thread's
     page (null for other kinds). `fresh_start_at`: where the person started her DM
-    alone with an agent afresh (its agent sees nothing from before; null: never)."""
+    alone with an agent afresh (its agent sees nothing from before; null: never).
+    `chat`: one of the caller's chats with the assistant (`/api/assistant/chats`), with
+    its `title`."""
 
     id: uuid.UUID
     kind: ConversationKind
@@ -108,6 +110,8 @@ class ConversationOut(BaseModel):
     version: int
     can_post: bool
     fresh_start_at: datetime | None = None
+    chat: bool = False
+    title: str | None = None
     participants: list[ParticipantOut] = Field(default_factory=list)
     inspections: list[InspectionNoteOut] = Field(default_factory=list)
 
@@ -136,6 +140,8 @@ class ConversationOut(BaseModel):
             version=conversation.version,
             can_post=can_post,
             fresh_start_at=conversation.fresh_start_at,
+            chat=conversation.chat,
+            title=conversation.title,
             participants=[ParticipantOut.of(p) for p in participants],
             inspections=[InspectionNoteOut(at=n.at, admin_name=n.admin_name) for n in inspections],
         )

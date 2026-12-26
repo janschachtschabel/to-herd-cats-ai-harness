@@ -332,8 +332,11 @@ Aufruf, auch mitten im Lauf.
 
 Beides ist Verwaltung, nicht Nutzung: wer den Bereich verwaltet oder moderiert, setzt
 Richtlinie und Sperre auch ohne eigenes `ai.use` (die Oberfläche bietet sie dann
-ebenso an). Leser ohne KI sehen von beidem nichts.
+ebenso an). Dass ein Bereich für KI gesperrt ist, sehen alle, die ihn lesen. Die kurze
+Anleitung für Personen: [Wissen vor KI schützen](CHAT.md#wissen-vor-ki-schützen).
 
+- `POST /api/spaces` nimmt dieselben zwei Felder an; so ist ein Bereich von Anfang an
+  gesperrt.
 - `PATCH /api/spaces/{id}` (`space.manage`, mit `version`): `ai_policy` ist `any`
   (Standard), `restricted` (nur Verbindungen mit `data_location` in
   `allowed_locations`, mindestens ein Ort) oder `none` (KI sieht den Bereich nicht, keine
@@ -341,7 +344,9 @@ ebenso an). Leser ohne KI sehen von beidem nichts.
   `restricted`.
 - `PUT /api/pages/{id}/ai-lock` und `PUT /api/attachments/{id}/ai-lock`
   (`page.moderate`, Körper `{"no_ai": true, "version": n}`): sperrt eine Seite oder
-  Datei für KI. Eine Datei auf einer gesperrten Seite gilt ebenfalls als gesperrt.
+  Datei für KI. Eine Datei auf einer gesperrten Seite gilt ebenfalls als gesperrt. Für eine
+  Seite setzt oder löst `"with_children": true` die Sperre auch auf allen Seiten darunter.
+  Eine unter einer gesperrten Seite angelegte oder dorthin verschobene ist gleich gesperrt.
 - Für einen Lauf, der Inhalte aus mehreren Bereichen liest, gilt die strengste ihrer
   Richtlinien (`app/modules/ai/policy.py`); was KI lesen darf, filtern
   `ai_space_ids` und `ai_readable` (`app/modules/ai/policy_filters.py`) in SQL, in
@@ -355,7 +360,7 @@ ebenso an). Leser ohne KI sehen von beidem nichts.
 
 ## Agenten
 
-Agenten nutzen diese Verbindungen: Ein Agent hat eine Chat-Verbindung und ein Modell,
+Der [KI-Chat](CHAT.md) und Agenten nutzen diese Verbindungen: Ein Agent hat eine Chat-Verbindung und ein Modell,
 handelt im Auftrag einer Person mit `ai.use`, und sein Verbrauch wird ihr gebucht. Vor
 jedem Modellaufruf gilt die strengste KI-Richtlinie der Bereiche, die der Lauf gelesen
 hat (`policy_blocked`); Seiten mit `no_ai` liest und schreibt er nie. Alles Weitere
