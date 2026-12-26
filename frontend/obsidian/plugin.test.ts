@@ -111,3 +111,34 @@ test('a folder that differs in upper and lower case alone is the one that is the
   expect(await text('Team/Plan/Zwei.md')).toBe('2')
   expect(await text('Team/Leer/Drei.md')).toBe('3')
 })
+
+test('a rename while a run goes on is a move there, also with new text', async () => {
+  const id = remote.now.at('Plan/Idee.md')!.id
+  await app.vault.create('Team/Neu.md', 'neu')
+  let once = true
+  remote.now.before = (call) => {
+    if (!once || call !== 'write Neu.md') return
+    once = false
+    const note = app.vault.getFileByPath('Team/Plan/Idee.md')!
+    void app.vault.rename(note, 'Team/Plan/Gut.md').then(() => app.vault.modify(note, 'besser'))
+  }
+  await plugin.now()
+  await plugin.now()
+  expect(remote.now.at('Plan/Gut.md')).toMatchObject({ id, data: 'besser' })
+  expect(remote.now.paths()).toEqual(['Neu.md', 'Plan/Gut.md'])
+})
+
+test('the synced folder renamed while a run goes on: nothing is lost or made twice', async () => {
+  await app.vault.create('Team/Neu.md', 'neu')
+  let once = true
+  remote.now.before = (call) => {
+    if (!once || call !== 'write Neu.md') return
+    once = false
+    void app.vault.rename(app.vault.getFolderByPath('Team')!, 'Arbeit')
+  }
+  await plugin.now()
+  await plugin.now()
+  expect(remote.now.paths()).toEqual(['Neu.md', 'Plan/Idee.md'])
+  expect(app.vault.getFolderByPath('Team')).toBeNull()
+  expect(plugin.standing.get('space')!.error).toBeUndefined()
+})

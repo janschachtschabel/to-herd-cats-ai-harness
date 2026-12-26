@@ -440,3 +440,159 @@ describe('what the review found', () => {
     expect(remote.log).toEqual(['vault'])
   })
 })
+
+describe('names', () => {
+  test('a page called like a conflict copy stays in the app', async () => {
+    await remote.put('A.md', 'a')
+    await remote.put('A (Konflikt 2026-12-25 1712).md', 'what somebody else wrote')
+    await run()
+    await run()
+    await run()
+    expect(remote.paths()).toEqual(['A (Konflikt 2026-12-25 1712).md', 'A.md'])
+  })
+
+  test('two local files that differ in case only: neither is lost', async () => {
+    await remote.put('A.md', 'app')
+    local.put('A.md', 'app')
+    local.put('a.md', 'another note')
+    await run()
+    await run()
+    await local.trash('a.md')
+    await run()
+    expect(remote.paths()).toEqual(['A.md'])
+    expect(local.text('A.md')).toBe('app')
+    expect(state.known.map((k) => k.at)).toEqual(['A.md'])
+  })
+
+  test('two pages that swap titles in the app swap here too', async () => {
+    await remote.put('A.md', 'a')
+    await remote.put('B.md', 'b')
+    await run()
+    remote.relocate('A.md', 'x')
+    remote.relocate('B.md', 'A.md')
+    remote.relocate('x', 'B.md')
+    await run()
+    await run()
+    expect(local.paths()).toEqual(['A.md', 'B.md'])
+  })
+
+  test('a file called like a conflict copy is not deleted for good', async () => {
+    await remote.put('Bild (Konflikt 2026-12-25 1712).png', bytes(1))
+    for (const name of ['A.md', 'B.md']) await remote.put(name, name)
+    for (let n = 0; n < 3; n += 1) await run()
+    expect(remote.paths()).toContain('Bild (Konflikt 2026-12-25 1712).png')
+  })
+
+  test('one name this system cannot write does not stop all others', async () => {
+    await remote.put('a: b.png', bytes(1))
+    await remote.put('Z.md', 'z')
+    local.beforeWrite = (path) => {
+      if (path.includes(':')) throw new Error('File name cannot contain any of: \\ / :')
+    }
+    const report = await run()
+    expect(local.paths()).toEqual(['Z.md'])
+    expect(report.failed).toEqual(['a: b.png'])
+    local.beforeWrite = () => {} // tried again, though nothing changed in the app
+    await run()
+    expect(local.paths()).toEqual(['Z.md', 'a: b.png'])
+  })
+
+  test('a rename refused as taken is tried again once the name is free', async () => {
+    await agreed('A.md')
+    let hidden = true // something she may not see holds the name
+    remote.before = (call) => {
+      if (hidden && call === 'move B.md') throw new ApiError(409, 'vault.path_taken')
+    }
+    renamed('A.md', 'B.md')
+    expect((await run()).refused).toEqual([{ path: 'B.md', code: 'vault.path_taken' }])
+    local.put('B.md', 'changed') // its text goes over all the same
+    await run()
+    expect(remote.at('A.md')!.data).toBe('changed')
+    remote.log = []
+    await run()
+    expect(remote.log).toEqual(['vault'])
+    hidden = false
+    await remote.put('C.md', 'the app has changed')
+    expect((await run()).refused).toEqual([])
+    expect(remote.paths()).toEqual(['B.md', 'C.md'])
+  })
+
+  test('a note renamed and written on during a run stays the same page', async () => {
+    await agreed('A.md')
+    const id = remote.at('A.md')!.id
+    local.put('C.md', 'c')
+    let seen = false
+    remote.before = (call) => {
+      if (seen || call !== 'write C.md') return
+      seen = true
+      void local.rename('A.md', 'B.md')
+      local.put('B.md', 'a and more')
+    }
+    const catchUp = () => {
+      if (seen) for (const k of state.known) if (k.at === 'A.md') k.at = 'B.md'
+    }
+    await sync(remote, local, state, {
+      ask: async () => 'later',
+      now: () => now,
+      word: 'Konflikt',
+      catchUp,
+    })
+    expect(remote.at('B.md')).toMatchObject({ id, data: 'a and more' })
+    expect(remote.paths()).toEqual(['B.md', 'C.md'])
+  })
+
+  test('a copy of ours stays here until the app has a page so named', async () => {
+    local.put(COPY, 'mine')
+    await run()
+    expect(remote.paths()).toEqual([])
+    await remote.put(COPY, 'theirs')
+    await run()
+    expect(remote.at(COPY)!.data).toBe('theirs')
+    expect(local.text(COPY)).toBe('theirs')
+    expect([...local.files.values()].map((f) => f.data)).toContain('mine')
+  })
+
+  test('an app that never heard its answer: a cleaned name makes no second page', async () => {
+    local.put('Was?.md', 'x')
+    local.put('Was?.png', bytes(1))
+    await remote.put('Was.md', 'x')
+    await remote.put('Was.png', bytes(1))
+    await run()
+    await run()
+    expect(remote.paths()).toEqual(['Was.md', 'Was.png'])
+    expect(local.paths()).toEqual(['Was?.md', 'Was?.png'])
+    local.put('Was?.md', 'y')
+    await run()
+    expect(remote.at('Was.md')!.data).toBe('y')
+  })
+
+  test('what this device cannot delete or rename is named and stays known', async () => {
+    await agreed('A.md', 'B.md', 'C.md')
+    const { trash, rename } = local
+    local.trash = local.rename = async () => {
+      throw new Error('EPERM')
+    }
+    remote.drop('A.md')
+    remote.relocate('B.md', 'Neu.md')
+    await remote.put('C.md', 'c')
+    expect((await run()).failed.sort()).toEqual(['A.md', 'Neu.md'])
+    expect(local.text('C.md')).toBe('c')
+    expect(remote.paths()).toEqual(['C.md', 'Neu.md']) // A does not come back
+    Object.assign(local, { trash, rename })
+    await run()
+    expect(local.paths()).toEqual(['C.md', 'Neu.md'])
+  })
+
+  test('a conflict this device cannot write leaves ours as it was, and one copy at most', async () => {
+    await agreed('A.md')
+    local.put('A.md', 'mine')
+    await remote.put('A.md', 'theirs')
+    local.beforeWrite = (path) => {
+      if (path === 'A.md') throw new Error('ENOSPC')
+    }
+    await run()
+    await run()
+    expect(local.paths()).toEqual(['A.md'])
+    expect(local.text('A.md')).toBe('mine')
+  })
+})
