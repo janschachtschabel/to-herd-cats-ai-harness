@@ -236,7 +236,9 @@ export function ActivityItem({
             size="sm"
             variant="outline"
             aria-describedby={sentenceId}
-            className="static after:absolute after:inset-0"
+            // A pressed button moves, and a moved one is the frame of its own `after`: the
+            // area would shrink under the pointer and the click be lost.
+            className="static translate-none! after:absolute after:inset-0"
             onClick={go}
           >
             {t('activity.open')}

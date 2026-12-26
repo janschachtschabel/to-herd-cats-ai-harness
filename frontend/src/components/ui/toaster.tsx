@@ -1,7 +1,8 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { Toast } from 'radix-ui'
-import { useSyncExternalStore } from 'react'
+import { useRef, useSyncExternalStore, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { pageStart, returnFocus } from '@/features/shared/focus'
 import { currentNotices, dismiss, onNotices, type Notice } from '@/lib/notify'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
@@ -17,21 +18,45 @@ const staysFor = (notice: Notice) =>
 export function Toaster() {
   const { t } = useTranslation()
   const notices = useSyncExternalStore(onNotices, currentNotices)
+  const before = useRef<HTMLElement | null>(null)
   if (notices.length === 0) return null
+  const entered = ({ relatedTarget: from }: FocusEvent) => {
+    if (from instanceof HTMLElement && !from.closest('[data-notices]')) before.current = from
+  }
+  const close = (id: string) => {
+    // Radix puts the focus on the viewport, which goes with the last notice.
+    const inside = document.activeElement?.closest('[data-notices]') != null
+    dismiss(id)
+    if (inside && currentNotices().length === 0) returnFocus(before.current, pageStart)
+  }
   return (
     <Toast.Provider label={t('notices.one')} swipeDirection="down">
       {notices.map((notice) => (
-        <NoticeBox key={notice.id} notice={notice} />
+        <NoticeBox
+          key={notice.id}
+          notice={notice}
+          onFocus={entered}
+          onClose={() => close(notice.id)}
+        />
       ))}
       <Toast.Viewport
         label={t('notices.label')}
+        data-notices
         className="pointer-events-none fixed inset-x-0 bottom-4 z-60 mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none print:hidden"
       />
     </Toast.Provider>
   )
 }
 
-function NoticeBox({ notice }: { notice: Notice }) {
+function NoticeBox({
+  notice,
+  onFocus,
+  onClose,
+}: {
+  notice: Notice
+  onFocus: (event: FocusEvent) => void
+  onClose: () => void
+}) {
   const { t } = useTranslation()
   const failed = notice.tone === 'error'
   const Icon = failed ? CircleAlert : CircleCheck
@@ -40,7 +65,8 @@ function NoticeBox({ notice }: { notice: Notice }) {
     <Toast.Root
       type={failed ? 'foreground' : 'background'}
       duration={staysFor(notice)}
-      onOpenChange={(open) => !open && dismiss(notice.id)}
+      onFocus={onFocus}
+      onOpenChange={(open) => !open && onClose()}
       className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-popover py-2 pr-2 pl-3 text-sm text-popover-foreground shadow-lg outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-2 focus-visible:ring-2 focus-visible:ring-ring data-[swipe=move]:translate-y-(--radix-toast-swipe-move-y) motion-reduce:animate-none"
     >
       <Icon

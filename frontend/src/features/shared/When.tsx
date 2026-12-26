@@ -8,7 +8,7 @@ const listeners = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 
 /** One clock for every time on the page, running only while there is one. */
-function subscribe(listener: () => void) {
+export function onClock(listener: () => void) {
   listeners.add(listener)
   timer ??= setInterval(() => listeners.forEach((tell) => tell()), STEP_MS)
   return () => {
@@ -24,7 +24,7 @@ const step = () => Math.floor(Date.now() / STEP_MS) * STEP_MS
 /** The same words inside a sentence: `t('…', { when: when(iso) })`. */
 export function useWhen(): (iso: string) => string {
   const { t, i18n } = useTranslation()
-  const now = useSyncExternalStore(subscribe, step)
+  const now = useSyncExternalStore(onClock, step)
   return (iso) => whenText(iso, now, i18n.language, t)
 }
 

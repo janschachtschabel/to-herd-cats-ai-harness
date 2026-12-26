@@ -23,6 +23,19 @@ function row(line: string): string {
     .join(' · ')
 }
 
+/** Bold, italic and struck text as its words. A sign inside a word or a path is none
+ *  (`2**10`, `src/**\/x.ts`, `snake_case`); a bold one alone at a word's edge is what the
+ *  cut left of a pair. */
+function withoutMarks(text: string): string {
+  return text
+    .replace(/(^|[^\p{L}\d/*])\*\*(?=\S)(.*?\S)\*\*(?!\/)/gu, '$1$2')
+    .replace(/(^|\s)\*\*(?=[^\s/])|(?<=[^\s/])\*\*(?=[\s.,;:!?)]|$)/g, '$1')
+    .replace(/(^|[\s(⟦])\*(?=\S)([^*\n]*\S)\*/g, '$1$2')
+    .replace(/(^|[\s(⟦])(__?)(?=[^\s_])([^\n]*?[^\s_])\2(?![\p{L}\d_])/gu, '$1$3')
+    .replace(/~~|`+/g, '')
+    .replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1')
+}
+
 /** A search snippet of Markdown as plain text, one line: without the signs that only
  *  shape a page (headings, bold, code, lists, tables, link addresses). A snippet is cut
  *  out of its text, so a sign may stand alone; what is no sign stays as written. */
@@ -33,9 +46,9 @@ export function plainSnippet(markdown: string): string {
       row(linkTexts(line))
         .replace(/^\s*(?:>\s?)*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?)?/, '')
         .replace(/^\s*(?:-{3,}|\*{3,}|`{3,}\S*)\s*$/, '')
-        .replace(/\*\*|~~|`+/g, '')
-        .replace(/(^|[\s(⟦])\*(?=\S)([^*\n]*\S)\*/g, '$1$2')
-        .replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1')
+        .split(/(`+[^`]*`+)/)
+        .map((part, i) => (i % 2 ? part.replace(/`/g, '') : withoutMarks(part)))
+        .join('')
         .trim(),
     )
     .filter(Boolean)

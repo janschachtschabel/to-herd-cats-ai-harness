@@ -89,7 +89,8 @@ test("a mention shows up in the other person's activity", async () => {
   await expect(b.getByRole("link", { name: /^Aktivität \d+ ungelesene?r? Eintr/ })).toBeVisible();
   const entry = b.getByRole("listitem").filter({ hasText: "bitte die Liste prüfen" });
   await expect(entry).toContainText("anna hat dich in");
-  await entry.getByRole("button", { name: "Öffnen" }).click();
+  // The whole row opens: pressed on its words, held a moment as a hand does.
+  await entry.getByText("bitte die Liste prüfen").click({ delay: 100 });
   await expect(b).toHaveURL(new RegExp(`/c/${room.id}`));
   await expect(message(b, "anna", "bitte die Liste prüfen")).toBeVisible();
 });

@@ -67,8 +67,13 @@ export function AgentToolsForm({
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-4">
-      <h2 className="text-base font-semibold">{t('agents.tools.title')}</h2>
+    <section
+      aria-labelledby="agent-tools-heading"
+      className="flex min-w-0 flex-col gap-3 rounded-lg border p-4"
+    >
+      <h2 id="agent-tools-heading" className="text-base font-semibold">
+        {t('agents.tools.title')}
+      </h2>
       <p className="max-w-4xl text-sm text-muted-foreground">
         {t(chat ? 'agents.tools.chatHint' : 'agents.tools.hint')}
       </p>

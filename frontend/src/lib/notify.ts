@@ -1,4 +1,4 @@
-import { forgetWithPerson } from './signedIn'
+import { endWithPerson } from './signedIn'
 
 export interface Notice {
   id: string
@@ -59,4 +59,4 @@ export function onNotices(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-forgetWithPerson(clearNotices)
+endWithPerson(clearNotices)

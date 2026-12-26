@@ -4,7 +4,8 @@
   },
   "common": {
     "actions": "Actions",
-    "onThisPage": "On this page"
+    "onThisPage": "On this page",
+    "breadcrumbs": "Where you are"
   },
   "actions": {
     "cancel": "Cancel",
@@ -345,7 +346,6 @@
     "title": "Teams and groups",
     "description": "A team brings people and their spaces together, for example IT or Marketing. A group only brings people together, so that you can add them to spaces at once.",
     "empty": "No teams or groups yet.",
-    "back": "All teams and groups",
     "fields": {
       "name": "Name",
       "description": "Description"

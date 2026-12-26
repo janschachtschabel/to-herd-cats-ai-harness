@@ -4,7 +4,8 @@
   },
   "common": {
     "actions": "Aktionen",
-    "onThisPage": "Auf dieser Seite"
+    "onThisPage": "Auf dieser Seite",
+    "breadcrumbs": "Wo du bist"
   },
   "actions": {
     "cancel": "Abbrechen",
@@ -345,7 +346,6 @@
     "title": "Teams und Gruppen",
     "description": "Ein Team fasst Personen und ihre Bereiche zusammen, zum Beispiel IT oder Marketing. Eine Gruppe fasst nur Personen zusammen, um sie gemeinsam zu Bereichen hinzuzufügen.",
     "empty": "Noch keine Teams und Gruppen.",
-    "back": "Alle Teams und Gruppen",
     "fields": {
       "name": "Name",
       "description": "Beschreibung"

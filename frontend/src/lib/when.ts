@@ -10,7 +10,7 @@ const sameDay = (a: Date, b: Date) =>
   a.getDate() === b.getDate()
 
 /** When something happened, as one would say it: "gerade eben", "vor 5 Minuten",
- *  "heute, 14:05", "gestern, 14:05", "3. Dez., 14:05", "03.12.2025"; in the browser's
+ *  "heute, 14:05", "gestern, 14:05", "3. Dez., 14:05", "03.12.2025, 14:05"; in the browser's
  *  zone. A time still to come is never "in 3 Minuten". Not for deadlines, backups or the
  *  audit log, which name the moment (`formatDateTime`). */
 export function whenText(iso: string, now: number, locale: string, t: TFunction): string {
@@ -36,7 +36,5 @@ export function whenText(iso: string, now: number, locale: string, t: TFunction)
       minute: '2-digit',
     }).format(at)
   }
-  return age < 0
-    ? formatDateTime(iso, locale)
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(at)
+  return formatDateTime(iso, locale)
 }

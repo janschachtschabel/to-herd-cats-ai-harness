@@ -333,7 +333,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   rules only: its library and code are not used, a change of the component library is
   Jan's to decide):
   - A button of an icon alone needs an `aria-label` and gets its hint from it
-    (`data-slot="hint"`, hidden from assistive technology); never a `title` beside it.
+    (`data-slot="hint"`, hidden from assistive technology); never a `title` beside it. Not a dialog's X: it is
+    often focused first, and Escape would close the hint in place of the dialog.
   - `lib/notify.notify` tells a success one would not see otherwise, never what the page
     shows anyway nor an error of a form; what can be taken back goes through
     `lib/undo.notifyWithUndo` (a refused undo is a lasting notice).

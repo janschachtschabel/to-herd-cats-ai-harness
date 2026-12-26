@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { agentKeys } from '../keys'
 import { useAgent, useAgentTools } from '../adminQueries'
@@ -56,20 +55,17 @@ export function AgentAdminPage({ agentId }: { agentId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="-mb-4">
+        <Breadcrumbs label={t('common.breadcrumbs')} current={agent.data.name}>
+          <Link to="/admin/agents" activeOptions={{ exact: true }}>
+            {t('nav.agents')}
+          </Link>
+        </Breadcrumbs>
+      </div>
       <PageHeader
         title={agent.data.name}
         description={agent.data.intro || t('agents.admin.fallbackDescription')}
-        actions={
-          <>
-            <EditBasics agent={agent.data} />
-            <Button variant="outline" asChild>
-              <Link to="/admin/agents">
-                <ArrowLeft aria-hidden />
-                {t('agents.admin.back')}
-              </Link>
-            </Button>
-          </>
-        }
+        actions={<EditBasics agent={agent.data} />}
       >
         <div className="mt-2 flex flex-wrap gap-2">
           {external && <ExternalBadge />}

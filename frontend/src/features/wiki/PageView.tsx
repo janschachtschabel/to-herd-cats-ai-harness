@@ -31,11 +31,21 @@ const PageDiscussion = lazy(() =>
   })),
 )
 
+/** Apart from the page: its words follow the clock, the text must not be read anew. */
+function LastChanged({ at }: { at: string }) {
+  const { t, i18n } = useTranslation()
+  const when = useWhen()
+  return (
+    <span title={formatDateTime(at, i18n.language)}>
+      {t('wiki.page.updated', { when: when(at) })}
+    </span>
+  )
+}
+
 /** A page as everyone reads it (viewers get exactly this: no live connection), with
  *  its discussion beside it when opened (`?discussion=true` opens it at once). */
 export function PageView({ page }: { page: WikiPage }) {
-  const { t, i18n } = useTranslation()
-  const when = useWhen()
+  const { t } = useTranslation()
   const { space, titles, abilities, createPage } = useWiki()
   const headings = useMemo(
     () => extractHeadings(page.content_md, titles),
@@ -61,9 +71,7 @@ export function PageView({ page }: { page: WikiPage }) {
             {page.no_ai && <AiLockBadge moderates={abilities.moderate} />}
             <PageTags page={page} />
             <PageProposalsHint pageId={page.id} />
-            <span title={formatDateTime(page.updated_at, i18n.language)}>
-              {t('wiki.page.updated', { when: when(page.updated_at) })}
-            </span>
+            <LastChanged at={page.updated_at} />
             <AgentWritten page={page} />
           </div>
         </div>

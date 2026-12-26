@@ -1,8 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { GroupDialog } from './GroupDialog'
@@ -23,13 +23,13 @@ export function GroupPage({ groupId }: { groupId: string }) {
 
   return (
     <div>
-      <Link
-        to="/admin/groups"
-        className="mb-4 inline-flex items-center gap-1 rounded-sm text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t('groups.back')}
-      </Link>
+      <div className="mb-2">
+        <Breadcrumbs label={t('common.breadcrumbs')} current={group.data.name}>
+          <Link to="/admin/groups" activeOptions={{ exact: true }}>
+            {t('groups.title')}
+          </Link>
+        </Breadcrumbs>
+      </div>
       <PageHeader
         title={group.data.name}
         description={

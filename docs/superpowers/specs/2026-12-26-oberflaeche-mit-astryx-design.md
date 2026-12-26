@@ -27,7 +27,7 @@ verschwinden in einer flüchtigen Meldung; neue Abhängigkeiten.
   Nur für Gelungenes, das man sonst nicht sähe. Weg, sobald sich jemand anderes anmeldet.
 - **Zeit:** `When` (`features/shared/When`), voll im `title`. Unter einer Minute „gerade
   eben“, unter einer Stunde relativ, dann „heute, 14:05“, „gestern, 14:05“, im selben Jahr
-  Tag und Monat mit Uhrzeit, sonst das Datum. Protokoll, Sicherung, Fristen,
+  Tag und Monat mit Uhrzeit, frühere Jahre das Datum mit Uhrzeit. Protokoll, Sicherung, Fristen,
   Ablaufdaten und Konflikte bleiben absolut.
 - **Leer:** `EmptyState` nimmt `icon` und Aktionen; `FilteredEmpty` sagt „nichts passt“ und
   setzt Filter zurück.
