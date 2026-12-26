@@ -4,8 +4,8 @@ description: Knowledge and agent cockpit for companies (API, SPA and migrations 
 type: application
 # version = appVersion = the service version in backend/pyproject.toml
 # (deploy/helm/scripts/check-chart-version.sh keeps them equal).
-version: 1.3.0
-appVersion: "1.3.0"
+version: 1.4.0
+appVersion: "1.4.0"
 annotations:
   artifacthub.io/license: Apache-2.0
 home: https://github.com/janschachtschabel/to-herd-cats-ai-harness

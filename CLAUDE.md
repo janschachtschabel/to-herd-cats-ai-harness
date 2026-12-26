@@ -35,12 +35,15 @@ M5, the audit of the whole app and people's profiles make **1.2.0**, released on
 25 December 2026 (tag `v1.2.0` on `4495eff`, note `docs/RELEASE-1.2.0.md`, head
 `a4c6e8b0d2f7`, `tests/support/releases.V1_2_0`). The visual wiki editor with formulas, the
 wide layout, the search model installed by a button and the review of it all make
-**1.3.0**, released on 25 December 2026 (tag `v1.3.0` on `6fc2d11`): version 1.3.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+**1.3.0**, released on 25 December 2026 (tag `v1.3.0` on `6fc2d11`, no migration, `V1_3_0`). Obsidian, AI members over MCP, the
+agent page with new triggers, teams, backup copies in Google Drive, the sidebar, the AI chat
+with its locks and the review of it all (`docs/superpowers/reviews/2026-12-26-seit-1.3.0.md`)
+make **1.4.0**, prepared up to the tag: version 1.4.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` still `a4c6e8b0d2f7` (no migration; `V1_3_0`), release note
-`docs/RELEASE-1.3.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
-collects what comes after 1.3.0. Tests that judge a migration of M9b to M11 against
+`backend/alembic/RELEASED` `a7c1e5d9f3b8` (`V1_4_0`), release note
+`docs/RELEASE-1.4.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.4.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -228,7 +231,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.3.0.md` the newest;
+the final package and the setup wizard; `docs/RELEASE-1.4.0.md` the newest;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
@@ -323,7 +326,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `/team` is named „Personen“/“People”, a space of kind `team` „Nur für Mitglieder“ (a „Team“
   is only a `user_group` with `is_team`). `components/ui/dropdown-menu.tsx` alone sets a
   menu's width. `MessageList` scrolls within its own list, never the window. The page menu
-  offers „Eigenschaften“ only where a page has properties.
+  offers „Eigenschaften“ only where a page has properties. What a module keeps in the tab's
+  memory of a person's writing registers `lib/signedIn.forgetWithPerson`. A space's name in a
+  list or select is `features/spaces/useSpaceName` (one's own is „Mein Bereich“).
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
@@ -417,7 +422,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `event_repository` and the form's `eventForm.ts`. Only a STARTED term takes a rule's waiting
   events (`Fired.again`); a skipped one leaves them and looks again after a quiet time (budget:
   the next UTC day), the same skip in a row logged once; at most `event_models.MAX_WAITING`
-  wait, 7 days (`upkeep_repository.delete_waiting_too_long`). The owner is told of every pause;
+  wait, 7 days (`upkeep_repository.delete_waiting_too_long`). `firing.fire_next` handles one
+  automation a transaction; a rule looked at and still held up counts toward `due.BATCH`. The owner is told of every pause;
   `standing.lost_by_agent` words "the agent no longer reads the space". The spaces a rule in
   one's own DM may watch: `automations/watchable.py`. `activity_repository.ActivityEntry` is
   built positionally: new fields go last. On the agent's page `useSectionDraft.sent()` keeps
@@ -2949,12 +2955,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - What the chat had read travels with its question (`question_reads`, migration
     `a7c1e5d9f3b8`: ids, `released`; cascade with the message). A run given the question (its
     trigger, the history window, `read_conversation`, `search_past_runs`) notes it in
-    `Reads.told` (journaled), judged by `agents/told.py` at every check: policy, AI locks, trash
+    `Reads.told` (journaled), judged by `agents/told.py` at every check, all questions
+    together (`agents/whereabouts.find`, at most one statement a kind; never per question, never
+    kept from one check to the next): policy, AI locks, trash
     and the outside mark hold whatever was released; a release lifts only who may read. The
     refused trigger ends the run `policy_blocked`, an earlier refused question is left out; an
     answer resting on one never leaves over `/mcp`. A new way to hand a run a message asks
     `told` too; a new kind of read goes into `step_records.reads_content` and
-    `past_runs_repository.event_reads`.
+    `past_runs_repository.event_reads`, and into `whereabouts.ReadIds`, `Ids`, `Found`.
   - A chat is made with its first message: `ChatStart` (`/chat`) alone POSTs
     `/api/assistant/chats`. The field is `messaging/conversation/ComposerField` (role `textbox`
     in a chat). `messaging/dating.py` holds an untitled chat's row `FOR NO KEY UPDATE` from its
@@ -2984,11 +2992,14 @@ both languages. The interface review against unslop (CC BY 4.0) is
     and never imports `obsidian` (tests with `fakes.ts`, `stub.mjs`). Nothing is deleted after a failed or partial list; a
     conflict keeps both texts.
   - Files change their page only through `vault/tree_repository.hand_over`, whose one UPDATE keeps
-    the AI lock of the page left; a draft takes no file; `PageTrash.trash` hands files a live
-    page shows to that page. The marker names each file's page and effective lock. Export →
+    the AI lock of the page left; a draft takes no file; A trashed page's file goes only to a
+    live PUBLISHED page that shows it, one open to AI first; `restore` takes back what the restored
+    pages show from pages in the trash, never from a live one (`tree_repository.shown`, one query for
+    all files); a file only locked pages show stays locked. The marker names each file's page and effective lock. Export →
     import → export gives the same archive (`tests/test_vault_round_trip.py`). `names.fitting`
     cleans a path handed out; the plugin (`paths.fitting`) and `features/wiki/obsidian/stem.ts`
-    reckon the same: change them together. Whatever the plugin writes here goes through
+    reckon the same: change them together, with a sample in `names.samples.json`. `follow.ts`
+    alone moves `known.at`; no two `known` share one. `engine.fuzz.test.ts` plays random histories. Whatever the plugin writes here goes through
     `locally(…)`: its failure is that file's, never the run's end. Only a copy named like a
     conflict that neither `known` nor the app has is held back.
   - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation

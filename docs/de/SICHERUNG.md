@@ -1283,6 +1283,9 @@ zeigt es). Bei `docker compose run -v` muss genau dieser Name vor dem Doppelpunk
 stehen: Ein bloßes `backups` hängt ein neues, leeres Volume ein, und die Prüfung meldet
 `archive.format_unknown`.
 
+Zurück auf eine ältere Version geht es in der Reihenfolge aus
+[BETRIEB.md](BETRIEB.md#zurück-auf-die-vorige-version).
+
 Erst prüfen, dann sichern, erst danach etwas löschen: Lehnt die Prüfung ab
 (`restore.secret_key_mismatch`, `restore.tools_too_old`, `archive.*`), ist noch nichts
 verloren.
@@ -1334,7 +1337,8 @@ einspielen“ wie oben. Nicht `docker compose up` vor dem Einspielen: der App-Di
 
 Nicht in einem Cluster ausgeführt; die Namen folgen dem Chart (`<f>` ist der
 vollständige Name, etwa `herd-to-herd-cats-ai`). Mit dem Release, dessen Image zur
-Revision des Archivs passt oder neuer ist:
+Revision des Archivs passt oder neuer ist (zurück auf eine ältere Version: genau mit dieser,
+[BETRIEB.md](BETRIEB.md#zurück-auf-die-vorige-version)):
 
 1. Prüfen und sichern, solange die App noch läuft (der Job-Pod braucht wegen der
    Pod-Affinität einen laufenden API-Pod): einen Job aus dem CronJob mit `command`

@@ -45,7 +45,7 @@ Einstellung mit Standard und Wirkung in [KONFIGURATION.md](KONFIGURATION.md).
 Das Image `ghcr.io/janschachtschabel/to-herd-cats-ai` ist seit der Freigabe 1.1.0
 veröffentlicht (Tag `v1.1.0`, 24.12.2026; siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates));
 `HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was sie enthält, steht in
-[`RELEASE-1.3.0.md`](../RELEASE-1.3.0.md). Die Suche nach Bedeutung
+[`RELEASE-1.4.0.md`](../RELEASE-1.4.0.md). Die Suche nach Bedeutung
 installiert ein Knopf in der App („Die Suche nach Bedeutung“, unten); der Text aus PDF-
 und Office-Dateien braucht einen eigenen Dienst und mehr Speicher, den dieser Stack nicht
 betreibt.
@@ -215,7 +215,7 @@ Variable (siehe [den zweiten Weg](#der-zweite-weg-die-erste-person-aus-der-env))
 | `COMPOSE_PROFILES` | Nur für einen Server **ohne** Traefik: `caddy` (eigenes HTTPS) oder `port` (die App als HTTP für deinen eigenen Proxy), siehe [Ports](#ports-ohne-traefik-auf-dem-server). Compose liest diese Zeile selbst. | keiner: Traefik bedient die App, kein Port wird veröffentlicht |
 | `HTTP_PORT`, `HTTPS_PORT` | Mit `caddy`: die Ports des Servers für HTTP (leitet auf HTTPS um) und HTTPS. | `80`, `443` |
 | `APP_BIND`, `APP_PORT` | Mit `port`: Adresse und Port, auf denen die App als HTTP erreichbar ist. | `127.0.0.1`, `8080` |
-| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): leer `latest`, die neueste Freigabe (jede Bereitstellung holt sie neu); `1.3` folgt jeder `1.3.x`, `1.3.3` bleibt genau dort. | `latest` |
+| `HERD_IMAGE_TAG` | Version des Images (`ghcr.io/janschachtschabel/to-herd-cats-ai`): leer `latest`, die neueste Freigabe (jede Bereitstellung holt sie neu); `1.4` folgt jeder `1.4.x`, `1.4.0` bleibt genau dort. | `latest` |
 | `HERD_BACKUP_SCHEDULE` | Wann gesichert wird, Cron mit fünf Feldern in UTC. | `30 2 * * *` (täglich 02:30 UTC) |
 | `HERD_BACKUP_KEEP_DAILY`, `…_WEEKLY`, `…_MONTHLY` | Wie viele Sicherungen bleiben (die neueste je Tag, Woche, Monat). | 7, 4, 6 |
 | `HERD_BACKUP_UPLOAD_MAX_BYTES` | Wie groß ein Archiv sein darf, das ein Inhaber unter Verwaltung → Sicherung hochlädt (Bytes). | 2147483648 (2 GiB) |
@@ -296,13 +296,14 @@ am belegten Port.
 2. Mit leerem `HERD_IMAGE_TAG` (Standard `latest`): in der Verwaltung beim Projekt neu
    bereitstellen (oder im Ordner des Projekts `docker compose up -d`).
    Jede Bereitstellung holt das Image neu (`pull_policy: always`), also die neueste
-   Freigabe. Wer eine Version festhalten will, trägt sie ein: `1.3` holt nur noch
-   `1.3.x`, `1.3.0` bleibt genau dort; für eine neuere den Wert ändern und neu
+   Freigabe. Wer eine Version festhalten will, trägt sie ein: `1.4` holt nur noch
+   `1.4.x`, `1.4.0` bleibt genau dort; für eine neuere den Wert ändern und neu
    bereitstellen. Ist die Registry (GHCR) gerade nicht erreichbar, schlägt die
    Bereitstellung fehl; die laufende App bleibt dabei, wie sie ist. Später erneut
    versuchen.
 3. Die App migriert beim Start selbst. Zurück auf eine ältere Version nur mit der
-   Sicherung aus Schritt 1 ([BETRIEB.md](BETRIEB.md#freigaben-und-updates)).
+   Sicherung aus Schritt 1, in fester Reihenfolge
+   ([BETRIEB.md](BETRIEB.md#zurück-auf-die-vorige-version)).
    Ein Stack von 1.0.0, in dem die App noch als Superuser verbunden war, zieht dabei
    ohne Schritt von Hand um: `init` erzeugt `db_owner_password`, `db-owner` legt
    `herd_owner` an und übergibt ihr alles, die App verbindet sich danach als
@@ -390,7 +391,8 @@ Drive](SICHERUNG.md#server-verloren-kopien-in-google-drive).
 
 **Auf einem neuen Server** (oder wenn die App nicht mehr startet) wird in eine **leere**
 Datenbank eingespielt; die Schritte unten leeren sie. Die Einzelheiten und alle Meldungen stehen in [`SICHERUNG.md`](SICHERUNG.md)
-(„Wiederherstellen“). Im Ordner des Projekts, `<projekt>` ist der Projektname,
+(„Wiederherstellen“). Zurück auf eine ältere Version geht es in der Reihenfolge aus
+[BETRIEB.md](BETRIEB.md#zurück-auf-die-vorige-version). Im Ordner des Projekts, `<projekt>` ist der Projektname,
 `<archiv>` der Dateiname der Sicherung (z. B. `herd-20261116T023000Z-1.0.2`):
 
 1. **Auf einem neuen Server:** zuerst den Stack wie oben in Schritt 1 bereitstellen (ohne

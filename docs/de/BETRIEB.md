@@ -183,8 +183,9 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Version hat vorab migriert). Nicht bereit ist er ohne Revision oder bei einer
   bekannten älteren. Deshalb müssen Migrationen mit der vorherigen Version verträglich
   sein: erst erweitern, frühestens eine Version später zurückbauen.
-  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (seit 1.2.0
-  `a4c6e8b0d2f7`, mit 1.3.0 unverändert; mit 1.1.0 `f9d5b3a7c1e4`; beim Taggen auf den Head setzen, `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
+  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (mit 1.4.0
+  `a7c1e5d9f3b8`, mit 1.2.0 und 1.3.0 `a4c6e8b0d2f7`; beim Taggen auf den Head setzen,
+  `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
   `backend`) lehnt in jeder späteren Revision Löschen, Umbenennen und Typwechsel ab
   (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute`
   mit `DROP`/`RENAME`), außer die Revision erklärt `contract_of = "<Revision>"` und
@@ -558,10 +559,10 @@ ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 ([`docs/RELEASE-1.1.0.md`](../RELEASE-1.1.0.md), Schlusspaket Entscheidung 18): Ihr Tag
 `v1.1.0` steht seit dem 24.12.2026 auf dem Commit `f1d3b02`. Der von **1.2.0**
 ([`docs/RELEASE-1.2.0.md`](../RELEASE-1.2.0.md)) steht seit dem 25.12.2026 auf `4495eff`.
-Die nächste ist **1.3.0** ([`docs/RELEASE-1.3.0.md`](../RELEASE-1.3.0.md)): Versionen und
-Chart stehen darauf, `RELEASED` bleibt `a4c6e8b0d2f7`, weil keine Migration dazukommt; den
-Tag `v1.3.0` setzt Jan auf den Commit von `main`, der
-sie trägt. Was danach dazukommt, sammelt
+Der von **1.3.0** ([`docs/RELEASE-1.3.0.md`](../RELEASE-1.3.0.md)) steht seit demselben Tag
+auf `6fc2d11`. Die nächste ist **1.4.0** ([`docs/RELEASE-1.4.0.md`](../RELEASE-1.4.0.md)):
+Versionen und Chart stehen darauf, `RELEASED` nennt `a7c1e5d9f3b8`; den Tag `v1.4.0` setzt
+Jan auf den Commit von `main`, der sie trägt. Was danach dazukommt, sammelt
 [`docs/RELEASE-NEXT.md`](../RELEASE-NEXT.md).
 
 **Vor dem Taggen, von Hand:**
@@ -607,10 +608,32 @@ Deadlock, und einer der beiden bricht ab (Gesamt-Review G3-3).
    Migrations-Job läuft vor den Pods bzw. als Job der Revision, siehe
    [Betriebshinweise](#betriebshinweise)). Worker zuerst ersetzen, wenn sie getrennt
    laufen.
-3. Zurück zur vorigen Version nur mit dem Archiv aus Schritt 1, in eine leere Datenbank
-   ([`docs/SICHERUNG.md`](SICHERUNG.md#wiederherstellen-in-eine-leere-installation));
-   eine neuere Revision spielt die alte Version nicht ein (`restore.archive_newer`), und
-   `--replace` taugt dafür nicht (es hebt das Archiv auf den Head des laufenden Codes).
+3. Zurück zur vorigen Version geht es nur mit dem Archiv aus Schritt 1; die Schritte
+   stehen im nächsten Abschnitt.
+
+### Zurück auf die vorige Version
+
+Brachte das Update eine Migration (die Freigabenotiz sagt es), startet die vorige Version
+mit der neuen Datenbank nicht mehr. Zurück geht es nur mit der Sicherung von **vor** dem
+Update, und einspielen muss sie die **vorige** Version: Die neue würde das Archiv beim
+Einspielen auf ihren eigenen Stand heben, und `--replace` täte dasselbe. Was seit dem
+Update entstanden ist, enthält diese Sicherung nicht.
+
+1. Solange die neue Version noch läuft, den jetzigen Stand sichern (`backup run` wie oben).
+   Danach geht es nicht mehr: Die vorige Version sichert eine neuere Datenbank nicht
+   (`backup.schema_ahead`).
+2. App und Sicherung anhalten: `docker compose stop app backup`.
+3. Die vorige Version einstellen, ohne sie zu starten. Docker-Server-Stack: ihre Nummer in
+   der `.env` eintragen (etwa `HERD_IMAGE_TAG=1.3.0`). Compose-Referenz: `git checkout
+   v1.3.0`, dann in `deploy/compose` `docker compose build`.
+4. Die Datenbank leeren, das Archiv von vor dem Update prüfen und einspielen, wie in
+   [`SICHERUNG.md`](SICHERUNG.md#ablauf-in-compose) ab „Datenbank leeren“ bzw. in
+   [`DOCKER-SERVER.md`](DOCKER-SERVER.md#wiederherstellen) in Schritt 5 beschrieben. Dessen
+   Befehle laufen jetzt mit der vorigen Version.
+5. Starten: `docker compose up -d`.
+
+In Kubernetes ebenso: nach dem Anhalten zuerst das Image des Jobs, der einspielt, auf die
+vorige Version setzen, danach `helm upgrade` mit dem Chart der vorigen Version.
 
 **Einmal abgemeldet nach dem Update auf M9:** Über https heißen die Cookies seit M9
 `__Host-herd_session` und `__Host-herd_oidc` (ASVS V3.3.3). Das alte Cookie
