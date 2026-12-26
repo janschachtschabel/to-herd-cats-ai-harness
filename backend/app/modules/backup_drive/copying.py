@@ -9,7 +9,8 @@
   got so far is no copy and goes before the next upload.
 - `clear`, only after a copy was recorded: of the copies this installation made under
   its key the newest `keep` stay; another's (a restored one is another too,
-  `restored.py`), and the one just made, are never touched.
+  `restored.py`), and the one just made, are never touched. One dated ahead (`AHEAD`)
+  stays too, until its day, and takes no place of the `keep`.
 """
 
 import asyncio
@@ -168,7 +169,12 @@ async def _checked(work: Work, made: Copy, size: int, digest: str) -> Copy:
 
 async def clear(work: Work, made_id: str, own: tuple[str, str], keep: int) -> None:
     """`own`: our key's id and the installation's."""
-    ours = [c for c in await work.client.copies() if (c.key_id, c.source_id) == own]
+    latest = work.clock.now() + AHEAD
+    ours = [
+        copy
+        for copy in await work.client.copies()
+        if (copy.key_id, copy.source_id) == own and copy.made_at <= latest
+    ]
     for copy in ours[keep:]:
         if copy.id != made_id:
             await work.step(0)
