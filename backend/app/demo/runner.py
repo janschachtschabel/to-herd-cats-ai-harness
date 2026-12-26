@@ -79,7 +79,7 @@ class _Job:
     owner_id: uuid.UUID
     password: str = field(repr=False)
     backup_id: uuid.UUID | None
-    language: Locale | None
+    language: Locale | None = None
 
 
 class DemoRunner:
