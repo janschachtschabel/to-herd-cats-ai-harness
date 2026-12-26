@@ -68,8 +68,7 @@
       "open": "Läufe"
     },
     "page": {
-      "title": "Lauf von {{name}}",
-      "back": "Meine Läufe"
+      "title": "Lauf von {{name}}"
     },
     "header": {
       "agent": "Agent",
@@ -88,11 +87,11 @@
       "recoveriesCount_other": "{{count}} Wiederaufnahmen",
       "steps": "Modellschritte",
       "tokens": "Token",
-      "tokensValue": "{{tokensIn}} ein ({{cached}} aus dem Zwischenspeicher), {{tokensOut}} aus",
+      "tokensValue": "{{tokensIn}} ein, {{tokensOut}} aus",
+      "tokensCached": "{{tokensIn}} ein ({{cached}} aus dem Zwischenspeicher), {{tokensOut}} aus",
       "cost": "Kosten",
       "noPrice": "kein Preis hinterlegt",
       "chain": "Übergaben",
-      "chainNone": "Keine: eine Person hat gefragt",
       "chainDepth_one": "{{count}} Übergabe von Agent zu Agent",
       "chainDepth_other": "{{count}} Übergaben von Agent zu Agent"
     },

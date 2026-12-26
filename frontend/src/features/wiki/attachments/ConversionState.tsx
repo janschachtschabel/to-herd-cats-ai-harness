@@ -32,7 +32,7 @@ export function ConversionState({ attachment }: { attachment: Attachment }) {
         ? FileCheck
         : CircleAlert
   return (
-    <span className="flex basis-full flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+    <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       <Icon
         aria-hidden
         className={

@@ -142,8 +142,8 @@ beantwortet ein neuer Lauf, was inzwischen kam.
 **Meine Läufe** (Seitenleiste) listet die Läufe, die man ausgelöst hat, mit Filtern
 nach Zustand und Stopgrund; am Agenten (Verwaltung oder „Meine Agenten“) stehen alle
 seine Läufe für die verantwortliche Person. Die **Laufansicht** zeigt Agent, fragende
-Person, Ort, Zustand, Stopgrund in Worten, Versuche, Dauer, Token und Kosten,
-Übergabetiefe und jeden Schritt: Modellantworten, Werkzeugaufrufe mit Argumenten und
+Person, Ort, Zustand, Dauer, Token und Kosten, dazu Stopgrund in Worten, Versuche und
+Übergaben, wo sie vom gewöhnlichen Lauf abweichen, und jeden Schritt: Modellantworten, Werkzeugaufrufe mit Argumenten und
 Ergebnis, Freigaben und Rückfragen. **Lauf abbrechen** (mit Bestätigung) steht allen
 offen, die den Lauf sehen dürfen; ein laufender Lauf hält vor seinem nächsten Schritt,
 ein wartender oder noch nicht begonnener sofort, und er schreibt danach nichts mehr.

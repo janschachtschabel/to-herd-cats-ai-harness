@@ -22,7 +22,8 @@
   },
   "wiki": {
     "space": {
-      "settings": "Mitglieder und Einstellungen"
+      "settings": "Mitglieder und Einstellungen",
+      "actions": "Aktionen für diesen Bereich"
     },
     "tree": {
       "title": "Seiten",
@@ -227,7 +228,6 @@
       }
     },
     "transfer": {
-      "menu": "Import/Export",
       "export": "Bereich exportieren (ZIP)",
       "exportObsidian": "Für Obsidian exportieren (ZIP)",
       "import": "Markdown importieren …",

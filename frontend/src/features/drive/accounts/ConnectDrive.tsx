@@ -38,7 +38,12 @@ export function ConnectDrive({ spaceId = null }: { spaceId?: string | null }) {
       )}
       <SaveError error={connect.error} />
       <div>
-        <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate(appId)}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={connect.isPending}
+          onClick={() => connect.mutate(appId)}
+        >
           {spaceId ? t('drive.accounts.connectSpace') : t('drive.accounts.connect')}
         </Button>
       </div>

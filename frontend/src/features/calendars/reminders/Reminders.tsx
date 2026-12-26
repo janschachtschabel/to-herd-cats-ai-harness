@@ -95,6 +95,7 @@ export function Reminders({ event }: { event: { id: string; version: number } })
             <Button
               type="button"
               size="sm"
+              variant="outline"
               disabled={draft === null || save.isPending}
               onClick={() =>
                 save.mutate(

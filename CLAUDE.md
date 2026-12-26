@@ -350,6 +350,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
     for who may read `directory.read`, and one's own). Text cut from a page or message is
     `search/snippet.plainSnippet`. A release names what it is about in words
     (`approvals/ApprovalWords`), never the call's arguments.
+- Calm views (review `2026-12-26-oberflaeche-eigene-bauteile.md`; Jan, 26 Dec 2026: our own
+  components, improved by methods like unslop, no Astryx):
+  - One filled button per view, the main action; everything else `outline`, `ghost` or in a
+    menu (`welcome/StepCard` fills only the next open step).
+  - A space's header holds one button and `wiki/transfer/SpaceMenu` („Aktionen für diesen
+    Bereich“: export, import, Obsidian, trash); a new space action goes there.
+  - A mark says a deviation: `tickets/parts.PriorityMark` shows nothing for `normal`; a
+    list names the space only where it mixes spaces; `runs/RunHeader` names stop reason,
+    attempts, cached tokens and handovers only where they differ from an ordinary run.
+  - A field's action is an icon button on its label line (`tickets/FieldRow` `action`).
+    Unread is a dot plus medium weight. The composer's key hint shows only with focus within.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

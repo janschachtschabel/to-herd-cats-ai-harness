@@ -34,7 +34,7 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
         <span aria-hidden className="inline-block size-3 rounded-full bg-primary" />
         {t('app.name')}
       </div>
-      <Card className="w-full max-w-lg">
+      <Card className="w-full max-w-xl">
         <CardHeader>
           <h1 className="text-xl font-semibold">{t('setup.title')}</h1>
           {step !== 'closed' && <CardDescription>{t('setup.intro')}</CardDescription>}
@@ -90,7 +90,7 @@ function StepHeading({
   children: ReactNode
 }) {
   return (
-    <h2 id="setup-step" ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+    <h2 id="setup-step" ref={heading} tabIndex={-1} className="text-lg font-semibold">
       {children}
     </h2>
   )
@@ -102,7 +102,7 @@ function StepList({ current }: { current: (typeof STEPS)[number] }) {
   const { t } = useTranslation()
   const at = STEPS.indexOf(current)
   return (
-    <ol aria-label={t('setup.stepsLabel')} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <ol aria-label={t('setup.stepsLabel')} className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
       {STEPS.map((step, index) => (
         <li
           key={step}

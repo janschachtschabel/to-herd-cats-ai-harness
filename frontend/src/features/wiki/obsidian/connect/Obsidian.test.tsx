@@ -34,7 +34,7 @@ async function openMenu(
     ...more,
   })
   const { user } = await renderApp('/spaces/space-1')
-  await user.click(await screen.findByRole('button', { name: 'Import/Export' }))
+  await user.click(await screen.findByRole('button', { name: 'Aktionen für diesen Bereich' }))
   return { user, calls }
 }
 

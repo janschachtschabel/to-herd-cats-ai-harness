@@ -101,7 +101,7 @@
     },
     "export": {
       "title": "Einzelne Bereiche",
-      "text": "Ein einzelner Bereich lässt sich jederzeit als Markdown-ZIP exportieren: im Bereich über „Import/Export“ → „Bereich exportieren (ZIP)“. Das ersetzt keine Sicherung der Installation."
+      "text": "Ein einzelner Bereich lässt sich jederzeit als Markdown-ZIP exportieren: im Kopf des Bereichs über „Aktionen für diesen Bereich“ (das Zeichen mit den drei Punkten) → „Bereich exportieren (ZIP)“. Das ersetzt keine Sicherung der Installation."
     },
     "codes": {
       "archive": {

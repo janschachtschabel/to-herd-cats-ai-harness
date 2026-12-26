@@ -47,13 +47,14 @@ export function Place({ link, text }: { link: PlaceLink | null; text: string }) 
 }
 
 /** What a run is: agent, who asked, where (a link where the reader may follow it),
- *  state and why it stopped, take-ups, duration, tokens and cost, handover depth. */
+ *  state, duration, tokens and cost. Why it stopped, take-ups, cached tokens and
+ *  handovers only where there is something to say (calm views). */
 export function RunHeader({ run, meId, now }: { run: Run; meId: string | undefined; now: number }) {
   const { t, i18n } = useTranslation()
   const usage = run.usage
   const cost = formatCost(usage.cost, i18n.language)
   return (
-    <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="grid gap-x-6 gap-y-3 grid-cols-2 rounded-lg border p-4 lg:grid-cols-4">
       <Item label={t('runs.header.agent')}>
         <span className="inline-flex flex-wrap items-center gap-1.5">
           {run.agent_name}
@@ -67,7 +68,7 @@ export function RunHeader({ run, meId, now }: { run: Run; meId: string | undefin
       <Item label={t('runs.header.state')}>
         <RunStateBadge run={run} />
       </Item>
-      {run.state === 'done' && (
+      {run.state === 'done' && run.stop_reason !== 'completed' && (
         <Item label={t('runs.header.stopReason')}>{stopText(t, run.stop_reason)}</Item>
       )}
       {run.state === 'waiting' && run.wait_until && (
@@ -79,26 +80,28 @@ export function RunHeader({ run, meId, now }: { run: Run; meId: string | undefin
         {formatDateTime(run.started_at ?? run.created_at, i18n.language)}
       </Item>
       <Item label={t('runs.header.duration')}>{formatDuration(t, durationMs(run, now))}</Item>
-      <Item label={t('runs.header.attempts')}>
-        {t('runs.header.attemptsValue', {
-          attempts: t('runs.header.attemptsCount', { count: run.attempt }),
-          recoveries: t('runs.header.recoveriesCount', { count: run.recoveries }),
-        })}
-      </Item>
+      {(run.attempt > 1 || run.recoveries > 0) && (
+        <Item label={t('runs.header.attempts')}>
+          {t('runs.header.attemptsValue', {
+            attempts: t('runs.header.attemptsCount', { count: run.attempt }),
+            recoveries: t('runs.header.recoveriesCount', { count: run.recoveries }),
+          })}
+        </Item>
+      )}
       <Item label={t('runs.header.steps')}>{run.steps}</Item>
       <Item label={t('runs.header.tokens')}>
-        {t('runs.header.tokensValue', {
+        {t(usage.tokens_cached > 0 ? 'runs.header.tokensCached' : 'runs.header.tokensValue', {
           tokensIn: usage.tokens_in.toLocaleString(i18n.language),
           tokensOut: usage.tokens_out.toLocaleString(i18n.language),
           cached: usage.tokens_cached.toLocaleString(i18n.language),
         })}
       </Item>
       <Item label={t('runs.header.cost')}>{cost ?? t('runs.header.noPrice')}</Item>
-      <Item label={t('runs.header.chain')}>
-        {run.chain_depth === 0
-          ? t('runs.header.chainNone')
-          : t('runs.header.chainDepth', { count: run.chain_depth })}
-      </Item>
+      {run.chain_depth > 0 && (
+        <Item label={t('runs.header.chain')}>
+          {t('runs.header.chainDepth', { count: run.chain_depth })}
+        </Item>
+      )}
     </dl>
   )
 }

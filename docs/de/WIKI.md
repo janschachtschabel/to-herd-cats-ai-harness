@@ -208,7 +208,7 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   Wörter aus seltenen Schriftzeichen): dann der Titel und vom Inhalt so viel vom Anfang,
   wie hineinpasst (der Trigger `page_search_tsv`, seit M5-Rest). Die Seite wird in jedem
   Fall gespeichert.
-- **Import und Export:** „Import/Export“ im Kopf des Bereichs. Export als ZIP mit einer
+- **Import und Export:** „Aktionen für diesen Bereich“ (die drei Punkte) im Kopf des Bereichs. Export als ZIP mit einer
   `.md` je Seite (Front Matter `title`, `status`, `tags`) und den Anhängen; Import
   desselben Formats (Verwalter des Bereichs, bis 100 MiB, 2.000 Einträge). Jede Seite
   lässt sich auch einzeln als `.md` herunterladen. Während ein Export Dateien liest oder

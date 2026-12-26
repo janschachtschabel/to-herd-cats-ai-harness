@@ -26,7 +26,7 @@ export function MailApps() {
           </h2>
           <p className="text-sm text-muted-foreground">{t('mail.admin.apps.hint')}</p>
         </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
+        <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
           {t('mail.admin.apps.create')}
         </Button>
       </div>

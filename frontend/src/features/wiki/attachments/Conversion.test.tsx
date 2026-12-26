@@ -219,8 +219,10 @@ describe('the conversion of an attached file', () => {
   test('on a narrow screen the name has a line of its own; the rest wraps below (RA6-8)', async () => {
     setup([makeAttachment({ filename: 'ein recht langer dateiname.md', conversion: done })])
     const name = await screen.findByRole('link', { name: 'ein recht langer dateiname.md' })
-    // Below `sm` (390 px) the name takes the whole first line, so size, date,
-    // „Vorschau“ and the icons never squeeze it; from `sm` on it shares the line.
-    expect(name).toHaveClass('min-w-0', 'basis-full', 'truncate', 'sm:flex-1', 'sm:basis-0')
+    // Below `sm` (390 px) the name with its facts takes whole lines, so „Vorschau“ and
+    // the icons never squeeze it; from `sm` on it shares the line while 16 rem are left.
+    expect(name).toHaveClass('block', 'truncate')
+    expect(name.parentElement).toHaveClass('min-w-0', 'basis-full', 'sm:flex-1', 'sm:basis-64')
+    expect(name.parentElement).toHaveTextContent('Text ist lesbar und durchsuchbar')
   })
 })

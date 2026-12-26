@@ -1337,7 +1337,7 @@ installation) gets there with a helper pod that mounts this PVC, and `kubectl cp
 ## Supplement: export per space
 
 Independent of the backup, every person with read access exports a space as a
-Markdown ZIP (the space's header → "Import/Export", [`WIKI.md`](WIKI.md)): all pages
+Markdown ZIP (the space's header → "Actions for this space" (the three dots), [`WIKI.md`](WIKI.md)): all pages
 as `.md` with attachments, importable again into a space of the same or another
 installation. It does not replace the backup: messages, tickets, versions, rights,
 agents and settings are missing from it. It is suited to single spaces, to passing

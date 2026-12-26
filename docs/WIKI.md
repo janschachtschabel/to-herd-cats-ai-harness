@@ -189,7 +189,7 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   different words in rare scripts): then the title and as much of the content's
   beginning as fits (the trigger `page_search_tsv`, since M5 rest). The page is saved
   in any case.
-- **Import and export:** "Import/Export" in the space's header. Export as a ZIP with
+- **Import and export:** "Actions for this space" (the three dots) in the space's header. Export as a ZIP with
   one `.md` per page (front matter `title`, `status`, `tags`) and the attachments;
   import of the same format (space managers, up to 100 MiB, 2,000 entries). Every page
   can also be downloaded on its own as `.md`. While an export reads files or an import

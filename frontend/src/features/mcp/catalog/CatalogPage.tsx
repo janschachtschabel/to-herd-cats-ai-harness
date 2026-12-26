@@ -61,7 +61,7 @@ function EntryCard({ entry, onInstall }: { entry: CatalogEntry; onInstall: () =>
         </ul>
       )}
       <div className="mt-auto">
-        <Button size="sm" onClick={onInstall}>
+        <Button size="sm" variant="outline" onClick={onInstall}>
           <Download aria-hidden />
           {t('mcp.catalog.installNamed', { name: entry.name })}
         </Button>

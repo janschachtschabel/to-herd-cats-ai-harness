@@ -30,10 +30,10 @@ Spezifikation (Abschnitte 5.3, 6.2, 10, 11) und in den Plänen M4
   alle), Bereich, Art, Priorität, Tag (sobald ein Bereich gewählt ist), Text (Titel und
   Beschreibung); Sortierung nach letzter Änderung, Fälligkeit, Priorität oder Nummer.
   Die Filter stehen in der Adresse, ein Link zeigt also dieselbe Auswahl.
-- **Ein Ticket `/tickets/<Nummer>`:** Titel und Beschreibung (Markdown), rechts die
-  Felder (Status, zugewiesen an, Priorität, Art, Fälligkeit, Sprint, übergeordnetes
-  Ticket, Tags, verknüpfte Seiten), darunter die untergeordneten Tickets mit Fortschritt und die
-  Diskussion.
+- **Ein Ticket `/tickets/<Nummer>`:** Titel und Beschreibung (Markdown), darunter die
+  untergeordneten Tickets mit Fortschritt und die Diskussion, rechts die Felder (Status,
+  zugewiesen an, Priorität, Art, Fälligkeit, Sprint, übergeordnetes Ticket, Tags,
+  verknüpfte Seiten). Am Handy steht die Diskussion nach den Feldern.
 - **Je Bereich** neben „Wiki“ der Reiter **„Tickets“**, darunter **„Board“** (die Status des Bereichs als
   Spalten; mit „Nach Person gruppieren“ die Daily-Ansicht), **„Epics“** (jedes Epic mit
   Fortschrittsbalken, aufklappbar mit seinen Kindern), **„Sprints“** und **„Vorrat“**.
@@ -197,7 +197,8 @@ will, nennt es:
 
 - Steht in einer Nachricht ein Schlüssel (`HC-42`) oder ein Link auf ein Ticket
   (`/tickets/42`, auch mit Adresse davor), zeigt der Browser darunter eine **Karte**
-  mit Schlüssel, Titel, Status, Priorität und zugewiesener Person. Höchstens drei Karten
+  mit Schlüssel, Titel, Status, zugewiesener Person und, wenn sie nicht „Normal“ ist, der
+  Priorität. Höchstens drei Karten
   je Nachricht; Text in Code (`` `HC-42` `` oder Codeblock) zählt nicht.
 - Die Karte lädt jeder Browser selbst über die Ticket-API und hält sie über die
   Live-Ereignisse aktuell. Wer das Ticket nicht sehen darf, bekommt 404 und sieht nur den

@@ -1,3 +1,4 @@
+import { Pencil, UserRoundX, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -30,8 +31,35 @@ export function AssigneeField({
   const [picking, setPicking] = useState(false)
   const take = canTake(ticket, abilities) && meId !== undefined
   const release = canRelease(ticket, abilities, meId)
+  const actions = (release || abilities.assign) && (
+    <>
+      {release && (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          disabled={save.isPending}
+          aria-label={t(
+            ticket.assignee?.id === meId ? 'tickets.assign.release' : 'tickets.assign.clear',
+          )}
+          onClick={() => save.mutate({ assignee: null })}
+        >
+          <UserRoundX aria-hidden />
+        </Button>
+      )}
+      {abilities.assign && (
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={t(picking ? 'actions.cancel' : 'tickets.assign.choose')}
+          onClick={() => setPicking((open) => !open)}
+        >
+          {picking ? <X aria-hidden /> : <Pencil aria-hidden />}
+        </Button>
+      )}
+    </>
+  )
   return (
-    <FieldRow label={t('tickets.fields.assignee')} editable={picking}>
+    <FieldRow label={t('tickets.fields.assignee')} editable={picking} action={actions}>
       {(id) => (
         <div className="flex flex-col gap-2">
           {picking ? (
@@ -56,39 +84,17 @@ export function AssigneeField({
               )}
             </span>
           )}
-          <div className="flex flex-wrap gap-1.5">
-            {take && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={save.isPending}
-                onClick={() => save.mutate({ assignee: { type: 'user', id: meId } })}
-              >
-                {t('tickets.assign.take')}
-              </Button>
-            )}
-            {release && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={save.isPending}
-                onClick={() => save.mutate({ assignee: null })}
-              >
-                {ticket.assignee?.id === meId
-                  ? t('tickets.assign.release')
-                  : t('tickets.assign.clear')}
-              </Button>
-            )}
-            {abilities.assign && (
-              <Button
-                size="sm"
-                variant={picking ? 'ghost' : 'outline'}
-                onClick={() => setPicking((open) => !open)}
-              >
-                {picking ? t('actions.cancel') : t('tickets.assign.choose')}
-              </Button>
-            )}
-          </div>
+          {take && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="self-start"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ assignee: { type: 'user', id: meId } })}
+            >
+              {t('tickets.assign.take')}
+            </Button>
+          )}
         </div>
       )}
     </FieldRow>

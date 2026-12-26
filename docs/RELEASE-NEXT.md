@@ -32,3 +32,18 @@ Revision.
 - Freigaben nennen Titel, Bereich und Status in Worten statt der Kennungen des Aufrufs.
 - Der Fortschritt eines Epics sagt, wofür seine Farben stehen.
 - Wer keine KI (mehr) hat und den KI-Chat öffnet, liest warum, statt „nicht gefunden“.
+
+Danach noch einmal durchgesehen, auf den eigenen Bauteilen
+([Befunde](superpowers/reviews/2026-12-26-oberflaeche-eigene-bauteile.md)); Astryx wurde
+als Bibliothek erprobt und nicht übernommen.
+
+- Der Kopf eines Bereichs zeigt einen Knopf; Export, Import, Obsidian und Papierkorb stehen
+  im Menü „Aktionen für diesen Bereich“ (die drei Punkte).
+- Ein Ticket zeigt seine Diskussion neben den Feldern statt darunter.
+- Die Priorität steht in Listen und auf Boards nur, wenn sie nicht „Normal“ ist.
+- Ungelesenes in der Aktivität erkennt man an Punkt und kräftigerer Schrift.
+- Je Ansicht ist höchstens eine Aktion farbig betont; bei den ersten Schritten ist es der
+  nächste offene.
+- Ein Agentenlauf nennt Stopgrund, Versuche und Übergaben nur, wenn sie etwas sagen; ein
+  Pfad führt zurück zu „Meine Läufe“.
+- Anhänge nennen erst den Namen, darunter Größe, Datum und ob ihr Text lesbar ist.

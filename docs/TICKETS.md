@@ -30,9 +30,10 @@ operation (worker, events, capacity). The rules themselves are in the specificat
   priority, tag (once a space is chosen), text (title and description); sorting by last
   change, due date, priority or number. The filters are in the address, so a link shows
   the same selection.
-- **A ticket `/tickets/<number>`:** title and description (Markdown), on the right the
-  fields (status, assigned to, priority, kind, due date, sprint, parent ticket, tags,
-  linked pages), below them the child tickets with progress and the discussion.
+- **A ticket `/tickets/<number>`:** title and description (Markdown), below them
+  the child tickets with progress and the discussion, on the right the fields
+  (status, assigned to, priority, kind, due date, sprint, parent ticket, tags, linked
+  pages). On a phone the discussion comes after the fields.
 - **Per space**, beside "Wiki", the tab **"Tickets"** with **"Board"** (the space's statuses as columns;
   with "Group by person" the daily view), **"Epics"** (each epic with a progress bar,
   expandable with its children), **"Sprints"** and **"Backlog"**. They appear only for
@@ -195,7 +196,7 @@ channel names it:
 
 - If a message holds a key (`HC-42`) or a link to a ticket (`/tickets/42`, also with an
   address in front), the browser shows a **card** below it with key, title, status,
-  priority and assigned person. At most three cards per message; text in code
+  assigned person and, when it is not "Normal", the priority. At most three cards per message; text in code
   (`` `HC-42` `` or a code block) does not count.
 - Every browser loads the card itself through the ticket API and keeps it up to date
   through the live events. Whoever may not see the ticket gets 404 and sees only the

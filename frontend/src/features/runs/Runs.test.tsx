@@ -126,6 +126,22 @@ describe('the run page', () => {
     expect(within(steps).getByText('HC-7: Urlaubsliste prüfen')).toBeVisible()
   })
 
+  test('an ordinary run says only what is worth saying, and leads back to my runs', async () => {
+    const run = makeRun({ chain_depth: 0, attempt: 1, recoveries: 0 })
+    run.usage = { ...run.usage, tokens_cached: 0 }
+    runsApi(['ai.use'], {
+      'GET /api/runs/:id': run,
+      'GET /api/runs/:id/events': page([]),
+    })
+    await renderApp(`/runs/${run.id}`)
+    expect(await screen.findByText('1.200 ein, 300 aus')).toBeInTheDocument()
+    for (const label of ['Stopgrund', 'Versuche', 'Übergaben']) {
+      expect(screen.queryByText(label), label).toBeNull()
+    }
+    const path = screen.getByRole('navigation', { name: 'Wo du bist' })
+    expect(within(path).getByRole('link', { name: 'Meine Läufe' })).toHaveAttribute('href', '/runs')
+  })
+
   test('a running run is cancelled after confirming; a finished one says so', async () => {
     let run = makeRun({ state: 'running', stop_reason: null, finished_at: null })
     let first = true

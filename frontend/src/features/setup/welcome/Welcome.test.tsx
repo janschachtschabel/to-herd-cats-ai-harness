@@ -125,6 +125,27 @@ describe('the first steps page', () => {
     expect(card('Anmeldung über einen Anbieter')).toHaveTextContent(/erst nach (deiner )?Freigabe/)
   })
 
+  test('only the next open step stands out, the demo card too', async () => {
+    const filled = () =>
+      [...document.querySelectorAll('main article [data-slot="button"]')]
+        .filter((button) => button.getAttribute('data-variant') === 'default')
+        .map((button) => button.textContent)
+    api({
+      'GET /api/admin/users': page([owner.user, makeUser({ name: 'Ute Zwei' })]),
+      'GET /api/admin/oidc-providers': page([{}]),
+      'GET /api/auth/me/totp': {
+        enabled_at: '2026-12-01T08:00:00Z',
+        recovery_codes_left: 8,
+        unavailable: null,
+      },
+      'GET /api/ai/connections': page([{}]),
+      'GET /api/backups/archives': page([{}]),
+    })
+    await renderApp('/welcome')
+    await screen.findByRole('heading', { level: 2, name: 'Demo-Daten' })
+    await waitFor(() => expect(filled()).toEqual(['Demo-Daten laden …']))
+  })
+
   test('the demo card opens the existing dialog', async () => {
     api()
     const { user } = await renderApp('/welcome')

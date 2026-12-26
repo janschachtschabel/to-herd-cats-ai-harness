@@ -15,7 +15,7 @@ import {
 import type { MyCard as Card } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { StatusCategory } from '../display'
-import { DueLabel, KindLabel, PriorityLabel, StatusBadge } from '../parts'
+import { DueLabel, KindLabel, PriorityMark, StatusBadge } from '../parts'
 import type { MoveMyCard, MyCardData, MyCardFocus } from './dnd'
 import { MY_CATEGORIES } from './queries'
 
@@ -119,7 +119,7 @@ export function MyCard({
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <KindLabel kind={ticket.kind} />
-        <PriorityLabel priority={ticket.priority} />
+        <PriorityMark priority={ticket.priority} />
         <DueLabel due={ticket.due_on} />
       </div>
     </article>

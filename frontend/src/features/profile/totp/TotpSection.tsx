@@ -58,7 +58,7 @@ export function TotpSection() {
         <>
           <p className="text-sm">{t('totp.profile.off')}</p>
           <div>
-            <Button type="button" onClick={() => setOpen('setup')}>
+            <Button variant="outline" type="button" onClick={() => setOpen('setup')}>
               {t('totp.profile.setUp')}
             </Button>
           </div>

@@ -156,6 +156,11 @@
     outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
   }
+  /* The setup's step heading takes the focus with each step so that it is read out; there
+     is nothing to press. Any other heading shows where the focus went. */
+  #setup-step:focus-visible {
+    outline-color: transparent !important;
+  }
   /* A field that fills its whole bar has no frame of its own: a frame would lie over the
      bar's edge. Its bar shows the focus (`focus-bar`, the line below it in the ring's
      colour); the transparent outline still shows where the system forces its colours. */

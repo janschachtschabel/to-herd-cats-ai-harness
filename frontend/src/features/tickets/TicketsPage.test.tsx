@@ -55,6 +55,14 @@ describe('ticket list', () => {
     expect(asked.query.get('space_id')).toBeNull()
   })
 
+  test('one space chosen: its rows do not repeat its name', async () => {
+    const id = '0190a000-0000-7000-8000-000000000002'
+    listApi([makeSpace({ ...open, id })], {})
+    await renderApp(`/tickets?who=all&space=${id}`)
+    const row = (await screen.findByRole('link', { name: /HC-2/ })).closest('li')!
+    expect(within(row).queryByText('Handbuch')).toBeNull()
+  })
+
   test('filters that match nothing lead back to the whole list, the typed text too', async () => {
     mockApi({
       ...shellRoutes(makeMe([]), [team, open]),

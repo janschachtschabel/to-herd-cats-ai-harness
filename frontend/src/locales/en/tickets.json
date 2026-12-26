@@ -56,7 +56,7 @@
       "noDue": "No date",
       "parent": "Parent",
       "noParent": "None",
-      "chooseParent": "Change",
+      "chooseParent": "Change the parent ticket",
       "tags": "Tags",
       "sprint": "Sprint",
       "noSprint": "No sprint (backlog)"

@@ -18,7 +18,8 @@ import { TicketDescription, TicketTitle } from './TicketText'
 import { TicketFields } from './TicketFields'
 
 /** A ticket: title and description (Markdown), its fields on the right, its children,
- *  and below its discussion with the grey timeline. What one may change comes from the
+ *  and under them, beside the fields, its
+ *  discussion with the grey timeline (on a phone after the fields). What one may change comes from the
  *  space's `my_role` only; until the space is known, nothing is offered. */
 export function TicketView({
   ticket,
@@ -67,7 +68,7 @@ export function TicketView({
         </div>
         <TicketTitle ticket={ticket} editable={abilities.edit} />
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <TicketDescription ticket={ticket} editable={abilities.edit} />
           <TicketChildren ticket={ticket} />
@@ -79,17 +80,17 @@ export function TicketView({
           <MailRefs ticketNumber={ticket.number} />
         </div>
         <TicketFields ticket={ticket} abilities={abilities} meId={me?.user.id} />
+        <DiscussionPanel
+          conversation={conversation}
+          spaceRole={role}
+          title={t('tickets.discussion.title')}
+          emptyText={t('tickets.discussion.empty')}
+          composerLabel={t('tickets.discussion.composer')}
+          thread={thread}
+          highlight={message}
+          className="max-h-[70dvh] min-h-64 min-w-0 self-start"
+        />
       </div>
-      <DiscussionPanel
-        conversation={conversation}
-        spaceRole={role}
-        title={t('tickets.discussion.title')}
-        emptyText={t('tickets.discussion.empty')}
-        composerLabel={t('tickets.discussion.composer')}
-        thread={thread}
-        highlight={message}
-        className="max-h-[70dvh] min-h-64"
-      />
     </article>
   )
 }

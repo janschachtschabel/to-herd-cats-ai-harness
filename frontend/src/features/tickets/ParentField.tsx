@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { Pencil, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,22 @@ export function ParentField({
   if (kinds.length === 0) return null
   const options = (candidates.data ?? []).filter((c) => c.id !== ticket.id)
   return (
-    <FieldRow label={t('tickets.fields.parent')} editable={choosing}>
+    <FieldRow
+      label={t('tickets.fields.parent')}
+      editable={choosing}
+      action={
+        editable && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t(choosing ? 'actions.cancel' : 'tickets.fields.chooseParent')}
+            onClick={() => setChoosing((open) => !open)}
+          >
+            {choosing ? <X aria-hidden /> : <Pencil aria-hidden />}
+          </Button>
+        )
+      }
+    >
       {(id) => (
         <div className="flex flex-col gap-2">
           {choosing ? (
@@ -67,17 +83,6 @@ export function ParentField({
             <span id={id} className="text-sm text-muted-foreground">
               {t('tickets.fields.noParent')}
             </span>
-          )}
-          {editable && (
-            <div>
-              <Button
-                size="sm"
-                variant={choosing ? 'ghost' : 'outline'}
-                onClick={() => setChoosing((open) => !open)}
-              >
-                {choosing ? t('actions.cancel') : t('tickets.fields.chooseParent')}
-              </Button>
-            </div>
           )}
         </div>
       )}

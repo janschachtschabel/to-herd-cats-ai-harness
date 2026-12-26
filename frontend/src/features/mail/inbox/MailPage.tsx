@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { SquarePen } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -216,6 +217,7 @@ function NewDraft({ mailboxId, onMade }: { mailboxId: string; onMade: (draftId: 
           )
         }
       >
+        <SquarePen aria-hidden />
         {t('mail.page.newDraft')}
       </Button>
       <SaveError error={create.error} />

@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   DatabaseBackup,
   FilePen,
+  ChevronRight,
   HardDrive,
   MailWarning,
   MessageCircleQuestion,
@@ -97,7 +98,7 @@ function whereOf(
 }
 
 /** One entry of the activity: its sentence, details, „Öffnen“ (its area is the whole
- *  row) and „Erledigt“. What else can be pressed in a row lies above that area. */
+ *  row) and its tick, „als erledigt markieren“; unread, a dot and a stronger text. What else can be pressed in a row lies above that area. */
 export function ActivityItem({
   entry,
   spaceNames,
@@ -171,12 +172,16 @@ export function ActivityItem({
         opens && 'hover:bg-accent/50',
         // Done: a muted ground and its badge, never a lowered opacity, which would
         // take muted text below 4.5:1 (review G4-7).
-        unread ? 'bg-primary/5' : entry.done_at && 'bg-muted/50',
+        !unread && entry.done_at && 'bg-muted/50',
       )}
     >
+      <span
+        aria-hidden
+        className={cn('mt-1.5 -mr-1 size-2 shrink-0 rounded-full', unread && 'bg-primary')}
+      />
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p id={sentenceId} className="text-sm">
+        <p id={sentenceId} className={cn('text-sm', unread && 'font-medium')}>
           {unread && <span className="sr-only">{t('activity.unread')} </span>}
           {entry.reason === 'automation' ? (
             <AutomationSentence entry={entry} />
@@ -234,19 +239,21 @@ export function ActivityItem({
         {opens && (
           <Button
             size="sm"
-            variant="outline"
+            variant="ghost"
             aria-describedby={sentenceId}
             // A pressed button moves, and a moved one is the frame of its own `after`: the
             // area would shrink under the pointer and the click be lost.
             className="static translate-none! after:absolute after:inset-0"
             onClick={go}
           >
-            {t('activity.open')}
+            {/* On a phone the sentence needs the room: the sign, and the word read out. */}
+            <ChevronRight aria-hidden className="sm:hidden" />
+            <span className="max-sm:sr-only">{t('activity.open')}</span>
           </Button>
         )}
         {!entry.done_at && (
           <Button
-            size="sm"
+            size="icon-sm"
             variant="ghost"
             className="relative z-10"
             onClick={() => done.mutate()}
@@ -254,7 +261,6 @@ export function ActivityItem({
             aria-label={author ? t('activity.markDone', { author }) : t('activity.markDoneEntry')}
           >
             <Check aria-hidden />
-            {t('activity.doneAction')}
           </Button>
         )}
       </div>

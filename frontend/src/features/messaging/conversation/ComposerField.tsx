@@ -40,7 +40,7 @@ export function ComposerField({
     onFiles(files)
   }
   return (
-    <>
+    <div className="group/composer">
       <div className="flex items-end gap-2">
         {action}
         <textarea
@@ -74,9 +74,16 @@ export function ComposerField({
           <SendHorizontal aria-hidden />
         </Button>
       </div>
-      <p id={hintId} className="mt-1 text-xs text-muted-foreground">
+      {/* The keys matter while one writes; read out with the field in any case. */}
+      <p
+        id={hintId}
+        className={cn(
+          'mt-1 text-xs text-muted-foreground',
+          !tooLong && 'invisible group-focus-within/composer:visible',
+        )}
+      >
         {tooLong ? t('messaging.composer.tooLong', { count: MAX_CHARS }) : hint}
       </p>
-    </>
+    </div>
   )
 }

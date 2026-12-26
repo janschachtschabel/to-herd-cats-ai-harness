@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Bot, Hash, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
+import { AgentBadge } from '@/features/agents/AgentBadge'
 import { AgentHeaderNote } from '@/features/agents/AgentHeaderNote'
 import { agentOf, aloneWithAgent } from '@/features/agents/display'
 import { FreshStartButton } from '@/features/agents/FreshStart'
@@ -30,6 +31,7 @@ export function ConversationHeader({
         <h1 className="text-xl font-semibold tracking-tight break-words">
           {conversationLabel(t, conversation, me?.user.id).replace(/^# /, '')}
         </h1>
+        {agent && <AgentBadge />}
         {conversation.archived_at && (
           <Badge variant="secondary">{t('messaging.channel.archived')}</Badge>
         )}

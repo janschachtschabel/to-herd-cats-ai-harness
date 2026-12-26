@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { SquareKanban } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AssigneeLabel, PriorityLabel, StatusBadge } from './parts'
+import { AssigneeLabel, PriorityMark, StatusBadge } from './parts'
 import { useTicket } from './queries'
 import { ticketRefs } from './refs'
 
@@ -28,7 +28,7 @@ export function TicketCard({ number }: { number: number }) {
       </span>
       <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <StatusBadge status={data.status} />
-        <PriorityLabel priority={data.priority} />
+        <PriorityMark priority={data.priority} />
         <AssigneeLabel assignee={data.assignee} />
       </span>
     </Link>

@@ -135,8 +135,9 @@ meantime.
 
 **My runs** (sidebar) lists the runs one triggered, with filters by state and stop
 reason; at the agent (administration or "My agents") all its runs are listed for the
-responsible person. The **run view** shows agent, asking person, place, state, stop
-reason in words, attempts, duration, tokens and cost, handover depth and every step:
+responsible person. The **run view** shows agent, asking person, place, state,
+duration, tokens and cost, also the stop reason in words, attempts and handovers where
+they differ from an ordinary run, and every step:
 model answers, tool calls with arguments and result, releases and questions. **Cancel
 run** (with confirmation) is open to everyone who may see the run; a running run stops
 before its next step, a waiting or not yet started one at once, and it writes nothing

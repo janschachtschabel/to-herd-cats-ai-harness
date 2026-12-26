@@ -19,7 +19,7 @@ async function imported(result: object) {
     'POST /api/spaces/space-1/import': result,
   })
   const { user } = await renderApp('/spaces/space-1')
-  await user.click(await screen.findByRole('button', { name: 'Import/Export' }))
+  await user.click(await screen.findByRole('button', { name: 'Aktionen für diesen Bereich' }))
   await user.click(await screen.findByRole('menuitem', { name: 'Markdown importieren …' }))
   const dialog = await screen.findByRole('dialog', { name: 'Markdown importieren' })
   // jsdom's File is not a body the test's fetch accepts: a Blob with a name stands in.

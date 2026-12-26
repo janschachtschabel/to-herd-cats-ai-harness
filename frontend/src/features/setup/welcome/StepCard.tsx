@@ -20,12 +20,15 @@ export function StepCard({
   children,
   showState = true,
   showDoc = true,
+  next = false,
 }: {
   card: Card
   children?: ReactNode
   showState?: boolean
   /** False where the card lists its documents itself. */
   showDoc?: boolean
+  /** The first step still open: the one button of the page that stands out. */
+  next?: boolean
 }) {
   const { t } = useTranslation()
   const Icon = ICONS[card.state]
@@ -50,7 +53,7 @@ export function StepCard({
       {card.state === 'unavailable' && <p>{t(`setup.welcome.cards.${card.name}.unavailable`)}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-2">
         {card.to && (
-          <Button asChild size="sm" variant={card.state === 'done' ? 'outline' : 'default'}>
+          <Button asChild size="sm" variant={next ? 'default' : 'outline'}>
             <Link to={card.to}>{t(`setup.welcome.cards.${card.name}.action`)}</Link>
           </Button>
         )}
