@@ -3,8 +3,11 @@ below it, at one time; a restore brings back the page and those that went with i
 Deleting for good (`purge`) is for system admins only and takes a page from the trash
 with everything below it, its versions, tags and attachments included.
 
-A file belongs to one page, but others may show it: when its page goes into the trash,
-such a file goes to one that shows it. A restored page still shows it, by its address.
+A file belongs to one page, but others may show it. No published page loses a picture to
+the trash: a file whose page goes there goes to a published page that shows it, one open to
+AI first, and a restored page takes the files it shows that lie in the trash by then. A file
+only drafts show stays with its page: a draft would hide it from the readers after a restore.
+One that only pages locked for AI show is locked from then on, also after a restore.
 
 Moderators trash and restore (`page.trash`); the trash lists the pages that went in
 on their own or as the top of a batch. Like moves, every change holds the space's
@@ -53,14 +56,24 @@ class PageTrash:
         await page_event(self.session, actor, PAGE_TRASHED, locked)
 
     async def _leave_files(self, actor: Actor, space_id: uuid.UUID, gone: list[uuid.UUID]) -> None:
-        """Files of trashed pages that a live page shows belong to that page now."""
+        """Files of trashed pages that a published page shows belong to that page now."""
         rows = VaultRepository(self.session, actor, space_id)
-        if files := await rows.files_on(gone):
-            to: dict[uuid.UUID, list[uuid.UUID]] = {}
-            for file_id, page_id in (await rows.showing(files)).items():
-                to.setdefault(page_id, []).append(file_id)
-            for page_id, taken in to.items():
-                await rows.hand_over(taken, page_id)
+        if files := set(await rows.files_on(gone)):
+            await self._hand_over(rows, await rows.shown(files=files))
+
+    async def _take_files(self, actor: Actor, space_id: uuid.UUID, back: list[uuid.UUID]) -> None:
+        """Files the restored pages show whose own page is in the trash are theirs now."""
+        rows = VaultRepository(self.session, actor, space_id)
+        if shown := await rows.shown(pages=back):
+            lost = await rows.in_trash(shown)
+            await self._hand_over(rows, {id_: page for id_, page in shown.items() if id_ in lost})
+
+    async def _hand_over(self, rows: VaultRepository, to: dict[uuid.UUID, uuid.UUID]) -> None:
+        taken: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for file_id, page_id in to.items():
+            taken.setdefault(page_id, []).append(file_id)
+        for page_id, files in taken.items():
+            await rows.hand_over(files, page_id)
 
     async def drop_empty(self, actor: Actor, page: Page) -> None:
         """An empty page without pages below it that only stood for a vault's folder, whose
@@ -107,6 +120,7 @@ class PageTrash:
         if locked:  # since, maybe with its branch
             await AiLockService(self.session).set_branch(actor, page, True)
             await self.session.refresh(page)
+        await self._take_files(actor, page.space_id, [page.id, *(p.id for p in below)])
         details = {"pages": 1 + len(below)}
         await record(self.session, actor, "page.restored", "page", page.id, details)
         await page_event(self.session, actor, PAGE_RESTORED, page)
