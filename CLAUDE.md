@@ -357,7 +357,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - A space's header holds one button and `wiki/transfer/SpaceMenu` („Aktionen für diesen
     Bereich“: export, import, Obsidian, trash); a new space action goes there.
   - A mark says a deviation: `tickets/parts.PriorityMark` shows nothing for `normal`; a
-    list names the space only where it mixes spaces.
+    list names the space only where it mixes spaces; `runs/RunHeader` names stop reason,
+    attempts, cached tokens and handovers only where they differ from an ordinary run.
   - A field's action is an icon button on its label line (`tickets/FieldRow` `action`).
     Unread is a dot plus medium weight. The composer's key hint shows only with focus within.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower

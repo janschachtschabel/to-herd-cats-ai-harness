@@ -44,4 +44,6 @@ als Bibliothek erprobt und nicht übernommen.
 - Ungelesenes in der Aktivität erkennt man an Punkt und kräftigerer Schrift.
 - Je Ansicht ist höchstens eine Aktion farbig betont; bei den ersten Schritten ist es der
   nächste offene.
+- Ein Agentenlauf nennt Stopgrund, Versuche und Übergaben nur, wenn sie etwas sagen; ein
+  Pfad führt zurück zu „Meine Läufe“.
 - Anhänge nennen erst den Namen, darunter Größe, Datum und ob ihr Text lesbar ist.

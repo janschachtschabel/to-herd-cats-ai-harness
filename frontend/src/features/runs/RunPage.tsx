@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useRun } from '@/features/agents/queries'
 import { useMe } from '@/features/auth/queries'
+import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import { useNow } from '@/lib/useNow'
@@ -65,23 +66,23 @@ export function RunPage({
   if (run.isError) return <ErrorState error={run.error} onRetry={() => void run.refetch()} />
   const data = run.data
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 [&>header]:mb-0">
+      <div className="-mb-4">
+        <Breadcrumbs
+          label={t('common.breadcrumbs')}
+          current={t('runs.page.title', { name: data.agent_name })}
+        >
+          <Link to="/runs" activeOptions={{ exact: true }}>
+            {t('runs.mine.title')}
+          </Link>
+        </Breadcrumbs>
+      </div>
       <PageHeader
         title={t('runs.page.title', { name: data.agent_name })}
         description={
           data.cancel_requested && data.state !== 'done' ? t('runs.cancel.requested') : undefined
         }
-        actions={
-          <>
-            <Button variant="ghost" asChild>
-              <Link to="/runs">
-                <ArrowLeft aria-hidden />
-                {t('runs.page.back')}
-              </Link>
-            </Button>
-            {mayCancel(data) && <CancelRun runId={runId} />}
-          </>
-        }
+        actions={mayCancel(data) && <CancelRun runId={runId} />}
       />
       <RunHeader run={data} meId={me?.user.id} now={now} />
       <section aria-labelledby="run-steps">

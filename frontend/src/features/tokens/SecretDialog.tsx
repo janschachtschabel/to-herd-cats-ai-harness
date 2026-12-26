@@ -50,7 +50,7 @@ export function SecretDialog({
               <label htmlFor={secretId} className="text-sm font-medium">
                 {t('tokens.secret.label')}
               </label>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   id={secretId}
                   readOnly

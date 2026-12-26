@@ -68,8 +68,7 @@
       "open": "Runs"
     },
     "page": {
-      "title": "Run of {{name}}",
-      "back": "My runs"
+      "title": "Run of {{name}}"
     },
     "header": {
       "agent": "Agent",
@@ -88,11 +87,11 @@
       "recoveriesCount_other": "{{count}} recoveries",
       "steps": "Model steps",
       "tokens": "Tokens",
-      "tokensValue": "{{tokensIn}} in ({{cached}} cached), {{tokensOut}} out",
+      "tokensValue": "{{tokensIn}} in, {{tokensOut}} out",
+      "tokensCached": "{{tokensIn}} in ({{cached}} cached), {{tokensOut}} out",
       "cost": "Cost",
       "noPrice": "no price stored",
       "chain": "Handovers",
-      "chainNone": "None: a person asked",
       "chainDepth_one": "{{count}} handover from agent to agent",
       "chainDepth_other": "{{count}} handovers from agent to agent"
     },

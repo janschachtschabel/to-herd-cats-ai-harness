@@ -14,8 +14,8 @@ import { approvalOutcome, buildTimeline, readable, type TimelineItem } from './t
 function Folded({ summary, body }: { summary: string; body: string }) {
   if (!body) return null
   return (
-    <details className="mt-1 rounded-md border bg-muted/30 text-xs">
-      <summary className="cursor-pointer px-2 py-1 font-medium select-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
+    <details className="mt-1 rounded-md text-xs open:border open:bg-muted/30">
+      <summary className="w-fit cursor-pointer rounded-md py-1 text-muted-foreground select-none in-open:px-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
         {summary}
       </summary>
       <pre className="max-h-96 overflow-auto px-2 pb-2 font-mono text-xs break-words whitespace-pre-wrap">

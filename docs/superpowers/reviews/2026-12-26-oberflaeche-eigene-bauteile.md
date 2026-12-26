@@ -54,8 +54,17 @@ nach. Urteil: kein Umbau, Feinschliff.
 Violett für Agenten, die acht Kalendertöne, die Karten der Verwaltungsübersicht,
 Sprintmarken und „Niemand“ bei der Zuweisung: Sie tragen Bedeutung.
 
-## Nicht angesehen
+## Nachgesehen: die vier übrigen Ansichten
 
-Ein laufender KI-Chat, die Ansicht eines Agentenlaufs, der KI-Reiter eines Bereichs und
-der Obsidian-Dialog lagen bei dieser Durchsicht nicht als Bild vor; geprüft sind sie nur
-durch Tests.
+Beim ersten Durchgang fehlten vier Ansichten als Bild. Sie sind am selben Tag nachgeholt,
+breit und, beim Agentenlauf und beim KI-Chat, auch mit 390 px.
+
+- Laufender KI-Chat: ruhig, nichts geändert.
+- Agentenlauf: „Abgeschlossen“ stand dreimal da, dazu „0 Wiederaufnahmen“ und „Keine: eine
+  Person hat gefragt“. Stopgrund, Versuche, Zwischenspeicher und Übergaben stehen jetzt nur
+  da, wenn sie abweichen. Ein Pfad statt eines Knopfs führt zurück, Argumente und Ergebnis
+  haben erst geöffnet einen Rahmen, am Handy stehen die Angaben zu zweit nebeneinander.
+- Obsidian-Dialog: Die Kopierknöpfe saßen höher als ihr Feld, ebenso bei Zugangstoken und
+  Kalender-Feeds. Sie stehen nun auf einer Linie.
+- KI-Reiter: Eine betonte Aktion, klare Zeilen. „Skills“ steht dort als Reiter, Überschrift
+  und Unterreiter; das bleibt, weil „Vorschläge“ daneben einen Gegenpart braucht.
