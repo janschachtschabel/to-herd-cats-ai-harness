@@ -41,6 +41,8 @@ const de = {
   conflicts: (paths: string[]) =>
     `Hier und in der App geändert. Deine Fassung liegt daneben: ${paths.join(', ')}`,
   refused: (n: number) => (n === 1 ? '1 Datei bleibt nur hier' : `${n} Dateien bleiben nur hier`),
+  failed: (paths: string[]) =>
+    `Dieses Gerät kann nicht ändern oder anlegen: ${paths.join(', ')}. Der nächste Lauf versucht es wieder.`,
   readOnly: (n: number) =>
     n === 1
       ? '1 Änderung bleibt nur hier (nur lesen)'
@@ -114,6 +116,8 @@ const en: typeof de = {
   conflicts: (paths) =>
     `Changed here and in the app. Your version lies beside it: ${paths.join(', ')}`,
   refused: (n) => (n === 1 ? '1 file stays here only' : `${n} files stay here only`),
+  failed: (paths) =>
+    `This device cannot change or create: ${paths.join(', ')}. The next run tries again.`,
   readOnly: (n) =>
     n === 1 ? '1 change stays here only (read only)' : `${n} changes stay here only (read only)`,
   summary: (r) =>

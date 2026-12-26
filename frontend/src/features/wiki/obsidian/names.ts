@@ -1,29 +1,46 @@
 // The names a wiki link may call a page by: its title, the file name an Obsidian vault
 // has for it, and the folders before it (`Projekte/Kranich`).
 import type { TreeNode } from '@/lib/api'
-
-const FORBIDDEN = /[\p{Cc}\\/:*?"<>|#^[\]\s]+/gu
+import { numberedStem, stemOf } from './stem'
 
 const key = (name: string) => name.normalize('NFC').trim().toLowerCase()
 
-/** As the server names the page's file (`wiki/vault/names.stem_of`). */
-const stem = (title: string) => title.normalize('NFC').replace(FORBIDDEN, ' ').trim()
+/** The path of every page's file in the vault, numbered as the server does (`VaultTree`):
+ *  of pages of one name in a folder the oldest has it bare. */
+function vaultPaths(nodes: readonly TreeNode[]): Map<string, string> {
+  const ids = new Set(nodes.map((node) => node.id))
+  const below = new Map<string | null, TreeNode[]>()
+  for (const node of nodes) {
+    const parent = node.parent_id && ids.has(node.parent_id) ? node.parent_id : null
+    const siblings = below.get(parent)
+    if (siblings) siblings.push(node)
+    else below.set(parent, [node])
+  }
+  const paths = new Map<string, string>()
+  const todo: [parent: string | null, folder: string][] = [[null, '']]
+  for (let next = todo.pop(); next; next = todo.pop()) {
+    const [parent, folder] = next
+    const taken = new Set<string>()
+    const siblings = below.get(parent) ?? []
+    for (const node of siblings.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      const stem = stemOf(node.title)
+      let name = stem
+      for (let n = 2; taken.has(key(name)); n += 1) name = numberedStem(stem, n)
+      taken.add(key(name))
+      paths.set(node.id, folder + name)
+      todo.push([node.id, `${folder}${name}/`])
+    }
+  }
+  return paths
+}
 
 /** Every name of a page → its path; a title wins over a file name. */
 export function pageNames(nodes: readonly TreeNode[]): Map<string, string> {
   const names = new Map(nodes.map((node) => [key(node.title), node.path]))
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const folders = new Map<string, string>()
-  const inVault = (node: TreeNode): string => {
-    const known = folders.get(node.id)
-    if (known !== undefined) return known
-    const parent = node.parent_id ? byId.get(node.parent_id) : undefined
-    const path = parent ? `${inVault(parent)}/${stem(node.title)}` : stem(node.title)
-    folders.set(node.id, path)
-    return path
-  }
+  const paths = vaultPaths(nodes)
   for (const node of nodes) {
-    for (const name of [key(stem(node.title)), key(inVault(node))])
+    const path = paths.get(node.id)!
+    for (const name of [key(path.slice(path.lastIndexOf('/') + 1)), key(path)])
       if (!names.has(name)) names.set(name, node.path)
   }
   return names

@@ -8,7 +8,7 @@ import { folderOf, key, kindOf } from './paths'
 
 export class VaultFolder implements Local {
   private readonly app: App
-  private readonly folder: string
+  private folder: string
   /** Paths (of the vault) a rename of ours comes from: the plugin does not take it for
    *  the person's. */
   readonly renaming = new Set<string>()
@@ -16,6 +16,12 @@ export class VaultFolder implements Local {
   constructor(app: App, folder: string) {
     this.app = app
     this.folder = normalizePath(folder)
+  }
+
+  /** A folder of the vault has another name now, maybe the synced one or one around it. */
+  follow(from: string, to: string) {
+    if (this.folder === from || this.folder.startsWith(`${from}/`))
+      this.folder = to + this.folder.slice(from.length)
   }
 
   async list(): Promise<LocalFile[] | null> {
@@ -126,7 +132,11 @@ export class VaultFolder implements Local {
     while (folder) {
       const there = this.app.vault.getFolderByPath(this.full(folder))
       if (!there || there.children.length) return
-      await this.app.fileManager.trashFile(there)
+      try {
+        await this.app.fileManager.trashFile(there)
+      } catch {
+        return // an empty folder that stays is no harm
+      }
       folder = folderOf(folder).slice(0, -1)
     }
   }

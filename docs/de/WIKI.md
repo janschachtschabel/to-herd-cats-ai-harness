@@ -129,7 +129,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   Versionsgeschichte sieht nur, wer die Seite bearbeiten darf; Leser sehen nur die
   aktuelle veröffentlichte Fassung, nie Entwurfsstände oder deren Autoren.
 - **Papierkorb:** In den Papierkorb gelegte Seiten nehmen ihre Unterseiten mit;
-  Wiederherstellen setzt sie ans Ende ihrer Geschwister.
+  Wiederherstellen setzt sie ans Ende ihrer Geschwister. Eine Datei, die noch eine andere
+  Seite zeigt, gehört ab dann zu dieser und bleibt dort zu sehen.
 - **Tags:** Systemweite Tags (Verwaltung → Tags) gibt es in allen Bereichen,
   Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
   ein gelöschter Tag verschwindet von allen Seiten.

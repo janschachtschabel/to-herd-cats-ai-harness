@@ -50,6 +50,7 @@ export class SettingsTab extends PluginSettingTab {
     if (now?.report) {
       const { report } = now
       lines.push(report.waiting ? t.waiting : t.summary(report))
+      if (report.failed.length) lines.push(t.failed(report.failed))
       if (report.readOnly.length) lines.push(t.readOnly(report.readOnly.length))
       if (report.refused.length) lines.push(`${t.refused(report.refused.length)}:`)
       for (const { path, code } of report.refused) lines.push(`${path}: ${wordError(t, code)}`)

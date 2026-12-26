@@ -36,21 +36,22 @@ class NoteTags:
         among them). A missing tag is made by whoever may (`page.moderate`); a tag no vault
         can write stays on the page that `has` it."""
         kept = [tag.id for tag in has if not _form(tag.name)]
-        own = {_form(tag.name): tag for tag in has}
+        own: dict[str, list[Tag]] = {}  # two may have one form: `a b` and `a-b`
+        for tag in has:
+            own.setdefault(_form(tag.name), []).append(tag)
         ids, unknown = list(kept), False
         for name in note.tags:
-            tag = own.get(_form(name)) or await self._find(name)
-            unknown = unknown or tag is None
-            ids += [tag.id] if tag else []
+            tags = own.get(_form(name)) or await self._find(name)
+            unknown = unknown or not tags
+            ids += [tag.id for tag in tags]
         for name in notes.inline_tags(note.body):
-            tag = own.get(_form(name)) or await self._find(name)
-            ids += [tag.id] if tag else []
+            ids += [tag.id for tag in own.get(_form(name)) or await self._find(name)]
         return list(dict.fromkeys(ids)), unknown
 
-    async def _find(self, name: str) -> Tag | None:
+    async def _find(self, name: str) -> list[Tag]:
         form = _form(name)
         if not form or len(name) > MAX_TAG_NAME_CHARS:
-            return None
+            return []
         if self._pool is None:
             self._pool = {}
             for tag in await self.repo.all_in(self.space_id):
@@ -59,7 +60,7 @@ class NoteTags:
             self._pool[form] = await self.service.create(
                 self.actor, name, DEFAULT_COLOR, self.space_id
             )
-        return self._pool.get(form)
+        return [self._pool[form]] if form in self._pool else []
 
     async def _may_make(self) -> bool:
         if self._makes is None:
