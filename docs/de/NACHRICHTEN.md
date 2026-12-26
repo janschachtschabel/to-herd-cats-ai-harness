@@ -125,7 +125,7 @@ man beteiligt ist (als Starter oder mit einer früheren Antwort), neueste zuerst
 Zuweisungen einer Aufgabe durch jemand anderen (`assignment`, nicht wer sie selbst
 übernimmt) und Beiträge in der Diskussion einer Aufgabe, die man bearbeitet oder
 gemeldet hat (`ticket_comment`, nicht zusätzlich zu einer Erwähnung oder Antwort).
-„Öffnen“ springt zur Nachricht, „Erledigt“ nimmt einen Eintrag aus der offenen Liste,
+„Öffnen“ springt zur Nachricht, der Haken nimmt einen Eintrag aus der offenen Liste,
 „Alle als gelesen markieren“ setzt den Zähler zurück. Eine Zuweisung zeigt, wer
 zugewiesen hat, und keinen Textausschnitt (sie verweist auf die Systemmeldung im
 Ticket-Thread). Der Zähler steht in der Seitenleiste und im Fenstertitel („(3) To Herd Cats“);

@@ -88,7 +88,7 @@ describe('wiki', () => {
     wikiApi('viewer')
     const { user } = await renderApp(`/spaces/${space.id}/p/start/urlaub`)
     await screen.findByRole('heading', { level: 2, name: 'Urlaub' })
-    for (const name of ['Bearbeiten', 'Veröffentlichen', 'Neue Seite', 'Papierkorb']) {
+    for (const name of ['Bearbeiten', 'Veröffentlichen', 'Neue Seite']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
     }
@@ -144,7 +144,10 @@ describe('wiki', () => {
     )
     expect(screen.getByRole('button', { name: 'Veröffentlichen' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Neue Seite' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Papierkorb' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aktionen für diesen Bereich' }))
+    const spaceMenu = await screen.findByRole('menu')
+    expect(within(spaceMenu).queryByRole('menuitem', { name: 'Papierkorb' })).toBeNull()
+    await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     const menu = await screen.findByRole('menu')
     expect(within(menu).getByRole('menuitem', { name: 'Verschieben' })).toBeInTheDocument()

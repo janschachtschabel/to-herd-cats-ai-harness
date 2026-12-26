@@ -119,7 +119,7 @@ messages. More on tickets: [`docs/TICKETS.md`](TICKETS.md).
 the starter or with an earlier reply), newest first; also assignments of a ticket by
 someone else (`assignment`, not when you take it over yourself) and posts in the
 discussion of a ticket you work on or reported (`ticket_comment`, not in addition to a
-mention or reply). "Open" jumps to the message, "Done" takes an entry out of the open
+mention or reply). "Open" jumps to the message, the tick takes an entry out of the open
 list, "Mark all as read" resets the counter. An assignment shows who assigned it and no
 text excerpt (it points to the system message in the ticket thread). The counter is in
 the sidebar and in the window title ("(3) To Herd Cats"); above 99, counters show "99+".

@@ -82,17 +82,19 @@ function WelcomeCard({
       </StepCard>
     )
   if (card.name === 'demo' && demo && card.state === 'open')
-    return <DemoCard card={card} demo={demo} heading={heading} />
+    return <DemoCard card={card} next={next} demo={demo} heading={heading} />
   return <StepCard card={card} next={next} />
 }
 
 /** The demo's card loads them in place, through the backup page's own dialog. */
 function DemoCard({
   card,
+  next,
   demo,
   heading,
 }: {
   card: Card
+  next: boolean
   demo: Schemas['DemoOut']
   heading: RefObject<HTMLHeadingElement | null>
 }) {
@@ -101,7 +103,7 @@ function DemoCard({
   const left = useRef(false)
   return (
     <StepCard card={{ ...card, to: null }}>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button variant={next ? 'default' : 'outline'} size="sm" onClick={() => setOpen(true)}>
         <PackagePlus aria-hidden />
         {t('backup.demo.open')}
       </Button>

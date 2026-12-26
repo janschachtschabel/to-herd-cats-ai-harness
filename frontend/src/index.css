@@ -156,9 +156,9 @@
     outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
   }
-  /* A heading only a script can focus (a step, a page): it is read out, and there is
-     nothing to press. */
-  :is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  /* The setup's step heading takes the focus with each step so that it is read out; there
+     is nothing to press. Any other heading shows where the focus went. */
+  #setup-step:focus-visible {
     outline-color: transparent !important;
   }
   /* A field that fills its whole bar has no frame of its own: a frame would lie over the
