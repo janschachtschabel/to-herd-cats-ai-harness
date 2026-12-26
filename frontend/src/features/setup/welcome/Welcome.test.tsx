@@ -5,6 +5,7 @@ import { setLocale } from '@/lib/i18n'
 import type { Permission, Schemas } from '@/lib/api'
 import { apiError, makeMe, makeSpace, makeUser, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
+import { makeTicket } from '@/test/tickets'
 import { cardsFor, type WelcomeData } from './cards'
 
 const OWNER: Permission[] = ['backup.manage', 'user.manage', 'ai.manage', 'audit.read']
@@ -204,6 +205,48 @@ describe('the way to the first steps on the spaces page', () => {
     await renderApp('/spaces')
     await waitFor(() => expect(calls.find('GET', '/api/admin/demo')).toHaveLength(1))
     expect(start()).toBeNull()
+  })
+
+  const withoutDemo = {
+    'GET /api/spaces': page([general]),
+    'GET /api/admin/demo': apiError(404, 'backup.not_found'),
+    'GET /api/tickets': page([]),
+    'GET /api/spaces/:id/pages/tree': page([]),
+  }
+
+  test('with the demo switched off, an empty installation shows it all the same', async () => {
+    api(withoutDemo)
+    await renderApp('/spaces')
+    expect(await screen.findByRole('link', { name: /Erste Schritte/ })).toBeVisible()
+  })
+
+  test.each([
+    ['a second person', { 'GET /api/admin/users': page([owner.user, makeUser()]) }],
+    ['a ticket', { 'GET /api/tickets': page([makeTicket()]) }],
+    ['a page', { 'GET /api/spaces/:id/pages/tree': page([{ id: 'p-1' }]) }],
+    ['a list that cannot be read', { 'GET /api/tickets': apiError(500, 'internal.error') }],
+  ])('with the demo switched off, not with %s', async (_, found) => {
+    const calls = api({ ...withoutDemo, ...found })
+    await renderApp('/spaces')
+    await waitFor(() => expect(calls.find('GET', '/api/tickets')).toHaveLength(1))
+    await waitFor(() =>
+      expect(calls.find('GET', `/api/spaces/${general.id}/pages/tree`)).toHaveLength(1),
+    )
+    await act(() => new Promise((done) => setTimeout(done, 50)))
+    expect(start()).toBeNull()
+  })
+
+  test('nothing is asked before the spaces are known', async () => {
+    let answer = () => {}
+    const held = new Promise<void>((done) => (answer = done))
+    const team = (name: string) => makeSpace({ name, kind: 'team' })
+    const calls = api({
+      'GET /api/spaces': () => held.then(() => page([team('Eins'), team('Zwei')])),
+    })
+    await renderApp('/spaces')
+    answer()
+    expect((await screen.findAllByText('Zwei')).length).toBeGreaterThan(0)
+    expect(calls.find('GET', '/api/admin/demo')).toHaveLength(0)
   })
 
   test('nobody but the owner is asked or told', async () => {

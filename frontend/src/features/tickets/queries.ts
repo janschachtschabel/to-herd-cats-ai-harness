@@ -51,8 +51,8 @@ export const statusesQuery = (spaceId: string) =>
       ).items,
   })
 
-export function useTickets(search: TicketSearch) {
-  return usePaged(ticketListQuery(search))
+export function useTickets(search: TicketSearch, enabled = true) {
+  return usePaged({ ...ticketListQuery(search), enabled })
 }
 
 export function useTicket(number: number) {
