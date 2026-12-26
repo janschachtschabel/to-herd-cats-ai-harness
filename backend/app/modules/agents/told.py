@@ -21,18 +21,18 @@ the asking run never have got an answer: the row goes with the question alone. A
 whose row is missing is judged closed."""
 
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.agents.actor import Reads
-from app.modules.agents.ask_models import QuestionReads
 from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.past_runs_repository import RunReads, event_reads
 from app.modules.agents.read_repository import ReadRepository
+from app.modules.agents.whereabouts import Ids, Whereabouts, find
 from app.modules.ai.models import DataLocation
-from app.modules.ai.policy import ANY, connection_allowed, strictest
+from app.modules.ai.policy import connection_allowed
 
 
 @dataclass(slots=True)
@@ -46,24 +46,38 @@ class Behind:
     blocked: bool = False  # something locked for AI, trashed or gone since
 
 
+@dataclass(frozen=True, slots=True)
+class Question:
+    """One question: what its chat had read, and where that is now."""
+
+    released: bool
+    noted: RunReads
+    now: Whereabouts
+
+    @property
+    def policy(self) -> set[uuid.UUID]:
+        return self.noted.spaces | self.noted.own_spaces | self.now.spaces
+
+
+Questions = dict[uuid.UUID, Question | None]  # None: one without its row
+
+
 async def behind(session: AsyncSession, org_id: uuid.UUID, told: Iterable[uuid.UUID]) -> Behind:
     asked = set(told)
     found = Behind()
-    if not asked:
-        return found
-    rows = await _reached(AskRepository(session, org_id), asked)
-    found.blocked = None in rows.values()
-    known = {one: row for one, row in rows.items() if row is not None}
-    unreleased = _unreleased(known, asked)
-    reads = ReadRepository(session, org_id)
-    for one, (_, noted) in known.items():
-        now = await reads.now(noted)
+    questions = await _reached(session, org_id, asked)
+    unreleased = _unreleased(questions, asked)
+    for one, question in questions.items():
+        if question is None:
+            found.blocked = True
+            continue
+        noted, now = question.noted, question.now
         found.blocked |= now.blocked
         found.outside |= noted.outside
-        found.policy |= noted.spaces | noted.own_spaces | now.spaces
+        found.policy |= question.policy
         if one in unreleased:
             found.readers |= noted.spaces | now.spaces
-            found.drafts |= noted.drafts | await reads.draft_spaces(noted.pages)
+            found.drafts |= noted.drafts | now.drafts
     return found
 
 
@@ -80,47 +94,58 @@ async def note(
 async def refused(
     session: AsyncSession, org_id: uuid.UUID, told: set[uuid.UUID], location: DataLocation
 ) -> set[uuid.UUID]:
-    """The questions whose words may not go to a model at `location` now."""
-    if not told or await _may_go(session, org_id, told, location):
-        return set()  # ordinarily all may: judged together
-    return {one for one in told if not await _may_go(session, org_id, {one}, location)}
+    """The questions whose words may not go to a model at `location` now: for their own
+    sake, or for that of a question behind them (the strictest policy of several spaces
+    allows a location only if each of them does)."""
+    questions = await _reached(session, org_id, told)
+    spaces = set[uuid.UUID]().union(*(q.policy for q in questions.values() if q is not None))
+    policies = await ReadRepository(session, org_id).policies_by_space(spaces)
+    closed = {one for one, p in policies.items() if not connection_allowed(location, p)}
+    out = {
+        one
+        for one, q in questions.items()
+        if q is None or q.now.blocked or not q.policy.isdisjoint(closed)
+    }
+    more = set(out)
+    while more:  # those that rest on one left out
+        more = {
+            one
+            for one, q in questions.items()
+            if one not in out and q is not None and not q.noted.told.isdisjoint(more)
+        }
+        out |= more
+    return out & told
 
 
-async def _may_go(
-    session: AsyncSession, org_id: uuid.UUID, told: set[uuid.UUID], location: DataLocation
-) -> bool:
-    found = await behind(session, org_id, told)
-    policies = await ReadRepository(session, org_id).policies(found.policy)
-    return not found.blocked and connection_allowed(location, strictest([ANY, *policies]))
-
-
-Row = tuple[bool, RunReads]  # released, what the chat had read
-
-
-async def _reached(repo: AskRepository, asked: set[uuid.UUID]) -> dict[uuid.UUID, Row | None]:
+async def _reached(session: AsyncSession, org_id: uuid.UUID, asked: set[uuid.UUID]) -> Questions:
     """The questions and those behind them (a chat that was given an answer resting on
-    another question); None for one without its row."""
-    rows: dict[uuid.UUID, Row | None] = {}
-    open_ = asked
-    while open_:
-        loaded = {row.message_id: _row(row) for row in await repo.question_reads(open_)}
-        rows |= {one: loaded.get(one) for one in open_}
-        open_ = set().union(*(noted.told for _, noted in loaded.values())) - rows.keys()
-    return rows
+    another question), all looked up together: the number of statements does not grow
+    with the questions."""
+    if not asked:
+        return {}
+    rows = {
+        row.message_id: (row.released, event_reads(row.reads))
+        for row in await AskRepository(session, org_id).question_reads(asked)
+    }
+    together = Ids()
+    for _, noted in rows.values():
+        together.add(noted)
+    found = await find(session, org_id, together)
+    questions: Questions = dict.fromkeys(asked.union(*(n.told for _, n in rows.values())))
+    for one, (released, noted) in rows.items():
+        questions[one] = Question(released, noted, found.of(noted))
+    return questions
 
 
-def _row(row: QuestionReads) -> Row:
-    return row.released, event_reads(row.reads)
-
-
-def _unreleased(rows: Mapping[uuid.UUID, Row], asked: set[uuid.UUID]) -> set[uuid.UUID]:
+def _unreleased(questions: Questions, asked: set[uuid.UUID]) -> set[uuid.UUID]:
     """Those reached without passing a question she released."""
     found: set[uuid.UUID] = set()
     todo = list(asked)
     while todo:
         one = todo.pop()
-        if one in found or one not in rows or rows[one][0]:
+        question = questions.get(one)
+        if one in found or question is None or question.released:
             continue
         found.add(one)
-        todo.extend(rows[one][1].told)
+        todo.extend(question.noted.told)
     return found
