@@ -4,7 +4,9 @@
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import ColumnElement, Integer, cast, delete, select
+from sqlalchemy import ColumnElement, Integer, Text, cast, delete, func, literal, select
+from sqlalchemy.dialects.postgresql import ARRAY, JSONPATH
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.agents.ask_models import QuestionReads, RunAsk
@@ -43,9 +45,18 @@ class AskRepository:
         await self.session.flush()
 
     async def question_reads(self, message_ids: Collection[uuid.UUID]) -> list[QuestionReads]:
-        """What stood behind those of the messages that are a chat's question."""
+        """What stood behind those of the messages that are a chat's question, and behind
+        every question that was noted there in turn, however long the chain."""
+        asked = literal(sorted(message_ids), ARRAY(PG_UUID(as_uuid=True)))
+        reached = select(func.unnest(asked).label("id")).cte("reached", recursive=True)
+        path = cast("$.read.told[*]", JSONPATH)
+        noted = func.jsonb_path_query(QuestionReads.reads, path).op("#>>")(cast([], ARRAY(Text)))
+        behind = select(cast(noted, PG_UUID(as_uuid=True))).where(
+            QuestionReads.org_id == self.org_id, QuestionReads.message_id == reached.c.id
+        )
         stmt = select(QuestionReads).where(
-            QuestionReads.org_id == self.org_id, QuestionReads.message_id.in_(message_ids)
+            QuestionReads.org_id == self.org_id,
+            QuestionReads.message_id.in_(select(reached.union(behind).c.id)),
         )
         return list(await self.session.scalars(stmt))
 

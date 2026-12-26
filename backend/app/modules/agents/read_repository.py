@@ -5,46 +5,23 @@ and that place's current policy (spec 7.3), in the run's organisation."""
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
 
-from sqlalchemy import ColumnElement, func, not_, or_, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor, visible_space_ids
 from app.core.principal import PrincipalType
 from app.modules.agents.models import Agent
 from app.modules.agents.run_models import Run
+from app.modules.agents.whereabouts import ReadIds, Whereabouts, find
 from app.modules.ai.policy import Policy
-from app.modules.drive.link_models import DriveLink
-from app.modules.drive.link_repository import LinkRepository
-from app.modules.drive.sight import locked_sql
 from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.spaces.models import Space
 from app.modules.tickets.models import WorkItem
 from app.modules.users.models import User
-from app.modules.wiki.file_reading_repository import FileReadingRepository
 from app.modules.wiki.models import Page, PageStatus
 
 HISTORY_MESSAGES = 200  # the newest top-level messages read; `context.window` cuts by chars
-
-
-class ReadIds(Protocol):
-    @property
-    def pages(self) -> set[uuid.UUID]: ...
-    @property
-    def tickets(self) -> set[uuid.UUID]: ...
-    @property
-    def drive_links(self) -> set[uuid.UUID]: ...
-    @property
-    def drive_files(self) -> set[str]: ...
-    @property
-    def attachments(self) -> set[uuid.UUID]: ...
-
-
-@dataclass(frozen=True, slots=True)
-class Whereabouts:
-    spaces: set[uuid.UUID]
-    blocked: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,49 +195,9 @@ class ReadRepository:
         return {space: Policy.of(kind, allowed) for space, kind, allowed in rows}
 
     async def now(self, reads: ReadIds) -> Whereabouts:
-        """Where the pages and tickets a run read are now. A page trashed, deleted or
-        locked for AI (`no_ai`) since, or a ticket deleted, makes it `blocked`; so does
-        a Drive link it read through that is gone or locked for AI (its own lock or its
-        page's) since, or a file of a chain it read locked anywhere (review G2-1), or an
-        attachment whose text it read that is gone or locked for AI since (its page is
-        among `pages`; plan M5 rest, task 5, U3)."""
-        spaces: set[uuid.UUID] = set()
-        found = 0
-        blocked = False
-        if reads.pages:
-            pages = select(Page.space_id, Page.no_ai, Page.trashed_at).where(
-                Page.org_id == self.org_id, Page.id.in_(sorted(reads.pages))
-            )
-            for space_id, no_ai, trashed_at in await self.session.execute(pages):
-                spaces.add(space_id)
-                found += 1
-                blocked |= no_ai or trashed_at is not None
-        if reads.tickets:
-            tickets = select(WorkItem.space_id).where(
-                WorkItem.org_id == self.org_id, WorkItem.id.in_(sorted(reads.tickets))
-            )
-            for space_id in await self.session.scalars(tickets):
-                spaces.add(space_id)
-                found += 1
-        blocked |= found < len(reads.pages) + len(reads.tickets)
-        if not blocked and reads.attachments:
-            files = FileReadingRepository(self.session, self.org_id)
-            blocked = await files.open_count(reads.attachments) < len(reads.attachments)
-        if not blocked and (reads.drive_links or reads.drive_files):
-            blocked = await self._drive_blocked(reads.drive_links, reads.drive_files)
-        return Whereabouts(spaces, blocked)
-
-    async def _drive_blocked(self, links: set[uuid.UUID], files: set[str]) -> bool:
-        if files and await LinkRepository(self.session, self.org_id).any_locked(sorted(files)):
-            return True
-        if not links:
-            return False
-        open_links = select(func.count()).where(
-            DriveLink.org_id == self.org_id,
-            DriveLink.id.in_(sorted(links)),
-            not_(locked_sql(DriveLink)),
-        )
-        return (await self.session.scalar(open_links) or 0) < len(links)
+        """Where what a run read is now, and whether something of it is closed since
+        (`whereabouts.Found.of`)."""
+        return (await find(self.session, self.org_id, reads)).of(reads)
 
     async def draft_spaces(self, page_ids: set[uuid.UUID]) -> set[uuid.UUID]:
         """The spaces of those pages that are drafts now."""

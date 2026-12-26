@@ -103,6 +103,16 @@ class LinkRepository:
         stmt = select(exists(found))
         return bool(await self.session.scalar(stmt))
 
+    async def locked_among(self, file_ids: Sequence[str]) -> set[str]:
+        """Those of the files and folders for which `any_locked` holds."""
+        stmt = select(DriveLink.file_id, DriveLink.is_folder, DriveLink.folder_ids).where(
+            self._reaching(file_ids), locked_sql(DriveLink)
+        )
+        locked: set[str] = set()
+        for file_id, is_folder, walked in await self.session.execute(stmt):
+            locked |= {file_id, *((walked or ()) if is_folder else ())}
+        return locked & set(file_ids)
+
     async def closed_to_ai(self, space_id: uuid.UUID) -> bool:
         """Whether the space's policy lets no AI read it (`none`), as committed now."""
         stmt = select(Space.ai_policy == AiPolicy.NONE.value).where(

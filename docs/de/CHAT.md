@@ -107,6 +107,10 @@ für das Gebiet wieder eine Einstellung wählst.
 Ausschalten löscht nichts: Die Chats bleiben lesbar und löschbar, Antworten kommen keine mehr.
 Änderungen stehen im Protokoll („KI-Chat eingestellt“).
 
+Wer von 1.3.0 aktualisiert und mehrere App-Prozesse nebeneinander betreibt, schaltet den Chat
+erst ein, wenn alle die neue Version haben: Ein Prozess mit 1.3.0 zeigt die KI-Chats unter den
+Direktnachrichten.
+
 ## Wissen vor KI schützen
 
 Diese Sperren gelten für den KI-Chat, die Agenten, die Suche nach Bedeutung und angebundene

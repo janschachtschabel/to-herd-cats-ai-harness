@@ -7,7 +7,8 @@ row is locked while its term fires (`claim_due`) and the log takes a term once.
 - A heartbeat's term taken up after its window closed (an outage): no run,
   `skipped_off_hours` (`heartbeats.py`).
 - An event rule is due only while counted events wait for its quiet time's end: it
-  fires them together (`event_rules.fire_waiting`).
+  fires them together (`event_rules.fire_waiting`). One held up as before is a look of
+  its own, in a transaction of its own and counted toward the batch like a term.
 - Otherwise the term fires (`term.fire`: the checks, the run, the log row, the
   system entry).
 
@@ -52,34 +53,32 @@ Claimed = Callable[[uuid.UUID, datetime], None]
 
 async def fire_next(
     session: AsyncSession, now: datetime, *, claimed: Claimed | None = None
-) -> Fired | None:
-    """Fire the most overdue automation due at `now` that no other worker holds;
-    None: none is due. The caller commits. `claimed` hears of each automation taken
-    and its term, so a caller whose transaction fails knows which to set aside."""
-    while True:
-        automation = await claim_due(session, now)
-        if automation is None:
-            return None
-        assert automation.next_due_at is not None  # an active automation has a term
-        due_at = automation.next_due_at
-        if claimed is not None:
-            claimed(automation.id, due_at)
-        if automation.kind == AutomationKind.EVENT:
-            fired = await event_rules.fire_waiting(session, automation, now)
-            if fired is None:
-                continue  # nothing waited any more: it is due no longer
-            return fired
-        automations = AutomationRepository(session, automation.org_id)
-        if heartbeats.off_hours(automation, due_at, now):
-            outcome = FiringOutcome.SKIPPED_OFF_HOURS
-            await automations.log(automation, due_at, now, outcome)
-            await live.fired(session, automation)
-            await automations.advance(automation, _next_due(automation, now))
-            return Fired(automation.id, due_at, outcome, None)
-        fired = await fire(session, automation, due_at, now)
-        if fired.paused is None:
-            await automations.advance(automation, _next_due(automation, now))
-        return fired
+) -> Fired | bool | None:
+    """Fire the most overdue automation due at `now` that no other worker holds; None:
+    none is due; True: an event rule was looked at whose events go on waiting (or none
+    waited any more), and it is due later. The caller commits. `claimed` hears of the
+    automation taken and its term, so a caller whose transaction fails knows which to
+    set aside."""
+    automation = await claim_due(session, now)
+    if automation is None:
+        return None
+    assert automation.next_due_at is not None  # an active automation has a term
+    due_at = automation.next_due_at
+    if claimed is not None:
+        claimed(automation.id, due_at)
+    if automation.kind == AutomationKind.EVENT:
+        return await event_rules.fire_waiting(session, automation, now) or True
+    automations = AutomationRepository(session, automation.org_id)
+    if heartbeats.off_hours(automation, due_at, now):
+        outcome = FiringOutcome.SKIPPED_OFF_HOURS
+        await automations.log(automation, due_at, now, outcome)
+        await live.fired(session, automation)
+        await automations.advance(automation, _next_due(automation, now))
+        return Fired(automation.id, due_at, outcome, None)
+    fired = await fire(session, automation, due_at, now)
+    if fired.paused is None:
+        await automations.advance(automation, _next_due(automation, now))
+    return fired
 
 
 def _next_due(automation: Automation, now: datetime) -> datetime | None:
