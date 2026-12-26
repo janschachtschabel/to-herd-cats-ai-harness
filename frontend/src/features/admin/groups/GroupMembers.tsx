@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/native-select'
 import {
   Table,
   TableBody,
@@ -10,42 +9,38 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useUsers } from '@/features/admin/users/queries'
+import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
+import { principalKey } from '@/features/directory/queries'
 import { Field, SaveError } from '@/features/shared/forms'
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  LoadMore,
-  MoreFailed,
-} from '@/features/shared/states'
+import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
+import type { DirectoryEntry } from '@/lib/api'
 import { useAddGroupMember, useGroupMembers, useRemoveGroupMember } from './queries'
 
 export function GroupMembers({ groupId, isTeam }: { groupId: string; isTeam: boolean }) {
   const { t } = useTranslation()
   const members = useGroupMembers(groupId)
-  const users = useUsers()
   const add = useAddGroupMember(groupId)
   const remove = useRemoveGroupMember(groupId)
-  const [candidate, setCandidate] = useState('')
+  const [candidate, setCandidate] = useState<DirectoryEntry | null>(null)
+  const present = new Set(
+    members.items.map((m) => principalKey({ type: m.member_type, id: m.member_id })),
+  )
+  const words = isTeam ? 'teams.members' : 'groups.members'
 
   if (members.isPending) return <LoadingState rows={2} />
   if (members.isError) {
     return <ErrorState error={members.error} onRetry={() => void members.refetch()} />
   }
 
-  const present = new Set(members.items.map((m) => m.member_id))
-  const candidates = users.items.filter((u) => u.is_active && !present.has(u.id))
-
   const onAdd = (event: FormEvent) => {
     event.preventDefault()
-    if (candidate) add.mutate(candidate, { onSuccess: () => setCandidate('') })
+    if (candidate) add.mutate(candidate.id, { onSuccess: () => setCandidate(null) })
   }
 
   return (
     <div className="flex flex-col gap-4">
       {members.items.length === 0 ? (
-        <EmptyState text={t(isTeam ? 'teams.membersEmpty' : 'groups.members.empty')} />
+        <EmptyState text={t(`${words}.empty`)} />
       ) : (
         <Table>
           <TableHeader>
@@ -82,36 +77,24 @@ export function GroupMembers({ groupId, isTeam }: { groupId: string; isTeam: boo
         error={members.moreError}
         onLoad={members.loadMore}
       />
-      <form onSubmit={onAdd} className="flex flex-wrap items-end gap-2 rounded-lg border p-4">
+      <form onSubmit={onAdd} className="flex flex-wrap items-start gap-2 rounded-lg border p-4">
         <div className="min-w-64 flex-1">
-          <Field label={t('groups.members.add')} hint={t('groups.members.addHint')}>
+          <Field label={t('groups.members.add')} hint={t(`${words}.addHint`)}>
             {(props) => (
-              <NativeSelect
-                {...props}
-                value={candidate}
-                disabled={users.isPending}
-                onChange={(event) => setCandidate(event.target.value)}
-              >
-                <option value="">{t('groups.members.choose')}</option>
-                {candidates.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name} ({user.email})
-                  </option>
-                ))}
-              </NativeSelect>
+              <DirectoryCombobox
+                control={props}
+                type="user"
+                selected={candidate}
+                exclude={present}
+                onSelect={setCandidate}
+              />
             )}
           </Field>
         </div>
         <Button type="submit" disabled={!candidate || add.isPending}>
           {t('groups.members.addSubmit')}
         </Button>
-        {users.hasMore && (
-          <Button type="button" variant="ghost" onClick={users.loadMore}>
-            {t('groups.members.morePeople')}
-          </Button>
-        )}
       </form>
-      <MoreFailed error={users.loadingMore ? null : (users.error ?? users.moreError)} />
       <SaveError error={add.error ?? remove.error} />
     </div>
   )

@@ -364,15 +364,13 @@
       "removeNamed": "{{name}} entfernen",
       "add": "Person hinzufügen",
       "choose": "Bitte wählen …",
-      "addSubmit": "Hinzufügen",
-      "morePeople": "Weitere Personen laden"
+      "addSubmit": "Hinzufügen"
     }
   },
   "teams": {
     "badge": "Team",
     "more": "Weitere Teams laden",
     "gone": "Team gibt es nicht mehr",
-    "membersEmpty": "Dieses Team hat noch keine Personen.",
     "edit": "Team bearbeiten",
     "fallbackDescription": "Mitglieder und Bereiche dieses Teams.",
     "isTeam": "Als Team führen",
@@ -408,10 +406,10 @@
       "roleHint": "Gilt für alle Personen des Teams. Du kannst es später im Bereich unter „Mitglieder und Einstellungen“ ändern."
     },
     "roles": {
-      "viewer": "Leser: lesen und in Kanälen schreiben",
-      "editor": "Autor: auch Seiten, Tickets und Termine anlegen und bearbeiten",
-      "moderator": "Moderator: auch veröffentlichen, löschen und zuweisen",
-      "admin": "Verwalter: auch Mitglieder und Einstellungen ändern"
+      "viewer": "Darf alles lesen und in den Kanälen schreiben.",
+      "editor": "Darf außerdem Seiten, Tickets und Termine anlegen und bearbeiten.",
+      "moderator": "Darf außerdem Seiten veröffentlichen und löschen und Tickets zuweisen.",
+      "admin": "Darf außerdem Mitglieder und Einstellungen des Bereichs ändern."
     },
     "spaces": {
       "title": "Bereiche des Teams",
@@ -421,6 +419,11 @@
     "delete": {
       "title": "Team löschen?",
       "text": "Das Team „{{name}}“ wird gelöscht. Seine Personen verlieren den Zugang, den sie nur über das Team haben. Die Bereiche mit ihrem Inhalt bleiben und gehören dann zu keinem Team."
+    },
+    "members": {
+      "title": "Personen",
+      "addHint": "Wer im Team ist, hat Zugang zu allen Bereichen des Teams.",
+      "empty": "Dieses Team hat noch keine Personen."
     }
   },
   "tags": {

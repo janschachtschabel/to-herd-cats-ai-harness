@@ -364,15 +364,13 @@
       "removeNamed": "Remove {{name}}",
       "add": "Add person",
       "choose": "Please choose …",
-      "addSubmit": "Add",
-      "morePeople": "Load more people"
+      "addSubmit": "Add"
     }
   },
   "teams": {
     "badge": "Team",
     "more": "Load more teams",
     "gone": "Team no longer exists",
-    "membersEmpty": "This team has no people yet.",
     "edit": "Edit team",
     "fallbackDescription": "Members and spaces of this team.",
     "isTeam": "Keep as a team",
@@ -408,10 +406,10 @@
       "roleHint": "Holds for everyone in the team. You can change it later in the space under “Members and settings”."
     },
     "roles": {
-      "viewer": "Reader: read, and write in channels",
-      "editor": "Author: also create and edit pages, tickets and events",
-      "moderator": "Moderator: also publish, delete and assign",
-      "admin": "Manager: also change members and settings"
+      "viewer": "May read everything and write in the channels.",
+      "editor": "May also create and edit pages, tickets and events.",
+      "moderator": "May also publish and delete pages and assign tickets.",
+      "admin": "May also change the space’s members and settings."
     },
     "spaces": {
       "title": "The team’s spaces",
@@ -421,6 +419,11 @@
     "delete": {
       "title": "Delete team?",
       "text": "The team “{{name}}” is deleted. Its people lose the access they have only through the team. The spaces and what they hold stay and then belong to no team."
+    },
+    "members": {
+      "title": "People",
+      "addHint": "Whoever is in the team has access to all its spaces.",
+      "empty": "This team has no people yet."
     }
   },
   "tags": {

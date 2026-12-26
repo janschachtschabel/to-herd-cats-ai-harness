@@ -56,7 +56,7 @@ export function GroupPage({ groupId }: { groupId: string }) {
       {group.data.is_team && <TeamSpaces team={group.data} />}
       <section aria-labelledby="group-members-heading">
         <h2 id="group-members-heading" className="mb-3 text-base font-semibold">
-          {t('groups.members.title')}
+          {t(group.data.is_team ? 'teams.members.title' : 'groups.members.title')}
         </h2>
         <GroupMembers groupId={groupId} isTeam={group.data.is_team} />
       </section>

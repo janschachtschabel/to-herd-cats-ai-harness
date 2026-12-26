@@ -100,7 +100,11 @@ describe('teams', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Team anlegen' }))
     expect(await within(dialog).findByText('Bitte einen Bereich auswählen.')).toBeInTheDocument()
     await user.selectOptions(which, 'Technik')
-    await user.selectOptions(within(dialog).getByLabelText('Was das Team dort darf'), 'viewer')
+    const role = within(dialog).getByLabelText('Was das Team dort darf')
+    await user.selectOptions(role, 'viewer')
+    // A short name in the list, what it allows below it.
+    expect(role).toHaveDisplayValue('Leser')
+    expect(role).toHaveAccessibleDescription(/^Darf alles lesen/)
     await user.click(within(dialog).getByRole('button', { name: 'Team anlegen' }))
     expect(
       await within(dialog).findByText(/gehört inzwischen zu einem anderen Team/),
@@ -136,6 +140,12 @@ describe('teams', () => {
     const { user } = await renderApp(`/admin/groups/${ID}`)
     const spaces = await screen.findByRole('region', { name: 'Bereiche des Teams' })
     expect(await within(spaces).findByRole('link', { name: 'Betrieb' })).toBeInTheDocument()
+    // It speaks of the team, and people are searched for as in the dialog.
+    expect(screen.getByRole('heading', { name: 'Personen' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Person hinzufügen' })).toHaveAccessibleDescription(
+      /Wer im Team ist/,
+    )
+    expect(screen.getByRole('main')).not.toHaveTextContent(/Gruppe(?!n)/)
     await user.click(screen.getByRole('button', { name: 'Löschen' }))
     expect(await screen.findByText(/Die Bereiche mit ihrem Inhalt bleiben/)).toBeInTheDocument()
     expect(api.find('GET', '/api/spaces').some((c) => c.query.get('team_id') === ID)).toBe(true)
