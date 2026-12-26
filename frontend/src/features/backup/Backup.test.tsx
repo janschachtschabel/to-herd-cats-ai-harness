@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { reload, resetMaintenance } from '@/features/shared/maintenance'
 import type { Permission } from '@/lib/api'
@@ -193,6 +193,39 @@ describe('backup administration', () => {
     })
     expect(assign).not.toHaveBeenCalled()
     assign.mockRestore()
+  })
+
+  test('replacing says what an older archive does to the key of the copies in Drive', async () => {
+    const routes = {
+      ...backupRoutes(),
+      'POST /api/backups/archives/:name/check': makeCheck(),
+    }
+    const opened = async (connected: boolean) => {
+      mockApi({
+        ...routes,
+        'GET /api/backups/drive': {
+          problem: null,
+          app: { client_id: 'c', redirect_uri: 'https://app.example.com/cb' },
+          copying: {
+            ...{ connected, state: 'active', keep: 14, key_id: '0011', key_readable: true },
+            ...{ key_saved_at: null, archive: null, copied_at: null, copied_bytes: null },
+            ...{ doing: null, done_bytes: 0, total_bytes: 0, next_at: '2099-01-01T00:00:00Z' },
+            ...{ failures: 0, last_code: null, fetch_name: null, fetch_code: null, version: 1 },
+          },
+        },
+      })
+      const view = await renderApp('/admin/backup')
+      await view.user.click(await screen.findByRole('button', { name: `${NAME} prüfen` }))
+      await view.user.click(await screen.findByRole('button', { name: 'Einspielen …' }))
+      return { ...view, dialog: await screen.findByRole('dialog') }
+    }
+    const { dialog } = await opened(true)
+    expect(
+      await within(dialog).findByText(/Sieh ihn dir vorher unter „Schlüssel ansehen …“ an/),
+    ).toBeInTheDocument()
+    cleanup()
+    const without = await opened(false)
+    expect(within(without.dialog).queryByText(/Schlüssel ansehen/)).toBeNull()
   })
 
   test('any request answered 503 maintenance.active shows the maintenance page; its end reloads', async () => {
