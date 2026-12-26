@@ -78,8 +78,11 @@ What happens when…
   Nothing is deleted; notes made since the backup go to the app again.
 - **…you delete a note:** it goes to the app's trash. A page deleted in the app goes to the
   trash you chose in Obsidian. **Pictures and other files have no trash in the app:** deleted
-  is deleted there. When a page goes to the trash and another page still shows its picture,
-  the picture belongs to that other page from then on.
+  is deleted there. When a page goes to the trash and another published page still shows its
+  picture, the picture belongs to that other page from then on. If only a draft shows it, it
+  stays with the page in the trash and is back when the page is restored.
+- **…you delete a note and give its name to another one:** the deleted one goes to the app's
+  trash, the other page gets the new name.
 - **…very many files are gone at once** (more than ten and more than half): the plugin stops
   and asks before it deletes anything. Losing the connection never deletes anything.
 - **…you may only read the space:** you get everything, and what you change stays in your

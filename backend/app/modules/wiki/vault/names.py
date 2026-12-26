@@ -13,7 +13,7 @@ NOTE = ".md"
 MAX_STEM_BYTES = 200
 FALLBACK = "Seite"
 
-_FORBIDDEN = re.compile(r'[\x00-\x1f\x7f\\/:*?"<>|#^\[\]\s]+')
+_FORBIDDEN = re.compile(r'[\x00-\x1f\x7f-\x9f\ufeff\\/:*?"<>|#^\[\]\s]+')
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\\]")
 _REFUSED = re.compile(r'[:*?"<>|]+')  # by Windows and Android, in any name
 _RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?")

@@ -6,6 +6,7 @@
  *  deleted after a failure: whatever fails but for one file's own sake ends the run, and
  *  the next one compares anew. */
 
+import { onePerPath } from './follow'
 import { hashOf } from './hash'
 import {
   ApiError,
@@ -179,6 +180,7 @@ class Run {
   /** Reads the folder; false when it is gone. */
   private async look(): Promise<boolean> {
     this.options.catchUp?.()
+    this.state.known = onePerPath(this.state.known)
     const found = await this.local.list()
     const known = new Set(this.state.known.map((k) => k.at))
     const mine = (found ?? []).filter((f) => !isHidden(f.path))
@@ -293,7 +295,7 @@ class Run {
     // A right may come back; what the file is stays until it changes.
     if (file && code !== NO_RIGHT)
       this.state.refused[path] = { mtime: file.mtime, size: file.size, code, ...(move && { move }) }
-    else this.report.refused.push({ path, code })
+    else this.report.refused.push({ path: path.replace(/\/+$/, ''), code }) // `follow.ts`
   }
 
   /** A file that is gone and a new one with its content: renamed while nobody watched. */

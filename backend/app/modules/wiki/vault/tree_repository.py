@@ -3,7 +3,6 @@
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
-from itertools import batched
 
 from sqlalchemy import ColumnElement, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -121,19 +120,41 @@ class VaultRepository:
         )
         return list(rows)
 
-    async def showing(self, file_ids: list[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
-        """Of these files those that a live page the actor sees shows, each with one such
-        page, a published one first."""
-        found: dict[uuid.UUID, uuid.UUID] = {}
-        for ids in batched(file_ids, 100, strict=False):
-            texts = [Page.content_md.contains(f"/api/attachments/{id_}") for id_ in ids]
-            rows = await self.session.execute(
-                select(Page.id, Page.content_md)
-                .where(self.seen, Page.space_id == self.space_id, or_(*texts))
-                .order_by(Page.status != PageStatus.PUBLISHED, Page.id)
+    async def in_trash(self, file_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+        """Of these files those that belong to a page in the trash."""
+        rows = await self.session.scalars(
+            select(Attachment.id)
+            .join(Page, Page.id == Attachment.page_id)
+            .where(
+                Attachment.org_id == self.org_id,
+                Attachment.space_id == self.space_id,
+                Attachment.id.in_(list(file_ids)),
+                Page.trashed_at.is_not(None),
             )
-            for page_id, content in rows:
-                for file_id in links.linked(content) & set(ids):
+        )
+        return set(rows)
+
+    async def shown(
+        self, *, files: set[uuid.UUID] | None = None, pages: list[uuid.UUID] | None = None
+    ) -> dict[uuid.UUID, uuid.UUID]:
+        """The files (of `files`) that published pages (of `pages`) show, each with one such
+        page, one open to AI first. Drafts do not count: they would hide a file."""
+        stmt = (
+            select(Page.id, Page.content_md)
+            .where(
+                self.seen,
+                Page.space_id == self.space_id,
+                Page.status == PageStatus.PUBLISHED,
+                Page.content_md.contains("/api/attachments/"),
+            )
+            .order_by(Page.no_ai, Page.id)
+        )
+        if pages is not None:
+            stmt = stmt.where(Page.id.in_(pages))
+        found: dict[uuid.UUID, uuid.UUID] = {}
+        for page_id, content in await self.session.execute(stmt):
+            for file_id in links.linked(content):
+                if files is None or file_id in files:
                     found.setdefault(file_id, page_id)
         return found
 

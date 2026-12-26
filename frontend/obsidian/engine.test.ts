@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { sync } from './engine'
 import { FakeLocal, FakeRemote } from './fakes'
+import { follow } from './follow'
 import { ApiError, emptyState, type Answer, type State } from './model'
 import { isConflictCopy } from './paths'
 
@@ -20,7 +21,7 @@ const run = (answer: Answer = 'later') => {
 const bytes = (...n: number[]) => new Uint8Array(n).buffer
 const renamed = (from: string, to: string) => {
   void local.rename(from, to)
-  for (const k of state.known) if (k.at === from) k.at = to
+  follow(state.known, (at) => (at === from ? to : at))
 }
 
 beforeEach(() => {
@@ -127,6 +128,80 @@ describe('moves', () => {
     await run()
     expect(local.text('Neu.md')).toBe('neu dort')
     expect(remote.paths()).toEqual(['Neu.md'])
+  })
+
+  test('a note deleted and another given its name: the one page goes, the other moves', async () => {
+    await agreed('Alt.md', 'Neu.md', 'C.md')
+    const id = remote.at('Neu.md')!.id
+    local.files.delete('Alt.md')
+    renamed('Neu.md', 'Alt.md')
+    await run()
+    expect(remote.paths()).toEqual(['Alt.md', 'C.md'])
+    expect(remote.at('Alt.md')).toMatchObject({ id, data: 'Text Neu.md' })
+    await remote.put('Alt.md', 'neu dort')
+    await run()
+    expect(local.text('Alt.md')).toBe('neu dort')
+  })
+
+  test('… twice in a row, both are deleted', async () => {
+    await agreed('A.md', 'B.md', 'C.md', 'D.md')
+    for (const [gone, next] of [
+      ['A.md', 'B.md'],
+      ['A.md', 'C.md'],
+    ] as const) {
+      local.files.delete(gone)
+      renamed(next, gone)
+    }
+    await run()
+    expect(remote.paths()).toEqual(['A.md', 'D.md'])
+    expect(remote.at('A.md')!.data).toBe('Text C.md')
+  })
+
+  test('… the deleted one changed in the app meanwhile: it comes back beside it', async () => {
+    await agreed('Alt.md', 'Neu.md', 'C.md')
+    await remote.put('Alt.md', 'neu dort')
+    local.files.delete('Alt.md')
+    renamed('Neu.md', 'Alt.md')
+    await run()
+    const texts = [...local.files.values()].map((f) => f.data).sort()
+    expect(texts).toEqual(['Text C.md', 'Text Neu.md', 'neu dort'])
+    await remote.put('Alt.md', 'weiter dort')
+    await run()
+    expect([...local.files.values()].map((f) => f.data)).toContain('weiter dort')
+  })
+
+  test('… and she may not delete: both stay, each its own page', async () => {
+    await agreed('Alt.md', 'Neu.md', 'C.md')
+    local.files.delete('Alt.md')
+    renamed('Neu.md', 'Alt.md')
+    remote.before = (call) => {
+      if (call.startsWith('remove')) throw new ApiError(403, 'auth.permission_denied')
+    }
+    const report = await run()
+    expect(report.refused).toContainEqual({ path: 'Alt.md', code: 'auth.permission_denied' })
+    expect(remote.paths()).toEqual(['Alt.md', 'C.md', 'Neu.md'])
+    await remote.put('Alt.md', 'alt dort')
+    await remote.put('Neu.md', 'neu dort')
+    await run()
+    const texts = [...local.files.values()].map((f) => f.data).sort()
+    expect(texts).toEqual(['Text C.md', 'alt dort', 'neu dort'])
+  })
+
+  test('two pages an earlier plugin took for one file: nothing goes, both are synced', async () => {
+    await agreed('Alt.md', 'Neu.md', 'C.md')
+    local.files.delete('Alt.md')
+    await local.rename('Neu.md', 'Alt.md')
+    for (const k of state.known) if (k.at === 'Neu.md') k.at = 'Alt.md'
+    local.put('Alt.md', 'neu hier')
+    await run()
+    expect(remote.log.filter((c) => c.startsWith('remove'))).toEqual([])
+    expect(remote.paths()).toEqual(['Alt.md', 'C.md', 'Neu.md'])
+    expect(local.trashed).toEqual([])
+    expect([...local.files.values()].map((f) => f.data)).toContain('neu hier')
+    await remote.put('Alt.md', 'alt dort')
+    await remote.put('Neu.md', 'neu dort')
+    await run()
+    expect([local.text('Alt.md'), local.text('Neu.md')]).toEqual(['alt dort', 'neu dort'])
   })
 
   test('two names that a file system takes for one do not overwrite each other', async () => {

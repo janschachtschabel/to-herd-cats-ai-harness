@@ -142,3 +142,17 @@ test('the synced folder renamed while a run goes on: nothing is lost or made twi
   expect(app.vault.getFolderByPath('Team')).toBeNull()
   expect(plugin.standing.get('space')!.error).toBeUndefined()
 })
+
+test('a note deleted and another given its name: one page, and the app is heard', async () => {
+  await remote.now.put('Plan/Neu.md', 'neu')
+  await plugin.now()
+  const { id } = remote.now.at('Plan/Neu.md')!
+  await app.vault.delete(app.vault.getFileByPath('Team/Plan/Idee.md')!)
+  await app.vault.rename(app.vault.getFileByPath('Team/Plan/Neu.md')!, 'Team/Plan/Idee.md')
+  await plugin.now()
+  expect(remote.now.paths()).toEqual(['Plan/Idee.md'])
+  expect(remote.now.at('Plan/Idee.md')).toMatchObject({ id, data: 'neu' })
+  await remote.now.put('Plan/Idee.md', 'neu, in der App')
+  await plugin.now()
+  expect(await text('Team/Plan/Idee.md')).toBe('neu, in der App')
+})

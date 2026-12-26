@@ -130,7 +130,12 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   aktuelle veröffentlichte Fassung, nie Entwurfsstände oder deren Autoren.
 - **Papierkorb:** In den Papierkorb gelegte Seiten nehmen ihre Unterseiten mit;
   Wiederherstellen setzt sie ans Ende ihrer Geschwister. Eine Datei, die noch eine andere
-  Seite zeigt, gehört ab dann zu dieser und bleibt dort zu sehen.
+  veröffentlichte Seite zeigt, gehört ab dann zu dieser und bleibt dort zu sehen. Zeigen sie
+  nur für KI gesperrte Seiten, ist auch die Datei selbst für KI gesperrt und bleibt es nach
+  dem Wiederherstellen; am Anhang lässt sich die Sperre aufheben. Eine Datei, die nur noch
+  Entwürfe zeigen, bleibt bei der Seite im Papierkorb: Die Entwürfe zeigen sie wieder,
+  sobald die Seite wiederhergestellt ist. Eine wiederhergestellte Seite zeigt ihre Dateien
+  wieder, auch wenn sie inzwischen mit einer anderen Seite in den Papierkorb gekommen sind.
 - **Tags:** Systemweite Tags (Verwaltung → Tags) gibt es in allen Bereichen,
   Bereichs-Tags (Einstellungen des Bereichs) nur dort. Name und Farbe sind änderbar;
   ein gelöschter Tag verschwindet von allen Seiten.

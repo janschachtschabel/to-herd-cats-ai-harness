@@ -86,8 +86,11 @@ Was geschieht, wenn …
 - **… Sie eine Notiz löschen:** Sie kommt in den Papierkorb der App. Eine in der App
   gelöschte Seite kommt in den Papierkorb, den Sie in Obsidian gewählt haben. **Bilder und
   andere Dateien haben in der App keinen Papierkorb:** Gelöscht ist dort gelöscht. Wandert
-  eine Seite in den Papierkorb, deren Bild noch eine andere Seite zeigt, gehört das Bild ab
-  dann zu der anderen.
+  eine Seite in den Papierkorb, deren Bild noch eine andere veröffentlichte Seite zeigt,
+  gehört das Bild ab dann zu der anderen. Zeigt es nur noch ein Entwurf, bleibt es bei der
+  Seite im Papierkorb und ist wieder da, wenn sie wiederhergestellt wird.
+- **… Sie eine Notiz löschen und einer anderen ihren Namen geben:** Die gelöschte kommt in
+  den Papierkorb der App, die andere Seite bekommt den neuen Namen.
 - **… sehr viele Dateien auf einmal fehlen** (mehr als zehn und mehr als die Hälfte): Das
   Plugin hält an und fragt, bevor es etwas löscht. Eine abgerissene Verbindung löscht nie
   etwas.

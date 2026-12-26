@@ -77,7 +77,8 @@ export interface Known {
   /** Of the app's content when both agreed (it writes a note a little differently). */
   remoteHash: string
   localPath: string
-  /** Where it lies now: a rename in Obsidian moves this alone. */
+  /** Where it lies now: a rename in Obsidian moves this alone. With a `/` at the end: it
+   *  is gone, and another file has its name (`follow.ts`). */
   at: string
   hash: string
   mtime: number
