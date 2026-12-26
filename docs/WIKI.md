@@ -116,7 +116,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   history; readers see only the current published version, never draft states or
   their authors.
 - **Trash:** pages moved to the trash take their subpages with them; restoring puts
-  them at the end of their siblings.
+  them at the end of their siblings. A file that another page still shows belongs to that
+  page from then on and stays visible there.
 - **Tags:** system-wide tags (Administration → Tags) exist in every space, space tags
   (the space's settings) only there. Name and colour can be changed; a deleted tag
   disappears from all pages.

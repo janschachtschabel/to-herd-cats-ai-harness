@@ -23,7 +23,7 @@ Was ankommt:
 - **Notizen** werden Seiten, **Ordner** werden Seiten mit Unterseiten. Ein Ordner und eine
   Notiz mit demselben Namen (`Projekt/` und `Projekt.md`) werden eine Seite.
 - **Bilder und Dateien** von überall im Vault hängen an der Notiz, die sie benutzt. Dateien,
-  die keine Notiz benutzt, kommen an eine Seite ihres Ordners.
+  die keine Notiz benutzt, kommen an die Seite für lose Dateien („Ablage“).
 - **Links** führen auf die richtige Seite, auch mit Alias (`[[Plan|unser Plan]]`) und auf
   eine Überschrift (`[[Plan#Kosten]]`). **Einbettungen** zeigen das Bild in seiner Größe
   (`![[skizze.png|300]]`).
@@ -40,8 +40,8 @@ sendet.
 „Import/Export“ → „Für Obsidian exportieren (ZIP)“. Entpacken Sie es und öffnen Sie den
 Ordner in Obsidian als Vault. Links, Einbettungen, Tags und Eigenschaften stehen so da, wie
 Obsidian sie schreibt. Dasselbe ZIP lässt sich ohne Verlust wieder importieren; es merkt
-sich auch die Reihenfolge der Seiten und welche Dateien für KI gesperrt sind. Sie bekommen,
-was Sie lesen dürfen: Leser bekommen keine Entwürfe.
+sich auch die Reihenfolge der Seiten, zu welcher Seite jede Datei gehört und welche Dateien
+für KI gesperrt sind. Sie bekommen, was Sie lesen dürfen: Leser bekommen keine Entwürfe.
 
 ### Einen Ordner und einen Bereich gleich halten
 
@@ -65,8 +65,8 @@ geschrieben haben, und einmal in der Minute für das, was andere in der App geä
 Der Befehl „Jetzt abgleichen“ tut es sofort.
 
 Nur dieser eine Ordner wird gesendet. **Alles darin kann lesen, wer den Bereich liest.**
-Notizen an anderen Stellen des Vaults verlassen Ihr Gerät nie, versteckte Ordner wie
-`.obsidian` auch nicht.
+Das gilt auch für ein Bild, das bisher nur ein Entwurf zeigt. Notizen an anderen Stellen des
+Vaults verlassen Ihr Gerät nie, versteckte Ordner wie `.obsidian` auch nicht.
 
 Was geschieht, wenn …
 
@@ -78,11 +78,16 @@ Was geschieht, wenn …
   Sonst ist es, als hätten beide sie geändert.
 - **… in der App schon etwas anderes so heißt**, vielleicht etwas, das Sie nicht sehen
   dürfen: Das Plugin sagt es und versucht es wieder, sobald sich in der App etwas ändert.
+- **… dieses Gerät eine Datei nicht anlegen, umbenennen oder löschen kann** (etwa weil die
+  Platte voll ist): Das Plugin nennt sie, macht mit den anderen weiter und versucht es beim
+  nächsten Lauf wieder.
 - **… in der App eine Sicherung eingespielt wurde:** Das Plugin bemerkt es und vergleicht
   alles neu. Gelöscht wird nichts; Notizen von nach der Sicherung kommen wieder in die App.
 - **… Sie eine Notiz löschen:** Sie kommt in den Papierkorb der App. Eine in der App
   gelöschte Seite kommt in den Papierkorb, den Sie in Obsidian gewählt haben. **Bilder und
-  andere Dateien haben in der App keinen Papierkorb:** Gelöscht ist dort gelöscht.
+  andere Dateien haben in der App keinen Papierkorb:** Gelöscht ist dort gelöscht. Wandert
+  eine Seite in den Papierkorb, deren Bild noch eine andere Seite zeigt, gehört das Bild ab
+  dann zu der anderen.
 - **… sehr viele Dateien auf einmal fehlen** (mehr als zehn und mehr als die Hälfte): Das
   Plugin hält an und fragt, bevor es etwas löscht. Eine abgerissene Verbindung löscht nie
   etwas.
@@ -139,18 +144,26 @@ eigene Regel, solange er Anfragen in der Größe der Anhänge durchlässt.
   Dateisysteme oder Obsidian-Links nicht erlauben, werden ein Leerzeichen, und der wahre
   Titel steht dann als `title` in den Eigenschaften. Geschwister gleichen Namens bekommen
   „ 2“, „ 3“ (Groß- und Kleinschreibung zählt nicht).
+- **Dateinamen, die Windows oder Android ablehnen** (`Was ist das?.png` von einem Mac), gibt
+  die App überall ohne diese Zeichen aus: `Was ist das.png`. Links mit dem alten Namen
+  finden die Datei weiterhin.
 - **Eine leere Seite mit Unterseiten** ist im Vault nur ein Ordner. In der App hochgeladene
   Dateien liegen in `_attachments/`.
 - **Eigenschaften, die die App selbst führt:** `tags`, `title` (wenn der Dateiname ihn nicht
   fassen konnte), `status: draft` und `no_ai`. Sie stehen zuerst; alle anderen behalten jedes
   Zeichen, höchstens 20.000. Eine Notiz mit `status: draft` wird ein Entwurf.
-- **Die KI-Sperre:** Import und Abgleich sperren, sie entsperren nie.
+- **Die KI-Sperre:** Import und Abgleich sperren, sie entsperren nie. Kommt eine Datei zu
+  einer anderen Seite, bleibt sie gesperrt, wenn sie es selbst oder durch ihre alte Seite war.
 - **Versionen:** Jeder Schreibzugriff nennt die Version, die er gelesen hat, sonst wird er
   abgelehnt. Was in einem Zug (10 Minuten) gespeichert wird, ist eine Version der Seite.
 - **Dateien:** was die App als [Anhang](WIKI.md#versionen-papierkorb-tags-anhänge-suche)
   annimmt, bis 25 MiB je Datei. Andere bleiben im Vault, und das Plugin nennt sie.
 - **Ein Unterschied, der bleibt:** Ein Bild, das lange nach seiner Notiz ankommt, erscheint,
   wenn die Notiz wieder gespeichert wird.
+- **Umbenannt und geändert, während Obsidian das nicht sah** (etwa im Dateimanager, solange
+  Obsidian geschlossen war): Dann hält die App die Datei für eine neue und die alte für
+  gelöscht. War ein Bild für KI gesperrt, sperren Sie es danach neu. Notizen tragen ihre
+  Sperre im Text (`no_ai: true`) und behalten sie.
 - **Nicht dabei:** Obsidians eigene Einstellungen und Plugins und ein Eintrag in Obsidians
   Verzeichnis der Community-Plugins. Das Plugin hat dieselbe Lizenz wie die App; sein
   Quelltext liegt in `frontend/obsidian`.
