@@ -71,6 +71,7 @@ class Turn:
     flagged: bool = False  # a message marked personal (`agents/personal_mark.py`)
     run: uuid.UUID | None = None  # an agent's message: the run that wrote it
     outside: bool = False  # from a mail (`agents/outside_mark.py`): always `other`
+    told: uuid.UUID | None = None  # a chat's question: its message (`agents/told.py`)
 
 
 def instructions(

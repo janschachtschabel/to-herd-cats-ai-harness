@@ -39,7 +39,9 @@ export function RunProgress({
     run.data.state === 'queued'
       ? t(`agents.progress.queued${where}`, { name })
       : run.data.state === 'waiting'
-        ? t('agents.progress.waiting', { name })
+        ? run.data.asked_agent
+          ? t('agents.progress.waitingAgent', { name, agent: run.data.asked_agent })
+          : t('agents.progress.waiting', { name })
         : t(`agents.progress.working${where}`, { name, count: step })
   const openThread = place.kind === 'conversation' ? place.onOpenThread : undefined
   return (

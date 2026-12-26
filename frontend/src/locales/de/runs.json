@@ -109,6 +109,7 @@
       "final": "Hat das Ergebnis abgegeben.",
       "stop": "Ende",
       "waitingApproval": "Wartet auf eine Freigabe: {{tool}}",
+      "waitingAgent": "Wartet auf die Antwort von {{name}}",
       "waitingAnswer": "Wartet auf eine Antwort auf seine Frage",
       "approval": {
         "rejected": "Die Freigabe wurde abgelehnt; der Schritt lief nicht.",

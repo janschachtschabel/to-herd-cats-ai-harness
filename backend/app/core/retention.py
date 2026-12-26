@@ -149,6 +149,7 @@ RETENTION: Mapping[str, Retention] = {
     "run_cancel_request": Keep("who stopped a run; goes with the run"),
     "run_question": Keep("part of a run's record; goes with the run"),
     "run_ask": Keep("a question under way; gone once its answer was read, or with the run"),
+    "question_reads": Keep("what a chat had read when it asked; goes with the question"),
     "approval": Keep("part of a run's record; goes with the run"),
     "page_proposal": Keep("decided proposals are the record of an agent's edit"),
     "skill": Keep(_CONTENT),

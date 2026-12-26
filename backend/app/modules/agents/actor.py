@@ -55,7 +55,10 @@ class Reads:
     (`ReadRepository.now`, review G2-1; no Google call).
     `attachments`: the attachments whose converted text it read (`read_attachment`,
     journaled `read.attachments`; their pages are in `pages`): one gone or locked for AI
-    since blocks it as a page does (plan M5 rest, task 5, U3)."""
+    since blocks it as a page does (plan M5 rest, task 5, U3).
+    `told`: the chats' questions it was given (their messages, journaled `read.told`):
+    what those chats had read counts for the policy, the locks and the leak rule as if it
+    had read it itself, never for its rights (`told.py`)."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
@@ -67,6 +70,7 @@ class Reads:
     drive_links: set[uuid.UUID] = field(default_factory=set)
     drive_files: set[str] = field(default_factory=set)
     attachments: set[uuid.UUID] = field(default_factory=set)
+    told: set[uuid.UUID] = field(default_factory=set)
 
 
 async def run_actor(

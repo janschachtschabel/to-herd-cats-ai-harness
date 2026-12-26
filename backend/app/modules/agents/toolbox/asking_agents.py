@@ -12,10 +12,11 @@ the chat goes on.
 
 What the chat read must be allowed at the asked agent's model (`reads_allowed_at`), and
 under the personal mark the person releases the question first (`writing.effect`); under
-the outside mark too (`policy.watched`: a `WRITE` tool). The asked run knows nothing of
-what the chat read, so its own checks could not hold a draft or closed knowledge back:
-a question asked after the chat read something not everybody may read waits for her
-release as well (`leaks_into_organisation`); released, it is what she says herself. With
+the outside mark too (`policy.watched`: a `WRITE` tool), and after the chat read something
+not everybody may read (`leaks_into_organisation`). What the chat had read is kept with
+the question (`QuestionReads`), and every run that is given the question, the asked one
+first, is judged by it (`told.py`): by the AI policy and the locks of then, by the leak
+rule unless she released it. With
 the answer the chat has read
 what the agent read for it (`_take_over`): spaces, pages, tickets, drafts, files and the
 marks, journaled with the call, so where the chat may write afterwards (the leak rule,
@@ -36,7 +37,7 @@ from app.core.authorship import VIA_TOKEN_CHARS, Authorship
 from app.core.errors import NotFound
 from app.core.models_base import utcnow
 from app.modules.agents import outside_mark
-from app.modules.agents.ask_models import RunAsk
+from app.modules.agents.ask_models import QuestionReads, RunAsk
 from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.carried import judge
 from app.modules.agents.models import Agent
@@ -48,6 +49,8 @@ from app.modules.agents.run_models import Run, RunState, StopReason
 from app.modules.agents.run_repository import RunRepository
 from app.modules.agents.standing import refusal as standing_refusal
 from app.modules.agents.standing import run_target, visible_agent
+from app.modules.agents.step_records import reads_content
+from app.modules.agents.told import behind
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext, Wait
 from app.modules.agents.toolbox.shown import shown, within
 from app.modules.agents.toolbox.writing import effect, leaks_into_organisation, refusal
@@ -182,7 +185,13 @@ async def _ask(
                 agent_id=agent.id,
                 expires_at=until,
                 created_at=utcnow(),
-            )
+            ),
+            QuestionReads(
+                org_id=ctx.run.org_id,
+                message_id=posted.message.id,
+                reads=reads_content(ctx.reads),
+                released=ctx.released,
+            ),
         )
         return ToolResult(SOURCE, "", attrs)
 
@@ -237,8 +246,8 @@ async def _take_over(ctx: ToolContext, asked: Run) -> set[uuid.UUID] | None:
     journaled = ReadRepository(ctx.session, org_id)
     read = (await PastRunRepository(ctx.session, org_id).reads({asked.id}))[asked.id]
     now = await journaled.now(read)
-    if now.blocked:  # locked for AI, trashed or gone since: it would end this run too
-        return None
+    if now.blocked or (await behind(ctx.session, org_id, read.told)).blocked:
+        return None  # locked for AI, trashed or gone since: it would end this run too
     spaces = read.spaces | now.spaces  # where a page moved to counts as well
     if spaces and await journaled.still_visible(ctx.actor, spaces) != spaces:
         return None

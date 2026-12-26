@@ -290,8 +290,10 @@ sie da ist.“ Der Client ruft `list_agents`, `ask_agent` und nach einer Weile
   (Kalender liest ein Client selbst), frühere Läufe durchsucht oder einen externen MCP-Server gefragt hat. Frühere Antworten im Gespräch
   zählen mit, auch gelöschte, denn ein Agent wiederholt, was dort steht: **Neu
   beginnen** in den Direktnachrichten beendet das für neue Aufträge und ist
-  spätestens nötig, wenn mehr als 200 Läufe hinter einer Antwort stehen. Sonst sagt
-  `get_agent_run`, dass die Antwort nur in der App steht.
+  spätestens nötig, wenn mehr als 200 Läufe hinter einer Antwort stehen. Auch
+  was auf einer Frage beruht, die der [KI-Chat](CHAT.md#ki-agenten-fragen) dort gestellt
+  hat, bleibt in der App. `get_agent_run` sagt dann, dass die Antwort nur in der App
+  steht.
 - **Was nicht geprüft wird:** was Menschen dort geschrieben haben, wo der Agent arbeitet
   (die Nachrichten der Person in der App, die Kommentare im Thread des zugewiesenen
   Tickets), und der Text seiner Skills und Anweisungen. Eine Antwort kann das

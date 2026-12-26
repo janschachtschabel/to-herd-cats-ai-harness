@@ -6,7 +6,7 @@
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { OWNER, call, pageUrl, publishedPage, signIn } from "./helpers.mjs";
-import { closePages, person, send } from "./messaging-helpers.mjs";
+import { closePages, composer, person, send } from "./messaging-helpers.mjs";
 import { aiBasics, scriptStub, stubLog } from "./ai-helpers.mjs";
 
 test.describe.configure({ mode: "serial" });
@@ -23,6 +23,7 @@ const shot = async (page, name) => {
   const directory = process.env.HERD_E2E_SHOTS;
   if (directory) await page.screenshot({ path: `${directory}/${name}.png` });
 };
+const OPEN = /\/chat\/[0-9a-f-]{36}$/;
 const answer = (page, text) =>
   page.getByRole("article", { name: "Nachricht von KI-Chat" }).filter({ hasText: text });
 
@@ -81,8 +82,6 @@ test("the admin switches the chat on; it appears for everyone with AI, as no col
 test("a file and a question: the chat reads the file and answers", async () => {
   const page = await paula.newPage();
   await page.goto("/chat");
-  await page.getByRole("button", { name: "Neuer Chat" }).first().click();
-  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
   await page.locator('input[type="file"]').setInputFiles(NOTE);
   await expect(page.getByText("Bereit, die KI kann sie lesen")).toBeVisible({ timeout: 30_000 });
   await shot(page, "file");
@@ -95,7 +94,11 @@ test("a file and a question: the chat reads the file and answers", async () => {
       { content: "Im Merkblatt steht das Wichtigste." },
     ],
   });
+  // The chat is made with its first message, the file in it; none is ever left empty.
+  expect((await call(paula, "GET", "/api/assistant/chats")).items).toHaveLength(0);
   await send(page, COMPOSER, "Fasse das zusammen");
+  await expect(page).toHaveURL(OPEN);
+  await expect(composer(page, COMPOSER)).toBeFocused();
   await expect(answer(page, "Im Merkblatt steht das Wichtigste.")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fasse das zusammen");
   expect(await stubLog(owner.request)).toContain(files.items[0].id);
@@ -107,8 +110,6 @@ test("a file and a question: the chat reads the file and answers", async () => {
 test("the chat asks an AI member and goes on with its answer", async () => {
   const page = await paula.newPage();
   await page.goto("/chat");
-  await page.getByRole("button", { name: "Neuer Chat" }).first().click();
-  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
   await scriptStub(owner.request, {
     replies: [
       {
@@ -124,6 +125,7 @@ test("the chat asks an AI member and goes on with its answer", async () => {
     ],
   });
   await send(page, COMPOSER, "Frag Hilda nach dem Lager");
+  await expect(page).toHaveURL(OPEN);
   await expect(answer(page, "Hilda sagt: um sieben.")).toBeVisible({ timeout: 40_000 });
   await shot(page, "asked");
   const log = await stubLog(owner.request);
@@ -154,8 +156,6 @@ test("a branch locked for AI is out of the chat's reach, pages made below it lat
 
   const page = await paula.newPage();
   await page.goto("/chat");
-  await page.getByRole("button", { name: "Neuer Chat" }).first().click();
-  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}$/);
   await scriptStub(owner.request, {
     replies: [
       { tool_calls: [{ name: "read_page", arguments: { page_id: below.id } }] },
@@ -167,9 +167,31 @@ test("a branch locked for AI is out of the chat's reach, pages made below it lat
   expect(await stubLog(owner.request)).not.toContain("Zwetschgenmus");
 });
 
+test("a new chat begins in the field; after a deletion one stands at the heading", async () => {
+  const chats = await call(paula, "GET", "/api/assistant/chats");
+  const count = chats.items.length;
+  const page = await paula.newPage();
+  await page.goto(`/chat/${chats.items[0].id}`);
+  await page.getByRole("button", { name: "Neuer Chat" }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(composer(page, COMPOSER)).toBeFocused();
+  await page.keyboard.type("Noch nicht gesendet");
+  await expect(composer(page, COMPOSER)).toHaveValue("Noch nicht gesendet");
+  await composer(page, COMPOSER).fill("");
+  expect((await call(paula, "GET", "/api/assistant/chats")).items).toHaveLength(count);
+
+  const doomed = await call(paula, "POST", "/api/assistant/chats");
+  await page.goto(`/chat/${doomed.id}`);
+  await page.getByRole("button", { name: "Chat löschen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Chat löschen" }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole("heading", { level: 1, name: "KI-Chat" })).toBeFocused();
+});
+
 test("chat and settings fit a phone and use a wide screen", async () => {
   const chats = await call(paula, "GET", "/api/assistant/chats");
   const views = [
+    [paula, "/chat", "main textarea"],
     [paula, "/chat", "main ul li"],
     [paula, `/chat/${chats.items[0].id}`, "main textarea"],
     [owner, "/admin/assistant", "main select"],

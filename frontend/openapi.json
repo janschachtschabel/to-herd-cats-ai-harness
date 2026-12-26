@@ -2858,7 +2858,7 @@
         "type": "object"
       },
       "AssistantOut": {
-        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on.",
+        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
         "properties": {
           "agent_id": {
             "anyOf": [
@@ -2897,6 +2897,10 @@
               }
             ],
             "title": "Name"
+          },
+          "without_tools": {
+            "title": "Without Tools",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2904,7 +2908,8 @@
           "can_set_up",
           "agent_id",
           "name",
-          "areas"
+          "areas",
+          "without_tools"
         ],
         "title": "AssistantOut",
         "type": "object"
@@ -20314,7 +20319,7 @@
         "type": "object"
       },
       "RunOut": {
-        "description": "A run as the run view shows it. `asker_*`: the person who asked (whose rights it\nread with, who is billed); `steps`: its model calls; `attempt`: its take-ups by a\nworker, `recoveries` those after a lost worker; `wait_until`: while `waiting`,\nwhen it ends unanswered; `stop_reason` once `done`; `cancel_requested`: someone\nasked it to stop. `trigger_message_id`: the message that asked (a DM's message or\na mention; null for a run on a ticket assigned to the agent); `chain_depth`: the\nhandovers from agent to agent that led to it (0: a person asked it).",
+        "description": "A run as the run view shows it. `asker_*`: the person who asked (whose rights it\nread with, who is billed); `steps`: its model calls; `attempt`: its take-ups by a\nworker, `recoveries` those after a lost worker; `wait_until`: while `waiting`,\nwhen it ends unanswered; `stop_reason` once `done`; `cancel_requested`: someone\nasked it to stop. `trigger_message_id`: the message that asked (a DM's message or\na mention; null for a run on a ticket assigned to the agent); `chain_depth`: the\nhandovers from agent to agent that led to it (0: a person asked it).\n`asked_agent`: the agent whose answer the waiting run (a chat's) waits for; null while\nit waits for a person.",
         "properties": {
           "agent_id": {
             "format": "uuid",
@@ -20324,6 +20329,17 @@
           "agent_name": {
             "title": "Agent Name",
             "type": "string"
+          },
+          "asked_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked Agent"
           },
           "asker_id": {
             "format": "uuid",
@@ -20457,7 +20473,8 @@
           "started_at",
           "finished_at",
           "usage",
-          "cancel_requested"
+          "cancel_requested",
+          "asked_agent"
         ],
         "title": "RunOut",
         "type": "object"

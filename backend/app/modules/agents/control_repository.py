@@ -6,7 +6,7 @@ which is the worker's, across organisations (like claiming)."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import and_, delete, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_errors import is_timeout
 from app.core.errors import RetryConflict
 from app.core.principal import PrincipalType
+from app.modules.agents.ask_models import RunAsk
+from app.modules.agents.ask_repository import unanswered
 from app.modules.agents.run_control_models import RunCancelRequest
 from app.modules.agents.run_models import Run, RunState
 from app.modules.messaging.models import Message, MessageKind
@@ -117,11 +119,14 @@ class ControlRepository:
 
 async def due_waiting(session: AsyncSession, now: datetime, limit: int) -> list[Run]:
     """Waiting runs whose time ran out or that someone asked to stop, locked (rows
-    another worker is ending are passed over)."""
+    another worker is ending are passed over). A run that waits for an agent it asked
+    never ends for its time: `asks.settle_due` lets it go on."""
     asked = exists().where(RunCancelRequest.run_id == Run.id)
+    asking = exists().where(RunAsk.run_id == Run.id, unanswered())
+    late = and_(Run.wait_until <= now, ~asking)
     stmt = (
         select(Run)
-        .where(Run.state == RunState.WAITING, or_(Run.wait_until <= now, asked))
+        .where(Run.state == RunState.WAITING, or_(late, asked))
         .order_by(Run.wait_until, Run.id)
         .limit(limit)
         .with_for_update(skip_locked=True)

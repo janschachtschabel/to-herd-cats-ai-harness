@@ -8381,7 +8381,8 @@ export interface components {
         };
         /**
          * AssistantOut
-         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on.
+         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on;
+         *     `without_tools`: her model takes no tools, so the chat can use none of the areas.
          */
         AssistantOut: {
             /** Agent Id */
@@ -8394,6 +8395,8 @@ export interface components {
             can_set_up: boolean;
             /** Name */
             name: string | null;
+            /** Without Tools */
+            without_tools: boolean;
         };
         /**
          * AssistantSettingsIn
@@ -14831,6 +14834,8 @@ export interface components {
          *     asked it to stop. `trigger_message_id`: the message that asked (a DM's message or
          *     a mention; null for a run on a ticket assigned to the agent); `chain_depth`: the
          *     handovers from agent to agent that led to it (0: a person asked it).
+         *     `asked_agent`: the agent whose answer the waiting run (a chat's) waits for; null while
+         *     it waits for a person.
          */
         RunOut: {
             /**
@@ -14840,6 +14845,8 @@ export interface components {
             agent_id: string;
             /** Agent Name */
             agent_name: string;
+            /** Asked Agent */
+            asked_agent: string | null;
             /**
              * Asker Id
              * Format: uuid

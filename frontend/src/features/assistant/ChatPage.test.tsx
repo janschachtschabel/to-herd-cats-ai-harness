@@ -19,7 +19,13 @@ const chat = {
   version: 3,
 }
 
-function chatApi(given: { available?: boolean; extra?: Record<string, unknown> } = {}) {
+interface Given {
+  available?: boolean
+  withoutTools?: boolean
+  extra?: Record<string, unknown>
+}
+
+function chatApi(given: Given = {}) {
   const me = makeMe(['ai.use'], { id: 'user-me' })
   const own = makeSpace({
     id: 'space-own',
@@ -35,6 +41,7 @@ function chatApi(given: { available?: boolean; extra?: Record<string, unknown> }
       agent_id: 'agent-chat',
       name: 'KI-Chat',
       areas: AREAS,
+      without_tools: given.withoutTools ?? false,
     },
     'GET /api/assistant/chats': page([chat]),
     'POST /api/assistant/chats': { status: 201, body: chat },
@@ -62,20 +69,104 @@ interface Sent {
 }
 
 describe('the AI chat', () => {
-  test('the start says what it can do; an example opens a chat with the text to read over', async () => {
+  test(
+    'the start says what it can do; an example goes into the field, to be read over',
+    { timeout: 20_000 },
+    async () => {
+      const api = chatApi()
+      const { user, router } = await renderApp('/chat')
+      expect(await screen.findByText('Wissen durchsuchen, Seiten und Dateien lesen')).toBeVisible()
+      expect(screen.queryByText('E-Mails lesen und Antworten entwerfen')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /letzten E-Mails/ })).not.toBeInTheDocument()
+      const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
+      expect(within(nav).getByRole('link', { name: 'KI-Chat' })).toHaveAttribute('href', '/chat')
+      const field = screen.getByRole('textbox', { name: 'Nachricht an den KI-Chat' })
+      expect(field).toHaveValue('')
+      await user.click(screen.getByRole('button', { name: /Was steht in unserem Wissen/ }))
+      expect(field).toHaveFocus()
+      await user.keyboard('Lager')
+      expect(field).toHaveValue('Was steht in unserem Wissen über Lager')
+      expect(router.state.location.pathname).toBe('/chat')
+      expect(api.find('POST', '/api/assistant/chats')).toHaveLength(0)
+      await user.clear(field)
+    },
+  )
+
+  test('the first message makes the chat; without one there is none', async () => {
     const api = chatApi()
     const { user, router } = await renderApp('/chat')
-    expect(await screen.findByText('Wissen durchsuchen, Seiten und Dateien lesen')).toBeVisible()
-    expect(screen.queryByText('E-Mails lesen und Antworten entwerfen')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /letzten E-Mails/ })).not.toBeInTheDocument()
-    const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
-    expect(within(nav).getByRole('link', { name: 'KI-Chat' })).toHaveAttribute('href', '/chat')
-    await user.click(screen.getByRole('button', { name: /Was steht in unserem Wissen/ }))
+    const field = await screen.findByRole('textbox', { name: 'Nachricht an den KI-Chat' })
+    await user.click(screen.getByRole('button', { name: 'Neuer Chat' }))
+    expect(field).toHaveFocus()
+    expect(api.find('POST', '/api/assistant/chats')).toHaveLength(0)
+    await user.keyboard('Was ist neu?{Enter}')
     await waitFor(() => expect(router.state.location.pathname).toBe(`/chat/${ID}`))
-    expect(await screen.findByRole('combobox', { name: 'Nachricht an den KI-Chat' })).toHaveValue(
-      'Was steht in unserem Wissen über ',
+    expect(api.find('POST', '/api/assistant/chats')).toHaveLength(1)
+    await waitFor(() =>
+      expect(api.find('POST', `/api/conversations/${ID}/messages`)[0]?.body).toMatchObject({
+        body_md: 'Was ist neu?',
+      }),
     )
-    expect(api.find('POST', `/api/conversations/${ID}/messages`)).toHaveLength(0)
+    const open = await screen.findByRole('textbox', { name: 'Nachricht an den KI-Chat' })
+    await waitFor(() => expect(open).toHaveFocus())
+    expect(open).toHaveValue('')
+  })
+
+  test('a chat that could not be made keeps what was written', async () => {
+    chatApi({ extra: { 'POST /api/assistant/chats': apiError(409, 'assistant.switched_off') } })
+    const { user, router } = await renderApp('/chat')
+    const field = await screen.findByRole('textbox', { name: 'Nachricht an den KI-Chat' })
+    await user.type(field, 'Was ist neu?{Enter}')
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(field).toHaveValue('Was ist neu?')
+    expect(router.state.location.pathname).toBe('/chat')
+    await user.clear(field)
+  })
+
+  test('„Neuer Chat“ leads from an open chat to the start, the cursor in the field', async () => {
+    const api = chatApi()
+    const { user, router } = await renderApp(`/chat/${ID}`)
+    await user.click(await screen.findByRole('button', { name: 'Neuer Chat' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/chat'))
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Nachricht an den KI-Chat' })).toHaveFocus(),
+    )
+    expect(api.find('POST', '/api/assistant/chats')).toHaveLength(0)
+  })
+
+  test('nobody else reads along, so the field offers to mention no one', async () => {
+    chatApi()
+    await renderApp(`/chat/${ID}`)
+    await screen.findByRole('textbox', { name: 'Nachricht an den KI-Chat' })
+    expect(screen.queryByText(/erwähnt jemanden/)).not.toBeInTheDocument()
+  })
+
+  test('a model without tools: the start says so and promises nothing it cannot do', async () => {
+    chatApi({ withoutTools: true })
+    await renderApp('/chat')
+    expect(await screen.findByText(/kann in der App nichts nachschlagen/)).toBeVisible()
+    expect(screen.queryByText('Wissen durchsuchen, Seiten und Dateien lesen')).toBeNull()
+    expect(screen.queryByLabelText('Dateien anfügen', { selector: 'input' })).toBeNull()
+  })
+
+  test('not set up yet: a manager sees the way to set it up and no error', async () => {
+    const api = mockApi({
+      ...shellRoutes(makeMe(['agent.manage'], { id: 'user-me' })),
+      'GET /api/assistant': {
+        available: false,
+        can_set_up: true,
+        agent_id: null,
+        name: 'KI-Chat',
+        areas: [],
+        without_tools: false,
+      },
+      'GET /api/assistant/chats': apiError(404, 'assistant.not_found'),
+    })
+    await renderApp('/chat')
+    expect(await screen.findByRole('link', { name: 'KI-Chat einrichten' })).toBeVisible()
+    await waitFor(() => expect(api.find('GET', '/api/assistant/chats')).not.toHaveLength(0))
+    expect(await screen.findByText('Noch kein Chat.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   test('a document goes into one’s own space and into the message as a link', async () => {
@@ -98,7 +189,7 @@ describe('the AI chat', () => {
       },
     })
     const { user } = await renderApp(`/chat/${ID}`)
-    const field = await screen.findByRole('combobox', { name: 'Nachricht an den KI-Chat' })
+    const field = await screen.findByRole('textbox', { name: 'Nachricht an den KI-Chat' })
     await user.clear(field) // the draft an earlier test left
     await user.type(field, 'Was ist neu?')
     const pick = screen.getByLabelText('Dateien anfügen', { selector: 'input' })
@@ -161,6 +252,9 @@ describe('the AI chat', () => {
     expect(api.find('DELETE', `/api/assistant/chats/${ID}`)).toHaveLength(0)
     await user.click(within(asking).getByRole('button', { name: 'Chat löschen' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/chat'))
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'KI-Chat' })).toHaveFocus(),
+    )
   })
 
   test('a chat the AI still works in is not deleted, and says why', async () => {
@@ -178,6 +272,18 @@ describe('the AI chat', () => {
     expect(await screen.findByText(/Du kannst diesen Chat lesen/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Neuer Chat' })).not.toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
+    // The way to them stays as well.
+    expect(await within(nav).findByRole('link', { name: 'KI-Chat' })).toHaveAttribute(
+      'href',
+      '/chat',
+    )
+  })
+
+  test('switched off and no chat ever held: no entry leads there', async () => {
+    const api = chatApi({ available: false, extra: { 'GET /api/assistant/chats': page([]) } })
+    await renderApp('/spaces')
+    const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' })
+    await waitFor(() => expect(api.find('GET', '/api/assistant/chats')).not.toHaveLength(0))
     expect(within(nav).queryByRole('link', { name: 'KI-Chat' })).not.toBeInTheDocument()
   })
 

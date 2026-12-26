@@ -451,6 +451,7 @@
       "workingThread_one": "{{name}} is working in the message's thread … (step {{count}})",
       "workingThread_other": "{{name}} is working in the message's thread … (step {{count}})",
       "waiting": "{{name}} is waiting for a release or an answer.",
+      "waitingAgent": "{{name}} is waiting for the answer of {{agent}}.",
       "openThread": "Open thread"
     },
     "header": {

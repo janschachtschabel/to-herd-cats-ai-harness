@@ -43,7 +43,8 @@
     "welcome": {
       "can": "What the chat can do here",
       "onlyTalk": "The chat answers questions and helps with wording. It has no access to anything in the app.",
-      "files": "Attach files below with the paperclip. They are kept in your own space, which only you see.",
+      "withoutTools": "Your AI model cannot look anything up in the app: no pages, files, tickets or events. It answers only from what it knows itself and what you write.",
+      "files": "Attach files with the paperclip beside the text field. They are kept in your own space, which only you see.",
       "rights": "The chat never sees more than you do. Spaces, pages and files locked for AI stay hidden from it.",
       "examples": "To get started",
       "areas": {
@@ -76,7 +77,7 @@
         "converting": "Being turned into text …",
         "readable": "Ready, the AI can read it",
         "unreadable": "Uploaded, but the AI cannot read this file",
-        "locked": "Locked for AI, the AI cannot read it"
+        "locked": "Locked for this AI, it cannot read the file"
       }
     },
     "areas": {
@@ -126,6 +127,8 @@
       "intro": "One chat for everyone who has an AI model assigned. It works with the rights of the person who asks and keeps to every AI lock.",
       "docs": "Guide to the AI chat",
       "model": "Everyone chats with the model assigned to them; their usage and budgets count as always.",
+      "withoutTools": "Your own AI model cannot use tools: the chat answers you only from what the model knows itself. What you set below only takes effect with models that can use tools.",
+      "toolsNeeded": "The chat can do what you allow below only with a model that uses tools (set at the AI connection). With other models it only talks, and says so on its start page.",
       "modelLink": "Go to the assignments",
       "general": "General",
       "generalHint": "Whether there is a chat, what it is called and what it should keep in mind.",

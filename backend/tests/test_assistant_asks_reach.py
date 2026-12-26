@@ -59,8 +59,8 @@ async def test_what_the_agent_read_goes_nowhere_its_readers_may_not_see(
 async def test_a_question_after_closed_reading_waits_for_her(
     chatting: Chatting, make_space: MakeSpace, published: bool
 ) -> None:
-    """The asked agent's run knows nothing of what the chat read, so the question goes out
-    only as something she says herself."""
+    """The question may repeat what the chat read, so it goes out only as something she
+    says herself."""
     bench = chatting.bench
     alice = bench.people.alice
     secret = await make_space(members=[(bench.people.users["alice"], SpaceRole.EDITOR)])

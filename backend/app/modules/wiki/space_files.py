@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import pagination
 from app.core.access import Action, Actor, can, require
 from app.core.pagination import PageParams, decode_id_cursor, id_page
+from app.modules.ai.effective import effective_assignment
 from app.modules.users.repository import UserRepository
 from app.modules.wiki.models import Attachment, Page, PageStatus
 from app.modules.wiki.service import PageService
@@ -53,8 +54,12 @@ class SpaceFiles:
         return id_page([SpaceFile(*row) for row in rows], params.limit, lambda f: f.attachment.id)
 
     async def closed_to_ai(self, actor: Actor, page: Page) -> bool:
-        """Whether no AI reads what is put on the page: it is locked, or its space is."""
-        return page.no_ai or await self.reader.repo(actor).closed_to_ai(page.space_id)
+        """Whether the actor's own AI (the chat) does not read what is put on the page: it
+        is locked, or its space is closed to where that AI runs (without one, to any)."""
+        own = await effective_assignment(self.session, actor.org_id, actor.principal.id)
+        location = own.location if own is not None else None
+        repo = self.reader.repo(actor)
+        return page.no_ai or await repo.closed_to_ai(page.space_id, location)
 
     async def page(self, actor: Actor, space_id: uuid.UUID) -> Page:
         """The space's page for loose files; if there is none, one titled so is taken, else

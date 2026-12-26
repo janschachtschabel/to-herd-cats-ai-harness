@@ -38,16 +38,20 @@ class MessageRepository:
             stmt = stmt.with_for_update()
         return await self.session.scalar(stmt)
 
-    async def fresh_start_held(self, conversation_id: uuid.UUID) -> datetime | None:
-        """The conversation's fresh start as committed now, its row held `FOR SHARE`
-        until the transaction ends, so a fresh start (`agents/fresh_start.py`) cannot
-        come between this and the commit (module review M8 4, K4)."""
-        stmt = (
-            select(Conversation.fresh_start_at)
-            .where(Conversation.org_id == self.scope.org_id, Conversation.id == conversation_id)
-            .with_for_update(read=True)
+    async def fresh_start_held(
+        self, conversation_id: uuid.UUID, *, changes: bool = False
+    ) -> tuple[bool, datetime | None]:
+        """Whether the conversation is still there, and its fresh start as committed
+        now. Its row is held `FOR SHARE` until the transaction ends, so a fresh start
+        (`agents/fresh_start.py`) cannot come between this and the commit (module review
+        M8 4, K4); `FOR NO KEY UPDATE` when the transaction may change the row (two that
+        share it could not both)."""
+        stmt = select(Conversation.fresh_start_at).where(
+            Conversation.org_id == self.scope.org_id, Conversation.id == conversation_id
         )
-        return await self.session.scalar(stmt)
+        held = stmt.with_for_update(key_share=True) if changes else stmt.with_for_update(read=True)
+        row = (await self.session.execute(held)).one_or_none()
+        return row is not None, row[0] if row is not None else None
 
     async def insert(self, values: dict[str, Any]) -> Message | None:
         """A new message; None when its author has used its `client_id` before (the

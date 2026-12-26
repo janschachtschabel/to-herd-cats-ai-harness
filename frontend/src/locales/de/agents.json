@@ -90,7 +90,9 @@
         "update_event": "Termin ändern",
         "invite_external": "Externe Adressen einladen",
         "draft_mail": "E-Mail entwerfen",
-        "send_mail": "E-Mail senden"
+        "send_mail": "E-Mail senden",
+        "list_agents": "KI-Agenten auflisten",
+        "ask_agent": "KI-Agenten fragen"
       },
       "external": {
         "group": "Externe Werkzeuge · {{server}}",

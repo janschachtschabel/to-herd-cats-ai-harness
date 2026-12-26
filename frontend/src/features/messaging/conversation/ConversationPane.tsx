@@ -30,6 +30,7 @@ export function ConversationPane({
   emptyText,
   composerLabel,
   extra,
+  focusComposer,
 }: {
   conversation: Conversation
   spaceRole: SpaceRole | null | undefined
@@ -42,6 +43,7 @@ export function ConversationPane({
   composerLabel: string
   /** What the place adds to the composer. */
   extra?: ComposerExtra
+  focusComposer?: boolean
 }) {
   const { t } = useTranslation()
   const me = useMe()
@@ -85,6 +87,7 @@ export function ConversationPane({
                 conversationId={conversation.id}
                 label={composerLabel}
                 extra={extra}
+                focus={focusComposer}
               />
             ) : (
               <CannotPost conversation={conversation} />

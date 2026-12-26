@@ -12,12 +12,15 @@ was Menschen fragen und was der Chat dafür liest. Das soll jemand entscheiden.
 
 ## Für Personen
 
-„KI-Chat“ steht in der Seitenleiste bei allen, denen ein KI-Modell zugeordnet ist. Jeder Chat
-ist eine eigene Unterhaltung; der Titel kommt aus der ersten Nachricht. Du kannst einen Chat
-umbenennen und löschen; gelöscht sind seine Nachrichten endgültig.
+„KI-Chat“ steht in der Seitenleiste bei allen, denen ein KI-Modell zugeordnet ist. Er öffnet
+sich mit einer Startseite und einem Eingabefeld: Frage schreiben, wenn du magst Dateien
+anfügen, senden. Mit dieser ersten Nachricht entsteht der Chat, und aus ihr kommt sein Titel.
+„Neuer Chat“ führt wieder auf diese Seite. Du kannst einen Chat umbenennen und löschen;
+gelöscht sind seine Nachrichten endgültig.
 
-Was der Chat bei euch kann, steht auf seiner Startseite, mit ein paar Fragen zum Einstieg.
-Gut zu wissen:
+Was der Chat bei euch kann, steht auf der Startseite, mit ein paar Fragen zum Einstieg: Ein
+Klick schreibt eine davon in das Feld, dort kannst du sie vor dem Senden ergänzen. Gut zu
+wissen:
 
 - **Er sieht nie mehr als du.** Er liest mit deinen Mitgliedschaften. Für KI gesperrte
   Bereiche, Seiten und Dateien bleiben ihm verborgen, bei dir wie bei allen.
@@ -27,13 +30,18 @@ Gut zu wissen:
 - **Deine Chats gehören dir.** Niemand sonst sieht sie in einer Liste. Administratoren können
   einen nur über die Einsicht öffnen; die wird protokolliert und dir angezeigt, wie bei
   Direktnachrichten.
+- **Nicht jedes Modell kann nachschlagen.** Kann deines keine Werkzeuge nutzen, sagt das die
+  Startseite: Der Chat antwortet dann nur aus dem, was das Modell selbst weiß und was du
+  schreibst.
+- **Ist der Chat ausgeschaltet**, bleibt der Eintrag in der Seitenleiste, solange du Chats hast:
+  Lesen und löschen kannst du sie weiterhin.
 
 ### Dokumente
 
 Dateien fügst du mit der Büroklammer an, ziehst sie hinein oder fügst sie aus der
 Zwischenablage ein. Sie werden in deinen eigenen Bereich hochgeladen (Seite „Ablage“), den nur
-du siehst, und in der Nachricht verlinkt. Vor dem Senden steht an jeder Datei, ob die KI sie
-lesen kann:
+du siehst, und in der Nachricht verlinkt. Vor dem Senden steht an jeder Datei, ob die KI, mit
+der du chattest, sie lesen kann:
 
 - Text-, Markdown-, CSV- und HTML-Dateien gehen überall.
 - **PDF, Word, Excel und PowerPoint** brauchen den optionalen Umwandlungsdienst; ohne ihn wird
@@ -50,7 +58,8 @@ Rücksendungen behandeln.“ Deine Frage und die Antwort des Agenten stehen dann
 Direktnachricht mit ihm; der Chat wartet darauf und macht mit der Antwort weiter. Er fragt nur
 Agenten, die du auch selbst ansprechen darfst. Hat er vorher etwas gelesen, das nicht alle
 sehen dürfen, gibst du die Frage erst frei. Braucht der Agent erst eine Freigabe von dir
-oder länger als 15 Minuten, sagt der Chat, wo die Antwort erscheinen wird.
+oder länger als 15 Minuten, sagt der Chat, wo die Antwort erscheinen wird. Solange er wartet,
+steht im Chat und an seinem Lauf, auf welchen Agenten.
 
 Schreibst du weiter, während der Chat wartet, geht es mit dieser Nachricht weiter, sobald er
 fertig ist.
@@ -62,6 +71,10 @@ für die Personen, die chatten sollen:
 [Ein Sprachmodell verbinden](KI.md#ein-sprachmodell-anbinden). Jede Person chattet mit dem
 Modell, das **ihr** zugeordnet ist; Verbrauch und
 [Budgets](KI.md#budgets-apiaibudgets-aimanage) zählen wie immer für sie.
+
+Was du unten erlaubst, braucht ein Modell, das Werkzeuge nutzen kann; ob es das kann, steht an
+der [KI-Verbindung](KI.md#ein-sprachmodell-anbinden). Mit jedem anderen Modell führt der Chat nur
+Gespräche, und seine Startseite sagt das.
 
 Einstellbar sind der Name, Hinweise, die in jedem Chat gelten (Tonfall, Abkürzungen), und je
 Gebiet, was der Chat darf:
@@ -138,3 +151,17 @@ Eine Frage an einen Agenten trägt weiter, was der Chat gelesen hat. Darum wird 
 gestellt, wenn das an die Verbindung des Agenten gehen darf; hat der Chat etwas Eigenes der
 Person gelesen (Kalender, Postfach), etwas von außen, einen Entwurf oder einen Bereich, der
 nicht allen offen steht, gibt sie die Frage vorher frei.
+
+Was der Chat gelesen hatte, wird mit der Frage gespeichert (`question_reads`: nur Kennungen,
+gelöscht mit der Nachricht) und bei jedem Schritt des gefragten Agenten geprüft, ebenso in
+jedem späteren Lauf, der die Frage aus dem Verlauf dieser Direktnachricht bekommt. Deshalb gilt
+auch dann noch, wenn der Chat gelöscht ist:
+
+- Steht ein Bereich, den der Chat gelesen hatte, dem Modell des gefragten Agenten nicht offen,
+  wurde er seitdem gesperrt oder ist eine Seite oder Datei daraus für KI gesperrt oder im
+  Papierkorb, bekommt der Agent die Frage nicht. Daran ändert auch eine Freigabe nichts: Sie
+  entscheidet, wer den Text lesen darf, nie, was ein Modell bekommen darf.
+- Ohne Freigabe schreibt der Agent daraus nichts dorthin, wo andere mitlesen, die nicht sehen
+  dürfen, was der Chat gelesen hatte.
+- Eine Antwort, die auf einer solchen Frage beruht, wird nicht über `/mcp` ausgegeben; sie steht
+  in der App.
