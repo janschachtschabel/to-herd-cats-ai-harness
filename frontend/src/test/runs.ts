@@ -42,6 +42,7 @@ export function makeRun(overrides: Partial<Run> = {}): Run {
     finished_at: '2026-11-14T09:00:12Z',
     wait_until: null,
     cancel_requested: false,
+    asked_agent: null,
     usage: { calls: 2, tokens_in: 1200, tokens_out: 300, tokens_cached: 200, cost: '0.0123' },
     ...overrides,
   }

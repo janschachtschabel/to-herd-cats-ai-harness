@@ -109,6 +109,7 @@
       "final": "Handed in the result.",
       "stop": "End",
       "waitingApproval": "Waiting for a release: {{tool}}",
+      "waitingAgent": "Waiting for the answer of {{name}}",
       "waitingAnswer": "Waiting for an answer to its question",
       "approval": {
         "rejected": "The release was rejected; the step did not run.",

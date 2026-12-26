@@ -451,6 +451,7 @@
       "workingThread_one": "{{name}} arbeitet im Thread der Nachricht … (Schritt {{count}})",
       "workingThread_other": "{{name}} arbeitet im Thread der Nachricht … (Schritt {{count}})",
       "waiting": "{{name}} wartet auf eine Freigabe oder eine Antwort.",
+      "waitingAgent": "{{name}} wartet auf die Antwort von {{agent}}.",
       "openThread": "Thread öffnen"
     },
     "header": {

@@ -87,7 +87,9 @@
         "update_event": "Change an event",
         "invite_external": "Invite outside addresses",
         "draft_mail": "Draft an e-mail",
-        "send_mail": "Send an e-mail"
+        "send_mail": "Send an e-mail",
+        "list_agents": "List AI agents",
+        "ask_agent": "Ask an AI agent"
       },
       "external": {
         "group": "External tools · {{server}}",

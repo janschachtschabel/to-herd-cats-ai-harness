@@ -169,7 +169,9 @@ export function RunTimeline({
               title={
                 item.call.name === 'ask_user'
                   ? t('runs.timeline.waitingAnswer')
-                  : t('runs.timeline.waitingApproval', { tool: toolText(t, item.call.name) })
+                  : run.asked_agent
+                    ? t('runs.timeline.waitingAgent', { name: run.asked_agent })
+                    : t('runs.timeline.waitingApproval', { tool: toolText(t, item.call.name) })
               }
             >
               {waiting(item)}
