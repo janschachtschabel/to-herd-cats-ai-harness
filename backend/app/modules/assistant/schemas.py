@@ -38,13 +38,15 @@ def _areas(modes: dict[Area, Mode | None]) -> list[AreaOut]:
 
 
 class AssistantOut(BaseModel):
-    """`available`: the caller may chat now; `can_set_up`: she may switch the chat on."""
+    """`available`: the caller may chat now; `can_set_up`: she may switch the chat on;
+    `without_tools`: her model takes no tools, so the chat can use none of the areas."""
 
     available: bool
     can_set_up: bool
     agent_id: uuid.UUID | None
     name: str | None
     areas: list[AreaOut]
+    without_tools: bool
 
     @classmethod
     def of(cls, found: Standing) -> "AssistantOut":
@@ -55,6 +57,7 @@ class AssistantOut(BaseModel):
             agent_id=agent.id if agent is not None else None,
             name=agent.name if agent is not None else None,
             areas=_areas(found.modes),
+            without_tools=found.without_tools,
         )
 
 

@@ -31,7 +31,7 @@ class FilesPageOut(BaseModel):
 
     page_id: uuid.UUID
     title: str
-    no_ai: bool  # what lies there no AI reads: the page is locked, or the whole space is
+    no_ai: bool  # the caller's AI does not read what lies there: page or space locked for it
 
 
 @space_files.get("", response_model=Page[SpaceFileOut])

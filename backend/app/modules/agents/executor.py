@@ -211,7 +211,8 @@ class Executor:
         if dropped:  # after the take-up's transaction: counted, never named
             count_left_out(dropped)
         told = personal_mark.sections([spec.name for spec in tools], present)
-        sections = [*briefed.sections, *told]
+        told_first = briefing.of_assistant(agent, tools=bool(tools))
+        sections = [*told_first, *briefed.sections, *told]
         instructions = context.instructions(
             agent.name,
             agent.instructions,

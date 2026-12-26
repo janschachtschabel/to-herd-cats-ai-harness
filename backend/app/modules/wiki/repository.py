@@ -14,7 +14,8 @@ from sqlalchemy import ColumnElement, Select, and_, false, func, or_, select, tu
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import advisory_xact_lock
-from app.modules.ai.models import AiPolicy
+from app.modules.ai.models import DataLocation
+from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.spaces.models import Space
 from app.modules.wiki.models import Page, PageStatus
 
@@ -99,12 +100,11 @@ class PageRepository:
         )
         return await self.session.scalar(stmt)
 
-    async def closed_to_ai(self, space_id: uuid.UUID) -> bool:
-        """Whether the space's policy lets no AI read it (`none`), as committed now."""
-        stmt = select(Space.ai_policy == AiPolicy.NONE.value).where(
-            Space.org_id == self.scope.org_id, Space.id == space_id
-        )
-        return bool(await self.session.scalar(stmt))
+    async def closed_to_ai(self, space_id: uuid.UUID, location: DataLocation | None = None) -> bool:
+        """Whether the space's policy lets no AI read it (`none`), as committed now; with a
+        `location`, whether it lets none read it that runs there."""
+        open_to = ai_space_ids(self.scope.org_id, location).where(Space.id == space_id)
+        return await self.session.scalar(open_to) is None
 
     async def tree_page(
         self,
