@@ -22,21 +22,9 @@ import {
 import type { Schemas } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { actionsByArea } from './actions'
-import { detailIds, summarizeDetails, type DetailWords } from './describe'
+import { detailIds, summarizeDetails } from './describe'
 import { useAudit, type AuditFilter } from './queries'
-
-// Details whose values are enum members with their own translations.
-const DETAIL_VALUE_KEYS: Record<string, string> = {
-  role: 'roles',
-  system_role: 'systemRoles',
-  member_type: 'principals',
-  kind: 'audit.kinds',
-  ai_policy: 'ai.policy.values',
-  allowed_locations: 'ai.locations',
-  data_location: 'ai.locations',
-  agent_write_policy: 'spaces.agentWrite.values',
-  locale: 'userMenu.locales',
-}
+import { detailWords } from './words'
 
 /** What an entry concerns, for who follows it up: the target's id and those in its
  *  details. */
@@ -68,15 +56,7 @@ export function AuditPage() {
   const [filter, setFilter] = useState<AuditFilter>({})
   const entries = useAudit(filter)
   const people = useUsers(usePermission('user.manage'))
-  const words: DetailWords = {
-    key: (key) => t(`audit.detailKeys.${key}`, { defaultValue: key }),
-    value: (key, value) => {
-      const prefix = DETAIL_VALUE_KEYS[key]
-      return prefix ? t(`${prefix}.${value}`, { defaultValue: value }) : value
-    },
-    flag: (on) => (on ? t('audit.values.on') : t('audit.values.off')),
-    changed: t('audit.values.changed'),
-  }
+  const words = detailWords(t)
 
   return (
     <div>
@@ -143,14 +123,16 @@ export function AuditPage() {
                 <TableCell className="whitespace-nowrap text-muted-foreground">
                   {formatDateTime(entry.created_at, i18n.language)}
                 </TableCell>
-                <TableCell>{entry.actor_name ?? t(`principals.${entry.actor_type}`)}</TableCell>
-                <TableCell>
+                <TableCell className="min-w-28 break-words whitespace-normal">
+                  {entry.actor_name ?? t(`principals.${entry.actor_type}`)}
+                </TableCell>
+                <TableCell className="min-w-36 break-words whitespace-normal">
                   {t(`audit.actions.${entry.action}`, { defaultValue: entry.action })}
                 </TableCell>
-                <TableCell>
+                <TableCell className="min-w-24 break-words whitespace-normal">
                   {t(`audit.targets.${entry.target_type}`, { defaultValue: entry.target_type })}
                 </TableCell>
-                <TableCell className="max-w-80 text-xs break-words whitespace-normal text-muted-foreground">
+                <TableCell className="min-w-52 text-xs break-words whitespace-normal text-muted-foreground">
                   {summarizeDetails(entry.details, words)}
                   <EntryIds lines={idLines(entry)} />
                 </TableCell>

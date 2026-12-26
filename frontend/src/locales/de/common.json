@@ -510,11 +510,6 @@
       "member_type": "Art",
       "kind": "Art",
       "locale": "Sprache"
-    },
-    "kinds": {
-      "open": "offen",
-      "team": "Team",
-      "personal": "persönlich"
     }
   },
   "directory": {

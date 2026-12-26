@@ -510,11 +510,6 @@
       "member_type": "Kind",
       "kind": "Kind",
       "locale": "Language"
-    },
-    "kinds": {
-      "open": "open",
-      "team": "team",
-      "personal": "personal"
     }
   },
   "directory": {
