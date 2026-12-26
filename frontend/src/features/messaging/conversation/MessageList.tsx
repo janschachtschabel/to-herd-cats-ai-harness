@@ -117,10 +117,13 @@ export function MessageList({
     if (!el || rows.length === 0) return
     if (!placed.current) {
       placed.current = true
-      const target =
-        (highlight && el.querySelector(`[id="message-${highlight}"]`)) ||
-        el.querySelector('[data-new-marker]')
-      if (target) target.scrollIntoView({ block: highlight ? 'center' : 'start' })
+      const asked = highlight && el.querySelector(`[id="message-${highlight}"]`)
+      const marker = el.querySelector('[data-new-marker]')
+      // Only a message somebody asked for may move the page around the list: under a
+      // ticket or a page, the title and text above stay in sight.
+      if (asked) asked.scrollIntoView({ block: 'center' })
+      else if (marker)
+        el.scrollTop += marker.getBoundingClientRect().top - el.getBoundingClientRect().top
       else el.scrollTop = el.scrollHeight
     } else if (fromBottom.current < NEAR) {
       el.scrollTop = el.scrollHeight
