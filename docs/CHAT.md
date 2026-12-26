@@ -99,6 +99,10 @@ or release tools of connected [MCP servers](MCP.md). If you set a single tool, i
 Switching the chat off deletes nothing: people can still read and delete their chats, but
 get no answers. Changes to the settings are in the audit log ("AI chat set").
 
+When you update from 1.3.0 with several app processes side by side, turn the chat on only once
+every one of them runs the new release: a process of 1.3.0 shows the AI chats among the direct
+messages.
+
 ## Keeping knowledge from AI
 
 These locks hold for the AI chat, the agents, the search by meaning and connected programs
