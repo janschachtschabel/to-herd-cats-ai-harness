@@ -7,8 +7,11 @@ import { renderApp } from '@/test/render'
 
 const me = makeMe(['directory.read'])
 
-/** jsdom lays nothing out: the list begins at 300 px, the mark at 900 px. */
+/** jsdom lays nothing out: a list 400 px high with 2,000 px in it begins at 300 px,
+ *  the mark at 900 px. */
 function laidOut() {
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(2000)
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     return { top: this.hasAttribute('data-new-marker') ? 900 : 300 } as DOMRect
   })
