@@ -110,8 +110,8 @@ def tool_content(
         noted["own_spaces"] = sorted(str(s) for s in own_spaces)
     if outside:
         noted["outside"] = True
-    links, files, *rest = drive or (set(), set(), set())
-    attachments, told = rest if rest else (set(), set())
+    links, files, *rest = drive or (set(), set())
+    attachments, told = (*rest, set(), set())[:2]
     if links:
         noted["drive_links"] = sorted(str(link) for link in links)
     if files:
