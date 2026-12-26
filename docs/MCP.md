@@ -284,7 +284,8 @@ conversation also stands in the app.
   answers in the conversation count too, deleted ones as well, since an agent repeats
   what stands there: **Start afresh** in the direct messages ends that for new tasks, and is needed at the
   latest when more than 200 runs stand behind an answer.
-  Else `get_agent_run` says that the answer stands in the app alone.
+  An answer to a question the [AI chat](CHAT.md#asking-ai-agents) asked there stays in the
+  app as well. When an answer stays, `get_agent_run` says that the answer stands in the app alone.
 - **What is not judged:** what people wrote where the agent works (the person's messages
   in the app, the comments in the thread of the ticket it was assigned), and the text of
   the agent's skills and instructions. An answer may repeat them.

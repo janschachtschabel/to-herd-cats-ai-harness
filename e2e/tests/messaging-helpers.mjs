@@ -42,8 +42,10 @@ export async function openLive(context, path) {
   return page;
 }
 
-/** The composer: a combobox (its popup is the mention list). */
-export const composer = (page, name) => page.getByRole("combobox", { name });
+/** The composer: a combobox (its popup is the mention list); in the AI chat, where nobody
+ *  can be mentioned, a plain text field. */
+export const composer = (page, name) =>
+  page.getByRole("combobox", { name }).or(page.getByRole("textbox", { name }));
 
 /** Types a message into the composer and sends it with Enter. */
 export async function send(page, name, text) {
