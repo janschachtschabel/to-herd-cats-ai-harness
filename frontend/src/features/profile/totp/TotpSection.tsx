@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { FormActions } from '@/features/shared/forms'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { formatDateTime } from '@/lib/format'
 import { CodeDialog } from './CodeDialog'
@@ -25,13 +26,7 @@ export function TotpSection() {
   }
   const data = status.data
   return (
-    <section className="mt-8 flex flex-col gap-3 border-t pt-6" aria-labelledby="totp-title">
-      <div>
-        <h2 id="totp-title" className="text-base font-semibold">
-          {t('totp.profile.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('totp.profile.description')}</p>
-      </div>
+    <ProfileSection title={t('totp.profile.title')} description={t('totp.profile.description')}>
       {status.isPending ? (
         <LoadingState />
       ) : status.isError || !data ? (
@@ -105,6 +100,6 @@ export function TotpSection() {
         onSubmit={(typed) => renew.mutate(typed)}
         onOpenChange={(next) => !next && close()}
       />
-    </section>
+    </ProfileSection>
   )
 }

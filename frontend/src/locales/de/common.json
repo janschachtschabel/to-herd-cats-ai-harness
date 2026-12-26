@@ -154,7 +154,8 @@
       "hint": "Mindestens 10 Zeichen, nicht aus Datenlecks bekannt und ohne deinen Namen. Andere angemeldete Geräte werden abgemeldet.",
       "submit": "Passwort ändern",
       "changed": "Passwort geändert. Andere Sitzungen sind abgemeldet."
-    }
+    },
+    "languageAndZone": "Sprache und Zeitzone"
   },
   "userMenu": {
     "profile": "Profil und Einstellungen",

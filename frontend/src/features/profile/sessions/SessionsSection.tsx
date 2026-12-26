@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { SaveError } from '@/features/shared/forms'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { formatDateTime } from '@/lib/format'
 import { useMe } from '@/features/auth/queries'
@@ -20,13 +21,10 @@ export function SessionsSection() {
   const [asking, setAsking] = useState(false)
   const hasOthers = sessions.items.some((s) => !s.current) || sessions.hasMore
   return (
-    <section className="mt-8 flex flex-col gap-3 border-t pt-6" aria-labelledby="own-sessions">
-      <div>
-        <h2 id="own-sessions" className="text-base font-semibold">
-          {t('security.sessions.title')}
-        </h2>
-        {limits && <p className="text-sm text-muted-foreground">{describeLimits(t, limits)}</p>}
-      </div>
+    <ProfileSection
+      title={t('security.sessions.title')}
+      description={limits && describeLimits(t, limits)}
+    >
       {sessions.isPending ? (
         <LoadingState />
       ) : sessions.isError ? (
@@ -101,7 +99,7 @@ export function SessionsSection() {
         onConfirm={() => others.mutate(undefined, { onSuccess: () => setAsking(false) })}
         onOpenChange={setAsking}
       />
-    </section>
+    </ProfileSection>
   )
 }
 

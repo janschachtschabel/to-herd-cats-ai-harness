@@ -37,7 +37,9 @@ function formApi(extra: Record<string, unknown> = {}) {
 
 async function openForm(path = '/automations') {
   const rendered = await renderApp(path)
-  await rendered.user.click(await screen.findByRole('button', { name: 'Neue automatische Aufgabe' }))
+  await rendered.user.click(
+    await screen.findByRole('button', { name: 'Neue automatische Aufgabe' }),
+  )
   const dialog = await screen.findByRole('dialog', { name: 'Neue automatische Aufgabe' })
   return { ...rendered, dialog }
 }

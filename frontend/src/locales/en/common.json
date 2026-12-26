@@ -154,7 +154,8 @@
       "hint": "At least 10 characters, not known from data breaches and without your name. Other signed-in devices are signed out.",
       "submit": "Change password",
       "changed": "Password changed. Other sessions are signed out."
-    }
+    },
+    "languageAndZone": "Language and time zone"
   },
   "userMenu": {
     "profile": "Profile and settings",

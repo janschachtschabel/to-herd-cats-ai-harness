@@ -1,7 +1,7 @@
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
 import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { mailAbilities, mailboxAbilities } from '../abilities'
 import { useMailboxes, type Mailbox } from '../queries'
@@ -20,7 +20,6 @@ function restsBySwitch(mine: readonly Mailbox[]): boolean {
  *  right, only who manages mail is told it is off. */
 export function Mailboxes() {
   const { t } = useTranslation()
-  const id = useId()
   const me = useMe()
   const abilities = mailAbilities(me, null)
   const mailboxes = useMailboxes()
@@ -29,28 +28,22 @@ export function Mailboxes() {
     // Only who can switch it on is told that it is off (review row P4, B13).
     if (!abilities.manage) return null
     return (
-      <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
-        <h2 id={`${id}-title`} className="text-base font-semibold">
-          {t('mail.mailboxes.title')}
-        </h2>
+      <ProfileSection title={t('mail.mailboxes.title')}>
         <SwitchedOff area="mail" />
-      </section>
+      </ProfileSection>
     )
   }
   return (
-    <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
-      <div>
-        <h2 id={`${id}-title`} className="text-base font-semibold">
-          {t('mail.mailboxes.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {abilities.connect
-            ? t('mail.mailboxes.hint')
-            : restsBySwitch(mine)
-              ? t('mail.mailboxes.off')
-              : t('mail.mailboxes.noConnect')}
-        </p>
-      </div>
+    <ProfileSection
+      title={t('mail.mailboxes.title')}
+      description={
+        abilities.connect
+          ? t('mail.mailboxes.hint')
+          : restsBySwitch(mine)
+            ? t('mail.mailboxes.off')
+            : t('mail.mailboxes.noConnect')
+      }
+    >
       {mailboxes.isPending ? (
         <LoadingState rows={1} />
       ) : mailboxes.isError ? (
@@ -71,6 +64,6 @@ export function Mailboxes() {
         ) : (
           <p className="text-sm text-muted-foreground">{t('mail.mailboxes.limit')}</p>
         ))}
-    </section>
+    </ProfileSection>
   )
 }

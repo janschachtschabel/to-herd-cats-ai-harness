@@ -1,7 +1,7 @@
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
 import { SwitchedOff } from '@/features/shared/help/SwitchedOff'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { driveAbilities } from '../abilities'
 import { useDriveAccounts, type DriveAccount } from '../queries'
@@ -22,7 +22,6 @@ export const MAX_OWN = 3
  *  with none (or none read) and no right, only who manages Drive is told it is off. */
 export function DriveAccounts() {
   const { t } = useTranslation()
-  const id = useId()
   const abilities = driveAbilities(useMe(), null)
   const accounts = useDriveAccounts()
   const mine = (accounts.data ?? []).filter((account) => account.ownership === 'person')
@@ -30,28 +29,22 @@ export function DriveAccounts() {
     // Only who can switch it on is told that it is off (review row P4, B13).
     if (!abilities.manage) return null
     return (
-      <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
-        <h2 id={`${id}-title`} className="text-base font-semibold">
-          {t('drive.accounts.title')}
-        </h2>
+      <ProfileSection title={t('drive.accounts.title')}>
         <SwitchedOff area="drive" />
-      </section>
+      </ProfileSection>
     )
   }
   return (
-    <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
-      <div>
-        <h2 id={`${id}-title`} className="text-base font-semibold">
-          {t('drive.accounts.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {abilities.connect
-            ? t('drive.accounts.hint')
-            : restsBySwitch(mine)
-              ? t('drive.accounts.off')
-              : t('drive.accounts.noConnect')}
-        </p>
-      </div>
+    <ProfileSection
+      title={t('drive.accounts.title')}
+      description={
+        abilities.connect
+          ? t('drive.accounts.hint')
+          : restsBySwitch(mine)
+            ? t('drive.accounts.off')
+            : t('drive.accounts.noConnect')
+      }
+    >
       {accounts.isPending ? (
         <LoadingState rows={1} />
       ) : accounts.isError ? (
@@ -66,6 +59,6 @@ export function DriveAccounts() {
         </ul>
       )}
       {abilities.connect && !accounts.isPending && mine.length < MAX_OWN && <ConnectDrive />}
-    </section>
+    </ProfileSection>
   )
 }

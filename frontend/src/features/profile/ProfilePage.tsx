@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { PageHeader } from '@/features/shared/states'
 import { MyUsage } from '@/features/ai/usage/MyUsage'
 import { DriveAccounts } from '@/features/drive/accounts/DriveAccounts'
@@ -24,10 +25,10 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
   return (
     <div>
       <PageHeader title={t('profile.title')} description={t('profile.description')} />
-      <div className="section-grid">
-        <div>
-          <Presentation />
-          <section className="flex flex-col gap-2">
+      <div className="section-columns">
+        <Presentation />
+        <ProfileSection title={t('profile.languageAndZone')}>
+          <div className="flex flex-col gap-2">
             <Label htmlFor={languageId}>{t('profile.language')}</Label>
             <NativeSelect
               id={languageId}
@@ -40,23 +41,19 @@ export function ProfilePage({ linked, linkError }: { linked?: string; linkError?
                 </option>
               ))}
             </NativeSelect>
-          </section>
+          </div>
           <TimeZoneSection />
-        </div>
-        <div className="section-group">
-          <section className="mt-8 border-t pt-6">
-            <PasswordForm />
-          </section>
-          <TotpSection />
-          <SessionsSection />
-          <LinkedAccounts linked={linked} linkError={linkError} />
-        </div>
-        <div className="section-group">
-          <DriveAccounts />
-          <Mailboxes />
-          <TokensLink />
-          <MyUsage />
-        </div>
+        </ProfileSection>
+        <ProfileSection title={t('profile.password.title')}>
+          <PasswordForm />
+        </ProfileSection>
+        <TotpSection />
+        <SessionsSection />
+        <LinkedAccounts linked={linked} linkError={linkError} />
+        <DriveAccounts />
+        <Mailboxes />
+        <TokensLink />
+        <MyUsage />
       </div>
     </div>
   )

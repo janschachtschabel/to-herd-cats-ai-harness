@@ -39,7 +39,7 @@ for (const [path, shown] of [
   ["/admin/agents", "main header button"],
   ["/admin/ai/index", "#index-model"],
   ["/admin/system", "table"],
-  ["/profile", "#presentation-heading"],
+  ["/profile", "main section h2"],
   ["/team", "main li a"],
   ["/admin/groups", "main header button"],
 ]) {
