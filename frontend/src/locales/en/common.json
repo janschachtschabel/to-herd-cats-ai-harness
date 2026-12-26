@@ -408,9 +408,9 @@
     },
     "roles": {
       "viewer": "May read everything and write in the channels.",
-      "editor": "May also create and edit pages, tickets and events.",
-      "moderator": "May also publish and delete pages and assign tickets.",
-      "admin": "May also change the space’s members and settings."
+      "editor": "May read, write in the channels, and create and edit pages, tickets and events.",
+      "moderator": "May read, create and edit content, publish and delete pages, and assign tickets.",
+      "admin": "May read, edit all content, and change the space’s members and settings."
     },
     "spaces": {
       "title": "The team’s spaces",

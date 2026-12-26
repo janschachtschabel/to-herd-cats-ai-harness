@@ -162,7 +162,7 @@
     },
     "demo": {
       "title": "Demo data",
-      "description": "Fills the installation with sample content to try it out: three people and the space “Team North”.",
+      "description": "Fills the installation with sample content to try it out: three people and a space they work in together.",
       "more": "Learn more",
       "open": "Load demo data …",
       "lock": "Lock demo people",
@@ -174,7 +174,7 @@
       "interrupted": "Loading was interrupted (at the step “{{step}}”): the process ended, or an archive was restored since. What was made until then stays.",
       "restored": "State before the demo data restored: the backup made before the load was restored, nothing of the demo data is left.",
       "agents": {
-        "made": "Two agents (Hilda and Otto) are members of “Team North”, without a run.",
+        "made": "Two agents (Hilda and Otto) are members of the demo space, without a run.",
         "skipped": "Agents skipped: no AI model is assigned to everyone."
       },
       "people": {

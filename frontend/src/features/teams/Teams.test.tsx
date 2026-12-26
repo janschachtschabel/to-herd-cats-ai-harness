@@ -105,6 +105,12 @@ describe('teams', () => {
     // A short name in the list, what it allows below it.
     expect(role).toHaveDisplayValue('Leser')
     expect(role).toHaveAccessibleDescription(/^Darf alles lesen/)
+    // One role is explained at a time, so none may lean on the one before it.
+    for (const name of ['Autor', 'Moderator', 'Verwalter']) {
+      await user.selectOptions(role, name)
+      expect(role).toHaveAccessibleDescription(/^Darf lesen/)
+    }
+    await user.selectOptions(role, 'viewer')
     await user.click(within(dialog).getByRole('button', { name: 'Team anlegen' }))
     expect(
       await within(dialog).findByText(/gehört inzwischen zu einem anderen Team/),

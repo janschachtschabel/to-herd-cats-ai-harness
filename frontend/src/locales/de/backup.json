@@ -162,7 +162,7 @@
     },
     "demo": {
       "title": "Demo-Daten",
-      "description": "Füllt die Installation mit Beispielinhalt zum Ausprobieren: drei Personen und den Bereich „Team Nord“.",
+      "description": "Füllt die Installation mit Beispielinhalt zum Ausprobieren: drei Personen und einen Bereich, in dem sie zusammenarbeiten.",
       "more": "Mehr dazu",
       "open": "Demo-Daten laden …",
       "lock": "Demo-Personen sperren",
@@ -174,7 +174,7 @@
       "interrupted": "Das Laden wurde unterbrochen (beim Schritt „{{step}}“): Der Prozess endete, oder seither wurde ein Archiv eingespielt. Was bis dahin entstand, bleibt.",
       "restored": "Stand vor den Demo-Daten wiederhergestellt: Die Sicherung vor dem Laden wurde eingespielt, von den Demo-Daten ist nichts geblieben.",
       "agents": {
-        "made": "Zwei Agenten (Hilda und Otto) sind Mitglieder von „Team Nord“, ohne Lauf.",
+        "made": "Zwei Agenten (Hilda und Otto) sind Mitglieder des Demo-Bereichs, ohne Lauf.",
         "skipped": "Agenten übersprungen: Es ist kein KI-Modell allen zugewiesen."
       },
       "people": {

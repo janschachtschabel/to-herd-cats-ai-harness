@@ -408,9 +408,9 @@
     },
     "roles": {
       "viewer": "Darf alles lesen und in den Kanälen schreiben.",
-      "editor": "Darf außerdem Seiten, Tickets und Termine anlegen und bearbeiten.",
-      "moderator": "Darf außerdem Seiten veröffentlichen und löschen und Tickets zuweisen.",
-      "admin": "Darf außerdem Mitglieder und Einstellungen des Bereichs ändern."
+      "editor": "Darf lesen, in den Kanälen schreiben und Seiten, Tickets und Termine anlegen und bearbeiten.",
+      "moderator": "Darf lesen, Inhalte anlegen und bearbeiten, Seiten veröffentlichen und löschen und Tickets zuweisen.",
+      "admin": "Darf lesen, alle Inhalte bearbeiten und Mitglieder und Einstellungen des Bereichs ändern."
     },
     "spaces": {
       "title": "Bereiche des Teams",
