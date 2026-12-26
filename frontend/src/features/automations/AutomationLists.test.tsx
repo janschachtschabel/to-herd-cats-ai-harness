@@ -187,7 +187,7 @@ describe('the automations of a space', () => {
     expect(within(list).getByText('Bei: Ticket angelegt')).toBeInTheDocument()
     expect(within(list).getByText('bei jedem passenden Ereignis')).toBeInTheDocument()
     expect(within(list).getByText(/Gehört Jan Jansen/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Neue Aufgabe' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Neue automatische Aufgabe' })).toBeEnabled()
   })
 
   test('one whose ticket I may not read is listed without its words or number', async () => {

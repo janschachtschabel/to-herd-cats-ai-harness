@@ -43,8 +43,8 @@ the exact rules with interfaces, codes and limits that the other documents refer
   jump to the edge of the week. Enter opens the day.
 - **Show more in the calendar:** Below the calendar list is "Show in the calendar".
   There you switch on whether the calendar also shows tickets' due dates, sprints and
-  the next terms of automations. They are drawn with dashed lines. A click leads to
-  the ticket, to the sprints or to the automation.
+  the next terms of automatic tasks. They are drawn with dashed lines. A click leads to
+  the ticket, to the sprints or to the automatic task.
 - **Very full periods:** If a period holds more than 2,000 events, the page does not
   show it in full. Then choose a shorter view (week or day) or a single space.
 
@@ -672,7 +672,7 @@ The names of the entries are in the reference part under
   invitation waits for the consent of the person who asked.
 - **Protecting one's own events:** An agent reads a person's own events only in her
   direct message alone with it.
-- **Working on changes:** An automation "On changes" can start an agent when an event in
+- **Working on changes:** An automatic task "On changes" can start an agent when an event in
   a space's calendar is new or changed. Private events and deletions start nothing
   ([`AI-AGENTS.md`](AI-AGENTS.md)).
 - **AI policy:** A space's AI policy applies to its calendars too.
@@ -1467,7 +1467,7 @@ the next call.
   day's events, at most one line; in week and day in the all-day row; in the agenda
   below the day; a sprint stands on its first day and once in each further week), each a link: to the ticket (`/tickets/<number>`), to the sprints of
   its space or to the automation; the name says what it is ("ticket due", "sprint,
-  Nov 30 – Dec 11", "next term of an automation" with the time). In the space filter
+  Nov 30 – Dec 11", "next term of an automatic task" with the time). In the space filter
   the page shows only those of the space, during a title search none; the agenda shows
   them only up to the last loaded day as long as further events are left to load. They
   reload live when a ticket, a sprint or an automation changes (`ticket.*`,

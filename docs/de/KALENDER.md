@@ -45,8 +45,8 @@ Dokumente beziehen.
   Pos1 und Ende springen an den Rand der Woche. Die Eingabetaste öffnet den Tag.
 - **Mehr im Kalender zeigen:** Unter der Kalenderliste steht „Im Kalender einblenden“.
   Dort schaltest du ein, ob der Kalender auch Fälligkeiten von Tickets, Sprints und
-  die nächsten Termine von Automationen zeigt. Sie stehen gestrichelt da. Ein Klick
-  führt zum Ticket, zu den Sprints oder zur Automation.
+  die nächsten Termine automatischer Aufgaben zeigt. Sie stehen gestrichelt da. Ein Klick
+  führt zum Ticket, zu den Sprints oder zur automatischen Aufgabe.
 - **Sehr volle Zeiträume:** Stehen in einem Zeitraum mehr als 2.000 Termine, zeigt die
   Seite ihn nicht ganz. Wähle dann eine kürzere Ansicht (Woche oder Tag) oder nur
   einen Bereich.
@@ -1537,15 +1537,15 @@ Aufruf.
   Statuszeile); „Keine Termine“ sagt sie erst, wenn der Zeitraum geantwortet hat und
   auch keine Überlagerung darin steht.
 - **Überlagerungen:** Unter der Kalenderliste schaltet „Im Kalender einblenden“
-  Ticket-Fälligkeiten, Sprints und (mit `ai.use` oder `agent.manage`) Automationen je
+  Ticket-Fälligkeiten, Sprints und (mit `ai.use` oder `agent.manage`) automatische Aufgaben je
   Art ein und aus (im Browser gemerkt, anfangs alle an); eine abgeschaltete Art wird
   nicht angefragt, keine Art an: keine Anfrage. Sie stehen gestrichelt mit einem
   Symbol (im Monat nach den Terminen eines Tages, höchstens eine Zeile, in Woche und
   Tag in der Ganztägig-Zeile, in der Agenda unter dem Tag; ein Sprint steht
   an seinem ersten Tag und in jeder weiteren Woche einmal), jede ein Link: zum Ticket
-  (`/tickets/<Nummer>`), zu den Sprints ihres Bereichs oder zur Automation; der Name
+  (`/tickets/<Nummer>`), zu den Sprints ihres Bereichs oder zur automatischen Aufgabe; der Name
   sagt, was es ist („Ticket fällig“, „Sprint, 30. Nov. – 11. Dez.“, „nächster Termin
-  einer Automation“ mit Uhrzeit). Im Bereichsfilter zeigt die Seite nur die des
+  einer automatischen Aufgabe“ mit Uhrzeit). Im Bereichsfilter zeigt die Seite nur die des
   Bereichs, bei einer Titelsuche keine; die Agenda zeigt sie nur bis zum letzten
   geladenen Tag, solange weitere Termine nachzuladen sind. Live laden sie neu, wenn
   sich ein Ticket, ein Sprint oder eine Automation ändert (`ticket.*`,

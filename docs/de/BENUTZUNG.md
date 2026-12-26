@@ -123,7 +123,7 @@ Du schreibst ihnen eine Direktnachricht oder erwähnst sie in einem Kanal, und s
 antworten mit Quellen. Ein Agent liest nie mehr, als du darfst, und je nach seiner
 Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach außen geht
 (eine E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**.
-Mit **Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
+Mit **automatischen Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
 Seite, ein Termin im Kalender eines Bereichs, eine E-Mail im Teampostfach. Du legst sie auf
 der Seite des Agenten oder unter **Automatische Aufgaben** an; in deiner Direktnachricht mit dem
 Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr in

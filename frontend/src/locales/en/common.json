@@ -321,7 +321,7 @@
       "action": "Deactivate",
       "openNamed": "Deactivate {{name}}",
       "title": "Deactivate person?",
-      "text": "{{name}} is signed out at once and can no longer sign in. Her calendar feeds end for good; calendar sync, Drive and mail connections rest, her access tokens do not work, and agents she is responsible for do not work. Memberships stay. To undo: “Reactivate” (she makes the feeds anew)."
+      "text": "{{name}} is signed out at once and can no longer sign in. Their calendar feeds end for good; calendar sync, Drive and mail connections rest, their access tokens do not work, and agents they are responsible for do not work. Memberships stay. To undo: “Reactivate” (they make the feeds anew)."
     },
     "reactivate": {
       "action": "Reactivate",

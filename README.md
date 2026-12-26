@@ -82,7 +82,7 @@ desktop and on the phone.
   and single pages and files can be locked for AI.
 - **Skills and memory**: instructions in the SKILL.md format, a library of 40 ready
   skills, memory pages per agent and space, and a personal agent for each person.
-- **Automations**: one-off and recurring tasks for agents, rules on events, with budgets
+- **Automatic tasks**: one-off and recurring tasks for agents, rules on events, with budgets
   per organisation, person and agent.
 - **MCP** both ways: Claude Code, Codex and other clients use the app with an access
   token, and agents use the tools of outside MCP servers such as GitHub or GitLab.

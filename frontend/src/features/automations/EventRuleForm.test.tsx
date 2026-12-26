@@ -37,8 +37,8 @@ function formApi(extra: Record<string, unknown> = {}) {
 
 async function openForm(path = '/automations') {
   const rendered = await renderApp(path)
-  await rendered.user.click(await screen.findByRole('button', { name: 'Neue Aufgabe' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Neue Aufgabe' })
+  await rendered.user.click(await screen.findByRole('button', { name: 'Neue automatische Aufgabe' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Neue automatische Aufgabe' })
   return { ...rendered, dialog }
 }
 
@@ -81,7 +81,7 @@ describe('making an event rule', () => {
     ).toBeInTheDocument()
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Kanal' }), 'c-1')
     await user.selectOptions(
-      within(dialog).getByRole('combobox', { name: 'Nur Tickets mit Schlagwort' }),
+      within(dialog).getByRole('combobox', { name: 'Nur Tickets mit Tag' }),
       't-bug',
     )
     await user.selectOptions(

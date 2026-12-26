@@ -9,7 +9,7 @@
       "users": "Wer sich anmelden kann, mit welcher Rolle; neue Konten freigeben, Personen sperren.",
       "sign-in": "Anmeldung mit Google oder einem anderen Anbieter und ob sich Personen selbst registrieren dürfen.",
       "groups": "Personen zu Gruppen bündeln, um sie gemeinsam in Bereiche aufzunehmen.",
-      "tags": "Schlagwörter, die überall in der Organisation gelten.",
+      "tags": "Tags, die überall in der Organisation gelten.",
       "audit": "Wer wann was in der Verwaltung und an Rechten geändert hat.",
       "dm-inspect": "In begründeten Fällen Direktnachrichten einsehen; jede Einsicht wird protokolliert und den Beteiligten gezeigt.",
       "ai": "KI-Anbieter verbinden, Modelle zuordnen, Verbrauch und Budgets, MCP-Zugang und fremde Werkzeuge.",

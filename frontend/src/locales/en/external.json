@@ -4,7 +4,7 @@
       "create": "Create external agent",
       "badge": "External via MCP",
       "badgeTitle": "Works from outside via MCP and does not answer here by itself",
-      "explain": "An external agent, such as Claude Code or Codex on its own machine or in a pipeline, works from outside via MCP with an agent token: it picks up tickets assigned to it, comments and takes them up to “In review”. It has no model, no runs and no automations here and does not answer messages by itself.",
+      "explain": "An external agent, such as Claude Code or Codex on its own machine or in a pipeline, works from outside via MCP with an agent token: it picks up tickets assigned to it, comments and takes them up to “In review”. It has no model, no runs and no automatic tasks here and does not answer messages by itself.",
       "responsibleHint": "The agent may never do more than this person. If they are no longer active or may not hold access tokens, it rests.",
       "levels": {
         "1": "Reads pages and tickets as well as calendars and sees its own tickets. Changes nothing.",

@@ -117,7 +117,7 @@
       },
       "mark": {
         "title": "Personal content in the history",
-        "text": "The history this run was given holds messages with what the asking person read through her own connection. So the run carries her mark: what it writes from it stays with her."
+        "text": "The history this run was given holds messages with what the asking person read through their own connection. So the run carries their mark: what it writes from it stays with them."
       }
     },
     "cancel": {
@@ -141,7 +141,7 @@
         "error": "The tool reported an error.",
         "policy": "Not called: by the AI policy, what the run read may not go to this server."
       },
-      "personalConnector": "The run read with the asking person's personal access to an external server. What it learnt that way is for that person alone, so its answer is not here, where others read along. In her direct message alone with the agent it answers her; anything it wants to write elsewhere from there it puts to her for release first."
+      "personalConnector": "The run read with the asking person's personal access to an external server. What it learnt that way is for that person alone, so its answer is not here, where others read along. In their direct message alone with the agent it answers them; anything it wants to write elsewhere from there waits for their release first."
     }
   },
   "errors": {

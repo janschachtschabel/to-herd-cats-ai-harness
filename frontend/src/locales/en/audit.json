@@ -40,13 +40,13 @@
         "uploaded": "Attachment uploaded"
       },
       "automation": {
-        "created": "Automation created",
-        "deleted": "Automation deleted",
-        "paused": "Automation paused",
-        "resumed": "Automation resumed",
-        "run_now": "Automation run now",
-        "taken_over": "Automation taken over",
-        "updated": "Automation changed"
+        "created": "Automatic task created",
+        "deleted": "Automatic task deleted",
+        "paused": "Automatic task paused",
+        "resumed": "Automatic task resumed",
+        "run_now": "Automatic task run now",
+        "taken_over": "Automatic task taken over",
+        "updated": "Automatic task changed"
       },
       "backup": {
         "checked": "Archive checked",
@@ -476,7 +476,7 @@
       "ai_budget": "AI budget",
       "ai_connection": "AI connection",
       "attachment": "Attachment",
-      "automation": "Task for agents",
+      "automation": "Automatic task",
       "backup_drive": "Copies in Google Drive",
       "backup_run": "Backup",
       "calendar": "Calendar",

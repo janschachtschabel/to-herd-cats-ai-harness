@@ -107,8 +107,8 @@ test("a published page starts a run in the channel; the quiet time folds the nex
 
 test("on its page an agent is told to watch a space; changes there are collected into one report", async () => {
   const page = await openLive(anna, `/admin/agents/${kai.id}`);
-  await page.getByRole("button", { name: "Neue Aufgabe" }).click();
-  const dialog = page.getByRole("dialog", { name: "Neue Aufgabe" });
+  await page.getByRole("button", { name: "Neue automatische Aufgabe" }).click();
+  const dialog = page.getByRole("dialog", { name: "Neue automatische Aufgabe" });
   await dialog.getByRole("textbox", { name: "Auftrag" }).fill("Sag mir, was sich geändert hat.");
   await dialog.getByRole("radio", { name: /Bei Änderungen/ }).check();
   await dialog

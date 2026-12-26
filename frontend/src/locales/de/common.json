@@ -268,7 +268,7 @@
     },
     "review": {
       "title": "Prüffrist für Seiten",
-      "hint": "Veröffentlichte Seiten, die so lange nicht geprüft wurden, gelten als „Prüfung fällig“; die Moderierenden bekommen einmal je Frist eine Aktivität.",
+      "hint": "Veröffentlichte Seiten, die so lange nicht geprüft wurden, gelten als „Prüfung fällig“; die Moderatoren bekommen einmal je Frist eine Aktivität.",
       "on": "Seiten regelmäßig prüfen",
       "days": "Prüfen alle … Tage",
       "range": "Eine ganze Zahl von 7 bis 730 Tagen."

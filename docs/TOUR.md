@@ -17,7 +17,7 @@ The pictures in German are in the [German tour](de/RUNDGANG.md).
 - [Tickets, boards and sprints](#tickets-boards-and-sprints)
 - [The calendar](#the-calendar)
 - [Search and e-mail](#search-and-e-mail)
-- [Automations, profile and access tokens](#automations-profile-and-access-tokens)
+- [Automatic tasks, profile and access tokens](#automatic-tasks-profile-and-access-tokens)
 - [Agents and administration](#agents-and-administration)
 - [Dark mode and the phone](#dark-mode-and-the-phone)
 - [How the pictures are made](#how-the-pictures-are-made)
@@ -141,7 +141,7 @@ attached.
 ## The calendar
 
 Each space has calendars. The calendar page also shows sprints, ticket due dates and
-automation terms ([Calendar](CALENDAR.md)).
+terms of automatic tasks ([Calendar](CALENDAR.md)).
 
 ![The calendar as a month with events, sprints and a due date](images/tour/en/21-calendar-month.webp)
 
@@ -185,12 +185,12 @@ A reply is a draft until you send it; it goes out from the team mailbox.
 
 ![A reply to the customer's mail as a draft, with recipient, subject and the quoted mail](images/tour/en/45-mail-draft.webp)
 
-## Automations, profile and access tokens
+## Automatic tasks, profile and access tokens
 
-Automations give an agent a task on a schedule or on an event: here a daily summary
+Automatic tasks have an agent work on a schedule or on an event: here a daily summary
 and a weekly reminder paused by hand ([AI agents](AI-AGENTS.md)).
 
-![The automations of Team North: one paused by hand, one active with its next term](images/tour/en/28-automations.webp)
+![The automatic tasks of Team North: one paused by hand, one active with its next term](images/tour/en/28-automations.webp)
 
 In the profile you introduce yourself to the team and set up your own account
 ([Your profile](USAGE.md#your-profile)).

@@ -317,7 +317,7 @@ Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
   Datei, „Nur Dateien“ sucht nur in Dateien):
   `GET /api/search` findet umgewandelte Dateien (`type` `file`: Datei-ID, Seite,
   Dateiname, Bereich, Ausschnitt mit `⟦…⟧`) mit Seiten, Nachrichten und Tickets in
-  einer Rangfolge; `types=file` sucht nur Dateien, mit Schlagworten (`tag`) kommen
+  einer Rangfolge; `types=file` sucht nur Dateien, mit Tags (`tag`) kommen
   keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
   Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
   fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn

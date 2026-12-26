@@ -40,13 +40,13 @@
         "uploaded": "Anhang hochgeladen"
       },
       "automation": {
-        "created": "Aufgabe für Agenten angelegt",
-        "deleted": "Aufgabe für Agenten gelöscht",
-        "paused": "Aufgabe für Agenten angehalten",
-        "resumed": "Aufgabe für Agenten fortgesetzt",
-        "run_now": "Aufgabe für Agenten sofort ausgeführt",
-        "taken_over": "Aufgabe für Agenten übernommen",
-        "updated": "Aufgabe für Agenten geändert"
+        "created": "Automatische Aufgabe angelegt",
+        "deleted": "Automatische Aufgabe gelöscht",
+        "paused": "Automatische Aufgabe angehalten",
+        "resumed": "Automatische Aufgabe fortgesetzt",
+        "run_now": "Automatische Aufgabe sofort ausgeführt",
+        "taken_over": "Automatische Aufgabe übernommen",
+        "updated": "Automatische Aufgabe geändert"
       },
       "backup": {
         "checked": "Archiv geprüft",
@@ -108,10 +108,10 @@
         "fresh_start": "Unterhaltung mit Agent neu begonnen"
       },
       "demo": {
-        "load_failed": "Laden der Beispieldaten gescheitert",
-        "load_requested": "Beispieldaten angefordert",
-        "loaded": "Beispieldaten geladen",
-        "people_locked": "Beispielpersonen gesperrt"
+        "load_failed": "Laden der Demo-Daten gescheitert",
+        "load_requested": "Demo-Daten angefordert",
+        "loaded": "Demo-Daten geladen",
+        "people_locked": "Demo-Personen gesperrt"
       },
       "drive": {
         "account_identity_relearned": "Drive-Verbindung neu erkannt",
@@ -421,7 +421,7 @@
       "step": "Schritt",
       "subject": "Betreff",
       "supports_tools": "Kann Werkzeuge nutzen",
-      "tag_ids": "Schlagwörter",
+      "tag_ids": "Tags",
       "text": "Text",
       "title": "Titel",
       "token_auth": "Art der Anmeldung",
@@ -476,7 +476,7 @@
       "ai_budget": "KI-Budget",
       "ai_connection": "KI-Verbindung",
       "attachment": "Anhang",
-      "automation": "Aufgabe für Agenten",
+      "automation": "Automatische Aufgabe",
       "backup_drive": "Kopien in Google Drive",
       "backup_run": "Sicherung",
       "calendar": "Kalender",
@@ -506,7 +506,7 @@
       "proposal": "Vorschlag",
       "skill": "Skill",
       "sprint": "Sprint",
-      "tag": "Schlagwort",
+      "tag": "Tag",
       "ticket": "Ticket",
       "ticket_status": "Ticket-Status"
     },

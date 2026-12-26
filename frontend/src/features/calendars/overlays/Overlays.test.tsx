@@ -102,7 +102,7 @@ describe('overlays in the calendar', () => {
     )
     // Every kind off: nothing more is asked, and nothing shows.
     const before = api.find('GET', '/api/calendar/overlays').length
-    await user.click(within(switches).getByRole('checkbox', { name: 'Automationen' }))
+    await user.click(within(switches).getByRole('checkbox', { name: 'Automatische Aufgaben' }))
     await waitFor(() => expect(screen.queryByRole('link', { name: /Berichtsagent/ })).toBeNull())
     expect(api.find('GET', '/api/calendar/overlays')).toHaveLength(before)
   })
@@ -112,7 +112,7 @@ describe('overlays in the calendar', () => {
     await renderApp('/calendar?date=2026-11-19&view=week')
     await screen.findByRole('link', { name: /^HC-12/ })
     const switches = screen.getByRole('group', { name: 'Im Kalender einblenden' })
-    expect(within(switches).queryByRole('checkbox', { name: 'Automationen' })).toBeNull()
+    expect(within(switches).queryByRole('checkbox', { name: 'Automatische Aufgaben' })).toBeNull()
     expect(api.find('GET', '/api/calendar/overlays')[0]!.query.get('kinds')).toBe('tickets,sprints')
   })
 
