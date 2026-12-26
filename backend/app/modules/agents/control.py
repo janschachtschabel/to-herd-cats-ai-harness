@@ -32,6 +32,7 @@ that waits, asking a run to stop, and ending waiting runs whose time ran out.
 
 import logging
 import uuid
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -91,12 +92,12 @@ async def cancel(
     return True
 
 
-async def sweep_waiting(session: AsyncSession) -> int:
+async def sweep_waiting(session: AsyncSession, now: datetime | None = None) -> int:
     """End the waiting runs that are due (the caller commits); how many ended. Each in
     a savepoint of its own: one whose end fails stays waiting (logged, ids and the
     error class only) and is tried again at the next sweep; the others end."""
     ended = 0
-    for run in await due_waiting(session, utcnow(), SWEEP_BATCH):
+    for run in await due_waiting(session, now or utcnow(), SWEEP_BATCH):
         try:
             async with session.begin_nested():
                 steps = RunSteps(session, Claimed.of(run))

@@ -37,6 +37,7 @@ from prometheus_client import Counter, Gauge, Histogram
 
 from app.core.db import Database
 from app.core.metrics import REGISTRY
+from app.core.models_base import utcnow
 from app.modules.agents.asks import settle_due
 from app.modules.agents.control import sweep_waiting
 from app.modules.agents.executor import Executor
@@ -177,8 +178,9 @@ class RunLoop:
 
     async def sweep_once(self) -> int:
         async with self.database.session_factory() as session, session.begin():
-            await settle_due(session)  # before: a run that waited for an agent goes on
-            return await sweep_waiting(session)
+            now = utcnow()
+            await settle_due(session, now)  # a run that waited for an agent goes on
+            return await sweep_waiting(session, now)
 
     async def claim(self) -> Claimed | None:
         async with self.database.session_factory() as session, session.begin():

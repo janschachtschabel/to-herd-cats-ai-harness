@@ -4,12 +4,24 @@
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, Integer, cast, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.agents.ask_models import QuestionReads, RunAsk
-from app.modules.agents.run_models import Run
+from app.modules.agents.run_models import EventKind, Run, RunEvent
 from app.modules.messaging.models import Message
+
+
+def unanswered() -> ColumnElement[bool]:
+    """Of a `run_ask` in the statement: its call has no result yet. One that has (it timed
+    out) waits for nothing: its run waits for another."""
+    answered = select(RunEvent.id).where(
+        RunEvent.run_id == RunAsk.run_id,
+        RunEvent.kind == EventKind.TOOL_CALL,
+        cast(RunEvent.content["step"].astext, Integer) == RunAsk.step,
+        RunEvent.content["call_id"].astext == RunAsk.call_id,
+    )
+    return ~answered.correlate(RunAsk).exists()
 
 
 class AskRepository:
