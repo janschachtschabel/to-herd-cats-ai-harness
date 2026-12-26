@@ -50,6 +50,7 @@ export function EmbeddingIndexPage() {
             )}
             <div className="flex flex-col items-start gap-2">
               <Button
+                variant="outline"
                 onClick={() => {
                   reindex.reset()
                   setAsking(true)

@@ -101,7 +101,7 @@
     },
     "export": {
       "title": "Single spaces",
-      "text": "A single space can be exported as a Markdown ZIP at any time: in the space under “Import/Export” → “Export space (ZIP)”. It does not replace a backup of the installation."
+      "text": "A single space can be exported as a Markdown ZIP at any time: in the space's header under “Actions for this space” (the three dots) → “Export space (ZIP)”. It does not replace a backup of the installation."
     },
     "codes": {
       "archive": {

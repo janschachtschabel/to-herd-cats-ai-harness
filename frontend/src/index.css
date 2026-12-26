@@ -156,6 +156,11 @@
     outline: 2px solid var(--ring) !important;
     outline-offset: 2px !important;
   }
+  /* A heading only a script can focus (a step, a page): it is read out, and there is
+     nothing to press. */
+  :is(h1, h2, h3)[tabindex='-1']:focus-visible {
+    outline-color: transparent !important;
+  }
   /* A field that fills its whole bar has no frame of its own: a frame would lie over the
      bar's edge. Its bar shows the focus (`focus-bar`, the line below it in the ring's
      colour); the transparent outline still shows where the system forces its colours. */

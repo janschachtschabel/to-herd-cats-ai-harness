@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Schemas, TicketSummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { DueLabel, KindLabel, PriorityLabel } from '../parts'
+import { DueLabel, KindLabel, PriorityMark } from '../parts'
 
 /** A ticket in the daily view: key, title, kind, priority, due day; marked when its
  *  status changed since the last working day. With `ticket.edit` its status changes
@@ -82,7 +82,7 @@ export function DailyCard({
           </span>
         )}
         <KindLabel kind={ticket.kind} />
-        <PriorityLabel priority={ticket.priority} />
+        <PriorityMark priority={ticket.priority} />
         <DueLabel due={ticket.due_on} />
       </div>
     </article>

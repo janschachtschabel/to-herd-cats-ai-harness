@@ -12,7 +12,7 @@ hinaus, und ein Ordner eines Vaults bleibt mit einem Bereich in beide Richtungen
 ### Einen Vault hereinholen
 
 1. Packen Sie den Ordner des Vaults auf Ihrem Rechner in ein ZIP.
-2. Öffnen Sie in der App den Bereich und wählen Sie „Import/Export“ → „Markdown importieren …“.
+2. Öffnen Sie in der App den Bereich und wählen Sie „Aktionen für diesen Bereich“ (die drei Punkte) → „Markdown importieren …“.
    Importieren dürfen nur Verwalter des Bereichs. Wenn Sie unsicher sind, probieren Sie es
    zuerst in einem eigenen Bereich.
 3. Die App erkennt selbst, dass das ZIP ein Vault ist. Am Ende sagt sie, wie viele Seiten
@@ -37,7 +37,7 @@ sendet.
 
 ### Einen Bereich mitnehmen
 
-„Import/Export“ → „Für Obsidian exportieren (ZIP)“. Entpacken Sie es und öffnen Sie den
+„Aktionen für diesen Bereich“ (die drei Punkte) → „Für Obsidian exportieren (ZIP)“. Entpacken Sie es und öffnen Sie den
 Ordner in Obsidian als Vault. Links, Einbettungen, Tags und Eigenschaften stehen so da, wie
 Obsidian sie schreibt. Dasselbe ZIP lässt sich ohne Verlust wieder importieren; es merkt
 sich auch die Reihenfolge der Seiten, zu welcher Seite jede Datei gehört und welche Dateien
@@ -48,7 +48,7 @@ für KI gesperrt sind. Sie bekommen, was Sie lesen dürfen: Leser bekommen keine
 Die Verwaltung schaltet das einmal ein ([unten](#für-die-verwaltung)). Gäste können es nicht
 benutzen.
 
-1. Öffnen Sie in der App den Bereich: „Import/Export“ → „Mit Obsidian verbinden …“.
+1. Öffnen Sie in der App den Bereich: „Aktionen für diesen Bereich“ (die drei Punkte) → „Mit Obsidian verbinden …“.
 2. Laden Sie das Plugin herunter und entpacken Sie das ZIP in den Ordner
    `.obsidian/plugins` Ihres Vaults. Ordner, die mit einem Punkt beginnen, sind auf vielen
    Rechnern versteckt; Obsidian öffnet die richtige Stelle unter Einstellungen →

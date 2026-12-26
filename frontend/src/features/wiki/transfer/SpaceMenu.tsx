@@ -1,4 +1,5 @@
-import { ArrowDownUp, Download, RefreshCw, Upload } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { Download, MoreHorizontal, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -6,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ConnectDialog } from '../obsidian/connect/ConnectDialog'
@@ -13,9 +15,9 @@ import { useWiki } from '../WikiContext'
 import { ImportDialog } from './ImportDialog'
 import { spaceExportUrl, vaultExportUrl } from './queries'
 
-/** Export the space as a ZIP of Markdown or for Obsidian (everyone who reads it);
- *  import (space.manage); a vault connected to it (`obsidian.connect`). */
-export function SpaceTransferMenu() {
+/** What one seldom needs of a space: export it as a ZIP of Markdown or for Obsidian (everyone who reads it);
+ *  import (space.manage); a vault connected to it (`obsidian.connect`); its trash (page.moderate). */
+export function SpaceMenu() {
   const { t } = useTranslation()
   const { space, abilities, me } = useWiki()
   const [importing, setImporting] = useState(false)
@@ -25,9 +27,8 @@ export function SpaceTransferMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline">
-            <ArrowDownUp aria-hidden />
-            {t('wiki.transfer.menu')}
+          <Button variant="outline" size="icon" aria-label={t('wiki.space.actions')}>
+            <MoreHorizontal aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -54,6 +55,17 @@ export function SpaceTransferMenu() {
               <Upload aria-hidden />
               {t('wiki.transfer.import')}
             </DropdownMenuItem>
+          )}
+          {abilities.trash && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/spaces/$spaceId/trash" params={{ spaceId: space.id }}>
+                  <Trash2 aria-hidden />
+                  {t('wiki.trash.open')}
+                </Link>
+              </DropdownMenuItem>
+            </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

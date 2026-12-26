@@ -12,7 +12,7 @@ the app.
 ### Bringing a vault in
 
 1. Pack the vault's folder into a ZIP on your computer.
-2. In the app, open the space and choose "Import/Export" → "Import Markdown …". Only the
+2. In the app, open the space and choose "Actions for this space" (the three dots) → "Import Markdown …". Only the
    space's managers may import. Try it in a space of its own first when you are not sure.
 3. The app sees by itself that the ZIP is a vault. At the end it says how many pages and
    files arrived and what it left out, with the reason.
@@ -35,7 +35,7 @@ through the [plugin](#keeping-a-folder-and-a-space-in-step), which sends file by
 
 ### Taking a space along
 
-"Import/Export" → "Export for Obsidian (ZIP)". Unpack it and open the folder in Obsidian as
+"Actions for this space" (the three dots) → "Export for Obsidian (ZIP)". Unpack it and open the folder in Obsidian as
 a vault. Links, embeds, tags and properties are written the way Obsidian writes them. The
 same ZIP can be imported again without losing anything; it also remembers the order of the
 pages, which page each file belongs to and which files are locked for AI. You get what you
@@ -46,7 +46,7 @@ may read: readers get no drafts.
 The administration switches this on once ([below](#for-the-administration)). Guests cannot
 use it.
 
-1. In the app, open the space: "Import/Export" → "Connect with Obsidian …".
+1. In the app, open the space: "Actions for this space" (the three dots) → "Connect with Obsidian …".
 2. Download the plugin and unpack the ZIP into the folder `.obsidian/plugins` of your vault.
    Folders that begin with a dot are hidden on many computers; Obsidian opens the right
    place under Settings → Community plugins, with the folder icon beside "Installed

@@ -62,7 +62,7 @@ export function PasswordForm() {
         </p>
       )}
       <div>
-        <Button type="submit" disabled={change.isPending}>
+        <Button variant="outline" type="submit" disabled={change.isPending}>
           {t('profile.password.submit')}
         </Button>
       </div>

@@ -31,6 +31,7 @@ function NotConnected({ server }: { server: PersonalServer }) {
         {clientId ? (
           <Button
             size="sm"
+            variant="outline"
             disabled={create.isPending || oauth.pending}
             onClick={async () => {
               const made = await create
@@ -48,7 +49,7 @@ function NotConnected({ server }: { server: PersonalServer }) {
             {t('mcp.my.connectNamed', { name: server.name })}
           </Button>
         ) : (
-          <Button size="sm" onClick={() => setTyping(true)}>
+          <Button size="sm" variant="outline" onClick={() => setTyping(true)}>
             <KeyRound aria-hidden />
             {t('mcp.my.storeToken')}
           </Button>

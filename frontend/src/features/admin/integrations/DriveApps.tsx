@@ -26,7 +26,7 @@ export function DriveApps() {
           </h2>
           <p className="text-sm text-muted-foreground">{t('drive.admin.apps.hint')}</p>
         </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
+        <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
           {t('drive.admin.apps.create')}
         </Button>
       </div>

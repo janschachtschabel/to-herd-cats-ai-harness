@@ -1385,7 +1385,7 @@ Installation) kommt mit einem Hilfs-Pod, der diese PVC einhängt, und `kubectl c
 ## Ergänzung: Export je Bereich
 
 Unabhängig von der Sicherung exportiert jede Person mit Leserecht einen Bereich als
-Markdown-ZIP (Kopf des Bereichs → „Import/Export“, [`WIKI.md`](WIKI.md)): alle Seiten
+Markdown-ZIP (Kopf des Bereichs → „Aktionen für diesen Bereich“ (die drei Punkte), [`WIKI.md`](WIKI.md)): alle Seiten
 als `.md` mit Anhängen, wieder importierbar in einen Bereich derselben oder einer
 anderen Installation. Das ist kein Ersatz für die Sicherung: Nachrichten, Tickets,
 Versionen, Rechte, Agenten und Einstellungen fehlen darin. Es taugt für einzelne

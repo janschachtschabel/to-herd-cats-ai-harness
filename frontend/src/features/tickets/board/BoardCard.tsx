@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Schemas, TicketSummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { AssigneeLabel, DueLabel, KindLabel, PriorityLabel } from '../parts'
+import { AssigneeLabel, DueLabel, KindLabel, PriorityMark } from '../parts'
 import { PickupBadge } from '../PickupBadge'
 import type { CardData, CardFocus, MoveCard } from './dnd'
 
@@ -115,7 +115,7 @@ export function BoardCard({
       </div>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <KindLabel kind={ticket.kind} />
-        <PriorityLabel priority={ticket.priority} />
+        <PriorityMark priority={ticket.priority} />
         <DueLabel due={ticket.due_on} />
       </div>
       <AssigneeLabel assignee={ticket.assignee} />

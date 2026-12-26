@@ -29,7 +29,7 @@ export function CalendarApps() {
           </h2>
           <p className="text-sm text-muted-foreground">{t('calendar.admin.apps.hint')}</p>
         </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
+        <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
           {t('calendar.admin.apps.create')}
         </Button>
       </div>

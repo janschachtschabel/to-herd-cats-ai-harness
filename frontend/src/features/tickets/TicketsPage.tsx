@@ -81,7 +81,7 @@ export function TicketsPage({
       ) : tickets.items.length === 0 ? (
         <EmptyState text={mine ? t('tickets.list.emptyMine') : t('tickets.list.empty')} />
       ) : (
-        <TicketRows tickets={tickets.items} spaceNames={names} />
+        <TicketRows tickets={tickets.items} spaceNames={search.space ? undefined : names} />
       )}
       <LoadMore
         hasMore={tickets.hasMore}

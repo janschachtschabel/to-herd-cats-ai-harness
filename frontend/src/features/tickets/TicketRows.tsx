@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { TicketSummary } from '@/lib/api'
-import { AssigneeLabel, DueLabel, KindLabel, PriorityLabel, StatusBadge } from './parts'
+import { AssigneeLabel, DueLabel, KindLabel, PriorityMark, StatusBadge } from './parts'
 import { PickupBadge } from './PickupBadge'
 
 /** Tickets as rows: key and title lead to the ticket; status, kind, priority, who and
@@ -40,7 +40,7 @@ export function TicketRows({
               </Link>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <KindLabel kind={ticket.kind} />
-                <PriorityLabel priority={ticket.priority} />
+                <PriorityMark priority={ticket.priority} />
                 <AssigneeLabel assignee={ticket.assignee} />
                 {ticket.awaiting_pickup && <PickupBadge />}
                 <DueLabel due={ticket.due_on} />

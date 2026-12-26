@@ -104,7 +104,7 @@ test("the key made in the dialog connects a vault", async () => {
   const tab = await anna.newPage();
   await tab.setViewportSize({ width: 390, height: 844 });
   await tab.goto(`/spaces/${space.id}`);
-  await tab.getByRole("button", { name: "Import/Export" }).click();
+  await tab.getByRole("button", { name: "Aktionen für diesen Bereich" }).click();
   await tab.getByRole("menuitem", { name: "Mit Obsidian verbinden …" }).click();
   const dialog = tab.getByRole("dialog", { name: "Mit Obsidian verbinden" });
   await dialog.getByLabel("Name der Verbindung").fill("Tablet");

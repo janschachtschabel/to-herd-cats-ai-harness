@@ -54,7 +54,12 @@ export function Presentation() {
       </div>
       <div className="flex flex-wrap gap-2">
         {/* A picture on its way raises the version the form would save at. */}
-        <Button size="sm" disabled={picture.isPending} onClick={() => setEditing(true)}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={picture.isPending}
+          onClick={() => setEditing(true)}
+        >
           <Pencil aria-hidden />
           {t('people.edit')}
         </Button>

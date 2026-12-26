@@ -42,16 +42,20 @@ export function EventFacts({
           </>
         )}
       </dl>
-      {stored && (
-        <a href={eventIcsUrl(stored.id)} download className="self-start text-sm underline">
-          {t('calendar.transfer.exportEvent')}
-        </a>
-      )}
       {stored?.description && (
         <div className="text-sm">
           <h3 className="sr-only">{t('calendar.view.description')}</h3>
           <p className="whitespace-pre-wrap">{stored.description}</p>
         </div>
+      )}
+      {stored && (
+        <a
+          href={eventIcsUrl(stored.id)}
+          download
+          className="self-start text-xs text-muted-foreground underline"
+        >
+          {t('calendar.transfer.exportEvent')}
+        </a>
       )}
     </>
   )

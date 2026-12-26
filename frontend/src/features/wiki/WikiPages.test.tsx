@@ -93,6 +93,10 @@ describe('wiki', () => {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument()
     }
     expect(screen.queryByRole('button', { name: 'Datei hochladen' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Aktionen für diesen Bereich' }))
+    const spaceMenu = await screen.findByRole('menu')
+    expect(within(spaceMenu).queryByRole('menuitem', { name: 'Papierkorb' })).toBeNull()
+    await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     const menu = await screen.findByRole('menu')
     // The history needs page.edit (review R16): viewers see the current page only.
@@ -106,6 +110,16 @@ describe('wiki', () => {
     ]) {
       expect(within(menu).queryByRole('menuitem', { name })).not.toBeInTheDocument()
     }
+  })
+
+  test('a moderator finds the trash among the actions of the space', async () => {
+    wikiApi('moderator')
+    const { user } = await renderApp(`/spaces/${space.id}`)
+    await user.click(await screen.findByRole('button', { name: 'Aktionen für diesen Bereich' }))
+    expect(await screen.findByRole('menuitem', { name: 'Papierkorb' })).toHaveAttribute(
+      'href',
+      `/spaces/${space.id}/trash`,
+    )
   })
 
   test('a viewer opening the history gets the page', async () => {

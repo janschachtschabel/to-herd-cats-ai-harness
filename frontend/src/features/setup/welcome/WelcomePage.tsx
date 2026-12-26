@@ -25,6 +25,8 @@ export function WelcomePage({ me }: { me: Me }) {
   const data = useWelcomeData(me)
   const heading = useRef<HTMLHeadingElement>(null)
   useReloadAfterLoad(data.demo?.load?.state)
+  const cards = cardsFor(me, data)
+  const next = cards.find((card) => card.state === 'open' && card.to)?.name
   return (
     <div>
       <PageHeader
@@ -38,9 +40,9 @@ export function WelcomePage({ me }: { me: Me }) {
         }
       />
       <ul className="card-grid gap-3">
-        {cardsFor(me, data).map((card) => (
+        {cards.map((card) => (
           <li key={card.name}>
-            <WelcomeCard card={card} demo={data.demo} heading={heading} />
+            <WelcomeCard card={card} next={card.name === next} demo={data.demo} heading={heading} />
           </li>
         ))}
       </ul>
@@ -50,10 +52,12 @@ export function WelcomePage({ me }: { me: Me }) {
 
 function WelcomeCard({
   card,
+  next,
   demo,
   heading,
 }: {
   card: Card
+  next: boolean
   demo: Schemas['DemoOut'] | null | undefined
   heading: RefObject<HTMLHeadingElement | null>
 }) {
@@ -79,7 +83,7 @@ function WelcomeCard({
     )
   if (card.name === 'demo' && demo && card.state === 'open')
     return <DemoCard card={card} demo={demo} heading={heading} />
-  return <StepCard card={card} />
+  return <StepCard card={card} next={next} />
 }
 
 /** The demo's card loads them in place, through the backup page's own dialog. */
@@ -97,7 +101,7 @@ function DemoCard({
   const left = useRef(false)
   return (
     <StepCard card={{ ...card, to: null }}>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <PackagePlus aria-hidden />
         {t('backup.demo.open')}
       </Button>

@@ -66,6 +66,11 @@ export function PriorityLabel({ priority }: { priority: Priority }) {
   )
 }
 
+/** The priority in a list or on a card: the usual one goes without saying. */
+export function PriorityMark({ priority }: { priority: Priority }) {
+  return priority === 'normal' ? null : <PriorityLabel priority={priority} />
+}
+
 /** Who works on a ticket: a person, or an agent with the AI mark. */
 export function AssigneeLabel({ assignee }: { assignee: Schemas['PersonOut'] | null }) {
   const { t } = useTranslation()

@@ -75,17 +75,23 @@ export function Attachments({ page }: { page: WikiPage }) {
         <ul className="flex flex-col divide-y rounded-lg border">
           {list.items.map((attachment) => (
             <li key={attachment.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-              <a
-                href={attachment.url}
-                download
-                className="min-w-0 basis-full truncate font-medium hover:underline sm:flex-1 sm:basis-0"
-              >
-                {attachment.filename}
-              </a>
+              <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                <a
+                  href={attachment.url}
+                  download
+                  className="block truncate font-medium hover:underline"
+                >
+                  {attachment.filename}
+                </a>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                  <span>
+                    {formatBytes(attachment.size, i18n.language)} ·{' '}
+                    <When at={attachment.created_at} />
+                  </span>
+                  <ConversionState attachment={attachment} />
+                </div>
+              </div>
               {attachment.no_ai && <AiLockBadge moderates={canLockAi} />}
-              <span className="text-xs text-muted-foreground">
-                {formatBytes(attachment.size, i18n.language)} · <When at={attachment.created_at} />
-              </span>
               <ConversionActions attachment={attachment} page={page} canEdit={abilities.edit} />
               <Button
                 variant="ghost"
@@ -130,7 +136,6 @@ export function Attachments({ page }: { page: WikiPage }) {
                   <Trash2 aria-hidden />
                 </Button>
               )}
-              <ConversionState attachment={attachment} />
             </li>
           ))}
         </ul>

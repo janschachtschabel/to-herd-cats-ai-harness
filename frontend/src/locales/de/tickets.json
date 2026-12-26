@@ -56,7 +56,7 @@
       "noDue": "Kein Datum",
       "parent": "Übergeordnet",
       "noParent": "Keins",
-      "chooseParent": "Ändern",
+      "chooseParent": "Übergeordnetes Ticket ändern",
       "tags": "Tags",
       "sprint": "Sprint",
       "noSprint": "Kein Sprint (Vorrat)"

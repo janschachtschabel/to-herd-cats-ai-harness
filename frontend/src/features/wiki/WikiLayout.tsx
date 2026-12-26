@@ -1,5 +1,5 @@
 import { Link, Outlet, useMatchRoute, useSearch } from '@tanstack/react-router'
-import { Settings, Trash2 } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -14,7 +14,7 @@ import { wikiAbilities } from './abilities'
 import { NewPageDialog } from './NewPageDialog'
 import { useTree } from './queries'
 import { type SpaceView, SpaceTabs } from './SpaceTabs'
-import { SpaceTransferMenu } from './transfer/SpaceTransferMenu'
+import { SpaceMenu } from './transfer/SpaceMenu'
 import { pageNames } from './obsidian/names'
 import { WikiContext, type Wiki } from './WikiContext'
 import { WikiTreePanel } from './WikiTreePanel'
@@ -81,14 +81,14 @@ function WikiFrame({ space }: { space: Space }) {
   return (
     <WikiContext.Provider value={wiki}>
       <header className="mb-4 flex print:hidden flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="flex min-w-0 items-center gap-2 text-xl font-semibold tracking-tight">
             <SpaceIcon space={space} className="size-5" />
             <Link to="/spaces/$spaceId" params={{ spaceId: space.id }} className="truncate">
               {isOwnPersonal(space, me?.user.id) ? t('spaces.mine') : space.name}
             </Link>
           </h1>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <Badge variant="outline">{t(`spaces.kinds.${space.kind}.label`)}</Badge>
             {space.my_role && (
               <Badge variant="secondary">
@@ -98,21 +98,13 @@ function WikiFrame({ space }: { space: Space }) {
           </div>
         </div>
         <div className="flex max-w-full shrink-0 flex-wrap gap-2">
-          {abilities.trash && (
-            <Button variant="outline" asChild>
-              <Link to="/spaces/$spaceId/trash" params={{ spaceId: space.id }}>
-                <Trash2 aria-hidden />
-                {t('wiki.trash.open')}
-              </Link>
-            </Button>
-          )}
           <Button variant="outline" asChild>
             <Link to="/spaces/$spaceId/settings" params={{ spaceId: space.id }}>
               <Settings aria-hidden />
               {t('wiki.space.settings')}
             </Link>
           </Button>
-          <SpaceTransferMenu />
+          <SpaceMenu />
         </div>
       </header>
       <SpaceTabs space={space} me={me} current={view} />
