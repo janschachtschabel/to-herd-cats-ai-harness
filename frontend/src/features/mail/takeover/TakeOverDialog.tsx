@@ -17,6 +17,7 @@ import { useSpaces } from '@/features/spaces/queries'
 import { ticketAbilities } from '@/features/tickets/abilities'
 import { ApiError } from '@/lib/api'
 import { useTakeOver } from '../mutations'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 export type TakeOverKind = 'ticket' | 'thread'
 
@@ -36,6 +37,7 @@ export function TakeOverDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const take = useTakeOver(mailboxId)
   const spaces = useSpaces()
   const channels = useChannels()
@@ -44,7 +46,7 @@ export function TakeOverDialog({
     kind === 'ticket'
       ? spaces.items
           .filter((space) => ticketAbilities(space.my_role).create)
-          .map((space) => ({ id: space.id, name: space.name }))
+          .map((space) => ({ id: space.id, name: nameOf(space) }))
       : channels.items
           .filter((channel) => channel.can_post && !channel.archived_at)
           .map((channel) => ({ id: channel.id, name: channel.name ?? '' }))

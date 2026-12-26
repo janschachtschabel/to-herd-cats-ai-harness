@@ -19,6 +19,7 @@ import type { Schemas, Space, Ticket } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
 import { KINDS, PRIORITIES, type TicketKind } from './display'
 import { useCreateTicket } from './queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 type Values = Schemas['TicketCreate']
 const schema = bodySchema('TicketCreate')
@@ -79,6 +80,7 @@ function CreateTicketForm({
   onDone: () => void
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const navigate = useNavigate()
   const [spaceId, setSpaceId] = useState(spaces[0]!.id)
   const create = useCreateTicket(spaceId)
@@ -120,7 +122,7 @@ function CreateTicketForm({
             <NativeSelect {...props} value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
               {spaces.map((space) => (
                 <option key={space.id} value={space.id}>
-                  {space.name}
+                  {nameOf(space)}
                 </option>
               ))}
             </NativeSelect>

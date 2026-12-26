@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { HelpRadio } from '@/features/shared/help/HelpRadio'
 import { LoadMore } from '@/features/shared/states'
 import type { TokenValues } from './form'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 
 /** The spaces one may limit a token to: those its owner reads (an external agent: its
  *  spaces), as far as loaded. */
@@ -54,6 +55,7 @@ export function ScopeFields({
   forAgent: boolean
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
   const scopeId = useId()
   const scope = form.watch('scope')
   const chosen = form.watch('space_ids')
@@ -105,7 +107,7 @@ export function ScopeFields({
                       checked={chosen.includes(space.id)}
                       onChange={(event) => toggle(space.id, event.target.checked)}
                     />
-                    {space.name}
+                    {nameOf(space)}
                   </label>
                 </li>
               ))}

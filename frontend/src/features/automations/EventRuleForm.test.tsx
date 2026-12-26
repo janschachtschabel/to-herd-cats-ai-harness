@@ -167,6 +167,24 @@ describe('the space a rule watches', () => {
     expect(api.find('GET', `/api/agents/${HILDA_AGENT.id}/watchable-spaces`)).toHaveLength(1)
   })
 
+  test('my own space is called what it is called everywhere else', async () => {
+    const own = makeSpace({
+      id: 's-me',
+      name: 'mia',
+      kind: 'personal',
+      owner_user_id: me.user.id,
+      my_role: 'admin',
+    })
+    formApi({
+      'GET /api/spaces': page([own]),
+      'GET /api/agents/:id/watchable-spaces': page([{ id: 's-me', name: 'mia' }]),
+    })
+    const { user, dialog } = await openForm()
+    await user.click(within(dialog).getByRole('radio', { name: /Bei Änderungen/ }))
+    await pickHilda(user, dialog)
+    await waitFor(() => expect(names(watch(dialog))).toEqual(['Bereich wählen …', 'Mein Bereich']))
+  })
+
   test('the space one came from is named even when the agent does not read it', async () => {
     const vertrieb = makeSpace({ id: 's-2', name: 'Vertrieb', my_role: 'admin' })
     formApi({
