@@ -15,7 +15,7 @@
       "draft": "Aufgaben kann ein Agent erst übernehmen, wenn er aktiv ist."
     },
     "space": {
-      "tab": "Aufgaben",
+      "tab": "Automatische Aufgaben",
       "title": "Aufgaben in diesem Bereich",
       "description": "Aufgaben und Ereignis-Regeln an Kanälen und Tickets des Bereichs, soweit du sie siehst.",
       "empty": "Hier gibt es keine Aufgabe, die du siehst."

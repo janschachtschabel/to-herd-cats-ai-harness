@@ -47,7 +47,7 @@ describe('ai administration', () => {
       expect(
         await screen.findByRole('heading', { name: 'Seite nicht gefunden' }),
       ).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'KI' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'KI-Einstellungen' })).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'Agenten' })).not.toBeInTheDocument()
       expect(
         api.calls.filter((c) => c.path.startsWith('/api/ai') || c.path.startsWith('/api/agents')),
@@ -73,7 +73,7 @@ describe('ai administration', () => {
     })
     const { user, queryClient } = await renderApp('/admin/ai')
     expect(await screen.findByText(/Noch keine Verbindung eingerichtet/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'KI' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'KI-Einstellungen' })).toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: 'Verbindung einrichten' })[0]!)
     const dialog = await screen.findByRole('dialog')

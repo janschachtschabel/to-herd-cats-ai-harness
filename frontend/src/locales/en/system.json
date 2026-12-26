@@ -10,7 +10,7 @@
     "absent": "not present",
     "elsewhere": {
       "api": "set in the API",
-      "worker": "set in the worker",
+      "worker": "set in the background service",
       "backup": "set in the backup service",
       "migrate": "set for the migration",
       "convert": "is set for the converting service"
@@ -44,7 +44,7 @@
       },
       "HERD_ROLE": {
         "label": "Role of this process",
-        "help": "“all”: one process does everything (API, background worker, live editor). Larger installations split the roles."
+        "help": "“all”: one process does everything (API, background service, live editor). Larger installations split the roles."
       },
       "HERD_COOKIE_SECURE": {
         "label": "Secure cookies",
@@ -148,7 +148,7 @@
       },
       "HERD_CONVERT_MAX_BYTES": {
         "label": "Largest attachment converted",
-        "help": "Larger text attachments are not converted to Markdown by the worker; they stay without text, also for the coming search in attachments."
+        "help": "Larger text attachments are not converted to Markdown by the background service; they stay without text, also for the coming search in attachments."
       },
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "CPU time per conversion",
@@ -244,7 +244,7 @@
       },
       "HERD_RUN_CONCURRENCY": {
         "label": "Concurrent agent runs",
-        "help": "This many agent runs one background worker handles at once; others wait."
+        "help": "This many agent runs one background service handles at once; others wait."
       },
       "HERD_AI_PERSONAL_AGENTS_MAX": {
         "label": "Personal agents per person",
@@ -264,7 +264,7 @@
       },
       "HERD_INDEX_BATCH": {
         "label": "Chunks embedded at a time",
-        "help": "How many chunks of text the worker embeds one after the other before it looks again whether it still should, while it builds the semantic index."
+        "help": "How many chunks of text the background service embeds one after the other before it looks again whether it still should, while it builds the semantic index."
       },
       "HERD_MCP_RATE_PER_MINUTE": {
         "label": "MCP calls per token and minute",

@@ -121,7 +121,7 @@ themselves.
   directory, agents (if you may work with agents) and addresses from outside. Each
   invitation is "Required" or "Optional". At most 100 per event.
 - **What the attendees see:** The event is in their calendar, and they get a notice in
-  their activity under "For me". Attendees see the event even when they may not
+  their activity. Attendees see the event even when they may not
   otherwise see the space. Only this one event, nothing else from the space.
 - **Answer:** "Accept", "Maybe" or "Decline", in the event or right in the activity.
 - **What you learn as the organiser:** If someone declines or answers "Maybe", it is
@@ -148,7 +148,7 @@ themselves.
   event: at the start, 5, 10, 15 or 30 minutes, 1 or 2 hours, 1 or 2 days or 1 week
   before. "Save reminders" applies them.
 - **Only for you:** Every person has their own reminders. Nobody else sees them.
-- **Where they arrive:** in your activity under "For me".
+- **Where they arrive:** in your activity.
 - **By themselves:** Whoever creates an event with a time of day, or accepts one, is
   reminded 10 minutes before. Whoever declines loses their reminders for that event.
 - **Series:** A reminder on a series applies to every one of its events.
@@ -1465,7 +1465,7 @@ the next call.
   (remembered in the browser, all on at first); a kind switched off is not asked for,
   no kind on: no request. They are shown dashed with a symbol (in the month after a
   day's events, at most one line; in week and day in the all-day row; in the agenda
-  below the day), each a link: to the ticket (`/tickets/<number>`), to the sprints of
+  below the day; a sprint stands on its first day and once in each further week), each a link: to the ticket (`/tickets/<number>`), to the sprints of
   its space or to the automation; the name says what it is ("ticket due", "sprint,
   Nov 30 – Dec 11", "next term of an automation" with the time). In the space filter
   the page shows only those of the space, during a title search none; the agenda shows
@@ -1552,7 +1552,7 @@ the next call.
   series it applies to all its events. An address outside the system shows as "not
   delivered": no invitation goes out from here; to pass it on you download the event
   with "Download as .ics file" (at the bottom of the dialog, see "Export").
-- **Activity:** an invitation under "For me" has the same answer buttons. Before
+- **Activity:** an invitation there has the same answer buttons. Before
   answering, the page reads the event; if its time has changed since the entry, it does
   not answer but asks you to check the new time. Invitations and reminders name their
   time in the same zone as the calendar page (the person's time zone) and, if the
@@ -1977,7 +1977,7 @@ automation.
   `.not_calendar`, `.secret_unavailable`, `.error`, `calendar.import_too_costly`). The
   next attempt follows after 5, 10, 20, 40 minutes (at most after the interval). The
   fifth failure in a row pauses the subscription and reports it to the space's
-  moderators in the activity ("For me", reason `calendar_paused`; with the host, never
+  moderators in the activity (reason `calendar_paused`; with the host, never
   the address). Resuming (`paused: false` or "Fetch now") forgets the failures. A host
   outage of about 75 minutes (5 + 10 + 20 + 40) thus pauses a subscription until a
   moderator resumes it.

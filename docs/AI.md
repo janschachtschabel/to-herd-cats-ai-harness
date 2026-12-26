@@ -12,11 +12,11 @@ alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the e
 `/mcp` for external AI clients, external MCP servers as a tool source, connectors (also
 OAuth) and the catalogue in [`MCP.md`](MCP.md).
 
-![Administration → AI: a connection to a model provider, with the tabs for assignments, usage, budgets and MCP](images/tour/en/36-ai-connections.webp)
+![Administration → AI settings: a connection to a model provider, with the tabs for assignments, usage, budgets and MCP](images/tour/en/36-ai-connections.webp)
 
 ## Connecting a language model
 
-Everything here happens under **Administration → AI → Connections** ("Set up
+Everything here happens under **Administration → AI settings → Connections** ("Set up
 connection"), with the right `ai.manage` (owners and administrators). A connection is a
 provider that speaks the OpenAI protocol (chat completions with tools); agents need a
 model that can call tools. Once a connection is set up:
@@ -378,10 +378,10 @@ works as before, with full text alone.
   optional extra `embedding`, which the published image carries. The model itself is
   never in the image.
 
-![Administration → AI → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
+![Administration → AI settings → Semantic index: the model with its size and the button "Install model"](images/tour/en/55-search-model.webp)
 
 - **Installing the model in the app:** where one container does everything (role `all`:
-  `docker-compose.yml` in the root and `deploy/compose/compose.yml`), Administration → AI
+  `docker-compose.yml` in the root and `deploy/compose/compose.yml`), Administration → AI settings
   → Semantic index has the button "Install model" (`ai.manage`). Before anything is
   fetched the page says what comes, from where, and how much disk and memory it needs and
   this server has free; the button stays off while either is short. The app then fetches the
@@ -456,7 +456,7 @@ works as before, with full text alone.
 - **Changing a policy** queues every page, ticket and file of the space within the
   request: about 1.4 s for 50,000 pages. Chunks that stand and stay allowed are not
   embedded again.
-- **Generations and „Neu indexieren“:** Administration → AI → Semantic index
+- **Generations and „Neu indexieren“:** Administration → AI settings → Semantic index
   (`GET /api/ai/embedding-index`, `ai.manage`) shows whether this server holds the
   model, the generation in use and one being built with its progress. The first
   generation starts by itself once a worker holds the model. „Neu indexieren“ (`POST`,

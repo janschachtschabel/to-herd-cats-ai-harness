@@ -163,6 +163,8 @@ describe('ai settings of content', () => {
     expect(within(section).getByText('Dein Modell: gpt-6-luna')).toBeInTheDocument()
     expect(await within(section).findByText('2.000')).toBeInTheDocument()
     expect(within(section).getByText('0,0125')).toBeInTheDocument()
+    expect(within(section).getByText(/16\.\s?(10\.|Okt)/)).toBeInTheDocument()
+    expect(section).not.toHaveTextContent('2026-10-16')
   })
 
   test('without AI the profile has no AI section and asks nothing', async () => {

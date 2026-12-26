@@ -191,7 +191,7 @@ Administratorin ([Ihr Profil](docs/de/BENUTZUNG.md#ihr-profil)).
 
 ### Ein Sprachmodell
 
-Unter **Verwaltung → KI** richten Sie eine Verbindung ein, rufen ihre Modelle ab und
+Unter **Verwaltung → KI-Einstellungen** richten Sie eine Verbindung ein, rufen ihre Modelle ab und
 wählen eines als „Standard der Organisation“. OpenAI mit `gpt-6-luna` oder Ollama und
 LM Studio auf dem eigenen Rechner, Schritt für Schritt:
 [Ein Sprachmodell anbinden](docs/de/KI.md#ein-sprachmodell-anbinden).

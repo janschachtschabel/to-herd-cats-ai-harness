@@ -120,15 +120,17 @@ describe('overlays in the calendar', () => {
     overlayApi()
     await renderApp('/calendar?date=2026-11-19')
     const day = await screen.findByRole('gridcell', { name: /19\. November 2026/ })
-    // Sprint, ticket and automation lie on the 19th: one line, two more counted.
+    // Ticket and automation lie on the 19th: one line, one more counted. The sprint
+    // running through it stands on its first day and at the start of each week.
     const shown = await within(day).findAllByRole('link')
     expect(shown).toHaveLength(1)
     expect(shown[0]).toHaveAttribute('tabindex', '-1')
-    expect(within(day).getByRole('button', { name: /^\+2 weitere/ })).toBeInTheDocument()
-    // A day of the sprint alone shows it.
-    const other = screen.getByRole('gridcell', { name: /17\. November 2026/ })
-    expect(within(other).getByRole('link', { name: /^Sprint 7/ })).toBeInTheDocument()
-    expect(within(other).queryByRole('button', { name: /weitere/ })).toBeNull()
+    expect(within(day).getByRole('button', { name: /^\+1 weitere/ })).toBeInTheDocument()
+    const on = (day: RegExp) =>
+      within(screen.getByRole('gridcell', { name: day })).queryByRole('link', { name: /^Sprint 7/ })
+    expect(on(/16\. November 2026/)).toBeInTheDocument()
+    expect(on(/17\. November 2026/)).toBeNull()
+    expect(on(/23\. November 2026/)).toBeInTheDocument()
   })
 
   test('the agenda lists a day that holds only overlays', async () => {
@@ -176,19 +178,21 @@ describe('overlays beside a search and a paged agenda', () => {
 })
 
 describe('placing overlays on days', () => {
-  test('a sprint lies on each of its days within the range; others on their day', () => {
+  test('a sprint stands where it begins in the range and a week on, not on every day', () => {
     const days = overlaysByDay([automation, ticket, sprint], {
       first: '2026-11-18',
       last: '2026-11-20',
     })
-    expect([...days.keys()]).toEqual(['2026-11-18', '2026-11-19', '2026-11-20'])
-    expect(days.get('2026-11-19')!.map((o) => o.id)).toEqual(['sprint-1', 'ticket-1', 'auto-1'])
-    expect(days.get('2026-11-20')!.map((o) => o.id)).toEqual(['sprint-1'])
+    expect([...days.keys()]).toEqual(['2026-11-18', '2026-11-19'])
+    expect(days.get('2026-11-18')!.map((o) => o.id)).toEqual(['sprint-1'])
+    expect(days.get('2026-11-19')!.map((o) => o.id)).toEqual(['ticket-1', 'auto-1'])
+    const month = overlaysByDay([sprint], { first: '2026-11-09', last: '2026-12-06' })
+    expect([...month.keys()]).toEqual(['2026-11-16', '2026-11-23'])
   })
 })
 
 describe('the agenda names a sprint once', () => {
-  test('a sprint stays on the first day it lies on; a day it alone held goes', () => {
+  test('a sprint stays on the first day it lies on', () => {
     const days = firstDayOnly(
       overlaysByDay([automation, ticket, sprint], { first: '2026-11-18', last: '2026-11-20' }),
     )

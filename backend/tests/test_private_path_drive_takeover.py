@@ -42,7 +42,9 @@ __all__ = [
 ]
 
 NAME = "Gehaltsliste Vorstand"
-TEXT = "Vertrauliche Zahlen 4711"
+# A word of letters no id, time or address in a payload or log record can hold by chance.
+WORD = "Geheimzahlen"
+TEXT = f"Vertrauliche {WORD} im Anhang"
 
 
 async def test_a_taken_over_file_reaches_the_page_and_nothing_else(
@@ -70,5 +72,5 @@ async def test_a_taken_over_file_reaches_the_page_and_nothing_else(
     audits = list(await session.scalars(select(AuditLog)))
     texts += [json.dumps(a.details) for a in audits if a.action != "page.created"]
     texts += [str(r.__dict__) for r in caplog.records if r.name.startswith("app")]
-    assert not any(NAME in t or TEXT in t or "4711" in t for t in texts)
+    assert not any(NAME in t or WORD in t for t in texts)
     assert "drive.taken_over" in {a.action for a in audits}

@@ -12,7 +12,6 @@ import {
 } from '@/features/shared/states'
 import { AgentCard } from '../AgentCard'
 import { AgentDialog } from '../AgentDialog'
-import type { Agent } from '../queries'
 import { TasksHint } from '../TasksHint'
 import { createsPersonal, useMyAgents } from './queries'
 
@@ -25,7 +24,6 @@ export function MyAgentsPage() {
   const agents = useMyAgents(me?.user.id)
   const allowed = createsPersonal(me)
   const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState<Agent | null>(null)
   return (
     <div>
       <PageHeader
@@ -62,12 +60,7 @@ export function MyAgentsPage() {
         >
           {agents.items.map((agent) => (
             <li key={agent.id}>
-              <AgentCard
-                agent={agent}
-                connectionName={null}
-                onEdit={() => setEditing(agent)}
-                mine
-              />
+              <AgentCard agent={agent} connectionName={null} mine />
             </li>
           ))}
         </ul>
@@ -79,12 +72,6 @@ export function MyAgentsPage() {
         onLoad={agents.loadMore}
       />
       <AgentDialog personal open={creating} onOpenChange={setCreating} />
-      <AgentDialog
-        key={editing?.id ?? 'none'}
-        open={editing !== null}
-        agent={editing ?? undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-      />
     </div>
   )
 }

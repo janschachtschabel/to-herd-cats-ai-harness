@@ -78,7 +78,7 @@ settings**, set up the second factor (an authenticator app) and keep the recover
 
 - **"Add person"**: name, e-mail address, a first password and the role. Tell the person
   their password through a separate channel; they change it in their profile.
-- **"Edit"** changes name, role or password; **"Sign out"** ends their sessions;
+- **"Edit"** changes name, role or password; **"Sign out everywhere"** ends their sessions;
   **"Deactivate"** locks the account (their content stays, connections rest).
 - **"Awaiting approval"** lists accounts that people created themselves through Google or
   another provider. They cannot enter until an administrator approves them
@@ -134,7 +134,7 @@ the end of "Spaces"; "Create space"): a **team** space for named members, or an 
 installation may read. Each person also has a personal space ("My space") from the
 start, for their own notes and files; besides them only administrators can see it.
 
-On the space's page, **"Members"** shows the members and the space's own settings to
+On the space's page, **"Members and settings"** shows the members and the space's own settings to
 those who manage it:
 
 ![A space's members and settings: the members with their roles, adding one, the space's tags, the ticket statuses and the space's Google Drive](images/tour/en/42-space-settings.webp)
@@ -162,7 +162,7 @@ nobody has to guess what AI may read there.
 The app works without AI: wiki, tickets, messages, calendar and search all run without it.
 To use AI:
 
-1. **Administration → AI → Connections**: "Set up connection" with the provider's address
+1. **Administration → AI settings → Connections**: "Set up connection" with the provider's address
    and key (OpenAI, any OpenAI-compatible service, or a local one), its **data location**
    (where the provider processes the data) and, if you like, its prices. Fetch the models.
    The key is stored encrypted, or named as an environment variable
@@ -192,7 +192,7 @@ To use AI:
    ([MCP](MCP.md)). A switch of its own, off at first, lets people [give AI members
    work](MCP.md#giving-ai-members-work) from such a client; this uses AI budget.
 
-![Administration → AI: a connection with its data location and its models](images/tour/en/36-ai-connections.webp)
+![Administration → AI settings: a connection with its data location and its models](images/tour/en/36-ai-connections.webp)
 
 What a release looks like for the person who asked the agent:
 
@@ -233,7 +233,7 @@ second you usually install in the interface:
   text, Markdown, CSV and HTML files are still converted, and PDF and Office files stay
   plain downloads.
 - **Search by meaning** needs a local model (about 330 MB). Install it under
-  **Administration → AI → Semantic index** with "Install model": the page says before what
+  **Administration → AI settings → Semantic index** with "Install model": the page says before what
   is fetched from huggingface.co and whether the server has the memory (about 1 GB
   free), and shows the progress; the index then builds itself. With it, the search also
   finds pages, tickets and files that say the same in other words
@@ -289,12 +289,12 @@ Neither sends your content to an outside service: both run on your own server.
 | Add people, approve self-registrations | Administration → People | administrators |
 | Teams and groups | Administration → Teams and groups | administrators |
 | Sign-in through Google or another provider | Administration → Sign-in | administrators |
-| Create a space, add members, AI policy | "All spaces" in the sidebar, the space's "Members" | everyone / the space's managers |
-| AI connection, models, budgets | Administration → AI | administrators |
+| Create a space, add members, AI policy | "All spaces" in the sidebar, the space's "Members and settings" | everyone / the space's managers |
+| AI connection, models, budgets | Administration → AI settings | administrators |
 | Agents and skills | Administration → Agents, Skills | administrators |
 | Calendar sync and feeds | Administration → Calendar settings | administrators |
 | Drive, mail and Obsidian | Administration → Integrations | administrators |
-| Search by meaning | Administration → AI → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
+| Search by meaning | Administration → AI settings → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
 | PDF/Office conversion | the installation's settings | operations |
 | Backups, restore, demo data | Administration → Backup | owners |
 | Audit log, system | Administration → Audit log, System | administrators |

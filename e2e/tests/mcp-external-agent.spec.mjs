@@ -52,7 +52,7 @@ test("the admin creates an external agent and its token in the UI", async () => 
   expect(kodex).toMatchObject({ kind: "external", level: 2, status: "active" });
   await member(anna, yard.id, { type: "agent", id: kodex.id }, "editor");
 
-  await card.getByRole("link", { name: "Stufe, Werkzeuge, Token" }).click();
+  await card.getByRole("link", { name: "Einrichten" }).click();
   const tokens = page.getByRole("region", { name: "Token des Agenten" });
   await expect(tokens.getByText("Kodex hat noch kein Token.")).toBeVisible();
   await tokens.getByRole("button", { name: "Token anlegen" }).click();

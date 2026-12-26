@@ -122,7 +122,7 @@ describe('R12a-4: the month keeps showing events beside overlays', () => {
       kind: 'sprints',
       id: `sprint-${n}`,
       space_id: 'space-team',
-      starts_on: '2026-11-16',
+      starts_on: '2026-11-19',
       ends_on: '2026-11-27',
       ref: `sprint-${n}`,
       title: `Sprint ${n}`,

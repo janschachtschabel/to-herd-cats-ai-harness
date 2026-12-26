@@ -38,13 +38,13 @@
     }
   },
   "backup": {
-    "workerHint": "The background service (worker) makes the backup; while it is not running, the backup stays “waiting”.",
+    "workerHint": "The background service makes the backup; while it is not running, the backup stays “waiting”.",
     "plan": {
       "title": "Plan of the automatic backup",
       "daily": "Backups run on their own every day at {{at}} (UTC).",
       "cron": "Backups run on their own on the schedule “{{cron}}” (cron, UTC).",
-      "keep": "The archives of the last {{daily}} days, {{weekly}} weeks and {{monthly}} months stay; the worker deletes older ones. Uploaded archives stay.",
-      "offsite": "Whether a copy of every archive goes to a second place (offsite, restic) is set by the operator in the backup service (HERD_BACKUP_OFFSITE_REPOSITORY); this page cannot see it."
+      "keep": "The archives of the last {{daily}} days, {{weekly}} weeks and {{monthly}} months stay; the background service deletes older ones. Uploaded archives stay.",
+      "offsite": "Whether a copy of every archive goes to a second place (restic) is set by the operator in the backup service (HERD_BACKUP_OFFSITE_REPOSITORY); this page cannot see it."
     },
     "archives": {
       "uploadHint": "A .tar archive of this software, at most {{max}}.",

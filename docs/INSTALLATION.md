@@ -83,7 +83,7 @@ the image and its build.
    the space "Team North" with pages, tickets, messages and a calendar
    ([BACKUP.md](BACKUP.md#demo-data)).
 
-5. **Connect a language model** under **Administration → AI**: an OpenAI key, or a model
+5. **Connect a language model** under **Administration → AI settings**: an OpenAI key, or a model
    on the same computer with Ollama or LM Studio, reached from the container as
    `http://host.docker.internal:11434/v1` ([AI.md](AI.md#connecting-a-language-model)).
 
@@ -91,7 +91,7 @@ To stop it: `docker compose down` (the data stays in the volumes); to start agai
 compose up -d --wait`; to throw everything away: `docker compose down -v`. Text from PDF
 and Office files needs `compose.convert.yml`
 ([The Compose reference variant](#the-compose-reference-variant)); the search by meaning is
-switched on in the app, under Administration → AI → Semantic index. This trial serves
+switched on in the app, under Administration → AI settings → Semantic index. This trial serves
 plain HTTP on `127.0.0.1` only; for others to use it, take one of the ways above.
 
 ## Requirements
@@ -502,7 +502,7 @@ offsite copies of the backups with restic, attachments in S3 (`compose.s3.yml`),
 API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) and text
 from PDF and Office attachments, scans included (`compose.convert.yml`; about 5 GiB of
 memory more, [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). The search by
-meaning is installed in the app (Administration → AI → Semantic index; about 1 GB of
+meaning is installed in the app (Administration → AI settings → Semantic index; about 1 GB of
 free memory, 330 MB of disk). With `compose.nodes.yml`, or without a way to
 huggingface.co from the app, fetch its model by command instead: `docker compose
 --profile embedding run --rm fetch-embedding-model`, then `HERD_MODEL_DIR=/models` in

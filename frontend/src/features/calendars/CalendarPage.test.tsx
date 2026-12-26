@@ -36,6 +36,19 @@ function calendarApi(window: Window, extra: Record<string, unknown> = {}) {
 const meeting = makeOccurrence({ title: 'Teamrunde', calendar_id: 'cal-team' })
 
 describe('calendar page', () => {
+  test('on a narrow screen the calendars fold away behind a button', async () => {
+    calendarApi(() => page([meeting]))
+    const { user } = await renderApp('/calendar?date=2026-11-19')
+    const button = await screen.findByRole('button', { name: 'Kalender und Anzeige' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveClass('lg:hidden')
+    const panel = document.getElementById(button.getAttribute('aria-controls')!)!
+    expect(panel).toHaveClass('hidden', 'lg:block')
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).not.toHaveClass('hidden')
+  })
+
   test('asks the month’s window in the viewer’s zone and loads its pages one after another', async () => {
     const api = calendarApi((call) =>
       call.query.get('cursor') === 'p2'

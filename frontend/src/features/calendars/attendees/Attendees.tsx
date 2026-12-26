@@ -1,4 +1,3 @@
-import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -10,7 +9,7 @@ import type { StoredEvent } from '../event/form'
 import { AttendeeEditor } from './AttendeeEditor'
 import { AttendeeList } from './AttendeeList'
 import { attendeeIn, draftOf, type Draft } from './draft'
-import { eventIcsUrl, type Attendee } from './queries'
+import type { Attendee } from './queries'
 
 /** The attendees of an event one sees in full; with `canEdit` the list can be changed
  *  and saved as a whole at the event's version (on a series it reaches every
@@ -62,16 +61,6 @@ export function Attendees({
     return (
       <div className="flex flex-col gap-2">
         <AttendeeList attendees={stored} />
-        {stored.some((attendee) => attendee.delivery === 'not_sent') && (
-          <div>
-            <Button type="button" size="sm" variant="ghost" asChild>
-              <a href={eventIcsUrl(event.id)} download>
-                <Download aria-hidden />
-                {t('calendar.attendees.downloadIcs')}
-              </a>
-            </Button>
-          </div>
-        )}
         {canEdit && (
           <div>
             <Button type="button" size="sm" variant="outline" onClick={() => void open()}>

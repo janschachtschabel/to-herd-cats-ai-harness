@@ -133,7 +133,7 @@ eigenes Passwort im Profil (mit dem alten).
   Markierung ist ein Hinweis eines ehrlichen Browsers, kein Schutz gegen ein Programm,
   das die Sitzung absichtlich am Leben hält. Compose setzt den Wert in
   beiden Dateien, Helm als `api.sessionIdleHours`. Abmelden beendet sie; ein
-  Passwortwechsel, eine Deaktivierung und **Verwaltung → Personen → „Abmelden“** („überall abmelden“, Audit)
+  Passwortwechsel, eine Deaktivierung und **Verwaltung → Personen → „Überall abmelden“** (Audit)
   beenden alle Sitzungen einer Person. Eine Anmeldung, die in diesem Moment läuft
   (Passwort, zweiter Faktor oder Anbieter), hinterlässt keine Sitzung, die das
   überdauert: Sie wartet die Änderung ab und wird nach ihr beurteilt.

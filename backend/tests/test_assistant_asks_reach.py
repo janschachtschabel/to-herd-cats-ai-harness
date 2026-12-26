@@ -1,6 +1,7 @@
 """What an asked agent's answer brings the chat, and a question that needed a release
 (the review's findings 1, 2 and 7 on the AI chat)."""
 
+import pytest
 from sqlalchemy import func, select
 
 from app.core.permissions import SpaceRole
@@ -52,6 +53,31 @@ async def test_what_the_agent_read_goes_nowhere_its_readers_may_not_see(
     assert "may not be shown" in _told(chatting)
     seen = await bench.people.clients["bob"].get(f"/api/tickets?space_id={team.id}")
     assert seen.status_code == 200 and "Falke" not in seen.text
+
+
+@pytest.mark.parametrize("published", [False, True], ids=["a draft", "a closed space"])
+async def test_a_question_after_closed_reading_waits_for_her(
+    chatting: Chatting, make_space: MakeSpace, published: bool
+) -> None:
+    """The asked agent's run knows nothing of what the chat read, so the question goes out
+    only as something she says herself."""
+    bench = chatting.bench
+    alice = bench.people.alice
+    secret = await make_space(members=[(bench.people.users["alice"], SpaceRole.EDITOR)])
+    page = await new_page(alice, secret.id, "Geheim", content_md="Codewort Falke.")
+    if published:
+        await publish(alice, page)
+    replies = bench.stub.state.replies
+    replies.append(call("read_page", {"page_id": page["id"]}))
+    await chatting.ask("Frag Ava", _ask(chatting))
+    assert await chatting.run() is None
+    assert await _asks(bench) == 0
+    [approval] = await bench.session.scalars(select(Approval))
+    decided = {"decision": "approve", "version": approval.version}
+    r = await alice.post(f"/api/approvals/{approval.id}/decide", json=decided)
+    assert r.status_code == 200, r.text
+    assert await chatting.run() is None
+    assert await _asks(bench) == 1
 
 
 async def _released_question(chatting: Chatting) -> None:

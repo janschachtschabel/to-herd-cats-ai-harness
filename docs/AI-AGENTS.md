@@ -229,8 +229,8 @@ There are four kinds:
 | Heartbeat | every 15 to 1,440 minutes within active hours (weekdays, from–to, time zone) it goes through a checklist |
 | On changes (event rule) | when something happens in a space: a page changed or published, mail received in the team mailbox, an event in the space's calendar created or changed, a ticket created (optionally only with a tag or a kind), an attachment uploaded, a page's review due |
 
-**My automations** (sidebar) lists one's own with the next term and the last run; a
-space's **Automations** tab shows those at its channels and tickets, as far as one sees
+**Automatic tasks** (sidebar) lists one's own with the next term and the last run; a
+space's **AI → Automatic tasks** shows those at its channels and tickets, as far as one sees
 them; an agent's page shows its own under **When the agent works**, with "New
 automation" right there. The view of an automation names the next
 terms (in its time zone) and the **log** of every term: started (with a link to the

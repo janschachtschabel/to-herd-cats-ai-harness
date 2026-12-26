@@ -37,7 +37,8 @@ describe('MCP administration', () => {
       'GET /api/ai/mcp/tokens': page([]),
     })
     const { user } = await renderApp('/admin/ai')
-    await user.click(await screen.findByRole('link', { name: 'MCP-Zugang' }))
+    // The access is the first page of the group.
+    await user.click(await screen.findByRole('link', { name: 'Externe Werkzeuge (MCP)' }))
     const access = await screen.findByRole('checkbox', { name: /Zugangstoken erlauben/ })
     expect(access).not.toBeChecked()
     expect(screen.getByText(/Niemand kann Zugangstoken anlegen/)).toBeInTheDocument()

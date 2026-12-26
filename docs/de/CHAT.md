@@ -48,7 +48,8 @@ dort unter „Dateien“.
 Ist es erlaubt, kann der Chat eure [KI-Agenten](AGENTEN.md) fragen: „Frag Hilda, wie wir
 Rücksendungen behandeln.“ Deine Frage und die Antwort des Agenten stehen dann in deiner
 Direktnachricht mit ihm; der Chat wartet darauf und macht mit der Antwort weiter. Er fragt nur
-Agenten, die du auch selbst ansprechen darfst. Braucht der Agent erst eine Freigabe von dir
+Agenten, die du auch selbst ansprechen darfst. Hat er vorher etwas gelesen, das nicht alle
+sehen dürfen, gibst du die Frage erst frei. Braucht der Agent erst eine Freigabe von dir
 oder länger als 15 Minuten, sagt der Chat, wo die Antwort erscheinen wird.
 
 Schreibst du weiter, während der Chat wartet, geht es mit dieser Nachricht weiter, sobald er
@@ -135,4 +136,5 @@ Laufansicht sind die jeder Unterhaltung. Die Gebiete sind als Einträge je Werkz
 
 Eine Frage an einen Agenten trägt weiter, was der Chat gelesen hat. Darum wird sie nur
 gestellt, wenn das an die Verbindung des Agenten gehen darf; hat der Chat etwas Eigenes der
-Person gelesen (Kalender, Postfach) oder etwas von außen, gibt sie die Frage vorher frei.
+Person gelesen (Kalender, Postfach), etwas von außen, einen Entwurf oder einen Bereich, der
+nicht allen offen steht, gibt sie die Frage vorher frei.

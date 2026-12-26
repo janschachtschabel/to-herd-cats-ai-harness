@@ -240,8 +240,8 @@ images and ZIP files: attachments without text.
   the others meanwhile, so it holds none up. When all slots for child processes are
   taken, the file comes up again after a minute, without counting as a failure.
 - **In the interface** (M5 rest Task 6): A page's attachment list names the state of
-  each such file in words beside a sign ("Being converted to Markdown …", "Available as
-  Markdown", "… truncated", "Conversion failed" with the reason: too large, too costly,
+  each such file in words beside a sign ("Making the text readable …", "Text can be read
+  and searched", "…, but was cut short", "Conversion failed" with the reason: too large, too costly,
   no text, storage unreachable); while a file waits, the list asks again, first after
   three seconds, then each time twice as long up to at most once a minute; after a
   failed request it does not ask again until "Try again" or a reload brings an answer.

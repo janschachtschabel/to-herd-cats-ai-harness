@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { AppShell } from '@/app/shell/AppShell'
 import { Button } from '@/components/ui/button'
+import { useMe } from '@/features/auth/queries'
 
 export function NotFoundPage() {
   const { t } = useTranslation()
@@ -12,5 +14,16 @@ export function NotFoundPage() {
         <Link to="/spaces">{t('notFound.back')}</Link>
       </Button>
     </div>
+  )
+}
+
+/** An address no page has: inside the shell for who is signed in, so the way back is
+ *  the sidebar as ever; alone for anybody else. */
+export function UnknownAddress() {
+  if (!useMe()) return <NotFoundPage />
+  return (
+    <AppShell>
+      <NotFoundPage />
+    </AppShell>
   )
 }

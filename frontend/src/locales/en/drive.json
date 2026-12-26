@@ -232,7 +232,7 @@
       "drive": "Google Drive",
       "driveHint": "People and spaces may connect Google Drive: people in their profile (top right, under their own name), spaces in the space settings. Files are only read, never changed. First you need a Google app for Drive (on this page).",
       "mail": "Email",
-      "mailHint": "People and spaces may connect mailboxes (IMAP or Gmail), read mail, answer it and take it into tickets. Gmail needs a Google app (on this page). IMAP servers on other than the usual ports work only when the operator allows them (HERD_MAIL_ALLOWED_HOSTS).",
+      "mailHint": "People and spaces may connect mailboxes (IMAP or Gmail), read mail, answer it and take it into tickets. Gmail needs a Google app (on this page). IMAP servers on other than the usual ports work only when the operator allows them.",
       "obsidian": "Obsidian",
       "obsidianHint": "People may connect a space with an Obsidian vault on their device and keep both in step, with their own rights. Every connection has a key of its own; switching this off ends all keys for good, and the notes stay on both sides.",
       "apps": {

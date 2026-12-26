@@ -19,7 +19,7 @@ export const MAX_OWN = 3
 
 /** „Google Drive“ in the profile: her own connections. Without `drive.connect` (a
  *  guest, or Drive switched off) nothing is offered but letting go of what she has;
- *  with none (or none read) and no right, the section is not shown. */
+ *  with none (or none read) and no right, only who manages Drive is told it is off. */
 export function DriveAccounts() {
   const { t } = useTranslation()
   const id = useId()
@@ -27,7 +27,8 @@ export function DriveAccounts() {
   const accounts = useDriveAccounts()
   const mine = (accounts.data ?? []).filter((account) => account.ownership === 'person')
   if (!abilities.connect && mine.length === 0) {
-    // Texts elsewhere send people here; say why there is nothing (review row P4).
+    // Only who can switch it on is told that it is off (review row P4, B13).
+    if (!abilities.manage) return null
     return (
       <section aria-labelledby={`${id}-title`} className="mt-8 flex flex-col gap-3 border-t pt-6">
         <h2 id={`${id}-title`} className="text-base font-semibold">

@@ -1,45 +1,62 @@
 import { Link } from '@tanstack/react-router'
 import {
   BookOpen,
+  Bot,
   CalendarClock,
   CalendarDays,
-  Inbox,
   Files,
+  Inbox,
   Layers,
   ScrollText,
   SquareKanban,
+  Ticket,
   Timer,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { automationAbilities } from '@/features/automations/abilities'
 import { calendarAbilities } from '@/features/calendars/abilities'
 import { ProposalsTab } from '@/features/proposals/ProposalsTab'
+import { TabRow, tabLook } from '@/features/shared/TabRow'
 import { skillAbilities } from '@/features/skills/abilities'
 import { ticketAbilities } from '@/features/tickets/abilities'
 import type { Me, Space } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { wikiAbilities } from './abilities'
+
+const TICKET_VIEWS = [
+  { view: 'board', to: '/spaces/$spaceId/board', icon: SquareKanban },
+  { view: 'epics', to: '/spaces/$spaceId/epics', icon: Layers },
+  { view: 'sprints', to: '/spaces/$spaceId/sprints', icon: Timer },
+  { view: 'backlog', to: '/spaces/$spaceId/backlog', icon: Inbox },
+] as const
+
+const AI_VIEWS = [
+  {
+    view: 'skills',
+    to: '/spaces/$spaceId/skills',
+    icon: ScrollText,
+    labelKey: 'skills.tab',
+  },
+  {
+    view: 'automations',
+    to: '/spaces/$spaceId/automations',
+    icon: CalendarClock,
+    labelKey: 'automations.space.tab',
+  },
+] as const
 
 export type SpaceView =
   | 'wiki'
   | 'files'
   | 'proposals'
-  | 'board'
-  | 'epics'
-  | 'sprints'
-  | 'backlog'
-  | 'skills'
-  | 'automations'
+  | 'settings'
+  | (typeof TICKET_VIEWS)[number]['view']
+  | (typeof AI_VIEWS)[number]['view']
 
-const tab =
-  'inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-
-/** The views of a space: its wiki (pages, trash, settings), the files of
- *  its pages, its proposals for page
- *  editors (with the number of open ones), with `ticket.read` its board, its epics, its sprints and its backlog, and its skills for those who may
- *  read them (AI and a role in the space, or `skill.manage`), and its automations
- *  for people with AI and a role here (or `agent.manage`), and with `calendar.read` its
- *  calendar (the calendar page filtered to the space, plan M10). */
+/** The views of a space as few tabs: its wiki (pages, trash), its files, its proposals
+ *  for page editors (with the number of open ones), with `ticket.read` its tickets, with
+ *  `calendar.read` its calendar (the calendar page filtered to the space), and with AI
+ *  and a role here (or the right to manage them) its skills and automatic tasks. Tickets
+ *  and AI hold several views: a second row names them while one is open. */
 export function SpaceTabs({
   space,
   me,
@@ -51,76 +68,81 @@ export function SpaceTabs({
 }) {
   const { t } = useTranslation()
   const params = { spaceId: space.id }
-  // The router marks a link current by itself (the wiki's on every space address);
-  // here the view decides, so only exact addresses count for the router.
-  const look = (view: SpaceView) => ({
-    activeOptions: { exact: true },
-    'aria-current': current === view ? ('page' as const) : undefined,
-    className: cn(
-      tab,
-      current === view
-        ? 'border-primary font-medium text-foreground'
-        : 'border-transparent text-muted-foreground hover:text-foreground',
-    ),
-  })
+  const look = (view: SpaceView) => tabLook(current === view ? 'page' : 'none')
+  const ticketsOpen = TICKET_VIEWS.some(({ view }) => view === current)
+  const may = {
+    skills: skillAbilities(me, space).read,
+    automations: automationAbilities(me, space).list,
+  }
+  const aiViews = AI_VIEWS.filter(({ view }) => may[view])
+  const aiOpen = aiViews.some(({ view }) => view === current)
   return (
-    <nav
-      aria-label={t('tickets.space.views')}
-      className="mb-4 flex gap-1 overflow-x-auto border-b print:hidden"
-    >
-      <Link to="/spaces/$spaceId" params={params} {...look('wiki')}>
-        <BookOpen className="size-4" aria-hidden />
-        {t('tickets.space.wiki')}
-      </Link>
-      <Link to="/spaces/$spaceId/files" params={params} {...look('files')}>
-        <Files className="size-4" aria-hidden />
-        {t('wiki.files.title')}
-      </Link>
-      {wikiAbilities(space, me).edit && (
-        <ProposalsTab space={space} linkProps={look('proposals')} />
-      )}
-      {ticketAbilities(space.my_role).read && (
-        <>
-          <Link to="/spaces/$spaceId/board" params={params} {...look('board')}>
-            <SquareKanban className="size-4" aria-hidden />
-            {t('tickets.space.board')}
-          </Link>
-          <Link to="/spaces/$spaceId/epics" params={params} {...look('epics')}>
-            <Layers className="size-4" aria-hidden />
-            {t('tickets.space.epics')}
-          </Link>
-          <Link to="/spaces/$spaceId/sprints" params={params} {...look('sprints')}>
-            <Timer className="size-4" aria-hidden />
-            {t('tickets.space.sprints')}
-          </Link>
-          <Link to="/spaces/$spaceId/backlog" params={params} {...look('backlog')}>
-            <Inbox className="size-4" aria-hidden />
-            {t('tickets.space.backlog')}
-          </Link>
-        </>
-      )}
-      {calendarAbilities(space.my_role).read && (
-        <Link
-          to="/calendar"
-          search={{ space: space.id }}
-          className={cn(tab, 'border-transparent text-muted-foreground hover:text-foreground')}
-        >
-          <CalendarDays className="size-4" aria-hidden />
-          {t('nav.calendar')}
+    <div className="mb-4 flex flex-col gap-2 print:hidden">
+      <TabRow label={t('tickets.space.views')}>
+        <Link to="/spaces/$spaceId" params={params} {...look('wiki')}>
+          <BookOpen className="size-4" aria-hidden />
+          {t('tickets.space.wiki')}
         </Link>
-      )}
-      {skillAbilities(me, space).read && (
-        <Link to="/spaces/$spaceId/skills" params={params} {...look('skills')}>
-          <ScrollText className="size-4" aria-hidden />
-          {t('skills.tab')}
+        <Link to="/spaces/$spaceId/files" params={params} {...look('files')}>
+          <Files className="size-4" aria-hidden />
+          {t('wiki.files.title')}
         </Link>
+        {wikiAbilities(space, me).edit && (
+          <ProposalsTab space={space} linkProps={look('proposals')} />
+        )}
+        {ticketAbilities(space.my_role).read && (
+          <Link
+            to="/spaces/$spaceId/board"
+            params={params}
+            {...tabLook(ticketsOpen ? 'group' : 'none')}
+          >
+            <Ticket className="size-4" aria-hidden />
+            {t('tickets.space.tickets')}
+          </Link>
+        )}
+        {calendarAbilities(space.my_role).read && (
+          <Link to="/calendar" search={{ space: space.id }} {...tabLook('none')}>
+            <CalendarDays className="size-4" aria-hidden />
+            {t('nav.calendar')}
+          </Link>
+        )}
+        {aiViews[0] && (
+          <Link to={aiViews[0].to} params={params} {...tabLook(aiOpen ? 'group' : 'none')}>
+            <Bot className="size-4" aria-hidden />
+            {t('tickets.space.ai')}
+          </Link>
+        )}
+      </TabRow>
+      {ticketsOpen && (
+        <TabRow label={t('tickets.space.tickets')} nested>
+          {TICKET_VIEWS.map(({ view, to, icon: Icon }) => (
+            <Link
+              key={view}
+              to={to}
+              params={params}
+              {...tabLook(view === current ? 'page' : 'none', true)}
+            >
+              <Icon className="size-4" aria-hidden />
+              {t(`tickets.space.${view}`)}
+            </Link>
+          ))}
+        </TabRow>
       )}
-      {automationAbilities(me, space).list && (
-        <Link to="/spaces/$spaceId/automations" params={params} {...look('automations')}>
-          <CalendarClock className="size-4" aria-hidden />
-          {t('automations.space.tab')}
-        </Link>
+      {aiOpen && (
+        <TabRow label={t('tickets.space.ai')} nested>
+          {aiViews.map(({ view, to, icon: Icon, labelKey }) => (
+            <Link
+              key={view}
+              to={to}
+              params={params}
+              {...tabLook(view === current ? 'page' : 'none', true)}
+            >
+              <Icon className="size-4" aria-hidden />
+              {t(labelKey)}
+            </Link>
+          ))}
+        </TabRow>
       )}
-    </nav>
+    </div>
   )
 }

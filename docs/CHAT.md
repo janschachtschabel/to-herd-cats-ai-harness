@@ -45,7 +45,8 @@ Taking a file out of a message leaves it in your space. You delete it there, und
 If it is allowed, the chat can ask your [AI agents](AI-AGENTS.md): "Ask Hilda how we handle
 returns." Your question and the agent's answer then stand in your direct message with that
 agent, and the chat waits for it and goes on with the answer. It asks only agents you may
-address yourself. Does the agent need a release from you first, or longer than 15 minutes,
+address yourself. If it has read something before that not everybody may see, you release the
+question first. Does the agent need a release from you first, or longer than 15 minutes,
 the chat tells you where the answer will appear.
 
 While the chat waits, a further message of yours there is taken up once it is done.
@@ -127,5 +128,6 @@ run view are those of every conversation. The areas are stored as the agent's en
 (`agent_tool`) and read back from them.
 
 A question to an agent carries what the chat has read. So it is asked only if that may go to
-the agent's connection; when the chat read something of the person's own (calendar, mailbox)
-or something from outside, she releases the question first.
+the agent's connection. When the chat read something of the person's own (calendar, mailbox),
+something from outside, a draft or a space not open to everybody, she releases the question
+first.

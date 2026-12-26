@@ -330,7 +330,7 @@
       "text": "{{name}} kann sich danach wieder anmelden."
     },
     "signOut": {
-      "action": "Abmelden",
+      "action": "Überall abmelden",
       "openNamed": "{{name}} überall abmelden",
       "title": "Überall abmelden?",
       "text": "Alle Sitzungen von {{name}} enden sofort auf jedem Gerät. {{name}} kann sich gleich wieder anmelden."

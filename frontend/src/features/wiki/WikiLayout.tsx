@@ -29,10 +29,11 @@ const VIEWS = [
   'backlog',
   'skills',
   'automations',
+  'settings',
 ] as const satisfies readonly SpaceView[]
 
-/** A space: its page tree on the left, the page (or trash, settings) on the right;
- *  the files and the ticket views (board, epics, sprints, backlog) take the whole width. */
+/** A space: its page tree on the left, the page (or trash) on the right;
+ *  every other view (files, tickets, settings) takes the whole width, without the tree. */
 export function WikiLayout({ spaceId }: { spaceId: string }) {
   const space = useSpace(spaceId)
   const { view } = useSearch({ strict: false })

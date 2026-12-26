@@ -101,6 +101,48 @@ test("the names of the operator's settings are read in a line or two", async () 
   await page.close();
 });
 
+/** Fields of the open dialog whose painted focus frame leaves the dialog or meets its X. */
+const badFrames = (dialog) =>
+  dialog.evaluate((box) => {
+    const inside = box.getBoundingClientRect();
+    const x = box.querySelector(":scope > [data-slot=dialog-close]")?.getBoundingClientRect();
+    const bad = [];
+    for (const field of box.querySelectorAll("input:not([type=file]), textarea, select")) {
+      field.focus({ focusVisible: true });
+      const style = getComputedStyle(field);
+      const seen = style.outlineStyle !== "none" && !/, 0\)$|\/ 0\)$/.test(style.outlineColor);
+      const grow = seen ? parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset) : 0;
+      const at = field.getBoundingClientRect();
+      const frame = [at.left - grow, at.top - grow, at.right + grow, at.bottom + grow];
+      const out = frame[0] < inside.left || frame[1] < inside.top || frame[2] > inside.right;
+      const meets = x && frame[2] > x.left && frame[1] < x.bottom && frame[3] > x.top;
+      if (out || meets) bad.push(field.getAttribute("aria-label") ?? field.name ?? field.id);
+    }
+    return bad;
+  });
+
+for (const width of [390, 1280]) {
+  test(`at ${width} px the search's focus stays in its bar, clear of the X, and is seen`, async () => {
+    const page = await owner.newPage();
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/spaces");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Suche" });
+    const field = dialog.getByRole("combobox", { name: "Suchbegriff" });
+    await expect(field).toBeFocused();
+    await expect.poll(() => badFrames(dialog)).toEqual([]);
+    // The line below the bar shows the focus, and lets go with it.
+    const line = () =>
+      field.evaluate((f) => getComputedStyle(f.parentElement).borderBottomColor);
+    await field.focus();
+    const focused = await line();
+    await dialog.getByRole("checkbox", { name: "Nur Dateien" }).focus();
+    expect(await line()).not.toBe(focused);
+    await page.close();
+  });
+}
+
 const link = {
   id: "00000000-0000-4000-8000-000000000001",
   added_by_id: "00000000-0000-4000-8000-000000000002",

@@ -83,7 +83,7 @@ export function BoardCard({
           className="min-w-0 flex-1 rounded-sm text-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <span className="font-mono text-xs text-muted-foreground">{ticket.key}</span>{' '}
-          <span className="font-medium break-words">{ticket.title}</span>
+          <span className="font-medium break-words hyphens-auto">{ticket.title}</span>
         </Link>
         {movable && (
           <DropdownMenu>

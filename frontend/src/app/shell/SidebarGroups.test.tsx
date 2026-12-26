@@ -62,6 +62,52 @@ describe('sidebar groups', () => {
     expect(open('KI-Agenten')).toBe(true)
   })
 
+  test('spaces stand under their team, my own first and those of no team last', async () => {
+    const team = (name: string) => ({ id: `team-${name}`, name })
+    mockApi(
+      shellRoutes(me, [
+        makeSpace({ kind: 'open', name: 'Allgemein' }),
+        makeSpace({ name: 'Verkauf', team: team('Vertrieb') }),
+        makeSpace({ name: 'Angebote', team: team('Vertrieb') }),
+        makeSpace({ name: 'Technik', team: team('Entwicklung') }),
+        makeSpace({ kind: 'personal', name: me.user.name, owner_user_id: me.user.id }),
+      ]),
+    )
+    await renderApp('/activity')
+    await section('spaces').findByRole('link', { name: 'Technik' })
+    const list = nav().querySelector('[data-section="spaces"]')!
+    expect(
+      [...list.querySelectorAll('h3, li')].map((e) => `${e.tagName} ${e.textContent}`),
+    ).toEqual([
+      'LI Mein Bereich',
+      'H3 Entwicklung',
+      'LI Technik',
+      'H3 Vertrieb',
+      'LI Angebote',
+      'LI Verkauf',
+      'H3 Ohne Team',
+      'LI Allgemein',
+    ])
+  })
+
+  test('a space open to everyone shows at once, however many teams stand above it', async () => {
+    const spaces = Array.from({ length: 8 }, (_, n) =>
+      makeSpace({ name: `Projekt ${n}`, team: { id: 'team-a', name: 'Vertrieb' } }),
+    )
+    mockApi(shellRoutes(me, [...spaces, makeSpace({ kind: 'open', name: 'Allgemein' })]))
+    await renderApp('/activity')
+    await section('spaces').findByRole('link', { name: 'Projekt 0' })
+    expect(section('spaces').getByRole('link', { name: 'Allgemein' })).toBeInTheDocument()
+    expect(section('spaces').queryByRole('link', { name: 'Projekt 7' })).toBeNull()
+  })
+
+  test('without a team the spaces are one list without subheadings', async () => {
+    mockApi(shellRoutes(me, [makeSpace({ name: 'Projekt' })]))
+    await renderApp('/activity')
+    await section('spaces').findByRole('link', { name: 'Projekt' })
+    expect(section('spaces').queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
   test('the groups used last are open when the app opens', async () => {
     localStorage.setItem(store, JSON.stringify({ groups: ['agents', 'direct'] }))
     mockApi(shellRoutes(me))

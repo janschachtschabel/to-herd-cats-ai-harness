@@ -12,7 +12,11 @@ the chat goes on.
 
 What the chat read must be allowed at the asked agent's model (`reads_allowed_at`), and
 under the personal mark the person releases the question first (`writing.effect`); under
-the outside mark too (`policy.watched`: a `WRITE` tool). With the answer the chat has read
+the outside mark too (`policy.watched`: a `WRITE` tool). The asked run knows nothing of
+what the chat read, so its own checks could not hold a draft or closed knowledge back:
+a question asked after the chat read something not everybody may read waits for her
+release as well (`leaks_into_organisation`); released, it is what she says herself. With
+the answer the chat has read
 what the agent read for it (`_take_over`): spaces, pages, tickets, drafts, files and the
 marks, journaled with the call, so where the chat may write afterwards (the leak rule,
 drafts) and what stops it (a page locked since) are as if it had read them itself. What
@@ -29,6 +33,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.authorship import VIA_TOKEN_CHARS, Authorship
+from app.core.errors import NotFound
 from app.core.models_base import utcnow
 from app.modules.agents import outside_mark
 from app.modules.agents.ask_models import RunAsk
@@ -43,9 +48,9 @@ from app.modules.agents.run_models import Run, RunState, StopReason
 from app.modules.agents.run_repository import RunRepository
 from app.modules.agents.standing import refusal as standing_refusal
 from app.modules.agents.standing import run_target, visible_agent
-from app.modules.agents.toolbox.base import ToolContext, Wait
+from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext, Wait
 from app.modules.agents.toolbox.shown import shown, within
-from app.modules.agents.toolbox.writing import effect, refusal, release_first
+from app.modules.agents.toolbox.writing import effect, leaks_into_organisation, refusal
 from app.modules.ai.effective import personal_agents_allowed
 from app.modules.ai.models import DataLocation
 from app.modules.ai.repository import ConnectionRepository
@@ -144,15 +149,19 @@ async def _ask(
     assert ctx.call is not None
     call = ctx.call
     until = utcnow() + MAX_WAIT
-    release_first(ctx)
+    try:
+        agent = await visible_agent(ctx.session, ctx.actor, args.agent_id)
+    except NotFound:
+        return refusal(SOURCE, NOT_FOUND, attrs)
+    why = await standing_refusal(ctx.session, ctx.actor, agent)
+    if why is not None:
+        return refusal(SOURCE, f"The agent cannot work now ({why.value}).", attrs)
+    if not await _may_go_to(ctx, agent):
+        return refusal(SOURCE, POLICY, attrs)
+    if await leaks_into_organisation(ctx):
+        ctx.owed.release = True
 
     async def write() -> ToolResult:
-        agent = await visible_agent(ctx.session, ctx.actor, args.agent_id)
-        why = await standing_refusal(ctx.session, ctx.actor, agent)
-        if why is not None:
-            return refusal(SOURCE, f"The agent cannot work now ({why.value}).", attrs)
-        if not await _may_go_to(ctx, agent):
-            return refusal(SOURCE, POLICY, attrs)
         opened = await DmService(ctx.session).open(ctx.actor, [], agent.id)
         dm = await ConversationReader(ctx.session).readable(
             ctx.actor, opened.conversation.id, lock=True

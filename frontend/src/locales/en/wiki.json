@@ -22,7 +22,7 @@
   },
   "wiki": {
     "space": {
-      "settings": "Members"
+      "settings": "Members and settings"
     },
     "tree": {
       "title": "Pages",
@@ -191,10 +191,10 @@
       "deleteTitle": "Delete the attachment?",
       "deleteText": "“{{name}}” is deleted. Links to it stop working.",
       "conversion": {
-        "queued": "Being converted to Markdown …",
+        "queued": "Making the text readable …",
         "switchedOff": "Waiting: converting PDF and Office files is switched off.",
-        "done": "Available as Markdown",
-        "truncated": "Available as Markdown, shortened",
+        "done": "Text can be read and searched",
+        "truncated": "Text can be read and searched, but was cut short",
         "failed": "Conversion failed",
         "preview": "Preview",
         "previewNamed": "Preview of {{name}}",

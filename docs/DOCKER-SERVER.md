@@ -541,7 +541,7 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
 ## The search by meaning
 
 Out of the box the search finds words. To let it find what is meant as well, open
-**Administration → AI → Semantic index** and press **"Install model"**. The page first
+**Administration → AI settings → Semantic index** and press **"Install model"**. The page first
 says what comes (about 330 MB from huggingface.co) and whether the server has the disk
 and the memory for it: about 1 GB of memory must be free. After that everything goes by
 itself: the app checks the files, keeps them in the volume `app-data` and builds the
@@ -622,7 +622,7 @@ addition.
 
 The addresses under `demo.example` receive no mail; that is on purpose. Two agents
 (Hilda and Otto, without a run, with two skills from the bundled library) are created
-only when an AI model was assigned to everyone beforehand (Administration → AI →
+only when an AI model was assigned to everyone beforehand (Administration → AI settings →
 Assignments, "Organisation standard"); otherwise the page says "Agents skipped". There
 are no agent runs, connections to the outside or switches turned.
 

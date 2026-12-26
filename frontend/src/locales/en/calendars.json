@@ -478,7 +478,6 @@
       "pendingHint": "Google sends this address the invitation once the linked calendar is next synced.",
       "byProvider": "delivered by Google",
       "byProviderHint": "Google sends this address the invitation from the linked calendar.",
-      "downloadIcs": "Download the event as an .ics file",
       "unsent": "The address typed is not added yet. Add it or clear the field."
     },
     "answer": {
@@ -948,6 +947,7 @@
       "invitees_one": "1 invitee",
       "invitees_other": "{{count}} invitees",
       "unknownInvitee": "No longer in the organisation"
-    }
+    },
+    "side": "Calendars and display"
   }
 }

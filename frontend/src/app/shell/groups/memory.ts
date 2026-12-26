@@ -75,10 +75,12 @@ export interface Weighed {
   current: boolean
   /** Something waits here for her: unread messages, a release. */
   waiting: boolean
+  /** Shows before the others while the group is short, wherever it stands. */
+  early?: boolean
 }
 
 /** The keys a long group shows while short: the open entry, those with something
- *  waiting, those used last, then the first ones, up to `SHORT` in all (more only
+ *  waiting, those used last, the early ones, then the first ones, up to `SHORT` in all (more only
  *  where more wait: what waits is never cut). */
 export function shortKeys(items: readonly Weighed[], recent: readonly string[] = []): Set<string> {
   const known = new Set(items.map((item) => item.key))
@@ -86,6 +88,7 @@ export function shortKeys(items: readonly Weighed[], recent: readonly string[] =
     ...items.filter((item) => item.current).map((item) => item.key),
     ...items.filter((item) => item.waiting).map((item) => item.key),
     ...recent.filter((key) => known.has(key)),
+    ...items.filter((item) => item.early).map((item) => item.key),
     ...items.map((item) => item.key),
   ]
   return new Set([...new Set(wanted)].slice(0, Math.max(SHORT, closedKeys(items).size)))

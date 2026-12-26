@@ -180,7 +180,7 @@ administrator ([Your profile](docs/USAGE.md#your-profile)).
 
 ### A language model
 
-Under **Administration → AI** you set up a connection, fetch its models and choose one
+Under **Administration → AI settings** you set up a connection, fetch its models and choose one
 as "Organisation standard". OpenAI with `gpt-6-luna`, or Ollama and LM Studio on your
 own computer, step by step: [Connecting a language model](docs/AI.md#connecting-a-language-model).
 

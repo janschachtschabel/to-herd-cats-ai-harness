@@ -67,7 +67,7 @@ describe('spaces', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${created.id}`))
     // A new space opens its (empty) wiki; members are one link away.
     expect(await screen.findByText(/Lege die erste an/)).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Mitglieder' }))
+    await user.click(screen.getByRole('link', { name: 'Mitglieder und Einstellungen' }))
     // The sidebar lists the new space without a reload.
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     expect(await within(nav).findByRole('link', { name: 'Team Dienste' })).toBeInTheDocument()
