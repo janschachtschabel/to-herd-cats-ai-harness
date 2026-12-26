@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { driveText, mailText, signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
 import { plainMentions } from '@/features/messaging/mentions'
+import { plainSnippet } from '@/features/search/snippet'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
 import { When } from '@/features/shared/When'
 import type { ActivityEntry } from '@/lib/api'
@@ -93,7 +95,8 @@ function whereOf(
   return t('activity.proposalWhere')
 }
 
-/** One entry of the activity: its sentence, details, „Öffnen“ and „Erledigt“. */
+/** One entry of the activity: its sentence, details, „Öffnen“ (its area is the whole
+ *  row) and „Erledigt“. What else can be pressed in a row lies above that area. */
 export function ActivityItem({
   entry,
   spaceNames,
@@ -102,6 +105,7 @@ export function ActivityItem({
   spaceNames: ReadonlyMap<string, string>
 }) {
   const { t } = useTranslation()
+  const sentenceId = useId()
   const me = useMe()
   const open = useOpenMessage()
   const navigate = useNavigate()
@@ -162,15 +166,16 @@ export function ActivityItem({
   return (
     <li
       className={cn(
-        'flex items-start gap-3 rounded-lg border p-3',
+        'relative flex items-start gap-3 px-3 py-3',
+        opens && 'hover:bg-accent/50',
         // Done: a muted ground and its badge, never a lowered opacity, which would
         // take muted text below 4.5:1 (review G4-7).
-        unread ? 'border-primary/40 bg-primary/5' : entry.done_at ? 'bg-muted/50' : 'bg-background',
+        unread ? 'bg-primary/5' : entry.done_at && 'bg-muted/50',
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-sm">
+        <p id={sentenceId} className="text-sm">
           {unread && <span className="sr-only">{t('activity.unread')} </span>}
           {entry.reason === 'automation' ? (
             <AutomationSentence entry={entry} />
@@ -206,11 +211,13 @@ export function ActivityItem({
             </>
           )}
         </p>
-        <CalendarDetails entry={entry} />
+        <div className="relative z-10 w-fit max-w-full">
+          <CalendarDetails entry={entry} />
+        </div>
         <SyncDetails entry={entry} />
         {entry.snippet && (
           <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
-            {intake ? entry.snippet : plainMentions(entry.snippet)}
+            {intake ? entry.snippet : plainSnippet(plainMentions(entry.snippet))}
           </p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -220,7 +227,13 @@ export function ActivityItem({
       </div>
       <div className="flex shrink-0 gap-1">
         {opens && (
-          <Button size="sm" variant="outline" onClick={go}>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-describedby={sentenceId}
+            className="static after:absolute after:inset-0"
+            onClick={go}
+          >
             {t('activity.open')}
           </Button>
         )}
@@ -228,6 +241,7 @@ export function ActivityItem({
           <Button
             size="sm"
             variant="ghost"
+            className="relative z-10"
             onClick={() => done.mutate()}
             disabled={done.isPending}
             aria-label={author ? t('activity.markDone', { author }) : t('activity.markDoneEntry')}

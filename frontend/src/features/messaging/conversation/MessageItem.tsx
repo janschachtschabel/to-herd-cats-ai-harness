@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { messageAbilities } from '../abilities'
 import { systemText } from '../display'
 import { MessageMarkdown } from '../MessageMarkdown'
+import { AuthorPicture } from './AuthorPicture'
 import { useConversationView } from './ConversationContext'
 import { EditMessageForm } from './EditMessageForm'
 import { useDeleteMessage, useToggleReaction } from './queries'
@@ -107,65 +108,68 @@ function HumanMessage({ message }: { message: Message }) {
       id={`message-${message.id}`}
       aria-label={t('messaging.message.label', { author })}
       className={cn(
-        'group relative rounded-md px-2 py-1.5 hover:bg-muted/40 focus-within:bg-muted/40',
+        'group relative flex gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/40 focus-within:bg-muted/40',
         highlight === message.id && 'bg-amber-100/60 dark:bg-amber-500/15',
       )}
     >
-      <header className="flex items-baseline gap-2">
-        <PersonName
-          author={mail ? null : message.author}
-          name={author}
-          className="text-sm font-semibold"
-        />
-        {(byAgent(message) || message.via_token) && <AgentBadge />}
-        {mail && <Badge variant="secondary">{t('messaging.mail.badge')}</Badge>}
-        {message.via_token && <ViaToken name={message.via_token} />}
-        {message.personal && (
-          <PersonalBadge
-            open={explained}
-            onToggle={() => setExplained((open) => !open)}
-            noteId={`personal-${message.id}`}
+      <AuthorPicture author={mail ? null : message.author} name={author} />
+      <div className="min-w-0 flex-1">
+        <header className="flex items-baseline gap-2">
+          <PersonName
+            author={mail ? null : message.author}
+            name={author}
+            className="text-sm font-semibold"
           />
-        )}
-        <MessageTime iso={message.created_at} />
-        {message.edited_at && !message.deleted_at && (
-          <span className="text-xs text-muted-foreground">{t('messaging.message.edited')}</span>
-        )}
-      </header>
-      {message.personal && explained && <PersonalNote id={`personal-${message.id}`} />}
-      {message.deleted_at ? (
-        <p className="text-sm text-muted-foreground italic">{t('messaging.message.deleted')}</p>
-      ) : editing ? (
-        <EditMessageForm message={message} onDone={() => setEditing(false)} />
-      ) : (
-        <>
-          {isCard(message) ? (
-            <MessageCard message={message} />
-          ) : (
-            <>
-              <MessageMarkdown markdown={message.body_md} meId={meId} />
-              <TicketCards markdown={message.body_md} />
-            </>
+          {(byAgent(message) || message.via_token) && <AgentBadge />}
+          {mail && <Badge variant="secondary">{t('messaging.mail.badge')}</Badge>}
+          {message.via_token && <ViaToken name={message.via_token} />}
+          {message.personal && (
+            <PersonalBadge
+              open={explained}
+              onToggle={() => setExplained((open) => !open)}
+              noteId={`personal-${message.id}`}
+            />
           )}
-          {message.kind === 'agent' &&
-            !message.via_token &&
-            (message.run_id ?? message.client_id) && (
-              <AnswerSources runId={(message.run_id ?? message.client_id) as string} />
+          <MessageTime iso={message.created_at} />
+          {message.edited_at && !message.deleted_at && (
+            <span className="text-xs text-muted-foreground">{t('messaging.message.edited')}</span>
+          )}
+        </header>
+        {message.personal && explained && <PersonalNote id={`personal-${message.id}`} />}
+        {message.deleted_at ? (
+          <p className="text-sm text-muted-foreground italic">{t('messaging.message.deleted')}</p>
+        ) : editing ? (
+          <EditMessageForm message={message} onDone={() => setEditing(false)} />
+        ) : (
+          <>
+            {isCard(message) ? (
+              <MessageCard message={message} />
+            ) : (
+              <>
+                <MessageMarkdown markdown={message.body_md} meId={meId} />
+                <TicketCards markdown={message.body_md} />
+              </>
             )}
-        </>
-      )}
-      <Reactions message={message} canReact={can.react} toggle={toggle} />
-      {replies && message.reply_count > 0 && (
-        <Button
-          variant="link"
-          size="xs"
-          className="px-0"
-          onClick={() => replies(message.id)}
-          aria-label={t('messaging.thread.openWithCount', { count: message.reply_count, author })}
-        >
-          {t('messaging.thread.replies', { count: message.reply_count })}
-        </Button>
-      )}
+            {message.kind === 'agent' &&
+              !message.via_token &&
+              (message.run_id ?? message.client_id) && (
+                <AnswerSources runId={(message.run_id ?? message.client_id) as string} />
+              )}
+          </>
+        )}
+        <Reactions message={message} canReact={can.react} toggle={toggle} />
+        {replies && message.reply_count > 0 && (
+          <Button
+            variant="link"
+            size="xs"
+            className="px-0"
+            onClick={() => replies(message.id)}
+            aria-label={t('messaging.thread.openWithCount', { count: message.reply_count, author })}
+          >
+            {t('messaging.thread.replies', { count: message.reply_count })}
+          </Button>
+        )}
+      </div>
       {!editing && (
         <div className="absolute top-1 right-1 flex gap-0.5 rounded-md border bg-background p-0.5 opacity-0 shadow-sm group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100">
           {can.react && <AddReaction toggle={toggle} />}

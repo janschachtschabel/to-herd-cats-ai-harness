@@ -84,6 +84,21 @@ class UserRepository(BaseRepository[User]):
         stmt = select(User.id, User.name).where(User.org_id == org_id, User.id.in_(user_ids))
         return {user_id: name for user_id, name in await self.session.execute(stmt)}
 
+    async def photo_tags(
+        self, org_id: uuid.UUID, user_ids: Collection[uuid.UUID]
+    ) -> dict[uuid.UUID, str]:
+        """The tags of the pictures of those of these people who are active and have one."""
+        if not user_ids:
+            return {}
+        stmt = select(User.id, User.photo_tag).where(
+            User.org_id == org_id,
+            User.id.in_(user_ids),
+            User.is_active.is_(True),
+            User.photo_tag.is_not(None),
+        )
+        rows = await self.session.execute(stmt)
+        return {user_id: tag for user_id, tag in rows if tag is not None}
+
     async def active_ids(self, org_id: uuid.UUID) -> list[uuid.UUID]:
         """Every active person of the organisation (for announcements to all)."""
         stmt = select(User.id).where(User.org_id == org_id, User.is_active.is_(True))

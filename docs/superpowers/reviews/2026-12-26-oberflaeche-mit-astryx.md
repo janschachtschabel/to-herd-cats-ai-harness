@@ -23,7 +23,7 @@ Regeln und Muster, gebaut mit unseren Bauteilen. Code von Astryx ist nicht entha
 | U2 | Nach „Überall abmelden“, „In den Papierkorb“ oder „Speichern“ im Dialog bleibt die App stumm. | Toast: wenige Worte, Rückgängig, wo es geht; Fehler nie als Toast. | Kurze Rückmeldung unten, beim Papierkorb und beim Lösen einer Seite mit „Rückgängig“. |
 | U3 | Zeiten stehen in Listen immer voll da („26.12.2026, 14:05“). | Timestamp: Neues relativ, Älteres absolut, voll beim Zeigen. | „vor 5 Minuten“, „heute, 14:05“, „gestern, …“; Protokoll und Sicherung bleiben genau. |
 | U4 | Leere Ansichten sind ein grauer Satz; ob etwas fehlt oder nur gefiltert ist, bleibt offen. | EmptyState: Titel, nächster Schritt; bei Filtern „Filter zurücksetzen“. | Symbol, und wo man etwas tun kann, der Knopf dazu; „Filter zurücksetzen“ bei Tickets, Dateien, Skills und Protokoll. |
-| U5 | Bestätigungen melden sich Vorleseprogrammen als gewöhnlicher Dialog. | AlertDialog: eigene Rolle, Abbrechen zuerst im Fokus. | Beides im gemeinsamen Bestätigungsdialog. |
+| U5 | Bestätigungen melden sich Vorleseprogrammen als gewöhnlicher Dialog. | AlertDialog: eigene Rolle. | Die Rolle im gemeinsamen Bestätigungsdialog; der Fokus lag schon auf Abbrechen. |
 | U6 | Der Weg nach oben sieht überall anders aus: `›`, `/`, „Zurück zu …“. | Breadcrumbs: ein Bauteil über der Überschrift. | Ein gemeinsames Bauteil bei Seite, Ticket, Person, Gruppe. |
 | U7 | Nachrichten zeigen nur Namen; wer spricht, sieht man erst beim Lesen. | ChatMessage: Avatar je Absender. | Bild oder Initialen neben jeder Nachricht, Symbol bei Agenten. |
 | U8 | Suchtreffer zeigen rohes Markdown (`**`, `##`, `\|`). | Vorschau ist Text. | Auszüge ohne Auszeichnung. |

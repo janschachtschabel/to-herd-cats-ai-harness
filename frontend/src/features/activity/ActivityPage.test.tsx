@@ -35,6 +35,27 @@ describe('activity', () => {
     expect(api.find('POST', `/api/activity/${entry.id}/read`)).toHaveLength(1)
   })
 
+  test('entries stand under their day; the row opens, beside its other buttons', async () => {
+    const now = new Date().toISOString()
+    const entries = [
+      makeActivity({ created_at: now, snippet: '**fett**' }),
+      makeActivity({ created_at: now }),
+      makeActivity(),
+    ]
+    mockApi({ ...shellRoutes(makeMe([])), 'GET /api/activity': page(entries) })
+    await renderApp('/activity')
+    const today = await screen.findByRole('region', { name: 'Heute' })
+    expect(within(today).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(today).getByText('fett')).toBeInTheDocument()
+    const earlier = screen.getByRole('region', { name: 'Freitag, 13. November 2026' })
+    const item = within(earlier).getByRole('listitem')
+    const open = within(item).getByRole('button', { name: 'Öffnen' })
+    // Its area is the row; „Erledigt“ lies above it.
+    expect(open.className).toMatch(/after:inset-0/)
+    expect(open).toHaveAccessibleDescription(/Lea Löwe hat dich in # allgemein erwähnt/)
+    expect(within(item).getByRole('button', { name: /als erledigt/ }).className).toMatch(/z-10/)
+  })
+
   test('a done entry is marked by its badge and ground, its text at full contrast (G4-7)', async () => {
     const entry = makeActivity({ done_at: '2026-11-20T10:00:00Z', read_at: '2026-11-20T10:00:00Z' })
     mockApi({ ...shellRoutes(makeMe([])), 'GET /api/activity': page([entry]) })

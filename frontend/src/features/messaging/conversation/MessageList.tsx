@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { agentOf } from '@/features/agents/display'
 import { FreshStartMarker } from '@/features/agents/FreshStart'
+import { useDayLabel } from '@/features/shared/dayLabel'
 import { EmptyState, ErrorState, LoadingState, MoreFailed } from '@/features/shared/states'
 import type { Message } from '@/lib/api'
 import { useConversationView } from './ConversationContext'
@@ -10,39 +11,11 @@ import { MessageItem } from './MessageItem'
 import { PendingItem } from './PendingItem'
 import type { PendingMessage } from './pending'
 import type { useMessages } from './queries'
-import { buildTimeline, dayKey } from './timeline'
+import { buildTimeline } from './timeline'
 
 const NEAR = 80 // px: "at the bottom" / "at the top" within this distance
 
-/** Today's and yesterday's day keys, taken when the list is first shown. */
-function useDays(): { today: string; yesterday: string } {
-  const [days] = useState(() => {
-    const now = Date.now()
-    return {
-      today: dayKey(new Date(now).toISOString()),
-      yesterday: dayKey(new Date(now - 86_400_000).toISOString()),
-    }
-  })
-  return days
-}
-
-function DaySeparator({
-  iso,
-  today,
-  yesterday,
-}: {
-  iso: string
-  today: string
-  yesterday: string
-}) {
-  const { t, i18n } = useTranslation()
-  const key = dayKey(iso)
-  const label =
-    key === today
-      ? t('messaging.days.today')
-      : key === yesterday
-        ? t('messaging.days.yesterday')
-        : new Intl.DateTimeFormat(i18n.language, { dateStyle: 'full' }).format(new Date(iso))
+function DaySeparator({ label }: { label: string }) {
   return (
     <div role="separator" aria-label={label} className="my-2 flex items-center gap-3">
       <span className="h-px flex-1 bg-border" />
@@ -110,7 +83,7 @@ export function MessageList({
   const fromBottom = useRef(0)
   const placed = useRef(false)
   const said = useArrivals(list.messages, list.loaded, meId)
-  const days = useDays()
+  const dayLabel = useDayLabel()
 
   useLayoutEffect(() => {
     const el = scroller.current
@@ -171,7 +144,7 @@ export function MessageList({
           {rows.map((row) => (
             <li key={row.key}>
               {row.kind === 'day' ? (
-                <DaySeparator iso={row.date} {...days} />
+                <DaySeparator label={dayLabel(row.date)} />
               ) : row.kind === 'new' ? (
                 <NewMarker />
               ) : row.kind === 'fresh' ? (

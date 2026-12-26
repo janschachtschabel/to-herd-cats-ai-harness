@@ -32,7 +32,7 @@ export function makeMessage(overrides: Partial<Message> = {}): Message {
     id: uid(),
     conversation_id: 'c-1',
     parent_id: null,
-    author: { type: 'user', id: 'someone', name: 'Lea Löwe' },
+    author: { type: 'user', id: 'someone', name: 'Lea Löwe', photo_tag: null },
     kind: 'human',
     body_md: 'Hallo',
     client_id: null,

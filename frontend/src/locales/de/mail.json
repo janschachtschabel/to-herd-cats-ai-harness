@@ -13,7 +13,8 @@
       "drafts": "Entwürfe",
       "newDraft": "Neue Mail",
       "resting": "Dieses Postfach ruht gerade ({{state}}). Lesen und Senden gehen erst wieder, wenn es verbunden ist.",
-      "pick": "Wähle eine Mail aus der Liste."
+      "pick": "Wähle eine Mail aus der Liste.",
+      "views": "Ansichten des Postfachs"
     },
     "search": {
       "label": "Postfach durchsuchen",
