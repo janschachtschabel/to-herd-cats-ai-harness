@@ -91,7 +91,8 @@ export function GroupMembers({ groupId, isTeam }: { groupId: string; isTeam: boo
             )}
           </Field>
         </div>
-        <Button type="submit" disabled={!candidate || add.isPending}>
+        {/* Beside the input, below the height of its label. */}
+        <Button type="submit" className="sm:mt-5.5" disabled={!candidate || add.isPending}>
           {t('groups.members.addSubmit')}
         </Button>
       </form>
