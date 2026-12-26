@@ -13,7 +13,9 @@ the journal (`agents/take_up.py`), so deleting an old answer takes nothing away.
 judged closed: a run that called a tool not in `JUDGED` (whose journal does not say all
 it brought: calendars, external servers, Drive, mail, past runs) keeps its answer, and
 every answer that rests on it, in the app. A new tool stays out until it is decided here
-(`tests/test_run_answer_tools.py`).
+(`tests/test_run_answer_tools.py`). So does an answer that rests on a question the
+person's AI chat asked in her name (`agents/told.py`): the chat reads with all her rights
+and with tools no token has.
 """
 
 import re
@@ -92,7 +94,7 @@ async def may_leave(session: AsyncSession, actor: Actor, answer: Message, reads:
     """`actor`: the token's."""
     if answer.personal or reads.personal or reads.drafts:
         return False
-    if reads.drive_links or reads.drive_files:
+    if reads.drive_links or reads.drive_files or reads.told:
         return False
     repo = ReadRepository(session, actor.org_id)
     now = await repo.now(reads)

@@ -9,7 +9,8 @@ the journal ends before it and the loop calls the model again from there.
 `renamed` gives recorded calls a tool's name as it is now (an external tool's journal
 of an earlier release: `toolbox/external.legacy_names`). A `mark` event restores what
 the run's take-up gave it (`take_up.py`: spaces, pages, drafts, earlier answers'
-spaces, the personal mark, the outside mark, the count of answers left out).
+spaces, chats' questions, the personal mark, the outside mark, the count of answers
+left out).
 """
 
 import uuid
@@ -57,6 +58,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.drive_links |= _ids(read.get("drive_links"))  # review G2-1
             reads.drive_files |= _strings(read.get("drive_files"))
             reads.attachments |= _ids(read.get("attachments"))  # plan M5 rest, task 5
+            reads.told |= _ids(read.get("told"))  # told.py
         elif event.kind == EventKind.MARK:  # what its take-up gave it (take_up.py)
             read = content.get("read") or {}
             reads.spaces |= _ids(content.get("spaces"))
@@ -65,6 +67,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.personal |= read.get("personal") is True
             reads.own_spaces |= _ids(read.get("own_spaces"))  # earlier answers' (RC18-1)
             reads.outside |= read.get("outside") is True  # its take-up's (outside_mark.py)
+            reads.told |= _ids(read.get("told"))  # a chat's question (told.py)
             left_out = int(content.get("left_out") or left_out)
             if "runs" in content:
                 behind = (behind or set()) | _ids(content["runs"])

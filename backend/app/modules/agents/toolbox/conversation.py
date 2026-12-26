@@ -11,7 +11,8 @@
   as such and marks the run (`personal_mark.py`; the host journals it with the
   result); an agent's message brings the spaces its run read into the run's
   `own_spaces` (the policy only, re-check RC18-1), or is left out when the run's
-  policy refuses them for its connection (`carried.py`, a count in `left_out`); a
+  policy refuses them for its connection (`carried.py`, a count in `left_out`), and a
+  question the person's chat asked in her name alike (`told.py`); a
   deleted one carries nothing. A mail (the kind `mail`) or a message a person took
   over from one is shown "(from outside)" and marks the run, as an answer of a run
   under that mark does (`outside_mark.py`, plan M11 decision 20). Nothing from before the
@@ -31,7 +32,8 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, 
 from app.core.errors import NotFound
 from app.core.pagination import PageParams
 from app.core.principal import PrincipalType
-from app.modules.agents import carried, outside_mark
+from app.modules.agents import carried, outside_mark, told
+from app.modules.agents.ask_repository import AskRepository
 from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.personal_mark import PERSONAL_LINE
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
@@ -44,7 +46,7 @@ from app.runtime.loop import ToolResult
 MESSAGES = 30
 SHOWN_KINDS = (MessageKind.HUMAN, MessageKind.AGENT, MessageKind.MAIL)  # not the timeline
 LEFT_OUT = (
-    "- ({count} earlier agent answers left out: what their runs read may not go to this connection)"
+    "- ({count} earlier messages left out: what was read for them may not go to this connection)"
 )
 
 
@@ -100,7 +102,11 @@ async def read_conversation(ctx: ToolContext, args: ReadConversationArgs) -> Too
     found = await message_views(ctx.session, ctx.actor, shown)
     runs = _runs(found) - {ctx.run.id}
     judged = await carried.judge(ctx.session, ctx.run.org_id, runs, ctx.location)
-    views = [v for v in found if _run_of(v.message) not in judged.refused]  # RC2-18-3
+    asked = await AskRepository(ctx.session, ctx.run.org_id).questions(
+        [v.message.id for v in found if v.message.deleted_at is None]
+    )  # what a chat had read when it asked in her name (told.py)
+    out = judged.refused | await told.refused(ctx.session, ctx.run.org_id, asked, ctx.location)
+    views = [v for v in found if not {_run_of(v.message), v.message.id} & out]  # RC2-18-3
     left_out = len(found) - len(views)
     said = [v.message.id for v in views if v.message.deleted_at is None]
     outside = await outside_mark.mark_messages(ctx.session, ctx.run.org_id, ctx.reads, said)
@@ -112,6 +118,7 @@ async def read_conversation(ctx: ToolContext, args: ReadConversationArgs) -> Too
     if any(v.message.personal for v in views):
         ctx.reads.personal = True
     ctx.reads.own_spaces |= judged.spaces_of(_runs(views))  # their policy (RC18-1)
+    await told.note(ctx.session, ctx.run.org_id, ctx.reads, asked - out)
     spaces: frozenset[uuid.UUID] = frozenset()
     if conversation.space_id is not None:
         ctx.reads.spaces.add(conversation.space_id)
