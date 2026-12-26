@@ -138,7 +138,7 @@ Laufzeit wie alle [Agenten](AGENTEN.md): Rechte, Sperren, Budgets, Freigaben, da
 und das Weitermachen nach einem ausgefallenen Worker sind dieselben. Drei Dinge sind anders:
 Er läuft auf dem Modell der fragenden Person, er liest mit ihren Rollen (nie mit der Macht von
 Administratoren über fremde Bereiche), und er ist kein Kollege: Er steht in keinem Verzeichnis,
-lässt sich nicht erwähnen, bekommt weder Tickets noch Automatisierungen und ist über `/mcp`
+lässt sich nicht erwähnen, bekommt weder Tickets noch automatische Aufgaben und ist über `/mcp`
 nicht erreichbar.
 
 Ein Chat ist eine Unterhaltung der Person mit ihm (`conversation.chat`). Routen:

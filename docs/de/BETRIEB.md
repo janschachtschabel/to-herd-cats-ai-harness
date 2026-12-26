@@ -440,7 +440,7 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   `HERD_BOOTSTRAP_ADMIN_*` anlegen.
 - **Schreibgrenze je Person (seit M9b):** je Person und Minute höchstens
   `HERD_WRITE_RATE_PER_MINUTE` (Standard 120) Schreibvorgänge an Inhalten (Seiten,
-  Nachrichten, Reaktionen, Tickets, Vorschläge, Schlagwörter, Kalender) und getrennt davon
+  Nachrichten, Reaktionen, Tickets, Vorschläge, Tags, Kalender) und getrennt davon
   `HERD_UPLOAD_RATE_PER_MINUTE` (Standard 30) Uploads (Anhänge, Kopien einer Drive-Datei
   als Anhang, Importe); gezählt in PostgreSQL über alle Knoten, darüber 429 `rate.limited`
   mit `Retry-After`. Ein Agent hat seinen eigenen Zähler, ebenso groß; ein Werkzeug
