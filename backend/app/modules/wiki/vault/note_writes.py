@@ -75,7 +75,7 @@ class NoteWrites(VaultWrites):
 
     async def delete_note(self, page_id: uuid.UUID, version: int) -> None:
         """Into the trash; its files stay in the vault, on the page for loose files. Those
-        of a draft would be seen there: they go to a note that shows them, else with it."""
+        of a draft would be seen there: they go where any trashed page's go (`trash.py`)."""
         await require(self.session, self.actor, Action.PAGE_TRASH, self.space_id)
         tree = await self.open()
         row = self._note(tree, page_id, version)
@@ -83,13 +83,10 @@ class NoteWrites(VaultWrites):
             await self._write(tree, *names.split(tree.path[page_id]), "", page_id)
             return
         await self._leave_folder(tree, page_id)
-        files = [file.id for file in tree.files.values() if file.page_id == page_id]
+        files = await self.rows.files_on([page_id])
         if files and row.status == PageStatus.PUBLISHED:
             loose = await SpaceFiles(self.session).page(self.actor, self.space_id)
-            await self.rows.hand_over(files, loose.id, lock=row.no_ai)
-        elif files:
-            for id_, page in (await self.rows.showing(files, but=page_id)).items():
-                await self.rows.hand_over([id_], page.id, lock=row.no_ai or page.no_ai)
+            await self.rows.hand_over(files, loose.id)
         await self.pages.trash(self.actor, page_id, version)
         await self._prune(tree, row.parent_id)
 
@@ -113,7 +110,7 @@ class NoteWrites(VaultWrites):
                 keep.add("title")
         note = notes.read_note(text, stem, keep=keep)
         properties = note.properties
-        body = links.from_vault(note.body, tree.links, folder)
+        body = links.from_vault(note.body, tree.links, folder, tree.titles)
         if len(body) > MAX_CONTENT_CHARS or len(properties) > MAX_PROPERTIES_CHARS:
             raise ValidationFailed(code="vault.note_too_large")
         title = note.title if note.title and len(note.title) <= MAX_TITLE_CHARS else stem
@@ -177,26 +174,28 @@ class NoteWrites(VaultWrites):
         )
 
     async def _take_files(self, tree: VaultTree, page: Page) -> None:
-        """Loose files the note shows belong to it from now on. A draft hides what it
-        holds: it takes none another note shows, and gives up what a published note shows."""
+        """Loose files a published note shows belong to it from now on, and those of the
+        vault that a draft holds. A draft hides what it holds: it takes none, but locked for
+        AI it locks the loose ones it shows."""
         if page.id == tree.files_page:
             return
-        published = page.status == PageStatus.PUBLISHED
         shown = [tree.files[id_] for id_ in links.linked(page.content_md) if id_ in tree.files]
-        taken = [file.id for file in shown if file.page_id == tree.files_page]
-        if published:
-            taken += [
-                file.id
-                for file in shown
-                if file.vault_path is not None
+        if page.status != PageStatus.PUBLISHED:
+            if page.no_ai and (own := [f.id for f in shown if f.page_id == tree.files_page]):
+                await self.rows.lock(own)
+            return
+        taken = [
+            file.id
+            for file in shown
+            if file.page_id == tree.files_page
+            or (
+                file.vault_path is not None
                 and file.page_id != page.id
                 and tree.pages[file.page_id].status == PageStatus.DRAFT
-            ]
-        elif taken:
-            elsewhere = await self.rows.showing(taken, but=page.id)
-            taken = [id_ for id_ in taken if id_ not in elsewhere]
+            )
+        ]
         if taken:
-            await self.rows.hand_over(taken, page.id, lock=page.no_ai)
+            await self.rows.hand_over(taken, page.id)
 
     # --- the tree ------------------------------------------------------------------
 
@@ -239,10 +238,17 @@ class NoteWrites(VaultWrites):
                 await self._place(child.id, folder.id)
 
     async def _merge(self, folder_id: uuid.UUID, page_id: uuid.UUID) -> None:
-        """The page takes the place of the empty page that stood for its folder."""
+        """The page takes the place of the empty page that stood for its folder, with the
+        pages below it and its files. A draft would hide the files: they become loose."""
         tree = await self.tree()
         for child in tree.children.get(folder_id, []):
             await self._place(child.id, page_id)
+        if files := await self.rows.files_on([folder_id]):
+            if tree.pages[page_id].status == PageStatus.PUBLISHED:
+                await self.rows.hand_over(files, page_id)
+            else:
+                loose = await SpaceFiles(self.session).page(self.actor, self.space_id)
+                await self.rows.hand_over(files, loose.id)
         folder = await self.pages.readable(self.actor, folder_id)
         await PageTrash(self.session).drop_empty(self.actor, folder)
 

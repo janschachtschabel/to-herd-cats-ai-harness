@@ -8,7 +8,6 @@ import zipfile
 import pytest
 
 from app.modules.audit.recorder import record_system
-from app.modules.wiki.models import PageStatus
 from app.modules.wiki.service import PageService
 from app.modules.wiki.vault import names, notes
 from app.modules.wiki.vault.importing import VaultImport
@@ -120,20 +119,20 @@ async def test_a_draft_leaves_a_picture_others_show(vault: Vault) -> None:
     await vault.put("P.md", "![[d.png]]")
     await vault.file("e.png", PNG + b"1")
     await vault.put("D.md", DRAFT + "![[e.png]]")
-    await vault.put("Q.md", "![[e.png]]")  # held by the draft until now
+    await vault.put("Q.md", "![[e.png]]")
     assert "e.png" in await (await vault.as_role("viewer")).paths()
     await vault.delete("D.md")
     assert await vault.paths() == ["P.md", "Q.md", "d.png", "e.png"]
 
 
-async def test_a_picture_goes_from_a_deleted_draft_to_the_next(vault: Vault) -> None:
+async def test_a_picture_only_drafts_show_stays_a_loose_file(vault: Vault) -> None:
     await vault.file("d.png", PNG)
     await vault.put("D.md", DRAFT + "![[d.png]]")
     await vault.put("E.md", DRAFT + "![[d.png]]")
     await vault.delete("D.md")
     tree = await vault.tree()
     assert await vault.paths() == ["E.md", "d.png"]
-    assert {tree.pages[f.page_id].status for f in tree.files.values()} == {PageStatus.DRAFT}
+    assert {f.page_id for f in tree.files.values()} == {tree.files_page}
 
 
 async def test_a_numbered_title_is_kept_where_it_is_not_taken_over(vault: Vault) -> None:

@@ -53,9 +53,11 @@ class SubtreeRepository(PageRepository):
         )
         await self.session.execute(stmt)
 
-    async def trash_at_or_below(self, space_id: uuid.UUID, path: str, at: datetime) -> int:
+    async def trash_at_or_below(
+        self, space_id: uuid.UUID, path: str, at: datetime
+    ) -> list[uuid.UUID]:
         """Put the live page at `path` and every live descendant into the trash at
-        `at`; their live sessions end. Returns how many pages that was."""
+        `at`; their live sessions end. Returns which pages that were."""
         stmt = (
             update(Page)
             .where(self._live(), Page.space_id == space_id, _at_or_below(path))
@@ -67,7 +69,7 @@ class SubtreeRepository(PageRepository):
             .returning(Page.id)
             .execution_options(synchronize_session=False)
         )
-        return len((await self.session.execute(stmt)).all())
+        return list(await self.session.scalars(stmt))
 
     async def set_ai_lock(self, space_id: uuid.UUID, path: str, no_ai: bool) -> int:
         """Lock (or unlock) the live page at `path` and every live descendant for AI; how

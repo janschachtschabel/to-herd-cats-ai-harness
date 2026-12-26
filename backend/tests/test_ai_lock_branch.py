@@ -176,3 +176,19 @@ async def test_a_page_restored_without_its_locked_parent_stays_locked(
     await _trash(wiki.admin, middle)
     r = await wiki.admin.post(f"/api/pages/{leaf['id']}/restore")
     assert r.status_code == 200 and r.json()["no_ai"] is True, r.text
+
+
+async def test_a_page_restored_alone_below_a_branch_locked_since_is_locked(wiki: Wiki) -> None:
+    top = await new_page(wiki.admin, wiki.space_id, "Oben", content_md="x")
+    mid = await new_page(wiki.admin, wiki.space_id, "Mitte", parent_id=top["id"], content_md="x")
+    low = await new_page(wiki.admin, wiki.space_id, "Unten", parent_id=mid["id"], content_md="x")
+    for page in (low, mid):
+        r = await wiki.admin.post(
+            f"/api/pages/{page['id']}/trash", json={"version": page["version"]}
+        )
+        assert r.status_code < 300, r.text
+    r = await _lock(wiki.admin, top, with_children=True)
+    assert r.status_code == 200, r.text
+    r = await wiki.admin.post(f"/api/pages/{low['id']}/restore")
+    assert r.status_code == 200, r.text
+    assert r.json()["no_ai"], r.json()
