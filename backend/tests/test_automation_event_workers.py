@@ -1,7 +1,8 @@
 """Event rules under real commits (plan M7 task 5, review focus 1 and 3): events
 delivered by three dispatchers at once start one run; the rest wait, and the same
 events handed over again change nothing; at the quiet time's end three due loops
-fire the waiting events exactly once."""
+fire the waiting events exactly once. Rules still held up are looked at one by one,
+like any term."""
 
 import asyncio
 import uuid
@@ -11,6 +12,8 @@ from typing import Any
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import make_transient
+from uuid_utils.compat import uuid7
 
 import app.worker.handlers  # noqa: F401 -- registers every handler, ours too
 from app.core.config import get_settings
@@ -22,6 +25,7 @@ from app.modules.automations.event_models import AutomationEvent
 from app.modules.automations.event_rules import on_event
 from app.modules.automations.models import Automation, AutomationKind, AutomationState
 from app.modules.spaces.repository import SpaceRepository
+from app.worker import due
 from app.worker.dispatcher import Dispatcher
 from app.worker.due import DueLoop
 from app.worker.registry import REGISTRY
@@ -139,3 +143,46 @@ async def test_three_workers_start_one_run_and_fire_the_rest_once(
         assert sum(1 for e in taken if e.firing_id == logged[1].id) == TICKETS - 1
         rule = await session.get(Automation, rule_id)
         assert rule is not None and rule.next_due_at is None
+
+
+async def test_rules_held_up_are_looked_at_within_the_batch(
+    real_db: RealDb,
+    make_real_client: MakeRealClient,
+    openai_stub: OpenAIStub,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each in a transaction of its own and counted: however many are held up at once, a
+    round ends at its batch, so the worker sees a stop."""
+    first = await _rule(real_db, make_real_client, openai_stub)
+    async with real_db.database.session_factory() as session:
+        rule = await session.get(Automation, first)
+        assert rule is not None
+        for _ in range(4):  # the same rule four times more
+            session.expunge(rule)
+            make_transient(rule)
+            rule.id = uuid7()
+            session.add(rule)
+            await session.flush()
+        await session.commit()
+    for event in await _handed(real_db):
+        await _take([real_db.database] * WORKERS, [event], T0)  # one run each, the rest waits
+    later = T0 + timedelta(seconds=300)
+    loop = DueLoop(real_db.database, clock=SettableClock(later))
+    assert await loop.pass_once() == 5  # logged as skipped: the runs are still open
+    again = later + timedelta(seconds=300)
+    loop = DueLoop(real_db.database, clock=SettableClock(again))
+    monkeypatch.setattr(due, "BATCH", 2)
+
+    async def still_due() -> int:
+        async with real_db.database.session_factory() as session:
+            waiting = select(Automation.id).where(Automation.next_due_at <= again)
+            return len(list(await session.scalars(waiting)))
+
+    seen = [await still_due()]
+    for tried in (2, 2, 1, 0):
+        assert await loop.pass_once() == tried
+        seen.append(await still_due())
+    assert seen == [5, 3, 1, 0, 0]
+    async with real_db.database.session_factory() as session:
+        logged = await firings(session, first)
+        assert [f.outcome for f in logged] == ["started", "skipped_busy"]

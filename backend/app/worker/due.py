@@ -189,7 +189,7 @@ class DueLoop(DueCleanup):
 
     async def pass_once(self) -> int:
         """Fire due automations, one transaction each, until none is due or BATCH
-        were tried (fired or set aside); how many."""
+        were tried (fired, held up or set aside); how many."""
         tried = 0
         while tried < BATCH:
             if not await self.fire_one():
@@ -198,7 +198,7 @@ class DueLoop(DueCleanup):
         return tried
 
     async def fire_one(self) -> Fired | bool | None:
-        """The term fired; True: one failed and was set aside; None: none is due."""
+        """The term fired; True: one set aside or a rule still held up; None: none due."""
         held: list[tuple[uuid.UUID, datetime]] = []
         try:
             async with self.database.session_factory() as session, session.begin():
@@ -218,7 +218,7 @@ class DueLoop(DueCleanup):
             if aside:  # committed
                 self.metrics.set_aside.inc()
             return True
-        if found is not None:  # committed
+        if isinstance(found, Fired):  # committed
             self.metrics.firings.labels(outcome=found.label).inc()
         return found
 
