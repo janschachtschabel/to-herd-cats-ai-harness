@@ -39,10 +39,11 @@ export function Toaster() {
           onClose={() => close(notice.id)}
         />
       ))}
+      {/* Above a conversation's message field, which stands at the bottom. */}
       <Toast.Viewport
         label={t('notices.label')}
         data-notices
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-60 mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none print:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-24 z-60 mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none print:hidden"
       />
     </Toast.Provider>
   )

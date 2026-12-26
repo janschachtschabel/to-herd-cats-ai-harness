@@ -432,7 +432,11 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       .first()
       .click();
     await anna.shot("calendar-event", {
-      ready: (p) => expect(p.getByRole("dialog")).toBeVisible(),
+      // What one may do comes with the event itself, the last thing to arrive.
+      ready: (p) =>
+        expect(
+          p.getByRole("dialog").getByRole("button", { name: /^(Bearbeiten|Edit)$/ }),
+        ).toBeVisible(),
       full: false,
     });
     await anna.page.keyboard.press("Escape");
