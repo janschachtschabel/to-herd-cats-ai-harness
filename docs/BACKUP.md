@@ -301,6 +301,16 @@ into the installation, to try the app out with content. Whoever lacks the right 
 nothing of it: every route under `/api/admin/demo` answers like an unknown archive (404
 `backup.not_found`), admins included.
 
+**Where to find it:** also as the card "Demo data" of "First steps". The setup wizard leads
+there by itself; whoever made the first owner through environment variables signs in and
+finds "First steps" at the top of **Spaces** as long as the installation is empty, and
+always under **Administration**.
+
+**In which language:** the dialog asks for it, German or English, preset to the language of the
+owner's profile (`language` `de` or `en` in the request; without it the profile's). It
+applies to everything the demo writes and cannot be changed afterwards. In English the
+space is called "Team North".
+
 **What is made:** three people with addresses under `demo.example` (Anna, Ben and
 Clara; the owner types their password in the dialog, the app's password rules apply),
 the team space "Team Nord" with pages, channels, a direct message, a page discussion,

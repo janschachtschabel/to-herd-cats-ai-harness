@@ -3,7 +3,9 @@ import { PackagePlus } from 'lucide-react'
 import { useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { useReloadAfterLoad } from '@/features/backup/demo/afterLoad'
 import { DemoLoadDialog } from '@/features/backup/demo/DemoLoadDialog'
+import { DemoProgress } from '@/features/backup/demo/DemoProgress'
 import { HelpLink } from '@/features/shared/help/HelpLink'
 import type { DocName } from '@/features/shared/help/docs'
 import { PageHeader } from '@/features/shared/states'
@@ -22,6 +24,7 @@ export function WelcomePage({ me }: { me: Me }) {
   const { t } = useTranslation()
   const data = useWelcomeData(me)
   const heading = useRef<HTMLHeadingElement>(null)
+  useReloadAfterLoad(data.demo?.load?.state)
   return (
     <div>
       <PageHeader
@@ -68,8 +71,13 @@ function WelcomeCard({
       </StepCard>
     )
   }
-  // While a load runs, the card leads to the backup page, which follows it.
-  if (card.name === 'demo' && demo && card.state === 'open' && demo.load?.state !== 'running')
+  if (card.name === 'demo' && demo?.load?.state === 'running')
+    return (
+      <StepCard card={{ ...card, to: null }} showState={false}>
+        <DemoProgress load={demo.load} />
+      </StepCard>
+    )
+  if (card.name === 'demo' && demo && card.state === 'open')
     return <DemoCard card={card} demo={demo} heading={heading} />
   return <StepCard card={card} />
 }

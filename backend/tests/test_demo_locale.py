@@ -167,3 +167,17 @@ async def test_the_load_builds_in_the_owners_language(demo_bench: DemoBench, wor
     assert (await anna.get("/api/auth/me")).json()["user"]["locale"] == "en"
     tree = (await anna.get(f"/api/spaces/{team['id']}/pages/tree?limit=100")).json()["items"]
     assert {p["title"] for p in tree} == {"Handbook", "Leave"}
+
+
+async def test_the_load_builds_in_the_language_chosen(demo_bench: DemoBench, worker: None) -> None:
+    bench = demo_bench
+    refused = await bench.load(language="fr")
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["error"]["code"] == "validation_failed"
+    # The owner's profile speaks German; the choice in the dialog wins.
+    assert (await bench.owner.get("/api/auth/me")).json()["user"]["locale"] != "en"
+    assert (await bench.load(language="en")).status_code == 202
+    load = await bench.wait()
+    assert load["state"] == "done", load
+    spaces = (await bench.owner.get("/api/spaces?limit=100")).json()["items"]
+    assert next(s for s in spaces if s["kind"] == "team")["name"] == "Team North"

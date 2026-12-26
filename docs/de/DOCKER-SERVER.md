@@ -606,12 +606,16 @@ nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
 Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
 drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
 Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
-Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Kommandozeile (auch über die Karte
-„Demo-Daten“ der „Ersten Schritte“):
+Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Kommandozeile. Der Weg ist für beide
+derselbe, auch für eine Inhaberin aus `ADMIN_EMAIL`, die den Einrichtungsdialog nie
+gesehen hat; kürzer geht es über die Karte „Demo-Daten“ der „Ersten Schritte“, die in den
+**Bereichen** oben steht, solange die Installation leer ist:
 
 1. Als Inhaberin anmelden, **Verwaltung → Sicherung** öffnen.
 2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.
-3. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
+3. Die Sprache der Demo-Daten wählen, Deutsch oder Englisch (voreingestellt ist die
+   Sprache deines Profils; umstellen lässt sie sich danach nicht mehr).
+4. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
    für alle drei und wird nirgends gespeichert außer als Hash an den Konten) und
    **„Demo-Daten laden“** klicken.
 

@@ -13,6 +13,7 @@ import {
   LoadMore,
   PageHeader,
 } from '@/features/shared/states'
+import { StartCard } from '@/features/setup/welcome/StartCard'
 import type { Space } from '@/lib/api'
 import { CreateSpaceDialog } from './CreateSpaceDialog'
 import { groupByKind, isOwnPersonal } from './display'
@@ -109,6 +110,8 @@ export function SpacesPage() {
           )
         }
       />
+      {/* A fresh installation holds the one shipped space besides the personal ones. */}
+      {spaces.items.filter((space) => space.kind !== 'personal').length <= 1 && <StartCard />}
       {spaces.isPending ? (
         <LoadingState />
       ) : spaces.isError ? (

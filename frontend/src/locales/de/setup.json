@@ -95,7 +95,7 @@
         },
         "demo": {
           "title": "Demo-Daten",
-          "text": "Zum Ausprobieren: drei Personen, ein Team-Bereich mit Seiten, Aufgaben, Nachrichten und Terminen. In eine frische Installation werden sie direkt geladen, ohne Weg zurück; enthält sie schon Inhalte, wird vorher eine Sicherung angelegt.",
+          "text": "Zum Ausprobieren: drei Personen und ein Team-Bereich mit Seiten, Tickets, Nachrichten und Terminen, auf Deutsch oder Englisch. Wo es möglich ist, wird vorher gesichert, damit du wieder zurück kannst.",
           "action": "Zu den Demo-Daten",
           "doc": "Demo-Daten",
           "unavailable": "Die Installation enthält schon Inhalte und kann gerade keine Sicherung anlegen; ohne Sicherung lädt die Demo nicht."
@@ -110,7 +110,8 @@
         "signIn": "Anmeldung, zweiter Faktor und Anbieter",
         "backup": "Sicherung und Wiederherstellung",
         "configuration": "Einstellungen des Servers"
-      }
+      },
+      "start": "Neu hier? Personen einladen, KI verbinden, sichern oder Demo-Daten zum Ausprobieren laden."
     }
   },
   "errors": {
