@@ -543,7 +543,13 @@ verbunden werden.
 
 **Nach dem Einspielen in die laufende Installation** wird weiter kopiert, wenn das Archiv die
 Verbindung enthält. Ein Archiv von vor dem Verbinden enthält sie nicht: Die Inhaberinnen und
-Inhaber sehen es in der Aktivität, und App und Verbindung sind neu einzurichten.
+Inhaber sehen es in der Aktivität, und App und Verbindung sind neu einzurichten. Mit ihm
+verschwindet auch der **Wiederherstellungsschlüssel** aus der App. Die neue Einrichtung
+bekommt einen neuen; die Kopien von vorher lassen sich nur mit dem alten öffnen und bleiben
+in Google Drive, bis du sie dort löschst. Sieh dir den Schlüssel deshalb **vor** dem
+Einspielen an („Schlüssel ansehen …“) und bewahre ihn auf. Ist es schon geschehen, hilft
+die Sicherung, die die App vor dem Einspielen gemacht hat: Spiele sie ein, dann sind
+Verbindung und Schlüssel wieder da.
 
 **Scheitert das Verbinden**, obwohl du bei Google zugestimmt hast, stimmt meist das
 Client-Secret nicht: **„Client-Secret ändern …“** trägt es neu ein; Client-ID und

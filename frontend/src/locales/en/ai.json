@@ -559,6 +559,7 @@
     },
     "automation": {
       "owner": "An automation with {{agent}} is paused: its owner may no longer run it. Whoever may create it can take it over.",
+      "agentLostSpace": "An automation with {{agent}} is paused: the agent no longer reads the space it is to watch. Add it there again and resume the automation, or choose another space.",
       "failing": "An automation with {{agent}} is paused: three runs in a row did not finish.",
       "manual": "An automation with {{agent}} was paused by hand.",
       "paused": "An automation with {{agent}} is paused.",

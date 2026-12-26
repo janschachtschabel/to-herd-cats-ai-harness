@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { Schemas } from '@/lib/api'
 import { apiError, makeMe, makeSpace, mockApi, page, type Call } from '@/test/api'
@@ -89,6 +89,45 @@ describe("an agent's page sets everything up", () => {
     )
     expect(await within(section).findByText(/inzwischen geändert/)).toBeInTheDocument()
     expect(text).toHaveValue('Nenne die Quelle.')
+  })
+
+  test('what is typed while the instructions are being saved is kept, and saved next', async () => {
+    let now = makeAgent({ instructions: 'Kurz.' })
+    let release = () => {}
+    const api = setUp(() => now, {
+      'PATCH /api/agents/:id': async (call: Call) => {
+        await new Promise<void>((done) => (release = done))
+        return (now = { ...now, ...(call.body as object), version: now.version + 1 })
+      },
+    })
+    const { user } = await renderApp(`/admin/agents/${ID}`)
+    const section = await region('Anweisungen')
+    const text = within(section).getByLabelText('Anweisungen')
+    const save = within(section).getByRole('button', { name: 'Anweisungen speichern' })
+    await user.type(text, ' Eins.')
+    await user.click(save)
+    await user.type(text, ' Zwei.')
+    await act(async () => release())
+    await waitFor(() => expect(save).toBeEnabled())
+    expect(text).toHaveValue('Kurz. Eins. Zwei.')
+    expect(within(section).queryByText(/inzwischen/)).toBeNull()
+    await user.click(save)
+    await waitFor(() => expect(api.find('PATCH', `/api/agents/${ID}`)).toHaveLength(2))
+    expect(api.find('PATCH', `/api/agents/${ID}`)[1]?.body).toEqual({
+      instructions: 'Kurz. Eins. Zwei.',
+      version: 5,
+    })
+    await act(async () => release())
+    await waitFor(() => expect(save).toBeDisabled())
+    expect(text).toHaveValue('Kurz. Eins. Zwei.')
+  })
+
+  test('skills and tasks come before the long list of tools', async () => {
+    setUp(makeAgent())
+    await renderApp(`/admin/agents/${ID}`)
+    const tools = await screen.findByRole('heading', { name: 'Werkzeuge' })
+    const tasks = document.getElementById('agent-tasks')!
+    expect(tasks.compareDocumentPosition(tools)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   test('knowledge areas: open spaces off, a role changed, one taken out, one added', async () => {

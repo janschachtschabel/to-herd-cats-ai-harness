@@ -526,7 +526,11 @@ use the same client with the same account, they have to be connected again too.
 
 **After a restore into the running installation** copying goes on when the archive holds the
 connection. An archive from before Google was connected does not: the owners are told in the
-activity, and the app and the connection have to be set up again.
+activity, and the app and the connection have to be set up again. The **recovery key** goes
+from the app with it. The new setup gets a new one; the copies made before open only with the
+old one and stay in Google Drive until you delete them there. So look at the key **before**
+such a restore ("View key …") and keep it. If it has happened already, the backup the app
+made before the restore helps: restore that one, and connection and key are back.
 
 **If connecting fails** although you consented at Google, the client secret is usually wrong:
 **"Change client secret …"** enters it anew; client ID and redirect address stay.

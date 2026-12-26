@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
-import { makeEntry, makeMe, makeSpace, makeTag, mockApi, page } from '@/test/api'
+import { apiError, makeEntry, makeMe, makeSpace, makeTag, mockApi, page } from '@/test/api'
 import { HILDA_AGENT, makeAutomation } from '@/test/automations'
 import { makeConversation, shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
@@ -27,6 +27,7 @@ function formApi(extra: Record<string, unknown> = {}) {
     'GET /api/automations': page([]),
     'GET /api/directory': (call: { query: URLSearchParams }) =>
       page(call.query.get('type') === 'agent' ? [hilda] : []),
+    'GET /api/agents/:id/watchable-spaces': page([{ id: 's-1', name: 'Support' }]),
     'POST /api/automations/preview': { terms: TERMS },
     'POST /api/automations': { status: 201, body: created },
     'GET /api/automations/au-new': created,
@@ -121,6 +122,7 @@ describe('making an event rule', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
     expect(within(dialog).getByText('Bitte einen Wissensbereich wählen.')).toBeInTheDocument()
     expect(api.find('POST', '/api/automations')).toHaveLength(0)
+    await within(dialog).findByRole('option', { name: 'Support' })
     await user.selectOptions(
       within(dialog).getByRole('combobox', { name: /Wissensbereich, auf den/ }),
       's-1',
@@ -139,6 +141,67 @@ describe('making an event rule', () => {
   })
 })
 
+describe('the space a rule watches', () => {
+  const spaces = page([
+    makeSpace({ id: 's-1', name: 'Support', my_role: 'viewer' }),
+    makeSpace({ id: 's-2', name: 'Vertrieb', my_role: 'admin' }),
+  ])
+  const watch = (dialog: HTMLElement) =>
+    within(dialog).getByRole('combobox', { name: /Wissensbereich, auf den/ })
+  const names = (select: HTMLElement) =>
+    within(select)
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+
+  test('only spaces the chosen agent reads too are offered, so nothing before one is', async () => {
+    const api = formApi({ 'GET /api/spaces': spaces })
+    const { user, dialog } = await openForm()
+    await user.click(within(dialog).getByRole('radio', { name: /Bei Änderungen/ }))
+    expect(watch(dialog)).toBeDisabled()
+    expect(within(dialog).getByText(/Wähle zuerst einen Agenten/)).toBeInTheDocument()
+    expect(names(watch(dialog))).toEqual(['Bereich wählen …'])
+    await pickHilda(user, dialog)
+    await waitFor(() => expect(names(watch(dialog))).toEqual(['Bereich wählen …', 'Support']))
+    expect(api.find('GET', `/api/agents/${HILDA_AGENT.id}/watchable-spaces`)).toHaveLength(1)
+  })
+
+  test('the space one came from is named even when the agent does not read it', async () => {
+    const vertrieb = makeSpace({ id: 's-2', name: 'Vertrieb', my_role: 'admin' })
+    formApi({
+      'GET /api/spaces': spaces,
+      'GET /api/spaces/s-2': vertrieb,
+      'GET /api/spaces/:id/pages/tree': page([]),
+      'GET /api/spaces/s-2/automations': page([]),
+      'GET /api/channels': page([]),
+    })
+    const { user, dialog } = await openForm('/spaces/s-2/automations')
+    await pickHilda(user, dialog)
+    await user.click(within(dialog).getByRole('radio', { name: /Bei Änderungen/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Direktnachricht/ }))
+    expect(
+      await within(dialog).findByText(/Der Agent liest den Bereich „Vertrieb“ nicht/),
+    ).toBeInTheDocument()
+    expect(watch(dialog)).toHaveDisplayValue('Vertrieb')
+  })
+
+  test('a personal agent that is refused: its own advice, not that of adding it', async () => {
+    formApi({
+      'GET /api/spaces': spaces,
+      'POST /api/automations': apiError(422, 'automation.personal_agent_not_member'),
+    })
+    const { user, dialog } = await openForm()
+    await pickHilda(user, dialog)
+    await user.type(within(dialog).getByRole('textbox', { name: 'Auftrag' }), 'Fasse zusammen.')
+    await user.click(within(dialog).getByRole('radio', { name: /Bei Änderungen/ }))
+    await within(dialog).findByRole('option', { name: 'Support' })
+    await user.selectOptions(watch(dialog), 's-1')
+    await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
+    expect(
+      await within(dialog).findByText(/Dein persönlicher Agent arbeitet nur in deinem eigenen/),
+    ).toBeInTheDocument()
+  })
+})
+
 describe('changing an event rule', () => {
   test('a rule in my DM keeps the space it listens to and sends another one', async () => {
     const automation = makeAutomation({
@@ -154,6 +217,7 @@ describe('changing an event rule', () => {
     const api = mockApi({
       ...shellRoutes(me),
       'GET /api/spaces': page([makeSpace({ id: 's-1', name: 'Support', my_role: 'viewer' })]),
+      'GET /api/agents/:id/watchable-spaces': page([{ id: 's-1', name: 'Support' }]),
       [`GET /api/automations/${automation.id}`]: automation,
       [`GET /api/automations/${automation.id}/firings`]: page([]),
       [`PATCH /api/automations/${automation.id}`]: automation,
@@ -164,6 +228,7 @@ describe('changing an event rule', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Aufgabe bearbeiten' })
     const watch = within(dialog).getByRole('combobox', { name: /Wissensbereich, auf den/ })
     expect(watch).toHaveDisplayValue('Handbuch')
+    await within(dialog).findByRole('option', { name: 'Support' })
     await user.selectOptions(watch, 's-1')
     await user.click(within(dialog).getByRole('button', { name: 'Speichern' }))
     const path = `/api/automations/${automation.id}`

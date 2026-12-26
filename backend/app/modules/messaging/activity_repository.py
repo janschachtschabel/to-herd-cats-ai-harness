@@ -102,6 +102,8 @@ class ActivityEntry:
     event_proposal: ProposalEntry | None = None  # an agent's proposal (plan M10 task 19)
     drive_account: DriveEntry | None = None  # a Drive connection's (plan M11 task 3)
     mailbox: MailEntry | None = None  # a mailbox's (plan M11 task 15a)
+    # An automation's, set by the service: paused as its agent lost the space it watches.
+    agent_lost_space: bool = False
 
 
 class ActivityRepository:

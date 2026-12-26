@@ -119,6 +119,20 @@ class AutomationRepository:
         )
         await self.session.flush()
 
+    async def last_outcome(self, automation_id: uuid.UUID) -> FiringOutcome | None:
+        """How its latest logged term went (None: no term yet)."""
+        stmt = (
+            select(AutomationFiring.outcome)
+            .where(
+                AutomationFiring.org_id == self.org_id,
+                AutomationFiring.automation_id == automation_id,
+            )
+            .order_by(AutomationFiring.due_at.desc())
+            .limit(1)
+        )
+        found = await self.session.scalar(stmt)
+        return FiringOutcome(found) if found is not None else None
+
     async def open_run(self, automation_id: uuid.UUID) -> uuid.UUID | None:
         """The automation's run not yet done (its lane holds at most one)."""
         stmt = select(Run.id).where(
@@ -192,6 +206,16 @@ class AutomationRepository:
         automation.paused_reason = reason
         automation.version += 1
         await self.session.flush()
+
+    async def stopped_watchers(self, ids: set[uuid.UUID]) -> list[Automation]:
+        """Those of `ids` paused with reason `owner` that watch a space of their own."""
+        stmt = select(Automation).where(
+            Automation.org_id == self.org_id,
+            Automation.id.in_(ids),
+            Automation.paused_reason == PausedReason.OWNER,
+            Automation.watch_space_id.is_not(None),
+        )
+        return list((await self.session.scalars(stmt)).all())
 
     async def managers(self, space_id: uuid.UUID) -> list[uuid.UUID]:
         """The active people who manage the space (`admin`) through a membership of

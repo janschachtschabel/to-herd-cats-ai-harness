@@ -93,6 +93,7 @@
       "title": "Installation ersetzen",
       "text": "Alles in dieser Installation wird durch den Stand des Archivs {{name}} ersetzt. Vorher wird der jetzige Stand gesichert. Während des Einspielens ist die Installation in Wartung; danach sind alle abgemeldet.",
       "confirm": "Tippe zur Bestätigung den Namen der Organisation ein: {{org}}",
+      "driveKey": "Kopien in Google Drive: Stammt das Archiv von vor dem Verbinden mit Google, verschwinden Verbindung und Wiederherstellungsschlüssel aus der App. Ohne diesen Schlüssel lassen sich die Kopien nicht öffnen. Sieh ihn dir vorher unter „Schlüssel ansehen …“ an und bewahre ihn außerhalb der App auf.",
       "submit": "Ersetzen",
       "started": "Einspielen läuft: Zuerst wird der jetzige Stand gesichert, dann beginnt die Wartung.",
       "failed": "Das letzte Einspielen ({{name}}) ist gescheitert: {{reason}}. Der bisherige Stand ist unverändert.",

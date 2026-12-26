@@ -10,8 +10,8 @@ import { SetupOverview } from './SetupOverview'
 import { TasksSection } from './TasksSection'
 
 /** Everything that makes an agent, in the order one sets it up: what it is told, what it
- *  sees, what it may do (`tools`: level and tools), its skills, when it works and, for
- *  an agent of the organisation, its model and limits. Every part saves by itself. */
+ *  sees, its skills, when it works, what it may do (`tools`: level and tools) and, for an
+ *  agent of the organisation, its model and limits. Every part saves by itself. */
 export function AgentSetup({ agent, tools }: { agent: Agent; tools: ReactNode }) {
   const queryClient = useQueryClient()
   const reload = () => void queryClient.invalidateQueries({ queryKey: agentKeys.detail(agent.id) })
@@ -22,11 +22,11 @@ export function AgentSetup({ agent, tools }: { agent: Agent; tools: ReactNode })
         <InstructionsForm agent={agent} onReload={reload} />
         <KnowledgeSection agent={agent} onReload={reload} />
       </div>
-      {tools}
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <AgentSkillsPanel agent={agent} onReload={reload} />
         <TasksSection agent={agent} />
       </div>
+      {tools}
       {!agent.owner_user_id && <ModelForm agent={agent} onReload={reload} />}
     </>
   )

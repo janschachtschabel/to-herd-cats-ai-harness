@@ -60,7 +60,7 @@ function FineSettings({ agentId }: { agentId: string }) {
     <div className="flex flex-col gap-4">
       <p className="max-w-4xl text-sm text-muted-foreground">{t('assistant.admin.fine')}</p>
       <AgentSkillsPanel agent={agent.data} onReload={reload} />
-      <AgentToolsForm shown={tools.data} onReload={reload} />
+      <AgentToolsForm chat shown={tools.data} onReload={reload} />
     </div>
   )
 }

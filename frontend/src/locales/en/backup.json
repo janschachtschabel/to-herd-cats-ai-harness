@@ -93,6 +93,7 @@
       "title": "Replace the installation",
       "text": "Everything in this installation is replaced by the state of the archive {{name}}. The present state is backed up first. While restoring, the installation is in maintenance; afterwards everyone is signed out.",
       "confirm": "Type the organisation's name to confirm: {{org}}",
+      "driveKey": "Copies in Google Drive: if the archive is from before you connected Google, the connection and the recovery key go from the app. Without that key the copies cannot be opened. Look at it first under “View key …” and keep it outside the app.",
       "submit": "Replace",
       "started": "Restoring: the present state is backed up first, then maintenance begins.",
       "failed": "The last restore ({{name}}) failed: {{reason}}. The previous state is unchanged.",

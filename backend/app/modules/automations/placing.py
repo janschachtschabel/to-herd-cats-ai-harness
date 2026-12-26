@@ -8,12 +8,13 @@ there. The same rules hold when its owner changes it (`service.update`).
   sees (404 `conversation.not_found`); a ticket's thread by the ticket's number
   (404 `ticket.not_found`; the thread is opened if the ticket has none yet).
 - In a channel or a ticket's thread the agent must be a member of the space (422
-  `automation.agent_not_member`; a personal agent is one only of its owner's personal
-  space). Then `standing.may_own`: the person may post there, and for an event rule
-  manage the space (`space.manage`) (403 `automation.not_allowed`).
+  `automation.agent_not_member`, a personal agent
+  `automation.personal_agent_not_member`: it is one only of its owner's personal space). Then
+  `standing.may_own`: the person may post there, and for an event rule manage the space
+  (`space.manage`) (403 `automation.not_allowed`).
 - An event rule in the DM names the space it listens to, one anywhere else none (422
   `automation.invalid_place`); the person reads that space as anyone does (404
-  `space.not_found`), and so does the agent (422 `automation.agent_not_member`).
+  `space.not_found`), and so does the agent (422 as above; `watchable.py` lists them).
 - A tag filter names a system tag or one of the space listened to (422
   `automation.invalid_filter`).
 """
@@ -54,6 +55,12 @@ async def find(session: AsyncSession, actor: Actor, agent: Agent, place: PlaceIn
     return await TicketThreadRepository(session, actor.org_id).thread_for(ticket)
 
 
+def _not_a_reader(agent: Agent) -> ValidationFailed:
+    """What helps differs: a personal agent can be added to no space."""
+    kind = "agent" if agent.owner_user_id is None else "personal_agent"
+    return ValidationFailed(code=f"automation.{kind}_not_member")
+
+
 async def check(
     session: AsyncSession,
     actor: Actor,
@@ -70,12 +77,12 @@ async def check(
         if not await person_reads(session, actor, watched):
             raise NotFound(code="space.not_found")
         if watched not in await AgentRepository(session, actor.org_id).roles(agent.id):
-            raise ValidationFailed(code="automation.agent_not_member")
+            raise _not_a_reader(agent)
     if in_space:
         assert place.space_id is not None
         members = await AgentRepository(session, actor.org_id).member_space_ids(agent.id)
         if place.space_id not in members:
-            raise ValidationFailed(code="automation.agent_not_member")
+            raise _not_a_reader(agent)
     if not await may_own(session, actor, agent, place, planned.kind, watched):
         raise Forbidden(code="automation.not_allowed")
     if planned.kind != AutomationKind.EVENT:

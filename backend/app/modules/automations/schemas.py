@@ -157,12 +157,14 @@ class AutomationOut(BaseModel):
     now (none for an event rule, or once done). `redacted`: the caller sees it but
     may not read its place, so `instruction`, `place.name` and `place.ticket_number`
     are null (`words.py`). `term_errors`: terms in a row the due loop could not fire
-    and set aside (0: none)."""
+    and set aside (0: none). `agent_lost_space`: it is paused (`owner`) and its agent does
+    not read the space it watches."""
 
     id: uuid.UUID
     kind: AutomationKind
     state: AutomationState
     paused_reason: PausedReason | None
+    agent_lost_space: bool
     term_errors: int
     version: int
     instruction: str | None

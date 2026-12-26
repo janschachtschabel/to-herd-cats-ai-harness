@@ -37,7 +37,7 @@ export function PersonalAgentPage({ agentId }: { agentId: string }) {
         onReload={reload}
         withheldNote={t('agents.personal.levelCap')}
       />
-      <AgentToolsForm shown={tools.data} onReload={reload} />
+      <AgentToolsForm shown={tools.data} reach={tools.data.max_level} onReload={reload} />
     </>
   )
   return (

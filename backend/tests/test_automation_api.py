@@ -254,6 +254,39 @@ async def test_who_may_not_post_in_the_channel_makes_none_there(work: Work) -> N
     refused(r, 404, "conversation.not_found")
 
 
+async def test_the_spaces_to_watch_are_those_both_read(work: Work, make_space: MakeSpace) -> None:
+    """Never one only the agent, only the person or only an admin's power reads; each of
+    them can be watched."""
+    bench, alice = work.bench, work.bench.people.alice
+    foreign = await make_space(SpaceKind.TEAM, name="Fremd")
+    shared = await make_space(SpaceKind.OPEN, name="Offen für alle")
+    assert (await switch(bench, True)).status_code == 200
+    pia = uuid.UUID((await personal_agent(alice, status="active"))["id"])
+
+    async def offered(client: AsyncClient, agent_id: uuid.UUID) -> list[dict[str, Any]]:
+        r = await client.get(f"/api/agents/{agent_id}/watchable-spaces")
+        assert r.status_code == 200, r.text
+        found: list[dict[str, Any]] = r.json()["items"]
+        return found
+
+    names = {s["name"] for s in await offered(alice, bench.agent.id)}
+    assert {"Werkstatt", shared.name} <= names
+    assert not names & {work.private.name, foreign.name}
+    assert foreign.name not in {s["name"] for s in await offered(work.admin, bench.agent.id)}
+    own, *rest = await offered(alice, pia)
+    assert "Werkstatt" not in {s["name"] for s in (own, *rest)}
+    assert shared.name in {s["name"] for s in rest}
+    rule = {"kind": "event", "event_type": "page.changed"}
+    for space in (own, *rest):
+        watch = {**rule, "watch_space_id": space["id"]}
+        await make(alice, {**body(work, {"type": "dm"}, watch), "agent_id": str(pia)})
+    closed = {**rule, "watch_space_id": str(work.space.id)}
+    r = await alice.post(BASE, json={**body(work, {"type": "dm"}, closed), "agent_id": str(pia)})
+    refused(r, 422, "automation.personal_agent_not_member")
+    r = await bench.people.bob.get(f"/api/agents/{pia}/watchable-spaces")
+    refused(r, 404, "agent.not_found")
+
+
 async def test_a_personal_agent_works_only_for_its_owner_and_in_her_dm(work: Work) -> None:
     bench = work.bench
     assert (await switch(bench, True)).status_code == 200
@@ -264,7 +297,8 @@ async def test_a_personal_agent_works_only_for_its_owner_and_in_her_dm(work: Wor
     refused(await bench.people.bob.post(BASE, json=mine), 404, "agent.not_found")
     place = {"type": "channel", "conversation_id": await channel(work)}
     elsewhere = {**body(work, place, DAILY), "agent_id": pia["id"]}
-    refused(await bench.people.alice.post(BASE, json=elsewhere), 422, "automation.agent_not_member")
+    r = await bench.people.alice.post(BASE, json=elsewhere)
+    refused(r, 422, "automation.personal_agent_not_member")
 
 
 async def test_a_person_owns_at_most_the_cap(work: Work, monkeypatch: pytest.MonkeyPatch) -> None:

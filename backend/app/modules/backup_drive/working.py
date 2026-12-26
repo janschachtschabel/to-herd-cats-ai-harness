@@ -17,13 +17,12 @@ from app.core.db import Database
 from app.core.google_api import GoogleAccess
 from app.modules.backup_drive import notices
 from app.modules.backup_drive.client import CopiesClient
-from app.modules.backup_drive.models import Doing
+from app.modules.backup_drive.models import LONGEST_WAIT, Doing
 from app.modules.backup_drive.repository import TELL_AT, BackupDriveRepository
 from app.modules.backups.live import tell_managers
 
 LEASE = timedelta(minutes=10)  # renewed before every piece (at most 3 minutes)
 LOOK_EVERY = timedelta(minutes=5)  # for a new backup
-LONGEST_WAIT = timedelta(hours=6)
 _ENDED: dict[str, Any] = {"doing": None, "leased_until": None}
 _FETCH_OVER: dict[str, Any] = {"fetch_id": None, "fetch_name": None, "fetch_key_ref": None}
 

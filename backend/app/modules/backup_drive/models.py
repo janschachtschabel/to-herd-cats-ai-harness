@@ -21,7 +21,7 @@ Never here or in a log: the key itself, a token, the account's address.
 
 import secrets
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -41,6 +41,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, OrgScoped, UuidPk
 
+LONGEST_WAIT = timedelta(hours=6)  # the worker never sets `next_at` further ahead
 KEEP_DEFAULT = 14
 KEEP_MAX = 90
 MAX_ARCHIVE_CHARS = 120  # as `backup_run.archive`
@@ -115,11 +116,17 @@ class BackupDrive(UuidPk, OrgScoped, Base):
 
     @classmethod
     def due(cls, now: datetime) -> ColumnElement[bool]:
-        """A copy only while connected; a fetch at once, a copy's backoff aside."""
+        """A copy only while connected; a fetch at once, a copy's backoff aside. A
+        `next_at` beyond the longest wait was set while the clock ran ahead: it counts as
+        past, else nothing is copied until that day, and nobody is told."""
         return (
             cls.connector_id.is_not(None)
             & (cls.state == DriveState.ACTIVE)
-            & or_(cls.next_at <= now, cls.fetch_id.is_not(None))
+            & or_(
+                cls.next_at <= now,
+                cls.next_at > now + LONGEST_WAIT,
+                cls.fetch_id.is_not(None),
+            )
         )
 
     @classmethod

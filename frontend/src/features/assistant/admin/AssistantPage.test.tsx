@@ -89,4 +89,27 @@ describe('setting the AI chat up', () => {
       }),
     )
   })
+
+  test('its single tools stand folded and without a word about levels', async () => {
+    const id = '00000000-0000-7000-8000-0000000000c1'
+    const tool = (name: string, level: number, grant: string) => ({
+      ...{ name, level, effect: 'write', entry: null, default: grant, effective: grant },
+      ...{ external: null, via_mcp: false },
+    })
+    routes({
+      'GET /api/admin/assistant': settings({ agent_id: id, enabled: true, version: 1 }),
+      'GET /api/agents/:id': { id, name: 'KI-Chat', kind: 'internal', version: 1, level: 4 },
+      'GET /api/agents/:id/skills': { version: 1, skills: [] },
+      'GET /api/agents/:id/tools': {
+        ...{ agent_id: id, level: 4, max_level: 4, version: 1 },
+        tools: [tool('search', 1, 'allow'), tool('send_mail', 4, 'confirm')],
+      },
+    })
+    const { user } = await renderApp('/admin/assistant')
+    await user.click(await screen.findByText(/2 von 2 Werkzeugen nutzbar/))
+    const table = screen.getByRole('table', { name: 'Werkzeuge des Chats' })
+    const choice = within(table).getByRole('combobox', { name: 'Freigabe für E-Mail senden' })
+    expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('Standard (nach Freigabe)')
+    expect(screen.queryByText(/Stufe/)).toBeNull()
+  })
 })

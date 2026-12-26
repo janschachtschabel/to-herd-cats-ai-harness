@@ -109,7 +109,15 @@ function AutomationDetail({ automation }: { automation: Automation }) {
             <PauseCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
             {stateText(t, automation)}
           </p>
-          {ownerUnable && <p>{t('automations.takeOver.ownerUnable')}</p>}
+          {ownerUnable && (
+            <p>
+              {t(
+                automation.agent_lost_space
+                  ? 'automations.takeOver.agentLostSpace'
+                  : 'automations.takeOver.ownerUnable',
+              )}
+            </p>
+          )}
         </div>
       )}
       {automation.term_errors > 0 && (
