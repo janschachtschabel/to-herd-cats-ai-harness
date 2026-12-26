@@ -54,7 +54,6 @@ export function PageTickets({ page, editable }: { page: WikiPage; editable: bool
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t('tickets.links.unlinkTicket', { key: ticket.key })}
-                    title={t('tickets.links.unlinkTicket', { key: ticket.key })}
                     disabled={link.isPending}
                     onClick={() =>
                       link.mutate({ number: ticket.number, pageId: page.id, link: false })

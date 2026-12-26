@@ -28,7 +28,6 @@ export function ChatActions({ chat, onDeleted }: { chat: Conversation; onDeleted
         size="icon"
         variant="ghost"
         aria-label={t('assistant.rename.action')}
-        title={t('assistant.rename.action')}
         onClick={() => setOpen('rename')}
       >
         <Pencil aria-hidden />
@@ -37,7 +36,6 @@ export function ChatActions({ chat, onDeleted }: { chat: Conversation; onDeleted
         size="icon"
         variant="ghost"
         aria-label={t('assistant.delete.action')}
-        title={t('assistant.delete.action')}
         onClick={() => setOpen('delete')}
       >
         <Trash2 aria-hidden />

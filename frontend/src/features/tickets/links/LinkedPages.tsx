@@ -27,7 +27,6 @@ export function LinkedPages({ ticket, editable }: { ticket: Ticket; editable: bo
             variant="ghost"
             size="icon-xs"
             aria-label={t('tickets.links.addPage')}
-            title={t('tickets.links.addPage')}
             onClick={() => {
               link.reset()
               setPicking(true)

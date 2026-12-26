@@ -528,5 +528,16 @@
     "lostChunk": "Ein Teil der App ließ sich nicht laden.",
     "lostChunkText": "Vielleicht gibt es inzwischen eine neue Version. Lade die App neu, um weiterzumachen.",
     "reload": "Neu laden"
+  },
+  "notices": {
+    "label": "Meldungen ({hotkey})",
+    "one": "Meldung",
+    "close": "Meldung schließen",
+    "undo": "Rückgängig"
+  },
+  "when": {
+    "now": "gerade eben",
+    "today": "heute, {{time}}",
+    "yesterday": "gestern, {{time}}"
   }
 }

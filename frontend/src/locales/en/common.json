@@ -528,5 +528,16 @@
     "lostChunk": "Part of the app could not be loaded.",
     "lostChunkText": "A new version may have come out meanwhile. Reload the app to carry on.",
     "reload": "Reload"
+  },
+  "notices": {
+    "label": "Notices ({hotkey})",
+    "one": "Notice",
+    "close": "Close notice",
+    "undo": "Undo"
+  },
+  "when": {
+    "now": "just now",
+    "today": "today, {{time}}",
+    "yesterday": "yesterday, {{time}}"
   }
 }

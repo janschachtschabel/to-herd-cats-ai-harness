@@ -20,7 +20,6 @@ export function ToolButton({
       variant={pressed ? 'secondary' : 'ghost'}
       size="icon-sm"
       aria-label={label}
-      title={label}
       aria-pressed={pressed}
       {...props}
     >

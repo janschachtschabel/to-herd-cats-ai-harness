@@ -27,7 +27,6 @@ export function PickFiles({ onPick }: { onPick: (files: File[]) => void }) {
         size="icon"
         variant="outline"
         aria-label={t('assistant.files.add')}
-        title={t('assistant.files.add')}
         onClick={() => input.current?.click()}
       >
         <Paperclip aria-hidden />

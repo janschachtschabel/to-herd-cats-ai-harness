@@ -42,7 +42,6 @@ export function TicketTagsField({ ticket, editable }: { ticket: Ticket; editable
             variant="ghost"
             size="icon-xs"
             aria-label={t('tickets.tags.edit')}
-            title={t('tickets.tags.edit')}
             onClick={() => setOpen(true)}
           >
             <Pencil aria-hidden />
