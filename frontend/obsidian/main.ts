@@ -5,6 +5,7 @@ import { Notice, Plugin, type TAbstractFile } from 'obsidian'
 import { AskModal } from './AskModal'
 import { apiFor } from './request'
 import { sync } from './engine'
+import { follow } from './follow'
 import { ApiError, type Report } from './model'
 import { SettingsTab } from './settings'
 import { Store, type Connection } from './store'
@@ -186,15 +187,12 @@ export default class HerdSync extends Plugin {
         continue
       }
       const root = `${folder}/`
-      const state = this.store.state(connection.space)
-      let any = false
-      for (const known of state.known) {
-        const path = moved(root + known.at)
-        if (path === root + known.at || !path.startsWith(root)) continue
-        known.at = path.slice(root.length)
-        any = true
+      const inside = (at: string) => {
+        const path = moved(root + at)
+        return path.startsWith(root) ? path.slice(root.length) : at
       }
-      if (any) this.store.saveState(connection.space)
+      if (follow(this.store.state(connection.space).known, inside))
+        this.store.saveState(connection.space)
     }
   }
 }
