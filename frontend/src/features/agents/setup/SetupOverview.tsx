@@ -12,6 +12,8 @@ export function SetupOverview({ agent, onReload }: { agent: Agent; onReload: () 
   const spaces = useAgentSpaces(agent.id)
   const update = useUpdateAgent(agent.id)
   const active = agent.status === 'active'
+  // Nobody but its owner reaches a personal agent.
+  const word = active && agent.owner_user_id ? 'activePersonal' : agent.status
   const missing = [
     !agent.instructions.trim() && ['agent-instructions', 'instructions'],
     !agent.reads_open_spaces &&
@@ -28,7 +30,7 @@ export function SetupOverview({ agent, onReload }: { agent: Agent; onReload: () 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-start gap-2">
           <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span className="max-w-4xl">{t(`agents.setup.overview.${agent.status}`)}</span>
+          <span className="max-w-4xl">{t(`agents.setup.overview.${word}`)}</span>
         </p>
         {!active && (
           <Button

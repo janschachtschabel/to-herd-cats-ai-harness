@@ -25,7 +25,10 @@
     },
     "tools": {
       "title": "Tools",
-      "hint": "Each tool is allowed from a level up. Here it can only be tightened: only after a person approves, or blocked altogether.",
+      "hint": "What the agent may use follows from its level. Here each tool can only be tightened: only after a person approves, or blocked altogether.",
+      "chatHint": "What the chat may use follows from the areas above. Here each tool can be tightened by itself: only after the person who asks approves, or blocked altogether.",
+      "chatTable": "Tools of the chat",
+      "summary": "{{allowed}} of {{all}} tools usable: view and change",
       "tableLabel": "Tools of the agent",
       "tool": "Tool",
       "effective": "In effect",
@@ -44,7 +47,7 @@
         "block": "Blocked"
       },
       "choices": {
-        "default": "As the level (allowed)",
+        "default": { "allow": "Default (allowed)", "confirm": "Default (after approval)" },
         "confirm": "Only after approval",
         "block": "Blocked"
       },
@@ -164,6 +167,7 @@
         "label": "State of the setup",
         "draft": "Draft: the agent does not answer yet and cannot take on automations until you activate it.",
         "active": "Active: the agent answers when someone writes to it or mentions it, and does its automations.",
+        "activePersonal": "Active: your agent answers when you write to it, and does its automations. Nobody else reaches it.",
         "paused": "Paused: the agent does not answer, and its automations rest.",
         "missing": {
           "instructions": "Instructions are missing.",

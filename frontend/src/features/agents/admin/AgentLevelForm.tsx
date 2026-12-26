@@ -44,7 +44,12 @@ export function AgentLevelForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    save.mutate({ level: chosen, version: base }, { onSuccess: () => setChoice(null) })
+    const settle = (saved: { level: number; version: number }) =>
+      setChoice((now) => {
+        if (!now || now.level === chosen) return null // else chosen while it was saved
+        return { level: now.level, opened: { value: saved.level, version: saved.version } }
+      })
+    save.mutate({ level: chosen, version: base }, { onSuccess: settle })
   }
 
   return (

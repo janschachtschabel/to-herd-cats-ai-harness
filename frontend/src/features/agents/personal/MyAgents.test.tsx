@@ -34,6 +34,11 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
   }
 }
 
+const tool = (name: string, level: number, effect: string, grant: string, entry: unknown) => ({
+  ...{ name, level, effect, entry, default: grant, effective: grant },
+  ...{ external: null, via_mcp: false },
+})
+
 function routes(permissions: Permission[], agents: Agent[], extra: object = {}) {
   const me = makeMe(['directory.read', ...permissions], { id: ME })
   return mockApi({
@@ -134,19 +139,36 @@ describe('my agents', () => {
         level: 2,
         max_level: 2,
         version: 3,
-        tools: [],
+        tools: [
+          tool('search', 1, 'read', 'allow', null),
+          tool('propose_page_change', 2, 'propose', 'allow', null),
+          tool('update_page', 3, 'write', 'block', 'confirm'),
+          tool('send_mail', 4, 'write', 'block', null),
+        ],
       },
+      'PUT /api/agents/:id/tools': apiError(409, 'agent.version_conflict'),
       'GET /api/agents/:id/spaces': page([
         { id: 'p', name: 'Mia (persönlich)', kind: 'personal', role: 'editor' },
       ]),
     })
-    await renderApp(`/my-agents/${OWN}`)
+    const { user } = await renderApp(`/my-agents/${OWN}`)
     const levels = await screen.findByRole('group', { name: 'Autonomiestufe' })
     expect(within(levels).queryByRole('radio', { name: /Stufe 3/ })).toBeNull()
     expect(
       within(levels).getByText('Persönliche Agenten arbeiten höchstens auf Stufe 2.'),
     ).toBeInTheDocument()
     expect(await screen.findByText('Mia (persönlich)')).toBeInTheDocument()
+    expect(screen.getByText(/Dein Agent antwortet, wenn du ihm schreibst/)).toBeInTheDocument()
+    // Tools it can never have are not listed; an entry stored for one stays.
+    await user.click(screen.getByText(/2 von 2 Werkzeugen nutzbar/))
+    expect(screen.getAllByRole('rowheader')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Freigaben speichern' }))
+    await waitFor(() =>
+      expect(api.find('PUT', `/api/agents/${OWN}/tools`)[0]?.body).toEqual({
+        tools: [{ tool: 'update_page', policy: 'confirm' }],
+        version: 3,
+      }),
+    )
     // Its tasks are my own ones with it.
     expect(api.find('GET', '/api/automations')[0]?.query.get('agent_id')).toBe(OWN)
   })

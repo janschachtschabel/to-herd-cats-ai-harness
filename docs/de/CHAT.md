@@ -86,7 +86,7 @@ Die Einstellungen bedeuten:
 - **Ohne Rückfrage**: Er ändert sofort, was man ihm aufträgt, im Rahmen der Rechte der Person
   und der Regeln des Bereichs.
 
-Darunter stehen die Skills und einzelnen Werkzeuge für feinere Einstellungen:
+Darunter stehen die Skills und, zugeklappt, die einzelnen Werkzeuge für feinere Einstellungen:
 [Skills](AGENTEN.md#skills) zuweisen oder Werkzeuge angebundener [MCP-Server](MCP.md)
 freigeben. Setzt du ein einzelnes Werkzeug, zeigt sein Gebiet „Einzeln eingestellt“, bis du
 für das Gebiet wieder eine Einstellung wählst.

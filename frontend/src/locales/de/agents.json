@@ -25,7 +25,10 @@
     },
     "tools": {
       "title": "Werkzeuge",
-      "hint": "Jedes Werkzeug ist ab einer Stufe erlaubt. Hier lässt es sich nur verschärfen: nur nach Freigabe durch einen Menschen, oder ganz gesperrt.",
+      "hint": "Was der Agent benutzen darf, ergibt sich aus seiner Stufe. Hier lässt es sich je Werkzeug nur verschärfen: nur nach Freigabe durch einen Menschen, oder ganz gesperrt.",
+      "chatHint": "Was der Chat benutzen darf, ergibt sich aus den Gebieten oben. Hier lässt sich jedes Werkzeug einzeln verschärfen: nur nach Freigabe durch die Person, die fragt, oder ganz gesperrt.",
+      "chatTable": "Werkzeuge des Chats",
+      "summary": "{{allowed}} von {{all}} Werkzeugen nutzbar: ansehen und ändern",
       "tableLabel": "Werkzeuge des Agenten",
       "tool": "Werkzeug",
       "effective": "Wirksam",
@@ -44,7 +47,7 @@
         "block": "Gesperrt"
       },
       "choices": {
-        "default": "Wie die Stufe (erlaubt)",
+        "default": { "allow": "Standard (erlaubt)", "confirm": "Standard (nach Freigabe)" },
         "confirm": "Nur nach Freigabe",
         "block": "Gesperrt"
       },
@@ -164,6 +167,7 @@
         "label": "Stand der Einrichtung",
         "draft": "Entwurf: Der Agent antwortet noch nicht und kann keine Aufgaben übernehmen, bis du ihn aktivierst.",
         "active": "Aktiv: Der Agent antwortet, wenn ihn jemand anschreibt oder erwähnt, und erledigt seine Aufgaben.",
+        "activePersonal": "Aktiv: Dein Agent antwortet, wenn du ihm schreibst, und erledigt seine Aufgaben. Andere erreichen ihn nicht.",
         "paused": "Pausiert: Der Agent antwortet nicht, und seine Aufgaben ruhen.",
         "missing": {
           "instructions": "Es fehlen Anweisungen.",

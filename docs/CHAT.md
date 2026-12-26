@@ -81,7 +81,7 @@ The settings mean:
 - **Without asking**: it changes things right away when asked to, within the person's rights
   and the rules of each space.
 
-Below, "Skills and single tools" is for finer settings: assign [skills](AI-AGENTS.md#skills),
+Below, the skills and, folded, the single tools are for finer settings: assign [skills](AI-AGENTS.md#skills),
 or release tools of connected [MCP servers](MCP.md). If you set a single tool, its area shows
 "Set one by one" until you choose a setting for the area again.
 

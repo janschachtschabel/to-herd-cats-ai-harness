@@ -127,7 +127,12 @@ describe('agent administration: level, tools, skills', () => {
       }),
     )
     const { user } = await renderApp(`/admin/agents/${AGENT_ID}`)
-    const table = await screen.findByRole('table', { name: 'Werkzeuge des Agenten' })
+    // Folded: about forty rows would push everything else away.
+    const summary = await screen.findByText(/2 von 3 Werkzeugen nutzbar/)
+    const table = screen.getByRole('table', { name: 'Werkzeuge des Agenten' })
+    expect(table).not.toBeVisible()
+    await user.click(summary)
+    expect(table).toBeVisible()
     const search = within(table).getByRole('row', { name: /Suchen/ })
     expect(within(search).getByText('Erlaubt')).toBeInTheDocument()
     const choice = within(search).getByRole('combobox', { name: 'Freigabe für Suchen' })
@@ -135,7 +140,7 @@ describe('agent administration: level, tools, skills', () => {
       within(choice)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Wie die Stufe (erlaubt)', 'Nur nach Freigabe', 'Gesperrt'])
+    ).toEqual(['Standard (erlaubt)', 'Nur nach Freigabe', 'Gesperrt'])
     const update = within(table).getByRole('row', { name: /Seite direkt ändern/ })
     expect(within(update).getByText('Nicht verfügbar: braucht Stufe 3')).toBeInTheDocument()
     expect(within(update).queryByRole('combobox')).not.toBeInTheDocument()
