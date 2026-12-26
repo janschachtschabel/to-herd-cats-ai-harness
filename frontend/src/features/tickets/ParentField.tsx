@@ -70,7 +70,11 @@ export function ParentField({
           )}
           {editable && (
             <div>
-              <Button size="sm" variant="ghost" onClick={() => setChoosing((open) => !open)}>
+              <Button
+                size="sm"
+                variant={choosing ? 'ghost' : 'outline'}
+                onClick={() => setChoosing((open) => !open)}
+              >
                 {choosing ? t('actions.cancel') : t('tickets.fields.chooseParent')}
               </Button>
             </div>

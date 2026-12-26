@@ -101,7 +101,8 @@
     },
     "progress": {
       "label_one": "{{done}} of {{count}} done",
-      "label_other": "{{done}} of {{count}} done"
+      "label_other": "{{done}} of {{count}} done",
+      "part": "{{category}}: {{count}}"
     },
     "assign": {
       "take": "Take",

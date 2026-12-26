@@ -69,12 +69,13 @@ describe('activity', () => {
     const entry = makeActivity({
       reason: 'approval',
       author: { type: 'agent', id: 'hilda', name: 'Hilda' },
-      snippet: 'propose_page_change: page_id=p-1',
+      snippet: 'propose_page_change',
     })
     mockApi({ ...shellRoutes(makeMe(['ai.use'])), 'GET /api/activity': page([entry]) })
     await renderApp('/activity')
     const item = (await screen.findByText('Hilda')).closest('li')!
     expect(within(item).getByText('Von einer KI geschrieben')).toBeInTheDocument()
+    expect(within(item).getByText('Änderung an einer Seite vorschlagen')).toBeInTheDocument()
   })
 
   test("an agent's skill proposal names where it belongs and opens the proposal", async () => {

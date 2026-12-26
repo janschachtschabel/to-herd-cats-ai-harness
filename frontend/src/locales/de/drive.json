@@ -132,7 +132,8 @@
       "detachTitle": "„{{title}}“ lösen?",
       "detachText": "Die Verknüpfung wird entfernt. Die Datei bei Google bleibt unverändert.",
       "walked": "Unterordner eingelesen am {{when}}",
-      "walkedPart": "Unterordner am {{when}} nur teilweise eingelesen"
+      "walkedPart": "Unterordner am {{when}} nur teilweise eingelesen",
+      "more": "Weitere Aktionen für „{{title}}“"
     },
     "details": {
       "noAccess": "Du hast keinen Zugang zu dieser Datei. Du siehst nur ihren Titel.",

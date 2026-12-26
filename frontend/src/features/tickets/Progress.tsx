@@ -6,7 +6,8 @@ import { CATEGORIES, CATEGORY_DOT, childTotal } from './display'
 type Counts = Schemas['ChildCounts']
 
 /** How far a ticket's children are, as a bar of their categories and in words
- *  ("3 von 5 erledigt"; cancelled ones count as finished). */
+ *  ("3 von 5 erledigt"; cancelled ones count as finished), with what each colour of
+ *  the bar stands for. */
 export function Progress({ counts, className }: { counts: Counts; className?: string }) {
   const { t } = useTranslation()
   const total = childTotal(counts)
@@ -30,9 +31,22 @@ export function Progress({ counts, className }: { counts: Counts; className?: st
           ) : null,
         )}
       </div>
-      <p aria-hidden className="text-xs text-muted-foreground">
-        {label}
-      </p>
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+        <p aria-hidden>{label}</p>
+        <ul className="flex flex-wrap gap-x-3 gap-y-0.5">
+          {CATEGORIES.map((category) =>
+            counts[category] > 0 ? (
+              <li key={category} className="flex items-center gap-1">
+                <span aria-hidden className={cn('size-2 rounded-full', CATEGORY_DOT[category])} />
+                {t('tickets.progress.part', {
+                  category: t(`tickets.categories.${category}`),
+                  count: counts[category],
+                })}
+              </li>
+            ) : null,
+          )}
+        </ul>
+      </div>
     </div>
   )
 }

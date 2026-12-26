@@ -101,7 +101,8 @@
     },
     "progress": {
       "label_one": "{{done}} von {{count}} erledigt",
-      "label_other": "{{done}} von {{count}} erledigt"
+      "label_other": "{{done}} von {{count}} erledigt",
+      "part": "{{category}}: {{count}}"
     },
     "assign": {
       "take": "Übernehmen",

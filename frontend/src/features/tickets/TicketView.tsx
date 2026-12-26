@@ -82,7 +82,7 @@ export function TicketView({
         composerLabel={t('tickets.discussion.composer')}
         thread={thread}
         highlight={message}
-        className="h-[70dvh]"
+        className="max-h-[70dvh] min-h-64"
       />
     </article>
   )

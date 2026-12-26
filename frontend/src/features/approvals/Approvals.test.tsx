@@ -62,7 +62,8 @@ describe('a release card', () => {
     expect(
       within(shown).getByText('Freigabe erbeten: Änderung an einer Seite vorschlagen'),
     ).toBeInTheDocument()
-    expect(within(shown).getByText(`propose_page_change: page_id=${PAGE}`)).toBeInTheDocument()
+    // In words and links, never as the call is written (review U13).
+    expect(within(shown).queryByText(/page_id=/)).toBeNull()
     expect(within(shown).getByText('Wartet auf Entscheidung')).toBeInTheDocument()
     expect(within(shown).getByText(/Du entscheidest\./)).toBeInTheDocument()
     expect(within(shown).getByRole('link', { name: 'Betroffene Seite öffnen' })).toHaveAttribute(
@@ -91,6 +92,26 @@ describe('a release card', () => {
     })
     expect(await within(shown).findByText('Freigegeben')).toBeInTheDocument()
     expect(within(shown).queryByRole('button', { name: 'Freigeben' })).toBeNull()
+  })
+
+  test('a ticket to be made is named by its title and its space', async () => {
+    const space = makeSpace({ id: PAGE, name: 'Team Nord' })
+    const pending = makeApproval({
+      id: 'ap-w',
+      tool: 'create_ticket',
+      args: { space_id: space.id, title: 'Schaufenster streichen' },
+      summary: `create_ticket: space_id=${space.id}`,
+      diff_url: null,
+    })
+    const { channel } = channelWith(card('approval', 'ap-w', pending.tool), {
+      'GET /api/approvals/:id': pending,
+      'GET /api/spaces/:id': space,
+    })
+    await renderApp(`/c/${channel.id}`)
+    const shown = await screen.findByRole('region', { name: 'Freigabe' })
+    expect(await within(shown).findByText('Bereich: Team Nord')).toBeInTheDocument()
+    expect(within(shown).getByText('Titel: Schaufenster streichen')).toBeInTheDocument()
+    expect(within(shown).queryByText(/space_id=/)).toBeNull()
   })
 
   test('a rejection takes an optional reason and shows it', async () => {

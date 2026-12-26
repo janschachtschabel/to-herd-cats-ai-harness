@@ -95,12 +95,16 @@ describe('Drive links of a page', () => {
         makeDriveLink({ id: 'link-2', title: 'Gesperrt', no_ai: true }),
       ]),
     })
-    await show('editor')
+    const { user } = await show('editor')
     const row = await screen.findByRole('listitem', { name: 'Angebot 2027' })
-    expect(within(row).queryByRole('button', { name: 'Für KI sperren' })).toBeNull()
-    expect(within(row).getByRole('button', { name: 'Lösen' })).toBeInTheDocument()
+    await user.click(within(row).getByRole('button', { name: /^Weitere Aktionen/ }))
+    expect(await screen.findByRole('menuitem', { name: 'Lösen' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Für KI sperren' })).toBeNull()
+    await user.keyboard('{Escape}')
     const locked = screen.getByRole('listitem', { name: 'Gesperrt' })
-    expect(within(locked).queryByRole('button', { name: 'Lösen' })).toBeNull()
+    await user.click(within(locked).getByRole('button', { name: /^Weitere Aktionen/ }))
+    expect(await screen.findByRole('menuitem', { name: 'Titel aktualisieren' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Lösen' })).toBeNull()
   })
 
   test('a moderator locks at the link’s version', async () => {
@@ -109,7 +113,8 @@ describe('Drive links of a page', () => {
     })
     const { user } = await show('moderator')
     const row = await screen.findByRole('listitem', { name: 'Angebot 2027' })
-    await user.click(within(row).getByRole('button', { name: 'Für KI sperren' }))
+    await user.click(within(row).getByRole('button', { name: /^Weitere Aktionen/ }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Für KI sperren' }))
     await waitFor(() => expect(mocked.find('PATCH', '/api/drive/links/link-1')).toHaveLength(1))
     expect(mocked.find('PATCH', '/api/drive/links/link-1')[0]!.body).toEqual({
       no_ai: true,

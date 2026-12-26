@@ -44,6 +44,7 @@ import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { driveText, mailText, signupText } from './wording'
 import { conversationLabel } from '@/features/messaging/display'
 import { plainMentions } from '@/features/messaging/mentions'
+import { toolText } from '@/features/runs/display'
 import { plainSnippet } from '@/features/search/snippet'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
 import { When } from '@/features/shared/When'
@@ -217,7 +218,11 @@ export function ActivityItem({
         <SyncDetails entry={entry} />
         {entry.snippet && (
           <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
-            {intake ? entry.snippet : plainSnippet(plainMentions(entry.snippet))}
+            {intake
+              ? entry.snippet
+              : entry.reason === 'approval'
+                ? toolText(t, entry.snippet)
+                : plainSnippet(plainMentions(entry.snippet))}
           </p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
