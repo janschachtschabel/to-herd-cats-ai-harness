@@ -29,13 +29,53 @@ def _called(node: ast.Call) -> str:
     return node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
 
 
+def _keys(node: ast.AST | None) -> set[str]:
+    """The names a dict literal writes (`{**more, "name": …}` too)."""
+    if not isinstance(node, ast.Dict):
+        return set()
+    return {k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+
+
+def _in_details(function: ast.AST) -> set[str]:
+    """Names a function puts into its variable `details` before recording it."""
+    found: set[str] = set()
+    for node in ast.walk(function):
+        if isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name) and target.id == "details":
+                    found |= _keys(node.value)
+                if isinstance(target, ast.Subscript) and ast.unparse(target.value) == "details":
+                    found |= _strings(target.slice)
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "details.update":
+            found |= {key for arg in node.args for key in _keys(arg)}
+    return found
+
+
+def _built(tree: ast.AST) -> set[str]:
+    """`_in_details` of every function that writes to the log, and what a function whose
+    name says details hands back."""
+    found: set[str] = set()
+    for function in ast.walk(tree):
+        if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+            continue
+        inside = list(ast.walk(function))
+        if any(isinstance(n, ast.Call) and _called(n) in WRITERS for n in inside):
+            found |= _in_details(function)
+        if "details" in function.name:
+            found |= {k for n in inside if isinstance(n, ast.Return) for k in _keys(n.value)}
+    return found
+
+
 def _written() -> set[str]:
     found = set(MailboxChangeIn.model_fields) | set(SubscriptionUpdate.model_fields)
     for path in APP.rglob("*.py"):
         source = path.read_text()
-        if "audit.recorder" not in source and "STORED_FIELDS" not in source:
+        if not re.search(r"audit\.recorder|STORED_FIELDS|\.audit\(", source):
             continue
-        for node in ast.walk(ast.parse(source)):
+        tree = ast.parse(source)
+        found |= _built(tree)
+        for node in ast.walk(tree):
             if isinstance(node, ast.Assign) and any(
                 isinstance(t, ast.Name) and COMPARED.match(t.id) for t in node.targets
             ):
@@ -46,12 +86,7 @@ def _written() -> set[str]:
                 found |= {s for arg in node.args[1:] for s in _strings(arg)}
             if isinstance(node, ast.Call) and _called(node) in WRITERS:
                 for arg in [*node.args, *(k.value for k in node.keywords)]:
-                    if isinstance(arg, ast.Dict):
-                        found |= {
-                            k.value
-                            for k in arg.keys
-                            if isinstance(k, ast.Constant) and isinstance(k.value, str)
-                        }
+                    found |= _keys(arg)
     return found
 
 

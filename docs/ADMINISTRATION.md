@@ -85,7 +85,7 @@ settings**, set up the second factor (an authenticator app) and keep the recover
   ([Self-registration](SIGN-IN.md#self-registration-and-approval)).
 - A person who lost their second factor gets it reset in **"Edit"**.
 - Each person introduces themselves: picture, name, position and introduction are theirs
-  to change under **Profile and settings**, and the page **"Team"** shows them to everyone
+  to change under **Profile and settings**, and the page **"People"** shows them to everyone
   but guests ([Your profile](USAGE.md#your-profile)). The audit log notes a changed name
   before and after; of the rest only that it changed.
 
@@ -101,12 +101,12 @@ that exists already, or none for now. You also choose what the team's people may
 - A team can have several spaces. Its page lists them and creates further ones; for an
   existing space, choose the team in the space's **"Settings"**.
 - The page **"Spaces"** and the sidebar show the spaces under their team. The page
-  **"Team"** shows who belongs to which team and can be narrowed to one.
+  **"People"** shows who belongs to which team and can be narrowed to one.
 - If you delete a team, its spaces stay with everything in them. People who had access only
   through the team no longer see them.
 
 A **group** does the same for access alone, such as "Works council" or "Early shift": it can
-be a member of a space with one role, but nothing is ordered by it, and the page "Team" does
+be a member of a space with one role, but nothing is ordered by it, and the page "People" does
 not show who is in it. A group's name can be found by everybody who may add members to a
 space. A group becomes a team, and a team a group again, with **"Keep as a team"** in
 **"Edit"**; everybody keeps their access.

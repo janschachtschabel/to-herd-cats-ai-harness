@@ -60,15 +60,14 @@
   align-items: start;
 }
 
-/* A column of sections parted by lines: none above its first where the columns stand
-   beside each other (from 80rem, `section-grid` beside the sidebar). */
-@utility section-group {
-  @media (width >= 80rem) {
-    & > :first-child {
-      margin-top: 0;
-      border-top-width: 0;
-      padding-top: 0;
-    }
+/* Boxes of very different heights, one after another down as many columns as fit, each at
+   least 28rem wide: no hole beside a long one, and none torn between two columns. */
+@utility section-columns {
+  columns: 28rem;
+  column-gap: 1.5rem;
+  & > * {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
   }
 }
 

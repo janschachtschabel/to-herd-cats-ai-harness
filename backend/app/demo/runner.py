@@ -9,8 +9,8 @@ The task (1) waits for the backup requested before it (`BACKUP_WAIT`, else
 `TAKE_UP_SECONDS`) and keeps its archive; (2) opens a session of the owner's own
 (device „Demo-Daten“), which it ends in `finally`; (3) builds `UI_PARTS` through the
 public API of this very app (`httpx.ASGITransport`: the same rights, checks, audits
-and events as a browser) in the owner's language (her `locale`), noting each part as
-the row's `step`; (4) makes two agents
+and events as a browser) in the language chosen, else the owner's (her `locale`), noting
+each part as the row's `step`; (4) makes two agents
 without a run where a model is assigned to everyone (`idle_agents.py`), else
 `agents = skipped`; (5) ends `done`, or `failed` with a code only: `demo.worker_missing`
 (the worker's system entries did not come within `WAIT_SECONDS`), `demo.exists`,
@@ -34,7 +34,7 @@ from starlette.types import ASGIApp
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.db import Database, get_database
 from app.demo import idle_agents
-from app.demo.api import DemoFailed, WorkerMissing, call, locale_of
+from app.demo.api import DemoFailed, Locale, WorkerMissing, call, locale_of
 from app.demo.build import DemoExists, seed
 from app.demo.models import DemoAgents, DemoState
 from app.demo.repository import DemoRepository
@@ -79,6 +79,7 @@ class _Job:
     owner_id: uuid.UUID
     password: str = field(repr=False)
     backup_id: uuid.UUID | None
+    language: Locale | None = None
 
 
 class DemoRunner:
@@ -125,7 +126,7 @@ class DemoRunner:
                 raise _Failed("demo.step_failed")
             async with _clients(self._app_of(), token) as (admin, connect):
                 me = await call(admin, "GET", "/api/auth/me")
-                locale = locale_of(me["user"]["locale"])  # the owner's language
+                locale = job.language or locale_of(me["user"]["locale"])
                 seeded = await seed(
                     connect,
                     admin=admin,
@@ -178,9 +179,10 @@ class Claim:
         owner_id: uuid.UUID,
         people_password: str,
         backup_id: uuid.UUID | None = None,
+        language: Locale | None = None,
     ) -> None:
         runner = self._take()
-        job = _Job(org_id, load_id, started_at, owner_id, people_password, backup_id)
+        job = _Job(org_id, load_id, started_at, owner_id, people_password, backup_id, language)
         runner._launch(job)  # noqa: SLF001
 
     def release(self) -> None:

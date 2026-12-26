@@ -44,7 +44,7 @@ test("the admin sets up AI and an agent; a person asks it and gets an answer mar
   const admin = await anna.newPage();
   await admin.goto("/admin/ai");
   await expect(admin.getByText(/Noch keine Verbindung eingerichtet/)).toBeVisible();
-  await admin.getByRole("button", { name: "Verbindung einrichten" }).first().click();
+  await admin.getByRole("button", { name: "Verbindung einrichten" }).click();
   const setup = admin.getByRole("dialog");
   await setup.getByLabel("Name", { exact: true }).fill("Stub");
   await setup.getByLabel("Art", { exact: true }).selectOption("local");

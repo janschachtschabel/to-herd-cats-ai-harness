@@ -34,6 +34,7 @@ from app.core.config import Settings
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.password_check import context_words, refuse_guessable
 from app.core.password_rule import PASSWORD_MIN_LENGTH
+from app.demo.api import Locale
 from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
 from app.demo.repository import DemoRepository
@@ -97,7 +98,12 @@ class DemoService:
             return None
 
     async def load(
-        self, actor: Actor, password: str, confirm: str | None, runner: DemoRunner
+        self,
+        actor: Actor,
+        password: str,
+        confirm: str | None,
+        runner: DemoRunner,
+        language: Locale | None = None,
     ) -> DemoLoad:
         await self.guard(actor)
         await self._not_there(actor)
@@ -124,7 +130,8 @@ class DemoService:
         except BaseException:
             claim.release()
             raise
-        claim.start(actor.org_id, load.id, load.started_at, actor.principal.id, password, backup)
+        owner_id = actor.principal.id
+        claim.start(actor.org_id, load.id, load.started_at, owner_id, password, backup, language)
         return load
 
     async def lock_people(self, actor: Actor) -> DemoView:

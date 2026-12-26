@@ -222,7 +222,7 @@ describe("an agent's page sets everything up", () => {
     expect(
       within(section).getByRole('link', { name: 'Zu „Automatische Aufgaben“' }),
     ).toHaveAttribute('href', '/automations')
-    await user.click(within(section).getByRole('button', { name: 'Neue Aufgabe' }))
+    await user.click(within(section).getByRole('button', { name: 'Neue automatische Aufgabe' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('combobox', { name: 'Agent' })).toHaveValue('Hilda')
   })
@@ -233,7 +233,7 @@ describe("an agent's page sets everything up", () => {
     })
     const { user } = await renderApp(`/admin/agents/${ID}`)
     const tasks = await region('Wann der Agent aktiv wird')
-    expect(within(tasks).getByRole('button', { name: 'Neue Aufgabe' })).toBeDisabled()
+    expect(within(tasks).getByRole('button', { name: 'Neue automatische Aufgabe' })).toBeDisabled()
     const overview = await region('Stand der Einrichtung')
     expect(within(overview).getByRole('link', { name: 'Es fehlen Anweisungen.' })).toHaveAttribute(
       'href',

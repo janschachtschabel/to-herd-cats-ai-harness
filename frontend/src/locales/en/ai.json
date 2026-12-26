@@ -342,7 +342,7 @@
       "open": "Create agent",
       "title": "Create agent",
       "submit": "Create",
-      "hint": "Only the basics here. You set instructions, knowledge areas, tools, skills and automations on the agent’s page afterwards.",
+      "hint": "Only the basics here. You set instructions, knowledge areas, tools, skills and automatic tasks on the agent’s page afterwards.",
       "preset": "It starts with the model {{model}} through {{connection}}; you can change that afterwards.",
       "noModel": "An AI connection with a model is missing. Set one up under “AI settings” first."
     },
@@ -372,7 +372,7 @@
       "responsibleRequired": "Please choose a person.",
       "currentResponsible": "(current person)",
       "status": "Status",
-      "statusHint": "Draft: not in use yet. Active: answers and does its automations. Paused: rests.",
+      "statusHint": "Draft: not in use yet. Active: answers and does its automatic tasks. Paused: rests.",
       "maxSteps": "Maximum steps",
       "maxRuntime": "Maximum seconds",
       "modelHint": "The model the agent thinks and answers with. You set up connections under “AI settings”.",
@@ -559,12 +559,12 @@
       "space": "a space"
     },
     "automation": {
-      "owner": "An automation with {{agent}} is paused: its owner may no longer run it. Whoever may create it can take it over.",
-      "agentLostSpace": "An automation with {{agent}} is paused: the agent no longer reads the space it is to watch. Add it there again and resume the automation, or choose another space.",
-      "failing": "An automation with {{agent}} is paused: three runs in a row did not finish.",
-      "manual": "An automation with {{agent}} was paused by hand.",
-      "paused": "An automation with {{agent}} is paused.",
-      "resumed": "An automation with {{agent}} was paused and runs again."
+      "owner": "An automatic task with {{agent}} is paused: its owner may no longer run it. Whoever may create it can take it over.",
+      "agentLostSpace": "An automatic task with {{agent}} is paused: the agent no longer reads the space it is to watch. Add it there again and resume the automatic task, or choose another space.",
+      "failing": "An automatic task with {{agent}} is paused: three runs in a row did not finish.",
+      "manual": "An automatic task with {{agent}} was paused by hand.",
+      "paused": "An automatic task with {{agent}} is paused.",
+      "resumed": "An automatic task with {{agent}} was paused and runs again."
     }
   }
 }

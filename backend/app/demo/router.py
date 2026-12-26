@@ -81,7 +81,7 @@ async def load_demo(
     422 `demo.password_invalid`, `demo.confirm_required`."""
     service = DemoService(session, settings)
     password = body.people_password.get_secret_value()
-    await service.load(actor, password, body.confirm, request.app.state.demo)
+    await service.load(actor, password, body.confirm, request.app.state.demo, body.language)
     view = await service.view(actor)
     assert view.load is not None
     return _load_out(view.load, view.shown or "running", view)

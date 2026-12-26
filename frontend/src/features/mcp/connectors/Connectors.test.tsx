@@ -39,7 +39,7 @@ describe('shared connectors', () => {
     })
     const { user } = await renderApp('/admin/ai/connectors')
     expect(await screen.findByText('Noch kein geteilter Konnektor.')).toBeInTheDocument()
-    await user.click(screen.getAllByRole('button', { name: 'Konnektor anlegen' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Konnektor anlegen' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Name'), 'Wetter-API')
     await user.selectOptions(within(dialog).getByLabelText('Art'), 'header')

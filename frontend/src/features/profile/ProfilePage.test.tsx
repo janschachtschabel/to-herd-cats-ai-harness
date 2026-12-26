@@ -47,6 +47,25 @@ describe('profile', () => {
     )
   })
 
+  test('every section is a box of its own under a heading, all of the same kind', async () => {
+    profileApi(makeMe(['space.create', 'mcp.use']))
+    await renderApp('/profile')
+    const names = [
+      'Dein Profil',
+      'Sprache und Zeitzone',
+      'Passwort ändern',
+      'Zwei-Faktor-Anmeldung',
+      'Angemeldete Geräte',
+      'Zugangstoken für KI-Clients',
+    ]
+    const sections = await Promise.all(names.map((name) => screen.findByRole('region', { name })))
+    for (const section of sections) {
+      expect(within(section).getAllByRole('heading', { level: 2 })).toHaveLength(1)
+      expect(section.className).toBe(sections[0]!.className)
+      expect(section.parentElement).toBe(sections[0]!.parentElement)
+    }
+  })
+
   test('the user menu leads to the profile and stores the language there too', async () => {
     const api = profileApi(makeMe(['space.create']))
     const { user, router } = await renderApp('/spaces')

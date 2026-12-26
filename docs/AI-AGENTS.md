@@ -7,7 +7,7 @@ mentioned, get tickets, propose changes or write them themselves (depending on t
 level), ask for a release before critical steps and keep a memory per space. Every run
 can be followed step by step and cancelled. Since M7 they also work without being
 prompted in a conversation: as an automation of a person at a point in time, recurring,
-as a heartbeat or in response to events in the space, limited by daily budgets. As of:
+as a regular check or in response to events in the space, limited by daily budgets. As of:
 M7 (specification 5.4, 5.6, 6.3, 7.4, 8, 9 and 11, as far as built); from M8 external
 tools and external agents.
 
@@ -219,20 +219,20 @@ automations and no budget in the system**: it works from outside through the end
 
 ### Automations: agents work without a prompt (since M7)
 
-An **automation** lets an agent work without anyone addressing it in a conversation.
+An **automatic task** (automation) lets an agent work without anyone addressing it in a conversation.
 There are four kinds:
 
 | Kind | when the agent works |
 |---|---|
 | Once | once at a point in time |
 | Recurring | on a schedule (cron) in a time zone, such as weekdays at 9 o'clock; at most every 15 minutes |
-| Heartbeat | every 15 to 1,440 minutes within active hours (weekdays, from–to, time zone) it goes through a checklist |
+| Regular check | every 15 to 1,440 minutes within active hours (weekdays, from–to, time zone) it goes through a checklist |
 | On changes (event rule) | when something happens in a space: a page changed or published, mail received in the team mailbox, an event in the space's calendar created or changed, a ticket created (optionally only with a tag or a kind), an attachment uploaded, a page's review due |
 
 **Automatic tasks** (sidebar) lists one's own with the next term and the last run; a
 space's **AI → Automatic tasks** shows those at its channels and tickets, as far as one sees
 them; an agent's page shows its own under **When the agent works**, with "New
-automation" right there. The view of an automation names the next
+automatic task" right there. The view of an automation names the next
 terms (in its time zone) and the **log** of every term: started (with a link to the
 run), silent (`HEARTBEAT_OK`) or skipped with a reason.
 
@@ -242,12 +242,12 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   and releases and questions go to her.
 - **Every automation has a place** where the result goes: the owner's direct message
   with the agent, a channel of a space (each term opens a thread of its own there with
-  the entry "… automation started", in which one can also answer) or a ticket. In the
+  the entry "… automatic task started", in which one can also answer) or a ticket. In the
   channel the agent reads like a viewer of the space, drafts only in the direct message.
   The task itself does not appear at the place.
-- **Heartbeat:** if there is nothing to do, the agent answers exactly `HEARTBEAT_OK`;
+- **Regular check** (internally `heartbeat`): if there is nothing to do, the agent answers exactly `HEARTBEAT_OK`;
   then nothing appears anywhere (no message, no activity), only the log notes "nothing to
-  report". Everything else goes to the place. As long as a heartbeat has delivered
+  report". Everything else goes to the place. As long as it has delivered
   nothing yet, the place does not show "is working …" either: its progress goes live
   only to the owner (her run view follows it).
 - **Event rules** have two forms. At a channel or ticket of a space only those who manage
@@ -304,7 +304,7 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   run and its log refer to it; every started term keeps a copy for 90 days), it is just
   no longer shown or carried out.
 - A term is **skipped** when the previous run is still working, the agent is paused, the
-  place is archived or locked for this AI, a daily budget is reached, a heartbeat would
+  place is archived or locked for this AI, a daily budget is reached, a regular check would
   come outside its hours after an outage or a chain would be too deep. After an outage
   an automation runs once to catch up, not once per missed term.
 
@@ -355,7 +355,7 @@ after; each section is saved by itself:
    manage.
 4. **Skills**: assign existing ones or take some from the library; what you adopt here is
    assigned to the agent at once.
-5. **When the agent works**: its automations (once, recurring, heartbeat, on
+5. **When the agent works**: its automations (once, recurring, regular check, on
    changes). A draft cannot have any; activate the agent first. Without an automation it
    works when someone writes to it, mentions it or gives it a ticket.
 6. **Autonomy level and tools**. The tools are folded; one line says how many the agent can
@@ -664,7 +664,7 @@ page read), and the link's target as after reading it directly: the page as with
 as with `read_ticket` (review M11 R17-1; also for a search hit, by the link it names).
 Otherwise only through the **asking person's own connection**, and only where the run
 works for her alone: in her direct message alone with the agent or in one of her own
-automations (once, recurring, heartbeat), never in the run of an event rule and never in
+automations (once, recurring, regular check), never in the run of an event rule and never in
 another person's automation. What comes through it sets the personal mark
 (`read.personal`) and notes her personal space and the link's space as hers
 (`read.own_spaces`; a draft the link hangs on as a draft): the strictest policy counts
@@ -1629,7 +1629,7 @@ cancelling, limits, resumption), with these particulars:
   `version` and "could create it", sets the owner, lets it run again (a missed term
   once), audits `automation.taken_over` (from, to).
 
-**Heartbeat.** A window of the active hours belongs to the weekday on which it opens; if
+**Regular check (heartbeat).** A window of the active hours belongs to the weekday on which it opens; if
 "until" is not later than "from", it goes past midnight (Friday 22:00–06:00 reaches into
 Saturday morning), "from" = "until" is the whole day, adjoining days are one window. The
 next term lies one interval after "now" as long as it lies in the window, otherwise at

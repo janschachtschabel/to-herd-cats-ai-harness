@@ -307,6 +307,16 @@ Demo-Daten in die Installation, um die App mit Inhalt auszuprobieren. Wer das Re
 nicht hat, erfährt nichts davon: Jede Route unter `/api/admin/demo` antwortet wie ein
 unbekanntes Archiv (404 `backup.not_found`), Admins eingeschlossen.
 
+**Wo man sie findet:** auch als Karte „Demo-Daten“ der „Ersten Schritte“. Der
+Einrichtungsdialog führt von selbst dorthin; wer die erste Person über Umgebungsvariablen
+angelegt hat, meldet sich an und findet „Erste Schritte“ oben in den **Bereichen**,
+solange die Installation leer ist, und immer unter **Verwaltung**.
+
+**In welcher Sprache:** Der Dialog fragt danach, Deutsch oder Englisch; voreingestellt
+ist die Sprache des Profils (`language` `de` oder `en` in der Anfrage; ohne Angabe die des
+Profils). Sie gilt für alles, was die Demo schreibt, und lässt sich danach nicht mehr
+umstellen. Auf Englisch heißt der Bereich „Team North“.
+
 **Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer

@@ -476,7 +476,8 @@
       "action": "Properties …",
       "label": "Properties as YAML",
       "hint": "One property per line, for example “status: active”. Tags, title and publishing are not here: they belong to the page.",
-      "none": "empty"
+      "none": "empty",
+      "description": "Properties are extra details that came with a note from Obsidian. They go back there when syncing and exporting. In the app they stand above the text."
     },
     "obsidian": {
       "menu": "Connect Obsidian …",

@@ -590,12 +590,16 @@ More: [AI.md](AI.md#the-semantic-index).
 If you want to see the app with content first, load the demo data after step 4: three
 people and the space "Team Nord" with pages, channels, messages, tickets, sprints and a
 calendar. Only the owner can do this (the first person, from the setup or from
-`ADMIN_EMAIL`), in the app, without a command line (also through the card
-"Demo data" of "First steps"):
+`ADMIN_EMAIL`), in the app, without a command line. The way is the same for both, also for
+an owner from `ADMIN_EMAIL` who never saw the setup wizard; a shortcut is the card
+"Demo data" of "First steps", which **Spaces** shows at the top as long as the
+installation is empty:
 
 1. Sign in as the owner, open **Administration → Backup**.
 2. In the section "Demo data", click **"Load demo data …"**.
-3. Type a password for the three demo people (at least 10 characters; it holds for all
+3. Choose the language of the demo data, German or English (preset to the language of
+   your profile; it cannot be changed afterwards).
+4. Type a password for the three demo people (at least 10 characters; it holds for all
    three and is stored nowhere except as a hash on the accounts) and click
    **"Load demo data"**.
 

@@ -134,7 +134,7 @@
       "page_restored": "{{actor}} restored the page from the trash.",
       "page_version_restored": "{{actor}} restored version {{number}}.",
       "page_review_due": "The page's review is due.",
-      "automation_started": "{{actor}}'s automation started.",
+      "automation_started": "{{actor}}'s automatic task started.",
       "unknown": "{{actor}} changed the page."
     },
     "mail": {
@@ -234,7 +234,7 @@
     "messages": "Messages, newest first",
     "empty": "There is nothing in this conversation.",
     "inThread": "Reply in a thread",
-    "withheld": "Personal: this message of the agent holds what the person read through her own access. Its content is not shown in an inspection."
+    "withheld": "Personal: this message of the agent holds what the person read through their own access. Its content is not shown in an inspection."
   },
   "audit": {
     "targets": {

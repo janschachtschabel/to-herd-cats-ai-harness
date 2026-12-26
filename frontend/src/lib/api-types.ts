@@ -9892,11 +9892,14 @@ export interface components {
          * DemoLoadIn
          * @description `people_password`: the three demo people's password (the app's password rules;
          *     422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the
-         *     typed word `demo.example`, needed where the installation is not fresh.
+         *     typed word `demo.example`, needed where the installation is not fresh. `language`: the
+         *     language of the content made; without it, that of the owner's profile.
          */
         DemoLoadIn: {
             /** Confirm */
             confirm?: string | null;
+            /** Language */
+            language?: ("de" | "en") | null;
             /**
              * People Password
              * Format: password

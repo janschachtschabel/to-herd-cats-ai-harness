@@ -154,7 +154,8 @@
       "hint": "Mindestens 10 Zeichen, nicht aus Datenlecks bekannt und ohne deinen Namen. Andere angemeldete Geräte werden abgemeldet.",
       "submit": "Passwort ändern",
       "changed": "Passwort geändert. Andere Sitzungen sind abgemeldet."
-    }
+    },
+    "languageAndZone": "Sprache und Zeitzone"
   },
   "userMenu": {
     "profile": "Profil und Einstellungen",
@@ -202,7 +203,7 @@
         "hint": "Für alle Mitglieder der Organisation lesbar."
       },
       "team": {
-        "label": "Team",
+        "label": "Nur für Mitglieder",
         "plural": "Team-Bereiche",
         "hint": "Nur für die Mitglieder des Bereichs sichtbar."
       },
@@ -268,7 +269,7 @@
     },
     "review": {
       "title": "Prüffrist für Seiten",
-      "hint": "Veröffentlichte Seiten, die so lange nicht geprüft wurden, gelten als „Prüfung fällig“; die Moderierenden bekommen einmal je Frist eine Aktivität.",
+      "hint": "Veröffentlichte Seiten, die so lange nicht geprüft wurden, gelten als „Prüfung fällig“; die Moderatoren bekommen einmal je Frist eine Aktivität.",
       "on": "Seiten regelmäßig prüfen",
       "days": "Prüfen alle … Tage",
       "range": "Eine ganze Zahl von 7 bis 730 Tagen."
@@ -364,19 +365,17 @@
       "removeNamed": "{{name}} entfernen",
       "add": "Person hinzufügen",
       "choose": "Bitte wählen …",
-      "addSubmit": "Hinzufügen",
-      "morePeople": "Weitere Personen laden"
+      "addSubmit": "Hinzufügen"
     }
   },
   "teams": {
     "badge": "Team",
     "more": "Weitere Teams laden",
     "gone": "Team gibt es nicht mehr",
-    "membersEmpty": "Dieses Team hat noch keine Personen.",
     "edit": "Team bearbeiten",
     "fallbackDescription": "Mitglieder und Bereiche dieses Teams.",
     "isTeam": "Als Team führen",
-    "isTeamHelp": "Dem Team können Bereiche gehören, und es steht auf der Seite „Team“ bei seinen Personen. Ohne Haken bleibt eine einfache Gruppe: Ihre Bereiche gehören dann zu keinem Team, der Zugang der Personen bleibt.",
+    "isTeamHelp": "Dem Team können Bereiche gehören, und es steht auf der Seite „Personen“ bei seinen Personen. Ohne Haken bleibt eine einfache Gruppe: Ihre Bereiche gehören dann zu keinem Team, der Zugang der Personen bleibt.",
     "create": {
       "open": "Team anlegen",
       "title": "Team anlegen",
@@ -408,10 +407,10 @@
       "roleHint": "Gilt für alle Personen des Teams. Du kannst es später im Bereich unter „Mitglieder und Einstellungen“ ändern."
     },
     "roles": {
-      "viewer": "Leser: lesen und in Kanälen schreiben",
-      "editor": "Autor: auch Seiten, Tickets und Termine anlegen und bearbeiten",
-      "moderator": "Moderator: auch veröffentlichen, löschen und zuweisen",
-      "admin": "Verwalter: auch Mitglieder und Einstellungen ändern"
+      "viewer": "Darf alles lesen und in den Kanälen schreiben.",
+      "editor": "Darf außerdem Seiten, Tickets und Termine anlegen und bearbeiten.",
+      "moderator": "Darf außerdem Seiten veröffentlichen und löschen und Tickets zuweisen.",
+      "admin": "Darf außerdem Mitglieder und Einstellungen des Bereichs ändern."
     },
     "spaces": {
       "title": "Bereiche des Teams",
@@ -421,6 +420,11 @@
     "delete": {
       "title": "Team löschen?",
       "text": "Das Team „{{name}}“ wird gelöscht. Seine Personen verlieren den Zugang, den sie nur über das Team haben. Die Bereiche mit ihrem Inhalt bleiben und gehören dann zu keinem Team."
+    },
+    "members": {
+      "title": "Personen",
+      "addHint": "Wer im Team ist, hat Zugang zu allen Bereichen des Teams.",
+      "empty": "Dieses Team hat noch keine Personen."
     }
   },
   "tags": {
@@ -510,11 +514,6 @@
       "member_type": "Art",
       "kind": "Art",
       "locale": "Sprache"
-    },
-    "kinds": {
-      "open": "offen",
-      "team": "Team",
-      "personal": "persönlich"
     }
   },
   "directory": {

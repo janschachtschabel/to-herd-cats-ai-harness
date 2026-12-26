@@ -45,7 +45,7 @@ export function ConnectorsPage() {
           ) : connectors.isError ? (
             <ErrorState error={connectors.error} onRetry={() => void connectors.refetch()} />
           ) : connectors.items.length === 0 ? (
-            <EmptyState text={t('mcp.connectors.empty')}>{add}</EmptyState>
+            <EmptyState text={t('mcp.connectors.empty')} />
           ) : (
             <ul className="flex flex-col gap-3" aria-label={t('mcp.connectors.listLabel')}>
               {connectors.items.map((connector) => (

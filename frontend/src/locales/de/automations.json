@@ -16,11 +16,11 @@
     },
     "space": {
       "tab": "Automatische Aufgaben",
-      "title": "Aufgaben in diesem Bereich",
+      "title": "Automatische Aufgaben in diesem Bereich",
       "description": "Aufgaben und Ereignis-Regeln an Kanälen und Tickets des Bereichs, soweit du sie siehst.",
       "empty": "Hier gibt es keine Aufgabe, die du siehst."
     },
-    "create": "Neue Aufgabe",
+    "create": "Neue automatische Aufgabe",
     "list": {
       "label": "Aufgaben",
       "next": "Nächster Termin",
@@ -37,7 +37,7 @@
     "kinds": {
       "once": "Einmalig",
       "recurring": "Wiederkehrend",
-      "heartbeat": "Heartbeat",
+      "heartbeat": "Regelmäßige Kontrolle",
       "event": "Bei Änderungen"
     },
     "kindHints": {
@@ -137,7 +137,7 @@
       "lastRun": "Letzter Lauf",
       "quiet_one": "Ruhezeit: {{count}} Minute",
       "quiet_other": "Ruhezeit: {{count}} Minuten",
-      "filterTag": "Nur mit Schlagwort",
+      "filterTag": "Nur mit Tag",
       "filterKind": "Nur Tickets der Art {{kind}}",
       "log": "Protokoll",
       "logLabel": "Protokoll der Termine",
@@ -171,7 +171,7 @@
       "ownerUnable": "Wer diese Aufgabe besitzt, darf sie nicht mehr ausführen; fortsetzen geht deshalb nicht. Wer sie selbst anlegen dürfte, kann sie übernehmen."
     },
     "form": {
-      "createTitle": "Neue Aufgabe",
+      "createTitle": "Neue automatische Aufgabe",
       "editTitle": "Aufgabe bearbeiten",
       "description": "Ein Agent erledigt sie ohne Anstoß im Gespräch, mit deinen Rechten am gewählten Ort.",
       "agent": "Agent",
@@ -221,8 +221,8 @@
       "hoursHint": "Liegt „bis“ vor „von“, reichen die aktiven Stunden über Mitternacht; sind beide gleich, ist der ganze Tag aktiv.",
       "heartbeatOk": "Antwortet der Agent genau mit HEARTBEAT_OK, bleibt es still: Nichts wird zugestellt, nur das Protokoll vermerkt es.",
       "event": "Ereignis",
-      "tag": "Nur Tickets mit Schlagwort",
-      "anyTag": "Jedes Schlagwort",
+      "tag": "Nur Tickets mit Tag",
+      "anyTag": "Alle Tags",
       "ticketKind": "Nur Tickets der Art",
       "anyKind": "Jede Art",
       "quiet": "Ruhezeit in Minuten",
@@ -277,7 +277,7 @@
       "invalid_place": "An diesem Ort geht das nicht: Eine Aufgabe bei Änderungen braucht einen Kanal oder ein Ticket des Bereichs, oder deine Direktnachricht mit einem gewählten Wissensbereich.",
       "agent_not_member": "Der Agent kann diesen Bereich nicht lesen. Nimm ihn auf der Seite des Agenten unter „Wissensbereiche“ auf.",
       "personal_agent_not_member": "Dein persönlicher Agent arbeitet nur in deinem eigenen Bereich. Auf offene Bereiche kann er achten, wenn du auf seiner Seite „Alle offenen Bereiche lesen“ einschaltest; für andere Bereiche brauchst du einen Agenten der Organisation.",
-      "invalid_filter": "Dieser Filter passt nicht: Schlagwort und Art gibt es nur bei „Ticket angelegt“, und das Schlagwort muss zum Bereich gehören.",
+      "invalid_filter": "Dieser Filter passt nicht: Tag und Art gibt es nur bei „Ticket angelegt“, und der Tag muss zum Bereich gehören.",
       "in_the_past": "Dieser Zeitpunkt liegt in der Vergangenheit.",
       "too_frequent": "Zu häufig: Zwischen zwei Terminen müssen mindestens 15 Minuten liegen.",
       "invalid_cron": "Diesen Cron-Ausdruck verstehen wir nicht. Er braucht fünf Felder.",

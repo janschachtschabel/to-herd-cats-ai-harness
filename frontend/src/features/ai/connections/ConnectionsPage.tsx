@@ -40,11 +40,7 @@ export function ConnectionsPage() {
       ) : connections.isError ? (
         <ErrorState error={connections.error} onRetry={() => void connections.refetch()} />
       ) : connections.items.length === 0 ? (
-        <EmptyState text={t('ai.connections.empty')}>
-          <Button variant="outline" onClick={() => setCreating(true)}>
-            {t('ai.connections.create.open')}
-          </Button>
-        </EmptyState>
+        <EmptyState text={t('ai.connections.empty')} />
       ) : (
         <ul className="flex flex-col gap-3" aria-label={t('ai.connections.listLabel')}>
           {connections.items.map((connection) => (

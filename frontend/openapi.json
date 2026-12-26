@@ -7038,7 +7038,7 @@
       },
       "DemoLoadIn": {
         "additionalProperties": false,
-        "description": "`people_password`: the three demo people's password (the app's password rules;\n422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the\ntyped word `demo.example`, needed where the installation is not fresh.",
+        "description": "`people_password`: the three demo people's password (the app's password rules;\n422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the\ntyped word `demo.example`, needed where the installation is not fresh. `language`: the\nlanguage of the content made; without it, that of the owner's profile.",
         "properties": {
           "confirm": {
             "anyOf": [
@@ -7051,6 +7051,21 @@
               }
             ],
             "title": "Confirm"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "de",
+                  "en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
           },
           "people_password": {
             "format": "password",

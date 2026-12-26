@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
+import { ProfileSection } from '@/features/shared/ProfileSection'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { usesAi } from '../display'
 import { formatDay } from '@/lib/format'
@@ -16,15 +17,10 @@ export function MyUsage() {
   if (!enabled) return null
   const number = (n: number) => n.toLocaleString(i18n.language)
   return (
-    <section aria-labelledby="my-ai-heading" className="mt-8 flex flex-col gap-2 border-t pt-6">
-      <h2 id="my-ai-heading" className="font-semibold">
-        {t('ai.mine.title')}
-      </h2>
-      {me?.ai_model && (
-        <p className="text-sm text-muted-foreground">
-          {t('ai.mine.model', { model: me.ai_model })}
-        </p>
-      )}
+    <ProfileSection
+      title={t('ai.mine.title')}
+      description={me?.ai_model && t('ai.mine.model', { model: me.ai_model })}
+    >
       {usage.isPending ? (
         <LoadingState rows={1} />
       ) : usage.isError ? (
@@ -59,6 +55,6 @@ export function MyUsage() {
           </p>
         </>
       )}
-    </section>
+    </ProfileSection>
   )
 }

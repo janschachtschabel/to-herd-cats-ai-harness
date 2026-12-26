@@ -24,7 +24,7 @@ export function WorkSection() {
     pageItem('/my-board', LayoutDashboard, t('nav.myBoard')),
     pageItem('/calendar', CalendarDays, t('nav.calendar')),
     ...(readsMail ? [pageItem('/mail', Mail, t('nav.mail'))] : []),
-    ...(seesPeople ? [pageItem('/team', UsersRound, t('nav.team'))] : []),
+    ...(seesPeople ? [pageItem('/team', UsersRound, t('nav.people'))] : []),
   ]
   return <NavGroup id="work" label={t('nav.work')} parts={[{ key: 'all', items }]} />
 }

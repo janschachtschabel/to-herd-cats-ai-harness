@@ -66,7 +66,7 @@ describe('external MCP servers', () => {
       'active',
     )
 
-    await user.click(screen.getAllByRole('button', { name: 'Server hinzufügen' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Server hinzufügen' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Name'), 'GitHub')
     await user.type(within(dialog).getByLabelText('Adresse'), 'https://api.githubcopilot.com/mcp/')

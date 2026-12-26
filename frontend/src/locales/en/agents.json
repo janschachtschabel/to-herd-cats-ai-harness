@@ -67,8 +67,8 @@
         "list_drive_links": "List Drive links",
         "search_drive": "Search Drive",
         "read_drive_file": "Read a Drive file",
-        "search_mail": "Search her own mailbox",
-        "read_mail": "Read a mail from her own mailbox",
+        "search_mail": "Search the person's own mailbox",
+        "read_mail": "Read a mail from the person's own mailbox",
         "read_conversation": "Read the conversation",
         "search_past_runs": "Search earlier runs",
         "submit_result": "Hand in a result",
@@ -152,7 +152,7 @@
       "description": "Your own agents: they work only in your personal space, at most at level 2, with your model and on your account.",
       "create": "New agent",
       "createTitle": "New personal agent",
-      "createHint": "It uses your model and works in your personal space. You set instructions, knowledge areas, tools, skills and automations on its page afterwards.",
+      "createHint": "It uses your model and works in your personal space. You set instructions, knowledge areas, tools, skills and automatic tasks on its page afterwards.",
       "disabled": "Personal agents are switched off in this organisation (or you do not use AI). You cannot make new ones, and existing ones do not answer.",
       "empty": "You have no agents of your own yet.",
       "listLabel": "My agents",
@@ -167,10 +167,10 @@
       "basics": "Name and status",
       "overview": {
         "label": "State of the setup",
-        "draft": "Draft: the agent does not answer yet and cannot take on automations until you activate it.",
-        "active": "Active: the agent answers when someone writes to it or mentions it, and does its automations.",
-        "activePersonal": "Active: your agent answers when you write to it, and does its automations. Nobody else reaches it.",
-        "paused": "Paused: the agent does not answer, and its automations rest.",
+        "draft": "Draft: the agent does not answer yet and cannot take on automatic tasks until you activate it.",
+        "active": "Active: the agent answers when someone writes to it or mentions it, and does its automatic tasks.",
+        "activePersonal": "Active: your agent answers when you write to it, and does its automatic tasks. Nobody else reaches it.",
+        "paused": "Paused: the agent does not answer, and its automatic tasks rest.",
         "missing": {
           "instructions": "Instructions are missing.",
           "spaces": "The agent does not see any knowledge area yet."
@@ -178,7 +178,7 @@
       },
       "instructions": {
         "title": "Instructions",
-        "hint": "What the agent should do, how it answers and what it should leave alone. They apply to every conversation and every automation.",
+        "hint": "What the agent should do, how it answers and what it should leave alone. They apply to every conversation and every automatic task.",
         "count": "{{count}} of {{max}} characters.",
         "example": "For example: You answer questions about how we work. Always name the page an answer comes from.",
         "save": "Save instructions"
@@ -190,7 +190,7 @@
       }
     },
     "tasksHint": {
-      "text": "Agents answer when someone writes to them, mentions them or gives them a ticket. They become active by themselves through automations: once, on a schedule or when something happens. You create automations on the agent’s page (“Set up”).",
+      "text": "Agents answer when someone writes to them, mentions them or gives them a ticket. They become active by themselves through automatic tasks: once, on a schedule or when something happens. You create automatic tasks on the agent’s page (“Set up”).",
       "link": "Go to “Automatic tasks”"
     }
   },

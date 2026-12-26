@@ -38,7 +38,7 @@ export function SpaceAutomationsView() {
   return <SpaceAutomations space={space} create={abilities.create} eventRules={abilities.event} />
 }
 
-/** "Neue Aufgabe" and its form (in a space: its places, event rules for managers). */
+/** "Neue automatische Aufgabe" and its form (in a space: its places, event rules for managers). */
 function NewAutomation({
   space = null,
   eventRules = false,

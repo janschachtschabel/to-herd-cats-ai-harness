@@ -14,6 +14,7 @@ import { freeSpaces, SPACE_CHOICES, type TeamValues } from './form'
 export function TeamSpaceFields({ form, name }: { form: UseFormReturn<TeamValues>; name: string }) {
   const { t } = useTranslation()
   const choice = useWatch({ control: form.control, name: 'space' })
+  const role = useWatch({ control: form.control, name: 'role' })
   return (
     <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">{t('teams.space.title')}</legend>
@@ -32,12 +33,15 @@ export function TeamSpaceFields({ form, name }: { form: UseFormReturn<TeamValues
       ))}
       {choice === 'existing' && <ExistingSpace form={form} />}
       {choice !== 'none' && (
-        <Field label={t('teams.space.role')} hint={t('teams.space.roleHint')}>
+        <Field
+          label={t('teams.space.role')}
+          hint={`${t(`teams.roles.${role}`)} ${t('teams.space.roleHint')}`}
+        >
           {(props) => (
             <NativeSelect {...props} {...form.register('role')}>
               {SPACE_ROLES.map((role) => (
                 <option key={role} value={role}>
-                  {t(`teams.roles.${role}`)}
+                  {t(`roles.${role}`)}
                 </option>
               ))}
             </NativeSelect>

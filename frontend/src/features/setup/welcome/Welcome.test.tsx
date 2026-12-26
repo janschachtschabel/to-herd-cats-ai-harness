@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
+import { demoKey } from '@/features/backup/demo/queries'
 import { setLocale } from '@/lib/i18n'
 import type { Permission, Schemas } from '@/lib/api'
-import { apiError, makeMe, makeUser, mockApi, page } from '@/test/api'
+import { apiError, makeMe, makeSpace, makeUser, mockApi, page } from '@/test/api'
 import { renderApp } from '@/test/render'
 import { cardsFor, type WelcomeData } from './cards'
 
@@ -133,6 +134,33 @@ describe('the first steps page', () => {
     expect(await screen.findByRole('dialog', { name: 'Demo-Daten laden' })).toBeVisible()
   })
 
+  test('a load is followed in place, and what it made shows once it is done', async () => {
+    const load = (state: string) => ({
+      ...freshDemo,
+      fresh: false,
+      load: {
+        state,
+        step: 'people',
+        started_at: '2026-12-26T00:00:00Z',
+        finished_at: null,
+        error_code: null,
+        archive: null,
+        agents: null,
+        requested_by: { id: owner.user.id, name: owner.user.name },
+      },
+    })
+    let demo = load('running')
+    const calls = api({ 'GET /api/admin/demo': () => demo })
+    const { queryClient } = await renderApp('/welcome')
+    expect(await screen.findByText(/Schritt: Personen/)).toBeVisible()
+    const before = calls.find('GET', '/api/spaces').length
+    demo = load('done')
+    await act(() => queryClient.invalidateQueries({ queryKey: demoKey }))
+    await waitFor(() => expect(card('Demo-Daten')).toHaveTextContent('Erledigt'))
+    // The sidebar's spaces were read before the demo's space existed.
+    await waitFor(() => expect(calls.find('GET', '/api/spaces').length).toBeGreaterThan(before))
+  })
+
   test('the demo card is absent where the demo is switched off', async () => {
     api({ 'GET /api/admin/demo': apiError(404, 'backup.not_found') })
     await renderApp('/welcome')
@@ -154,5 +182,35 @@ describe('the first steps page', () => {
     const { user, router } = await renderApp('/admin')
     await user.click(await screen.findByRole('link', { name: /Erste Schritte/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'))
+  })
+})
+
+describe('the way to the first steps on the spaces page', () => {
+  const general = makeSpace({ name: 'Allgemein', kind: 'open' })
+  const start = () => screen.queryByRole('link', { name: /Erste Schritte/ })
+
+  test('the owner of a fresh installation finds it', async () => {
+    api({ 'GET /api/spaces': page([general]) })
+    const { user, router } = await renderApp('/spaces')
+    await user.click(await screen.findByRole('link', { name: /Erste Schritte/ }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/welcome'))
+  })
+
+  test('an installation in use shows it no more', async () => {
+    const calls = api({
+      'GET /api/spaces': page([general]),
+      'GET /api/admin/demo': { ...freshDemo, fresh: false },
+    })
+    await renderApp('/spaces')
+    await waitFor(() => expect(calls.find('GET', '/api/admin/demo')).toHaveLength(1))
+    expect(start()).toBeNull()
+  })
+
+  test('nobody but the owner is asked or told', async () => {
+    const calls = api({ 'GET /api/auth/me': makeMe(['user.manage']) })
+    await renderApp('/spaces')
+    await screen.findByText('Noch keine Bereiche.')
+    expect(start()).toBeNull()
+    expect(calls.find('GET', '/api/admin/demo')).toHaveLength(0)
   })
 })

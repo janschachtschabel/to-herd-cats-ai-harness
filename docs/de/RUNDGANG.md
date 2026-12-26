@@ -17,7 +17,7 @@ Die Bilder auf Englisch stehen im [englischen Rundgang](../TOUR.md).
 - [Tickets, Boards und Sprints](#tickets-boards-und-sprints)
 - [Der Kalender](#der-kalender)
 - [Suche und E-Mail](#suche-und-e-mail)
-- [Aufgaben für Agenten, Profil und Zugangstoken](#aufgaben-für-agenten-profil-und-zugangstoken)
+- [Automatische Aufgaben, Profil und Zugangstoken](#automatische-aufgaben-profil-und-zugangstoken)
 - [Agenten und Verwaltung](#agenten-und-verwaltung)
 - [Dunkles Design und das Telefon](#dunkles-design-und-das-telefon)
 - [Wie die Bilder entstehen](#wie-die-bilder-entstehen)
@@ -147,7 +147,7 @@ Drive-Ordner daran.
 ## Der Kalender
 
 Jeder Bereich hat Kalender. Die Kalenderseite zeigt außerdem Sprints, Fälligkeiten von
-Tickets und Termine von Aufgaben für Agenten ([Kalender](KALENDER.md)).
+Tickets und Termine automatischer Aufgaben ([Kalender](KALENDER.md)).
 
 ![Der Kalender als Monat mit Terminen, Sprints und einer Fälligkeit](../images/tour/de/21-calendar-month.webp)
 
@@ -192,13 +192,13 @@ Eine Antwort ist ein Entwurf, bis du sie sendest; sie geht vom Team-Postfach aus
 
 ![Eine Antwort auf die Mail der Kundin als Entwurf, mit Empfängerin, Betreff und der zitierten Mail](../images/tour/de/45-mail-draft.webp)
 
-## Aufgaben für Agenten, Profil und Zugangstoken
+## Automatische Aufgaben, Profil und Zugangstoken
 
-Aufgaben geben einem Agenten etwas nach Zeitplan oder auf ein Ereignis hin zu tun: hier
+Automatische Aufgaben geben einem Agenten etwas nach Zeitplan oder auf ein Ereignis hin zu tun: hier
 eine tägliche Zusammenfassung und eine wöchentliche Erinnerung, von Hand pausiert
 ([Agenten](AGENTEN.md)).
 
-![Die Aufgaben von Team Nord: eine von Hand pausiert, eine aktiv mit ihrem nächsten Termin](../images/tour/de/28-automations.webp)
+![Die automatischen Aufgaben von Team Nord: eine von Hand pausiert, eine aktiv mit ihrem nächsten Termin](../images/tour/de/28-automations.webp)
 
 Im Profil stellst du dich dem Team vor und richtest dein Konto ein
 ([Ihr Profil](BENUTZUNG.md#ihr-profil)).

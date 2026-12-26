@@ -7,7 +7,7 @@ sich ansprechen und erwähnen, bekommen Tickets, schlagen Änderungen vor oder s
 sie selbst (je nach Stufe), fragen bei kritischen Schritten nach einer Freigabe und
 führen je Bereich ein Gedächtnis. Jeder Lauf ist Schritt für Schritt einsehbar und
 lässt sich abbrechen. Seit M7 arbeiten sie auch ohne Anstoß im Gespräch: als Aufgabe
-einer Person zu einem Zeitpunkt, wiederkehrend, als Heartbeat oder auf Ereignisse im
+einer Person zu einem Zeitpunkt, wiederkehrend, als regelmäßige Kontrolle oder auf Ereignisse im
 Bereich hin, begrenzt durch Tagesbudgets. Stand: M7 (Spezifikation 5.4, 5.6, 6.3, 7.4,
 8, 9 und 11, soweit gebaut); aus M8 externe Werkzeuge und externe Agenten.
 
@@ -231,20 +231,20 @@ arbeitet von außen über den Endpunkt `/mcp` mit einem **Agenten-Token** (siehe
 
 ### Aufgaben: Agenten arbeiten ohne Anstoß (seit M7)
 
-Eine **Aufgabe** lässt einen Agenten arbeiten, ohne dass ihn jemand im Gespräch
+Eine **automatische Aufgabe** lässt einen Agenten arbeiten, ohne dass ihn jemand im Gespräch
 anspricht. Es gibt vier Arten:
 
 | Art | wann der Agent arbeitet |
 |---|---|
 | Einmalig | einmal zu einem Zeitpunkt |
 | Wiederkehrend | nach einem Zeitplan (Cron) in einer Zeitzone, etwa werktags um 9 Uhr; höchstens alle 15 Minuten |
-| Heartbeat | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
+| Regelmäßige Kontrolle | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
 | Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
 
 **Automatische Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
 Lauf; **KI → Automatische Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
 soweit man sie sieht; die Seite eines Agenten zeigt seine unter **Wann der Agent aktiv
-wird**, mit „Neue Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt
+wird**, mit „Neue automatische Aufgabe“ gleich daneben. Die Ansicht einer Aufgabe nennt
 die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: gestartet
 (mit Link zum Lauf), still (`HEARTBEAT_OK`) oder übersprungen mit Grund.
 
@@ -257,10 +257,10 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   einen eigenen Thread mit dem Eintrag „Aufgabe … gestartet“, in dem man auch antworten
   kann) oder ein Ticket. Im Kanal liest der Agent wie ein Betrachter des Bereichs,
   Entwürfe nur in der Direktnachricht. Der Auftrag selbst erscheint am Ort nicht.
-- **Heartbeat:** Ist nichts zu tun, antwortet der Agent genau `HEARTBEAT_OK`; dann
+- **Regelmäßige Kontrolle** (intern `heartbeat`): Ist nichts zu tun, antwortet der Agent genau `HEARTBEAT_OK`; dann
   erscheint nirgends etwas (keine Nachricht, keine Aktivität), nur das Protokoll
-  vermerkt „nichts zu melden“. Alles andere kommt an den Ort. Solange ein Heartbeat
-  noch nichts zugestellt hat, zeigt der Ort auch kein „arbeitet …“: Sein Fortschritt
+  vermerkt „nichts zu melden“. Alles andere kommt an den Ort. Solange sie
+  noch nichts zugestellt hat, zeigt der Ort auch kein „arbeitet …“: Ihr Fortschritt
   geht live nur an die Eigentümerin (ihre Laufansicht folgt ihm).
 - **Ereignis-Regeln** gibt es in zwei Formen. An einem Kanal oder Ticket eines Bereichs
   legen sie nur dessen Verwaltende an. In der **eigenen Direktnachricht** mit dem Agenten
@@ -321,7 +321,7 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   angezeigt und ausgeführt wird sie nicht mehr.
 - **Übersprungen** wird ein Termin, wenn der vorige Lauf noch arbeitet, der Agent
   angehalten ist, der Ort archiviert oder für diese KI gesperrt ist, ein Tagesbudget
-  erreicht ist, ein Heartbeat nach einem Ausfall außerhalb seiner Stunden käme oder eine
+  erreicht ist, eine regelmäßige Kontrolle nach einem Ausfall außerhalb ihrer Stunden käme oder eine
   Kette zu tief wäre. Nach einem Ausfall läuft eine Aufgabe einmal nach, nicht einmal je
   verpasstem Termin.
 
@@ -376,7 +376,7 @@ danach öffnet; jeder Abschnitt wird für sich gespeichert:
    Bereiche, deren Mitglieder man verwaltet.
 4. **Skills**: vorhandene zuweisen oder aus der Bibliothek übernehmen; was man hier
    übernimmt, ist dem Agenten sofort zugewiesen.
-5. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, Heartbeat, bei
+5. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, regelmäßige Kontrolle, bei
    Änderungen). Ein Entwurf kann keine haben; erst den Agenten aktivieren. Ohne Aufgabe
    arbeitet er, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt.
 6. **Autonomiestufe und Werkzeuge**. Die Werkzeuge sind zugeklappt; eine Zeile sagt, wie
@@ -706,7 +706,7 @@ Datei an einem Entwurf bleibt bei dessen Bearbeitenden), das Ticket wie mit
 er nennt). Sonst nur über die **eigene
 Verbindung der fragenden Person**, und nur, wo der Lauf allein für sie arbeitet: in
 ihrer Direktnachricht allein mit dem Agenten oder in einer ihrer eigenen Aufgaben
-(einmalig, wiederkehrend, Heartbeat), nie im Lauf einer Ereignisregel und nie in der
+(einmalig, wiederkehrend, regelmäßige Kontrolle), nie im Lauf einer Ereignisregel und nie in der
 Aufgabe einer anderen Person. Was darüber kommt, setzt die persönliche Marke
 (`read.personal`) und vermerkt ihren persönlichen Bereich und den Bereich des Verweises
 als ihre (`read.own_spaces`; ein Entwurf, an dem der Verweis hängt, als Entwurf): Die
@@ -1739,7 +1739,7 @@ Rückfragen, Abbruch, Grenzen, Wiederaufnahme), mit diesen Besonderheiten:
   `version` und „dürfte sie anlegen“, setzt die Eigentümerin, lässt sie wieder laufen
   (ein verpasster Termin einmal), auditiert `automation.taken_over` (von, an).
 
-**Heartbeat.** Ein Fenster der aktiven Stunden gehört zum Wochentag, an dem es öffnet;
+**Regelmäßige Kontrolle (Heartbeat).** Ein Fenster der aktiven Stunden gehört zum Wochentag, an dem es öffnet;
 ist „bis“ nicht später als „von“, geht es über Mitternacht (Freitag 22:00–06:00 reicht
 bis Samstagmorgen), „von“ = „bis“ ist der ganze Tag, aneinanderstoßende Tage sind ein
 Fenster. Der nächste Termin liegt einen Abstand nach „jetzt“, solange er im Fenster

@@ -215,8 +215,9 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   exportieren (ZIP)“ gibt einen Bereich als Vault heraus, und ein Plugin hält einen Ordner
   und einen Bereich gleich ([OBSIDIAN.md](OBSIDIAN.md)).
 - **Eigenschaften:** Eine Seite kann Eigenschaften tragen wie eine Notiz
-  (`status: aktiv`); sie stehen über dem Text und werden unter „Weitere Aktionen“ →
-  „Eigenschaften …“ geändert.
+  (`status: aktiv`). Sie kommen mit einer Notiz aus Obsidian, stehen über dem Text und
+  werden unter „Weitere Aktionen“ → „Eigenschaften …“ geändert; eine Seite ohne
+  Eigenschaften bietet den Eintrag nicht an.
 - **Die KI-Sperre geht mit dem Export mit:** Eine für KI gesperrte Seite trägt
   `no_ai: true` im Front Matter, und `_attachments/manifest.json` nennt unter `no_ai` die
   IDs der gesperrten Dateien. In einem Bereich mit der KI-Richtlinie „keine“ gilt jede
@@ -318,7 +319,7 @@ Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
   Datei, „Nur Dateien“ sucht nur in Dateien):
   `GET /api/search` findet umgewandelte Dateien (`type` `file`: Datei-ID, Seite,
   Dateiname, Bereich, Ausschnitt mit `⟦…⟧`) mit Seiten, Nachrichten und Tickets in
-  einer Rangfolge; `types=file` sucht nur Dateien, mit Schlagworten (`tag`) kommen
+  einer Rangfolge; `types=file` sucht nur Dateien, mit Tags (`tag`) kommen
   keine. Gesucht wird im Text, nie im Dateinamen; eine Datei erscheint nur, wo ihre
   Seite erscheinen würde (kein Entwurf ohne Bearbeitungsrecht, kein Papierkorb, kein
   fremder Bereich, mit `space_id` nur dieser). Erfasst wird der ganze Text, außer wenn

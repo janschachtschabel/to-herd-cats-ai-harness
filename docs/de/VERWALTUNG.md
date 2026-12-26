@@ -90,7 +90,7 @@ aufbewahren ([Zweiter Faktor](ANMELDUNG.md#zweiter-faktor-totp)).
   freigibt ([Selbstregistrierung](ANMELDUNG.md#selbstregistrierung-und-freigabe)).
 - Wer den zweiten Faktor verloren hat, bekommt ihn unter „Bearbeiten“ zurückgesetzt.
 - Jede Person stellt sich selbst vor: Bild, Name, Position und Vorstellung ändert sie
-  unter **Profil und Einstellungen**, und die Seite **„Team“** zeigt sie allen außer
+  unter **Profil und Einstellungen**, und die Seite **„Personen“** zeigt sie allen außer
   Gästen ([Ihr Profil](BENUTZUNG.md#ihr-profil)). Das Audit-Protokoll hält einen
   geänderten Namen vorher und nachher fest, beim Übrigen nur, dass es sich geändert hat.
 
@@ -107,13 +107,13 @@ Sie wählen außerdem, was die Personen des Teams dort dürfen.
 - Ein Team kann mehrere Bereiche haben. Seine Seite zeigt sie und legt weitere an; einem
   vorhandenen Bereich geben Sie das Team in seinen **„Einstellungen“**.
 - Die Seite **„Bereiche“** und die Seitenleiste zeigen die Bereiche unter ihrem Team. Die
-  Seite **„Team“** zeigt, wer zu welchem Team gehört, und lässt sich auf eines eingrenzen.
+  Seite **„Personen“** zeigt, wer zu welchem Team gehört, und lässt sich auf eines eingrenzen.
 - Löschen Sie ein Team, bleiben seine Bereiche mit ihrem Inhalt. Wer nur über das Team
   Zugang hatte, sieht sie nicht mehr.
 
 Eine **Gruppe** regelt nur den Zugang, etwa „Betriebsrat“ oder „Frühschicht“: Sie kann mit
 einer Rolle Mitglied eines Bereichs sein, aber nichts wird nach ihr geordnet, und die Seite
-„Team“ zeigt nicht, wer dazugehört. Den Namen einer Gruppe findet, wer Mitglieder in einen
+„Personen“ zeigt nicht, wer dazugehört. Den Namen einer Gruppe findet, wer Mitglieder in einen
 Bereich aufnehmen kann. Aus einer Gruppe wird ein Team und aus einem Team wieder eine
 Gruppe mit **„Als Team führen“** unter **„Bearbeiten“**; alle behalten ihren Zugang.
 

@@ -72,7 +72,7 @@ test.afterAll(async () => {
 
 test("a recurring automation from a preset comes due and runs once; run now meanwhile is busy", async () => {
   const page = await openLive(anna, "/automations");
-  await page.getByRole("button", { name: "Neue Aufgabe" }).click();
+  await page.getByRole("button", { name: "Neue automatische Aufgabe" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: /^Wiederkehrend/ }).check();
   await dialog.getByRole("combobox", { name: "Agent" }).fill("Mira");

@@ -31,11 +31,11 @@ create a space on the page "All spaces" (sidebar, at the end of "Spaces"). More 
 [WIKI.md](WIKI.md#rights).
 
 If your organisation has **teams**, such as "IT" or "Marketing", the spaces stand under the
-team they belong to, and the page "Team" shows who is in which team. An administrator sets
+team they belong to, and the page "People" shows who is in which team. An administrator sets
 teams up ([People and groups](ADMINISTRATION.md#2-people-and-groups)).
 
 **"My space"** is the first of your spaces in the sidebar. It is there from your first
-day, for your own notes, pages and files. Nobody else in the team sees it. Administrators
+day, for your own notes, pages and files. None of your colleagues see it. Administrators
 can find what is there (their search shows it, too) and open it; opening it is logged. To
 share something, put it in a team space.
 
@@ -113,7 +113,7 @@ If your organisation has set up AI, **agents** work alongside you like colleague
 write them a direct message or mention them in a channel, and they answer with sources.
 An agent never reads more than you may, and depending on its level it only reads,
 proposes changes or writes itself. Whatever goes outside (an e-mail, a call to an
-outside service) waits for your **release**. **Automations** have agents work at fixed
+outside service) waits for your **release**. **Automatic tasks** have agents work at fixed
 times or when something changes: a page, an event in a space's calendar, mail in the team
 mailbox. You make them on the agent's page or under **Automatic tasks**; in your own direct
 message with the agent you may watch any space you both read. More in [AI-AGENTS.md](AI-AGENTS.md#use).
@@ -145,15 +145,15 @@ attachment**. More in [DRIVE.md](DRIVE.md#for-people).
 ## Your profile
 
 At the top of **Profile and settings** (menu at the top right) you introduce yourself to
-the team: a picture, your name, your position and a few sentences about what you work on
-and what people can ask you. "Edit profile" changes it at any time. **"Team"** in the
+your colleagues: a picture, your name, your position and a few sentences about what you work on
+and what people can ask you. "Edit profile" changes it at any time. **"People"** in the
 sidebar lists everybody, finds them by name or position and shows each person's profile
 with "Write a message"; the name at a message leads there too. Your e-mail address and
 role are not shown there. Guests see only their own profile.
 
-![The team with pictures, names and positions](images/tour/en/51-team.webp)
+![The page "People" with pictures, names and positions](images/tour/en/51-team.webp)
 
-![Ben's profile as the team sees it: picture, position and introduction](images/tour/en/52-team-profile.webp)
+![Ben's profile as others see it: picture, position and introduction](images/tour/en/52-team-profile.webp)
 
 Below that you set up the rest yourself: the language of the interface, your time zone
 (the calendar and reminders use it), your password, a second factor with an

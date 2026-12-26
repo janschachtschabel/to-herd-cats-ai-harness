@@ -1,15 +1,15 @@
 {
   "nav": {
-    "team": "Team"
+    "people": "People"
   },
   "people": {
-    "title": "Team",
+    "title": "People",
     "description": "Who works here, and on what.",
     "introduceYourself": "Introduce yourself",
     "search": "Search by name or position",
     "empty": "Nobody matches.",
     "you": "{{name}} (you)",
-    "back": "Back to the team",
+    "back": "Back to the people",
     "message": "Write a message",
     "edit": "Edit profile",
     "left": "This account is deactivated.",
@@ -23,8 +23,8 @@
     "own": {
       "title": "Your profile",
       "editTitle": "Edit your profile",
-      "whoSees": "Everyone in the team sees your picture, name, position and introduction. Guests do not see the profile.",
-      "view": "How the team sees you",
+      "whoSees": "All your colleagues see your picture, name, position and introduction. Guests do not see the profile.",
+      "view": "How others see you",
       "noPosition": "No position given yet",
       "noIntroduction": "No introduction yet. Write a few sentences about what you work on and what people can ask you.",
       "nameHint": "Your name everywhere in the app, for example at your messages.",

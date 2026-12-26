@@ -251,8 +251,8 @@
         "help": "At most this many own agents a person may create."
       },
       "HERD_AI_AUTOMATIONS_MAX": {
-        "label": "Automations per person",
-        "help": "At most this many automations a person may create."
+        "label": "Automatic tasks per person",
+        "help": "At most this many automatic tasks a person may create."
       },
       "HERD_AI_APPROVAL_HOURS": {
         "label": "Waiting for releases (hours)",

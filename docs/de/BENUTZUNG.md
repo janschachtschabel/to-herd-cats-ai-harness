@@ -34,7 +34,7 @@ Seite „Alle Bereiche“ an (Seitenleiste, am Ende von „Bereiche“). Mehr zu
 [WIKI.md](WIKI.md#rechte).
 
 Hat deine Organisation **Teams**, etwa „IT“ oder „Marketing“, stehen die Bereiche unter dem
-Team, zu dem sie gehören, und die Seite „Team“ zeigt, wer in welchem Team ist. Teams legt
+Team, zu dem sie gehören, und die Seite „Personen“ zeigt, wer in welchem Team ist. Teams legt
 die Administration an ([Personen und Gruppen](VERWALTUNG.md#2-personen-und-gruppen)).
 
 **„Mein Bereich“** steht in der Seitenleiste zuoberst unter deinen Bereichen. Es gibt ihn
@@ -123,7 +123,7 @@ Du schreibst ihnen eine Direktnachricht oder erwähnst sie in einem Kanal, und s
 antworten mit Quellen. Ein Agent liest nie mehr, als du darfst, und je nach seiner
 Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach außen geht
 (eine E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**.
-Mit **Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
+Mit **automatischen Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
 Seite, ein Termin im Kalender eines Bereichs, eine E-Mail im Teampostfach. Du legst sie auf
 der Seite des Agenten oder unter **Automatische Aufgaben** an; in deiner Direktnachricht mit dem
 Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr in
@@ -155,14 +155,14 @@ in [DRIVE.md](DRIVE.md#für-personen).
 
 ## Ihr Profil
 
-Zuoberst in **Profil und Einstellungen** (Menü oben rechts) stellen Sie sich dem Team vor:
+Zuoberst in **Profil und Einstellungen** (Menü oben rechts) stellen Sie sich den anderen vor:
 mit einem Bild, Ihrem Namen, Ihrer Position und ein paar Sätzen, woran Sie arbeiten und
-wobei man Sie fragen kann. „Profil bearbeiten“ ändert das jederzeit. **„Team“** in der
+wobei man Sie fragen kann. „Profil bearbeiten“ ändert das jederzeit. **„Personen“** in der
 Seitenleiste zeigt alle, findet sie nach Name oder Position und öffnet das Profil einer
 Person mit „Nachricht schreiben“; auch der Name an einer Nachricht führt dorthin. Ihre
 E-Mail-Adresse und Rolle stehen dort nicht. Gäste sehen nur ihr eigenes Profil.
 
-![Das Team mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
+![Die Seite „Personen“ mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
 
 ![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
 

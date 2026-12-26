@@ -195,8 +195,9 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 - **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
   (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
   ([OBSIDIAN.md](OBSIDIAN.md)).
-- **Properties:** a page can carry properties like a note's (`status: active`); they are
-  listed above the text and changed under "More actions" → "Properties …".
+- **Properties:** a page can carry properties like a note's (`status: active`). They
+  come with a note from Obsidian, stand above the text and are changed under "More
+  actions" → "Properties …"; a page without properties does not offer the entry.
 - **The AI lock travels with the export:** a page locked for AI has `no_ai: true` in its
   front matter, and `_attachments/manifest.json` lists the ids of locked files under
   `no_ai`. In a space with the AI policy "none" every page and file counts as locked. An

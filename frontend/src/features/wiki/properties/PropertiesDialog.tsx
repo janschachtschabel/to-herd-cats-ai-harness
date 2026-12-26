@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Field, FormActions } from '@/features/shared/forms'
 import { useTypedVersion } from '@/features/shared/opened'
@@ -25,6 +31,7 @@ export function PropertiesDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('wiki.properties.title')}</DialogTitle>
+          <DialogDescription>{t('wiki.properties.description')}</DialogDescription>
         </DialogHeader>
         {open && <PropertiesForm page={page} onDone={() => onOpenChange(false)} />}
       </DialogContent>
