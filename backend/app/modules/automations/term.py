@@ -29,6 +29,10 @@ In this order:
   term opens nothing yet: its run posts the entry only when it has something to
   deliver (`runs.open_thread`), since an answer `HEARTBEAT_OK` leaves no trace.
 
+A skipped term of an event rule keeps its events waiting, and the rule looks again
+(`event_rules.py`): the same skip as the one logged last is not logged anew, so an open
+run, a reached budget or a closed place leaves one row, however often the rule looks.
+
 Whatever the outcome of a logged term, the automation's watchers hear of it
 (`live.fired`); a pause tells them by itself (`pausing.py`).
 """
@@ -66,7 +70,8 @@ class Fired:
     outcome: FiringOutcome | None  # None: paused instead (`paused`)
     run_id: uuid.UUID | None
     paused: PausedReason | None = None
-    firing_id: uuid.UUID | None = None  # the term's row in the log (None: paused)
+    firing_id: uuid.UUID | None = None  # the term's row in the log (None: paused, or `again`)
+    again: bool = False  # an event rule's: the same skip as the one logged last
 
     @property
     def label(self) -> str:
@@ -99,6 +104,10 @@ async def fire(
         return Fired(automation.id, due_at, None, None, PausedReason.OWNER)
     firing_id = uuid7()
     outcome, run_id = await _start(session, automation, agent, place, now, chain_depth)
+    skipped = outcome != FiringOutcome.STARTED
+    if event is not None and skipped and await automations.last_outcome(automation.id) == outcome:
+        automation.term_errors = 0  # it could fire, as a logged term could
+        return Fired(automation.id, due_at, outcome, None, again=True)
     await automations.log(
         automation, due_at, now, outcome, run_id, firing_id=firing_id, event=event
     )

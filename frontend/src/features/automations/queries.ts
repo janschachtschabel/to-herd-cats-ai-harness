@@ -22,6 +22,7 @@ export const automationKeys = {
   agent: (agentId: string) => ['automations', 'list', 'agent', agentId] as const,
   mineOf: (agentId: string) => ['automations', 'list', 'mine', agentId] as const,
   space: (spaceId: string) => ['automations', 'list', 'space', spaceId] as const,
+  watchable: (agentId: string) => ['automations', 'watchable', agentId] as const,
   details: ['automations', 'detail'] as const,
   detail: (id: string) => ['automations', 'detail', id] as const,
   allFirings: ['automations', 'firings'] as const,
@@ -77,6 +78,22 @@ export function useSpaceAutomations(spaceId: string) {
       ),
     ),
   )
+}
+
+/** The spaces an event rule in my DM with the agent may watch: both of us read them.
+ *  Read anew with every form, as they follow the agent's setup. */
+export function useWatchableSpaces(agentId: string | null) {
+  return usePaged({
+    ...pagedQuery(automationKeys.watchable(agentId ?? ''), async (cursor) =>
+      unwrap(
+        await api.GET('/api/agents/{agent_id}/watchable-spaces', {
+          params: { path: { agent_id: agentId ?? '' }, query: { cursor, limit: 100 } },
+        }),
+      ),
+    ),
+    enabled: agentId !== null,
+    staleTime: 0,
+  })
 }
 
 export const automationQuery = (id: string) =>

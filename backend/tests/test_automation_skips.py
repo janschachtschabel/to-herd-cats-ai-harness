@@ -88,7 +88,11 @@ async def test_three_failures_in_a_row_pause_it_and_tell_the_owner(bench: Bench)
     assert await notified(bench.session, automation.id) == [(alice.id, "automation")]
     r = await bench.people.alice.get("/api/activity")
     (entry,) = [a for a in r.json()["items"] if a["reason"] == "automation"]
-    assert entry["automation"] == {"id": str(automation.id), "paused_reason": "failing"}
+    assert entry["automation"] == {
+        "id": str(automation.id),
+        "paused_reason": "failing",
+        "agent_lost_space": False,
+    }
     assert len(await runs_of(bench.session, automation.id)) == 3
     assert await fire_next(bench.session, T0 + timedelta(hours=5)) is None
 

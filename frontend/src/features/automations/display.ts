@@ -103,6 +103,7 @@ export function termText(
 /** Its state in words, with the reason it is paused. */
 export function stateText(t: TFunction, automation: Automation): string {
   if (automation.state === 'paused' && automation.paused_reason) {
+    if (automation.agent_lost_space) return t('automations.paused.agentLostSpace')
     return t(`automations.paused.${automation.paused_reason}`)
   }
   return t(`automations.states.${automation.state === 'deleted' ? 'done' : automation.state}`)

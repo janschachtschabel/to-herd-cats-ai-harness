@@ -281,7 +281,12 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   verlässt; dafür legt man eine wiederkehrende Aufgabe in der eigenen Direktnachricht mit
   dem Agenten an. **Ruhezeit** (Standard 5 Minuten,
   mindestens 1): Nach einem Lauf startet die Regel frühestens nach der Ruhezeit
-  wieder; was dazwischen geschieht, bekommt der nächste Lauf als Anzahl, nicht einzeln.
+  wieder; was dazwischen geschieht, bekommt der nächste Lauf zusammen, mit der Anzahl.
+  **Kann gerade kein Lauf starten** (der vorige arbeitet noch oder wartet auf eine
+  Antwort, ein Tagesbudget ist erreicht, der Agent ruht, der Ort ist gesperrt), geht
+  nichts verloren: Was geschehen ist, wartet auf den nächsten Lauf, längstens 7 Tage und
+  höchstens die neuesten 1.000 Ereignisse. Das Protokoll nennt den Grund einmal, nicht bei
+  jedem neuen Versuch.
   **Tiefe:** Lösen Agenten mit ihren Läufen weitere Regeln aus, endet die Kette bei
   Tiefe 3 (Übergaben zählen mit); eine Regel reagiert nie auf das, was ihr eigener Lauf
   an seinem Objekt getan hat. **Freigabe:** Was ein anderer ins Objekt schreibt (der Titel
@@ -300,8 +305,11 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   ausführen darf (nicht mehr aktiv, keine KI mehr, erreicht Agent oder Ort nicht mehr;
   bei einer Ereignis-Regel auch, wenn sie den Bereich nicht mehr verwaltet oder, in ihrer
   Direktnachricht, sie oder der Agent den beobachteten Bereich nicht mehr liest) oder wenn drei Läufe in Folge nicht zu Ende kamen. Wer betroffen ist, bekommt eine
-  Aktivität (die verantwortliche Person des Agenten und die Verwaltenden des Bereichs
-  bzw. bei Fehlschlägen die Eigentümerin). Rechte wandern nie still: Wer die Aufgabe
+  Aktivität (immer die Eigentümerin, solange sie aktiv ist; an einem Ort in einem Bereich
+  auch die verantwortliche Person des Agenten und die Verwaltenden des Bereichs, bei
+  Fehlschlägen nur die Eigentümerin). Liegt es daran, dass der Agent den beobachteten
+  Bereich nicht mehr liest, sagt die Aktivität genau das: Nimm ihn dort wieder auf und
+  setze die Aufgabe fort. Rechte wandern nie still: Wer die Aufgabe
   selbst anlegen dürfte, kann sie **übernehmen** und wird Eigentümerin. Ein noch offener
   Lauf der bisherigen Eigentümerin wird dabei abgebrochen (er hielte sonst die Bahn der
   Aufgabe, womöglich bis eine Freigabe verfällt, die niemand mehr gibt).
@@ -366,12 +374,14 @@ danach öffnet; jeder Abschnitt wird für sich gespeichert:
    Agent nur die aufgeführten Bereiche, auch von den offenen. Für schon vorhandene Agenten
    ist er an. Ein Agent sieht nie mehr als die Person, die ihn fragt. Zuordnen kann man
    Bereiche, deren Mitglieder man verwaltet.
-4. **Autonomiestufe und Werkzeuge**.
-5. **Skills**: vorhandene zuweisen oder aus der Bibliothek übernehmen; was man hier
+4. **Skills**: vorhandene zuweisen oder aus der Bibliothek übernehmen; was man hier
    übernimmt, ist dem Agenten sofort zugewiesen.
-6. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, Heartbeat, bei
+5. **Wann der Agent aktiv wird**: seine Aufgaben (einmalig, wiederkehrend, Heartbeat, bei
    Änderungen). Ein Entwurf kann keine haben; erst den Agenten aktivieren. Ohne Aufgabe
    arbeitet er, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt.
+6. **Autonomiestufe und Werkzeuge**. Die Werkzeuge sind zugeklappt; eine Zeile sagt, wie
+   viele der Agent nutzen kann. Aufgeklappt lässt sich jedes einzeln verschärfen. Was ein
+   persönlicher Agent nie bekommt (ab Stufe 3), steht dort nicht.
 7. **Modell und Grenzen**.
 
 ### Agenten anlegen (`agent.manage`)
@@ -444,8 +454,8 @@ Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe ste
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,
 `block`) nur **verschärfen**; wirksam ist das Strengere (`GET/PUT
 /api/agents/{id}/tools` mit der `version` des Agenten, unbekannte Werkzeuge 422
-`agent.tool_unknown`, Audit `agent.tools_changed`). In der Oberfläche: „Wie die Stufe“,
-„Nur nach Freigabe“, „Gesperrt“. Ein Lauf bietet dem Modell nur Werkzeuge mit `allow`
+`agent.tool_unknown`, Audit `agent.tools_changed`). In der Oberfläche: „Standard“ (dahinter,
+was er heißt), „Nur nach Freigabe“, „Gesperrt“. Ein Lauf bietet dem Modell nur Werkzeuge mit `allow`
 oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 `rights_revoked`). Ein Werkzeug, das der Katalog nicht kennt, läuft nie.
 
@@ -1776,10 +1786,15 @@ Reihenfolge:
    **einen** Termin, mit der größten Tiefe, und der Lauf erfährt Art, Anzahl und die
    IDs der neuesten 20 Objekte (`<untrusted source="event">`, ein Ticket mit
    Schlüssel), nie, wer es verursacht hat. Sonst feuert der Handler den Termin sofort
-   (mit allen noch wartenden). Jeder Termin beginnt eine neue Ruhezeit. Regeln für
+   (mit allen noch wartenden). Jeder gestartete Termin beginnt eine neue Ruhezeit. Regeln für
    `page.changed` und `calendar.changed` warten immer (`event_rules.COLLECTED`): fällig eine
    Ruhezeit nach dem ersten Ereignis. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
    verpasst, was in ihrer Pause geschieht; Ereignisse, die schon warteten, behält sie.
+   **Wartet weiter:** Nur ein gestarteter Termin nimmt die wartenden Ereignisse auf. Wird
+   er übersprungen, bleiben sie, und die Regel sieht nach einer Ruhezeit wieder nach
+   (nach `skipped_budget` frühestens am nächsten UTC-Tag). Derselbe Grund in Folge steht
+   einmal im Protokoll und zählt einmal in der Metrik. Es bleiben die neuesten 1.000
+   (`event_models.MAX_WAITING`), keines länger als 7 Tage.
 7. **Freigabe im Lauf:** Im Lauf einer Ereignis-Regel wird jedes Werkzeug der Stufe 3,
    dessen Erlaubnis `allow` ist, wie `confirm` behandelt (`toolbox/policy.watched`,
    geprüft vom Schritt-Host bei jedem Aufruf; `Working.event_rule` aus der Art der
@@ -1867,12 +1882,15 @@ Fehler beim Anlegen und Ändern (422): `automation.in_the_past`, `automation.inv
 Termine näher als 15 Minuten), `automation.invalid_interval`, `automation.invalid_hours`,
 `automation.invalid_place` (Ereignis-Regel in einer Direktnachricht ohne `watch_space_id`
 oder anderswo mit), `automation.agent_not_member` (der Agent ist nicht Mitglied des
-Bereichs des Ortes oder liest den beobachteten nicht),
+Bereichs des Ortes oder liest den beobachteten nicht; bei einem persönlichen Agenten
+`automation.personal_agent_not_member`),
 `automation.invalid_filter` (Filter außer bei `ticket.created`, ein Tag weder des
 Bereichs noch systemweit); 403 `automation.not_allowed`; ein unbekannter oder nicht
 erreichbarer Agent 404 `agent.not_found`, ein nicht lesbarer beobachteter Bereich 404
 `space.not_found`, ein nicht lesbarer Kanal 404
-`conversation.not_found`, ein nicht lesbares Ticket 404 `ticket.not_found`.
+`conversation.not_found`, ein nicht lesbares Ticket 404 `ticket.not_found`. Welche
+Bereiche eine Regel in einer Direktnachricht mit einem Agenten beobachten darf, nennt
+`GET /api/agents/{id}/watchable-spaces` (die beide lesen); das Formular bietet nur diese an.
 
 ### Läufe im Einzelnen
 
@@ -2459,11 +2477,11 @@ Zeilen eines anderen Workers übersprungen):
   `automation_firing.fired_at`, Migration `a3d5f7b9c1e2`);
 - nie einen Termin, dessen Lauf noch offen ist, und nie seine Ereignisse (der Lauf liest
   seinen Auftrag aus dem Termin, die Regel „nicht auf die eigene Wirkung“ seine
-  Ereignisse); nie ein Ereignis, das bei einer aktiven Regel noch auf das Ende einer
-  Ruhezeit wartet, wie alt es auch ist;
-- wartende Ereignisse einer gelöschten Regel, und die einer angehaltenen Regel, die sie
-  vor mehr als 7 Tagen aufgenommen hat (`automation_event.taken_at`; eine angehaltene
-  Regel nimmt nichts Neues auf, sie ruht also so lange). Ein Termin zählt die
+  Ereignisse); nie ein Ereignis, das eine jetzt fällige Regel
+  gleich noch auslöst (etwa nach einem Ausfall);
+- wartende Ereignisse einer gelöschten Regel, und die, die vor mehr als 7 Tagen
+  aufgenommen wurden (`automation_event.taken_at`), wenn die Regel angehalten ist oder
+  ihre Termine so lange keinen Lauf starten. Ein Termin zählt die
   wartenden Ereignisse in SQL und liest nur die Kennungen der neuesten 20; dem Lauf
   werden Art, Anzahl und diese Kennungen beim Feuern in die Zeile des Termins kopiert,
   jede Wiederaufnahme liest diese Kopie, nie die Regel;

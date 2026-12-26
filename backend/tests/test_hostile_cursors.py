@@ -110,6 +110,7 @@ NEED_A_RUN = {
     "/api/agents/{agent_id}/runs",
     "/api/agents/{agent_id}/spaces",
     "/api/agents/{agent_id}/automations",
+    "/api/agents/{agent_id}/watchable-spaces",
     "/api/automations/{automation_id}/firings",
     "/api/ai/my-connectors",  # needs `ai.use`
     "/api/assistant/chats",  # needs `ai.use`

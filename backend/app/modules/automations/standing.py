@@ -43,6 +43,7 @@ from app.modules.ai.models import AiConnection
 from app.modules.ai.policy import ANY, connection_allowed, strictest
 from app.modules.auth.context import AuthContext
 from app.modules.automations.models import AutomationKind
+from app.modules.automations.repository import AutomationRepository
 from app.modules.messaging.models import Conversation, ConversationKind
 from app.modules.messaging.visibility import ConversationReader
 from app.modules.spaces.models import Space
@@ -116,6 +117,22 @@ async def both_read(session: AsyncSession, actor: Actor, agent: Agent, space_id:
     if not await person_reads(session, actor, space_id):
         return False
     return space_id in await AgentRepository(session, actor.org_id).roles(agent.id)
+
+
+async def lost_by_agent(
+    session: AsyncSession, org_id: uuid.UUID, ids: set[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of the automations stand paused (`owner`) while their agent does not read
+    the space they watch: the interface names that cause, as the owner's own rights may
+    be whole."""
+    if not ids:
+        return set()
+    agents = AgentRepository(session, org_id)
+    return {
+        rule.id
+        for rule in await AutomationRepository(session, org_id).stopped_watchers(ids)
+        if rule.watch_space_id not in await agents.roles(rule.agent_id)
+    }
 
 
 async def _alone_with(

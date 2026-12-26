@@ -267,7 +267,11 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   that its content does not leave it unnoticed; for that, make a recurring automation in
   your own direct message with the agent. **Quiet time** (default 5 minutes, at least 1): after a run the rule
   starts again at the earliest after the quiet time; what happens in between the next
-  run gets as a count, not one by one. **Depth:** if agents trigger further rules with
+  run gets together, with the count. **When no run can start now** (the previous one is
+  still working or waits for an answer, a daily budget is reached, the agent rests, the
+  place is locked), nothing is lost: what happened waits for the next run, for at most
+  7 days and at most the newest 1,000 events. The log names the reason once, not at every
+  new attempt. **Depth:** if agents trigger further rules with
   their runs, the chain ends at depth 3 (handovers count too); a rule never reacts to
   what its own run did to its object. **Release:** what another person writes into the
   object (the title of a ticket, a page) is read by the model in the owner's run.
@@ -285,8 +289,11 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   automation (no longer active, no AI any more, no longer reaches agent or place; for an
   event rule also when she no longer manages the space or, in her direct message, she or
   the agent no longer reads the watched space) or when three runs in a row did
-  not finish. Whoever is affected gets an activity (the agent's responsible person and
-  those who manage the space, or for failures the owner). Rights never move silently:
+  not finish. Whoever is affected gets an activity (always the owner while active;
+  at a place in a space also the agent's responsible person and those who manage the
+  space; for failures the owner alone). If the cause is that the agent no longer reads the
+  watched space, the activity says exactly that: add it there again and resume the
+  automation. Rights never move silently:
   whoever could create the automation herself can **take it over** and becomes the
   owner. A still open run of the previous owner is cancelled in the process (it would
   otherwise hold the automation's lane, possibly until a release expires that nobody
@@ -346,12 +353,14 @@ after; each section is saved by itself:
    spaces listed, also of the open ones. It is on for agents that existed before. An
    agent never sees more than the person asking it. You assign spaces whose members you
    manage.
-4. **Autonomy level and tools**.
-5. **Skills**: assign existing ones or take some from the library; what you adopt here is
+4. **Skills**: assign existing ones or take some from the library; what you adopt here is
    assigned to the agent at once.
-6. **When the agent works**: its automations (once, recurring, heartbeat, on
+5. **When the agent works**: its automations (once, recurring, heartbeat, on
    changes). A draft cannot have any; activate the agent first. Without an automation it
    works when someone writes to it, mentions it or gives it a ticket.
+6. **Autonomy level and tools**. The tools are folded; one line says how many the agent can
+   use. Unfolded, each can be tightened by itself. What a personal agent never gets (from
+   level 3 on) is not listed.
 7. **Model and limits**.
 
 ### Creating agents (`agent.manage`)
@@ -422,7 +431,7 @@ The level is a **preset**: every tool from its minimum level on is set to `allow
 it to `block`. Per tool an entry (`allow`, `confirm`, `block`) can only **tighten**; the
 stricter one applies (`GET/PUT /api/agents/{id}/tools` with the agent's `version`,
 unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the interface:
-"As the level", "Only after approval", "Blocked". A run offers the model only tools with
+"Default" (with what it means), "Only after approval", "Blocked". A run offers the model only tools with
 `allow` or `confirm` and checks the grant again before every call (withdrawn:
 `rights_revoked`). A tool the catalog does not know never runs.
 
@@ -1662,11 +1671,16 @@ in a fixed order:
    (`automation.quiet_until`); then the due loop fires all waiting ones as **one** term,
    with the greatest depth, and the run learns kind, count and the IDs of the newest 20
    objects (`<untrusted source="event">`, a ticket with its key), never who caused it.
-   Otherwise the handler fires the term at once (with all still waiting). Every term
-   begins a new quiet time. Rules for `page.changed` and `calendar.changed` always wait
+   Otherwise the handler fires the term at once (with all still waiting). Every
+   started term begins a new quiet time. Rules for `page.changed` and `calendar.changed` always wait
    (`event_rules.COLLECTED`): due one quiet time after the first event. Without waiting events a rule has no term and is never done.
    A paused rule misses what happens during its pause; events that were already waiting
    it keeps.
+   **Goes on waiting:** only a started term takes the waiting events. If it is skipped,
+   they stay, and the rule looks again after a quiet time (after `skipped_budget` on the
+   next UTC day at the earliest). The same reason in a row stands in the log once and
+   counts once in the metric. The newest 1,000 stay (`event_models.MAX_WAITING`), none
+   longer than 7 days.
 7. **Release in the run:** in the run of an event rule every level-3 tool whose grant
    is `allow` is treated like `confirm` (`toolbox/policy.watched`, checked by the step
    host on every call; `Working.event_rule` from the automation's kind). The release goes
@@ -1751,11 +1765,14 @@ Errors on creating and changing (422): `automation.in_the_past`,
 (two of the next five terms closer than 15 minutes), `automation.invalid_interval`,
 `automation.invalid_hours`, `automation.invalid_place` (an event rule in a direct
 message without `watch_space_id`, or one elsewhere with it), `automation.agent_not_member`
-(the agent is not a member of the place's space or does not read the watched one), `automation.invalid_filter` (a filter other than for `ticket.created`, a tag
+(the agent is not a member of the place's space or does not read the watched one; for a
+personal agent `automation.personal_agent_not_member`), `automation.invalid_filter` (a filter other than for `ticket.created`, a tag
 neither of the space nor system-wide); 403 `automation.not_allowed`; an unknown or
 unreachable agent 404 `agent.not_found`, an unreadable watched space 404
 `space.not_found`, an unreadable channel 404
-`conversation.not_found`, an unreadable ticket 404 `ticket.not_found`.
+`conversation.not_found`, an unreadable ticket 404 `ticket.not_found`. The spaces a rule
+in a direct message may watch with an agent are named by
+`GET /api/agents/{id}/watchable-spaces` (those both read); the form offers only these.
 
 ### Runs in detail
 
@@ -2306,11 +2323,11 @@ of at most 1,000 rows (one transaction each, rows of another worker skipped):
 - terms after 90 days (`FIRING_RETENTION`), with their events (index on
   `automation_firing.fired_at`, migration `a3d5f7b9c1e2`);
 - never a term whose run is still open, and never its events (the run reads its task
-  from the term, the rule "not on its own effect" its events); never an event that is
-  still waiting for the end of a quiet time at an active rule, however old it is;
-- waiting events of a deleted rule, and those of a paused rule that it took up more than
-  7 days ago (`automation_event.taken_at`; a paused rule takes up nothing new, so it
-  rests that long). A term counts the waiting events in SQL and reads only the
+  from the term, the rule "not on its own effect" its events); never an event that a
+  rule overdue now is about to fire (after an outage, say);
+- waiting events of a deleted rule, and those taken up more than 7 days ago
+  (`automation_event.taken_at`) while the rule is paused or its terms start no run for
+  that long. A term counts the waiting events in SQL and reads only the
   identifiers of the newest 20; kind, count and these identifiers are copied for the run
   into the term's row on firing, every resumption reads this copy, never the rule;
 - the call rows of `/mcp` (`mcp_call`, see [`MCP.md`](MCP.md#usage-per-token)) after

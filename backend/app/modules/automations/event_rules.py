@@ -23,6 +23,13 @@ For each rule (its row locked, in a fixed order):
    (`term.fire`); a run is told the kind, the count and the ids of the newest
    MAX_OBJECTS objects, counted in SQL and copied to the term's row as it fires
    (`runs.assignment` reads the copy). A new quiet time starts with every term.
+7. Only a term that starts a run takes the waiting events. Skipped (the previous run
+   still open, a budget reached, the agent paused, the place closed), they go on
+   waiting and the rule looks again a quiet time later, after a budget not before the
+   next UTC day; the same skip is logged once (`term.fire`). What waits stays bounded:
+   the newest MAX_WAITING, and none longer than its retention
+   (`UpkeepRepository.delete_waiting_too_long`). A paused rule keeps what waited, too,
+   but takes in nothing new.
 
 Times come from the caller ("now"): the handler's clock, the due loop's.
 """
@@ -35,8 +42,9 @@ from uuid_utils.compat import uuid7
 
 from app.core.outbox import Event
 from app.modules.agents.run_models import MAX_CHAIN_DEPTH
+from app.modules.ai.budgets import utc_day
 from app.modules.automations import event_sight, live
-from app.modules.automations.event_models import MAX_OBJECTS, EventNote
+from app.modules.automations.event_models import MAX_OBJECTS, MAX_WAITING, EventNote
 from app.modules.automations.event_repository import Cause, EventRuleRepository
 from app.modules.automations.models import Automation, EventType, FiringOutcome
 from app.modules.automations.repository import AutomationRepository
@@ -110,12 +118,12 @@ async def _take(
             await session.flush()
         return None
     fired = await _fire(session, repo, rule, await repo.free_term(rule.id, now), now)
-    return fired.label
+    return None if fired.again else fired.label
 
 
 async def fire_waiting(session: AsyncSession, rule: Automation, now: datetime) -> Fired | None:
     """The waiting events of a rule whose quiet time ended, as one term (the rule is
-    locked by the due loop); None: none waited."""
+    locked by the due loop); None: none waited, or the rule is held up as before."""
     repo = EventRuleRepository(session, rule.org_id)
     assert rule.next_due_at is not None
     count, _ = await repo.waiting(rule.id)
@@ -123,7 +131,9 @@ async def fire_waiting(session: AsyncSession, rule: Automation, now: datetime) -
         rule.next_due_at = None
         await session.flush()
         return None
-    return await _fire(session, repo, rule, await repo.free_term(rule.id, rule.next_due_at), now)
+    due_at = await repo.free_term(rule.id, rule.next_due_at)
+    fired = await _fire(session, repo, rule, due_at, now)
+    return None if fired.again else fired
 
 
 async def _fire(
@@ -138,13 +148,22 @@ async def _fire(
     objects = await repo.newest_objects(rule.id, MAX_OBJECTS)
     note = EventNote(rule.event_type, count, objects)
     fired = await fire(session, rule, due_at, now, chain_depth=depth, event=note)
-    if fired.firing_id is None:  # paused: the events wait for it to run again
+    if fired.outcome is None:  # paused: the events wait for it to run again
         rule.next_due_at = due_at
-    else:
+        await session.flush()
+        return fired
+    assert rule.quiet_seconds is not None
+    rule.quiet_until = now + timedelta(seconds=rule.quiet_seconds)
+    if fired.outcome == FiringOutcome.STARTED:
+        assert fired.firing_id is not None
         await repo.assign(rule.id, fired.firing_id)
         rule.next_due_at = None
-        assert rule.quiet_seconds is not None
-        rule.quiet_until = now + timedelta(seconds=rule.quiet_seconds)
+    else:
+        await repo.keep_newest_waiting(rule.id, MAX_WAITING)
+        rule.next_due_at = rule.quiet_until
+        if fired.outcome == FiringOutcome.SKIPPED_BUDGET:
+            _, next_day = utc_day(now)
+            rule.next_due_at = max(rule.next_due_at, next_day)
     await session.flush()
     return fired
 

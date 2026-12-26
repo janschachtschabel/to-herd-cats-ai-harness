@@ -416,8 +416,12 @@
         "type": "object"
       },
       "ActivityAutomation": {
-        "description": "The automation a notification is about (it was paused: plan M7); its agent is\nthe entry's `author`; `paused_reason` why it is paused now (`owner`, `failing`,\n`manual`), null once it runs again.",
+        "description": "The automation a notification is about (it was paused: plan M7); its agent is\nthe entry's `author`; `paused_reason` why it is paused now (`owner`, `failing`,\n`manual`), null once it runs again; `agent_lost_space`: `owner`, as its agent does not\nread the space it watches.",
         "properties": {
+          "agent_lost_space": {
+            "title": "Agent Lost Space",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -437,7 +441,8 @@
         },
         "required": [
           "id",
-          "paused_reason"
+          "paused_reason",
+          "agent_lost_space"
         ],
         "title": "ActivityAutomation",
         "type": "object"
@@ -3594,7 +3599,7 @@
         "type": "string"
       },
       "AutomationOut": {
-        "description": "`abilities`: what the caller may do with it now. `upcoming`: its next terms from\nnow (none for an event rule, or once done). `redacted`: the caller sees it but\nmay not read its place, so `instruction`, `place.name` and `place.ticket_number`\nare null (`words.py`). `term_errors`: terms in a row the due loop could not fire\nand set aside (0: none).",
+        "description": "`abilities`: what the caller may do with it now. `upcoming`: its next terms from\nnow (none for an event rule, or once done). `redacted`: the caller sees it but\nmay not read its place, so `instruction`, `place.name` and `place.ticket_number`\nare null (`words.py`). `term_errors`: terms in a row the due loop could not fire\nand set aside (0: none). `agent_lost_space`: it is paused (`owner`) and its agent does\nnot read the space it watches.",
         "properties": {
           "abilities": {
             "$ref": "#/components/schemas/AbilitiesOut"
@@ -3639,6 +3644,10 @@
           },
           "agent": {
             "$ref": "#/components/schemas/NamedOut"
+          },
+          "agent_lost_space": {
+            "title": "Agent Lost Space",
+            "type": "boolean"
           },
           "cron": {
             "anyOf": [
@@ -3812,6 +3821,7 @@
           "kind",
           "state",
           "paused_reason",
+          "agent_lost_space",
           "term_errors",
           "version",
           "instruction",
@@ -17004,6 +17014,33 @@
           "items"
         ],
         "title": "Page[MessageOut]",
+        "type": "object"
+      },
+      "Page_NamedOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NamedOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[NamedOut]",
         "type": "object"
       },
       "Page_ObsidianConnectionOut_": {
@@ -30253,6 +30290,78 @@
         "summary": "Set Agent Tools",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/api/agents/{agent_id}/watchable-spaces": {
+      "get": {
+        "description": "The spaces an event rule in the caller's DM with the agent may watch: those both\nread (404 `agent.not_found` for an agent she may not address).",
+        "operationId": "spaces_to_watch_api_agents__agent_id__watchable_spaces_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_NamedOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Spaces To Watch",
+        "tags": [
+          "automations"
         ]
       }
     },

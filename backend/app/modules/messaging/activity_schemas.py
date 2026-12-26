@@ -56,10 +56,12 @@ class ActivitySkillProposal(BaseModel):
 class ActivityAutomation(BaseModel):
     """The automation a notification is about (it was paused: plan M7); its agent is
     the entry's `author`; `paused_reason` why it is paused now (`owner`, `failing`,
-    `manual`), null once it runs again."""
+    `manual`), null once it runs again; `agent_lost_space`: `owner`, as its agent does not
+    read the space it watches."""
 
     id: uuid.UUID
     paused_reason: str | None
+    agent_lost_space: bool
 
 
 class ActivityAccount(BaseModel):
@@ -135,7 +137,9 @@ class ActivityOut(BaseModel):
         automation = None
         if n.automation_id is not None:
             automation = ActivityAutomation(
-                id=n.automation_id, paused_reason=entry.automation_paused
+                id=n.automation_id,
+                paused_reason=entry.automation_paused,
+                agent_lost_space=entry.agent_lost_space,
             )
         account = None
         if n.account_id is not None:

@@ -22,7 +22,7 @@ from app.modules.automations.firing import fire_next
 from app.modules.automations.models import Automation, FiringOutcome, PausedReason
 from app.modules.spaces.repository import SpaceRepository
 from app.modules.wiki.models import Page
-from tests.factories_automations import T0, finish_runs, reload, ruled, runs_of
+from tests.factories_automations import T0, finish_runs, notified, reload, ruled, runs_of
 from tests.factories_calendar import new_calendar, new_event
 from tests.factories_wiki import new_page, publish
 from tests.factories_writing import Work, events
@@ -165,6 +165,29 @@ async def test_whoever_lost_the_space_ends_the_rule_in_the_dm(work: Work, who: s
     after = await reload(bench.session, rule.id)
     assert (after.state, after.paused_reason) == ("paused", PausedReason.OWNER)
     assert await runs_of(bench.session, rule.id) == []
+
+
+async def test_the_owner_hears_that_the_agent_lost_the_space(work: Work) -> None:
+    """Somebody else took the agent out of the space: the owner, the only one who can
+    act on a rule in her own DM, is told, and why."""
+    bench = work.bench
+    rule = await watching(work)
+    await work.page()
+    await take_in(bench, CHANGED, T0)
+    agent = f"/api/spaces/{work.space.id}/members/agent/{bench.agent.id}"
+    r = await work.admin.delete(agent)
+    assert r.status_code == 204, r.text
+    await fire_next(bench.session, END)
+    alice = bench.people.users["alice"]
+    assert await notified(bench.session, rule.id) == [(alice.id, "automation")]
+    [entry] = (await bench.people.alice.get("/api/activity")).json()["items"]
+    assert entry["automation"] == {
+        "id": str(rule.id),
+        "paused_reason": "owner",
+        "agent_lost_space": True,
+    }
+    shown = (await bench.people.alice.get(f"/api/automations/{rule.id}")).json()
+    assert (shown["paused_reason"], shown["agent_lost_space"]) == ("owner", True)
 
 
 async def test_a_space_closed_to_ai_tells_the_dm_nothing(work: Work) -> None:

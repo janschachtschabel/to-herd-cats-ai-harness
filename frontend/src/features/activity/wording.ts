@@ -9,6 +9,8 @@ export function automationText(t: TFunction, entry: ActivityEntry): string {
   const agent = entry.author?.name ?? t('messaging.message.unknownAuthor')
   const reason = entry.automation?.paused_reason ?? null
   if (reason === null) return t('activity.automation.resumed', { agent })
+  if (reason === 'owner' && entry.automation?.agent_lost_space)
+    return t('activity.automation.agentLostSpace', { agent })
   const known = (PAUSE_REASONS as readonly string[]).includes(reason)
   return t(`activity.automation.${known ? reason : 'paused'}`, { agent })
 }

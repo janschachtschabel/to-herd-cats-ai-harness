@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Field } from '@/features/shared/forms'
-import { useSidebarSpaces } from '@/features/spaces/queries'
 import { spaceTagsQuery } from '@/features/wiki/tags/queries'
 import type { Schemas } from '@/lib/api'
 import { collects, eventTypePatch, QUIET_MINUTES } from './eventForm'
 import { INTERVAL_MINUTES, type AutomationValues, type FieldErrors } from './form'
 import { WEEKDAYS } from './schedule'
 import { ZoneField } from './ScheduleFields'
+import { WatchField } from './WatchField'
 
 type Change = (patch: Partial<AutomationValues>) => void
 
@@ -235,48 +235,5 @@ export function EventFields({
         )}
       </Field>
     </div>
-  )
-}
-
-/** The space a rule in my DM listens to: one I belong to or read as an open one. */
-function WatchField({
-  values,
-  errors,
-  onChange,
-  watched,
-}: {
-  values: AutomationValues
-  errors: FieldErrors
-  onChange: Change
-  watched?: Schemas['NamedOut'] | null
-}) {
-  const { t } = useTranslation()
-  const spaces = useSidebarSpaces()
-  const offered = spaces.items.filter((space) => space.my_role !== null)
-  const gone = watched && !offered.some((space) => space.id === watched.id) ? watched : null
-  return (
-    <Field
-      label={t('automations.form.watch')}
-      hint={t('automations.form.watchHint')}
-      error={errors.watch}
-    >
-      {(props) => (
-        <NativeSelect
-          {...props}
-          value={values.watchSpaceId}
-          onChange={(e) => onChange({ watchSpaceId: e.target.value, tagId: '' })}
-        >
-          <option value="">{t('automations.form.watchNone')}</option>
-          {gone?.id && (
-            <option value={gone.id}>{gone.name ?? t('automations.place.unnamed')}</option>
-          )}
-          {offered.map((space) => (
-            <option key={space.id} value={space.id}>
-              {space.name}
-            </option>
-          ))}
-        </NativeSelect>
-      )}
-    </Field>
   )
 }

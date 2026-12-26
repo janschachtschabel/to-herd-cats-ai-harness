@@ -73,7 +73,11 @@ async def test_a_deactivated_owner_pauses_it_and_tells_the_responsible_person(
     assert await notified(bench.session, automation.id) == [(admin.id, "automation")]
     r = await bench.people.admin.get("/api/activity")
     (entry,) = [a for a in r.json()["items"] if a["reason"] == "automation"]
-    assert entry["automation"] == {"id": str(automation.id), "paused_reason": "owner"}
+    assert entry["automation"] == {
+        "id": str(automation.id),
+        "paused_reason": "owner",
+        "agent_lost_space": False,
+    }
     assert entry["author"]["type"] == "agent" and entry["author"]["name"] == "Ava"
     assert (entry["conversation"], entry["message_id"], entry["snippet"]) == (None, None, "")
     (event,) = await events(bench.session, "notification.created")
@@ -99,8 +103,8 @@ async def test_an_owner_out_of_the_space_pauses_it_and_its_managers_learn(work: 
     automation_id = await _lost_space(work)
     after = await reload(bench.session, automation_id)
     assert (after.state, after.paused_reason) == (AutomationState.PAUSED, PausedReason.OWNER)
-    admin, bob = bench.people.users["admin"], bench.people.users["bob"]
-    expected = sorted([(admin.id, "automation"), (bob.id, "automation")])
+    told = [bench.people.users[name].id for name in ("admin", "bob", "alice")]  # its owner too
+    expected = sorted((user_id, "automation") for user_id in told)
     assert await notified(bench.session, automation_id) == expected
     assert await runs_of(bench.session, automation_id) == []
 

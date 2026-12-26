@@ -16,12 +16,14 @@ from app.modules.automations.schemas import (
     AutomationOut,
     AutomationUpdate,
     FiringOut,
+    NamedOut,
     PreviewIn,
     PreviewOut,
     VersionIn,
 )
 from app.modules.automations.service import AutomationService, AutomationView
 from app.modules.automations.views import automation_out, firing_out
+from app.modules.automations.watchable import watchable_spaces
 
 automations = APIRouter(prefix="/automations", tags=["automations"])
 agent_automations = APIRouter(prefix="/agents", tags=["automations"])
@@ -48,6 +50,20 @@ async def automations_of_agent(
 ) -> Page[AutomationOut]:
     """Every automation of the agent (`agent.manage`)."""
     return _page(await AutomationService(session).of_agent(actor, agent_id, params))
+
+
+@agent_automations.get("/{agent_id}/watchable-spaces", response_model=Page[NamedOut])
+async def spaces_to_watch(
+    agent_id: uuid.UUID,
+    params: Annotated[PageParams, Query()],
+    actor: ActorDep,
+    session: SessionDep,
+) -> Page[NamedOut]:
+    """The spaces an event rule in the caller's DM with the agent may watch: those both
+    read (404 `agent.not_found` for an agent she may not address)."""
+    page = await watchable_spaces(session, actor, agent_id, params)
+    items = [NamedOut(id=space.id, name=space.name) for space in page.items]
+    return Page[NamedOut](items=items, next_cursor=page.next_cursor)
 
 
 @space_automations.get("/{space_id}/automations", response_model=Page[AutomationOut])
