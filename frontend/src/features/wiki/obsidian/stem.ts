@@ -2,7 +2,7 @@
 // for the page's links here and for the plugin (`frontend/obsidian`).
 
 const FORBIDDEN = /[\p{Cc}\\/:*?"<>|#^[\]\s]+/gu
-const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i
+const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.[^\n]*)?$/i
 const MAX_BYTES = 200
 
 const trimmed = (text: string) => text.replace(/^[ .]+|[ .]+$/g, '')

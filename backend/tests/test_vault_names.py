@@ -1,10 +1,25 @@
 """Names a vault writes otherwise than the app: tags written alike, notes numbered beside
 another; a note saved unchanged leaves them as they were."""
 
+import json
+from pathlib import Path
+
+from app.modules.wiki.vault import names as vault_names
 from tests.factories_vault import Vault, vault
 from tests.factories_wiki import new_page, publish
 
 __all__ = ["vault"]
+
+SAMPLES = Path(__file__).parents[2] / "frontend/obsidian/names.samples.json"
+
+
+def test_names_are_reckoned_as_the_plugin_and_the_page_do() -> None:
+    """`frontend/obsidian/names.test.ts` holds those to the same samples."""
+    samples = json.loads(SAMPLES.read_text())
+    for title, stem in samples["stems"]:
+        assert vault_names.stem_of(title) == stem, ascii(title)
+    for path, fits in samples["files"]:
+        assert vault_names.fitting(path) == fits, ascii(path)
 
 
 async def test_saving_a_note_keeps_both_tags_a_vault_writes_alike(vault: Vault) -> None:
