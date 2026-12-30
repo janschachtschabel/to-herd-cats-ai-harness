@@ -2,12 +2,17 @@
 
 import uuid
 
-from sqlalchemy import func, select, true
+from sqlalchemy import ColumnElement, func, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.boards.models import BoardSetting
 from app.modules.users.models import User
+
+
+def switched_on(org_id: uuid.UUID) -> ColumnElement[bool]:
+    stmt = select(BoardSetting.enabled).where(BoardSetting.org_id == org_id)
+    return func.coalesce(stmt.scalar_subquery(), true())
 
 
 class BoardSwitchRepository:
@@ -20,10 +25,7 @@ class BoardSwitchRepository:
         return await self.session.scalar(stmt)
 
     async def is_on(self) -> bool:
-        stmt = select(BoardSetting.enabled).where(BoardSetting.org_id == self.org_id)
-        return bool(
-            await self.session.scalar(select(func.coalesce(stmt.scalar_subquery(), true())))
-        )
+        return bool(await self.session.scalar(select(switched_on(self.org_id))))
 
     async def is_on_for(self, user_id: uuid.UUID) -> bool:
         """Whether an active person of the organisation meets the switch on."""

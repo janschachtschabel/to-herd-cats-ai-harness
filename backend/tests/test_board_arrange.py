@@ -61,7 +61,7 @@ def test_connections_are_named_in_words() -> None:
             Thing("connection", source_id=a.id, target_id=gone),
         ]
     )
-    assert f"- 'Ursache mit Zeile' → (empty note id={b.id}): 'führt zu'" in text
+    assert f"- 'Ursache mit Zeile' (id={a.id}) → (empty note id={b.id}): 'führt zu'" in text
     assert text.count("→") == 1
     assert "Ursache\n  mit Zeile" in text  # a line of a note never begins another one
 

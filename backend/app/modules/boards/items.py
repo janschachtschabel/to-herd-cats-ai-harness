@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor
@@ -61,15 +62,13 @@ class BoardItemService:
             actor, board_id, Action.BOARD_EDIT, lock=True
         )
         work = _Change(self.session, actor, board, self.clock)
+        await work.update(changes.update)
+        await work.delete(changes.delete)  # before what is made: its room counts
         await work.restore(changes.restore)
         await work.create(changes.create, by=by, suggested=suggested)
-        await work.update(changes.update)
-        await work.delete(changes.delete)
         await self.session.flush()
         if work.touched:
             await announce(self.session, acting(actor, by), board)
-        for item in work.touched.values():
-            await self.session.refresh(item, ["updated_at"])
         return Contents(list(work.touched.values()), board.revision)
 
 
@@ -91,35 +90,51 @@ class _Change:
         self.touched[item.id] = item
 
     async def restore(self, ids: list[uuid.UUID]) -> None:
-        """Elements first: a connection comes back only between two items that are there."""
+        """With an item come back the connections that went with it. One whose other end is
+        gone meanwhile stays away: the way back is never refused for it."""
         if not ids:
             return
+        await self.session.flush()
         found = await self.items.named(ids)
         if missing := [i for i in ids if i not in found]:
             raise _conflict(missing)
         gone = [found[i] for i in ids if found[i].deleted_at is not None]
-        await self._room_for([ItemKind(item.kind) for item in gone])
-        connections = [i for i in gone if i.kind == ItemKind.CONNECTION]
-        for item in (i for i in gone if i.kind != ItemKind.CONNECTION):
+        elements = {i.id: i for i in gone if i.kind != ItemKind.CONNECTION}
+        went = {i: item.deleted_at for i, item in elements.items()}
+        lines = {i.id: i for i in gone if i.kind == ItemKind.CONNECTION}
+        for line in await self.items.connections_of(elements, deleted=True):
+            if line.deleted_at in (went.get(_end(line.source_id)), went.get(_end(line.target_id))):
+                lines[line.id] = line
+        ends = {_end(end) for line in lines.values() for end in (line.source_id, line.target_id)}
+        there = {i for i, item in (await self.items.named(ends)).items() if not item.deleted_at}
+        there |= elements.keys()
+        back = [c for c in lines.values() if {c.source_id, c.target_id} <= there]
+        await self._room_for([ItemKind(item.kind) for item in (*elements.values(), *back)])
+        for item in (*elements.values(), *back):
             item.deleted_at = None
             self._touch(item)
-        await self.session.flush()
-        await self._joinable((c.source_id, c.target_id) for c in connections)
-        for connection in connections:
-            connection.deleted_at = None
-            self._touch(connection)
 
     async def create(self, new: list[ItemNew], *, by: Authorship | None, suggested: bool) -> None:
         if not new:
             return
-        if taken := await self.items.taken([item.id for item in new]):
-            raise Conflict(code="board.item_exists", details={"ids": [str(i) for i in taken]})
+        await self.session.flush()
+        ids = [item.id for item in new]
+        await self._free(ids)
         await self._room_for([item.kind for item in new])
         elements = [item for item in new if item.kind != ItemKind.CONNECTION]
         connections = [item for item in new if item.kind == ItemKind.CONNECTION]
-        await self._add(elements, by, suggested)
-        await self._joinable((c.source_id, c.target_id) for c in connections)
-        await self._add(connections, by, suggested)
+        try:
+            async with self.session.begin_nested():
+                await self._add(elements, by, suggested)
+                await self._joinable((c.source_id, c.target_id) for c in connections)
+                await self._add(connections, by, suggested)
+        except IntegrityError:  # the same id at the same moment on another board
+            await self._free(ids)
+            raise
+
+    async def _free(self, ids: list[uuid.UUID]) -> None:
+        if taken := await self.items.taken(ids):
+            raise Conflict(code="board.item_exists", details={"ids": [str(i) for i in taken]})
 
     async def _add(self, new: list[ItemNew], by: Authorship | None, suggested: bool) -> None:
         author = by.principal if by else self.actor.principal
@@ -209,6 +224,11 @@ class _Change:
                 code="board.full",
                 details={"elements": MAX_ELEMENTS, "connections": MAX_CONNECTIONS},
             )
+
+
+def _end(end: uuid.UUID | None) -> uuid.UUID:
+    assert end is not None  # every connection has both (a check of the table)
+    return end
 
 
 def _conflict(ids: list[uuid.UUID]) -> Conflict:

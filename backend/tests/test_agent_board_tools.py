@@ -68,7 +68,7 @@ async def test_boards_are_listed_and_read(work: Work) -> None:
     read = await board_tools.read_board(ctx, _read(board))
     assert read.source == "board" and "part 1 of 1" in read.text
     assert f"- note id={a['id']}: Kaffee" in read.text
-    assert "- 'Kaffee' → 'Tee': 'oder'" in read.text
+    assert "→ 'Tee' (id=" in read.text
     assert ctx.reads.boards == {uuid.UUID(board["id"])}
     beyond = await board_tools.read_board(ctx, _read(board, 2))
     assert beyond.text == "The board has 1 parts."

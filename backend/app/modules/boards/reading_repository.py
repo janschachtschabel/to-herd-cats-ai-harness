@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.ai.models import DataLocation
 from app.modules.ai.policy_filters import ai_space_ids
 from app.modules.boards.models import Board
+from app.modules.boards.switch_repository import switched_on
 from app.modules.spaces.models import Space
 
 
@@ -60,11 +61,12 @@ class BoardReadingRepository:
         return await self.session.scalar(stmt)
 
     async def still_open(self, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
-        """Which of these boards are there and not locked for AI."""
+        """Which of these boards are there and not locked for AI; none while the switch is off."""
         stmt = select(Board.id).where(
             Board.org_id == self.org_id,
             Board.id.in_(sorted(ids)),
             Board.deleted_at.is_(None),
             Board.no_ai.is_(false()),
+            switched_on(self.org_id),
         )
         return set(await self.session.scalars(stmt))

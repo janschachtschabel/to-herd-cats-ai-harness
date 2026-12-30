@@ -102,9 +102,9 @@ async def test_deleting_a_note_takes_its_connections_along_and_back(
         everyone.second.client, board, 409, update=[{"id": a["id"], "version": 2, "x": 1}]
     )
     assert code(edited) == "board.item_conflict"
-    alone = await change(everyone.editor.client, board, 422, restore=[line["id"]])
-    assert code(alone) == "board.connection_invalid"
-    back = await change(everyone.editor.client, board, restore=[line["id"], a["id"]])
+    alone = await change(everyone.editor.client, board, restore=[line["id"]])
+    assert alone["items"] == []
+    back = await change(everyone.editor.client, board, restore=[a["id"]])
     assert {i["id"] for i in back["items"]} == {a["id"], line["id"]}
     assert len(await read_all(everyone.editor.client, board, live=True)) == 3
 

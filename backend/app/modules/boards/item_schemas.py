@@ -94,7 +94,8 @@ class ItemChange(ItemRef):
 
 
 class BoardChanges(BaseModel):
-    """`restore`: ids of deleted items to bring back; one that is there already stays."""
+    """`restore`: ids of deleted items to bring back, each with the connections that went with
+    it; one that is there already stays, a connection whose other end is gone stays away."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -168,7 +169,8 @@ class BoardItemOut(BaseModel):
 
 class BoardItemsOut(BaseModel):
     """`revision`: the board's as this was read. `more`: ask again with the last item's
-    revision as `since`. An answer to a change has every item it touched, never `more`."""
+    revision as `since`. An answer to a change has every item it touched, never `more`; its
+    `revision` is no place to ask on from: others may have changed something in between."""
 
     items: list[BoardItemOut]
     revision: int

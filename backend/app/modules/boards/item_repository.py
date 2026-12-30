@@ -31,7 +31,8 @@ class BoardItemRepository:
         )
         if live:
             stmt = stmt.where(BoardItem.deleted_at.is_(None))
-        return list(await self.session.scalars(stmt.order_by(BoardItem.revision).limit(limit)))
+        stmt = stmt.order_by(BoardItem.revision).limit(limit)
+        return list(await self.session.scalars(stmt.execution_options(populate_existing=True)))
 
     async def named(self, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, BoardItem]:
         """The board's items of these ids, deleted ones too, as stored now."""
@@ -48,12 +49,14 @@ class BoardItemRepository:
         stmt = select(BoardItem.id).where(BoardItem.id.in_(ids)).order_by(BoardItem.id)
         return list(await self.session.scalars(stmt))
 
-    async def connections_of(self, ids: Collection[uuid.UUID]) -> list[BoardItem]:
-        """The connections that begin or end at one of these, deleted ones not."""
+    async def connections_of(
+        self, ids: Collection[uuid.UUID], *, deleted: bool = False
+    ) -> list[BoardItem]:
+        """The connections that begin or end at one of these: those there, or the deleted."""
         stmt = select(BoardItem).where(
             BoardItem.org_id == self.org_id,
             BoardItem.board_id == self.board_id,
-            BoardItem.deleted_at.is_(None),
+            BoardItem.deleted_at.is_not(None) if deleted else BoardItem.deleted_at.is_(None),
             or_(BoardItem.source_id.in_(ids), BoardItem.target_id.in_(ids)),
         )
         return list(await self.session.scalars(stmt.order_by(BoardItem.id)))

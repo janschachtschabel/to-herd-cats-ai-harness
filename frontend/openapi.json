@@ -4161,7 +4161,7 @@
       },
       "BoardChanges": {
         "additionalProperties": false,
-        "description": "`restore`: ids of deleted items to bring back; one that is there already stays.",
+        "description": "`restore`: ids of deleted items to bring back, each with the connections that went with\nit; one that is there already stays, a connection whose other end is gone stays away.",
         "properties": {
           "create": {
             "default": [],
@@ -4367,7 +4367,7 @@
         "type": "object"
       },
       "BoardItemsOut": {
-        "description": "`revision`: the board's as this was read. `more`: ask again with the last item's\nrevision as `since`. An answer to a change has every item it touched, never `more`.",
+        "description": "`revision`: the board's as this was read. `more`: ask again with the last item's\nrevision as `since`. An answer to a change has every item it touched, never `more`; its\n`revision` is no place to ask on from: others may have changed something in between.",
         "properties": {
           "items": {
             "items": {
