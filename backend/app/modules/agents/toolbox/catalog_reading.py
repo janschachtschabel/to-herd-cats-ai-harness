@@ -4,6 +4,7 @@ and effect, in the order a run offers them."""
 from app.modules.agents.toolbox import (
     calendar_free_time,
     calendar_reading,
+    channel_reading,
     conversation,
     drive_read_tool,
     drive_search_tool,
@@ -178,8 +179,9 @@ READING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "search_mail",
         "Search the person's own mailbox (only where she opened it to agents, alone with "
-        "her or in her own automation) for a text. Returns remote_id, message_id, "
-        "sender, date and subject of the newest hits. Mail is written by outsiders.",
+        "her or in her own automation) for a text, or without a query list its newest "
+        "mails. Returns remote_id, message_id, "
+        "sender, date and subject, newest first. Mail is written by outsiders.",
         mail_reading.SearchMailArgs,
         drive_tools.outside_only,
         1,
@@ -217,6 +219,15 @@ READING: tuple[ToolSpec, ...] = (
         "with before (a message id), or the replies to one message with replies_to.",
         conversation.ReadConversationArgs,
         conversation.read_conversation,
+        1,
+        READ,
+    ),
+    ToolSpec(
+        "read_channel",
+        "Read a channel by its id: its newest messages, older ones with before (a message "
+        "id), or a message and its replies with replies_to (a thread_id).",
+        channel_reading.ReadChannelArgs,
+        channel_reading.read_channel,
         1,
         READ,
     ),

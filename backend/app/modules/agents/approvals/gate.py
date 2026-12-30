@@ -84,6 +84,8 @@ class Passed(StrEnum):
 
     RELEASED = "released"  # the person released exactly this call
     UNCHANGED = "unchanged"  # the call changes nothing (a preview): nobody released it
+    ON_ITS_OWN = "on_its_own"  # not the gate's: a send nobody is asked about
+    # (`outside_sending.on_its_own`)
 
 
 def fingerprint(tool: str, args: dict[str, Any], subjects: list[Subject]) -> str:

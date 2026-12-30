@@ -25,7 +25,8 @@
   decision 20) every `WRITE` tool asks, level 2 too (review R18-1); proposals stay free.
 - An agent that works on its own (`agent.autonomous`, Jan, 30 Dec 2026) is asked about
   neither: `watched` leaves its catalog tools as granted. What still asks: external
-  tools, `send_mail` and `invite_external` (their floor), every entry `confirm`, and
+  tools and `invite_external` (their floor), `send_mail` unless its mailbox is open to
+  that (`outside_sending.on_its_own`), every entry `confirm`, and
   whatever the personal mark holds (`personal_mark.py`). Its rights, the space's write
   policy, AI locks, the audience rule, budgets and the chain's depth bound it as ever.
 - A level above 2 is given only by an admin, but a personal agent's by its owner, up to
@@ -43,6 +44,7 @@ from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 __all__ = [
     "ASSISTANT_ONLY",
     "FREE_LEVEL",
+    "NOT_ASSISTANT",
     "PERSONAL_MAX_LEVEL",
     "Effect",
     "Grant",
@@ -55,8 +57,11 @@ __all__ = [
 
 # The assistant's own tools (`toolbox/asking_agents.py`): no other agent has them.
 ASSISTANT_ONLY = frozenset({"list_agents", "ask_agent"})
+# Setting up automatic tasks (`toolbox/automation_tools.py`): never the assistant, which
+# owns no automations.
+NOT_ASSISTANT = frozenset({"list_automations", "create_automation"})
 FREE_LEVEL = 2  # up to this level anyone who may change the agent sets it
-PERSONAL_MAX_LEVEL = 3  # a personal agent writes itself, in its owner's space
+PERSONAL_MAX_LEVEL = 4  # it works for its owner alone; what leaves still asks her
 UNWATCHED_LEVEL = 3  # from this level a tool writes directly (spec 8.2)
 
 

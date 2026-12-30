@@ -13,10 +13,10 @@
   the owner has AI); given ones must be those (422 `ai.connection_not_found`,
   `ai.model_unknown`). A run takes the owner's assignment as it is when it starts
   (`standing.run_target`), so a change by an admin applies from the next run.
-- **Level**: at most PERSONAL_MAX_LEVEL (3: it writes itself; 403 `agent.level_denied`
+- **Level**: at most PERSONAL_MAX_LEVEL (4: it writes itself; 403 `agent.level_denied`
   above it, also when an admin sets it), set by the owner alone, as is `autonomous`
-  (Jan, 30 Dec 2026): it writes with her rights, in her personal space only. Level 4
-  (outside) stays with the organisation's agents.
+  (Jan, 30 Dec 2026): it writes with her rights, in her personal space only. What
+  leaves (level 4) asks her each time, but a mail from a mailbox she opened to that.
 - **Spaces**: a member (`editor`) of its owner's personal space only, from its creation;
   adding it to any other space is refused (422 `agent.personal_space_only`; to
   someone who may not see it: 404 `agent.not_found`).

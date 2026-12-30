@@ -91,6 +91,7 @@ class EventType(StrEnum):
     PAGE_CHANGED = "page.changed"
     CALENDAR_CHANGED = "calendar.changed"
     MAIL_RECEIVED = "mail.received"
+    MESSAGE_POSTED = "message.posted"  # a person's message in a channel
 
 
 class AutomationState(StrEnum):
@@ -179,6 +180,10 @@ class Automation(UuidPk, OrgScoped, Base):
             name="event_filter",
         ),
         CheckConstraint(_in("filter_ticket_kind", TicketKind), name="filter_ticket_kind"),
+        CheckConstraint(
+            "filter_conversation_id IS NULL OR event_type = 'message.posted'",
+            name="filter_conversation",
+        ),
         Index(
             "ix_automation_event_type",
             "org_id",
@@ -235,6 +240,8 @@ class Automation(UuidPk, OrgScoped, Base):
     quiet_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     filter_tag_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     filter_ticket_kind: Mapped[TicketKind | None] = mapped_column(String(16))
+    # The one channel of the watched space a message rule in a DM listens to (NULL: all).
+    filter_conversation_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
 
 
 class AutomationFiring(UuidPk, OrgScoped, Base):

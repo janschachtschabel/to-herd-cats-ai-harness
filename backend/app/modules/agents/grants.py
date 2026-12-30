@@ -31,11 +31,10 @@ from app.modules.agents.models import EXTERNAL_MAX_LEVEL, MAX_LEVEL, Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.service import AgentService
 from app.modules.agents.toolbox.base import ToolSpec
-from app.modules.agents.toolbox.catalog import CATALOG
+from app.modules.agents.toolbox.catalog import offered
 from app.modules.agents.toolbox.external import every_external, tool_id_of
 from app.modules.agents.toolbox.external_bound import left_out
 from app.modules.agents.toolbox.policy import (
-    ASSISTANT_ONLY,
     FREE_LEVEL,
     PERSONAL_MAX_LEVEL,
     Grant,
@@ -129,7 +128,7 @@ class GrantService:
 
 def _catalog(agent: Agent) -> list[ToolSpec]:
     """The catalog's tools the agent can have at all."""
-    return [s for s in CATALOG.values() if agent.assistant or s.name not in ASSISTANT_ONLY]
+    return offered(assistant=agent.assistant)
 
 
 def _grant(

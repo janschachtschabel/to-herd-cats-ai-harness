@@ -2,7 +2,7 @@
 names the run (`event_outbox.run_id`), and a run it starts is one step further down
 that run's chain (`chain_depth` + 1, handovers and events counted together); past
 depth 3 no run starts (`skipped_depth`). Two rules in a circle stop the same way. A
-rule never reacts to an event its own run caused on an object that run was about."""
+rule never reacts to an event its own runs caused."""
 
 import uuid
 from datetime import timedelta
@@ -39,24 +39,18 @@ async def _depths(work: Work, *rules: Automation) -> list[int]:
     return sorted(found)
 
 
-async def test_a_chain_stops_at_depth_three(work: Work) -> None:
+async def test_a_rule_never_hears_what_its_own_runs_did(work: Work) -> None:
     bench = work.bench
     bench.agent.level = 2
     await bench.session.flush()
     rule = await ruled(bench, await _channel(work))
     await work.ticket("Anfang")  # a person's: depth 0
-    at = T0
-    await take_in(bench, "ticket.created", at)
-    for _ in range(4):
-        await _creates(work)
-        assert await bench.run_next() == StopReason.COMPLETED
-        at += STEP
-        await take_in(bench, "ticket.created", at)  # the ticket the run created
-    assert await _depths(work, rule) == [0, 1, 2, 3]
-    logged = await firings(bench.session, rule.id)
-    assert [f.outcome for f in logged] == ["started"] * 4 + [FiringOutcome.SKIPPED_DEPTH]
-    assert len(await told(work, rule.id)) == len(logged)  # one live event per term
-    assert logged[-1].run_id is None
+    await take_in(bench, "ticket.created", T0)
+    await _creates(work)
+    assert await bench.run_next() == StopReason.COMPLETED
+    await take_in(bench, "ticket.created", T0 + STEP)  # the ticket the run created
+    assert await _depths(work, rule) == [0]
+    assert [f.outcome for f in await firings(bench.session, rule.id)] == ["started"]
 
 
 async def test_two_rules_in_a_circle_stop(work: Work) -> None:
@@ -76,13 +70,15 @@ async def test_two_rules_in_a_circle_stop(work: Work) -> None:
         await take_in(bench, "ticket.created", at)
     assert await _depths(work, on_task) == [0, 2]
     assert await _depths(work, on_bug) == [1, 3]
-    last = (await firings(bench.session, on_task.id))[-1]
-    assert last.outcome == FiringOutcome.SKIPPED_DEPTH
+    logged = await firings(bench.session, on_task.id)
+    assert [f.outcome for f in logged] == ["started"] * 2 + [FiringOutcome.SKIPPED_DEPTH]
+    assert logged[-1].run_id is None
+    assert len(await told(work, on_task.id)) == len(logged)  # one live event per term
     open_runs = await bench.session.scalars(select(Run.id).where(Run.state != RunState.DONE))
     assert list(open_runs) == []  # nothing left to run
 
 
-async def test_its_own_effect_on_the_same_object_starts_nothing(work: Work) -> None:
+async def test_its_own_effects_on_pages_start_nothing(work: Work) -> None:
     bench = work.bench
     rule = await ruled(bench, await _channel(work), "page.published")
     page_id = await work.page()
@@ -97,10 +93,9 @@ async def test_its_own_effect_on_the_same_object_starts_nothing(work: Work) -> N
         await page_event(bench.session, agent, PAGE_PUBLISHED, page)
     await take_in(bench, PAGE_PUBLISHED, T0 + STEP)
     assert len(await firings(bench.session, rule.id)) == 1
-    with caused_by(run.id):  # another page: a chain, one step down
+    with caused_by(run.id):  # nor on another page
         await page_event(bench.session, agent, PAGE_PUBLISHED, other)
     await take_in(bench, PAGE_PUBLISHED, T0 + 2 * STEP)
-    runs = await bench.session.scalars(select(Run).where(Run.automation_id == rule.id))
-    assert sorted(r.chain_depth for r in runs) == [0, 1]
+    assert len(await runs_of(bench.session, rule.id)) == 1
     taken = await bench.session.scalars(select(AutomationEvent.subject_id))
-    assert sorted(map(str, taken)) == sorted([page_id, str(other.id)])
+    assert [str(subject) for subject in taken] == [page_id]

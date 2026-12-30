@@ -35,6 +35,7 @@ Call = Callable[[Work, ToolContext], Awaitable[str]]
 # Reading tools, and those that write only into the run's own conversation (the place
 # that reads the run's answer anyway): no draft check.
 UNCHECKED = {
+    "list_automations",
     "search",
     "read_page",
     "read_attachment",
@@ -52,6 +53,7 @@ UNCHECKED = {
     "search_mail",
     "read_mail",
     "read_conversation",
+    "read_channel",
     "search_past_runs",
     "load_skill",
     "list_agents",
@@ -224,7 +226,9 @@ ALLOWED: dict[str, tuple[Call, str]] = {
 # (`test_agent_mail_drafting.test_after_a_draft_was_read_nothing_is_drafted_or_sent`).
 # `ask_agent`: waits for the person's release of exactly the question
 # (`test_assistant_asks_reach.test_a_question_after_closed_reading_waits_for_her`).
-ELSEWHERE = {"draft_mail", "send_mail", "ask_agent"}
+# `create_automation`: always released, into a channel by the audience rule
+# (`test_agent_automation_tools.py`).
+ELSEWHERE = {"draft_mail", "send_mail", "ask_agent", "create_automation"}
 
 
 def test_every_tool_of_the_catalog_is_named() -> None:

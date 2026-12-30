@@ -27,7 +27,8 @@ In this order:
   `automation.started` opens the term (`entries.py`): in a channel it is the root of
   the thread the run answers in, one thread per term (decision 3). A heartbeat's
   term opens nothing yet: its run posts the entry only when it has something to
-  deliver (`runs.open_thread`), since an answer `HEARTBEAT_OK` leaves no trace.
+  deliver (`runs.open_thread`), since an answer `HEARTBEAT_OK` leaves no trace; so does
+  a rule's about messages, which may answer in the thread of the message instead.
 
 A skipped term of an event rule keeps its events waiting, and the rule looks again
 (`event_rules.py`): the same skip as the one logged last is not logged anew, so an open
@@ -55,6 +56,7 @@ from app.modules.automations.event_models import EventNote
 from app.modules.automations.models import (
     Automation,
     AutomationKind,
+    EventType,
     FiringOutcome,
     PausedReason,
 )
@@ -112,8 +114,10 @@ async def fire(
         automation, due_at, now, outcome, run_id, firing_id=firing_id, event=event
     )
     await live.fired(session, automation)
-    heartbeat = automation.kind == AutomationKind.HEARTBEAT
-    if outcome == FiringOutcome.STARTED and place.kind != ConversationKind.DM and not heartbeat:
+    late = automation.kind == AutomationKind.HEARTBEAT or (
+        automation.event_type == EventType.MESSAGE_POSTED
+    )
+    if outcome == FiringOutcome.STARTED and place.kind != ConversationKind.DM and not late:
         await entries.opened(session, automation, place, firing_id)
     return Fired(automation.id, due_at, outcome, run_id, firing_id=firing_id)
 

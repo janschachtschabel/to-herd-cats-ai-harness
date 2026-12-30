@@ -38,7 +38,7 @@ from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.personal_mark import PERSONAL_LINE
 from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext
 from app.modules.messaging.conversation_service import ConversationService
-from app.modules.messaging.models import MAX_BODY_CHARS, Message, MessageKind
+from app.modules.messaging.models import MAX_BODY_CHARS, Conversation, Message, MessageKind
 from app.modules.messaging.service import MessageService
 from app.modules.messaging.views import MessageView, message_views
 from app.runtime.loop import ToolResult
@@ -97,9 +97,15 @@ async def read_conversation(ctx: ToolContext, args: ReadConversationArgs) -> Too
             rows = list(reversed(page.items))
     except NotFound:
         return ToolResult("conversation", NOT_FOUND)
+    return await shown(ctx, conversation, rows)
+
+
+async def shown(ctx: ToolContext, conversation: Conversation, rows: list[Message]) -> ToolResult:
+    """The messages as the run may be given them (this module's rules), noted in what it
+    read."""
     fresh = conversation.fresh_start_at  # nothing from before a fresh start (H2)
-    shown = [m for m in rows if m.kind in SHOWN_KINDS and not _before(m, fresh)]
-    found = await message_views(ctx.session, ctx.actor, shown)
+    kept = [m for m in rows if m.kind in SHOWN_KINDS and not _before(m, fresh)]
+    found = await message_views(ctx.session, ctx.actor, kept)
     runs = _runs(found) - {ctx.run.id}
     judged = await carried.judge(ctx.session, ctx.run.org_id, runs, ctx.location)
     asked = await AskRepository(ctx.session, ctx.run.org_id).questions(

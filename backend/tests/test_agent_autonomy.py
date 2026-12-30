@@ -2,7 +2,7 @@
 `2026-12-30-agenten-selbststaendig-design.md`, S1 and S2): with `autonomous` on, a run an
 event woke or that read an e-mail writes inside the app without a release; what leaves
 the app, and every entry `confirm`, still asks. A personal agent's owner sets it, and the
-level up to 3."""
+level up to 4."""
 
 import pytest
 
@@ -116,10 +116,10 @@ async def test_an_owner_lets_her_personal_agent_write_on_its_own(bench: Bench) -
     agent = await created(alice)
     path = f"{AGENTS}/{agent['id']}"
     tools = (await alice.get(f"{path}/tools")).json()
-    assert tools["max_level"] == 3
+    assert tools["max_level"] == 4
     r = await alice.patch(path, json={"level": 3, "autonomous": True, "version": 1})
     assert r.status_code == 200, r.text
     assert (r.json()["level"], r.json()["autonomous"]) == (3, True)
     assert (await create(alice, name="Zweiter", level=3, autonomous=True)).status_code == 201
-    out = await alice.patch(path, json={"level": 4, "version": 2})
-    assert out.status_code == 403 and out.json()["error"]["code"] == "agent.level_denied"
+    outside = await alice.patch(path, json={"level": 4, "version": 2})
+    assert outside.status_code == 200 and outside.json()["level"] == 4

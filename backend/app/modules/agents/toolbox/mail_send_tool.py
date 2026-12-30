@@ -1,6 +1,8 @@
 """`send_mail(draft_id)` (plan M11 decision 19, writing part; task 19): level 4,
-writing, never looser than `confirm` (`floor`): every call waits for the person's
-release of exactly this draft, in an automation's run its owner's. Through the host's
+writing, never looser than `confirm` (`floor`): a call waits for the person's release of
+exactly this draft, in an automation's run its owner's; but from a mailbox open to it
+(`mailbox.agents_send`) an agent that works on its own sends without one
+(`outside_sending.on_its_own`; Jan, 30 Dec 2026). Through the host's
 two transactions around the provider (`ToolSpec.outside`, `agents/outside_step.py`,
 a sending tool: `OutsideTool.begin`).
 
@@ -80,6 +82,11 @@ class SendPrepared(Prepared):
     draft_id: uuid.UUID
     version: int  # the draft's, as released
     route_version: int  # its mailbox's, as released
+    agents_send: bool  # its mailbox is open to agents that work on their own
+
+
+def open_to_agents(prepared: SendPrepared) -> bool:
+    return prepared.agents_send
 
 
 async def prepare_send(ctx: ToolContext, args: SendMailArgs) -> SendPrepared | ToolResult:
@@ -94,7 +101,8 @@ async def prepare_send(ctx: ToolContext, args: SendMailArgs) -> SendPrepared | T
         return refused(SOURCE, NOT_OPEN, {"state": state.value})
     if not draft.to and not draft.cc:
         return refused(SOURCE, sending.MISSING)
-    return SendPrepared(box.space_id is not None, draft.id, draft.version, box.route_version)
+    in_space = box.space_id is not None
+    return SendPrepared(in_space, draft.id, draft.version, box.route_version, box.agents_send)
 
 
 async def send_subjects(ctx: ToolContext, args: SendMailArgs) -> list[Subject] | None:
