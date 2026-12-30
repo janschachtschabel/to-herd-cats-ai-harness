@@ -2,7 +2,7 @@
 API process that took the request, at most one per process (the claim, taken before
 the request writes its row; across processes the row's unique index decides), after
 that request committed. Not a queued job: the people's password lives in this task's
-memory alone (S1) and goes as a hash onto their three accounts.
+memory alone (S1) and goes as a hash onto their accounts.
 
 The task (1) waits for the backup requested before it (`BACKUP_WAIT`, else
 `demo.backup_failed`; `demo.worker_missing` when no worker takes it up within
@@ -10,7 +10,7 @@ The task (1) waits for the backup requested before it (`BACKUP_WAIT`, else
 (device „Demo-Daten“), which it ends in `finally`; (3) builds `UI_PARTS` through the
 public API of this very app (`httpx.ASGITransport`: the same rights, checks, audits
 and events as a browser) in the language chosen, else the owner's (her `locale`), noting
-each part as the row's `step`; (4) makes two agents
+each part as the row's `step`; (4) makes three agents
 without a run where a model is assigned to everyone (`idle_agents.py`), else
 `agents = skipped`; (5) ends `done`, or `failed` with a code only: `demo.worker_missing`
 (the worker's system entries did not come within `WAIT_SECONDS`), `demo.exists`,
@@ -50,7 +50,7 @@ from app.modules.backups.repository import BackupRunRepository
 logger = logging.getLogger(__name__)
 
 CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
-UI_PARTS = frozenset({"pages", "messaging", "tickets", "sprints", "calendar"})
+UI_PARTS = frozenset({"pages", "messaging", "tickets", "sprints", "calendar", "company"})
 WAIT_SECONDS = 60.0  # for the worker's system entries
 BACKUP_WAIT_SECONDS = 15 * 60.0
 TAKE_UP_SECONDS = 60.0  # for a worker to take up the backup before (review RM-5)
@@ -141,7 +141,8 @@ class DemoRunner:
                 made = await idle_agents.build(
                     admin,
                     space_id=seeded.space_id,
-                    responsible_id=seeded.ids["anna"],
+                    service_space_id=seeded.service_space_id,
+                    ids=seeded.ids,
                     locale=locale,
                 )
             await progress.done(DemoAgents.MADE if made else DemoAgents.SKIPPED, len(seeded.ids))

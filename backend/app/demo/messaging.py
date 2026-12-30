@@ -41,7 +41,7 @@ TEXTS: dict[Locale, MessageTexts] = {
         project="projekt-kranich",
         welcome="Willkommen im Kanal von **Team Nord**. Hier besprechen wir alles rund ums Team.",
         thanks="Danke! {mention}, das Handbuch hat jetzt eine Urlaubsseite.",
-        kickoff="Kick-off am Montag um 10 Uhr. {mention}, bringst du die Zahlen mit?",
+        kickoff="Kick-off am Mittwoch um 14 Uhr. {mention}, bringst du die Zahlen mit?",
         will_do="Mache ich, inklusive Prognose.",
         reading="Ich lese mit und schreibe Protokoll.",
         dm_ask="Hast du kurz Zeit wegen des Budgets?",
@@ -58,7 +58,7 @@ TEXTS: dict[Locale, MessageTexts] = {
             "This is where we talk about anything team related."
         ),
         thanks="Thanks! {mention}, the handbook has a leave page now.",
-        kickoff="Kick-off on Monday at 10am. {mention}, can you bring the figures?",
+        kickoff="Kick-off on Wednesday at 2pm. {mention}, can you bring the figures?",
         will_do="Will do, forecast included.",
         reading="I'm following along and taking the minutes.",
         dm_ask="Do you have a minute about the budget?",

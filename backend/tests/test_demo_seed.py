@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.outbox import Event, EventOutbox
 from app.demo.api import DemoFailed
-from app.demo.build import DemoExists, seed
+from app.demo.build import ALL_PARTS, DemoExists, seed
 from app.modules.messaging.notifications import notify_on_message
 from app.modules.messaging.threads import page_timeline
 from app.modules.tickets.events import TICKET_EVENTS
@@ -71,6 +71,7 @@ async def demo(
         people_password=DEMO_PASSWORD,
         settle=lambda: _handle(session),
         wait_seconds=0,
+        parts=ALL_PARTS - {"company"},  # the company has tests of its own
     )
     await _handle(session)
     clients = {}

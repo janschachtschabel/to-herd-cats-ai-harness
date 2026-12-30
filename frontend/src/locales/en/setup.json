@@ -95,7 +95,7 @@
         },
         "demo": {
           "title": "Demo data",
-          "text": "For trying things out: three people and a team space with pages, tickets, messages and events, in German or English. Where possible, a backup is made first, so that you can go back.",
+          "text": "For trying things out: a small company with six people and two teams, with pages, tickets, conversations and events, in German or English. Where possible, a backup is made first, so that you can go back.",
           "action": "To the demo data",
           "doc": "Demo data",
           "unavailable": "The installation already holds content and cannot make a backup right now; without a backup the demo data are not loaded."

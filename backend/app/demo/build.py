@@ -25,11 +25,23 @@ from app.demo import sprints as demo_sprints
 from app.demo import ticket_texts
 from app.demo import tickets as demo_tickets
 from app.demo import totp as demo_totp
-from app.demo.api import DemoFailed, Locale, call, sign_in, sign_out
+from app.demo.api import Locale, sign_in, sign_out
+from app.demo.company import build as demo_company
 from app.demo.parts import ALL_PARTS, NEEDS, PARTS, SPACE, built_parts
+from app.demo.roster import EVERYONE, DemoExists, make_people, make_space, roster
 from app.demo.tickets import SeededTickets
 
-__all__ = ["ALL_PARTS", "NEEDS", "PARTS", "PEOPLE", "DemoExists", "Seeded", "built_parts", "seed"]
+__all__ = [
+    "ALL_PARTS",
+    "EVERYONE",
+    "NEEDS",
+    "PARTS",
+    "SPACE",
+    "DemoExists",
+    "Seeded",
+    "built_parts",
+    "seed",
+]
 
 Connect = Callable[[], Awaitable[httpx.AsyncClient]]
 Step = Callable[[str], Awaitable[None]]
@@ -39,21 +51,11 @@ async def _no_step(_part: str) -> None:
     return None
 
 
-PEOPLE = {
-    "anna": ("Anna Nord", "anna.nord@demo.example", "moderator"),
-    "ben": ("Ben Berg", "ben.berg@demo.example", "editor"),
-    "clara": ("Clara Klein", "clara.klein@demo.example", "viewer"),
-}
-
-
-class DemoExists(Exception):
-    """The demo people exist already: the demo ran on this installation before."""
-
-
 @dataclass
 class Seeded:
     locale: Locale = "de"
     space_id: str = ""
+    service_space_id: str = ""  # the customer service's (`company`)
     page_id: str = ""
     handbook_id: str = ""
     files: tuple[str, ...] = ()  # the files at "Urlaub" (pages.attach_files)
@@ -71,32 +73,6 @@ class Seeded:
     calendar: demo_calendar.SeededCalendar = field(default_factory=demo_calendar.SeededCalendar)
     drive: demo_drive.SeededDrive = field(default_factory=demo_drive.SeededDrive)
     mail: demo_mail.SeededMail = field(default_factory=demo_mail.SeededMail)
-
-
-async def _people(admin: httpx.AsyncClient, password: str, seeded: Seeded) -> None:
-    for key, (name, email, _role) in PEOPLE.items():
-        body = {
-            "name": name,
-            "email": email,
-            "password": password,
-            "system_role": "member",
-            "locale": seeded.locale,
-        }
-        response = await admin.post("/api/admin/users", json=body)
-        if response.status_code == 409:
-            raise DemoExists(email)
-        if response.status_code != 201:
-            raise DemoFailed(f"POST /api/admin/users: {response.status_code}")
-        seeded.ids[key], seeded.emails[key] = str(response.json()["id"]), email
-
-
-async def _space(admin: httpx.AsyncClient, seeded: Seeded) -> None:
-    body = {"name": SPACE[seeded.locale], "kind": "team"}
-    space = await call(admin, "POST", "/api/spaces", body)
-    seeded.space_id = str(space["id"])
-    for key, (_name, _email, role) in PEOPLE.items():
-        member = {"member_type": "user", "member_id": seeded.ids[key], "role": role}
-        await call(admin, "PUT", f"/api/spaces/{seeded.space_id}/members", member)
 
 
 async def seed(
@@ -142,8 +118,9 @@ async def seed(
     if admin is None:
         admin = await sign_in(await connect(), admin_email, admin_password)
     await step("people")
-    await _people(admin, people_password, seeded)
-    await _space(admin, seeded)
+    names = roster(built)
+    await make_people(admin, names, people_password, seeded)
+    await make_space(admin, names, seeded)
     people = {
         key: await sign_in(await connect(), email, people_password)
         for key, email in seeded.emails.items()
@@ -193,6 +170,11 @@ async def seed(
             await step("mail")
             seeded.mail = await demo_mail.build(
                 admin, people["anna"], space_id=seeded.space_id, stub=mail_stub, locale=locale
+            )
+        if "company" in built:
+            await step("company")
+            seeded.service_space_id = await demo_company.build(
+                admin, people, seeded, settle=settle, wait_seconds=wait_seconds
             )
         if "totp" in built:
             await step("totp")

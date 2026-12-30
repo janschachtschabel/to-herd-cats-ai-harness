@@ -21,7 +21,8 @@ with `--drive-stub URL` only, Drive switched on, a Drive app on the OAuth stub a
 „Team Nord“ connected, a folder at the space and a document at the epic; mail (M11,
 app/demo/mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Post“ on
 the mail stub whose control routes answer at URL, its intake on, a customer's mail
-arriving and a draft. `--locale en` builds it in English („Team North“, „Handbook“,
+arriving and a draft; and the rest of a small company (app/demo/company/): three more
+people, the second team „Kundenservice“, more pages, tickets, conversations and events. `--locale en` builds it in English („Team North“, „Handbook“,
 „Leave“, #team-north; the people's names stay), German by default. The content is
 built by app/demo/build.py (`seed`), in the image since the final package's Task 2;
 this file is only the command.
