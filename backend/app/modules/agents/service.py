@@ -44,6 +44,7 @@ from app.modules.agents.agent_checks import (
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL, Agent, AgentKind
 from app.modules.agents.personal import (
     check_given,
+    check_widened,
     join_home,
     may_manage,
     note_admin_access,
@@ -221,6 +222,7 @@ class AgentService:
                 responsible_user_id=data.responsible_user_id,
                 level=data.level,
             )
+            check_widened(actor, agent, data.level, data.autonomous)
             if target is not None:
                 await usable_connection(
                     self.session, actor.org_id, target.connection_id, target.model

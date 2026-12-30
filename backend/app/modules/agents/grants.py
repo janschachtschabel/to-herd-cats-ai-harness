@@ -120,7 +120,8 @@ class GrantService:
 
     def max_level(self, actor: Actor, agent: Agent) -> int:
         if agent.owner_user_id is not None:  # it writes itself at most (`personal.py`)
-            return PERSONAL_MAX_LEVEL
+            own = agent.owner_user_id == actor.principal.id
+            return PERSONAL_MAX_LEVEL if own else max(agent.level, FREE_LEVEL)
         if agent.external:  # it proposes at most (plan M8 decision 11)
             return EXTERNAL_MAX_LEVEL
         return MAX_LEVEL if may_grant_level(actor, MAX_LEVEL) else FREE_LEVEL

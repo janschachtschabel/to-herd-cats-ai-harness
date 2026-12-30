@@ -21,6 +21,7 @@ task 19: `send_mail`).
 
 import asyncio
 import time
+from dataclasses import replace
 from typing import Any
 
 from app.core.outbox import caused_by
@@ -59,7 +60,7 @@ async def begun(ctx: ToolContext, outside: OutsideTool, prepared: Prepared, held
     if held not in PASSED:
         return ToolResult(SOURCE, UNRELEASED, failed=True)
     savepoint = await ctx.session.begin_nested()
-    began = await outside.begin(ctx, prepared)
+    began = await outside.begin(replace(ctx, released=held == Passed.RELEASED), prepared)
     if isinstance(began, ToolResult):
         await savepoint.rollback()
         await settle_left(ctx.session, ctx.run, ctx.call, ApprovalOutcome.STALE)

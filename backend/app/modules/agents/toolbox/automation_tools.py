@@ -46,6 +46,7 @@ from app.modules.automations.service import AutomationService, AutomationView
 from app.modules.automations.standing import person
 from app.modules.automations.watchable import watchable_spaces
 from app.modules.messaging.channels import ChannelService
+from app.modules.messaging.models import Conversation
 from app.modules.messaging.visibility import ConversationReader
 from app.modules.tickets.models import TicketKind
 from app.modules.users.repository import UserRepository
@@ -59,6 +60,11 @@ LISTED = 50
 ONLY_ALONE = (
     "Not allowed here: automatic tasks are set up only in the direct messages with the "
     "person alone, when she asks for it, never by an automatic task itself."
+)
+LISTENS_WHERE_IT_REPORTS = (
+    "Not possible: a rule that reports into a channel listens to that channel's space, for "
+    "messages to that very channel alone. To listen elsewhere, leave report_to_channel_id "
+    "out: it then reports into these direct messages. Nothing was set up; tell the person."
 )
 UNRELEASED = "The person has not released this call; nothing was set up."
 ZONE_FALLBACK = "UTC"
@@ -89,7 +95,7 @@ class CreateAutomationArgs(BaseModel):
     time_zone: str | None = Field(None, max_length=64, description="IANA name; hers if left out")
     event_type: EventType | None = Field(None, description="event: what to listen to")
     space_id: uuid.UUID | None = Field(
-        None, description="event: the space to listen to (with report_to_channel_id: its space)"
+        None, description="event: the space to listen to (left out with report_to_channel_id)"
     )
     channel_id: uuid.UUID | None = Field(
         None, description="message.posted: one channel only (all of the space if left out)"
@@ -187,6 +193,8 @@ async def list_automations(ctx: ToolContext, args: ListAutomationsArgs) -> ToolR
         lines.append(f"- {row.kind} state={row.state} {_when(view)}: {words}")
     if not mine.items:
         lines.append("- none")
+    if mine.next_cursor:
+        lines.append("- (more: she sees them all under her automatic tasks)")
     lines.append("Spaces an event may be watched in, with their channels:")
     spaces = await watchable_spaces(
         ctx.session, ctx.actor, ctx.run.agent_id, PageParams(limit=SPACES)
@@ -202,7 +210,23 @@ async def list_automations(ctx: ToolContext, args: ListAutomationsArgs) -> ToolR
             f"  - channel id={c.conversation.id} {shown(c.conversation.name or '')}"
             for c in channels.items
         ]
+        if channels.items:  # their names are what the space's readers alone know
+            ctx.reads.spaces.add(space.id)
+        if channels.next_cursor:
+            lines.append("  - (more channels, not shown)")
+    if spaces.next_cursor:
+        lines.append("- (more spaces, not shown)")
     return ToolResult(SOURCE, "\n".join(lines))
+
+
+def _listens_elsewhere(args: CreateAutomationArgs, channel: Conversation) -> bool:
+    """Whether the call names another place to listen to than a rule reporting into
+    `channel` has: its space, for messages the channel alone."""
+    if args.channel_id is not None:
+        return args.channel_id != channel.id
+    return args.space_id is not None and (
+        args.space_id != channel.space_id or args.event_type == EventType.MESSAGE_POSTED
+    )
 
 
 async def _checked(
@@ -220,7 +244,10 @@ async def _checked(
         place = ChannelPlaceIn(type="channel", conversation_id=args.report_to_channel_id)
     try:
         if isinstance(place, ChannelPlaceIn):
-            await ConversationReader(ctx.session).readable(ctx.actor, place.conversation_id)
+            reader = ConversationReader(ctx.session)
+            channel = await reader.readable(ctx.actor, place.conversation_id)
+            if args.kind == "event" and _listens_elsewhere(args, channel):
+                return refusal(SOURCE, LISTENS_WHERE_IT_REPORTS)
         body = AutomationCreate(
             agent_id=ctx.run.agent_id,
             place=place,

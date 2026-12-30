@@ -29,7 +29,7 @@ async def _direct(work: Work) -> None:
 
 
 def _args(space_id: object, parent_id: object = None, **over: Any) -> wiki_creating.CreatePageArgs:
-    fields = {"title": "Reisekosten", "content_md": "# Neu\n", "reason": "fehlt", **over}
+    fields = {"title": "Reisekosten", "content_md": "# Neu\n", **over}
     return wiki_creating.CreatePageArgs(space_id=space_id, parent_id=parent_id, **fields)
 
 

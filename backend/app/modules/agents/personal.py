@@ -42,7 +42,7 @@ from app.core.repository import advisory_xact_lock
 from app.modules.agents.models import Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.standing import agent_not_found
-from app.modules.agents.toolbox.policy import PERSONAL_MAX_LEVEL
+from app.modules.agents.toolbox.policy import FREE_LEVEL, PERSONAL_MAX_LEVEL
 from app.modules.ai.effective import Effective, effective_assignment
 from app.modules.audit.recorder import record_agent_admin_access
 from app.modules.spaces.repository import SpaceRepository
@@ -91,6 +91,15 @@ def check_given(
     if responsible_user_id is not None and responsible_user_id != owner:
         raise ValidationFailed(code="agent.responsible_invalid")
     if level is not None and level > PERSONAL_MAX_LEVEL:
+        raise Forbidden(code="agent.level_denied")
+
+
+def check_widened(actor: Actor, agent: Agent, level: int | None, autonomous: bool | None) -> None:
+    """It acts with its owner's rights: only she lets it do more than propose; an admin
+    may still take that back."""
+    if agent.owner_user_id == actor.principal.id:
+        return
+    if (level or 0) > max(agent.level, FREE_LEVEL) or (autonomous and not agent.autonomous):
         raise Forbidden(code="agent.level_denied")
 
 

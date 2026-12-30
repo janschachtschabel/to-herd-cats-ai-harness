@@ -212,7 +212,7 @@ class Executor:
             count_left_out(dropped)
         told = personal_mark.sections([spec.name for spec in tools], present)
         told_first = briefing.of_assistant(agent, tools=bool(tools))
-        sections = [*told_first, *briefed.sections, *told]
+        sections = [*told_first, *briefed.sections, *told, *([found.time] if found.time else [])]
         instructions = context.instructions(
             agent.name,
             agent.instructions,

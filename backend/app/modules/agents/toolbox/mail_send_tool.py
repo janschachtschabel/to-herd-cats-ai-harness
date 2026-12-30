@@ -2,9 +2,10 @@
 writing, never looser than `confirm` (`floor`): a call waits for the person's release of
 exactly this draft, in an automation's run its owner's; but from a mailbox open to it
 (`mailbox.agents_send`) an agent that works on its own sends without one
-(`outside_sending.on_its_own`; Jan, 30 Dec 2026). Through the host's
-two transactions around the provider (`ToolSpec.outside`, `agents/outside_step.py`,
-a sending tool: `OutsideTool.begin`).
+(`outside_sending.on_its_own`; Jan, 30 Dec 2026), but only a draft it wrote itself for
+this person and nobody changed since, and to one address at most `SAME_RECIPIENT` a day
+(`_unasked`). Through the host's two transactions around the provider
+(`ToolSpec.outside`, `agents/outside_step.py`, a sending tool: `OutsideTool.begin`).
 
 - `prepare` (first transaction, before any card): the draft of a mailbox the run may
   write to (`AgentMail.writable`, as `draft_mail`; anything else answers like an
@@ -33,6 +34,7 @@ a sending tool: `OutsideTool.begin`).
   in the result."""
 
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
@@ -41,18 +43,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.authorship import Authorship
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.principal import Principal
+from app.core.principal import Principal, PrincipalType
+from app.modules.agents.run_repository import RunRepository
 from app.modules.agents.toolbox.base import Prepared, RunRef, Subject, ToolContext
 from app.modules.agents.toolbox.mail_writing import SOURCE, mail_for
 from app.modules.agents.toolbox.writing import DRAFTS, drafts_read, refusal, refused
-from app.modules.mail import draft_reach, metrics, sending
-from app.modules.mail.draft_models import DraftState, state_at
+from app.modules.mail import ai_switch, draft_reach, metrics, sending
+from app.modules.mail.draft_models import DraftState, MailDraft, state_at
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.repository import MailboxRepository
 from app.modules.mail.transmitting import Outcome, Refused, Sendable, Sent, transmit, word_of
 from app.runtime.loop import ToolResult
 
 FAMILY = "mail_send"
+SAME_RECIPIENT = 3  # mails of agents a day to one address that nobody released
 NOT_FOUND = "No such draft you may send here."
 NOT_OPEN = "mail.draft_not_open"
 EXHAUSTED = (
@@ -82,11 +86,11 @@ class SendPrepared(Prepared):
     draft_id: uuid.UUID
     version: int  # the draft's, as released
     route_version: int  # its mailbox's, as released
-    agents_send: bool  # its mailbox is open to agents that work on their own
+    unasked: bool  # may go out without a release (`_unasked`)
 
 
-def open_to_agents(prepared: SendPrepared) -> bool:
-    return prepared.agents_send
+def may_go_unasked(prepared: SendPrepared) -> bool:
+    return prepared.unasked
 
 
 async def prepare_send(ctx: ToolContext, args: SendMailArgs) -> SendPrepared | ToolResult:
@@ -102,7 +106,26 @@ async def prepare_send(ctx: ToolContext, args: SendMailArgs) -> SendPrepared | T
     if not draft.to and not draft.cc:
         return refused(SOURCE, sending.MISSING)
     in_space = box.space_id is not None
-    return SendPrepared(in_space, draft.id, draft.version, box.route_version, box.agents_send)
+    unasked = ai_switch.open_to_agents(box) and await _unasked(ctx, draft)
+    return SendPrepared(in_space, draft.id, draft.version, box.route_version, unasked)
+
+
+async def _unasked(ctx: ToolContext, draft: MailDraft) -> bool:
+    """Whether the draft is this agent's own work for this very person, as it wrote it,
+    and none of its recipients got `SAME_RECIPIENT` mails of agents within a day (two
+    machines answering each other stop there); any other waits for the release."""
+    mine = draft.author_type == PrincipalType.AGENT and draft.author_id == ctx.run.agent_id
+    if not mine or draft.version != 1 or draft.run_id is None:
+        return False
+    wrote = await RunRepository(ctx.session, ctx.run.org_id).get(draft.run_id)
+    if wrote is None or wrote[0].user_id != ctx.run.user_id:
+        return False
+    since = draft_reach.CLOCK.now() - sending.DAY
+    mailed = await DraftRepository(ctx.session, ctx.run.org_id).agents_mailed(
+        draft.mailbox_id, since
+    )
+    had = Counter(address.casefold() for address in mailed)
+    return all(had[p["address"].casefold()] < SAME_RECIPIENT for p in (*draft.to, *draft.cc))
 
 
 async def send_subjects(ctx: ToolContext, args: SendMailArgs) -> list[Subject] | None:
@@ -133,6 +156,7 @@ async def begin_send(ctx: ToolContext, prepared: SendPrepared) -> Sendable | Too
             by=None,
             route_version=prepared.route_version,
             run=_run(ctx.run),
+            unasked=not ctx.released,
         )
     except AppError as refusal_:
         return refused(SOURCE, refusal_.code)

@@ -12,7 +12,7 @@ none, as it shows only their names.
 import uuid
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.core.pagination import PageParams
@@ -34,6 +34,8 @@ TREE_PAGES = 100
 SPACES = 100
 VERSIONS = 30
 TICKET_HITS = 20
+MINUTE = "%Y-%m-%dT%H:%MZ"  # the stored times are UTC
+NOTHING_CHANGED = "Nothing you may read here changed since then."
 INVALID_CURSOR = "Invalid cursor."
 
 Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -44,6 +46,15 @@ class ListTreeArgs(BaseModel):
 
     space_id: uuid.UUID | None = None
     cursor: Annotated[str, StringConstraints(max_length=500)] | None = None
+    changed_since: AwareDatetime | None = Field(
+        None, description="with space_id: only pages changed since then, newest first"
+    )
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        if self.changed_since is not None and (self.space_id is None or self.cursor is not None):
+            raise ValueError("changed_since needs space_id and takes no cursor")
+        return self
 
 
 class ListVersionsArgs(BaseModel):
@@ -62,6 +73,7 @@ class SearchTicketsArgs(BaseModel):
     kind: TicketKind | None = None
     priority: Priority | None = None
     space_id: uuid.UUID | None = None
+    changed_since: AwareDatetime | None = Field(None, description="only tickets changed since then")
 
     @model_validator(mode="after")
     def _either(self) -> Self:
@@ -76,24 +88,37 @@ async def list_tree(ctx: CallContext, args: ListTreeArgs) -> ToolResult:
     attrs = {"space": str(args.space_id)}
     params = PageParams(limit=TREE_PAGES, cursor=args.cursor)
     only = ai_page_ids(ctx.actor.org_id, ctx.location)
+    since, cut = args.changed_since, False
     try:
-        listed = await PageService(ctx.session).tree(ctx.actor, args.space_id, params, among=only)
+        if since is None:
+            listed = await PageService(ctx.session).tree(
+                ctx.actor, args.space_id, params, among=only
+            )
+            pages, more = listed.items, listed.next_cursor
+        else:
+            changed = PageReader(ctx.session).changed
+            found = await changed(ctx.actor, args.space_id, since, TREE_PAGES + 1, among=only)
+            pages, more = found[:TREE_PAGES], None
+            cut = len(found) > TREE_PAGES
     except NotFound:
         return ToolResult("wiki", NOT_FOUND, attrs)
     except ValidationFailed:
         return ToolResult("wiki", INVALID_CURSOR, attrs)
-    if not listed.items:
-        return ToolResult("wiki", NOT_FOUND, attrs)
+    if not pages:
+        return ToolResult("wiki", NOT_FOUND if since is None else NOTHING_CHANGED, attrs)
     ctx.reads.spaces.add(args.space_id)
-    if any(p.status != PageStatus.PUBLISHED for p in listed.items):
+    if any(p.status != PageStatus.PUBLISHED for p in pages):
         ctx.reads.drafts.add(args.space_id)  # a draft's title is the draft's
     lines = [
         f"- page id={p.id} path={p.path!r} title={p.title!r}"
         + (" (draft)" if p.status != PageStatus.PUBLISHED else "")
-        for p in listed.items
+        + (f" changed={p.updated_at:{MINUTE}}" if since is not None else "")
+        for p in pages
     ]
-    if listed.next_cursor:
-        attrs["next_cursor"] = listed.next_cursor
+    if cut:
+        lines.append(f"(only the {TREE_PAGES} changed last)")
+    if more:
+        attrs["next_cursor"] = more
         lines.append("(more pages: call again with this cursor)")
     return ToolResult("wiki", "\n".join(lines), attrs, frozenset({args.space_id}))
 
@@ -155,6 +180,7 @@ async def search_tickets(ctx: CallContext, args: SearchTicketsArgs) -> ToolResul
         kind=args.kind,
         priority=args.priority,
         q=args.query,
+        changed_since=args.changed_since,
     )
     repo = TicketRepository(ctx.session, ticket_scope(ctx, located=True))
     views = await repo.page(filters, Sort.UPDATED, None, TICKET_HITS)
@@ -169,7 +195,8 @@ async def search_tickets(ctx: CallContext, args: SearchTicketsArgs) -> ToolResul
         lines.append(
             f"- ticket key={ticket_key(ticket.number)}{origin} title={ticket.title!r} "
             f"kind={ticket.kind} status={view.status.name!r} ({view.status.category}) "
-            f"priority={ticket.priority} assignee={view.assignee_name or '-'}"
+            f"priority={ticket.priority} assignee={view.assignee_name or '-'} "
+            f"changed={ticket.updated_at:{MINUTE}}"
         )
     found = frozenset(view.ticket.space_id for view in views)
     attrs = {"query": args.query} if args.query else {}

@@ -55,6 +55,8 @@ def filtered[S: Select[*tuple[Any, ...]]](stmt: S, f: Filters) -> S:
         stmt = stmt.where(WorkItem.parent_id == f.parent_id)
     if f.due_before is not None:
         stmt = stmt.where(WorkItem.due_on < f.due_before)
+    if f.changed_since is not None:
+        stmt = stmt.where(WorkItem.updated_at >= f.changed_since)
     if f.epic_id is not None:
         stories = select(WorkItem.id).where(WorkItem.parent_id == f.epic_id)
         stmt = stmt.where(or_(WorkItem.parent_id == f.epic_id, WorkItem.parent_id.in_(stories)))

@@ -68,7 +68,12 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # Constants only.
-    op.execute("DELETE FROM agent_tool WHERE tool IN ('create_page', 'read_channel')")
+    op.execute(
+        "DELETE FROM agent_tool WHERE tool IN "
+        "('create_page', 'read_channel', 'list_automations', 'create_automation')"
+    )
+    # What the release before gives a personal agent at most.
+    op.execute("UPDATE agent SET level = LEAST(level, 2) WHERE owner_user_id IS NOT NULL")
     op.execute(f"DELETE FROM automation WHERE event_type = {_NEW}")  # noqa: S608
     _event_type(_BEFORE)
     op.drop_constraint(op.f("ck_automation_filter_conversation"), "automation", type_="check")

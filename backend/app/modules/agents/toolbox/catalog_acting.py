@@ -175,7 +175,7 @@ ACTING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "create_page",
         "Write a new wiki page in a space (under parent_id, or at the top) and publish it "
-        "at once (only where the space allows it): title, Markdown and a short reason.",
+        "at once (only where the space allows it): title and Markdown.",
         wiki_creating.CreatePageArgs,
         wiki_creating.create_page,
         3,
@@ -264,7 +264,7 @@ ACTING: tuple[ToolSpec, ...] = (
             family=mail_send_tool.FAMILY,
             limit=mail_send_tool.sends_limit,
             begin=mail_send_tool.begin_send,
-            unasked=mail_send_tool.open_to_agents,
+            unasked=mail_send_tool.may_go_unasked,
             unknown=mail_send_tool.UNKNOWN,
             exhausted=mail_send_tool.EXHAUSTED,
             settle=mail_send_tool.settle_send,

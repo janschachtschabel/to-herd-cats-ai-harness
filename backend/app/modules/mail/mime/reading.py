@@ -45,6 +45,7 @@ class ReadMail(NamedTuple):
     attachments: tuple[AttachmentInfo, ...]
     attachments_complete: bool
     problems: tuple[str, ...]
+    automatic: bool = False  # an automatic reply or a bounce (`_automatic`)
 
 
 def parse(raw: bytes) -> Message:
@@ -69,8 +70,8 @@ def read(raw: bytes, *, text_limit: int = TEXT_LIMIT, complete: bool = True) -> 
 def head_only(raw: bytes, code: str) -> ReadMail:
     """What a list would show of a mail that cannot be read whole, and what it replies
     to (the intake finds a reply's ticket by it, task 15b)."""
-    wanted = ("subject", "from", "date", "message-id", "in-reply-to", "references")
-    found = headers.fields_of(raw, wanted)
+    said = ("subject", "from", "date", "message-id", "in-reply-to", "references")
+    found = headers.fields_of(raw, (*said, "auto-submitted", "content-type"))
     subject, _ = headers.header_text(found.get("subject"), headers.MAX_SUBJECT)
     senders, _ = headers.addresses(found.get("from"))
     ids = headers.message_ids(found.get("message-id"))
@@ -91,7 +92,17 @@ def head_only(raw: bytes, code: str) -> ReadMail:
         attachments=(),
         attachments_complete=False,
         problems=(code,),
+        automatic=_automatic(found.get("auto-submitted"), found.get("content-type")),
     )
+
+
+def _automatic(auto_submitted: str | None, content_type: str | None) -> bool:
+    """Whether nobody wrote the mail but a machine answering one: an absence notice
+    (RFC 3834 `auto-replied`) or a report on a delivery (`multipart/report`). What a
+    system sends on its own (`auto-generated`, an alert) is a mail like any other."""
+    said = (auto_submitted or "").split(";")[0].strip().lower()
+    kind = (content_type or "").split(";")[0].strip().lower()
+    return said == "auto-replied" or kind == "multipart/report"
 
 
 def _field(root: Message, name: str) -> str | None:
@@ -144,4 +155,5 @@ def _read(root: Message, *, text_limit: int, complete: bool) -> ReadMail:
         attachments=tuple(info for info, _ in walked.attachments),
         attachments_complete=walked.complete and complete,
         problems=tuple(sorted(found)),
+        automatic=_automatic(_field(root, "auto-submitted"), _field(root, "content-type")),
     )

@@ -24,7 +24,9 @@ sent from inside a transaction and nothing is sent twice on its own.
   mailbox first, then the draft (`sent`, `failed` or `unknown`) while it is still
   `sending` at `begin`'s version and not stale. An `unknown` one may have gone: nobody
   sends it again on their own; `resend` is an explicit act with the same `Message-ID`.
-Counted after the commit: `herd_mail_sends_total{outcome}`. Nothing of the mail goes
+`begin` with `unasked` (an agent's send nobody released) also asks, on the locked row,
+whether the mailbox is still open to it (`Stale` else), and the mail says that a machine
+sent it. Counted after the commit: `herd_mail_sends_total{outcome}`. Nothing of the mail goes
 into a log, the audit or a metric (I1)."""
 
 import math
@@ -40,7 +42,7 @@ from app.core.clock import Clock, WallClock
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.ratelimit import LONG, RateLimiter
-from app.modules.mail import backoff, draft_reach, metrics
+from app.modules.mail import ai_switch, backoff, draft_reach, metrics
 from app.modules.mail.access import USABLE, connector_of, of_mailbox, ref_of
 from app.modules.mail.attempt_repository import AttemptRepository
 from app.modules.mail.draft_models import EDITABLE, RESENDABLE, DraftState, MailDraft, stale
@@ -83,9 +85,12 @@ async def begin(
     route_version: int | None = None,
     again: bool = False,
     run: Authorship | None = None,
+    unasked: bool = False,
 ) -> Sendable:
     box, draft = await _locked(session, org_id, draft_id, by)
     if route_version is not None and route_version != box.route_version:
+        raise Stale()
+    if unasked and not ai_switch.open_to_agents(box):  # closed since it was judged
         raise Stale()
     now = draft_reach.CLOCK.now()
     if not _may_begin(draft, now, again=again):
@@ -93,7 +98,7 @@ async def begin(
     require_version(draft, version)
     given = await _access(session, box)
     await backoff.before_call(session, box.id, now)
-    raw, recipients = _composed(draft, box, now)
+    raw, recipients = _composed(draft, box, now, unasked)
     await _limits(session, org_id, box.id, now)
     draft.state = DraftState.SENDING.value
     draft.sending_at = now
@@ -154,7 +159,9 @@ async def _access(session: AsyncSession, box: Mailbox) -> Access:
     return await of_mailbox(session, box, connector)
 
 
-def _composed(draft: MailDraft, box: Mailbox, now: datetime) -> tuple[bytes, tuple[str, ...]]:
+def _composed(
+    draft: MailDraft, box: Mailbox, now: datetime, unasked: bool
+) -> tuple[bytes, tuple[str, ...]]:
     """The mail from the mailbox's address alone (decision 15) and its envelope."""
     to, cc = people_of(draft.to), people_of(draft.cc)
     if not to and not cc:
@@ -162,7 +169,8 @@ def _composed(draft: MailDraft, box: Mailbox, now: datetime) -> tuple[bytes, tup
     mail = outgoing(to, cc, draft.subject, draft.text, draft.in_reply_to, draft.references)
     assert box.address is not None  # a usable mailbox has its address
     try:
-        raw = compose(mail, sender=Address("", box.address), message_id=draft.message_id, now=now)
+        sender = Address("", box.address)
+        raw = compose(mail, sender=sender, message_id=draft.message_id, now=now, unasked=unasked)
         return raw, tuple(envelope((*to, *cc)))
     except InvalidOutgoing as refused:
         raise ValidationFailed(code=refused.code) from None

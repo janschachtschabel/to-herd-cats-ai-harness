@@ -39,6 +39,7 @@ from app.modules.agents.outside_mark import FROM_OUTSIDE, messages_from_outside
 from app.modules.agents.read_repository import ReadRepository, Said
 from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.automations import runs as automation_runs
+from app.modules.automations import times
 from app.modules.automations.event_models import EventNote
 from app.modules.automations.models import EventType
 from app.modules.tickets.models import ticket_key
@@ -60,6 +61,7 @@ class Asked:
     automation_of: str | None = None  # an automation's run: its owner's name
     automation_kind: str | None = None  # that automation's kind
     frame: str | None = None  # how the instructions word it (`context.FRAMES`)
+    time: str | None = None  # an automation's run: now, and its last run (`times.py`)
 
 
 async def asked(session: AsyncSession, claimed: Claimed) -> Asked | None:
@@ -79,7 +81,13 @@ async def asked(session: AsyncSession, claimed: Claimed) -> Asked | None:
     automation_of = name if claimed.automation_id is not None else None
     asker = None if alone else name
     return Asked(
-        found.turns, found.reply_to, asker, automation_of, found.automation_kind, found.frame
+        found.turns,
+        found.reply_to,
+        asker,
+        automation_of,
+        found.automation_kind,
+        found.frame,
+        found.time,
     )
 
 
@@ -96,7 +104,8 @@ async def _automated(session: AsyncSession, claimed: Claimed) -> Asked | None:
         if found.event.type == EventType.MESSAGE_POSTED:
             frame = "message"  # a frame of its own: it may stay silent
     turns = [Turn("person", text, keep=True)]
-    return Asked(turns, reply_to, automation_kind=kind, frame=frame)
+    time = await times.of_run(session, claimed.org_id, claimed.id)
+    return Asked(turns, reply_to, automation_kind=kind, frame=frame, time=time)
 
 
 async def _event_frame(reads: ReadRepository, note: EventNote) -> str:
