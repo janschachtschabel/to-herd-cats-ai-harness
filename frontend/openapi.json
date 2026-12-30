@@ -11990,13 +11990,19 @@
         "additionalProperties": false,
         "properties": {
           "language": {
-            "default": "en",
-            "enum": [
-              "en",
-              "de"
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Language",
-            "type": "string"
+            "title": "Language"
           },
           "skill_id": {
             "format": "uuid",

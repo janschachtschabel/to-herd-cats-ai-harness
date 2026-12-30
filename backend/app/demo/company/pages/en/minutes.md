@@ -1,11 +1,11 @@
 # Minutes: preparing the kick-off
-**Date:** {d-7} · **Present:** Anna, Ben, Clara, Farid, Kerstin Möller (Möwe Port Logistics) · **Minutes:** Farid
+**Date:** {d-14} · **Present:** Anna, Ben, Clara, Farid, Kerstin Möller (Möwe Port Logistics) · **Minutes:** Farid
 
 ## Decided
 
 - The pilot starts at terminal 2 only.
 - The shift leads are trained in two groups of four.
-- The customer's questions go to Ben, urgent faults to customer service.
+- Until the pilot starts, the customer's questions go to Ben, urgent faults to customer service.
 
 ## Tasks
 

@@ -23,6 +23,7 @@ from app.demo.company.team import TEXTS as TEAMS
 from app.demo.company.ticket_texts import COMMENTS, TICKETS
 from app.demo.company.tickets import NORTH as NORTH_TICKETS
 from app.demo.company.tickets import SERVICE as SERVICE_TICKETS
+from app.demo.company.words import day_in_words
 from app.demo.roster import EVERYONE
 from app.demo.runner import UI_PARTS
 from app.modules.users.models import User
@@ -54,6 +55,22 @@ def test_tickets_and_talk_tell_the_same_story_in_both_languages() -> None:
         assert [(x.by, x.reactions, x.text[:2] == "> ") for x in german] == [
             (x.by, x.reactions, x.text[:2] == "> ") for x in english
         ], name
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+def test_what_was_decided_and_discussed_lies_in_the_past(locale: Locale) -> None:
+    """Loaded on any weekday, the week's Monday (`{d-7}`) is the last day surely over."""
+    dates = {
+        int(days)
+        for key in ("decisions", "minutes")
+        for days in re.findall(r"\*\*Dat(?:e|um):\*\* \{d([+-]\d+)\}", text_of(locale, key)[1])
+    }
+    assert dates and max(dates) <= -7
+
+
+def test_a_day_is_written_as_one_reads_it() -> None:
+    day = date(2027, 1, 5)
+    assert (day_in_words(day, "de"), day_in_words(day, "en")) == ("05.01.2027", "5 January 2027")
 
 
 @pytest.mark.parametrize("locale", LOCALES)

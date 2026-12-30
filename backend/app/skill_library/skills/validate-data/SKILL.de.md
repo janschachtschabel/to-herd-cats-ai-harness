@@ -188,7 +188,7 @@ SELECT COUNT(*) FROM table_a a JOIN table_b b ON a.id = b.a_id;  -- 3.500 (Achtu
 **Das Problem**: Ein unvollständiger Zeitraum wird mit einem vollständigen verglichen.
 
 **Beispiele**:
-- „Der Umsatz im Januar liegt bei 500.000 $, im Dezember waren es 800.000 $“, aber der Januar ist noch nicht vorbei
+- „Der Umsatz im Januar liegt bei 500.000 €, im Dezember waren es 800.000 €“, aber der Januar ist noch nicht vorbei
 - „Die Registrierungen sind diese Woche zurückgegangen“, abgefragt am Mittwoch und verglichen mit der ganzen Vorwoche
 
 **So vermeidest du es**: Filtere immer auf vollständige Zeiträume oder vergleiche bis zum gleichen Tag des Monats oder über gleich viele Tage.
@@ -208,10 +208,10 @@ SELECT COUNT(*) FROM table_a a JOIN table_b b ON a.id = b.a_id;  -- 3.500 (Achtu
 **Das Problem**: Wer bereits berechnete Durchschnitte mittelt, erhält bei unterschiedlich großen Gruppen falsche Ergebnisse.
 
 **Beispiel**:
-- Gruppe A: 100 Personen, durchschnittlicher Umsatz 50 $
-- Gruppe B: 10 Personen, durchschnittlicher Umsatz 200 $
-- Falsch: Durchschnitt der Durchschnitte = (50 $ + 200 $) / 2 = 125 $
-- Richtig: gewichteter Durchschnitt = (100*50 $ + 10*200 $) / 110 = 63,64 $
+- Gruppe A: 100 Personen, durchschnittlicher Umsatz 50 €
+- Gruppe B: 10 Personen, durchschnittlicher Umsatz 200 €
+- Falsch: Durchschnitt der Durchschnitte = (50 € + 200 €) / 2 = 125 €
+- Richtig: gewichteter Durchschnitt = (100*50 € + 10*200 €) / 110 = 63,64 €
 
 **So vermeidest du es**: Aggregiere immer aus den Rohdaten. Bilde nie den Durchschnitt aus bereits aggregierten Durchschnitten.
 

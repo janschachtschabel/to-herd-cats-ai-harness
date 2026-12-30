@@ -20,6 +20,6 @@ E = 0{,}30 \cdot 240 = 72
 
 ## So rechnest du ab
 
-1. Belege fotografieren und an ein Ticket mit dem Tag **finanzen** hängen.
-2. Ticket Clara zuweisen.
+1. Belege fotografieren und im Bereich unter „Dateien“ ablegen.
+2. Ein Ticket mit dem Tag **finanzen** anlegen, die Dateien nennen und es Clara zuweisen.
 3. Clara prüft und überweist innerhalb von zehn Arbeitstagen.

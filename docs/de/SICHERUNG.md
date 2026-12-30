@@ -323,7 +323,7 @@ gelten die Passwortregeln der App) und zwei Teams:
 
 - **„Team Nord“** führt Projekte bei Kunden durch. In seinem Bereich stehen ein Handbuch
   mit Unterseiten (Urlaub, Besprechungen, Reisen und Auslagen, Informationssicherheit und
-  mehr), die Seiten zweier Projekte, Protokolle und Entscheidungen, drei Kanäle, eine
+  mehr), die Seiten eines Projekts, Protokolle und Entscheidungen, drei Kanäle, eine
   Seitendiskussion, ein Epic mit Tickets in jedem Status, Sprints und ein Kalender mit
   einer wöchentlichen Serie, Antworten und einer Erinnerung. An der Seite „Urlaub“ hängen
   zwei Dateien (eine Tabelle und eine Textdatei, die der Worker in Markdown umwandelt), an

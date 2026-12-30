@@ -10,7 +10,10 @@ from app.demo.api import Locale, mention
 from app.demo.roster import EVERYONE
 
 _MARK = re.compile(r"\{(?:d([+-]\d+)|@(\w+)|#(\w+))\}")
-_DAY: dict[Locale, str] = {"de": "%d.%m.%Y", "en": "%d %B %Y"}
+
+
+def day_in_words(day: date, locale: Locale) -> str:
+    return f"{day:%d.%m.%Y}" if locale == "de" else f"{day.day} {day:%B %Y}"
 
 
 @dataclass
@@ -27,7 +30,7 @@ class Words:
         def one(mark: re.Match[str]) -> str:
             day, person, ticket = mark.groups()
             if day:
-                return (self.monday + timedelta(days=int(day))).strftime(_DAY[self.locale])
+                return day_in_words(self.monday + timedelta(days=int(day)), self.locale)
             if person:
                 mentioned.append(self.ids[person])
                 return mention(EVERYONE[person][0], self.ids[person])

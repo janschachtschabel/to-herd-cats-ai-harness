@@ -7,6 +7,7 @@ Willkommen im Team Nord! Diese Liste begleitet dich durch die ersten fünf Tage.
 - [ ] Anmelden und im Profil Foto und Aufgabe eintragen
 - [ ] Zweiten Faktor einrichten, siehe [[IT-Sicherheit]]
 - [ ] Kurz in **#team-nord** vorstellen
+- [ ] Montags um 9:30 Uhr an der Wochenrunde teilnehmen
 
 ## Tag 2 und 3
 
@@ -16,7 +17,6 @@ Willkommen im Team Nord! Diese Liste begleitet dich durch die ersten fünf Tage.
 
 ## Tag 4 und 5
 
-- [ ] An der Wochenrunde teilnehmen
 - [ ] [[Projekt Kranich]] lesen und mit Ben durchsprechen
 - [ ] Mit Anna besprechen, was gut lief und was fehlte
 

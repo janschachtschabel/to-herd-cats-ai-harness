@@ -59,7 +59,7 @@ Ist kein Modus angegeben, frage, in welcher Phase sich die Störung befindet.
 | SEV1 | Dienst ausgefallen, alle betroffen | Sofort, alle verfügbaren Kräfte |
 | SEV2 | Wichtige Funktion beeinträchtigt, viele betroffen | Innerhalb von 15 Minuten |
 | SEV3 | Problem mit einer kleineren Funktion, einige betroffen | Innerhalb von 1 Stunde |
-| SEV4 | Kosmetisches Problem oder geringe Auswirkung | Am nächsten Werktag |
+| SEV4 | Kosmetisches Problem oder geringe Auswirkung | Am nächsten Arbeitstag |
 
 ## Hinweise zur Kommunikation
 

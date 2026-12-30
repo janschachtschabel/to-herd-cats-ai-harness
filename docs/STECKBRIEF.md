@@ -1004,7 +1004,7 @@ keine neue Schleife im Worker.
   und, mit Modell, drei Agenten ohne Lauf an. Vorher eine Sicherung, wo der
   Sicherungsordner da ist (der Worker macht sie; ohne Worker endet das Laden nach
   60 s mit `demo.worker_missing`). Gemessen (Task 11, ohne Docker, eine frische
-  Installation): rund 8 s vom Klick bis „fertig“; die Docker-Server-Probe der CI wartet bis
+  Installation): rund 8 s vom Klick bis „fertig“ (noch mit der kleineren Demo aus 1.1.0); die Docker-Server-Probe der CI wartet bis
   600 s. Kosten: keine Agentenläufe, keine Verbindung nach außen. Eine Zeile je
   Organisation, das gesparte Archiv vor dem Laden höchstens eines je Organisation neben
   der Aufbewahrungsregel.

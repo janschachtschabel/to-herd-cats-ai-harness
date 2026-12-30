@@ -316,7 +316,7 @@ spaces are called "Team North" and "Customer Service".
 app's password rules apply) and two teams:
 
 - **"Team Nord"** runs projects for customers. Its space holds a handbook with sub-pages
-  (leave, meetings, expenses, information security and more), the pages of two projects,
+  (leave, meetings, expenses, information security and more), the pages of a project,
   minutes and decisions, three channels, a page discussion, an epic with tickets in every
   status, sprints and a calendar with a weekly series, answers and a reminder. Two files
   hang on the page "Leave" (a table and a text file, which the worker converts to

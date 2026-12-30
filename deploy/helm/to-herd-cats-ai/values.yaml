@@ -324,7 +324,7 @@ backup:
 
 ## @section Demo data (final package; docs/BACKUP.md)
 
-## @param demo.enabled Whether an owner may load the demo data under Verwaltung → Sicherung (HERD_DEMO_ENABLED, API pods): three demo people, the team space „Team Nord“ with pages, messages, tickets, sprints and a calendar, through the app's own API in the API pod that takes the request. Off: the section is gone and its routes answer 404
+## @param demo.enabled Whether an owner may load the demo data under Verwaltung → Sicherung (HERD_DEMO_ENABLED, API pods): six demo people and two teams with pages, messages, tickets, sprints and calendars, through the app's own API in the API pod that takes the request. Off: the section is gone and its routes answer 404
 demo:
   enabled: true
 

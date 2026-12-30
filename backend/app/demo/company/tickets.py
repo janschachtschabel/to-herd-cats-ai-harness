@@ -2,7 +2,7 @@
 Nord“, and the customer service's own board, each ticket where its story stands."""
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -27,7 +27,7 @@ class TicketSpec:
     status: str | None = None  # a field of the demo's ticket texts, or `cancelled`
     sprint: str | None = None
     priority: str = "normal"
-    due: int | None = None  # days from today
+    due: int | None = None  # days from the Monday of `Words`
     tags: tuple[str, ...] = ()
     page: str | None = None
 
@@ -41,13 +41,13 @@ NORTH = (
     TicketSpec(
         "plans", "ben", "task", "epic", "farid", "in_work", NOW, "high", 3, ("crane",), "risks"
     ),
-    TicketSpec("import", "ben", "task", "epic", "ben", "in_work", NOW, due=5, tags=("crane",)),
+    TicketSpec("import", "ben", "task", "epic", "ben", "in_work", NOW, due=4, tags=("crane",)),
     TicketSpec(
         "privacy", "eva", "task", "epic", "eva", "review", NOW, "high", 2, ("crane",), "risks"
     ),
     TicketSpec("phones", "ben", "task", "epic", "ben", "blocked", NOW, tags=("crane", "finance")),
     TicketSpec("access", "ben", "task", "epic", "eva", "done", NOW, tags=("crane",)),
-    TicketSpec("training", "ben", "story", "epic", "ben", sprint=NEXT, due=12, tags=("crane",)),
+    TicketSpec("training", "ben", "story", "epic", "ben", sprint=NEXT, due=11, tags=("crane",)),
     TicketSpec("night", "farid", "bug", "epic", None, None, NOW, "high", tags=("crane",)),
     TicketSpec("app", "ben", "story", "epic", status="cancelled", priority="low"),
 )
@@ -55,7 +55,7 @@ SERVICE = (
     TicketSpec("login", "david", "bug", None, "eva", "review", None, "urgent", 0, ("fault",)),
     TicketSpec("report", "david", "bug", None, "eva", "in_work", None, due=2, tags=("fault",)),
     TicketSpec("double", "david", "bug", None, "david", "done", tags=("fault",), page="faq"),
-    TicketSpec("faq", "david", "task", None, "eva", "in_work", None, "low", page="faq"),
+    TicketSpec("faq", "david", "task", None, "eva", "review", None, "low", page="faq"),
     TicketSpec("export", "david", "story", None, "david", tags=("wish",)),
     TicketSpec("print", "eva", "story", priority="low", tags=("wish",)),
 )
@@ -126,7 +126,7 @@ async def _make(
     if spec.parent is not None:
         body["parent_id"] = made[spec.parent]["id"]
     if spec.due is not None:
-        body["due_on"] = (date.today() + timedelta(days=spec.due)).isoformat()
+        body["due_on"] = (words.monday + timedelta(days=spec.due)).isoformat()
     ticket = await tickets.ticket(client, space_id, board, **body)
     if spec.tags:
         await tickets.tag(client, ticket, *(tags[name] for name in spec.tags))

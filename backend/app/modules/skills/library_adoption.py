@@ -61,7 +61,7 @@ class Shown:
     @property
     def language(self) -> Language | None:
         """The language the target's skill was adopted in, while its texts are ours."""
-        if self.skill is None:
+        if self.skill is None or self.state != LibraryState.ADOPTED:
             return None
         return self.entry.language_of(self.skill.description, self.skill.content)
 
@@ -183,10 +183,10 @@ class LibraryService:
         name: str,
         skill_id: uuid.UUID,
         version: int,
-        language: Language = "en",
+        language: Language | None = None,
     ) -> Skill:
-        """The skill set to the library's texts in `language` (a new version, audited
-        `skill.updated`)."""
+        """The skill set to the library's texts in `language`, without one in the language
+        it holds, else in English (a new version, audited `skill.updated`)."""
         await base.gate(self.session, actor)
         entry = self.shelf.get(name)
         if entry is None:
@@ -194,6 +194,7 @@ class LibraryService:
         skill = await self.skills.managed(actor, skill_id, version)
         if skill.name != entry.name:
             raise ValidationFailed(code="skill_library.name_mismatch")
-        text = entry.texts[language]
+        held = entry.language_of(skill.description, skill.content)
+        text = entry.texts[language or held or "en"]
         change = SkillChange(version, description=text.description, content=text.content)
         return await self.skills.update(actor, skill_id, change)

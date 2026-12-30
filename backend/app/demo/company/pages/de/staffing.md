@@ -1,6 +1,6 @@
 # Personalplanung
-> [!warning] Nur für das Team Nord
-> Diese Seite ist für KI gesperrt: Weder Agenten noch der KI-Chat lesen sie. So sieht eine Sperre in der Praxis aus.
+> [!warning] Für KI gesperrt
+> Weder Agenten noch der KI-Chat lesen diese Seite. Alle Mitglieder des Bereichs können sie öffnen. So sieht eine Sperre in der Praxis aus.
 
 ## Kapazität im nächsten Quartal
 
@@ -13,5 +13,5 @@
 
 ## Überlegungen
 
-- Ben ist im Sommer zwei Wochen weg, genau in der Einführungsphase. Farid soll bis dahin übernehmen können.
+- Ben ist vom {d+49} bis {d+60} im Urlaub, genau in der Einführungsphase. Farid soll bis dahin übernehmen können.
 - Clara möchte ab Herbst auf 28 Stunden erhöhen. Entscheidung bis Quartalsende.

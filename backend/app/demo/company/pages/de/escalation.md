@@ -14,4 +14,4 @@ Eskalieren heißt Hilfe holen. Niemand muss sich dafür rechtfertigen.
 
 ## Danach
 
-Innerhalb von drei Arbeitstagen schreiben wir auf, was geschah und was wir ändern. Es geht um die Ursache, nicht um Schuldige.
+Innerhalb von zwei Wochen schreiben wir auf, was geschah und was wir ändern. Es geht um die Ursache, nicht um Schuldige.

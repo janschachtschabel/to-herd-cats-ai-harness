@@ -20,6 +20,6 @@ E = 0.30 \cdot 240 = 72
 
 ## How to hand it in
 
-1. Take photos of the receipts and attach them to a ticket tagged **finance**.
-2. Assign the ticket to Clara.
+1. Take photos of the receipts and put them under “Files” in the space.
+2. Create a ticket tagged **finance**, name the files in it and assign it to Clara.
 3. Clara checks it and pays within ten working days.

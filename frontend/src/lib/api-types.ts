@@ -11871,12 +11871,8 @@ export interface components {
         };
         /** LibraryRefreshIn */
         LibraryRefreshIn: {
-            /**
-             * Language
-             * @default en
-             * @enum {string}
-             */
-            language?: "en" | "de";
+            /** Language */
+            language?: ("en" | "de") | null;
             /**
              * Skill Id
              * Format: uuid

@@ -146,7 +146,7 @@ Entferne Ausreißer NICHT automatisch. Gehe stattdessen so vor:
 3. **Echte Extremwerte**: Behalten, aber robuste Statistik erwägen (Median statt Mittelwert)
 4. **Andere Grundgesamtheit**: Abtrennen und gesondert untersuchen (z. B. Großunternehmen und kleine oder mittlere Unternehmen)
 
-**Berichte, was du getan hast**: „Wir haben 47 Datensätze (0,3 %) mit Transaktionsbeträgen >50.000 $ ausgeschlossen. Es sind Großbestellungen von Großunternehmen, die gesondert untersucht werden.“
+**Berichte, was du getan hast**: „Wir haben 47 Datensätze (0,3 %) mit Transaktionsbeträgen >50.000 € ausgeschlossen. Es sind Großbestellungen von Großunternehmen, die gesondert untersucht werden.“
 
 ### Auffälligkeiten in Zeitreihen erkennen
 

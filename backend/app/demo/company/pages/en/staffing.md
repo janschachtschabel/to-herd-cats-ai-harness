@@ -1,6 +1,6 @@
 # Staff planning
-> [!warning] For Team North only
-> This page is locked for AI: neither agents nor the AI chat read it. This is what a lock looks like in practice.
+> [!warning] Locked for AI
+> Neither agents nor the AI chat read this page. Every member of the space can open it. This is what a lock looks like in practice.
 
 ## Capacity next quarter
 
@@ -13,5 +13,5 @@
 
 ## Considerations
 
-- Ben is away for two weeks in summer, right in the roll-out. Farid should be able to take over by then.
+- Ben is on leave from {d+49} to {d+60}, right in the roll-out. Farid should be able to take over by then.
 - Clara would like to go up to 28 hours from autumn. To be decided by the end of the quarter.

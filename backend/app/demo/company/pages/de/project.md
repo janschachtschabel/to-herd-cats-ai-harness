@@ -3,9 +3,9 @@ Wir führen bei der **Hafenlogistik Möwe GmbH** eine digitale Einsatzplanung ei
 
 | | |
 | --- | --- |
-| **Kunde** | Hafenlogistik Möwe GmbH, Ansprechpartnerin Kerstin Möller |
+| **Kunde** | Hafenlogistik Möwe GmbH, Kontakt: Kerstin Möller |
 | **Projektleitung** | Ben Berg |
-| **Auftraggeberin bei uns** | Anna Nord |
+| **Verantwortlich bei uns** | Anna Nord |
 | **Kick-off** | {d+2}, 14 Uhr, Raum Elbe |
 | **Pilotbetrieb** | ab {d+44} am Terminal 2 |
 

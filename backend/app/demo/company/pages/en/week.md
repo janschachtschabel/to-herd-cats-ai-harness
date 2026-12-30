@@ -7,6 +7,7 @@ Welcome to Team North! This list takes you through your first five days. Your bu
 - [ ] Sign in and add a photo and your role to your profile
 - [ ] Set up the second factor, see [[IT security]]
 - [ ] Say hello in **#team-north**
+- [ ] Join the weekly meeting, Mondays at 9:30
 
 ## Days 2 and 3
 
@@ -16,7 +17,6 @@ Welcome to Team North! This list takes you through your first five days. Your bu
 
 ## Days 4 and 5
 
-- [ ] Join the weekly meeting
 - [ ] Read [[Project Crane]] and talk it through with Ben
 - [ ] Tell Anna what went well and what was missing
 

@@ -32,7 +32,8 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
         "team": (
             Line(
                 "anna",
-                "Willkommen, {@farid}! Farid arbeitet ab heute mit Ben am Projekt Kranich.",
+                "Willkommen, {@farid}! Farid gehört jetzt fest zum Team und arbeitet "
+                "mit Ben am Projekt Kranich.",
                 (("ben", "👋"), ("clara", "🎉"), ("eva", "👋")),
             ),
             Line("farid", "> Danke für den herzlichen Empfang. Ich freue mich auf euch."),
@@ -43,7 +44,7 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
                 "„Reisen und Auslagen“. Bitte lest einmal quer und ändert, was nicht stimmt.",
                 (("ben", "👍"), ("farid", "🙏")),
             ),
-            Line("ben", "> Bei den Auslagen fehlte die Frist, habe ich ergänzt."),
+            Line("ben", "> Gelesen. Bei den Auslagen steht jetzt auch die Frist, danke!"),
             Line(
                 "clara", "Vom {d+14} bis {d+18} bin ich im Urlaub. Die Zahlen liegen vorher bereit."
             ),
@@ -65,7 +66,7 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
                 "Ich habe {#night} angelegt.",
             ),
             Line("ben", "> Guter Fund. Regel für uns: Es zählt immer der Tag, an dem sie beginnt."),
-            Line("anna", "> Bitte auch unter „Entscheidungen“ eintragen.", (("ben", "👍"),)),
+            Line("anna", "> Steht auch unter „Entscheidungen“, Nummer 4.", (("ben", "👍"),)),
             Line(
                 "eva",
                 "Zum Datenschutz: Krankmeldungen und Geburtsdaten übernehmen wir nicht. "
@@ -116,7 +117,8 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
         "team": (
             Line(
                 "anna",
-                "Welcome, {@farid}! From today Farid works with Ben on Project Crane.",
+                "Welcome, {@farid}! Farid has joined the team for good and works with Ben "
+                "on Project Crane.",
                 (("ben", "👋"), ("clara", "🎉"), ("eva", "👋")),
             ),
             Line(
@@ -129,7 +131,7 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
                 "expenses”. Please skim them and change whatever is wrong.",
                 (("ben", "👍"), ("farid", "🙏")),
             ),
-            Line("ben", "> The deadline for expenses was missing, I've added it."),
+            Line("ben", "> Read them. The expenses page now names the deadline too, thanks!"),
             Line("clara", "I'm on leave from {d+14} to {d+18}. The figures will be ready before."),
         ),
         "project": (
@@ -149,7 +151,7 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
                 "the next. I've created {#night}.",
             ),
             Line("ben", "> Good find. Our rule: the day a shift starts on always counts."),
-            Line("anna", "> Please add that to “Decisions” too.", (("ben", "👍"),)),
+            Line("anna", "> It is under “Decisions” too, number 4.", (("ben", "👍"),)),
             Line(
                 "eva",
                 "On data protection: we don't import sick notes or dates of birth. Details in "
@@ -183,8 +185,8 @@ TALK: dict[Locale, dict[str, tuple[Line, ...]]] = {
             Line("eva", "> Fixed. Please have the customer confirm.", (("david", "🎉"),)),
             Line(
                 "david",
-                "Third time somebody wished for hours as a table. I've collected the cases in "
-                "{#export}.",
+                "That's the third request for exporting hours as a table. I've collected "
+                "the cases in {#export}.",
             ),
             Line("anna", "> Thanks, I'll take that into the next planning."),
         ),

@@ -377,7 +377,7 @@ Mit freundlichen Grüßen
 
 | Situation | Zeitpunkt |
 |-----------|-----------|
-| Unbeantwortete Frage | 2-3 Werktage |
+| Unbeantwortete Frage | 2-3 Arbeitstage |
 | Offenes Support-Problem | Bei kritischen Fällen täglich bis zur Lösung, sonst alle 2-3 Tage |
 | Aufgaben aus einem Termin | Innerhalb von 24 Stunden (Notizen senden), dann zum Fälligkeitstermin prüfen |
 | Allgemeine Nachfrage | Bei laufenden Problemen nach Bedarf |

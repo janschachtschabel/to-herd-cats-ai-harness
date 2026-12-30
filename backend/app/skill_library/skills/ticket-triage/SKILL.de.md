@@ -146,7 +146,7 @@ Vergib für jedes Ticket eine **Hauptkategorie** und bei Bedarf eine **Nebenkate
 - Eine einzelne Person oder ein kleines Team ist betroffen
 - Die Kundschaft drängt nicht auf eine Eskalation
 
-**SLA-Vorgabe:** Antwort innerhalb von 1 Werktag. Lösung oder Zwischenstand innerhalb von 3 Werktagen.
+**SLA-Vorgabe:** Antwort innerhalb von 1 Arbeitstag. Lösung oder Zwischenstand innerhalb von 3 Arbeitstagen.
 
 ### P4 — Niedrig
 **Kriterien:** Kleine Unannehmlichkeit, kosmetischer Mangel, allgemeine Frage, Funktionswunsch.
@@ -156,7 +156,7 @@ Vergib für jedes Ticket eine **Hauptkategorie** und bei Bedarf eine **Nebenkate
 - Allgemeine Fragen oder Bitten um Anleitung
 - Probleme mit einfacher, dokumentierter Lösung
 
-**SLA-Vorgabe:** Antwort innerhalb von 2 Werktagen. Lösung im normalen Tempo.
+**SLA-Vorgabe:** Antwort innerhalb von 2 Arbeitstagen. Lösung im normalen Tempo.
 
 ### Anlässe für eine höhere Priorität
 

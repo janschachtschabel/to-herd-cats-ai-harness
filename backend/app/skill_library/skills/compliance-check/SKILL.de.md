@@ -68,12 +68,12 @@ Beschreibe, was du vorhast. Beispiele:
 
 **Wichtigste Pflichten für die Rechtsabteilung**:
 - **Rechtsgrundlage**: Für jede Verarbeitungstätigkeit die Rechtsgrundlage bestimmen und dokumentieren (Einwilligung, Vertrag, berechtigtes Interesse, rechtliche Verpflichtung, lebenswichtige Interessen, öffentliche Aufgabe)
-- **Rechte betroffener Personen**: Anträge auf Auskunft, Berichtigung, Löschung, Datenübertragbarkeit, Einschränkung der Verarbeitung und Widersprüche innerhalb von 30 Tagen beantworten (bei komplexen Anträgen um 60 Tage verlängerbar)
+- **Rechte betroffener Personen**: Anträge auf Auskunft, Berichtigung, Löschung, Datenübertragbarkeit, Einschränkung der Verarbeitung und Widersprüche innerhalb eines Monats nach Eingang beantworten (bei komplexen Anträgen um zwei weitere Monate verlängerbar, Art. 12 Abs. 3 DSGVO)
 - **Datenschutz-Folgenabschätzung (DSFA)**: Erforderlich, wenn die Verarbeitung voraussichtlich ein hohes Risiko für die betroffenen Personen mit sich bringt
 - **Meldung von Datenschutzverletzungen**: Die Aufsichtsbehörde innerhalb von 72 Stunden nach Bekanntwerden einer Verletzung des Schutzes personenbezogener Daten benachrichtigen; bei hohem Risiko auch die betroffenen Personen unverzüglich
 - **Verzeichnis von Verarbeitungstätigkeiten**: Das Verzeichnis nach Artikel 30 führen
 - **Internationale Datenübermittlungen**: Geeignete Garantien für Übermittlungen in Länder außerhalb des EWR sicherstellen (Standardvertragsklauseln (SCC), Angemessenheitsbeschlüsse, verbindliche interne Datenschutzvorschriften (BCR))
-- **Datenschutzbeauftragte**: Eine Person als Datenschutzbeauftragte benennen, wenn dies vorgeschrieben ist (Behörde, umfangreiche Verarbeitung besonderer Kategorien, umfangreiche systematische Überwachung)
+- **Datenschutzbeauftragte**: Eine Person als Datenschutzbeauftragte benennen, wenn dies vorgeschrieben ist (Behörde, umfangreiche Verarbeitung besonderer Kategorien, umfangreiche systematische Überwachung; in Deutschland nach § 38 BDSG in der Regel auch ab 20 Personen, die ständig mit automatisierter Verarbeitung beschäftigt sind)
 
 **Typische Berührungspunkte für die Rechtsabteilung**:
 - Auftragsverarbeitungsverträge (AVV) von Dienstleistern auf DSGVO-Konformität prüfen
@@ -97,7 +97,7 @@ Beschreibe, was du vorhast. Beispiele:
 - **Verträge mit Dienstleistern**: Verträge müssen die Nutzung personenbezogener Informationen auf den vereinbarten Geschäftszweck beschränken
 
 **Antwortfristen**:
-- Eingang innerhalb von 10 Werktagen bestätigen
+- Eingang innerhalb von 10 Arbeitstagen bestätigen
 - Inhaltlich innerhalb von 45 Kalendertagen antworten (mit Mitteilung um 45 Tage verlängerbar)
 
 ### Weitere wichtige Vorschriften
@@ -206,9 +206,9 @@ Wenn ein Antrag einer betroffenen Person eingeht:
 
 | Vorschrift | Eingangsbestätigung | Inhaltliche Antwort | Verlängerung |
 |---|---|---|---|
-| DSGVO | Nicht festgelegt (gute Praxis: zeitnah) | 30 Tage | +60 Tage (mit Mitteilung) |
-| CCPA/CPRA | 10 Werktage | 45 Kalendertage | +45 Tage (mit Mitteilung) |
-| UK GDPR | Nicht festgelegt (gute Praxis: zeitnah) | 30 Tage | +60 Tage (mit Mitteilung) |
+| DSGVO | Nicht festgelegt (gute Praxis: zeitnah) | 1 Monat | +2 Monate (mit Mitteilung) |
+| CCPA/CPRA | 10 Arbeitstage | 45 Kalendertage | +45 Tage (mit Mitteilung) |
+| UK GDPR | Nicht festgelegt (gute Praxis: zeitnah) | 1 Monat | +2 Monate (mit Mitteilung) |
 | LGPD | Nicht festgelegt | 15 Tage | Nur eingeschränkt verlängerbar |
 
 ### Ausnahmen

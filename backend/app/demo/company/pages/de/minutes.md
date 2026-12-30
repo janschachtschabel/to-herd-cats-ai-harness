@@ -1,11 +1,11 @@
 # Protokoll: Vorbereitung des Kick-offs
-**Datum:** {d-7} · **Dabei:** Anna, Ben, Clara, Farid, Kerstin Möller (Hafenlogistik Möwe) · **Protokoll:** Farid
+**Datum:** {d-14} · **Dabei:** Anna, Ben, Clara, Farid, Kerstin Möller (Hafenlogistik Möwe) · **Protokoll:** Farid
 
 ## Entschieden
 
 - Der Pilot startet nur an Terminal 2.
 - Die Schichtleitungen werden in zwei Gruppen zu vier Personen geschult.
-- Fragen des Kunden gehen an Ben, dringende Störungen an den Kundenservice.
+- Fragen des Kunden gehen bis zum Pilotstart an Ben, dringende Störungen an den Kundenservice.
 
 ## Aufgaben
 

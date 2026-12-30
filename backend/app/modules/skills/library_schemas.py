@@ -143,4 +143,4 @@ class LibraryRefreshIn(BaseModel):
 
     skill_id: uuid.UUID
     version: int
-    language: Language = "en"
+    language: Language | None = None  # none: the language the skill holds, else English

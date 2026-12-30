@@ -205,7 +205,7 @@ Eskaliere nicht, um den Fall dann zu vergessen. Bleib für die Beziehung zur Kun
 |----------|-------------------|-----------------|
 | **Kritisch** | Alle 2 Stunden | Alle 2-4 Stunden (oder nach SLA) |
 | **Hoch** | Alle 4 Stunden | Alle 4-8 Stunden |
-| **Mittel** | Täglich | Alle 1-2 Werktage |
+| **Mittel** | Täglich | Alle 1-2 Arbeitstage |
 
 ### Was beim Nachfassen zu tun ist
 - Frage beim zuständigen Team nach dem Fortschritt

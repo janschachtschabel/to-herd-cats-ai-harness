@@ -25,7 +25,7 @@ Prüfe einen Entwurf oder eine Seite auf Barrierefreiheit nach WCAG 2.1 AA.
 - **2.1.1** Alle Funktionen sind mit der Tastatur nutzbar
 - **2.4.3** Logische Fokusreihenfolge
 - **2.4.7** Sichtbarer Fokus
-- **2.5.5** Touch-Ziele >= 44x44 CSS-Pixel
+- **2.5.5** Touch-Ziele >= 44x44 CSS-Pixel (Stufe AAA, empfohlen)
 
 ### Verständlich
 - **3.2.1** Vorhersehbar beim Fokussieren (keine unerwarteten Änderungen)

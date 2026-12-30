@@ -98,8 +98,8 @@ async def build(
         {"name": texts.duty, "color": "amber", "time_zone": ZONE},
     )
     duty_id = str(duty["id"])
-    await event(david, duty_id, {"title": texts.eva} | whole(0, 4) | more)
-    await event(david, duty_id, {"title": texts.david} | whole(7, 11) | more)
+    await event(david, duty_id, {"title": texts.eva} | whole(-7, -3) | more)
+    await event(david, duty_id, {"title": texts.david} | whole(0, 4) | more)
     review = await timed(david, duty_id, day(3), ("11:00", "11:30"), title=texts.review)
     await _invite(david, review, [{"type": "user", "id": ids["eva"]}], people["eva"])
 

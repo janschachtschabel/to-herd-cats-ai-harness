@@ -99,7 +99,7 @@ skills:
     de: Ordnet eine eingehende Kundenanfrage nach Kategorie und Priorität ein, prüft auf Dubletten, schlägt die Weiterleitung und eine erste Antwort vor.
     en: Sorts an incoming customer request by category and priority, checks for duplicates and suggests routing and a first reply.
   german:
-    sha256: fa68a34c71111a8e2461e3cf039d665422a8f24296bf839d76901b43db554e5c
+    sha256: f218460895578940bc70e8faa3bc33e6ec8c650b2b4b1850ff626e91919d12e1
     translated_from: 7b79fa097ab00332d9437e080b628d2f0a13f5cbddf3198388dc4957ab997c0e
 - name: draft-response
   category: support
@@ -113,7 +113,7 @@ skills:
     de: Entwirft eine Antwort an Kundschaft passend zu Lage, Beziehung und Kanal, mit Hinweisen, was vor dem Senden zu prüfen ist.
     en: Drafts a reply to a customer fitted to the situation, relationship and channel, with notes on what to check before sending.
   german:
-    sha256: 542d8f72f54e84f0e0c1196a1272071ab3ddbc5354fff7085ed51070563980cb
+    sha256: c35cc5146b3a14febe72036393b426a04297eefd690e965d17f65de926a076c5
     translated_from: a43112087bcfbf54308fc6d0b3dca420f30820db5cc2020203cdd3b8af25892e
 - name: kb-article
   category: support
@@ -141,7 +141,7 @@ skills:
     de: Bündelt ein Kundenproblem zu einer Eskalation mit Auswirkung, Reproduktionsschritten, Ziel-Team und Nachverfolgung.
     en: Packages a customer issue into an escalation with impact, reproduction steps, the target team and follow-up.
   german:
-    sha256: 2748bb34afe07294eef2eca2fdab3f2b6117b5c8bee4c0e7a4ce5de66a0369ee
+    sha256: 09542a11fdfa7982c5fdcbf9d0aa6550ac3cc8fc974e9f2033d954e24523de87
     translated_from: f8885f60800d89dc9e3d5764448b8d2011224ff7899aecddce56647246f556b3
 - name: content-creation
   category: marketing
@@ -239,7 +239,7 @@ skills:
     de: Beschreibende Statistik, Trends, Ausreißer und Hypothesentests, mit Warnungen vor typischen Fehlschlüssen.
     en: Descriptive statistics, trends, outliers and hypothesis tests, with warnings about common fallacies.
   german:
-    sha256: 4e5957e44313d7aad065ede45f3d8cbfa5f6d972d76e46d16203cfd6f1b86f81
+    sha256: de2011294b9ada1be5afe0acb74c4e13d5fa2a91a145c1409d18e08e7fc47e1a
     translated_from: 487b61082f3ad372f8dcbc8ddfcb25bbf2fa30f8fb933b77790e4dc37e481fff
 - name: validate-data
   category: data
@@ -253,7 +253,7 @@ skills:
     de: Prüft eine Auswertung auf Methode, Rechenfehler, Verzerrungen und Darstellung und gibt eine Einschätzung, ob sie geteilt werden kann.
     en: Checks an analysis for method, calculation errors, biases and presentation and judges whether it is ready to share.
   german:
-    sha256: d89381be5f86fbd6d61eed99e869331eb8d7045eab1652d78a2f67fb190c0ab8
+    sha256: 93ce2389caae2e43df4b2e0ee4b1f927e5ce9603774a66032e94c0d59071622e
     translated_from: f0b83d15df33be57afe1eee53bb4a0e7c87aa59a8d2f062cb845af750b663c0a
 - name: interview-prep
   category: people
@@ -281,7 +281,7 @@ skills:
     de: Vorlagen für Selbsteinschätzung, Beurteilung durch die Führungskraft und Kalibrierung, mit Hinweisen für gutes Feedback.
     en: Templates for self-assessment, manager review and calibration, with guidance on good feedback.
   german:
-    sha256: b0c75ea0f8ce70c8f7a5652330ef0a125df9dcc786165b19e661d3d65ece6669
+    sha256: 24e7fbd20489af5d8a499ec72fc28865cbf505cd3f19011ddb4743752652f1b7
     translated_from: 70af67827ce88913674825c55c46c59a844c85dd5cdaf734ca7cb69f0e14cf05
 - name: onboarding
   category: people
@@ -407,7 +407,7 @@ skills:
     de: Begleitet eine Störung von der Einstufung über Statusmeldungen bis zur schuldfreien Nachbetrachtung mit Maßnahmen.
     en: Takes an incident from triage through status updates to a blameless postmortem with actions.
   german:
-    sha256: 6517b4d726fefbe5d4639f868e56acf2ae2fb7c6e0592b2f5da341b6a292cc58
+    sha256: 642a83623cf7d7e5fca92aba0337bd17fd723b478c08d8230594c01f97e4be13
     translated_from: d148381b953fe55d4d2fbb83618269c2efe1f173ef29ea437a88f142fa2841be
 - name: architecture
   category: engineering
@@ -477,7 +477,7 @@ skills:
     de: 'Prüft einen Entwurf oder eine Seite gegen WCAG 2.1 AA: Kontrast, Tastatur, Screenreader, mit priorisierten Korrekturen.'
     en: 'Audits a design or page against WCAG 2.1 AA: contrast, keyboard and screen reader, with prioritised fixes.'
   german:
-    sha256: c8582db384dff0f1f7be1e77d038fd53ce2df4f696405dbc75576ad0060f14d3
+    sha256: 49db6564f9d44a304842eaa4b4e809c4b0f81c89a95c6a89a5e6a098953d99ae
     translated_from: 5555fb195f9e333335dc18eb8adb09fd0c44e5e1fc337b77a262bb8cc804b789
 - name: user-research
   category: design
@@ -505,7 +505,7 @@ skills:
     de: Zerlegt Abweichungen zwischen Plan, Prognose und Ist, setzt Wesentlichkeitsschwellen und schreibt Erklärungen mit Brückendarstellung.
     en: Breaks down variances between budget, forecast and actuals, sets materiality thresholds and writes explanations with a bridge.
   german:
-    sha256: f80e42510d1dcccbf1eda2b0df01fa2016ce0ba9b7a905ea53f37e7e8cc48c69
+    sha256: 823ace12abcd80e1b35db2c48e2109647632d75c17bf9777da89966b15735439
     translated_from: 690a629194a92ce5da6ee4d5fe73d373389f7a1767d2bd7779fa8741f657d749
 - name: close-management
   category: finance
@@ -547,7 +547,7 @@ skills:
     de: Prüft ein Vorhaben auf Datenschutz- und andere Vorgaben, mit Anforderungen, Risiken, nötigen Freigaben und Prüflisten.
     en: Checks a plan against privacy and other rules, with requirements, risks, the sign-offs needed and checklists.
   german:
-    sha256: 1a221aa63e2b6a74430f9fff8aae30aec196c4377abe9f37817d7a1c179e7d0b
+    sha256: 78ab8290586c84653407bda3d6db718a3545bae2d6453592398b67520d8e46b6
     translated_from: 45a0bbc13d80b6d5ddc0924412c5f18a11b40cb9ffa3a551d4fa85ec304d5bba
 - name: meeting-briefing
   category: legal

@@ -207,6 +207,16 @@ async def test_refresh_changes_an_adopted_skill_to_the_other_language(lab: Lab) 
     assert (changed.json()["content"], changed.json()["version"]) == (entry.texts["de"].content, 2)
     shown = (await lab.admin.get(f"{LIBRARY}/{NAME}")).json()
     assert (shown["state"], shown["skill_language"]) == ("adopted", "de")
+    # A client that names no language keeps the one the skill holds.
+    again = {"skill_id": skill_id, "version": 2}
+    kept = await lab.admin.post(f"{LIBRARY}/{NAME}/refresh", json=again)
+    assert kept.json()["content"] == entry.texts["de"].content
+    # An archived one is archived, whatever language it was adopted in.
+    row = await lab.admin.get(f"/api/skills/{skill_id}")
+    archive = {"version": row.json()["version"]}
+    assert (await lab.admin.post(f"{SKILLS}/{skill_id}/archive", json=archive)).status_code == 200
+    gone = (await lab.admin.get(f"{LIBRARY}/{NAME}")).json()
+    assert (gone["state"], gone["skill_language"]) == ("archived", None)
 
 
 async def test_a_language_the_library_lacks_is_refused(lab: Lab) -> None:

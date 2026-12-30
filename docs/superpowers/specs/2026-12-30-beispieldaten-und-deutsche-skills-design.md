@@ -38,8 +38,8 @@ beiden Sprachen, nur über die öffentliche API, ohne Netz nach außen.
 - *Geschichte:* Das Team Nord führt bei der Hafenlogistik Möwe GmbH die Einsatzplanung ein
   (Projekt Kranich). Der Kundenservice nimmt auf, was die Kunden melden.
 - *Personen:* David Demir (Kundenservice), Eva Engel (IT und Datenschutz), Farid Faris (neu).
-- *Bereich „Kundenservice“* als Team: David moderiert, Eva schreibt, Anna liest; Ben, Clara und Farid sehen ihn nicht;
-  Ben und Clara sehen ihn nicht. So lassen sich Rechte ausprobieren.
+- *Bereich „Kundenservice“* als Team: David moderiert, Eva schreibt, Anna liest; Ben, Clara und Farid sehen
+  ihn nicht. So lassen sich Rechte ausprobieren.
 - *Seiten:* unter dem Handbuch sechs, darunter eine für KI gesperrte; ein Projekt mit Auftrag,
   Protokoll, Entscheidungen, Risiken und einem Entwurf; im Kundenservice vier. Mit Links,
   Tabellen, Checklisten, einer Formel, Tags und einer Budgettabelle als Anhang.

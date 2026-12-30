@@ -41,12 +41,12 @@ Mixeffekt    = Budgetpreis x Budgetmenge x (Ist-Mix - Budgetmix)
 ```
 
 **Beispiel: Umsatzabweichung**
-- Budget: 10.000 Stück zu 50 $ = 500.000 $
-- Ist: 11.000 Stück zu 48 $ = 528.000 $
-- Gesamtabweichung: +28.000 $ günstig
-  - Mengeneffekt: +1.000 Stück x 50 $ = +50.000 $ (günstig: mehr Stück verkauft)
-  - Preiseffekt: -2 $ x 11.000 Stück = -22.000 $ (ungünstig: niedrigerer durchschnittlicher Verkaufspreis)
-  - Netto: +28.000 $
+- Budget: 10.000 Stück zu 50 € = 500.000 €
+- Ist: 11.000 Stück zu 48 € = 528.000 €
+- Gesamtabweichung: +28.000 € günstig
+  - Mengeneffekt: +1.000 Stück x 50 € = +50.000 € (günstig: mehr Stück verkauft)
+  - Preiseffekt: -2 € x 11.000 Stück = -22.000 € (ungünstig: niedrigerer durchschnittlicher Verkaufspreis)
+  - Netto: +28.000 €
 
 ### Zerlegung nach Satz und Mix
 
@@ -59,9 +59,9 @@ Mixeffekt  = Summe von (Budgetsatz_i x (Ist-Menge_i - erwartete Menge_i beim Bud
 ```
 
 **Beispiel: Abweichung der Bruttomarge**
-- Produkt A: 60% Marge, Produkt B: 40% Marge
-- Budgetmix: 50% A, 50% B → durchschnittliche Marge 50%
-- Ist-Mix: 40% A, 60% B → durchschnittliche Marge 48%
+- Produkt A: 60 % Marge, Produkt B: 40 % Marge
+- Budgetmix: 50 % A, 50 % B → durchschnittliche Marge 50 %
+- Ist-Mix: 40 % A, 60 % B → durchschnittliche Marge 48 %
 - Der Mixeffekt erklärt 2 Prozentpunkte des Margenrückgangs
 
 ### Zerlegung nach Personalbestand und Vergütung
@@ -101,19 +101,19 @@ Zerlegen nach:
 
 Wesentlichkeitsgrenzen bestimmen, welche Abweichungen untersucht und erläutert werden müssen. Lege die Grenzen anhand dieser Punkte fest:
 
-1. **Wesentlichkeit für den Abschluss:** Üblich sind 1-5% einer zentralen Bezugsgröße (Umsatz, Bilanzsumme, Jahresüberschuss)
+1. **Wesentlichkeit für den Abschluss:** Üblich sind 1-5 % einer zentralen Bezugsgröße (Umsatz, Bilanzsumme, Jahresüberschuss)
 2. **Größe der Position:** Für größere Positionen sind niedrigere prozentuale Grenzen angebracht
 3. **Schwankung:** Stark schwankende Positionen brauchen eventuell höhere Grenzen, damit kein Rauschen gemeldet wird
 4. **Aufmerksamkeit der Leitung:** Ab welcher Abweichung würde eine Entscheidung anders ausfallen?
 
 ### Empfohlener Rahmen für die Grenzen
 
-| Art des Vergleichs | Betragsgrenze in Dollar | Prozentuale Grenze | Auslöser |
+| Art des Vergleichs | Betragsgrenze in Euro | Prozentuale Grenze | Auslöser |
 |--------------------|-------------------------|--------------------|----------|
-| Ist zu Budget | Je nach Organisation | 10% | Eine der beiden überschritten |
-| Ist zu Vorperiode | Je nach Organisation | 15% | Eine der beiden überschritten |
-| Ist zu Prognose | Je nach Organisation | 5% | Eine der beiden überschritten |
-| Fortlaufend (Monat zu Monat) | Je nach Organisation | 20% | Eine der beiden überschritten |
+| Ist zu Budget | Je nach Organisation | 10 % | Eine der beiden überschritten |
+| Ist zu Vorperiode | Je nach Organisation | 15 % | Eine der beiden überschritten |
+| Ist zu Prognose | Je nach Organisation | 5 % | Eine der beiden überschritten |
+| Fortlaufend (Monat zu Monat) | Je nach Organisation | 20 % | Eine der beiden überschritten |
 
 *Lege die Betragsgrenzen nach der Größe deiner Organisation fest. Übliche Praxis: 0,5 bis 1 % des Umsatzes für Positionen der Gewinn-und-Verlust-Rechnung.*
 
@@ -121,7 +121,7 @@ Wesentlichkeitsgrenzen bestimmen, welche Abweichungen untersucht und erläutert 
 
 Überschreiten mehrere Abweichungen die Grenzen, untersuche sie in dieser Reihenfolge:
 
-1. **Größte absolute Abweichung in Dollar:** stärkste Wirkung auf die Gewinn-und-Verlust-Rechnung
+1. **Größte absolute Abweichung in Euro:** stärkste Wirkung auf die Gewinn-und-Verlust-Rechnung
 2. **Größte prozentuale Abweichung:** kann auf ein Prozessproblem oder einen Fehler hindeuten
 3. **Unerwartete Richtung:** Abweichung entgegen dem Trend oder der Erwartung
 4. **Neue Abweichung:** eine Position, die im Plan lag und nun abweicht
@@ -132,7 +132,7 @@ Wesentlichkeitsgrenzen bestimmen, welche Abweichungen untersucht und erläutert 
 ### Aufbau jeder Erläuterung
 
 ```
-[Position]: [Günstige/Ungünstige] Abweichung von $[Betrag] ([Prozentsatz]%)
+[Position]: [Günstige/Ungünstige] Abweichung von [Betrag] € ([Prozentsatz]%)
 gegenüber [Vergleichsbasis] für [Periode]
 
 Treiber: [Beschreibung des wichtigsten Treibers]
@@ -148,7 +148,7 @@ Maßnahme: [Keine nötig / Beobachten / Weiter untersuchen / Prognose anpassen]
 Gute Erläuterungen zu Abweichungen sind:
 
 - [ ] **Konkret:** Sie nennen den tatsächlichen Treiber, nicht nur „höher als erwartet“
-- [ ] **Beziffert:** Sie nennen die Wirkung jedes Treibers in Dollar und Prozent
+- [ ] **Beziffert:** Sie nennen die Wirkung jedes Treibers in Euro und Prozent
 - [ ] **Ursächlich:** Sie erklären, WARUM es passiert ist, nicht nur, WAS passiert ist
 - [ ] **Vorausschauend:** Sie sagen, ob sich die Abweichung voraussichtlich fortsetzt
 - [ ] **Handlungsorientiert:** Sie nennen nötige Folgeschritte oder Entscheidungen
@@ -186,18 +186,18 @@ Steht kein Werkzeug für Diagramme bereit, stelle den Wasserfall als Text dar:
 ```
 WASSERFALL: Umsatz, Q4 Ist zu Q4 Budget
 
-Umsatz Q4 Budget                                     10.000 TUSD
+Umsatz Q4 Budget                                     10.000 TEUR
   |
-  |--[+] Mengenwachstum (Neukunden)                  +800 TUSD
-  |--[+] Mehrumsatz mit Bestandskunden               +400 TUSD
-  |--[-] Preissenkungen / Rabatte                    -200 TUSD
-  |--[-] Abwanderung / Vertragsverkleinerung         -350 TUSD
-  |--[+] Günstige Wechselkurse                       +50 TUSD
-  |--[-] Zeitliche Verschiebung (Abschlüsse in Q1)   -150 TUSD
+  |--[+] Mengenwachstum (Neukunden)                  +800 TEUR
+  |--[+] Mehrumsatz mit Bestandskunden               +400 TEUR
+  |--[-] Preissenkungen / Rabatte                    -200 TEUR
+  |--[-] Abwanderung / Vertragsverkleinerung         -350 TEUR
+  |--[+] Günstige Wechselkurse                       +50 TEUR
+  |--[-] Zeitliche Verschiebung (Abschlüsse in Q1)   -150 TEUR
   |
-Umsatz Q4 Ist                                        10.550 TUSD
+Umsatz Q4 Ist                                        10.550 TEUR
 
-Nettoabweichung: +550 TUSD (+5,5 % günstig)
+Nettoabweichung: +550 TEUR (+5,5 % günstig)
 ```
 
 ### Abstimmungstabelle zur Brücke
@@ -206,15 +206,15 @@ Ergänze den Wasserfall um eine Abstimmungstabelle:
 
 | Treiber | Betrag | Anteil an der Abweichung | Kumuliert |
 |---------|--------|--------------------------|-----------|
-| Mengenwachstum | +800 TUSD | 145% | +800 TUSD |
-| Mehrumsatz mit Bestandskunden | +400 TUSD | 73% | +1.200 TUSD |
-| Preissenkungen | -200 TUSD | -36% | +1.000 TUSD |
-| Abwanderung / Vertragsverkleinerung | -350 TUSD | -64% | +650 TUSD |
-| Günstige Wechselkurse | +50 TUSD | 9% | +700 TUSD |
-| Zeitliche Verschiebung (spätere Abschlüsse) | -150 TUSD | -27% | +550 TUSD |
-| **Gesamtabweichung** | **+550 TUSD** | **100%** | |
+| Mengenwachstum | +800 TEUR | 145 % | +800 TEUR |
+| Mehrumsatz mit Bestandskunden | +400 TEUR | 73 % | +1.200 TEUR |
+| Preissenkungen | -200 TEUR | -36 % | +1.000 TEUR |
+| Abwanderung / Vertragsverkleinerung | -350 TEUR | -64 % | +650 TEUR |
+| Günstige Wechselkurse | +50 TEUR | 9 % | +700 TEUR |
+| Zeitliche Verschiebung (spätere Abschlüsse) | -150 TEUR | -27 % | +550 TEUR |
+| **Gesamtabweichung** | **+550 TEUR** | **100 %** | |
 
-*Hinweis: Einzelne Treiber können über 100% liegen, wenn es gegenläufige Posten gibt.*
+*Hinweis: Einzelne Treiber können über 100 % liegen, wenn es gegenläufige Posten gibt.*
 
 ### Gute Praxis für Wasserfalldiagramme
 
@@ -229,11 +229,11 @@ Ergänze den Wasserfall um eine Abstimmungstabelle:
 
 ### Rahmen für den Dreifachvergleich
 
-| Kennzahl | Budget | Prognose | Ist | Abw. Budget ($) | Abw. Budget (%) | Abw. Prognose ($) | Abw. Prognose (%) |
+| Kennzahl | Budget | Prognose | Ist | Abw. Budget (€) | Abw. Budget (%) | Abw. Prognose (€) | Abw. Prognose (%) |
 |----------|--------|----------|-----|-----------------|-----------------|-------------------|-------------------|
-| Umsatz | $X | $X | $X | $X | X% | $X | X% |
-| Herstellungskosten | $X | $X | $X | $X | X% | $X | X% |
-| Bruttoergebnis | $X | $X | $X | $X | X% | $X | X% |
+| Umsatz | X € | X € | X € | X € | X % | X € | X % |
+| Herstellungskosten | X € | X € | X € | X € | X % | X € | X % |
+| Bruttoergebnis | X € | X € | X € | X € | X % | X € | X % |
 
 ### Wann welcher Vergleich passt
 
@@ -255,10 +255,10 @@ MAPE (mittlerer absoluter prozentualer Fehler) = Durchschnitt von |Ist - Prognos
 
 | Periode | Prognose | Ist | Abweichung | Genauigkeit |
 |---------|----------|-----|------------|-------------|
-| Jan     | $X       | $X  | $X (X%)    | XX%         |
-| Feb     | $X       | $X  | $X (X%)    | XX%         |
+| Jan     | X €      | X € | X € (X %)    | XX %         |
+| Feb     | X €      | X € | X € (X %)    | XX %         |
 | ...     | ...      | ... | ...        | ...         |
-| **Mittel** |       |     | **MAPE**   | **XX%**     |
+| **Mittel** |       |     | **MAPE**   | **XX %**     |
 
 ### Entwicklung der Abweichungen
 

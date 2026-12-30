@@ -14,4 +14,4 @@ To escalate means to get help. Nobody has to justify it.
 
 ## Afterwards
 
-Within three working days we write down what happened and what we change. It is about the cause, not about blame.
+Within two weeks we write down what happened and what we change. It is about the cause, not about blame.

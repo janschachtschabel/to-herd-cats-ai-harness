@@ -155,7 +155,7 @@ TICKETS: dict[Locale, dict[str, tuple[str, str]]] = {
 # before it).
 COMMENTS: dict[Locale, tuple[tuple[str, str, str], ...]] = {
     "de": (
-        ("plans", "farid", "In Tabelle 4 fehlen zwei Wochen im Oktober. {@ben}, ist das bekannt?"),
+        ("plans", "farid", "In Tabelle 4 fehlen zwei Wochen. {@ben}, ist das bekannt?"),
         ("plans", "ben", "> Ja, da war Streik. Bitte als Lücke notieren, nicht auffüllen."),
         ("import", "ben", "Eine Woche geht in vier Minuten durch. Als Nächstes der ganze Monat."),
         ("privacy", "eva", "Vorschlag steht in der Beschreibung. {@anna}, gibst du das frei?"),
@@ -167,7 +167,7 @@ COMMENTS: dict[Locale, tuple[tuple[str, str, str], ...]] = {
         ("export", "david", "Dritter Kunde mit diesem Wunsch. Ich spreche es mit Anna an."),
     ),
     "en": (
-        ("plans", "farid", "Two weeks in October are missing in sheet 4. {@ben}, is that known?"),
+        ("plans", "farid", "Two weeks are missing in sheet 4. {@ben}, is that known?"),
         ("plans", "ben", "> Yes, there was a strike. Please note it as a gap, don't fill it in."),
         ("import", "ben", "A week goes through in four minutes. The whole month is next."),
         ("privacy", "eva", "My proposal is in the description. {@anna}, do you approve?"),

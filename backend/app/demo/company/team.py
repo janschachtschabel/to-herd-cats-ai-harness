@@ -24,7 +24,7 @@ TEXTS: dict[Locale, TeamTexts] = {
         service_does="Fragen, Störungen und Wünsche unserer Kundinnen und Kunden",
     ),
     "en": TeamTexts(
-        north="Projects at customers', from the offer to the roll-out",
+        north="Customer projects, from offer to roll-out",
         service="Customer Service",
         service_does="Our customers' questions, faults and wishes",
     ),
