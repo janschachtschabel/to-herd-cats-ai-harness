@@ -73,6 +73,20 @@ Postfach ohne Karte; ein eigenes Postfach muss dafür für Agenten geöffnet sei
 geschlossen, endet auch das Senden. Tagesgrenze, Grenze je Lauf und Protokoll bleiben. Fremde
 Dienste und Einladungen nach außen fragen weiterhin jedes Mal.
 
+## Nach den Prüfungen ergänzt
+
+- **Schutz vor E-Mail-Schleifen (S10):** Eine automatische Antwort (`Auto-Submitted:
+  auto-replied`, Unzustellbarkeit) wird Ticket wie bisher, weckt aber keine Regel. Ohne Karte
+  geht nur ein Entwurf hinaus, den der Agent selbst für dieselbe Person schrieb und niemand
+  änderte, und höchstens drei Mails von Agenten in 24 Stunden je Adresse; solche Mails tragen
+  `Auto-Submitted`.
+- **Persönliche Agenten (S2):** Über Stufe 2 heben und `autonomous` einschalten kann nur, wem
+  der Agent gehört, auch kein Admin; zurücknehmen darf ein Admin beides.
+- **Zeit im Lauf (S8):** Der Rahmen einer automatischen Aufgabe nennt die Zeit und den vorigen
+  Durchgang; `list_tree` und `search_tickets` nehmen `changed_since`. Sonst könnte keine
+  Vorlage „seit dem letzten Durchgang“ einhalten.
+- **Vorlage „Fragen im Kanal“ (S8)** steht nur zur Wahl, wenn man eine Regel im Kanal anlegen darf.
+
 ## Verworfen
 
 - Stufe 5 „selbstständig“ statt eines Schalters: vermischt, *was* er darf, mit *wann* gefragt
