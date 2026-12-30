@@ -23,6 +23,7 @@ import { WikiTreePanel } from './WikiTreePanel'
 const VIEWS = [
   'files',
   'proposals',
+  'whiteboards',
   'board',
   'epics',
   'sprints',
@@ -75,7 +76,11 @@ function WikiFrame({ space }: { space: Space }) {
   const params = { spaceId: space.id }
   const view: SpaceView =
     VIEWS.find((name) =>
-      matchRoute({ to: `/spaces/$spaceId/${name}`, params, fuzzy: name === 'proposals' }),
+      matchRoute({
+        to: `/spaces/$spaceId/${name}`,
+        params,
+        fuzzy: name === 'proposals' || name === 'whiteboards',
+      }),
     ) ?? 'wiki'
 
   return (

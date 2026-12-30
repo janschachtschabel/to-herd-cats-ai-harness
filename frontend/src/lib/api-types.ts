@@ -9079,6 +9079,27 @@ export interface components {
             version: number;
         };
         /**
+         * BoardOut
+         * @description The space's statuses in their order, each a column. Grouped by assignee
+         *     (`group_by=assignee`, the daily view): `columns` carry the statuses and their
+         *     counts only (no tickets), `rows` the people (by name, at most 100,
+         *     `rows_truncated` beyond; the row of the unassigned last) and `changed_since` the
+         *     moment the last working day began (0:00 UTC; on a Monday: Friday's).
+         */
+        BoardOut: {
+            /** Changed Since */
+            changed_since?: string | null;
+            /** Columns */
+            columns: components["schemas"]["BoardColumnOut"][];
+            /** Rows */
+            rows?: components["schemas"]["BoardRowOut"][] | null;
+            /**
+             * Rows Truncated
+             * @default false
+             */
+            rows_truncated?: boolean;
+        };
+        /**
          * BoardRowOut
          * @description A person's row (`assignee` null: the tickets assigned to nobody), a cell per
          *     status of the space in order.
@@ -17483,28 +17504,10 @@ export interface components {
             via_token?: string | null;
         };
         /**
-         * WorkingHoursIn
-         * @description Wall times of the zone, on ISO weekdays (Monday 1).
-         */
-        WorkingHoursIn: {
-            /** Days */
-            days: number[];
-            /**
-             * End
-             * Format: time
-             */
-            end: string;
-            /**
-             * Start
-             * Format: time
-             */
-            start: string;
-        };
-        /**
-         * BoardOut
+         * WhiteboardOut
          * @description `revision` rises with every change of what lies on it, `version` with its own.
          */
-        app__modules__boards__schemas__BoardOut: {
+        WhiteboardOut: {
             /**
              * Created At
              * Format: date-time
@@ -17535,31 +17538,28 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * WorkingHoursIn
+         * @description Wall times of the zone, on ISO weekdays (Monday 1).
+         */
+        WorkingHoursIn: {
+            /** Days */
+            days: number[];
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
+        };
         /** ExpectedVersion */
         app__modules__messaging__schemas__ExpectedVersion: {
             /** Version */
             version: number;
-        };
-        /**
-         * BoardOut
-         * @description The space's statuses in their order, each a column. Grouped by assignee
-         *     (`group_by=assignee`, the daily view): `columns` carry the statuses and their
-         *     counts only (no tickets), `rows` the people (by name, at most 100,
-         *     `rows_truncated` beyond; the row of the unassigned last) and `changed_since` the
-         *     moment the last working day began (0:00 UTC; on a Monday: Friday's).
-         */
-        app__modules__tickets__view_schemas__BoardOut: {
-            /** Changed Since */
-            changed_since?: string | null;
-            /** Columns */
-            columns: components["schemas"]["BoardColumnOut"][];
-            /** Rows */
-            rows?: components["schemas"]["BoardRowOut"][] | null;
-            /**
-             * Rows Truncated
-             * @default false
-             */
-            rows_truncated?: boolean;
         };
         /**
          * ExpectedVersion
@@ -24609,7 +24609,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__boards__schemas__BoardOut"];
+                    "application/json": components["schemas"]["WhiteboardOut"];
                 };
             };
             /** @description Validation Error */
@@ -24675,7 +24675,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__boards__schemas__BoardOut"];
+                    "application/json": components["schemas"]["WhiteboardOut"];
                 };
             };
             /** @description Validation Error */
@@ -24776,7 +24776,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__boards__schemas__BoardOut"];
+                    "application/json": components["schemas"]["WhiteboardOut"];
                 };
             };
             /** @description Validation Error */
@@ -31040,7 +31040,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__tickets__view_schemas__BoardOut"];
+                    "application/json": components["schemas"]["BoardOut"];
                 };
             };
             /** @description Validation Error */
@@ -31153,7 +31153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__boards__schemas__BoardOut"];
+                    "application/json": components["schemas"]["WhiteboardOut"];
                 };
             };
             /** @description Validation Error */

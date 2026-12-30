@@ -4454,6 +4454,54 @@
         "title": "BoardListed",
         "type": "object"
       },
+      "BoardOut": {
+        "description": "The space's statuses in their order, each a column. Grouped by assignee\n(`group_by=assignee`, the daily view): `columns` carry the statuses and their\ncounts only (no tickets), `rows` the people (by name, at most 100,\n`rows_truncated` beyond; the row of the unassigned last) and `changed_since` the\nmoment the last working day began (0:00 UTC; on a Monday: Friday's).",
+        "properties": {
+          "changed_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Since"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/BoardColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BoardRowOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "rows_truncated": {
+            "default": false,
+            "title": "Rows Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "title": "BoardOut",
+        "type": "object"
+      },
       "BoardRowOut": {
         "description": "A person's row (`assignee` null: the tickets assigned to nobody), a cell per\nstatus of the space in order.",
         "properties": {
@@ -26863,41 +26911,7 @@
         "title": "VersionSummaryOut",
         "type": "object"
       },
-      "WorkingHoursIn": {
-        "additionalProperties": false,
-        "description": "Wall times of the zone, on ISO weekdays (Monday 1).",
-        "properties": {
-          "days": {
-            "items": {
-              "maximum": 7.0,
-              "minimum": 1.0,
-              "type": "integer"
-            },
-            "maxItems": 7,
-            "minItems": 1,
-            "title": "Days",
-            "type": "array"
-          },
-          "end": {
-            "format": "time",
-            "title": "End",
-            "type": "string"
-          },
-          "start": {
-            "format": "time",
-            "title": "Start",
-            "type": "string"
-          }
-        },
-        "required": [
-          "days",
-          "start",
-          "end"
-        ],
-        "title": "WorkingHoursIn",
-        "type": "object"
-      },
-      "app__modules__boards__schemas__BoardOut": {
+      "WhiteboardOut": {
         "description": "`revision` rises with every change of what lies on it, `version` with its own.",
         "properties": {
           "created_at": {
@@ -26951,7 +26965,41 @@
           "created_at",
           "updated_at"
         ],
-        "title": "BoardOut",
+        "title": "WhiteboardOut",
+        "type": "object"
+      },
+      "WorkingHoursIn": {
+        "additionalProperties": false,
+        "description": "Wall times of the zone, on ISO weekdays (Monday 1).",
+        "properties": {
+          "days": {
+            "items": {
+              "maximum": 7.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          },
+          "end": {
+            "format": "time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "start",
+          "end"
+        ],
+        "title": "WorkingHoursIn",
         "type": "object"
       },
       "app__modules__messaging__schemas__ExpectedVersion": {
@@ -26965,54 +27013,6 @@
           "version"
         ],
         "title": "ExpectedVersion",
-        "type": "object"
-      },
-      "app__modules__tickets__view_schemas__BoardOut": {
-        "description": "The space's statuses in their order, each a column. Grouped by assignee\n(`group_by=assignee`, the daily view): `columns` carry the statuses and their\ncounts only (no tickets), `rows` the people (by name, at most 100,\n`rows_truncated` beyond; the row of the unassigned last) and `changed_since` the\nmoment the last working day began (0:00 UTC; on a Monday: Friday's).",
-        "properties": {
-          "changed_since": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Changed Since"
-          },
-          "columns": {
-            "items": {
-              "$ref": "#/components/schemas/BoardColumnOut"
-            },
-            "title": "Columns",
-            "type": "array"
-          },
-          "rows": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/BoardRowOut"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rows"
-          },
-          "rows_truncated": {
-            "default": false,
-            "title": "Rows Truncated",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "columns"
-        ],
-        "title": "BoardOut",
         "type": "object"
       },
       "app__modules__wiki__schemas__ExpectedVersion": {
@@ -37831,7 +37831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__boards__schemas__BoardOut"
+                  "$ref": "#/components/schemas/WhiteboardOut"
                 }
               }
             },
@@ -37882,7 +37882,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__boards__schemas__BoardOut"
+                  "$ref": "#/components/schemas/WhiteboardOut"
                 }
               }
             },
@@ -38058,7 +38058,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__boards__schemas__BoardOut"
+                  "$ref": "#/components/schemas/WhiteboardOut"
                 }
               }
             },
@@ -48809,7 +48809,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__tickets__view_schemas__BoardOut"
+                  "$ref": "#/components/schemas/BoardOut"
                 }
               }
             },
@@ -49107,7 +49107,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__boards__schemas__BoardOut"
+                  "$ref": "#/components/schemas/WhiteboardOut"
                 }
               }
             },

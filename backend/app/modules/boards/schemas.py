@@ -49,7 +49,7 @@ class BoardUpdate(BaseModel):
         return value
 
 
-class BoardOut(BaseModel):
+class WhiteboardOut(BaseModel):
     """`revision` rises with every change of what lies on it, `version` with its own."""
 
     id: uuid.UUID
@@ -63,7 +63,7 @@ class BoardOut(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def of(cls, board: Board) -> "BoardOut":
+    def of(cls, board: Board) -> "WhiteboardOut":
         return cls(
             id=board.id,
             space_id=board.space_id,
@@ -77,12 +77,12 @@ class BoardOut(BaseModel):
         )
 
 
-class BoardListed(BoardOut):
+class BoardListed(WhiteboardOut):
     elements: int  # notes, texts and frames on it
 
     @classmethod
     def seen(cls, view: BoardView) -> "BoardListed":
-        return cls(**BoardOut.of(view.board).model_dump(), elements=view.elements)
+        return cls(**WhiteboardOut.of(view.board).model_dump(), elements=view.elements)
 
 
 class BoardSettingsIn(BaseModel):

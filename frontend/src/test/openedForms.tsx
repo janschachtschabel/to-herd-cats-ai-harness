@@ -6,6 +6,7 @@ import { useUsers } from '@/features/admin/users/queries'
 import { AgentDialog } from '@/features/agents/AgentDialog'
 import { ExternalAgentDialog } from '@/features/agents/external/ExternalAgentDialog'
 import { ConnectionDialog } from '@/features/ai/connections/ConnectionDialog'
+import { EditBoardDialog } from '@/features/boards/BoardDialog'
 import { GoogleAppEditDialog } from '@/features/calendars/admin/GoogleAppEditDialog'
 import { useAdminCalendar } from '@/features/calendars/admin/appsQueries'
 import { ConnectImap } from '@/features/mail/mailboxes/ConnectImap'
@@ -20,6 +21,7 @@ import { useSystemTags } from '@/features/tags/queries'
 import { TagDialog } from '@/features/tags/TagDialog'
 import type { Group } from '@/lib/api'
 import { makeApp } from './calendarSync'
+import { makeBoard } from './boards'
 import { makeExternalAgent } from './external'
 import { makeMailbox } from './mail'
 import { makeClient, makeConnector, makeServer } from './mcp'
@@ -98,6 +100,17 @@ export const cases = [
     mine: { name: 'Neu' },
     patch: `/api/ai/connections/${connection.id}`,
     read: `/api/ai/connections/${connection.id}`,
+  }),
+  define({
+    name: 'whiteboard',
+    row: makeBoard(),
+    theirs: { no_ai: true },
+    named: 'Für KI sperren',
+    form: (row) => <EditBoardDialog open mayLock board={row} onOpenChange={noop} />,
+    label: 'Titel',
+    mine: { title: 'Neu' },
+    patch: '/api/boards/b-1',
+    read: '/api/boards/b-1',
   }),
   define({
     name: 'sign-in provider',

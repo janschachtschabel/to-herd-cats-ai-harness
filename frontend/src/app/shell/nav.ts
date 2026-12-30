@@ -39,6 +39,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'agent.manage',
       'skill.manage',
       'calendar.manage',
+      'board.manage',
       'drive.manage',
       'mail.manage',
       'backup.manage',
@@ -64,6 +65,7 @@ export interface AdminLink {
     | '/admin/agents'
     | '/admin/skills'
     | '/admin/calendar'
+    | '/admin/whiteboards'
     | '/admin/integrations'
     | '/admin/backup'
     | '/admin/system'
@@ -79,6 +81,7 @@ export interface AdminLink {
     | 'nav.agents'
     | 'nav.skills'
     | 'nav.calendarSettings'
+    | 'nav.boards'
     | 'nav.integrations'
     | 'nav.backup'
     | 'nav.system'
@@ -96,6 +99,12 @@ export const ADMIN_LINKS: readonly AdminLink[] = [
     to: '/admin/dm-inspect',
     labelKey: 'nav.dmInspect',
     permission: 'dm.inspect',
+  },
+  {
+    theme: 'control',
+    to: '/admin/whiteboards',
+    labelKey: 'nav.boards',
+    permission: 'board.manage',
   },
   { theme: 'ai', to: '/admin/ai', labelKey: 'nav.ai', permission: 'ai.manage' },
   {

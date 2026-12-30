@@ -9,11 +9,13 @@ import {
   Layers,
   ScrollText,
   SquareKanban,
+  StickyNote,
   Ticket,
   Timer,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { automationAbilities } from '@/features/automations/abilities'
+import { boardAbilities } from '@/features/boards/abilities'
 import { calendarAbilities } from '@/features/calendars/abilities'
 import { ProposalsTab } from '@/features/proposals/ProposalsTab'
 import { TabRow, tabLook } from '@/features/shared/TabRow'
@@ -48,12 +50,14 @@ export type SpaceView =
   | 'wiki'
   | 'files'
   | 'proposals'
+  | 'whiteboards'
   | 'settings'
   | (typeof TICKET_VIEWS)[number]['view']
   | (typeof AI_VIEWS)[number]['view']
 
 /** The views of a space as few tabs: its wiki (pages, trash), its files, its proposals
  *  for page editors (with the number of open ones), with `ticket.read` its tickets, with
+ *  `board.read` its whiteboards (while they are switched on), with
  *  `calendar.read` its calendar (the calendar page filtered to the space), and with AI
  *  and a role here (or the right to manage them) its skills and automatic tasks. Tickets
  *  and AI hold several views: a second row names them while one is open. */
@@ -98,6 +102,12 @@ export function SpaceTabs({
           >
             <Ticket className="size-4" aria-hidden />
             {t('tickets.space.tickets')}
+          </Link>
+        )}
+        {boardAbilities(me, space.my_role).read && (
+          <Link to="/spaces/$spaceId/whiteboards" params={params} {...look('whiteboards')}>
+            <StickyNote className="size-4" aria-hidden />
+            {t('boards.title')}
           </Link>
         )}
         {calendarAbilities(space.my_role).read && (

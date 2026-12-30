@@ -1,0 +1,53 @@
+{
+  "nav": { "boards": "Whiteboards" },
+  "adminHome": {
+    "cards": {
+      "whiteboards": "Whether spaces have whiteboards on which teams collect ideas together."
+    }
+  },
+  "boards": {
+    "title": "Whiteboards",
+    "description": "Collect ideas together: write notes, arrange and connect them.",
+    "create": "New whiteboard",
+    "empty": "No whiteboard yet. Create one to collect ideas with your team.",
+    "emptyReader": "This space has no whiteboard yet.",
+    "elements_one": "{{count}} element",
+    "elements_other": "{{count}} elements",
+    "changed": "changed {{when}}",
+    "locked": "Locked for AI",
+    "more": "More actions for “{{title}}”",
+    "rename": "Rename …",
+    "settings": "Title and AI lock …",
+    "delete": "Delete",
+    "deleted": "“{{title}}” deleted.",
+    "restored": "“{{title}}” is back.",
+    "path": "Path to this whiteboard",
+    "form": {
+      "title": "Title",
+      "create": "Create",
+      "edit": "Change whiteboard",
+      "noAi": "Lock for AI",
+      "noAiHelp": "AI members and the AI chat then cannot see this whiteboard and cannot suggest anything on it."
+    },
+    "admin": {
+      "description": "On whiteboards, teams collect ideas on notes together and connect them. Every space can have its own.",
+      "enabled": "Offer whiteboards",
+      "enabledHelp": "Everyone who may read a space sees its whiteboards. Editors and above may create and change them.",
+      "offTitle": "Switch whiteboards off?",
+      "offText": "Nobody can open the whiteboards then, AI members included. Nothing is lost: once you switch them on again, everything is back.",
+      "off": "Switch off"
+    }
+  },
+  "errors": {
+    "board": {
+      "not_found": "This whiteboard does not exist (any more), or you may not see it.",
+      "limit": "This space already has 100 whiteboards. Delete one you no longer need.",
+      "version_conflict": "Somebody else has changed this whiteboard meanwhile.",
+      "item_conflict": "Somebody else has changed this meanwhile.",
+      "item_exists": "This is on the whiteboard already.",
+      "connection_invalid": "This connection does not work: one end is missing, or both are the same.",
+      "full": "This whiteboard is full (at most 1,000 elements and 2,000 connections).",
+      "settings_version_conflict": "Somebody else has changed the switch meanwhile."
+    }
+  }
+}

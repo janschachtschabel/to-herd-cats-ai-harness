@@ -15,10 +15,10 @@ from app.modules.boards.items import BoardItemService, Contents
 from app.modules.boards.schemas import (
     BoardCreate,
     BoardListed,
-    BoardOut,
     BoardSettingsIn,
     BoardSettingsOut,
     BoardUpdate,
+    WhiteboardOut,
 )
 from app.modules.boards.service import BoardService
 from app.modules.boards.switch import BoardSwitchService
@@ -41,25 +41,25 @@ async def list_boards(
     return Page[BoardListed](items=items, next_cursor=page.next_cursor)
 
 
-@space_boards.post("", response_model=BoardOut, status_code=201)
+@space_boards.post("", response_model=WhiteboardOut, status_code=201)
 async def create_board(
     space_id: uuid.UUID, body: BoardCreate, actor: ActorDep, session: SessionDep
-) -> BoardOut:
-    return BoardOut.of(await BoardService(session).create(actor, space_id, body.title))
+) -> WhiteboardOut:
+    return WhiteboardOut.of(await BoardService(session).create(actor, space_id, body.title))
 
 
-@boards.get("", response_model=BoardOut)
-async def get_board(board_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> BoardOut:
-    return BoardOut.of(await BoardService(session).reach(actor, board_id))
+@boards.get("", response_model=WhiteboardOut)
+async def get_board(board_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> WhiteboardOut:
+    return WhiteboardOut.of(await BoardService(session).reach(actor, board_id))
 
 
-@boards.patch("", response_model=BoardOut)
+@boards.patch("", response_model=WhiteboardOut)
 async def update_board(
     board_id: uuid.UUID, body: BoardUpdate, actor: ActorDep, session: SessionDep
-) -> BoardOut:
+) -> WhiteboardOut:
     service = BoardService(session)
     board = await service.update(actor, board_id, body.version, title=body.title, no_ai=body.no_ai)
-    return BoardOut.of(board)
+    return WhiteboardOut.of(board)
 
 
 @boards.delete("", status_code=204)
@@ -71,10 +71,10 @@ async def delete_board(
     return Response(status_code=204)
 
 
-@boards.post("/restore", response_model=BoardOut)
-async def restore_board(board_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> BoardOut:
+@boards.post("/restore", response_model=WhiteboardOut)
+async def restore_board(board_id: uuid.UUID, actor: ActorDep, session: SessionDep) -> WhiteboardOut:
     """Takes a deletion back, within 30 days."""
-    return BoardOut.of(await BoardService(session).restore(actor, board_id))
+    return WhiteboardOut.of(await BoardService(session).restore(actor, board_id))
 
 
 @boards.get("/items", response_model=BoardItemsOut)

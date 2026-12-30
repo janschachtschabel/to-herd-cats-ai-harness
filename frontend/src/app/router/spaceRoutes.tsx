@@ -26,6 +26,8 @@ const BacklogView = lazyRouteComponent(
   () => import('@/features/tickets/sprints/BacklogView'),
   'BacklogView',
 )
+const BoardList = lazyRouteComponent(() => import('@/features/boards/BoardList'), 'BoardList')
+const BoardScreen = lazyRouteComponent(() => import('@/features/boards/BoardScreen'), 'BoardScreen')
 const SpaceSkillsView = lazyRouteComponent(
   () => import('@/features/skills/SpaceSkillsView'),
   'SpaceSkillsView',
@@ -140,6 +142,23 @@ const backlogRoute = createRoute({
   component: BacklogView,
 })
 
+/** A space's whiteboards, and one of them. */
+const whiteboardsRoute = createRoute({
+  getParentRoute: () => spaceRoute,
+  path: '/whiteboards',
+  component: BoardList,
+})
+
+const whiteboardRoute = createRoute({
+  getParentRoute: () => spaceRoute,
+  path: '/whiteboards/$boardId',
+  loader: () => BoardScreen.preload?.(),
+  component: function WhiteboardRoute() {
+    const { boardId } = whiteboardRoute.useParams()
+    return <BoardScreen key={boardId} boardId={boardId} />
+  },
+})
+
 /** A space's proposals (page editors) and one proposal with its diff and decision. */
 const proposalsRoute = createRoute({
   getParentRoute: () => spaceRoute,
@@ -209,6 +228,8 @@ export const spaceTree = spaceRoute.addChildren([
   epicsRoute,
   sprintsRoute,
   backlogRoute,
+  whiteboardsRoute,
+  whiteboardRoute,
   skillsRoute,
   automationsRoute,
   proposalsRoute,

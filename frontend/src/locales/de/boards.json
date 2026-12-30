@@ -1,0 +1,53 @@
+{
+  "nav": { "boards": "Whiteboards" },
+  "adminHome": {
+    "cards": {
+      "whiteboards": "Ob es in den Bereichen Whiteboards gibt, auf denen Teams gemeinsam Ideen sammeln."
+    }
+  },
+  "boards": {
+    "title": "Whiteboards",
+    "description": "Gemeinsam Ideen sammeln: Notizzettel anlegen, ordnen und verbinden.",
+    "create": "Neues Whiteboard",
+    "empty": "Noch kein Whiteboard. Leg eines an, um mit deinem Team Ideen zu sammeln.",
+    "emptyReader": "In diesem Bereich gibt es noch kein Whiteboard.",
+    "elements_one": "{{count}} Element",
+    "elements_other": "{{count}} Elemente",
+    "changed": "geändert {{when}}",
+    "locked": "Für KI gesperrt",
+    "more": "Weitere Aktionen für „{{title}}“",
+    "rename": "Umbenennen …",
+    "settings": "Titel und KI-Sperre …",
+    "delete": "Löschen",
+    "deleted": "„{{title}}“ gelöscht.",
+    "restored": "„{{title}}“ ist wieder da.",
+    "path": "Weg zu diesem Whiteboard",
+    "form": {
+      "title": "Titel",
+      "create": "Anlegen",
+      "edit": "Whiteboard ändern",
+      "noAi": "Für KI sperren",
+      "noAiHelp": "KI-Mitarbeiter und der KI-Chat sehen dieses Whiteboard dann nicht und können nichts vorschlagen."
+    },
+    "admin": {
+      "description": "Auf Whiteboards sammeln Teams gemeinsam Ideen auf Notizzetteln und verbinden sie. Jeder Bereich kann eigene haben.",
+      "enabled": "Whiteboards anbieten",
+      "enabledHelp": "Alle, die einen Bereich lesen dürfen, sehen dessen Whiteboards. Anlegen und ändern dürfen Autoren aufwärts.",
+      "offTitle": "Whiteboards ausschalten?",
+      "offText": "Niemand kann die Whiteboards dann öffnen, auch KI-Mitarbeiter nicht. Es geht nichts verloren: Schaltest du sie wieder ein, ist alles wieder da.",
+      "off": "Ausschalten"
+    }
+  },
+  "errors": {
+    "board": {
+      "not_found": "Dieses Whiteboard gibt es nicht (mehr), oder du darfst es nicht sehen.",
+      "limit": "Dieser Bereich hat schon 100 Whiteboards. Lösche eines, das ihr nicht mehr braucht.",
+      "version_conflict": "Jemand anderes hat dieses Whiteboard inzwischen geändert.",
+      "item_conflict": "Jemand anderes hat das inzwischen geändert.",
+      "item_exists": "Das liegt schon auf dem Whiteboard.",
+      "connection_invalid": "Diese Verbindung geht nicht: Ein Ende fehlt, oder es ist zweimal dasselbe.",
+      "full": "Dieses Whiteboard ist voll (höchstens 1.000 Elemente und 2.000 Verbindungen).",
+      "settings_version_conflict": "Jemand anderes hat den Schalter inzwischen geändert."
+    }
+  }
+}
