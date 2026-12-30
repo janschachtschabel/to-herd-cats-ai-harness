@@ -13,7 +13,13 @@ const carer = {
   manageable: true,
 }
 
-async function menu(space = own, permissions = ['ai.use', 'agent.create_personal'], care = {}) {
+type Permissions = Parameters<typeof makeMe>[0]
+
+async function menu(
+  space = own,
+  permissions: Permissions = ['ai.use', 'agent.create_personal'],
+  care = {},
+) {
   let now = { carer: null, obstacle: null, personal: true, ...care } as object
   const { calls } = mockApi({
     'GET /api/auth/me': makeMe(permissions),
