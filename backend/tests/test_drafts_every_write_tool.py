@@ -15,6 +15,7 @@ from app.modules.agents.toolbox import (
     reading,
     skill_tools,
     ticket_tools,
+    wiki_creating,
     wiki_tools,
 )
 from app.modules.agents.toolbox.base import Effect, ToolContext
@@ -34,6 +35,7 @@ Call = Callable[[Work, ToolContext], Awaitable[str]]
 # Reading tools, and those that write only into the run's own conversation (the place
 # that reads the run's answer anyway): no draft check.
 UNCHECKED = {
+    "list_automations",
     "search",
     "read_page",
     "read_attachment",
@@ -51,6 +53,7 @@ UNCHECKED = {
     "search_mail",
     "read_mail",
     "read_conversation",
+    "read_channel",
     "search_past_runs",
     "load_skill",
     "list_agents",
@@ -118,6 +121,17 @@ async def _update_published(work: Work, ctx: ToolContext) -> str:
     return (await wiki_tools.update_page(ctx, args)).text
 
 
+async def _create_page_in(space_id: object, ctx: ToolContext, parent_id: object = None) -> str:
+    args = wiki_creating.CreatePageArgs(
+        space_id=space_id, parent_id=parent_id, title="t", content_md="c", reason="r"
+    )
+    return (await wiki_creating.create_page(ctx, args)).text
+
+
+async def _create_page(work: Work, ctx: ToolContext) -> str:
+    return await _create_page_in(work.space.id, ctx)
+
+
 async def _to_channel(work: Work, ctx: ToolContext) -> str:
     channel = await channel_in(work.bench, work.space)
     args = message_tools.PostMessageArgs(conversation_id=channel.id, text="t")
@@ -168,6 +182,7 @@ REFUSED: dict[str, Call] = {
     "propose_new_page": _new_page_elsewhere,
     "propose_skill": _skill,
     "update_page": _update_published,
+    "create_page": _create_page,
     "post_message": _to_channel,
     "propose_page_change": _change_elsewhere,
 }
@@ -184,6 +199,11 @@ async def _update_draft(work: Work, ctx: ToolContext) -> str:
     return (await wiki_tools.update_page(ctx, args)).text
 
 
+async def _create_below_draft(work: Work, ctx: ToolContext) -> str:
+    made = await new_page(work.admin, work.space.id, "Oberentwurf", content_md="a")
+    return await _create_page_in(work.space.id, ctx, made["id"])
+
+
 async def _to_own(work: Work, ctx: ToolContext) -> str:
     args = message_tools.PostMessageArgs(conversation_id=ctx.run.conversation_id, text="t")
     return (await message_tools.post_message(ctx, args)).text
@@ -197,6 +217,7 @@ ALLOWED: dict[str, tuple[Call, str]] = {
     "propose_page_change": (_change_here, "Proposal id="),
     "propose_new_page": (_new_page_here, "Proposal id="),
     "update_page": (_update_draft, "Diff of page"),
+    "create_page": (_create_below_draft, "Page id="),
     "post_message": (_to_own, "Posted message"),
 }
 
@@ -205,7 +226,9 @@ ALLOWED: dict[str, tuple[Call, str]] = {
 # (`test_agent_mail_drafting.test_after_a_draft_was_read_nothing_is_drafted_or_sent`).
 # `ask_agent`: waits for the person's release of exactly the question
 # (`test_assistant_asks_reach.test_a_question_after_closed_reading_waits_for_her`).
-ELSEWHERE = {"draft_mail", "send_mail", "ask_agent"}
+# `create_automation`: always released, into a channel by the audience rule
+# (`test_agent_automation_tools.py`).
+ELSEWHERE = {"draft_mail", "send_mail", "ask_agent", "create_automation"}
 
 
 def test_every_tool_of_the_catalog_is_named() -> None:

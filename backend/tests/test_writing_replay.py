@@ -42,6 +42,7 @@ WRITING = {
     "propose_skill": 2,
     "update_memory": 2,
     "update_page": 3,
+    "create_page": 3,
     "assign_ticket": 3,
     "post_message": 3,
     "propose_event": 2,

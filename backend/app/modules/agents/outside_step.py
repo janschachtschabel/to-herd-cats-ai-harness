@@ -53,7 +53,7 @@ from app.modules.agents.approvals.gate import Passed, gate, settle_left
 from app.modules.agents.approvals.models import ApprovalOutcome
 from app.modules.agents.executor_repository import RunSteps
 from app.modules.agents.models import Agent
-from app.modules.agents.outside_sending import UNRELEASED, begun, sent
+from app.modules.agents.outside_sending import UNRELEASED, begun, on_its_own, sent
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import STEP_STATEMENT_TIMEOUT_SECONDS, EventKind, Run, RunEvent
 from app.modules.agents.step_checks import (
@@ -194,12 +194,14 @@ async def _before(
                 )
                 sends = outside.begin is not None
                 if grant == Grant.CONFIRM or held_back or sends:
-                    held = await gate(
-                        *(ctx, spec, args),
-                        personal=reads.personal,
-                        settles=not sends,
-                        repeats=not sends,
-                    )
+                    held: ToolResult | Wait | Passed = Passed.ON_ITS_OWN
+                    if held_back or not await on_its_own(ctx, spec, outside, prepared, agent):
+                        held = await gate(
+                            *(ctx, spec, args),
+                            personal=reads.personal,
+                            settles=not sends,
+                            repeats=not sends,
+                        )
                     if not isinstance(held, Passed):
                         prepared = held
                     elif sends:

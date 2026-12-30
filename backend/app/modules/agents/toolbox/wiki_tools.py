@@ -101,7 +101,7 @@ class UpdatePageArgs(BaseModel):
 
 async def propose_page_change(ctx: WriteContext, args: ProposePageChangeArgs) -> ToolResult:
     attrs = {"page": str(args.page_id)}
-    page = await _page(ctx, args.page_id)
+    page = await readable_page(ctx, args.page_id)
     if page is None or not await can(ctx.session, ctx.actor, Action.PAGE_EDIT, page.space_id):
         return refusal("wiki", NOT_FOUND if page is None else "Not allowed here.", attrs)
     if why := await leaks_into(ctx, page.space_id, editors_only=True):  # page.edit sees it
@@ -152,7 +152,7 @@ async def propose_new_page(ctx: WriteContext, args: ProposeNewPageArgs) -> ToolR
 
 async def update_page(ctx: WriteContext, args: UpdatePageArgs) -> ToolResult:
     attrs = {"page": str(args.page_id)}
-    page = await _page(ctx, args.page_id)
+    page = await readable_page(ctx, args.page_id)
     if page is None:
         return refusal("wiki", NOT_FOUND, attrs)
     if await MemoryRepository(ctx.session, ctx.actor.org_id).is_memory(page.id):
@@ -197,7 +197,7 @@ async def update_page(ctx: WriteContext, args: UpdatePageArgs) -> ToolResult:
 
 
 async def page_subjects(ctx: ToolContext, args: ProposePageChangeArgs) -> list[Subject] | None:
-    page = await _page(ctx, args.page_id)
+    page = await readable_page(ctx, args.page_id)
     return None if page is None else [_subject(page)]
 
 
@@ -206,7 +206,7 @@ async def new_page_subjects(ctx: ToolContext, args: ProposeNewPageArgs) -> list[
         return None
     subjects = [Subject("space", args.space_id, 0, args.space_id)]
     if args.parent_id is not None:
-        parent = await _page(ctx, args.parent_id)
+        parent = await readable_page(ctx, args.parent_id)
         if parent is None:
             return None
         subjects.append(_subject(parent))
@@ -215,7 +215,7 @@ async def new_page_subjects(ctx: ToolContext, args: ProposeNewPageArgs) -> list[
 
 async def update_subjects(ctx: ToolContext, args: UpdatePageArgs) -> list[Subject] | None:
     """Only the call with the preview's token writes; the preview changes nothing."""
-    page = await _page(ctx, args.page_id)
+    page = await readable_page(ctx, args.page_id)
     if page is None or args.token != _token(ctx, page, args.content_md):
         return None
     return [_subject(page)]
@@ -225,7 +225,7 @@ def _subject(page: Page) -> Subject:
     return Subject("page", page.id, page.version, page.space_id)
 
 
-async def _page(ctx: CallContext, page_id: uuid.UUID) -> Page | None:
+async def readable_page(ctx: CallContext, page_id: uuid.UUID) -> Page | None:
     try:
         return await PageReader(ctx.session).for_ai(ctx.actor, page_id)
     except NotFound:

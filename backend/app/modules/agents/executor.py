@@ -181,7 +181,7 @@ class Executor:
             tools: list[ToolSpec] = []
             dropped = 0
             if target.supports_tools:  # the catalog's, then the external ones it is granted
-                specs = offered() + await offered_external(session, org)
+                specs = offered(assistant=agent.assistant) + await offered_external(session, org)
                 tools, dropped = external_bound.bounded(allowed(agent.level, specs, grants))
             if tools:  # some models take them only without reasoning
                 target = replace(target, extra_body=for_tools(target.model, target.extra_body))
@@ -219,7 +219,7 @@ class Executor:
             sections,
             found.asker,
             found.automation_of,
-            found.automation_kind,
+            found.frame,
         )
         history = context.history(found.turns, instructions)
         return run, target, history, instructions, journal.steps

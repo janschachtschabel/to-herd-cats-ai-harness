@@ -12,11 +12,13 @@
 - `open_thread`: where the run delivers, in a channel the thread its term opened. A
   heartbeat's term opens nothing when it fires: the first delivery of its run (its
   answer, a card, the notice of its end) posts the term's entry first
-  (`entries.py`), so a heartbeat that answers `HEARTBEAT_OK` leaves no trace.
+  (`entries.py`), so a heartbeat that answers `HEARTBEAT_OK` leaves no trace. A rule's
+  about messages does the same, and answers in the thread of the messages it was told of
+  when they all stand in one (`_said_in`).
 - `heard_in_place`: whether the run's progress goes live to its place (a heartbeat's
   only once it has delivered something; until then to its owner alone).
 - `silent`: in the transaction that ends the run, whether its answer is a
-  heartbeat's `HEARTBEAT_OK`, which is delivered nowhere; the term's row notes it
+  `HEARTBEAT_OK` of a heartbeat or a rule about messages, delivered nowhere; the term's row notes it
   (`heartbeat_ok`).
 - `ended`: in the transaction that ends the run. A run that did not end `completed`
   counts (`automation.failures`); the third in a row pauses the automation
@@ -33,7 +35,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.agents.run_models import StopReason
 from app.modules.automations import entries, heartbeats, pausing
 from app.modules.automations.event_models import EventNote
-from app.modules.automations.models import AutomationKind, AutomationState, PausedReason
+from app.modules.automations.models import (
+    Automation,
+    AutomationFiring,
+    AutomationKind,
+    AutomationState,
+    EventType,
+    PausedReason,
+)
 from app.modules.automations.repository import AutomationRepository
 from app.modules.messaging.models import ConversationKind, Message
 
@@ -63,7 +72,7 @@ async def assignment(
     if firing.event_type is not None:
         assert firing.event_count is not None and firing.event_objects is not None
         note = EventNote(firing.event_type, firing.event_count, list(firing.event_objects))
-    thread = await repo.thread_of(firing.id, lock=lock)
+    thread = await _said_in(repo, firing, lock=lock) or await repo.thread_of(firing.id, lock=lock)
     return Assignment(firing.instruction, thread, kind, note)
 
 
@@ -71,7 +80,8 @@ async def open_thread(
     session: AsyncSession, org_id: uuid.UUID, run_id: uuid.UUID, *, lock: bool = False
 ) -> Message | None:
     """The thread the run delivers in (None: the top level, or no automation's run);
-    a heartbeat's term's entry is posted now if it is not yet."""
+    the entry of a term that opened none as it fired is posted now, unless the run answers
+    in the thread of the messages it was told of."""
     repo = AutomationRepository(session, org_id)
     firing = await repo.firing_of(run_id)
     if firing is None:
@@ -80,7 +90,9 @@ async def open_thread(
     if automation is None:
         return None
     place = await repo.place(automation)
-    if automation.kind == AutomationKind.HEARTBEAT and place.kind != ConversationKind.DM:
+    if (said := await _said_in(repo, firing, lock=lock)) is not None:
+        return said
+    if _posts_late(firing, automation) and place.kind != ConversationKind.DM:
         if await repo.entry_of(firing.id) is None:
             await entries.opened(session, automation, place, firing.id)
     return await repo.thread_of(firing.id, lock=lock)
@@ -96,9 +108,9 @@ async def heard_in_place(session: AsyncSession, org_id: uuid.UUID, run_id: uuid.
     if firing is None:
         return True
     automation = await repo.get(firing.automation_id)
-    if automation is None or automation.kind != AutomationKind.HEARTBEAT:
+    if automation is None or not _posts_late(firing, automation):
         return True
-    return await repo.entry_of(firing.id) is not None
+    return await repo.entry_of(firing.id) is not None or await repo.has_written(run_id)
 
 
 async def silent(
@@ -113,11 +125,33 @@ async def silent(
     if firing is None:
         return False
     automation = await repo.get(firing.automation_id)
-    if automation is None or automation.kind != AutomationKind.HEARTBEAT:
+    if automation is None or not _posts_late(firing, automation):
         return False
     firing.heartbeat_ok = True
     await session.flush()
     return True
+
+
+def _posts_late(firing: AutomationFiring, automation: Automation) -> bool:
+    """A heartbeat's run and one about messages may find nothing to say: they leave no
+    trace until they deliver something."""
+    return (
+        automation.kind == AutomationKind.HEARTBEAT or firing.event_type == EventType.MESSAGE_POSTED
+    )
+
+
+async def _said_in(
+    repo: AutomationRepository, firing: AutomationFiring, *, lock: bool
+) -> Message | None:
+    """The thread of the messages a rule's run was told of, if they all stand in one
+    thread of the rule's own channel: there it answers, as someone asked there would."""
+    objects = firing.event_objects or []
+    if firing.event_type != EventType.MESSAGE_POSTED or firing.event_count != len(objects):
+        return None
+    threads = {ids["thread_id"] for ids in objects}
+    if len(threads) != 1:
+        return None
+    return await repo.root_at_place(firing.automation_id, uuid.UUID(threads.pop()), lock=lock)
 
 
 async def ended(

@@ -40,6 +40,7 @@ from app.modules.agents.read_repository import ReadRepository, Said
 from app.modules.agents.scope import PlaceKind, place_of
 from app.modules.automations import runs as automation_runs
 from app.modules.automations.event_models import EventNote
+from app.modules.automations.models import EventType
 from app.modules.tickets.models import ticket_key
 from app.runtime.context import Turn
 from app.runtime.untrusted import frame_untrusted
@@ -57,7 +58,8 @@ class Asked:
     reply_to: uuid.UUID | None = None  # the thread its messages go to (None: top level)
     asker: str | None = None  # the asker's name where others read too (None: alone)
     automation_of: str | None = None  # an automation's run: its owner's name
-    automation_kind: str | None = None  # that automation's kind (its frame)
+    automation_kind: str | None = None  # that automation's kind
+    frame: str | None = None  # how the instructions word it (`context.FRAMES`)
 
 
 async def asked(session: AsyncSession, claimed: Claimed) -> Asked | None:
@@ -76,7 +78,9 @@ async def asked(session: AsyncSession, claimed: Claimed) -> Asked | None:
     name = await reads.person_name(claimed.user_id) or "the person who asked"
     automation_of = name if claimed.automation_id is not None else None
     asker = None if alone else name
-    return Asked(found.turns, found.reply_to, asker, automation_of, found.automation_kind)
+    return Asked(
+        found.turns, found.reply_to, asker, automation_of, found.automation_kind, found.frame
+    )
 
 
 async def _automated(session: AsyncSession, claimed: Claimed) -> Asked | None:
@@ -85,12 +89,14 @@ async def _automated(session: AsyncSession, claimed: Claimed) -> Asked | None:
         return None
     reply_to = found.thread.id if found.thread is not None else None
     text = found.instruction
+    kind = frame = str(found.kind) if found.kind is not None else None
     if found.event is not None:
         reads = ReadRepository(session, claimed.org_id)
         text = f"{text}\n\n{await _event_frame(reads, found.event)}"
+        if found.event.type == EventType.MESSAGE_POSTED:
+            frame = "message"  # a frame of its own: it may stay silent
     turns = [Turn("person", text, keep=True)]
-    kind = str(found.kind) if found.kind is not None else None
-    return Asked(turns, reply_to, automation_kind=kind)
+    return Asked(turns, reply_to, automation_kind=kind, frame=frame)
 
 
 async def _event_frame(reads: ReadRepository, note: EventNote) -> str:
