@@ -66,6 +66,10 @@ RETENTION: Mapping[str, Retention] = {
         "each code is deleted by the statement that accepts it; all go with a new set or TOTP",
     ),
     "sign_in_challenge": Upkeep("expires_at", timedelta(0), EXPIRY),
+    # Whiteboards
+    "board": Upkeep("deleted_at", timedelta(days=30), EXPIRY),
+    "board_item": Upkeep("deleted_at", timedelta(days=30), EXPIRY),
+    "board_setting": Keep(_SETTING),
     # Wiki (M2, M9)
     "page": Keep(_CONTENT),
     "page_version": Keep("a page's history; goes with its page"),

@@ -51,6 +51,11 @@ export const AUDIT_ACTIONS = [
   'backup.restore_requested',
   'backup.restored',
   'backup.uploaded',
+  'board.ai_lock_set',
+  'board.created',
+  'board.deleted',
+  'board.restored',
+  'board.settings_set',
   'calendar.account_connected',
   'calendar.account_disconnected',
   'calendar.account_identity_relearned',
@@ -204,6 +209,7 @@ export const AUDIT_AREAS: { key: string; prefixes: string[] }[] = [
   {
     key: 'spaces',
     prefixes: [
+      'board',
       'space',
       'page',
       'attachment',

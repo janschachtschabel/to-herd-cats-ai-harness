@@ -8,6 +8,7 @@ export const AUDIT_TARGETS = [
   'automation',
   'backup_drive',
   'backup_run',
+  'board',
   'calendar',
   'calendar_account',
   'calendar_event',

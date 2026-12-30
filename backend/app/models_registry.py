@@ -25,6 +25,8 @@ from app.modules.automations.event_models import AutomationEvent
 from app.modules.automations.models import Automation, AutomationFiring
 from app.modules.backup_drive.models import BackupDrive
 from app.modules.backups.models import BackupRun
+from app.modules.boards.item_models import BoardItem
+from app.modules.boards.models import Board, BoardSetting
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
@@ -95,6 +97,9 @@ __all__ = [
     "Agent",
     "AgentMemory",
     "AgentSkill",
+    "Board",
+    "BoardItem",
+    "BoardSetting",
     "Calendar",
     "CalendarSetting",
     "CalendarEvent",

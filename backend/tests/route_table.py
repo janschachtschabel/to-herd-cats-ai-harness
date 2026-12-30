@@ -95,6 +95,9 @@ ship without a decision on who may call it. Guards:
   Taking a mail over as a ticket or into a thread (task 14) is `session` too (another's
   mailbox 404 `mailbox.not_found`); a ticket's mail refs are guarded like the ticket
   (`test_mail_takeover.py`).
+- Whiteboards: a space's list and making one are `space`; one board by its id
+  (`/api/boards/{board_id}…`) is `session`: one whose space the caller cannot read answers
+  404 `board.not_found`, as for an unknown id (`test_boards.py`); the switch is `admin`.
 - `vault`: a connected Obsidian vault's calls (spec 2026-12-25-obsidian): no session, the
   connection's key as a bearer; anything else answers 401 `obsidian.key_invalid`
   (`test_obsidian_vault_api.py`). One's own connections (`/api/obsidian/connections`) are
@@ -261,6 +264,16 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", "/api/calendars/{calendar_id}", "calendar"),
     ("GET", "/api/admin/calendar-settings", "admin"),
     ("PUT", "/api/admin/calendar-settings", "admin"),
+    ("GET", "/api/admin/board-settings", "admin"),
+    ("PUT", "/api/admin/board-settings", "admin"),
+    ("GET", "/api/spaces/{space_id}/boards", "space"),
+    ("POST", "/api/spaces/{space_id}/boards", "space"),
+    ("GET", "/api/boards/{board_id}", "session"),
+    ("PATCH", "/api/boards/{board_id}", "session"),
+    ("DELETE", "/api/boards/{board_id}", "session"),
+    ("POST", "/api/boards/{board_id}/restore", "session"),
+    ("GET", "/api/boards/{board_id}/items", "session"),
+    ("POST", "/api/boards/{board_id}/changes", "session"),
     ("GET", "/api/admin/integration-settings", "admin"),
     ("PUT", "/api/admin/integration-settings", "admin"),
     ("GET", "/api/admin/drive-accounts", "admin"),
@@ -620,6 +633,7 @@ def concrete(
         "/api/agents/{agent_id}",
         "/api/automations/{automation_id}",
         "/api/calendars/{calendar_id}",
+        "/api/boards/{board_id}",  # GET and PATCH ignore the query
         "/api/events/{event_id}",  # GET and PATCH ignore the query
         "/api/calendar-subscriptions/{subscription_id}",
         "/api/mail/drafts/{draft_id}",  # GET and PATCH ignore the query
@@ -652,6 +666,7 @@ def concrete(
         "{tool_id}": str(uuid7()),
         "{sprint_id}": str(sprint_id or uuid7()),
         "{calendar_id}": str(calendar_id or uuid7()),
+        "{board_id}": str(uuid7()),
         "{event_id}": str(event_id or uuid7()),
         "{feed_id}": str(uuid7()),
         "{file_id}": str(uuid7()),
@@ -756,6 +771,10 @@ BODIES: dict[tuple[str, str], dict[str, object]] = {
         "oauth_client_id": str(uuid7()),
     },
     ("PATCH", "/api/calendars/{calendar_id}"): {"name": "X", "version": 1},
+    ("PUT", "/api/admin/board-settings"): {"enabled": True, "version": 1},
+    ("POST", "/api/spaces/{space_id}/boards"): {"title": "X"},
+    ("PATCH", "/api/boards/{board_id}"): {"title": "X", "version": 1},
+    ("POST", "/api/boards/{board_id}/changes"): {"restore": [str(uuid7())]},
     ("PUT", "/api/admin/calendar-settings"): {"sync_enabled": True, "version": 1},
     ("PUT", "/api/admin/integration-settings"): {"drive_enabled": True, "version": 1},
     ("POST", "/api/admin/calendar/oauth-clients"): {

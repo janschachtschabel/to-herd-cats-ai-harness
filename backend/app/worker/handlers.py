@@ -3,6 +3,7 @@ all in `registry.REGISTRY`; the worker does so before it starts (`main.py`)."""
 
 import app.modules.agents.hooks  # noqa: F401 -- what messaging asks of agents (runs, names)
 import app.modules.automations.handlers  # noqa: F401 -- automation_events (event rules)
+import app.modules.boards.handlers  # noqa: F401 -- board_live
 import app.modules.calendars.handlers  # noqa: F401 -- calendar_live
 import app.modules.drive.handlers  # noqa: F401 -- drive_live
 import app.modules.mail.handlers  # noqa: F401 -- mail_live

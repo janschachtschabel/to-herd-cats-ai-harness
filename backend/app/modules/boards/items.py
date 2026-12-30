@@ -1,0 +1,215 @@
+"""What lies on a board: reading it, whole or since a revision, and changing it.
+
+A change holds the board's row, so the changes of a board come one after the other and each
+changed item gets a revision of its own. It goes by an item's `version`: one somebody changed
+or deleted meanwhile refuses the whole change (409 `board.item_conflict` with the ids)."""
+
+import uuid
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.access import Action, Actor
+from app.core.clock import SYSTEM_CLOCK, Clock
+from app.core.errors import Conflict, ValidationFailed
+from app.modules.boards.item_models import (
+    LABEL_MAX,
+    MAX_CONNECTIONS,
+    MAX_ELEMENTS,
+    BoardItem,
+    ItemKind,
+)
+from app.modules.boards.item_repository import BoardItemRepository
+from app.modules.boards.item_schemas import BoardChanges, ItemChange, ItemNew, ItemRef, fitting
+from app.modules.boards.live import announce
+from app.modules.boards.models import Board
+from app.modules.boards.service import BoardService
+
+
+@dataclass(frozen=True, slots=True)
+class Contents:
+    items: list[BoardItem]
+    revision: int  # the board's
+    more: bool = False
+
+
+class BoardItemService:
+    def __init__(self, session: AsyncSession, clock: Clock = SYSTEM_CLOCK) -> None:
+        self.session, self.clock = session, clock
+
+    async def since(
+        self, actor: Actor, board_id: uuid.UUID, revision: int, limit: int, *, live: bool
+    ) -> Contents:
+        board = await BoardService(self.session).reach(actor, board_id)
+        at = board.revision  # before the items are read: never ahead of them
+        items = BoardItemRepository(self.session, actor.org_id, board.id)
+        rows = await items.after(revision, limit + 1, live=live)
+        return Contents(rows[:limit], at, more=len(rows) > limit)
+
+    async def change(
+        self,
+        actor: Actor,
+        board_id: uuid.UUID,
+        changes: BoardChanges,
+        *,
+        run_id: uuid.UUID | None = None,
+        suggested: bool = False,
+    ) -> Contents:
+        board = await BoardService(self.session).reach(
+            actor, board_id, Action.BOARD_EDIT, lock=True
+        )
+        work = _Change(self.session, actor, board, self.clock)
+        await work.restore(changes.restore)
+        await work.create(changes.create, run_id=run_id, suggested=suggested)
+        await work.update(changes.update)
+        await work.delete(changes.delete)
+        await self.session.flush()
+        if work.touched:
+            await announce(self.session, actor, board)
+        for item in work.touched.values():
+            await self.session.refresh(item, ["updated_at"])
+        return Contents(list(work.touched.values()), board.revision)
+
+
+class _Change:
+    """One change under the board's lock."""
+
+    def __init__(self, session: AsyncSession, actor: Actor, board: Board, clock: Clock) -> None:
+        self.session, self.actor, self.board, self.clock = session, actor, board, clock
+        self.items = BoardItemRepository(session, actor.org_id, board.id)
+        self.touched: dict[uuid.UUID, BoardItem] = {}
+
+    def _next(self) -> int:
+        self.board.revision += 1
+        return self.board.revision
+
+    def _touch(self, item: BoardItem) -> None:
+        item.version += 1
+        item.revision = self._next()
+        self.touched[item.id] = item
+
+    async def restore(self, ids: list[uuid.UUID]) -> None:
+        """Elements first: a connection comes back only between two items that are there."""
+        if not ids:
+            return
+        found = await self.items.named(ids)
+        if missing := [i for i in ids if i not in found]:
+            raise _conflict(missing)
+        gone = [found[i] for i in ids if found[i].deleted_at is not None]
+        await self._room_for([ItemKind(item.kind) for item in gone])
+        connections = [i for i in gone if i.kind == ItemKind.CONNECTION]
+        for item in (i for i in gone if i.kind != ItemKind.CONNECTION):
+            item.deleted_at = None
+            self._touch(item)
+        await self.session.flush()
+        await self._joinable((c.source_id, c.target_id) for c in connections)
+        for connection in connections:
+            connection.deleted_at = None
+            self._touch(connection)
+
+    async def create(
+        self, new: list[ItemNew], *, run_id: uuid.UUID | None, suggested: bool
+    ) -> None:
+        if not new:
+            return
+        if taken := await self.items.taken([item.id for item in new]):
+            raise Conflict(code="board.item_exists", details={"ids": [str(i) for i in taken]})
+        await self._room_for([item.kind for item in new])
+        elements = [item for item in new if item.kind != ItemKind.CONNECTION]
+        connections = [item for item in new if item.kind == ItemKind.CONNECTION]
+        await self._add(elements, run_id, suggested)
+        await self._joinable((c.source_id, c.target_id) for c in connections)
+        await self._add(connections, run_id, suggested)
+
+    async def _add(self, new: list[ItemNew], run_id: uuid.UUID | None, suggested: bool) -> None:
+        rows = [
+            BoardItem(
+                **item.model_dump(),
+                org_id=self.board.org_id,
+                board_id=self.board.id,
+                author_type=self.actor.principal.type,
+                author_id=self.actor.principal.id,
+                run_id=run_id,
+                suggested=suggested,
+                version=1,
+                revision=self._next(),
+            )
+            for item in new
+        ]
+        await self.items.add(rows)
+        self.touched |= {row.id: row for row in rows}
+
+    async def _joinable(self, ends: Iterable[tuple[uuid.UUID | None, uuid.UUID | None]]) -> None:
+        wanted = {end for pair in ends for end in pair if end is not None}
+        if not wanted:
+            return
+        found = await self.items.named(wanted)
+        for end in wanted:
+            item = found.get(end)
+            if item is None or item.deleted_at is not None or item.kind == ItemKind.CONNECTION:
+                raise ValidationFailed(
+                    "A connection joins two items of the board", code="board.connection_invalid"
+                )
+
+    async def update(self, wanted: list[ItemChange]) -> None:
+        found = await self._current(wanted)
+        for change in wanted:
+            item, values = found[change.id], change.values()
+            if "text" in values:
+                words = fitting(ItemKind(item.kind), str(values["text"]))
+                if words is None:
+                    raise ValidationFailed(f"At most {LABEL_MAX} characters")
+                values["text"] = words
+            different = {k: v for k, v in values.items() if getattr(item, k) != v}
+            for name, value in different.items():
+                setattr(item, name, value)
+            if different:
+                self._touch(item)
+
+    async def delete(self, wanted: list[ItemRef]) -> None:
+        """With an item go the connections at it; the answer names them all, so that the
+        way back can too. One already deleted is left as it is."""
+        found = await self._current(wanted, gone_is_fine=True)
+        named = [found[ref.id] for ref in wanted if found[ref.id].deleted_at is None]
+        if not named:
+            return
+        with_it = await self.items.connections_of([item.id for item in named])
+        now = self.clock.now()
+        for item in {i.id: i for i in (*with_it, *named)}.values():
+            item.deleted_at = now
+            self._touch(item)
+
+    async def _current(
+        self, wanted: Collection[ItemRef], *, gone_is_fine: bool = False
+    ) -> dict[uuid.UUID, BoardItem]:
+        if not wanted:
+            return {}
+        await self.session.flush()
+        found = await self.items.named([ref.id for ref in wanted])
+        stale = []
+        for ref in wanted:
+            item = found.get(ref.id)
+            if item is None or (item.deleted_at is not None and not gone_is_fine):
+                stale.append(ref.id)
+            elif item.deleted_at is None and item.version != ref.version:
+                stale.append(ref.id)
+        if stale:
+            raise _conflict(stale)
+        return found
+
+    async def _room_for(self, kinds: list[ItemKind]) -> None:
+        tally = await self.items.tally()
+        connections = kinds.count(ItemKind.CONNECTION)
+        if (
+            tally.elements + len(kinds) - connections > MAX_ELEMENTS
+            or tally.connections + connections > MAX_CONNECTIONS
+        ):
+            raise Conflict(
+                code="board.full",
+                details={"elements": MAX_ELEMENTS, "connections": MAX_CONNECTIONS},
+            )
+
+
+def _conflict(ids: list[uuid.UUID]) -> Conflict:
+    return Conflict(code="board.item_conflict", details={"ids": [str(i) for i in ids]})

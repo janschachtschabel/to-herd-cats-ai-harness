@@ -103,9 +103,10 @@ LIVE_TYPES: dict[str, str] = {
 BACKUP = "backup.changed"  # sent directly (`modules/backups/live.py`), not from the outbox
 CALENDAR = "calendar.changed"  # published by `modules/calendars/live.py`
 DRIVE = "drive.changed"  # published by `modules/drive/live.py` (the space's id alone)
+BOARD = "board.changed"  # published by `modules/boards/live.py` (the board's id)
 MAIL = "mail.changed"  # published by `modules/mail/live.py` (the mailbox's id)
 INVITED = "event.invited"
-LIVE_NAMES = frozenset(LIVE_TYPES.values()) | {BACKUP, CALENDAR, DRIVE, MAIL}
+LIVE_NAMES = frozenset(LIVE_TYPES.values()) | {BACKUP, BOARD, CALENDAR, DRIVE, MAIL}
 TICKET_TYPES = frozenset({"ticket.created", "ticket.updated"})
 # Events for a space (no conversation, no person): sprints for whoever may read tickets
 # there, proposals for whoever may edit pages there (`LiveEvent.space_action`).
@@ -149,6 +150,7 @@ class LiveEvent:
     calendar_id: uuid.UUID | None = None  # calendar.changed only (with `space_id`)
     event_id: uuid.UUID | None = None  # event.invited only (with `user_id`)
     mailbox_id: uuid.UUID | None = None  # mail.changed only (`space_id` or `user_id`)
+    board_id: uuid.UUID | None = None  # board.changed only (with `space_id`)
 
     @property
     def for_space(self) -> bool:
@@ -163,6 +165,8 @@ class LiveEvent:
             return Action.CALENDAR_READ
         if self.name == DRIVE:
             return Action.DRIVE_READ
+        if self.name == BOARD:
+            return Action.BOARD_READ
         if self.name == MAIL:
             return Action.MAIL_READ
         return Action.PAGE_EDIT if self.name == "proposal.changed" else Action.TICKET_READ
@@ -199,6 +203,8 @@ class LiveEvent:
             data["e"] = str(self.event_id)
         if self.mailbox_id is not None:
             data["i"] = str(self.mailbox_id)
+        if self.board_id is not None:
+            data["d"] = str(self.board_id)
         return json.dumps(data, separators=(",", ":"))
 
     def frame(self) -> bytes:
@@ -208,6 +214,10 @@ class LiveEvent:
         if self.name == MAIL:
             return sse_frame(
                 self.name, {"mailbox_id": _text(self.mailbox_id), "space_id": _text(self.space_id)}
+            )
+        if self.for_space and self.name == BOARD:
+            return sse_frame(
+                self.name, {"space_id": str(self.space_id), "board_id": _text(self.board_id)}
             )
         if self.for_space and self.name == DRIVE:
             return sse_frame(self.name, {"space_id": str(self.space_id)})
