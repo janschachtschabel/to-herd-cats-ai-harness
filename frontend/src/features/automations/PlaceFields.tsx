@@ -123,14 +123,24 @@ function ChannelSelect({
   const channels = useChannels()
   const spaces = useSidebarSpaces()
   const spaceNames = new Map(spaces.items.map((space) => [space.id, space.name]))
+  // An event rule stands only in the channels of a space one manages (as the API has it).
+  const rule = values.kind === 'event'
+  const managed = new Set(spaces.items.filter((s) => s.my_role === 'admin').map((s) => s.id))
   const offered = channels.items.filter(
     (c) =>
-      c.kind === 'channel' && !c.archived_at && c.can_post && (!spaceId || c.space_id === spaceId),
+      c.kind === 'channel' &&
+      !c.archived_at &&
+      c.can_post &&
+      (spaceId ? c.space_id === spaceId : !rule || managed.has(c.space_id ?? '')),
   )
   return (
     <Field
       label={t('automations.form.channel')}
-      hint={t('automations.form.channelHint')}
+      hint={t(
+        rule && values.eventType === 'message.posted'
+          ? 'automations.form.channelListensHint'
+          : 'automations.form.channelHint',
+      )}
       error={error}
     >
       {(props) => (

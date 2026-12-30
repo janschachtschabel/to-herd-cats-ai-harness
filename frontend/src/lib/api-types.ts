@@ -7937,9 +7937,11 @@ export interface components {
         };
         /**
          * AgentSpaceOut
-         * @description A space the agent is a member of, with its `role` there.
+         * @description A space the agent is a member of, with its `role` there and whether agents write
+         *     in that space themselves or only propose (`agent_write_policy`, the space's rule).
          */
         AgentSpaceOut: {
+            agent_write_policy: components["schemas"]["AgentWritePolicy"];
             /**
              * Id
              * Format: uuid

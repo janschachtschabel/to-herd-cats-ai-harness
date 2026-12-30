@@ -13,6 +13,7 @@ import { formatDateTime } from '@/lib/format'
 import type { MailboxAbilities } from '../abilities'
 import { useMailboxMutations } from '../mutations'
 import type { Mailbox } from '../queries'
+import { AgentSendSwitch } from './AgentSendSwitch'
 import { AgentSwitch } from './AgentSwitch'
 import { ConnectImap } from './ConnectImap'
 import { IntakeSwitch } from './IntakeSwitch'
@@ -98,6 +99,7 @@ export function MailboxRow({
       {reconnecting && <ReconnectImap mailbox={mailbox} onDone={() => setReconnecting(false)} />}
       <IntakeSwitch mailbox={mailbox} moderates={abilities.intake} />
       <AgentSwitch mailbox={mailbox} manages={abilities.manage} />
+      <AgentSendSwitch mailbox={mailbox} manages={abilities.manage} />
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>

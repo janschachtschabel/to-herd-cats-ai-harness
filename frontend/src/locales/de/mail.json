@@ -292,6 +292,18 @@
       "disable": "Für Agenten schließen",
       "confirmTitle": "Postfach für deine Agenten öffnen?",
       "confirm": "Öffnen"
+    },
+    "agentsSend": {
+      "title": "Senden ohne Nachfrage",
+      "on": "Selbstständige Agenten senden aus diesem Postfach, ohne vorher zu fragen.",
+      "off": "Vor jeder E-Mail fragt der Agent erst nach.",
+      "warning": "Achtung: Eingeschaltet gehen E-Mails hinaus, die vorher kein Mensch gelesen hat, und sie lassen sich nicht zurückholen. Fremde können den Agenten mit einer geschickt geschriebenen E-Mail zu einer falschen Antwort verleiten.",
+      "whoOwn": "Das gilt nur für deine Agenten, die auf „Arbeitet selbstständig“ und Stufe 4 stehen.",
+      "whoTeam": "Das gilt für alle Agenten, die in diesem Bereich schreiben dürfen und auf „Arbeitet selbstständig“ und Stufe 4 stehen.",
+      "enable": "Senden ohne Nachfrage erlauben …",
+      "disable": "Wieder nachfragen lassen",
+      "confirmTitle": "E-Mails ohne Nachfrage senden lassen?",
+      "confirm": "Trotzdem erlauben"
     }
   },
   "errors": {
@@ -363,7 +375,8 @@
       "sending": "Aus diesem Postfach wird gerade gesendet. Versuche es gleich noch einmal.",
       "unavailable": "Das Postfach ruht gerade.",
       "username_invalid": "Dieser Benutzername geht nicht.",
-      "version_conflict": "Das Postfach wurde inzwischen geändert."
+      "version_conflict": "Das Postfach wurde inzwischen geändert.",
+      "agents_send_needs_access": "Öffne das Postfach zuerst für deine Agenten. Erst dann kannst du das Senden ohne Nachfrage erlauben."
     }
   }
 }

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import SpaceRole
 from app.core.principal import PrincipalType
-from app.modules.spaces.models import Space, SpaceKind, SpaceMember
+from app.modules.spaces.models import AgentWritePolicy, Space, SpaceKind, SpaceMember
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,6 +17,7 @@ class AgentSpace:
     name: str
     kind: SpaceKind
     role: SpaceRole
+    agent_write_policy: AgentWritePolicy
 
 
 class AgentSpaceRepository:
@@ -28,7 +29,9 @@ class AgentSpaceRepository:
         self, agent_id: uuid.UUID, after: tuple[str, uuid.UUID] | None, limit: int
     ) -> list[AgentSpace]:
         stmt = (
-            select(Space.id, Space.name, Space.kind, SpaceMember.role)
+            select(
+                Space.id, Space.name, Space.kind, Space.agent_write_policy, SpaceMember.role
+            )
             .join(SpaceMember, SpaceMember.space_id == Space.id)
             .where(
                 Space.org_id == self.org_id,
@@ -41,4 +44,13 @@ class AgentSpaceRepository:
         if after is not None:
             stmt = stmt.where(tuple_(Space.name, Space.id) > tuple_(*after))
         rows = await self.session.execute(stmt)
-        return [AgentSpace(r.id, r.name, SpaceKind(r.kind), SpaceRole(r.role)) for r in rows]
+        return [
+            AgentSpace(
+                id=r.id,
+                name=r.name,
+                kind=SpaceKind(r.kind),
+                role=SpaceRole(r.role),
+                agent_write_policy=AgentWritePolicy(r.agent_write_policy),
+            )
+            for r in rows
+        ]
