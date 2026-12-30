@@ -6290,6 +6290,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/care": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Care
+         * @description Which agent keeps the space's wiki, and whether the caller may set one up.
+         */
+        get: operations["get_care_api_spaces__space_id__care_get"];
+        put?: never;
+        /**
+         * Set Up Care
+         * @description The agent, its pages and its tasks in one step.
+         */
+        post: operations["set_up_care_api_spaces__space_id__care_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/channels": {
         parameters: {
             query?: never;
@@ -9098,6 +9122,44 @@ export interface components {
              */
             id: string;
             type: components["schemas"]["MessageKind"];
+        };
+        /** CareIn */
+        CareIn: {
+            mode: components["schemas"]["CareMode"];
+        };
+        /**
+         * CareMode
+         * @enum {string}
+         */
+        CareMode: "write" | "propose";
+        /**
+         * CareOut
+         * @description `obstacle`: why the caller cannot set it up (null: she can, unless an active agent
+         *     keeps the wiki already). `personal`: it becomes the caller's own agent.
+         */
+        CareOut: {
+            carer: components["schemas"]["CarerOut"] | null;
+            obstacle: components["schemas"]["Obstacle"] | null;
+            /** Personal */
+            personal: boolean;
+        };
+        /**
+         * CarerOut
+         * @description `mode`: what the agent's level and the space's rule for agents let it do now.
+         *     `manageable`: the caller may open the agent's page.
+         */
+        CarerOut: {
+            /**
+             * Agent Id
+             * Format: uuid
+             */
+            agent_id: string;
+            /** Manageable */
+            manageable: boolean;
+            mode: components["schemas"]["CareMode"];
+            /** Name */
+            name: string;
+            status: components["schemas"]["AgentStatus"];
         };
         /** CatalogEntry */
         CatalogEntry: {
@@ -12993,6 +13055,12 @@ export interface components {
             /** Space Name */
             space_name: string;
         };
+        /**
+         * Obstacle
+         * @description Why the caller cannot set it up now.
+         * @enum {string}
+         */
+        Obstacle: "not_allowed" | "space_closed" | "no_tools";
         /**
          * OccurrenceOut
          * @description One occurrence in the window. `recurrence_id`: for an occurrence of a series,
@@ -30569,6 +30637,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_care_api_spaces__space_id__care_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_up_care_api_spaces__space_id__care_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareOut"];
                 };
             };
             /** @description Validation Error */

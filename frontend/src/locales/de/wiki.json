@@ -524,6 +524,36 @@
       "endNamed": "„{{name}}“ beenden",
       "endTitle": "Verbindung beenden?",
       "endText": "„{{name}}“ gleicht danach nicht mehr ab. Das lässt sich nicht zurücknehmen; die Notizen bleiben auf beiden Seiten."
+    },
+    "care": {
+      "menu": "Von KI pflegen lassen …",
+      "title": "Wiki von KI pflegen lassen",
+      "description": "Ein KI-Mitarbeiter trägt Wissen aus deinen Quellen zusammen und hält die Seiten dieses Bereichs aktuell.",
+      "what": {
+        "sources": "Du legst Dateien und Notizen auf der Seite „Quellen“ ab. Sie bleiben unverändert.",
+        "wiki": "Der KI-Mitarbeiter liest sie, schreibt daraus verknüpfte Seiten und führt ein Verzeichnis und ein Protokoll.",
+        "check": "Einmal in der Woche sucht er Widersprüche, Veraltetes und Lücken."
+      },
+      "mode": {
+        "label": "Wie soll er arbeiten?",
+        "write": "Er schreibt selbst",
+        "writeHelp": "Änderungen stehen sofort im Wiki. Jede ist eine Version, die du zurücknehmen kannst.",
+        "propose": "Er macht Vorschläge",
+        "proposeHelp": "Jede neue oder geänderte Seite wartet, bis jemand sie annimmt."
+      },
+      "opensSpace": "In diesem Bereich dürfen KI-Mitarbeiter dann selbst schreiben, auch andere, die hier Mitglied sind.",
+      "cost": "Er arbeitet mit deinen Rechten und auf dein KI-Budget. Für KI gesperrte Seiten liest er nicht.",
+      "help": "Mehr dazu",
+      "setUp": "Einrichten",
+      "settingUp": "Wird eingerichtet …",
+      "keptBy": "Dieses Wiki pflegt {{name}}.",
+      "resting": "{{name}} hat dieses Wiki gepflegt und ruht gerade.",
+      "now": {
+        "write": "Er schreibt selbst.",
+        "propose": "Er macht Vorschläge, die jemand annimmt."
+      },
+      "next": "Lege etwas auf der Seite „Quellen“ ab: Eine Viertelstunde später fängt er an. Was er getan hat, schreibt er dir als Direktnachricht. Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
+      "open": "KI-Mitarbeiter öffnen"
     }
   },
   "errors": {
@@ -593,6 +623,12 @@
       "path_changed": "Die Datei wurde inzwischen verschoben oder umbenannt.",
       "path_invalid": "Dieser Name oder Ordner geht in der App nicht.",
       "path_taken": "Dort gibt es schon eine Datei mit diesem Namen."
+    },
+    "wiki_care": {
+      "not_allowed": "Das richtet ein, wer diesen Bereich und die KI-Mitarbeiter verwaltet.",
+      "space_closed": "Dieser Bereich ist für dein KI-Modell gesperrt. Öffne ihn zuerst in den Einstellungen des Bereichs.",
+      "no_tools": "Dein KI-Modell kann keine Werkzeuge benutzen und deshalb kein Wiki pflegen.",
+      "taken": "Dieses Wiki pflegt schon ein KI-Mitarbeiter."
     }
   }
 }

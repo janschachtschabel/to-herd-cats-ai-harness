@@ -27,8 +27,10 @@ lesbarem Text; mit der optionalen Umwandlung auch PDF-, Word-, Excel- und
 PowerPoint-Dateien und Scans (per OCR), so dass die Suche sie findet und eine Datei zur
 Seite werden kann. Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
 hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Im **Open
-Knowledge Format** (OKF) geht Wissen an andere KI-Werkzeuge und kommt von ihnen. Mehr:
-[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md).
+Knowledge Format** (OKF) geht Wissen an andere KI-Werkzeuge und kommt von ihnen. Auf Wunsch pflegt
+ein KI-Mitarbeiter das Wiki eines Bereichs aus seinen Quellen. Mehr:
+[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md),
+[KI-Pflege](WIKI-PFLEGE.md).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
