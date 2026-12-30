@@ -14,6 +14,9 @@ skills:
   summary:
     de: Vergleicht Wettbewerber nach Funktionen, Positionierung, Stärken und Schwächen und leitet Folgen für die eigene Produktstrategie ab.
     en: Compares competitors by features, positioning, strengths and weaknesses and draws the consequences for your own product strategy.
+  german:
+    sha256: de9ec54dce86e4458bf5d0bcf5388992a797f5f2681fb1b305750f493313c391
+    translated_from: 200bb93d06f98c40fe5a3b36325ac63606332ed2e1f239e079acc2a23c1803eb
 - name: write-spec
   category: product
   path: product-management/skills/write-spec/SKILL.md
@@ -25,6 +28,9 @@ skills:
   summary:
     de: Schreibt eine Anforderungsspezifikation mit Problem, Zielen, Nicht-Zielen, User Stories, priorisierten Anforderungen und Erfolgsmessung.
     en: Writes a requirements specification with problem, goals, non-goals, user stories, prioritised requirements and success metrics.
+  german:
+    sha256: 9b39836fae727ea9a2515669626ac6ced1075ff351bc5ae831f7cc3b127c838f
+    translated_from: 312dcbb377f20258c3bd790ed8437d8e6b1048c4882ad4e72a7e9b48c575ba7b
 - name: roadmap-update
   category: product
   path: product-management/skills/roadmap-update/SKILL.md
@@ -36,6 +42,9 @@ skills:
   summary:
     de: 'Legt eine Roadmap an oder aktualisiert sie: Einträge, Status, Priorisierung mit RICE oder MoSCoW, Abhängigkeiten und Kapazität.'
     en: 'Creates or updates a roadmap: items, status, prioritisation with RICE or MoSCoW, dependencies and capacity.'
+  german:
+    sha256: e66938e1348de4c9291c1afd02eff6ae020f55b1eb3b1af7ed4f39cbdffab7e8
+    translated_from: 14385c867136e1c243e2dc8a77e6d4e9df1a4646d7f4f08fb1a0f43576a692db
 - name: sprint-planning
   category: product
   path: product-management/skills/sprint-planning/SKILL.md
@@ -47,6 +56,9 @@ skills:
   summary:
     de: Plant einen Sprint mit Ziel, Kapazität des Teams, priorisiertem Backlog, Risiken und Definition of Done.
     en: Plans a sprint with a goal, the team's capacity, a prioritised backlog, risks and a definition of done.
+  german:
+    sha256: ec6617d0648aefa232cd5370c1e49a1b9274e6f5fa31b491964623edc5925c37
+    translated_from: 6364495c2f8b892658c36f246664f9c64ee10bc5440fa9aaac9e6e03a8813875
 - name: stakeholder-update
   category: product
   path: product-management/skills/stakeholder-update/SKILL.md
@@ -58,6 +70,9 @@ skills:
   summary:
     de: Schreibt ein Update passend zur Zielgruppe, von der Geschäftsleitung bis zum Kundenkreis, mit Ampelstatus, Risiken und klaren Bitten.
     en: Writes an update fitted to its audience, from leadership to customers, with a traffic-light status, risks and clear asks.
+  german:
+    sha256: a3ab50909ec3b9b954d6aadcaf2d123639a9a240162f1973768b380d9a599456
+    translated_from: e3a55015c4dd9ae989a970c7ca2093f98946956c5236dc4b6b210ec669979c36
 - name: synthesize-research
   category: product
   path: product-management/skills/synthesize-research/SKILL.md
@@ -69,6 +84,9 @@ skills:
   summary:
     de: Fasst Interviews, Umfragen und Rückmeldungen zu Themen, Erkenntnissen mit Belegen, Personas und Empfehlungen zusammen.
     en: Turns interviews, surveys and feedback into themes, findings with evidence, personas and recommendations.
+  german:
+    sha256: a300963ce9d089d18dbd7378ae9b065abbdfe0fbf6d76226a2d006b37a6ed35d
+    translated_from: c088c78bdedcc5e87cd8f78af531f3f811dce9b71a5396506ca56bf0b03b181f
 - name: ticket-triage
   category: support
   path: customer-support/skills/ticket-triage/SKILL.md
@@ -80,6 +98,9 @@ skills:
   summary:
     de: Ordnet eine eingehende Kundenanfrage nach Kategorie und Priorität ein, prüft auf Dubletten, schlägt die Weiterleitung und eine erste Antwort vor.
     en: Sorts an incoming customer request by category and priority, checks for duplicates and suggests routing and a first reply.
+  german:
+    sha256: fa68a34c71111a8e2461e3cf039d665422a8f24296bf839d76901b43db554e5c
+    translated_from: 7b79fa097ab00332d9437e080b628d2f0a13f5cbddf3198388dc4957ab997c0e
 - name: draft-response
   category: support
   path: customer-support/skills/draft-response/SKILL.md
@@ -91,6 +112,9 @@ skills:
   summary:
     de: Entwirft eine Antwort an Kundschaft passend zu Lage, Beziehung und Kanal, mit Hinweisen, was vor dem Senden zu prüfen ist.
     en: Drafts a reply to a customer fitted to the situation, relationship and channel, with notes on what to check before sending.
+  german:
+    sha256: 542d8f72f54e84f0e0c1196a1272071ab3ddbc5354fff7085ed51070563980cb
+    translated_from: a43112087bcfbf54308fc6d0b3dca420f30820db5cc2020203cdd3b8af25892e
 - name: kb-article
   category: support
   path: customer-support/skills/kb-article/SKILL.md
@@ -102,6 +126,9 @@ skills:
   summary:
     de: 'Macht aus einer gelösten Anfrage einen auffindbaren Hilfeartikel: Anleitung, Fehlerbehebung, FAQ oder bekanntes Problem.'
     en: 'Turns a resolved request into a findable help article: how-to, troubleshooting, FAQ or known issue.'
+  german:
+    sha256: 0857af2e2735373912d129600f258dd7adf1bf587e8ba3fae363e140314c559a
+    translated_from: 9ea908b55271a9be9410f28d568ca02d8f189d982b5ee8d9ac05d0728a440977
 - name: customer-escalation
   category: support
   path: customer-support/skills/customer-escalation/SKILL.md
@@ -113,6 +140,9 @@ skills:
   summary:
     de: Bündelt ein Kundenproblem zu einer Eskalation mit Auswirkung, Reproduktionsschritten, Ziel-Team und Nachverfolgung.
     en: Packages a customer issue into an escalation with impact, reproduction steps, the target team and follow-up.
+  german:
+    sha256: 2748bb34afe07294eef2eca2fdab3f2b6117b5c8bee4c0e7a4ce5de66a0369ee
+    translated_from: f8885f60800d89dc9e3d5764448b8d2011224ff7899aecddce56647246f556b3
 - name: content-creation
   category: marketing
   path: marketing/skills/content-creation/SKILL.md
@@ -124,6 +154,9 @@ skills:
   summary:
     de: Vorlagen und Regeln für Blog, soziale Medien, Newsletter, Landingpage, Pressemitteilung und Fallstudie, mit SEO und Handlungsaufrufen.
     en: Templates and rules for blog, social media, newsletter, landing page, press release and case study, with SEO and calls to action.
+  german:
+    sha256: 4983aa23a077c3d81417fe294911a57263656128a53fc777aff5d020d1fb2e23
+    translated_from: 8523334c55319564a4d00cfa7f417a011e8f0ec1597fb2a41a8f3c87b1f8e0f9
 - name: draft-content
   category: marketing
   path: marketing/skills/draft-content/SKILL.md
@@ -135,6 +168,9 @@ skills:
   summary:
     de: Entwirft einen Marketingtext nach Art, Zielgruppe, Kernbotschaften und Ton, mit SEO-Hinweisen und Vorschlägen für nächste Schritte.
     en: Drafts a piece of marketing content by type, audience, key messages and tone, with SEO notes and suggested next steps.
+  german:
+    sha256: 7da68d702d0103129f5e5ad2a2d653379671304b8943d0cfb6219ac2099d5063
+    translated_from: 04bf2a2cde1f0365c59ed769ce182c153e635643d2ba4605dbed142c9c8f3269
 - name: campaign-plan
   category: marketing
   path: marketing/skills/campaign-plan/SKILL.md
@@ -146,6 +182,9 @@ skills:
   summary:
     de: Erstellt ein Kampagnen-Briefing mit Ziel, Zielgruppe, Botschaften, Kanälen, Redaktionsplan, Budget und Kennzahlen.
     en: Creates a campaign brief with goal, audience, messages, channels, content calendar, budget and metrics.
+  german:
+    sha256: 79e26b4fdd5985e52a8b0800e16c739f756aec1dda8ccabd49916b0d70bcf9d9
+    translated_from: 2af2057b33475dd442936092a376e7f9c0e7da68a7082bd57c2701341b65c852
 - name: brand-review
   category: marketing
   path: marketing/skills/brand-review/SKILL.md
@@ -157,6 +196,9 @@ skills:
   summary:
     de: Prüft Inhalte gegen Markenstimme, Stilregeln und Botschaften, markiert Abweichungen und rechtlich heikle Aussagen und schlägt Fassungen vor.
     en: Checks content against brand voice, style rules and messaging, flags deviations and legally risky claims and suggests revisions.
+  german:
+    sha256: 2d5f1daa2d1008139c1f095f30a9c95bd4c5e16888cf1e83801d7423f3885d2d
+    translated_from: 94cbc15d8232a276ebbac6b7c40007e855aec05539eab8bb6db422c4c17cb2e0
 - name: sql-queries
   category: data
   path: data/skills/sql-queries/SKILL.md
@@ -168,6 +210,9 @@ skills:
   summary:
     de: Hinweise für korrektes, schnelles und lesbares SQL in den gängigen Dialekten, mit Mustern für Fenster, Kohorten, Trichter und Dubletten.
     en: Guidance for correct, fast and readable SQL across common dialects, with patterns for windows, cohorts, funnels and duplicates.
+  german:
+    sha256: f5131165e443876052bf52fc321ae7f505ff4c803a9053731c1a5165c87f2339
+    translated_from: 7855417d09ca4ec81502f78e8d6b0363e650dfdfbbda7eddf3537da86febd65d
 - name: write-query
   category: data
   path: data/skills/write-query/SKILL.md
@@ -179,6 +224,9 @@ skills:
   summary:
     de: Schreibt aus einer Beschreibung eine SQL-Abfrage für den gewählten Dialekt, erklärt ihre Teile und nennt Hinweise zur Leistung.
     en: Writes an SQL query from a description for the chosen dialect, explains its parts and adds notes on performance.
+  german:
+    sha256: 883881d37cf56d9e0df74e0d769ab25b6f8c2f555094af3aada8a9903eb97f47
+    translated_from: 5393590a6727fad3c0c8cf23c1361e0714620df6bd48b9dc1b40e5e135700349
 - name: statistical-analysis
   category: data
   path: data/skills/statistical-analysis/SKILL.md
@@ -190,6 +238,9 @@ skills:
   summary:
     de: Beschreibende Statistik, Trends, Ausreißer und Hypothesentests, mit Warnungen vor typischen Fehlschlüssen.
     en: Descriptive statistics, trends, outliers and hypothesis tests, with warnings about common fallacies.
+  german:
+    sha256: 4e5957e44313d7aad065ede45f3d8cbfa5f6d972d76e46d16203cfd6f1b86f81
+    translated_from: 487b61082f3ad372f8dcbc8ddfcb25bbf2fa30f8fb933b77790e4dc37e481fff
 - name: validate-data
   category: data
   path: data/skills/validate-data/SKILL.md
@@ -201,6 +252,9 @@ skills:
   summary:
     de: Prüft eine Auswertung auf Methode, Rechenfehler, Verzerrungen und Darstellung und gibt eine Einschätzung, ob sie geteilt werden kann.
     en: Checks an analysis for method, calculation errors, biases and presentation and judges whether it is ready to share.
+  german:
+    sha256: d89381be5f86fbd6d61eed99e869331eb8d7045eab1652d78a2f67fb190c0ab8
+    translated_from: f0b83d15df33be57afe1eee53bb4a0e7c87aa59a8d2f062cb845af750b663c0a
 - name: interview-prep
   category: people
   path: human-resources/skills/interview-prep/SKILL.md
@@ -212,6 +266,9 @@ skills:
   summary:
     de: Erstellt einen strukturierten Gesprächsleitfaden mit Kompetenzen, Fragen, Bewertungsbogen und Vorlage für die Nachbesprechung.
     en: Creates a structured interview kit with competencies, questions, a scorecard and a debrief template.
+  german:
+    sha256: 7abef75a229238ec39c9297f335a72347aca85a6ed5d154fd8793f0dba6f430f
+    translated_from: 2c772eea591ea0438890749eef6f6de9d1b3cbebc3e816d7b268334b1d0fd3c2
 - name: performance-review
   category: people
   path: human-resources/skills/performance-review/SKILL.md
@@ -223,6 +280,9 @@ skills:
   summary:
     de: Vorlagen für Selbsteinschätzung, Beurteilung durch die Führungskraft und Kalibrierung, mit Hinweisen für gutes Feedback.
     en: Templates for self-assessment, manager review and calibration, with guidance on good feedback.
+  german:
+    sha256: b0c75ea0f8ce70c8f7a5652330ef0a125df9dcc786165b19e661d3d65ece6669
+    translated_from: 70af67827ce88913674825c55c46c59a844c85dd5cdaf734ca7cb69f0e14cf05
 - name: onboarding
   category: people
   path: human-resources/skills/onboarding/SKILL.md
@@ -234,6 +294,9 @@ skills:
   summary:
     de: 'Plant die Einarbeitung einer neuen Person: Vorbereitung, erster Tag, erste Woche, Ziele für 30, 60 und 90 Tage und Ansprechpersonen.'
     en: 'Plans onboarding for a new team member: preparation, first day, first week, 30-, 60- and 90-day goals and contacts.'
+  german:
+    sha256: 6c4af9effffd6f96c02c9950fb140cbda4eb121c32b7512724df03f044f7331a
+    translated_from: 42f186c5baddf15a77154721a8790ad0ffb95f60d267f4d686a52b395cc5857a
 - name: policy-lookup
   category: people
   path: human-resources/skills/policy-lookup/SKILL.md
@@ -245,6 +308,9 @@ skills:
   summary:
     de: Beantwortet Fragen zu Richtlinien und Leistungen in einfacher Sprache, mit Zitat, Quelle und Ansprechperson für Sonderfälle.
     en: Answers questions about policies and benefits in plain language, with the quoted text, its source and a contact for special cases.
+  german:
+    sha256: e4c283d0aa6787c3bdc517bef851adf83e4088c602d7665ba8529391f3bd1edc
+    translated_from: 238f16491e5a4c30a19c627490d2ad7125470b2b075a5967a36c4c382d7e2e90
 - name: process-doc
   category: operations
   path: operations/skills/process-doc/SKILL.md
@@ -256,6 +322,9 @@ skills:
   summary:
     de: Beschreibt einen Ablauf als Standardvorgehen mit Zweck, Rollen (RACI), Schritten, Ausnahmen und Kennzahlen.
     en: Writes up a process as a standard operating procedure with purpose, roles (RACI), steps, exceptions and metrics.
+  german:
+    sha256: 71dfc3cb7d6b9b88b0758213f4ba06dda9603196bd87fb48efd07dc58f646908
+    translated_from: 3dfcba6cb11d0e9a2f8f54285be83e2d281d235293afbeb441f4a354dce33a9e
 - name: runbook
   category: operations
   path: operations/skills/runbook/SKILL.md
@@ -267,6 +336,9 @@ skills:
   summary:
     de: Schreibt eine Schritt-für-Schritt-Anleitung für eine wiederkehrende Aufgabe, mit erwarteten Ergebnissen, Fehlerbehebung, Rückweg und Eskalation.
     en: Writes a step-by-step guide for a recurring task, with expected results, troubleshooting, rollback and escalation.
+  german:
+    sha256: 51f7cceea64151186a732fd816ecece4304ab56d49ddad3729f1a30918067d96
+    translated_from: c9a102a9ddd4efe966a5efaae8508cc0cfc8a90030a3ed8e1925497bb3bc51e5
 - name: status-report
   category: operations
   path: operations/skills/status-report/SKILL.md
@@ -278,6 +350,9 @@ skills:
   summary:
     de: Erstellt einen Statusbericht mit Kennzahlen, Erfolgen, laufenden Arbeiten, Risiken, offenen Entscheidungen und Prioritäten.
     en: Creates a status report with metrics, wins, work in progress, risks, open decisions and priorities.
+  german:
+    sha256: ae02d4136592ca46b9e1b0677f2b12145ed6e4e343e407d7bf1adf7e4cc79f30
+    translated_from: bb0be8434a137d62486ec034200945619ab6338dd6744203cdbf368c4786a4f7
 - name: risk-assessment
   category: operations
   path: operations/skills/risk-assessment/SKILL.md
@@ -289,6 +364,9 @@ skills:
   summary:
     de: Erfasst betriebliche Risiken nach Wahrscheinlichkeit und Auswirkung und führt sie mit Maßnahmen und Verantwortlichen in einem Register.
     en: Records operational risks by likelihood and impact and keeps them in a register with mitigations and owners.
+  german:
+    sha256: 19b111909a604dac44ad9a1150b5d5a0e947115c531c2f5ace02d07079e91179
+    translated_from: 51a855f4d175103863c02dd13ba924fd8bdc885c95a588a1726929cf2fae3b8e
 - name: code-review
   category: engineering
   path: engineering/skills/code-review/SKILL.md
@@ -300,6 +378,9 @@ skills:
   summary:
     de: Prüft Codeänderungen auf Sicherheit, Leistung, Korrektheit und Wartbarkeit und gibt Befunde mit Schweregrad und Vorschlägen.
     en: Reviews code changes for security, performance, correctness and maintainability, with findings by severity and suggestions.
+  german:
+    sha256: 378fdb61c094aa129713c53b7609dd29e1c8788513ffa5d2ba08e7ca3265c659
+    translated_from: f0c7baf21e1144230d6f9b5e154b06abfe58c270c4a600d3f7e4ba413376bffe
 - name: debug
   category: engineering
   path: engineering/skills/debug/SKILL.md
@@ -311,6 +392,9 @@ skills:
   summary:
     de: 'Führt durch die Fehlersuche: nachstellen, eingrenzen, Ursache finden, beheben und künftige Fehler verhindern.'
     en: 'Guides a debugging session: reproduce, isolate, find the root cause, fix it and prevent it from returning.'
+  german:
+    sha256: 5812caec1ffaa553db569b6b6ad9964e65d2023f737f128c4fb714473f3caa1c
+    translated_from: b351b6db016dc8786e8997576b1151cbaf5ae346d47d94ed93baab1490a53fb5
 - name: incident-response
   category: engineering
   path: engineering/skills/incident-response/SKILL.md
@@ -322,6 +406,9 @@ skills:
   summary:
     de: Begleitet eine Störung von der Einstufung über Statusmeldungen bis zur schuldfreien Nachbetrachtung mit Maßnahmen.
     en: Takes an incident from triage through status updates to a blameless postmortem with actions.
+  german:
+    sha256: 6517b4d726fefbe5d4639f868e56acf2ae2fb7c6e0592b2f5da341b6a292cc58
+    translated_from: d148381b953fe55d4d2fbb83618269c2efe1f173ef29ea437a88f142fa2841be
 - name: architecture
   category: engineering
   path: engineering/skills/architecture/SKILL.md
@@ -333,6 +420,9 @@ skills:
   summary:
     de: Hält eine Architekturentscheidung als ADR fest oder bewertet einen Entwurf, mit Optionen, Abwägungen und Folgen.
     en: Records an architecture decision as an ADR or evaluates a design, with options, trade-offs and consequences.
+  german:
+    sha256: d10fb491a2a306747f754bbd301e293256d428eeb5de92954a448d181f772762
+    translated_from: d26022e65a66b3d50e9258190e3962b404014d3dd5fcda46fa46e5d3a292ffa2
 - name: documentation
   category: engineering
   path: engineering/skills/documentation/SKILL.md
@@ -344,6 +434,9 @@ skills:
   summary:
     de: Gliederungen und Grundsätze für README, API-Dokumentation, Betriebsanleitung, Architekturdokument und Einarbeitungsleitfaden.
     en: Outlines and principles for READMEs, API docs, runbooks, architecture documents and onboarding guides.
+  german:
+    sha256: cd7134c067a54312b388c10c4d59bf14d5818528818f28133dfd87ab32b04ec9
+    translated_from: 64d971bec5aadffa249661d1a677a60b43a5a4e8faab2c9c74876f2f646d7bc8
 - name: testing-strategy
   category: engineering
   path: engineering/skills/testing-strategy/SKILL.md
@@ -355,6 +448,9 @@ skills:
   summary:
     de: Entwirft eine Teststrategie mit Testarten je Bereich, Abdeckungszielen und Beispielfällen und benennt Lücken.
     en: Designs a testing strategy with test types per area, coverage targets and example cases, and names the gaps.
+  german:
+    sha256: 49835535b018b515a8c4e1856a4a19d23d274f84d506551e51fdcf29a088fea2
+    translated_from: 1562745072725f8cdf1c393d1c3780068937e1892fe806bbefd2d190ac429761
 - name: ux-copy
   category: design
   path: design/skills/ux-copy/SKILL.md
@@ -366,6 +462,9 @@ skills:
   summary:
     de: 'Schreibt oder prüft Texte einer Oberfläche: Schaltflächen, Fehlermeldungen, leere Zustände, Bestätigungen, mit Alternativen und Begründung.'
     en: 'Writes or reviews interface copy: buttons, error messages, empty states and confirmations, with alternatives and rationale.'
+  german:
+    sha256: 48a2cf60a85df4170201e2ab560a03c4ea883396575a7a5286e68f3630b044ca
+    translated_from: 844ccbbf62255746c3239e3de2bd0fc23f1e0c404ecfedcbbb5fc7cbe00e6690
 - name: accessibility-review
   category: design
   path: design/skills/accessibility-review/SKILL.md
@@ -377,6 +476,9 @@ skills:
   summary:
     de: 'Prüft einen Entwurf oder eine Seite gegen WCAG 2.1 AA: Kontrast, Tastatur, Screenreader, mit priorisierten Korrekturen.'
     en: 'Audits a design or page against WCAG 2.1 AA: contrast, keyboard and screen reader, with prioritised fixes.'
+  german:
+    sha256: c8582db384dff0f1f7be1e77d038fd53ce2df4f696405dbc75576ad0060f14d3
+    translated_from: 5555fb195f9e333335dc18eb8adb09fd0c44e5e1fc337b77a262bb8cc804b789
 - name: user-research
   category: design
   path: design/skills/user-research/SKILL.md
@@ -388,6 +490,9 @@ skills:
   summary:
     de: 'Hilft Nutzerforschung zu planen, durchzuführen und auszuwerten: Methoden, Gesprächsleitfaden und Auswertungsrahmen.'
     en: 'Helps plan, run and analyse user research: methods, an interview guide and analysis frameworks.'
+  german:
+    sha256: d0e4938a42c4942a4f43a8caf3107913189786b36c859dfb1a81dc37d51eda9a
+    translated_from: 479b90a0b75d3c843ceee1673b7b113518d7c345bcf1bfeb1da0bb0e55ccdc2d
 - name: variance-analysis
   category: finance
   path: finance/skills/variance-analysis/SKILL.md
@@ -399,6 +504,9 @@ skills:
   summary:
     de: Zerlegt Abweichungen zwischen Plan, Prognose und Ist, setzt Wesentlichkeitsschwellen und schreibt Erklärungen mit Brückendarstellung.
     en: Breaks down variances between budget, forecast and actuals, sets materiality thresholds and writes explanations with a bridge.
+  german:
+    sha256: f80e42510d1dcccbf1eda2b0df01fa2016ce0ba9b7a905ea53f37e7e8cc48c69
+    translated_from: 690a629194a92ce5da6ee4d5fe73d373389f7a1767d2bd7779fa8741f657d749
 - name: close-management
   category: finance
   path: finance/skills/close-management/SKILL.md
@@ -410,6 +518,9 @@ skills:
   summary:
     de: Checkliste, Reihenfolge und Abhängigkeiten des Monatsabschlusses, mit Statusverfolgung und Ideen für einen schnelleren Abschluss.
     en: Checklist, sequence and dependencies of the month-end close, with status tracking and ideas for a faster close.
+  german:
+    sha256: 21f33107c60270fa4b59b038963fa5d6bd18f8d7ef3a095cce158b7abcb2b86b
+    translated_from: 488da2f27a9a45cec78ac5c1c64c2f06fa4cca8bd4be4ed2ac52bc138a256d20
 - name: legal-risk-assessment
   category: legal
   path: legal/skills/legal-risk-assessment/SKILL.md
@@ -421,6 +532,9 @@ skills:
   summary:
     de: Bewertet rechtliche Risiken nach Schwere und Wahrscheinlichkeit, empfiehlt Maßnahmen und sagt, wann externer Rat nötig ist.
     en: Rates legal risks by severity and likelihood, recommends actions and says when outside counsel is needed.
+  german:
+    sha256: 86958532707e37e643ab3abd9f7506d04793b53dbef294dd3d82db4c4cc06055
+    translated_from: 637f5f79810b29670500941d30051a0200d8b84b139a3e89e0d887fee9545c22
 - name: compliance-check
   category: legal
   path: legal/skills/compliance-check/SKILL.md
@@ -432,6 +546,9 @@ skills:
   summary:
     de: Prüft ein Vorhaben auf Datenschutz- und andere Vorgaben, mit Anforderungen, Risiken, nötigen Freigaben und Prüflisten.
     en: Checks a plan against privacy and other rules, with requirements, risks, the sign-offs needed and checklists.
+  german:
+    sha256: 1a221aa63e2b6a74430f9fff8aae30aec196c4377abe9f37817d7a1c179e7d0b
+    translated_from: 45a0bbc13d80b6d5ddc0924412c5f18a11b40cb9ffa3a551d4fa85ec304d5bba
 - name: meeting-briefing
   category: legal
   path: legal/skills/meeting-briefing/SKILL.md
@@ -443,3 +560,6 @@ skills:
   summary:
     de: 'Bereitet eine Besprechung mit rechtlichem Bezug vor: Teilnehmende, Hintergrund, offene Punkte, Gesprächspunkte und Aufgaben danach.'
     en: 'Prepares a meeting with legal relevance: participants, background, open issues, talking points and follow-up actions.'
+  german:
+    sha256: bb5ac0012a58e050d1341212ca1c20a1d4aa8a82cce3f606be19deb797e5c8a0
+    translated_from: ef34b0590f27347a6d5e9fc80298325a6e4ed131cffaa9854af1cdde023d4de3

@@ -11702,8 +11702,17 @@
       },
       "LibraryAdoptIn": {
         "additionalProperties": false,
-        "description": "`space_id`: the space to adopt into; none: organisation-wide.",
+        "description": "`space_id`: the space to adopt into; none: organisation-wide. `language`: the\nskills' texts.",
         "properties": {
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "names": {
             "items": {
               "maxLength": 64,
@@ -11778,7 +11787,7 @@
         "type": "object"
       },
       "LibraryEntryDetailOut": {
-        "description": "With the skill's instructions (`content`, Markdown, English) and its source.",
+        "description": "With the skill's instructions (`content`, Markdown) in `language` and its source.",
         "properties": {
           "category": {
             "enum": [
@@ -11806,6 +11815,14 @@
             "title": "Description",
             "type": "string"
           },
+          "language": {
+            "enum": [
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -11821,6 +11838,21 @@
               }
             ],
             "title": "Skill Id"
+          },
+          "skill_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Language"
           },
           "skill_version": {
             "anyOf": [
@@ -11855,6 +11887,8 @@
           "state",
           "skill_id",
           "skill_version",
+          "skill_language",
+          "language",
           "content",
           "source"
         ],
@@ -11862,7 +11896,7 @@
         "type": "object"
       },
       "LibraryEntryOut": {
-        "description": "`state` against the target's skills: `available` (none of the name), `adopted`\n(an active one with the library's texts), `differs` (an active one with other\ntexts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.",
+        "description": "`state` against the target's skills: `available` (none of the name), `adopted`\n(an active one with the library's texts), `differs` (an active one with other\ntexts), `archived` (an archived one); `skill_id`/`skill_version` name that skill,\n`skill_language` the language whose library texts it holds unchanged.",
         "properties": {
           "category": {
             "enum": [
@@ -11902,6 +11936,21 @@
             ],
             "title": "Skill Id"
           },
+          "skill_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Language"
+          },
           "skill_version": {
             "anyOf": [
               {
@@ -11931,7 +11980,8 @@
           "description",
           "state",
           "skill_id",
-          "skill_version"
+          "skill_version",
+          "skill_language"
         ],
         "title": "LibraryEntryOut",
         "type": "object"
@@ -11939,6 +11989,15 @@
       "LibraryRefreshIn": {
         "additionalProperties": false,
         "properties": {
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "skill_id": {
             "format": "uuid",
             "title": "Skill Id",
@@ -46151,6 +46210,22 @@
               "description": "only this category",
               "title": "Category"
             }
+          },
+          {
+            "description": "the language of a skill's own texts",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "the language of a skill's own texts",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "title": "Language",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -46254,6 +46329,22 @@
               ],
               "description": "the target space; none: organisation",
               "title": "Space Id"
+            }
+          },
+          {
+            "description": "the language of a skill's own texts",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "the language of a skill's own texts",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "title": "Language",
+              "type": "string"
             }
           }
         ],

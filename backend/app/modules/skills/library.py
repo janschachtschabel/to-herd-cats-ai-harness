@@ -2,19 +2,22 @@
 
 Pure: `app/skill_library/manifest.yaml` and each listed `SKILL.md` are read once per
 process (`library()`), parsed with the format's own reader, and kept unchanged. The
-texts stay English (instructions to a model); titles and summaries come in German
-and English for the interface. Nothing here writes: adopting is `library_adoption.py`.
+texts come in English and German (`SKILL.md`, `SKILL.de.md`), as titles and summaries
+do; who adopts a skill picks the language. Nothing here writes: adopting is `library_adoption.py`.
 """
 
 import functools
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
 from app.modules.skills.format import FILENAME, parse_skill_md
-from app.skill_library import MANIFEST, SKILLS
+from app.skill_library import GERMAN, MANIFEST, SKILLS
+
+Language = Literal["en", "de"]
+FILES: dict[Language, str] = {"en": FILENAME, "de": GERMAN}
 
 CATEGORIES = (
     "product",
@@ -40,14 +43,26 @@ class Source:
 
 
 @dataclass(frozen=True, slots=True)
+class Text:
+    """What becomes a skill, in one language."""
+
+    description: str
+    content: str
+
+
+@dataclass(frozen=True, slots=True)
 class Entry:
     name: str
     category: str
     title: dict[str, str]
     summary: dict[str, str]
-    description: str
-    content: str
+    texts: dict[Language, Text]
     source_path: str
+
+    def language_of(self, description: str, content: str) -> Language | None:
+        """The language whose texts these are, unchanged; none: other texts."""
+        given = Text(description, content)
+        return next((lang for lang, text in self.texts.items() if text == given), None)
 
 
 class Library:
@@ -68,6 +83,11 @@ def _texts(value: Any) -> dict[str, str]:
     return {"de": str(value["de"]), "en": str(value["en"])}
 
 
+def _text(path: Path) -> Text:
+    parsed = parse_skill_md(path.read_text(encoding="utf-8"))
+    return Text(parsed.description, parsed.content)
+
+
 def read(manifest: Path, skills: Path) -> Library:
     """The library at these paths (a broken file raises: CI's checker keeps it whole)."""
     data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
@@ -76,15 +96,13 @@ def read(manifest: Path, skills: Path) -> Library:
     entries = []
     for item in data["skills"]:
         name = str(item["name"])
-        parsed = parse_skill_md((skills / name / FILENAME).read_text(encoding="utf-8"))
         entries.append(
             Entry(
                 name=name,
                 category=str(item["category"]),
                 title=_texts(item["title"]),
                 summary=_texts(item["summary"]),
-                description=parsed.description,
-                content=parsed.content,
+                texts={lang: _text(skills / name / file) for lang, file in FILES.items()},
                 source_path=str(item["path"]),
             )
         )

@@ -6,7 +6,8 @@ The target is the organisation (no space) or a space; who manages its skills
 every skill route shows (`base.gate`: 404 `skill.not_found` without `ai.use`). An
 entry's state against the target is read, never stored: `available` (no skill of its
 name), `adopted` (an active skill of its name with the library's description and
-content), `differs` (an active one with other texts), `archived` (an archived one).
+content in one of its languages, which `Shown.language` names), `differs` (an active
+one with other texts), `archived` (an archived one).
 
 Adopting is an ordinary `SkillService.create` by the adopter, each in a savepoint; a
 name the target holds is never overwritten (`exists`, `archived`), an unknown name is
@@ -33,7 +34,7 @@ from app.core.pagination import (
 )
 from app.modules.audit.recorder import record
 from app.modules.skills import base, format
-from app.modules.skills.library import Entry, Library, library
+from app.modules.skills.library import Entry, Language, Library, library
 from app.modules.skills.models import Skill, SkillState
 from app.modules.skills.service import SkillChange, SkillDraft, SkillService
 
@@ -57,6 +58,13 @@ class Shown:
     state: LibraryState
     skill: Skill | None
 
+    @property
+    def language(self) -> Language | None:
+        """The language the target's skill was adopted in, while its texts are ours."""
+        if self.skill is None:
+            return None
+        return self.entry.language_of(self.skill.description, self.skill.content)
+
 
 @dataclass
 class Adopted:
@@ -73,7 +81,7 @@ def state_of(entry: Entry, skill: Skill | None) -> LibraryState:
         return LibraryState.AVAILABLE
     if skill.state == SkillState.ARCHIVED:
         return LibraryState.ARCHIVED
-    same = (skill.description, skill.content) == (entry.description, entry.content)
+    same = entry.language_of(skill.description, skill.content)
     return LibraryState.ADOPTED if same else LibraryState.DIFFERS
 
 
@@ -128,7 +136,11 @@ class LibraryService:
         return shown
 
     async def adopt(
-        self, actor: Actor, names: Sequence[str], space_id: uuid.UUID | None
+        self,
+        actor: Actor,
+        names: Sequence[str],
+        space_id: uuid.UUID | None,
+        language: Language = "en",
     ) -> Adopted:
         await self._allowed(actor, space_id)
         wanted = list(dict.fromkeys(names))  # each once, in the order asked
@@ -145,7 +157,8 @@ class LibraryService:
                 reason = SkipReason.ARCHIVED if archived else SkipReason.EXISTS
                 result.skipped.append((name, reason))
                 continue
-            draft = SkillDraft(entry.name, entry.description, entry.content, space_id)
+            text = entry.texts[language]
+            draft = SkillDraft(entry.name, text.description, text.content, space_id)
             try:
                 async with self.session.begin_nested():
                     skill = await self.skills.create(actor, draft)
@@ -157,14 +170,23 @@ class LibraryService:
             "space_id": str(space_id) if space_id else None,
             "adopted": [name for name, _ in result.adopted],
             "skipped": len(result.skipped),
+            "language": language,
         }
         target = ("space", space_id) if space_id else ("organization", actor.org_id)
         plain = json.loads(json.dumps(details))
         await record(self.session, actor, "skill.library_adopted", target[0], target[1], plain)
         return result
 
-    async def refresh(self, actor: Actor, name: str, skill_id: uuid.UUID, version: int) -> Skill:
-        """The skill set to the library's texts (a new version, audited `skill.updated`)."""
+    async def refresh(
+        self,
+        actor: Actor,
+        name: str,
+        skill_id: uuid.UUID,
+        version: int,
+        language: Language = "en",
+    ) -> Skill:
+        """The skill set to the library's texts in `language` (a new version, audited
+        `skill.updated`)."""
         await base.gate(self.session, actor)
         entry = self.shelf.get(name)
         if entry is None:
@@ -172,5 +194,6 @@ class LibraryService:
         skill = await self.skills.managed(actor, skill_id, version)
         if skill.name != entry.name:
             raise ValidationFailed(code="skill_library.name_mismatch")
-        change = SkillChange(version, description=entry.description, content=entry.content)
+        text = entry.texts[language]
+        change = SkillChange(version, description=text.description, content=text.content)
         return await self.skills.update(actor, skill_id, change)

@@ -139,6 +139,7 @@ export const AUDIT_DETAILS = [
   'key',
   'kind',
   'label',
+  'language',
   'level',
   'link_id',
   'links',

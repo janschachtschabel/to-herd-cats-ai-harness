@@ -215,6 +215,59 @@ def test_the_source_is_pinned(copy: Path) -> None:
     assert _found(copy, "source.commit")
 
 
+def _german(root: Path, name: str = FIRST) -> Path:
+    return _skill(root, name).with_name("SKILL.de.md")
+
+
+def _reword_german(root: Path, old: str, new: str) -> None:
+    """Change the German text and keep its hash right, so only the change is judged."""
+    from scripts.check_skill_library import sha256_of
+
+    path = _german(root)
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    manifest = _manifest(root)
+    entry = next(e for e in manifest["skills"] if e["name"] == FIRST)
+    entry["german"]["sha256"] = sha256_of(path)
+    _write_manifest(root, manifest)
+
+
+def test_every_skill_has_a_german_version_with_its_hash(copy: Path) -> None:
+    assert _found(ROOT, "SKILL.de.md") == []
+    path = _german(copy)
+    path.write_text(path.read_text(encoding="utf-8") + "\nmehr\n", encoding="utf-8")
+    assert _found(copy, f"skills/{FIRST}/SKILL.de.md: sha256 differs")
+    path.unlink()
+    assert _found(copy, f"skills/{FIRST}/SKILL.de.md: no German version")
+
+
+def test_a_translation_of_an_older_english_text_is_refused(copy: Path) -> None:
+    _rewrite(copy, "\n## ", "\nA new sentence.\n\n## ")
+    assert _found(copy, "not translated from today's English file")
+
+
+def test_the_german_version_keeps_the_outline(copy: Path) -> None:
+    _reword_german(copy, "\n## ", "\n## Ein Abschnitt mehr\n\n## ")
+    assert _found(copy, f"skills/{FIRST}/SKILL.de.md: ")
+
+
+def test_the_german_version_says_that_it_is_a_translation(copy: Path) -> None:
+    text = _german(copy).read_text(encoding="utf-8")
+    comment = text[text.rindex("<!--") :]
+    _reword_german(copy, comment, comment.replace("translated into German", "copied"))
+    assert _found(copy, f"skills/{FIRST}/SKILL.de.md: no origin comment")
+    _reword_german(copy, "language: de\n", "language: en\n")
+    assert _found(copy, f"skills/{FIRST}/SKILL.de.md: head metadata")
+
+
+def test_the_notice_names_every_translation(copy: Path) -> None:
+    notice = copy / "NOTICE"
+    kept = [li for li in notice.read_text().splitlines() if f"{FIRST}/SKILL.de.md" not in li]
+    notice.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    assert _found(copy, f"NOTICE does not name skills/{FIRST}/SKILL.de.md")
+
+
 def test_the_project_notice_names_the_library_and_its_commit() -> None:
     notice = (ROOT.parents[2] / "NOTICE").read_text(encoding="utf-8")
     source = _manifest(ROOT)["source"]

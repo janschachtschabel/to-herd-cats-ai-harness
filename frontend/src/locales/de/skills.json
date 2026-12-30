@@ -141,7 +141,16 @@
       "preview": "Ansehen",
       "previewOf": "{{title}} ansehen",
       "back": "Zurück zur Liste",
-      "english": "Die Anweisungen sind englisch: Sie richten sich an das Sprachmodell.",
+      "language": "Sprache der Anweisungen",
+      "languageHelp": "Jeden Skill gibt es auf Deutsch und Englisch. Übernommen wird er in der gewählten Sprache.",
+      "languages": { "de": "Deutsch", "en": "Englisch" },
+      "adoptedIn": { "de": "auf Deutsch übernommen", "en": "auf Englisch übernommen" },
+      "otherLanguage": {
+        "de": "Dieser Skill wurde hier auf Englisch übernommen.",
+        "en": "Dieser Skill wurde hier auf Deutsch übernommen."
+      },
+      "switchTo": { "de": "Auf Deutsch umstellen …", "en": "Auf Englisch umstellen …" },
+      "switchConfirm": { "de": "Ja, auf Deutsch umstellen", "en": "Ja, auf Englisch umstellen" },
       "source": "Lizenz {{license}}, angepasst aus {{path}} (Stand {{commit}}).",
       "sourceLink": "Quelle",
       "adopt_one": "{{count}} Skill übernehmen",
