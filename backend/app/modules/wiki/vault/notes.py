@@ -43,7 +43,7 @@ def read_note(text: str, stem: str, *, keep: Set[str] = frozenset()) -> Note:
     """The note in the file `<stem>.md`; properties named in `keep` are read, and stay
     among the others as written."""
     text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-    front, body = _split(text)
+    front, body = split_front(text)
     title, draft, no_ai, tags = None, False, False, list[str]()
     rest: list[str] = []
     for name, lines in _segments(front):
@@ -92,7 +92,7 @@ def write_note(note: Note) -> str:
         dropped |= {"status"} if note.draft else set()
         for name, segment in _segments(note.properties):
             lines += [] if name in dropped else segment
-    if not lines and _split(note.body)[1] == note.body:
+    if not lines and split_front(note.body)[1] == note.body:
         return note.body
     return "\n".join([_FENCE, *lines, _FENCE, note.body])
 
@@ -132,11 +132,25 @@ def rest(front: str, led: Set[str]) -> str:
 
 def front_of(text: str) -> str:
     """The front matter of a text, empty without one."""
-    return _split(text.removeprefix("\ufeff").replace("\r\n", "\n"))[0]
+    return split_front(text.removeprefix("\ufeff").replace("\r\n", "\n"))[0]
 
 
 def tags_property(tags: list[str]) -> str:
     return "\n".join(["tags:", *(f"  - {_quoted(tag)}" for tag in tags)])
+
+
+def mapping(front: str) -> dict[object, object] | None:
+    """The front matter as data, None when it is no YAML mapping, says a key twice or
+    holds a line that would end it."""
+    names = [name for name, _ in _segments(front) if name is not None]
+    if closes(front) or len(names) != len(set(names)):
+        return None
+    try:
+        data = _yaml(front) if front.strip() else {}
+        str(data)  # a number may have more digits than Python writes
+    except ValueError:
+        return None
+    return {} if data is None else data if isinstance(data, dict) else None
 
 
 def closes(properties: str) -> bool:
@@ -180,7 +194,7 @@ def _shown(value: object) -> str:
     return "" if value is None else _UNSTORED.sub("", str(value))
 
 
-def _split(text: str) -> tuple[str, str]:
+def split_front(text: str) -> tuple[str, str]:
     """(front matter, body); without one the text is the body."""
     if not text.startswith(f"{_FENCE}\n"):
         return "", text
