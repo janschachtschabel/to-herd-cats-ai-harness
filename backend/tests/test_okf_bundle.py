@@ -28,7 +28,7 @@ def test_a_listing_reads_back_in_its_order() -> None:
         "* [Über uns](%C3%BCber%20uns/)\n"
     )
     assert listed_in(text, "team") == [("team/zwei", "Zwei [a|b]"), ("team/über uns", "Über uns")]
-    root = root_listing('Mein "Bereich"', "1.4.0", ["_attachments/a/b.png"], [])
+    root = root_listing('Mein "Bereich"', "1.4.0", [], locked=True)
     assert root.startswith('---\nokf_version: "0.3"\ntitle: "Mein \\"Bereich\\""\n')
 
 
@@ -95,6 +95,8 @@ def test_a_bundle_in_a_folder_is_found_by_its_version() -> None:
         ({"a.md": TYPED, "b.md": "kein type"}, False),
         ({"a.md": TYPED, ".obsidian/app.json": "{}"}, False),
         ({"a.md": TYPED + "[[B]]"}, False),
+        ({"a.md": '---\ntitle: "A"\nstatus: "published"\ntype: X\n---\n'}, False),
+        ({"a.md": "---\nno_ai: true\ntype: X\n---\n"}, False),
         ({"index.md": ROOT, "_attachments/manifest.json": "{}"}, False),
         ({"index.md": ROOT, ".obsidian/app.json": "{}"}, True),
         ({"index.md": "# A"}, False),

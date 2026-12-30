@@ -13,11 +13,10 @@ outside any transaction; then everything is made in one. The import only ever lo
 and in doubt; the files of a draft that is left out stay out, as readers would see them."""
 
 import asyncio
-import re
 import uuid
 import zipfile
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from uuid_utils.compat import uuid7
 
@@ -40,13 +39,11 @@ from app.modules.wiki.models import (
 )
 from app.modules.wiki.okf.bundle import INDEX, Bundle, fill, text_of
 from app.modules.wiki.okf.concept import Concept, read_concept
-from app.modules.wiki.okf.index import listed_in
+from app.modules.wiki.okf.index import is_listing, listed_in
 from app.modules.wiki.okf.links import Targets, from_okf
 from app.modules.wiki.okf.paths import NOTE, key
 from app.modules.wiki.space_files import SpaceFiles
-from app.modules.wiki.vault import links, notes
-
-_DIGITS = re.compile(r"(\d+)")
+from app.modules.wiki.vault import links, names, notes
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +53,25 @@ class _File:
     stored: StoredAhead
 
 
+@dataclass(frozen=True, slots=True)
+class _Read:
+    """A concept's file, read before anything is written; its body is read again then."""
+
+    concept: Concept
+    refused: str | None
+    unread: bool  # nothing of its text is known
+
+
+def _read(zipped: zipfile.ZipFile, bundle: Bundle) -> dict[str, _Read]:
+    found = {}
+    for path, info in (bundle.concepts | bundle.too_deep).items():
+        text, refused = text_of(zipped, info)
+        concept = read_concept(text, path.rpartition("/")[2])
+        refused = refused or _refused(concept)
+        found[path] = _Read(replace(concept, body=""), refused, bool(refused) and not text)
+    return found
+
+
 @dataclass
 class _Listings:
     """What the `index.md` files say: their text, and of each page its place and name."""
@@ -63,6 +79,7 @@ class _Listings:
     text: dict[str, str] = field(default_factory=dict)
     rank: dict[str, int] = field(default_factory=dict)
     name: dict[str, str] = field(default_factory=dict)
+    ours: set[str] = field(default_factory=set)  # those that say nothing of their own
 
     @classmethod
     def read(cls, zipped: zipfile.ZipFile, bundle: Bundle) -> "_Listings":
@@ -70,17 +87,18 @@ class _Listings:
         for folder, info in bundle.listings.items():
             text, refused = text_of(zipped, info)
             if refused is None:
-                found.text[folder] = text = notes.split_front(text)[1]
+                found.text[folder] = text = notes.split(text)[1]
+                if bundle.own and is_listing(text):
+                    found.ours.add(folder)
                 for at, (path, name) in enumerate(listed_in(text, folder)):
                     if path.rpartition("/")[0] == folder:
                         found.rank[path] = at
                         found.name[path] = name
         return found
 
-    def order(self, path: str) -> tuple[int, int, list[tuple[bool, int, str]]]:
+    def order(self, path: str) -> tuple[int, int, list[tuple[bool, int, str, str]]]:
         """The upper ones first, then as listed, then by name: `2` before `10`."""
-        parts = _DIGITS.split(key(path))
-        natural = [(not p.isdecimal(), int(p) if p.isdecimal() else 0, p) for p in parts]
+        natural = names.natural(key(path))
         return path.count("/"), self.rank.get(path, len(self.rank)), natural
 
 
@@ -115,6 +133,10 @@ class OkfImport:
         """The caller's transaction is committed."""
         await asyncio.to_thread(fill, bundle, zipped, self.result.skip)
         listings = await asyncio.to_thread(_Listings.read, zipped, bundle)
+        self.read = await asyncio.to_thread(_read, zipped, bundle)
+        for path in bundle.too_deep:
+            self.kept_out[path] = "too_deep"
+            self.doubt = self.doubt or self.read[path].unread or self.read[path].concept.no_ai
         files = await self._store(zipped, bundle)
         await require(self.session, self.actor, Action.SPACE_MANAGE, self.space_id)
         with remembered_facts(self.session):
@@ -124,7 +146,7 @@ class OkfImport:
                 info = bundle.concepts.get(path)
                 if info is None or not await self._concept(zipped, path, info):
                     await self._folder(path, path in folders, bundle, listings)
-                elif path in bundle.listings and not bundle.own:
+                elif path in bundle.listings and path not in listings.ours:
                     self.result.skip(bundle.listings[path], "reserved")
             await self._link(files)
             await self._attach(files, bundle)
@@ -158,16 +180,15 @@ class OkfImport:
 
     async def _concept(self, zipped: zipfile.ZipFile, path: str, info: zipfile.ZipInfo) -> bool:
         """Whether a page is at the path now."""
-        text, refused = await asyncio.to_thread(text_of, zipped, info)
-        concept = await asyncio.to_thread(read_concept, text, path.rpartition("/")[2])
-        parent, slug, there = await self._place(path)
-        refused = "exists" if there else refused or _refused(concept)
+        read, (parent, slug, there) = self.read[path], await self._place(path)
+        concept, refused = read.concept, "exists" if there else read.refused
         if refused is None:
+            text, _ = await asyncio.to_thread(text_of, zipped, info)
             page = await self.maker.create(
                 parent,
                 slug,
                 concept.title,
-                concept.body,
+                notes.split(text)[1],
                 PageStatus.DRAFT if concept.draft else None,
                 concept.no_ai,
                 concept.properties,
@@ -177,7 +198,7 @@ class OkfImport:
             self._made(path, page, path + NOTE)
             return True
         self.result.skip(info, refused)
-        unread = refused != "exists" and not text
+        unread = read.unread and not there
         if unread or concept.no_ai:
             self.doubt = True
             self.maker.locks.add(f"{parent.path}/{slug}" if parent else slug)
@@ -198,7 +219,7 @@ class OkfImport:
             self.at[path] = there
             return
         name = listings.name.get(path) or title_of(path.rpartition("/")[2])
-        text = "" if bundle.own else listings.text.get(path, "")
+        text = "" if path in listings.ours else listings.text.get(path, "")
         if "\x00" in text or len(text) > MAX_CONTENT_CHARS:
             self.result.skip(bundle.listings[path], "too_large")
             text = ""
@@ -247,7 +268,7 @@ class OkfImport:
                 if loose is None:
                     loose = (await SpaceFiles(self.session).page(self.actor, self.space_id)).id
                 home = loose
-            no_ai = path in bundle.locked or any(p.no_ai for p in on) or (self.doubt and not on)
+            no_ai = bundle.locks(path) or any(p.no_ai for p in on) or (self.doubt and not on)
             await self.attachments.add_stored(
                 self.actor, home, file.stored, no_ai=no_ai, attachment_id=file.id
             )

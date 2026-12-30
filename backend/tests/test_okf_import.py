@@ -111,7 +111,7 @@ async def test_a_locked_bundle_arrives_locked(
 ) -> None:
     root = (
         '---\nokf_version: "0.3"\nx-to-herd-cats-ai-version: "1.4.0"\n'
-        'x-to-herd-cats-ai-locked-files:\n  - "_attachments/a/zu.png"\n---\n'
+        'x-to-herd-cats-ai-locked-files: "_attachments/to-herd-cats-ai.json"\n---\n'
     )
     lock = "---\ntype: Wiki Page\nx-to-herd-cats-ai-locked: true\n---\n"
     result = await bring(

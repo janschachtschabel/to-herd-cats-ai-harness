@@ -4,6 +4,7 @@ file's own folder or, with a `/` in front, from the root; percent-encoded. The a
 side has stays as written, and so does code."""
 
 import re
+import unicodedata
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -12,14 +13,20 @@ from urllib.parse import quote, unquote
 
 from app.modules.wiki.okf.paths import NOTE, Paths
 from app.modules.wiki.vault import code
-from app.modules.wiki.vault.links import EMBED, ESCAPE, LINK, OURS, PAGE, SCHEME, WIKI, FileRef
+from app.modules.wiki.vault.links import EMBED, ESCAPE, LABEL, LINK, SCHEME, WIKI, FileRef
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 _MARKS = re.compile(r"([\\\[\]|*_`<>])")
+_TARGET = r"<[^<>\n]{1,1500}>|[^\s()<>]{1,1500}"
 # `[name]: target`, a link's target said elsewhere; `[^name]:` is a footnote.
 _DEFINED = re.compile(
     r"(?m)^( {0,3}\[(?!\^)[^\[\]\n]{1,999}\]:[ \t]+)(<[^<>\n]{1,1500}>|[^\s<>]{1,1500})"
 )
+# `[![words](picture)](target)`: a picture that leads somewhere.
+_PICTURED = re.compile(rf"((?<!\\)\[!{LABEL}\([^()\n]{{1,2100}}\)\]\()({_TARGET})")
+_ENDS = re.compile(rf"((?<!\\)\]\()({_TARGET})")  # of any link: where it leads
+_UUID = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
+_OURS = re.compile(rf"/(go/page|api/attachments)/({_UUID})(#[^\s()\"]{{0,500}})?")
 
 
 def heading_id(words: str) -> str:
@@ -62,21 +69,17 @@ def to_okf(markdown: str, at: str, paths: Paths) -> str:
         path = address(paths.page[page] + NOTE, folder) if page is not None else ""
         return f"[{words(label)}]({path}{anchor}{embedded})"
 
-    def by_id(match: re.Match[str]) -> str:
-        path = paths.page.get(uuid.UUID(match[2]))
+    def ours(match: re.Match[str]) -> str:
+        found = _OURS.fullmatch(match[2].strip("<>"))
+        if found is None:
+            return match[0]
+        id_, page = uuid.UUID(found[2]), found[1] == "go/page"
+        path = paths.page.get(id_) if page else paths.file.get(id_)
         if path is None:
             return match[0]
-        title = f' "{match[4]}"' if match[4] else ""
-        return f"[{match[1]}]({address(path + NOTE, folder)}{match[3] or ''}{title})"
+        return f"{match[1]}{address(path + NOTE * page, folder)}{found[3] or ''}"
 
-    def file(match: re.Match[str]) -> str:
-        path = paths.file.get(uuid.UUID(match[3]))
-        if path is None:
-            return match[0]
-        title = f' "{match[5]}"' if match[5] else ""
-        return f"{match[1]}[{match[2]}]({address(path, folder)}{match[4] or ''}{title})"
-
-    for pattern, new in ((WIKI, wiki), (PAGE, by_id), (OURS, file)):
+    for pattern, new in ((WIKI, wiki), (_ENDS, ours), (_DEFINED, ours)):
         markdown = code.replace(markdown, pattern, new)
     return markdown
 
@@ -94,7 +97,7 @@ def resolved(target: str, folder: str) -> str | None:
     """The path of the bundle a target names, None for an address or one outside."""
     if not target or SCHEME.match(target) or target.startswith("//"):
         return None
-    path = unquote(target)
+    path = unicodedata.normalize("NFC", unquote(target))
     parts = [] if path.startswith("/") or not folder else folder.split("/")
     for part in path.split("/"):
         if part == "..":
@@ -141,8 +144,14 @@ def from_okf(markdown: str, at: str, targets: Targets) -> str:
         said = f' "{title}"' if title else ""
         return f"{'!' if shown else ''}[{match[2]}]({new}{said})"
 
+    def pictured(match: re.Match[str]) -> str:
+        found = lead(match[3])
+        return match[0] if found is None else match[1] + found[0]
+
     def defined(match: re.Match[str]) -> str:
         found = lead(match[2])
         return match[0] if found is None else match[1] + found[0]
 
-    return code.replace(code.replace(markdown, LINK, link), _DEFINED, defined)
+    for pattern, new in ((_PICTURED, pictured), (LINK, link), (_DEFINED, defined)):
+        markdown = code.replace(markdown, pattern, new)
+    return markdown

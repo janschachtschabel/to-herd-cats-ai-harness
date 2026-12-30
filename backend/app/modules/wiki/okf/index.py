@@ -1,21 +1,25 @@
 """The files an OKF bundle reserves: `index.md`, what a folder holds and in which order,
 and `log.md`, what changed when. Both are written anew with each export; of a bundle that
-comes in, the listings say order and names."""
+comes in, the listings say order and names. Beside them the app writes which files are
+closed to AI, where one is."""
 
+import json
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 
 from app.modules.wiki.okf.concept import quoted
 from app.modules.wiki.okf.links import address, page_path, resolved, words
-from app.modules.wiki.okf.paths import NOTE
+from app.modules.wiki.okf.paths import NOTE, key
 from app.modules.wiki.vault import code
 from app.modules.wiki.vault.links import ESCAPE, LINK
 
 VERSION = "0.3"
 PRODUCER = "x-to-herd-cats-ai-version"
-LOCKED = "x-to-herd-cats-ai-locked-files"
+LOCKED = "x-to-herd-cats-ai-locked-files"  # some files are locked: `MANIFEST` says which
+MANIFEST = "_attachments/to-herd-cats-ai.json"
+_OURS = re.compile(r"# (?:Pages|Subdirectories)$|\* \[")
 _SAID = 160  # characters of a page's first words
 _MARKUP = re.compile(r"!?\[\[?([^\[\]\n]*)\]?\](?:\([^()\n]*\))?|[*_`~]+|<[^<>\n]{0,200}>")
 _NO_WORDS = re.compile(r"^\s*(?:#{1,6}\s|[|>]|[-*_=]{3,}\s*$|[`~]{3}|!\[|\[!)")
@@ -55,13 +59,33 @@ def listing(folder: str, entries: Iterable[Listed]) -> str:
     return "\n".join([*lines, ""])
 
 
-def root_listing(name: str, version: str, locked: list[str], entries: Iterable[Listed]) -> str:
-    """The root's `index.md`, which alone has a front matter; `locked`: files closed to AI."""
+def is_listing(text: str) -> bool:
+    """Whether a listing says nothing but what the app writes into one."""
+    return all(_OURS.match(line) for line in text.split("\n") if line.strip())
+
+
+def root_listing(name: str, version: str, entries: Iterable[Listed], *, locked: bool) -> str:
+    """The root's `index.md`, which alone has a front matter; `locked`: some files are
+    closed to AI."""
     front = [f'okf_version: "{VERSION}"', f"title: {quoted(name)}"]
     front.append(f"{PRODUCER}: {quoted(version)}")
     if locked:
-        front += [f"{LOCKED}:", *(f"  - {quoted(path)}" for path in locked)]
+        front.append(f"{LOCKED}: {quoted(MANIFEST)}")
     return "\n".join(["---", *front, "---", "", listing("", entries)])
+
+
+def manifest(files: Mapping[str, bool]) -> str:
+    """`files`: every file of the bundle by path, whether it is closed to AI."""
+    return json.dumps({"files": dict(sorted(files.items()))}, ensure_ascii=False, indent=1)
+
+
+def read_manifest(text: str) -> dict[str, bool] | None:
+    """The files by path, in doubt closed; None when the text is no manifest."""
+    try:
+        files = json.loads(text)["files"]
+        return {key(path): locked is not False for path, locked in files.items()}
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        return None
 
 
 def log(changes: Iterable[tuple[date, bool, str, str]]) -> str:

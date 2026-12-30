@@ -57,7 +57,7 @@ class Paths:
         for row in pages:
             below[row.parent_id].append(row)
         found._place(below, None, "")
-        taken: set[str] = set()
+        taken: dict[str, int] = {}
         for file in files:
             if file.page_id in found.page:
                 path = _free(f"{ATTACHMENTS}/{found.page[file.page_id]}/", file.filename, taken)
@@ -84,15 +84,19 @@ class Paths:
             self._place(below, row.id, f"{folder}{name}/")
 
 
-def _free(folder: str, filename: str, taken: set[str]) -> str:
-    """A file's place: no hidden name, none of a concept, each once."""
+def _free(folder: str, filename: str, taken: dict[str, int]) -> str:
+    """A file's place: no hidden name, none of a concept, each once. `taken`: the paths given
+    so far, with the last number tried for each."""
     name = f"_{filename}" if filename.startswith(".") else filename
     if name.lower().endswith(NOTE):
         name += ".txt"
     stem, dot, extension = name.rpartition(".")
     stem, extension = (stem, dot + extension) if stem else (name, "")
-    path, count = folder + name, 2
+    first = path = folder + name
+    count = taken.get(key(first), 1)
     while key(path) in taken:
-        path, count = f"{folder}{stem} ({count}){extension}", count + 1
-    taken.add(key(path))
+        count += 1
+        path = f"{folder}{stem} ({count}){extension}"
+    taken[key(path)] = taken.get(key(path), 1)
+    taken[key(first)] = count
     return path

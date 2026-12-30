@@ -3037,6 +3037,20 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation
     as text (`collab/callout.mjs`). e2e `obsidian.spec.mjs`; private path
     `test_private_path_obsidian.py`.
+- Open Knowledge Format (OKF 0.3; spec `2026-12-30-okf-und-ki-wikis-design.md`, part A;
+  document `OKF.md`; no migration, no setting; `modules/wiki/okf/`): export
+  `GET /api/spaces/{id}/export?format=okf`, import through the wiki's one import route
+  (`transfer.py` asks `bundle_of`, then `is_vault`, else Markdown). `concept.py` page ↔ front
+  matter: what the app leads (`_LED`) is read on its own, as text, line by line
+  (`vault/front_yaml.load(texts=True)`), every other property keeps its bytes, properties no
+  YAML reader takes travel in `x-to-herd-cats-ai-properties`; `links.py`, `paths.py` (paths in
+  NFC, compared by `paths.key`), `index.py` (`index.md`, `log.md`, and
+  `_attachments/to-herd-cats-ai.json`, which says of every file whether it is locked, never
+  the front matter: that has a limit), `bundle.py`. An import only locks, in doubt too:
+  `Bundle.locks`, `no_ai` as well as our own key. Front matters are read once, before the
+  transaction. People and agents by id alone (`generated`). Any YAML above a wiki text goes
+  through `front_yaml.load`. `tests/support/okf_check.py` holds an export to the format;
+  `test_okf_hardening.py` the review.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,

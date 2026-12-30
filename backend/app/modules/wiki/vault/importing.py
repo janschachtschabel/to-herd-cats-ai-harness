@@ -13,7 +13,6 @@ shows it, by the marker, and in doubt when a note that is locked or unreadable i
 Nor does it show a draft's files to readers: with a draft left out they stay out too."""
 
 import asyncio
-import re
 import uuid
 import zipfile
 from dataclasses import dataclass
@@ -36,8 +35,6 @@ from app.modules.wiki.vault.entries import MAX_NOTE_BYTES, VaultEntries, entries
 from app.modules.wiki.vault.tree import VaultTree
 from app.modules.wiki.vault.writing import VaultWriter
 
-_DIGITS = re.compile(r"(\d+)")
-
 
 @dataclass(frozen=True, slots=True)
 class _File:
@@ -56,14 +53,6 @@ def _titles(found: VaultEntries) -> dict[str, str]:
     for path in {names.key(p[: -len(names.NOTE)]) for p in found.notes}:
         count[names.leaf(path)] = count.get(names.leaf(path), 0) + 1
     return {name: title for name, title in found.about.titles.items() if count.get(name) == 1}
-
-
-def _natural(path: str) -> list[tuple[bool, int, str]]:
-    """`Kapitel 2` before `Kapitel 10`."""
-    return [
-        (not part.isdecimal(), int(part) if part.isdecimal() else 0, part)
-        for part in _DIGITS.split(names.key(path))
-    ]
 
 
 class VaultImport(VaultWriter):
@@ -139,7 +128,7 @@ class VaultImport(VaultWriter):
                 path.count("/"),
                 rank.get(names.key(_stem(path, items)), len(rank)),
                 items[path] is None,
-                _natural(_stem(path, items)),  # "Notiz" before "Notiz 2"
+                names.natural(names.key(_stem(path, items))),  # "Notiz" before "Notiz 2"
             ),
         )
         pages: list[Page] = []

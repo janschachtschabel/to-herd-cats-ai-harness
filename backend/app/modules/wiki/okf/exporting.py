@@ -20,7 +20,7 @@ from app.core.storage import Storage
 from app.modules.tags.models import SubjectType
 from app.modules.tags.repository import tag_repository
 from app.modules.wiki.export_files import copy_stored
-from app.modules.wiki.models import PageStatus, VersionSource
+from app.modules.wiki.models import Page, PageStatus, VersionSource
 from app.modules.wiki.okf import index
 from app.modules.wiki.okf.bundle import INDEX, LOG
 from app.modules.wiki.okf.concept import description, write_concept
@@ -48,6 +48,29 @@ def _made(written: Written | None) -> tuple[str, str] | None:
     return by, written.at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _write(
+    zipped: zipfile.ZipFile,
+    paths: Paths,
+    page: Page,
+    tags: list[str],
+    newest: Written | None,
+    locked: bool,
+) -> str:
+    """The page's concept, written; what the page says about itself."""
+    at = paths.page[page.id] + NOTE
+    text = write_concept(
+        page.title,
+        to_okf(page.content_md, at, paths),
+        properties=page.properties,
+        tags=tags,
+        draft=page.status == PageStatus.DRAFT,
+        locked=locked,
+        generated=_made(newest),
+    )
+    zipped.writestr(at, text)
+    return description(page.properties) or index.first_words(page.content_md)
+
+
 class OkfExport:
     def __init__(
         self, session: AsyncSession, actor: Actor, space_id: uuid.UUID, storage: Storage
@@ -58,10 +81,12 @@ class OkfExport:
 
     async def write(self, zipped: zipfile.ZipFile, name: str) -> None:
         """`name`: the space's."""
-        files = [FileRow(f.id, f.page_id, f.filename) for f in await self.rows.files()]
-        paths = Paths.of(await self.rows.named(), files)
+        rows = [FileRow(f.id, f.page_id, f.filename) for f in await self.rows.files()]
+        paths = Paths.of(await self.rows.named(), rows)
         written = await self._pages(zipped, paths)
-        locked = await self._files(zipped, paths)
+        files = await self._files(zipped, paths)
+        if locked := any(files.values()):
+            await asyncio.to_thread(zipped.writestr, index.MANIFEST, index.manifest(files))
         await self._reserved(zipped, name, paths, written, locked)
 
     async def _pages(self, zipped: zipfile.ZipFile, paths: Paths) -> dict[uuid.UUID, str]:
@@ -76,32 +101,29 @@ class OkfExport:
             )
             await self.session.commit()
             for page in pages:
-                at = paths.page[page.id] + NOTE
-                text = write_concept(
-                    page.title,
-                    to_okf(page.content_md, at, paths),
-                    properties=page.properties,
-                    tags=[tag.name for tag in tags.get(page.id, [])],
-                    draft=page.status == PageStatus.DRAFT,
-                    locked=closed or page.no_ai,
-                    generated=_made(newest.get(page.id)),
+                said[page.id] = await asyncio.to_thread(
+                    _write,
+                    zipped,
+                    paths,
+                    page,
+                    [tag.name for tag in tags.get(page.id, [])],
+                    newest.get(page.id),
+                    closed or page.no_ai,
                 )
-                await asyncio.to_thread(zipped.writestr, at, text)
-                said[page.id] = description(page.properties) or index.first_words(page.content_md)
         return said
 
-    async def _files(self, zipped: zipfile.ZipFile, paths: Paths) -> list[str]:
-        """The files written that are closed to AI."""
-        locked: list[str] = []
+    async def _files(self, zipped: zipfile.ZipFile, paths: Paths) -> dict[str, bool]:
+        """The files written, whether they are closed to AI."""
+        written: dict[str, bool] = {}
         for ids in batched(paths.file, BATCH, strict=False):
             closed = await self._closed()
             files = await self.rows.stored(list(ids))
             await self.session.commit()
             for id_, key, no_ai in files:
                 path = paths.file[id_]
-                if await copy_stored(self.storage, key, path, zipped) and (closed or no_ai):
-                    locked.append(path)
-        return sorted(locked)
+                if await copy_stored(self.storage, key, path, zipped):
+                    written[path] = closed or no_ai
+        return written
 
     async def _reserved(
         self,
@@ -109,7 +131,7 @@ class OkfExport:
         name: str,
         paths: Paths,
         said: dict[uuid.UUID, str],
-        locked: list[str],
+        locked: bool,
     ) -> None:
         def listed(parent: uuid.UUID | None) -> list[index.Listed]:
             return [
@@ -124,7 +146,7 @@ class OkfExport:
         await self._closed()
         recent = await self.rows.recent(LOGGED)
         await self.session.commit()
-        root = index.root_listing(name, app_version(), locked, listed(None))
+        root = index.root_listing(name, app_version(), listed(None), locked=locked)
         await asyncio.to_thread(zipped.writestr, INDEX, root)
         for id_, path in paths.page.items():
             if below(id_):

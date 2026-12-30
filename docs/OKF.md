@@ -43,7 +43,9 @@ Pages that are there already stay as they are; links lead to them.
 ## How it works
 
 - **When a ZIP counts as a bundle:** the `index.md` at its root (or in its one folder) names
-  an `okf_version`. A ZIP without one is read as Markdown, or as an Obsidian vault.
+  an `okf_version`. A ZIP without one counts too when every Markdown file in it names a
+  `type` and none links with `[[…]]`. Anything else is read as Markdown, or as an Obsidian
+  vault.
 - **Names:** a page is `<path>.md`, its subpages lie in `<path>/`. OKF reserves `index.md`
   and `log.md`, so a page with one of these addresses is written as `index-page.md` or
   `log-page.md` and comes back under that address. Files lie in `_attachments/<path>/`.
@@ -54,8 +56,10 @@ Pages that are there already stay as they are; links lead to them.
   `process:<id>` for an AI member. Ids only, never a name or an address.
 - **`log.md`** lists the newest published changes by day.
 - **The AI lock travels with the bundle:** a locked page says
-  `x-to-herd-cats-ai-locked: true`, and the root `index.md` names the locked files. An
-  import only locks, it never unlocks, and locks in doubt. Another tool may not know this
+  `x-to-herd-cats-ai-locked: true`, and where a file is locked,
+  `_attachments/to-herd-cats-ai.json` says for each file whether it is. An import only
+  locks, it never unlocks, and locks in doubt: when that list is missing or damaged, or does
+  not know a file. `no_ai` at the top of a file locks as well. Another tool may not know this
   mark: whoever passes a bundle on passes on its locked pages too.
 - **Limits:** as for every import, 100 MiB, 200 MiB unpacked and 2,000 entries. Raw HTML in
   a page is shown as text. Tags longer than the app allows are left out.

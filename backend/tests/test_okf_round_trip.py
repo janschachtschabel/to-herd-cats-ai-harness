@@ -80,3 +80,16 @@ async def test_what_pages_say_stays_in_them(
     strict += _metric_labels()
     assert not [t for t in strict for word in words if word in t]
     assert not [a for a in named if words[1] in json.dumps(a.details)]
+
+
+async def test_other_odd_texts_come_back(wiki: Wiki, other: Space, session: AsyncSession) -> None:
+    text = (
+        "| a | b |\n|---|---|\n| [[Ziel\\|x]] | `[[Ziel]]` |\n\n- a\n  - [[Ziel#Ä & b]]\n"
+        "    ```\n    [[Ziel]]\n    ```\n\n![[Ziel]]\n\n> [!note]\n> <b>x</b>\n\n---\nEnde  \n"
+    )
+    await publish(wiki.editor, await new_page(wiki.editor, wiki.space.id, "Ziel"))
+    await publish(wiki.editor, await new_page(wiki.editor, wiki.space.id, "Q", content_md=text))
+    once = await export(wiki.admin, wiki.space)
+    await bring(wiki.admin, other, dict(once))
+    again = await export(wiki.admin, other)
+    assert once["q.md"] == again["q.md"]

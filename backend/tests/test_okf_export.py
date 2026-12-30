@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.spaces.models import Space
+from app.modules.wiki.okf import index
 from tests.factories_wiki import Wiki, new_page, publish
 from tests.support.okf_check import front, problems
 from tests.test_vault_zip import PNG, unpack
@@ -93,7 +94,9 @@ async def test_locks_are_named(wiki: Wiki, session: AsyncSession) -> None:
     assert b"x-to-herd-cats-ai-locked: true" in bundle["geheim.md"]
     meta, _ = front(bundle["index.md"].decode())
     assert meta is not None
-    assert meta["x-to-herd-cats-ai-locked-files"] == ["_attachments/geheim/a.png"]
+    assert meta["x-to-herd-cats-ai-locked-files"] == index.MANIFEST
+    files = index.read_manifest(bundle[index.MANIFEST].decode())
+    assert files == {"_attachments/geheim/a.png": True}
 
 
 async def test_an_empty_space_is_a_bundle(wiki: Wiki) -> None:

@@ -1,18 +1,21 @@
 """Whether a ZIP is an OKF bundle, where its root is, and what each entry is."""
 
+import unicodedata
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app.modules.wiki import archive
-from app.modules.wiki.attachment_links import MANIFEST
-from app.modules.wiki.models import MAX_DEPTH
-from app.modules.wiki.okf.concept import read_concept
-from app.modules.wiki.okf.index import LOCKED, PRODUCER
-from app.modules.wiki.okf.paths import NOTE
+from app.modules.wiki.attachment_links import MANIFEST as MARKDOWN_EXPORT
+from app.modules.wiki.import_layout import NO_AI
+from app.modules.wiki.models import MAX_DEPTH, PageStatus
+from app.modules.wiki.okf.concept import names_of, word_of
+from app.modules.wiki.okf.index import LOCKED, MANIFEST, PRODUCER, read_manifest
+from app.modules.wiki.okf.paths import NOTE, key
 from app.modules.wiki.vault import links, marker, notes
 from app.modules.wiki.vault.entries import MAX_NOTE_BYTES
 
+_HEAD_BYTES = 256 * 1024  # of a listing, enough for its front matter
 INDEX, LOG = f"index{NOTE}", f"log{NOTE}"
 
 
@@ -20,10 +23,18 @@ INDEX, LOG = f"index{NOTE}", f"log{NOTE}"
 class Bundle:
     root: list[str] = field(default_factory=list)  # the folders above it in the archive
     own: bool = False  # written by the app: its listings say nothing of their own
-    locked: frozenset[str] = frozenset()  # files closed to AI
+    locking: bool = False  # it says that some of its files are closed to AI
+    files_said: dict[str, bool] | None = None  # which: by `paths.key`, None when it is unknown
     concepts: dict[str, zipfile.ZipInfo] = field(default_factory=dict)  # by path, no `.md`
     listings: dict[str, zipfile.ZipInfo] = field(default_factory=dict)  # by folder
     files: dict[str, zipfile.ZipInfo] = field(default_factory=dict)
+    too_deep: dict[str, zipfile.ZipInfo] = field(default_factory=dict)  # concepts left out
+
+    def locks(self, path: str) -> bool:
+        """Whether a file is closed to AI, in doubt yes: one the bundle does not know."""
+        if self.files_said is None:
+            return self.locking
+        return self.files_said.get(key(path), True)
 
 
 def _hidden(parts: list[str]) -> bool:
@@ -50,14 +61,13 @@ def bundle_of(zipped: zipfile.ZipFile) -> Bundle | None:
         for info in zipped.infolist()
         if not info.is_dir() and (parts := archive.segments(info))
     ]
-    if any("/".join(parts) in (MANIFEST, marker.PATH) for _, parts in entries):
+    if any("/".join(parts) in (MARKDOWN_EXPORT, marker.PATH) for _, parts in entries):
         return None
     shown = [(info, parts) for info, parts in entries if not _hidden(parts)]
     for info, parts in sorted(shown, key=lambda entry: len(entry[1])):
-        if parts[-1] == INDEX and (front := _front(zipped, info)) and front.get("okf_version"):
-            locked = front.get(LOCKED)
-            paths = locked if isinstance(locked, list) else [locked]
-            return Bundle(parts[:-1], PRODUCER in front, frozenset(map(str, paths)))
+        if parts[-1] == INDEX and word_of(front := _head(zipped, info), "okf_version"):
+            says, root = names_of(front), parts[:-1]
+            return _said(Bundle(root, PRODUCER in says, LOCKED in says), zipped, shown)
     if any(marker.CONFIG in parts for _, parts in entries):
         return None
     typed = 0
@@ -65,21 +75,40 @@ def bundle_of(zipped: zipfile.ZipFile) -> Bundle | None:
         if not parts[-1].endswith(NOTE) or parts[-1] in (INDEX, LOG, f"README{NOTE}"):
             continue
         text, _ = text_of(zipped, info)
-        if not read_concept(text, "").typed or links.has_wiki_links(text):
+        front = notes.front_of(text)
+        ours = NO_AI in names_of(front) or word_of(front, "status") == PageStatus.PUBLISHED
+        if ours or not word_of(front, "type") or links.has_wiki_links(text):
             return None
         typed += 1
-    return Bundle() if typed else None
+    return _said(Bundle(), zipped, shown) if typed else None
 
 
-def _front(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> dict[object, object]:
-    text = text_of(zipped, info)[0].removeprefix("\ufeff").replace("\r\n", "\n")
-    return notes.mapping(notes.front_of(text)) or {}
+def _said(
+    bundle: Bundle, zipped: zipfile.ZipFile, entries: list[tuple[zipfile.ZipInfo, list[str]]]
+) -> Bundle:
+    """The bundle with what its manifest says of its files."""
+    for info, parts in entries:
+        if parts == [*bundle.root, *MANIFEST.split("/")]:
+            text, refused = text_of(zipped, info)
+            bundle.locking = True
+            bundle.files_said = None if refused else read_manifest(text)
+    return bundle
+
+
+def _head(zipped: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
+    """The front matter of a listing, however long the listing is."""
+    try:
+        with zipped.open(info) as entry:
+            return notes.front_of(entry.read(_HEAD_BYTES).decode("utf-8", "replace"))
+    except archive.UNREADABLE:
+        return ""
 
 
 def fill(
     bundle: Bundle, zipped: zipfile.ZipFile, skip: Callable[[zipfile.ZipInfo, str], None]
 ) -> None:
-    """What each entry of the archive is; `skip` hears of what becomes nothing."""
+    """What each entry of the archive is, by its path in one Unicode form, whatever packed
+    it; `skip` hears of what becomes nothing."""
     depth = len(bundle.root)
     for info in zipped.infolist():
         parts = archive.segments(info)
@@ -91,15 +120,19 @@ def fill(
         if parts[:depth] != bundle.root:
             skip(info, "outside_bundle")
             continue
-        folder, name = "/".join(parts[depth:-1]), parts[-1]
-        path = f"{folder}/{name}" if folder else name
+        path = unicodedata.normalize("NFC", "/".join(parts[depth:]))
+        folder, _, name = path.rpartition("/")
+        if path == MANIFEST:
+            continue
         if name == LOG or path == INDEX:
             if path == INDEX:
                 bundle.listings[""] = info
-            if not bundle.own:
+            if not bundle.own or folder:
                 skip(info, "reserved")
         elif len(parts) - depth > MAX_DEPTH and name.endswith(NOTE):
             skip(info, "too_deep")
+            if name != INDEX:
+                bundle.too_deep[path.removesuffix(NOTE)] = info
         elif name == INDEX:
             bundle.listings[folder] = info
         elif name.endswith(NOTE) and name != NOTE:

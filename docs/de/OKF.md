@@ -48,8 +48,9 @@ Seiten, die es schon gibt, bleiben, wie sie sind; Links führen zu ihnen.
 ## Wie es arbeitet
 
 - **Wann ein ZIP als Paket gilt:** Die `index.md` in seiner Wurzel (oder in seinem einzigen
-  Ordner) nennt eine `okf_version`. Ein ZIP ohne sie wird als Markdown oder als
-  Obsidian-Vault gelesen.
+  Ordner) nennt eine `okf_version`. Ein ZIP ohne sie gilt auch als Paket,
+  wenn jede Markdown-Datei darin einen `type` nennt und keine mit `[[…]]` verlinkt. Alles
+  andere wird als Markdown oder als Obsidian-Vault gelesen.
 - **Namen:** Eine Seite ist `<Pfad>.md`, ihre Unterseiten liegen in `<Pfad>/`. OKF behält
   sich `index.md` und `log.md` vor; eine Seite mit einer dieser Adressen wird als
   `index-page.md` oder `log-page.md` geschrieben und kommt unter dieser Adresse zurück.
@@ -62,9 +63,10 @@ Seiten, die es schon gibt, bleiben, wie sie sind; Links führen zu ihnen.
   Adresse.
 - **`log.md`** führt die neuesten veröffentlichten Änderungen nach Tagen auf.
 - **Die KI-Sperre geht mit dem Paket mit:** Eine gesperrte Seite sagt
-  `x-to-herd-cats-ai-locked: true`, und die `index.md` der Wurzel nennt die gesperrten
-  Dateien. Ein Import sperrt nur, er hebt nie eine Sperre auf, und sperrt im Zweifel. Ein
-  anderes Werkzeug kennt dieses Zeichen vielleicht nicht: Wer ein Paket weitergibt, gibt auch
+  `x-to-herd-cats-ai-locked: true`. Ist eine Datei gesperrt, sagt
+  `_attachments/to-herd-cats-ai.json` für jede Datei, ob sie es ist. Ein Import sperrt nur, er
+  hebt nie eine Sperre auf, und sperrt im Zweifel: wenn diese Liste fehlt oder beschädigt ist
+  oder eine Datei nicht kennt. Auch `no_ai` am Anfang einer Datei sperrt. Ein anderes Werkzeug kennt dieses Zeichen vielleicht nicht: Wer ein Paket weitergibt, gibt auch
   dessen gesperrte Seiten weiter.
 - **Grenzen:** wie bei jedem Import 100 MiB, 200 MiB entpackt und 2.000 Einträge. Rohes HTML
   in einer Seite erscheint als Text. Tags, die länger sind, als die App erlaubt, kommen nicht

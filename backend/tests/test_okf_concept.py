@@ -79,7 +79,7 @@ def test_properties_no_reader_takes_travel_as_text(properties: str) -> None:
         ("Nur Text.", "Mein konzept", [], False),
         ("# Kopf\n\nText", "Kopf", [], False),
         ("---\ntype: A\ntags: rot, blau\n---\n", "Mein konzept", ["rot, blau"], True),
-        ("---\ntype:\ntitle: 2026-01-02\n---\n", "Mein konzept", [], False),
+        ("---\ntype:\ntitle: 2026-01-02\n---\n", "2026-01-02", [], False),
         ("\ufeff---\r\ntype: A\r\ntitle: 7\r\n---\r\nx", "7", [], True),
     ],
 )
@@ -97,5 +97,6 @@ def test_a_front_matter_in_doubt_locks_only_when_it_names_the_lock() -> None:
     assert not read_concept(f"---\ntype: A\n{LOCK}: false\n---\n", "s").no_ai
 
 
-def test_status_stable_says_nothing_new() -> None:
-    assert read_concept("---\ntype: A\nstatus: stable\n---\n", "s").properties == "type: A"
+def test_a_status_the_app_does_not_lead_stays() -> None:
+    text = "---\ntype: A\nstatus: stable\n---\n"
+    assert read_concept(text, "s").properties == "type: A\nstatus: stable"

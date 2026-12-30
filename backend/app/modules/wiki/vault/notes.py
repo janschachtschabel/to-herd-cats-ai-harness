@@ -6,10 +6,7 @@ import re
 from collections.abc import Iterator, Set
 from dataclasses import dataclass, field, replace
 
-import yaml
-
-from app.modules.wiki.models import MAX_PROPERTIES_CHARS
-from app.modules.wiki.vault import code
+from app.modules.wiki.vault import code, front_yaml
 from app.modules.wiki.vault.names import titled
 
 _FENCE = "---"
@@ -21,11 +18,8 @@ _NO_TAG = "\u2000-\u206f\u2e00-\u2e7f'!\"#$%&()*+,.:;<=>?@^`{|}~\\[\\]\\\\\\s"
 _TAG = re.compile(rf"(?:^|(?<=\s))#([^{_NO_TAG}]+)")
 _NO_TAG_RUN = re.compile(rf"[{_NO_TAG}]+")
 _PLAIN_TAG = re.compile(r"[^\W\d][\w/-]*")
-_BRACKETS = re.compile(r"[\[\]{}]")
 # What a YAML escape can say and no database or answer takes.
 _UNSTORED = re.compile("[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]")
-_MAX_NESTING = 20
-_NESTED_BLOCKS = re.compile(r"(?m)^[ \t]*(?:[-?][ \t]+){21}")
 _YAML_WORDS = {"true", "false", "null", "yes", "no", "on", "off", "y", "n"}
 
 
@@ -42,11 +36,10 @@ class Note:
 def read_note(text: str, stem: str, *, keep: Set[str] = frozenset()) -> Note:
     """The note in the file `<stem>.md`; properties named in `keep` are read, and stay
     among the others as written."""
-    text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-    front, body = split_front(text)
+    front, body = split(text)
     title, draft, no_ai, tags = None, False, False, list[str]()
     rest: list[str] = []
-    for name, lines in _segments(front):
+    for name, lines in segments(front):
         if name in keep:
             rest.extend(lines)
         if name == "tags" and (found := _tags("\n".join(lines))) is not None:
@@ -77,7 +70,7 @@ def said(note: Note, body: str) -> Note:
 
 
 def write_note(note: Note) -> str:
-    kept = {name for name, _ in _segments(note.properties)}
+    kept = {name for name, _ in segments(note.properties)}
     lines: list[str] = []
     if note.title is not None:
         lines.append(f"title: {json.dumps(note.title, ensure_ascii=False)}")
@@ -90,7 +83,7 @@ def write_note(note: Note) -> str:
     if note.properties:
         dropped = {"title"} if note.title is not None else set()
         dropped |= {"status"} if note.draft else set()
-        for name, segment in _segments(note.properties):
+        for name, segment in segments(note.properties):
             lines += [] if name in dropped else segment
     if not lines and split_front(note.body)[1] == note.body:
         return note.body
@@ -116,7 +109,7 @@ def vault_tag(name: str) -> str:
 def listed(properties: str) -> list[tuple[str, list[str]]] | None:
     """The properties for reading, None when they are no YAML mapping."""
     try:
-        data = _yaml(properties) if properties.strip() else {}
+        data = front_yaml.load(properties) if properties.strip() else {}
         if not isinstance(data, dict):
             return None
         return [(_shown(name), _values(value)) for name, value in data.items()]
@@ -126,13 +119,18 @@ def listed(properties: str) -> list[tuple[str, list[str]]] | None:
 
 def rest(front: str, led: Set[str]) -> str:
     """The front matter without the keys in `led`."""
-    lines = [line for name, segment in _segments(front) if name not in led for line in segment]
+    lines = [line for name, segment in segments(front) if name not in led for line in segment]
     return "\n".join(lines).strip("\n")
+
+
+def split(text: str) -> tuple[str, str]:
+    """(front matter, body) of a file, its lines ended as the app ends them."""
+    return split_front(text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n"))
 
 
 def front_of(text: str) -> str:
     """The front matter of a text, empty without one."""
-    return split_front(text.removeprefix("\ufeff").replace("\r\n", "\n"))[0]
+    return split(text)[0]
 
 
 def tags_property(tags: list[str]) -> str:
@@ -142,11 +140,11 @@ def tags_property(tags: list[str]) -> str:
 def mapping(front: str) -> dict[object, object] | None:
     """The front matter as data, None when it is no YAML mapping, says a key twice or
     holds a line that would end it."""
-    names = [name for name, _ in _segments(front) if name is not None]
+    names = [name for name, _ in segments(front) if name is not None]
     if closes(front) or len(names) != len(set(names)):
         return None
     try:
-        data = _yaml(front) if front.strip() else {}
+        data = front_yaml.load(front) if front.strip() else {}
         str(data)  # a number may have more digits than Python writes
     except ValueError:
         return None
@@ -162,28 +160,6 @@ def _values(value: object) -> list[str]:
     if value is None:
         return []
     return [_shown(v) for v in value] if isinstance(value, list) else [_shown(value)]
-
-
-def _yaml(text: str) -> object:
-    """The YAML read safely; `ValueError` for what no person writes: aliases (a few bytes
-    can stand for gigabytes), deep nesting (its reading grows with the square), and more
-    than a page keeps."""
-    if len(text) > MAX_PROPERTIES_CHARS:
-        raise ValueError("too long")
-    depth = deepest = 0
-    for char in _BRACKETS.findall(text):
-        depth += 1 if char in "[{" else -1
-        deepest = max(deepest, depth)
-    if deepest > _MAX_NESTING or _NESTED_BLOCKS.search(text):
-        raise ValueError("nested too deep")
-    try:
-        if any(isinstance(e, yaml.AliasEvent) for e in yaml.parse(text, yaml.SafeLoader)):
-            raise ValueError("an alias")
-        return yaml.safe_load(text)
-    except (yaml.YAMLError, RecursionError, ArithmeticError, LookupError) as error:
-        raise ValueError("no YAML") from error
-    except (AttributeError, TypeError) as error:  # its readers of `!!bool x`, `!!timestamp x`
-        raise ValueError("no YAML") from error
 
 
 def _shown(value: object) -> str:
@@ -205,14 +181,14 @@ def split_front(text: str) -> tuple[str, str]:
         rest = text[after:] if line_end == -1 else text[after:line_end]
         if not rest.strip():
             front = text[len(_FENCE) + 1 : end + 1].rstrip("\n")
-            if front.strip() and all(name is None for name, _ in _segments(front)):
+            if front.strip() and all(name is None for name, _ in segments(front)):
                 return "", text  # between two rules stands text, no property
             return front, "" if line_end == -1 else text[line_end + 1 :]
         end = text.find(f"\n{_FENCE}", after)
     return "", text
 
 
-def _segments(front: str) -> Iterator[tuple[str | None, list[str]]]:
+def segments(front: str) -> Iterator[tuple[str | None, list[str]]]:
     """The front matter by top-level key, each with the lines that belong to it."""
     if not front:
         return
@@ -232,7 +208,7 @@ def _segments(front: str) -> Iterator[tuple[str | None, list[str]]]:
 
 def _loaded(text: str) -> object:
     try:
-        data = _yaml(text)
+        data = front_yaml.load(text)
         str(data)  # a number may have more digits than Python writes
     except ValueError:
         return None
