@@ -21,6 +21,7 @@ const chat = {
 
 interface Given {
   available?: boolean
+  canSetUp?: boolean
   withoutTools?: boolean
   extra?: Record<string, unknown>
 }
@@ -37,7 +38,7 @@ function chatApi(given: Given = {}) {
     ...shellRoutes(me, [own]),
     'GET /api/assistant': {
       available: given.available ?? true,
-      can_set_up: false,
+      can_set_up: given.canSetUp ?? false,
       agent_id: 'agent-chat',
       name: 'KI-Chat',
       areas: AREAS,
@@ -149,21 +150,24 @@ describe('the AI chat', () => {
     expect(screen.queryByLabelText('Dateien anfügen', { selector: 'input' })).toBeNull()
   })
 
-  test('not set up yet: a manager sees the way to set it up and no error', async () => {
+  test('on, but no model assigned: a manager sees the way to the assignments and no error', async () => {
     const api = mockApi({
       ...shellRoutes(makeMe(['agent.manage'], { id: 'user-me' })),
       'GET /api/assistant': {
         available: false,
         can_set_up: true,
         agent_id: null,
-        name: 'KI-Chat',
+        name: null,
         areas: [],
         without_tools: false,
       },
       'GET /api/assistant/chats': apiError(404, 'assistant.not_found'),
     })
     await renderApp('/chat')
-    expect(await screen.findByRole('link', { name: 'KI-Chat einrichten' })).toBeVisible()
+    expect(await screen.findByRole('link', { name: 'Zu den Zuordnungen' })).toHaveAttribute(
+      'href',
+      '/admin/ai/assignments',
+    )
     await waitFor(() => expect(api.find('GET', '/api/assistant/chats')).not.toHaveLength(0))
     expect(await screen.findByText('Noch kein Chat.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -276,6 +280,15 @@ describe('the AI chat', () => {
     expect(await within(nav).findByRole('link', { name: 'KI-Chat' })).toHaveAttribute(
       'href',
       '/chat',
+    )
+  })
+
+  test('switched off: a manager sees the way to switch it on', async () => {
+    chatApi({ available: false, canSetUp: true })
+    await renderApp('/chat')
+    expect(await screen.findByRole('link', { name: 'KI-Chat einstellen' })).toHaveAttribute(
+      'href',
+      '/admin/assistant',
     )
   })
 
