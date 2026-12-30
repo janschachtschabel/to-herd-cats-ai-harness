@@ -2,6 +2,7 @@
 and effect, in the order a run offers them."""
 
 from app.modules.agents.toolbox import (
+    board_tools,
     calendar_free_time,
     calendar_reading,
     conversation,
@@ -126,6 +127,25 @@ READING: tuple[ToolSpec, ...] = (
         "and each person's busy times, never what they are busy with.",
         calendar_free_time.FindFreeTimeArgs,
         calendar_free_time.find_free_time,
+        1,
+        READ,
+    ),
+    ToolSpec(
+        "list_boards",
+        "The whiteboards you may read, newest first, of one space (space_id) or of all: id, "
+        "space, title, number of notes. Pass the last id as after for more.",
+        board_tools.ListBoardsArgs,
+        board_tools.list_boards,
+        1,
+        READ,
+    ),
+    ToolSpec(
+        "read_board",
+        "Read one whiteboard by its id (from list_boards), in parts: its notes and texts "
+        "with their ids, by frame, then what is connected with what. A note marked as a "
+        "suggestion came from an AI member and nobody has taken it over yet.",
+        board_tools.ReadBoardArgs,
+        board_tools.read_board,
         1,
         READ,
     ),

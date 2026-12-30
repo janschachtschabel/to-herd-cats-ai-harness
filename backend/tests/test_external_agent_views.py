@@ -22,6 +22,8 @@ REACHABLE = {
     "list_calendars",
     "list_events",
     "read_event",
+    "list_boards",
+    "read_board",
     "propose_page_change",
     "propose_new_page",
     "comment_ticket",

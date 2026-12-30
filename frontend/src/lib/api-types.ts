@@ -8459,7 +8459,7 @@ export interface components {
          * Area
          * @enum {string}
          */
-        Area: "wiki" | "tickets" | "calendar" | "mail" | "drive" | "channels" | "agents" | "memory";
+        Area: "wiki" | "tickets" | "calendar" | "mail" | "drive" | "channels" | "boards" | "agents" | "memory";
         /**
          * AreaOut
          * @description `mode` null: single tools of the area were set by hand.

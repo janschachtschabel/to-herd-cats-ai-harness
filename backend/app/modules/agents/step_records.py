@@ -41,9 +41,9 @@ async def progress(
     )
 
 
-Files = tuple[set[uuid.UUID], set[str], set[uuid.UUID], set[uuid.UUID]]
-"""The Drive links, the Drive file chains and the attachments a run read, and the chats'
-questions it was given (`Reads.told`)."""
+Files = tuple[set[uuid.UUID], set[str], set[uuid.UUID], set[uuid.UUID], set[uuid.UUID]]
+"""The Drive links, the Drive file chains and the attachments a run read, the chats'
+questions it was given (`Reads.told`), and the whiteboards it read."""
 
 DriveOnly = tuple[set[uuid.UUID], set[str]]
 """The Drive links and file chains alone (the form before attachments were noted)."""
@@ -51,7 +51,7 @@ DriveOnly = tuple[set[uuid.UUID], set[str]]
 
 _NOTED = (
     *("pages", "tickets", "drafts", "own_spaces", "drive_links", "drive_files"),
-    *("attachments", "told"),
+    *("attachments", "told", "boards"),
 )
 
 
@@ -97,7 +97,7 @@ def tool_content(
     `personal`: its result came through the asking person's own connector (or holds
     her own rows); `own_spaces`: the spaces of her own rows it read (new to the run);
     `outside`: it brought the run something from outside (`outside_mark.py`);
-    `drive`: the Drive links, file chains and attachments it read and the chats'
+    `drive`: the Drive links, file chains, attachments and boards it read and the chats'
     questions it was given (new to the run, review G2-1, plan M5 rest task 5)."""
     noted: dict[str, object] = {
         "pages": sorted(str(p) for p in read[0]),
@@ -111,7 +111,7 @@ def tool_content(
     if outside:
         noted["outside"] = True
     links, files, *rest = drive or (set(), set())
-    attachments, told = (*rest, set(), set())[:2]
+    attachments, told, boards = (*rest, set(), set(), set())[:3]
     if links:
         noted["drive_links"] = sorted(str(link) for link in links)
     if files:
@@ -120,6 +120,8 @@ def tool_content(
         noted["attachments"] = sorted(str(a) for a in attachments)
     if told:
         noted["told"] = sorted(str(t) for t in told)
+    if boards:
+        noted["boards"] = sorted(str(b) for b in boards)
     content: dict[str, object] = {
         "step": step,
         "call_id": call.id,
@@ -150,6 +152,7 @@ def snapshot(reads: Reads) -> Snapshot:
         reads.drive_links,
         reads.attachments,
         reads.told,
+        reads.boards,
     )
     return tuple(set(s) for s in sets), reads.personal, reads.outside, set(reads.drive_files)
 
@@ -157,7 +160,7 @@ def snapshot(reads: Reads) -> Snapshot:
 def drive_seen(reads: Reads) -> Files:
     """`Files` as the run has read them so far (a copy)."""
     links, files = set(reads.drive_links), set(reads.drive_files)
-    return links, files, set(reads.attachments), set(reads.told)
+    return links, files, set(reads.attachments), set(reads.told), set(reads.boards)
 
 
 def drive_new(reads: Reads, before: Files) -> Files:
@@ -167,6 +170,7 @@ def drive_new(reads: Reads, before: Files) -> Files:
         reads.drive_files - before[1],
         reads.attachments - before[2],
         reads.told - before[3],
+        reads.boards - before[4],
     )
 
 
@@ -182,6 +186,7 @@ def restore(reads: Reads, saved: Snapshot) -> None:
         reads.drive_links,
         reads.attachments,
         reads.told,
+        reads.boards,
     )
     for now, then in zip(sets, saved[0], strict=True):
         now.clear()

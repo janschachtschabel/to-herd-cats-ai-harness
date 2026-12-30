@@ -35,7 +35,7 @@ class RunReads:
     outside (`Reads.outside`, `outside_mark.py`), and the Drive links and files it read
     (`Reads.drive_links`, `drive_files`, review G2-1), and the attachments it read
     (`Reads.attachments`, plan M5 rest task 5), and the chats' questions it was given
-    (`Reads.told`, `told.py`)."""
+    (`Reads.told`, `told.py`), and the whiteboards it read."""
 
     spaces: set[uuid.UUID] = field(default_factory=set)
     pages: set[uuid.UUID] = field(default_factory=set)
@@ -48,6 +48,7 @@ class RunReads:
     drive_files: set[str] = field(default_factory=set)
     attachments: set[uuid.UUID] = field(default_factory=set)
     told: set[uuid.UUID] = field(default_factory=set)
+    boards: set[uuid.UUID] = field(default_factory=set)
 
 
 def _escaped(text: str) -> str:
@@ -155,6 +156,7 @@ class PastRunRepository:
             into.drive_files |= noted.drive_files
             into.attachments |= noted.attachments
             into.told |= noted.told
+            into.boards |= noted.boards
         return found
 
 
@@ -173,6 +175,7 @@ def event_reads(content: dict[str, Any]) -> RunReads:
         {str(f) for f in read.get("drive_files") or [] if isinstance(f, str)},
         _ids(read.get("attachments")),
         _ids(read.get("told")),
+        _ids(read.get("boards")),
     )
 
 

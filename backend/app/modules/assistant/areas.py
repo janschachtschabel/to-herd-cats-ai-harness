@@ -34,6 +34,7 @@ class Area(StrEnum):
     MAIL = "mail"
     DRIVE = "drive"
     CHANNELS = "channels"
+    BOARDS = "boards"
     AGENTS = "agents"
     MEMORY = "memory"
 
@@ -82,6 +83,11 @@ AREAS: dict[Area, Tools] = {
         modes=(Mode.OFF, Mode.READ),
     ),
     Area.CHANNELS: Tools(write=("post_message",), modes=(Mode.OFF, Mode.ASK, Mode.WRITE)),
+    Area.BOARDS: Tools(
+        read=("list_boards", "read_board"),
+        propose=("suggest_board_notes",),
+        modes=(Mode.OFF, Mode.READ, Mode.ASK),
+    ),
     Area.AGENTS: Tools(read=("list_agents",), write=("ask_agent",), modes=(Mode.OFF, Mode.WRITE)),
     Area.MEMORY: Tools(write=("update_memory",), modes=(Mode.OFF, Mode.ASK, Mode.WRITE)),
 }
@@ -101,6 +107,7 @@ DEFAULTS: dict[Area, Mode] = {
     Area.MAIL: Mode.ASK,
     Area.DRIVE: Mode.READ,
     Area.CHANNELS: Mode.ASK,
+    Area.BOARDS: Mode.ASK,
     Area.AGENTS: Mode.WRITE,
     Area.MEMORY: Mode.ASK,
 }

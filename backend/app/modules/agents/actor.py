@@ -56,6 +56,8 @@ class Reads:
     `attachments`: the attachments whose converted text it read (`read_attachment`,
     journaled `read.attachments`; their pages are in `pages`): one gone or locked for AI
     since blocks it as a page does (plan M5 rest, task 5, U3).
+    `boards`: the whiteboards it read (`read_board`, journaled `read.boards`): one deleted
+    or locked for AI since blocks it as a page does.
     `told`: the chats' questions it was given (their messages, journaled `read.told`):
     what those chats had read counts for the policy, the locks and the leak rule as if it
     had read it itself, never for its rights (`told.py`)."""
@@ -71,6 +73,7 @@ class Reads:
     drive_files: set[str] = field(default_factory=set)
     attachments: set[uuid.UUID] = field(default_factory=set)
     told: set[uuid.UUID] = field(default_factory=set)
+    boards: set[uuid.UUID] = field(default_factory=set)
 
 
 async def run_actor(

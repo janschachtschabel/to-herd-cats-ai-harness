@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor
+from app.core.authorship import Authorship, acting
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict, ValidationFailed
 from app.modules.boards.item_models import (
@@ -53,7 +54,7 @@ class BoardItemService:
         board_id: uuid.UUID,
         changes: BoardChanges,
         *,
-        run_id: uuid.UUID | None = None,
+        by: Authorship | None = None,
         suggested: bool = False,
     ) -> Contents:
         board = await BoardService(self.session).reach(
@@ -61,12 +62,12 @@ class BoardItemService:
         )
         work = _Change(self.session, actor, board, self.clock)
         await work.restore(changes.restore)
-        await work.create(changes.create, run_id=run_id, suggested=suggested)
+        await work.create(changes.create, by=by, suggested=suggested)
         await work.update(changes.update)
         await work.delete(changes.delete)
         await self.session.flush()
         if work.touched:
-            await announce(self.session, actor, board)
+            await announce(self.session, acting(actor, by), board)
         for item in work.touched.values():
             await self.session.refresh(item, ["updated_at"])
         return Contents(list(work.touched.values()), board.revision)
@@ -108,9 +109,7 @@ class _Change:
             connection.deleted_at = None
             self._touch(connection)
 
-    async def create(
-        self, new: list[ItemNew], *, run_id: uuid.UUID | None, suggested: bool
-    ) -> None:
+    async def create(self, new: list[ItemNew], *, by: Authorship | None, suggested: bool) -> None:
         if not new:
             return
         if taken := await self.items.taken([item.id for item in new]):
@@ -118,19 +117,20 @@ class _Change:
         await self._room_for([item.kind for item in new])
         elements = [item for item in new if item.kind != ItemKind.CONNECTION]
         connections = [item for item in new if item.kind == ItemKind.CONNECTION]
-        await self._add(elements, run_id, suggested)
+        await self._add(elements, by, suggested)
         await self._joinable((c.source_id, c.target_id) for c in connections)
-        await self._add(connections, run_id, suggested)
+        await self._add(connections, by, suggested)
 
-    async def _add(self, new: list[ItemNew], run_id: uuid.UUID | None, suggested: bool) -> None:
+    async def _add(self, new: list[ItemNew], by: Authorship | None, suggested: bool) -> None:
+        author = by.principal if by else self.actor.principal
         rows = [
             BoardItem(
                 **item.model_dump(),
                 org_id=self.board.org_id,
                 board_id=self.board.id,
-                author_type=self.actor.principal.type,
-                author_id=self.actor.principal.id,
-                run_id=run_id,
+                author_type=author.type,
+                author_id=author.id,
+                run_id=by.run_id if by else None,
                 suggested=suggested,
                 version=1,
                 revision=self._next(),

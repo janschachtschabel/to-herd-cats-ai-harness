@@ -464,6 +464,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `search` | 1 | lesen | Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) nach Wörtern und, mit dem semantischen Index, nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)) |
 | `read_page`, `read_ticket` | 1 | lesen | eine Seite, ein Ticket |
 | `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
+| `list_boards`, `read_board` | 1 | lesen | Whiteboards, die der Agent lesen darf und die nicht für KI gesperrt sind; was auf einem steht, nach Rahmen, mit seinen Verbindungen (siehe [WHITEBOARDS.md](WHITEBOARDS.md#ki-mitarbeiter)) |
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt) |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern |
@@ -482,6 +483,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `comment_ticket` | 2 | schreiben | Kommentar in der Ticket-Diskussion |
 | `set_ticket_status` | 2 | schreiben | Status, höchstens Kategorie `review` |
 | `create_ticket` | 2 | schreiben | Ticket anlegen (meldend: der Agent) |
+| `suggest_board_notes` | 2 | schreiben | 1 bis 20 Notizen als Vorschläge auf ein Whiteboard; Menschen übernehmen oder verwerfen sie (`board.edit` nötig) |
 | `link_ticket_page` | 2 | schreiben | Ticket mit Seite verknüpfen |
 | `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct` |
 | `assign_ticket` | 3 | schreiben | Ticket übergeben, mit Begründung als Kommentar |
@@ -877,7 +879,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 40 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 43 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -982,7 +984,7 @@ das Modell sieht:
 
 | Werkzeug | nach einem Entwurf aus X |
 |---|---|
-| `search`, `read_page`, `read_attachment`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
+| `search`, `read_page`, `read_attachment`, `read_ticket`, `list_boards`, `read_board`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | lesen, keine Prüfung |
 | `ask_user`, `submit_result`, die Antwort | erlaubt (eigenes Gespräch) |
 | `post_message` | ins eigene Gespräch erlaubt, in einen Kanal abgelehnt |
 | `propose_page_change` | zu einer Seite von X erlaubt, sonst abgelehnt |

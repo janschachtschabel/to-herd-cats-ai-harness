@@ -80,6 +80,7 @@ chat may do:
 | Mail | the person's own mailboxes she opened for AI | draft, send (always released) |
 | Google Drive | linked files | – |
 | Messages into channels | – | write |
+| Whiteboards | what stands on them | suggest notes, which people take over |
 | Asking AI agents | – | ask |
 | Memory | – | keep notes in the person's own space |
 

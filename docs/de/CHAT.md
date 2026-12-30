@@ -87,6 +87,7 @@ Gebiet, was der Chat darf:
 | E-Mail | eigene Postfächer, die die Person für KI geöffnet hat | Entwurf, senden (immer mit Freigabe) |
 | Google Drive | verknüpfte Dateien | – |
 | Nachrichten in Kanäle | – | schreiben |
+| Whiteboards | was darauf steht | Notizen vorschlagen, die Menschen übernehmen |
 | KI-Agenten fragen | – | fragen |
 | Gedächtnis | – | Notizen im eigenen Bereich der Person |
 

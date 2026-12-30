@@ -4,6 +4,7 @@ writing, each with its level and effect, in the order a run offers them."""
 from app.core.permissions import Action
 from app.modules.agents.toolbox import (
     asking_agents,
+    board_suggesting,
     calendar_write_args,
     calendar_writing,
     conversation,
@@ -148,6 +149,18 @@ ACTING: tuple[ToolSpec, ...] = (
         WRITE,
         ticket_tools.create_subjects,
         Action.TICKET_CREATE,
+    ),
+    ToolSpec(
+        "suggest_board_notes",
+        "Put 1 to 20 short notes on a whiteboard (by its id) as suggestions that people "
+        "take over or dismiss: in a frame (frame_id), each note joined to something there "
+        "(connect_to), or beside what is there. What is on the board is never changed.",
+        board_suggesting.SuggestNotesArgs,
+        board_suggesting.suggest_board_notes,
+        2,
+        WRITE,
+        board_suggesting.suggest_subjects,
+        Action.BOARD_EDIT,
     ),
     ToolSpec(
         "link_ticket_page",

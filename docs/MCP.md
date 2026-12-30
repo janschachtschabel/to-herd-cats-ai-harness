@@ -231,6 +231,7 @@ With every token (reading):
 | `list_calendars` | the calendars of the token's spaces (since M10, [Calendars](#calendars-read-only)) |
 | `list_events` | the events of a period (at most 62 days, pages of 50), optionally of one calendar, in a time zone (without one the person's, otherwise UTC) |
 | `read_event` | an event by ID: version, time, rule, location, status, invitees (never an address), text |
+| `list_boards`, `read_board` | the whiteboards of the token's spaces that are not locked for AI; what stands on one ([Whiteboards](WHITEBOARDS.md)) |
 
 Additionally with a `write` token:
 

@@ -23,6 +23,8 @@ IN_A_HELPER = {"ask_agent"}  # asked where the answer is given, beside the tool
 CARRIES_NONE = {  # why their results show no ticket's or message's words
     "read_page": "a page's text; it names no ticket (no tickets of a page are shown)",
     "read_attachment": "a file's converted text (as a page's)",
+    "list_boards": "whiteboards' titles",
+    "read_board": "what stands on a whiteboard",
     "list_tree": "page titles and paths",
     "list_versions": "a page's versions",
     "list_calendars": "calendars",
@@ -44,6 +46,7 @@ CARRIES_NONE = {  # why their results show no ticket's or message's words
     "comment_ticket": "a confirmation of its own comment",
     "set_ticket_status": "a confirmation of its own change",
     "create_ticket": "the key of its own ticket",
+    "suggest_board_notes": "a confirmation of its own notes",
     "link_ticket_page": "a confirmation of its own link",
     "update_page": "a confirmation of its own change",
     "assign_ticket": "a confirmation of its own change",

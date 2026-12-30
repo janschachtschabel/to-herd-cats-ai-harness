@@ -41,6 +41,7 @@ from typing import Any
 
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL
 from app.modules.agents.toolbox import (
+    board_tools,
     calendar_reading,
     file_tools,
     listing,
@@ -93,6 +94,8 @@ READ_TOOLS: tuple[Exposed, ...] = (
     _exposed("list_calendars", calendar_reading.list_calendars),
     _exposed("list_events", calendar_reading.list_events),
     _exposed("read_event", calendar_reading.read_event),
+    _exposed("list_boards", board_tools.list_boards),
+    _exposed("read_board", board_tools.read_board),
 )
 
 WRITE_TOOLS: tuple[Exposed, ...] = (

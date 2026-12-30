@@ -43,6 +43,7 @@ JUDGED = frozenset(
         *("update_memory", "comment_ticket", "set_ticket_status", "create_ticket"),
         *("link_ticket_page", "update_page", "assign_ticket", "post_message"),
         *("create_event", "update_event"),
+        *("list_boards", "read_board", "suggest_board_notes"),
     }
 )
 # The others of the catalog, named so that each is a decision (external ones too).
@@ -56,9 +57,9 @@ KEPT_IN = frozenset(
         *("list_agents", "ask_agent"),  # the AI chat's alone, which no token reaches
     }
 )
-# What `list_tree` named (`toolbox/listing.py`): the journal notes no page of a list,
+# What `list_tree` and `list_boards` named: the journal notes no page of a list,
 # as a run may go on when one is locked meanwhile; its answer is judged by them all.
-_LISTED = re.compile(r"^- (space|page) id=([0-9a-f-]{36}) ", re.MULTILINE)
+_LISTED = re.compile(r"^- (space|page|board) id=([0-9a-f-]{36}) ", re.MULTILINE)
 
 
 async def reads_behind(session: AsyncSession, run: Run) -> RunReads | None:
@@ -69,6 +70,7 @@ async def reads_behind(session: AsyncSession, run: Run) -> RunReads | None:
     repo = TokenRunRepository(session, run.org_id)
     behind: set[uuid.UUID] = set()
     listed = RunReads()
+    into = {"space": listed.own_spaces, "page": listed.pages, "board": listed.boards}
     found = {run.id}
     while found:
         behind |= found
@@ -82,8 +84,7 @@ async def reads_behind(session: AsyncSession, run: Run) -> RunReads | None:
             if tool == CONVERSATION:
                 whole.add(run_id)
             for kind, listed_id in _LISTED.findall(text):
-                into = listed.own_spaces if kind == "space" else listed.pages
-                into.add(uuid.UUID(listed_id))
+                into[kind].add(uuid.UUID(listed_id))
         found = set().union(*noted.values()) | await repo.earlier(whole, MAX_RUNS + 1)
         found -= behind
     reads = await PastRunRepository(session, run.org_id).reads(behind)

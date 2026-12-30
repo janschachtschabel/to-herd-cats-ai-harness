@@ -54,6 +54,7 @@
         "mail": "E-Mails lesen und Antworten entwerfen",
         "drive": "Verknüpfte Dateien aus Google Drive lesen",
         "channels": "Nachrichten in Kanäle schreiben",
+        "boards": "Whiteboards lesen und Notizen vorschlagen",
         "agents": "KI-Agenten fragen und ihre Antworten zusammenfassen",
         "memory": "Sich Dinge merken, die du ihm aufträgst"
       }
@@ -104,6 +105,10 @@
       "channels": {
         "label": "Nachrichten in Kanäle",
         "help": "Im Namen des Chats in Kanäle schreiben, in denen die Person schreiben darf."
+      },
+      "boards": {
+        "label": "Whiteboards",
+        "help": "Lesen, was auf Whiteboards steht, die nicht für KI gesperrt sind. „Mit Rückfrage“: Er darf auch Notizen vorschlagen; übernommen werden sie erst von Menschen."
       },
       "agents": {
         "label": "KI-Agenten fragen",
