@@ -176,6 +176,9 @@ test("the admin adopts two skills from the library and assigns one to an agent",
   const list = page.getByRole("list", { name: "Skills" });
   await expect(list.getByRole("link", { name: "competitive-brief" })).toBeVisible();
   await expect(list.getByRole("link", { name: "write-spec" })).toBeVisible();
+  // Adopted in the interface's language: its library texts are the German ones.
+  const entry = await call(anna, "GET", "/api/skill-library/write-spec?language=de");
+  expect([entry.state, entry.skill_language]).toEqual(["adopted", "de"]);
 
   await page.goto(`/admin/agents/${hilda.id}`);
   await page.getByRole("button", { name: "Skills zuweisen" }).click();

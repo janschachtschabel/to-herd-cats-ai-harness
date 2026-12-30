@@ -119,7 +119,7 @@ times or when something changes: a page, an event in a space's calendar, mail in
 mailbox. You make them on the agent's page or under **Automatic tasks**; in your own direct
 message with the agent you may watch any space you both read. More in [AI-AGENTS.md](AI-AGENTS.md#use).
 
-![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
+![The agents Hilda, Otto and Selma in the administration, with level, model and state](images/tour/en/31-agents.webp)
 
 ## Mailbox
 

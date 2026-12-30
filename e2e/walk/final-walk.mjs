@@ -358,7 +358,7 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await owner.shot("agent-mit-skills", {
       url: `/admin/agents/${hilda.id}`,
-      ready: (p) => expect(p.getByText(/documentation|Dokumentation/i).first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("policy-lookup").first()).toBeVisible(),
     });
     await owner.shot("skills-verwaltung", { url: "/admin/skills" });
     await owner.page.getByRole("button", { name: "Aus Bibliothek …" }).first().click();

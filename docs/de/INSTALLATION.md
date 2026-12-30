@@ -83,8 +83,8 @@ unter Windows und macOS, Docker Engine unter Linux), git, 4 GB freien Arbeitsspe
    Eigentümerin gibt es schon. Danach im Menü oben rechts **Profil und Einstellungen**:
    Sprache, Zeitzone und, wenn Sie mögen, ein zweiter Faktor.
 
-4. **Die Demo-Daten laden** unter **Verwaltung → Sicherung → Demo-Daten**: drei Personen,
-   der Bereich „Team Nord“ mit Seiten, Tickets, Nachrichten und Kalender
+4. **Die Demo-Daten laden** unter **Verwaltung → Sicherung → Demo-Daten**: eine kleine
+   Firma mit sechs Personen und zwei Teams, mit Seiten, Tickets, Gesprächen und Kalendern
    ([SICHERUNG.md](SICHERUNG.md#demo-daten)).
 
 5. **Ein Sprachmodell verbinden** unter **Verwaltung → KI-Einstellungen**: einen Schlüssel von OpenAI

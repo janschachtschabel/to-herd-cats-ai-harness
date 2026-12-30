@@ -47,7 +47,7 @@ wird und dass vorher gesichert wird, sodass du zurück kannst.
 
 ![Der Dialog „Demo-Daten laden“: was angelegt wird, was als frische Installation gilt, und das Passwort der Demo-Personen](../images/tour/de/04-demo-dialog.webp)
 
-Danach nennt der Abschnitt die Sicherung von vorher und die drei Demo-Personen.
+Danach nennt der Abschnitt die Sicherung von vorher und die sechs Demo-Personen.
 
 ![Die Sicherungsseite nach dem Laden: die Sicherung davor, die Archive und der Abschnitt „Demo-Daten“](../images/tour/de/05-demo-loaded.webp)
 
@@ -219,7 +219,7 @@ deinem Namen, nie mit mehr Rechten als du ([MCP](MCP.md)).
 Agenten sind Mitglieder im Team: Sie antworten in Direktnachrichten und handeln im
 Rahmen ihrer Stufe und ihrer Werkzeuge.
 
-![Die Agenten Hilda und Otto mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+![Die Agenten Hilda, Otto und Selma mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
 ![Der Agent Hilda: ihre Stufe und je Werkzeug, ob es erlaubt ist](../images/tour/de/32-agent.webp)
 
@@ -253,7 +253,7 @@ nur, ob sie gesetzt sind ([Konfiguration](KONFIGURATION.md)).
 Die Verwaltung hat eine Seite je Bereich. Wie man die App Schritt für Schritt für ein
 Team einrichtet, steht in [Die App für ein Team einrichten](VERWALTUNG.md).
 
-![Personen: die Eigentümerin und die drei Demo-Personen mit Rolle, Zustand und letzter Anmeldung](../images/tour/de/41-people.webp)
+![Personen: die Eigentümerin und die Demo-Personen mit Rolle, Zustand und letzter Anmeldung](../images/tour/de/41-people.webp)
 
 ![Mitglieder und Einstellungen von Team Nord: Rollen, Tags, Ticket-Status, das Drive des Bereichs und sein Team-Postfach mit dem Eingang](../images/tour/de/42-space-settings.webp)
 

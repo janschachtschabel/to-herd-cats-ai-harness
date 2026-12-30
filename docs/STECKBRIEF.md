@@ -1000,16 +1000,16 @@ keine neue Schleife im Worker.
 - **Demo-Daten aus der Verwaltung:** eine Aufgabe im API-Prozess, höchstens eine je
   Prozess und eine je Organisation (die Zeile `demo_load` entscheidet über API-Knoten
   hinweg). Sie ruft die eigene API im selben Prozess auf (`httpx.ASGITransport`), legt
-  drei Personen, „Team Nord“ mit Seiten, Nachrichten, Aufgaben, Sprints und Kalender
-  und, mit Modell, zwei Agenten ohne Lauf an. Vorher eine Sicherung, wo der
+  sechs Personen, zwei Teams mit Seiten, Nachrichten, Aufgaben, Sprints und Kalendern
+  und, mit Modell, drei Agenten ohne Lauf an. Vorher eine Sicherung, wo der
   Sicherungsordner da ist (der Worker macht sie; ohne Worker endet das Laden nach
   60 s mit `demo.worker_missing`). Gemessen (Task 11, ohne Docker, eine frische
   Installation): rund 8 s vom Klick bis „fertig“; die Docker-Server-Probe der CI wartet bis
   600 s. Kosten: keine Agentenläufe, keine Verbindung nach außen. Eine Zeile je
   Organisation, das gesparte Archiv vor dem Laden höchstens eines je Organisation neben
   der Aufbewahrungsregel.
-- **Skill-Bibliothek:** 40 Dateien `SKILL.md` im Image (zusammen 327 KB, mit Manifest,
-  `LICENSE` und `NOTICE` 616 KB), einmal je Prozess gelesen; übernommen wird über den
+- **Skill-Bibliothek:** 40 Skills im Image, je eine englische `SKILL.md` und eine deutsche
+  `SKILL.de.md` (zusammen 327 KB und 390 KB; mit Manifest, `LICENSE` und `NOTICE` 770 KB), einmal je Prozess gelesen; übernommen wird über den
   Skill-Dienst, nichts läuft von selbst.
 - **Systemseite** (`GET /api/admin/system`): liest nur die Einstellungen des
   antwortenden Prozesses, keine Datenbank außer der Rechteprüfung.
