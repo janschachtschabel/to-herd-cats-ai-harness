@@ -49,7 +49,7 @@ async def granted(session: AsyncSession, run: Working, agent: Agent, spec: ToolS
     """The tool is still allowed to the agent as it is now (level and entries):
     `allow`, or `confirm` (a person releases each call, `approvals/gate.py`; in an
     event rule's run and one under the outside mark every direct write,
-    `policy.watched`)."""
+    unless the agent works on its own, `policy.watched`)."""
     entries = await AgentRepository(session, agent.org_id).tool_entries(agent.id)
     entry = Grant(entries[spec.name]) if spec.name in entries else None
     grant = watched(
@@ -57,6 +57,7 @@ async def granted(session: AsyncSession, run: Working, agent: Agent, spec: ToolS
         spec,
         event_rule=run.event_rule,
         outside=run.reads.outside,
+        autonomous=agent.autonomous,
     )
     if grant == Grant.BLOCK:
         raise Halt("rights_revoked")

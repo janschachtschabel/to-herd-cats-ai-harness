@@ -14,6 +14,7 @@ from app.modules.agents.toolbox import (
     questions,
     skill_tools,
     ticket_tools,
+    wiki_creating,
     wiki_tools,
 )
 from app.modules.agents.toolbox.base import Effect, Grant, OutsideTool, ToolSpec
@@ -170,6 +171,17 @@ ACTING: tuple[ToolSpec, ...] = (
         WRITE,
         wiki_tools.update_subjects,
         Action.PAGE_EDIT,
+    ),
+    ToolSpec(
+        "create_page",
+        "Write a new wiki page in a space (under parent_id, or at the top) and publish it "
+        "at once (only where the space allows it): title, Markdown and a short reason.",
+        wiki_creating.CreatePageArgs,
+        wiki_creating.create_page,
+        3,
+        WRITE,
+        wiki_creating.create_subjects,
+        Action.PAGE_CREATE,
     ),
     ToolSpec(
         "assign_ticket",

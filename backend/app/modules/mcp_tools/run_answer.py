@@ -41,7 +41,7 @@ JUDGED = frozenset(
         *("search_tickets", CONVERSATION, "load_skill", "ask_user", "submit_result"),
         *("propose_page_change", "propose_new_page", "propose_skill", "propose_event"),
         *("update_memory", "comment_ticket", "set_ticket_status", "create_ticket"),
-        *("link_ticket_page", "update_page", "assign_ticket", "post_message"),
+        *("link_ticket_page", "update_page", "create_page", "assign_ticket", "post_message"),
         *("create_event", "update_event"),
     }
 )

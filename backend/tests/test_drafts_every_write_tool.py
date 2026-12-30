@@ -15,6 +15,7 @@ from app.modules.agents.toolbox import (
     reading,
     skill_tools,
     ticket_tools,
+    wiki_creating,
     wiki_tools,
 )
 from app.modules.agents.toolbox.base import Effect, ToolContext
@@ -118,6 +119,17 @@ async def _update_published(work: Work, ctx: ToolContext) -> str:
     return (await wiki_tools.update_page(ctx, args)).text
 
 
+async def _create_page_in(space_id: object, ctx: ToolContext, parent_id: object = None) -> str:
+    args = wiki_creating.CreatePageArgs(
+        space_id=space_id, parent_id=parent_id, title="t", content_md="c", reason="r"
+    )
+    return (await wiki_creating.create_page(ctx, args)).text
+
+
+async def _create_page(work: Work, ctx: ToolContext) -> str:
+    return await _create_page_in(work.space.id, ctx)
+
+
 async def _to_channel(work: Work, ctx: ToolContext) -> str:
     channel = await channel_in(work.bench, work.space)
     args = message_tools.PostMessageArgs(conversation_id=channel.id, text="t")
@@ -168,6 +180,7 @@ REFUSED: dict[str, Call] = {
     "propose_new_page": _new_page_elsewhere,
     "propose_skill": _skill,
     "update_page": _update_published,
+    "create_page": _create_page,
     "post_message": _to_channel,
     "propose_page_change": _change_elsewhere,
 }
@@ -184,6 +197,11 @@ async def _update_draft(work: Work, ctx: ToolContext) -> str:
     return (await wiki_tools.update_page(ctx, args)).text
 
 
+async def _create_below_draft(work: Work, ctx: ToolContext) -> str:
+    made = await new_page(work.admin, work.space.id, "Oberentwurf", content_md="a")
+    return await _create_page_in(work.space.id, ctx, made["id"])
+
+
 async def _to_own(work: Work, ctx: ToolContext) -> str:
     args = message_tools.PostMessageArgs(conversation_id=ctx.run.conversation_id, text="t")
     return (await message_tools.post_message(ctx, args)).text
@@ -197,6 +215,7 @@ ALLOWED: dict[str, tuple[Call, str]] = {
     "propose_page_change": (_change_here, "Proposal id="),
     "propose_new_page": (_new_page_here, "Proposal id="),
     "update_page": (_update_draft, "Diff of page"),
+    "create_page": (_create_below_draft, "Page id="),
     "post_message": (_to_own, "Posted message"),
 }
 

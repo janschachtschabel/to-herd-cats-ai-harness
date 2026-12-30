@@ -83,19 +83,19 @@ async def test_a_personal_agent_takes_only_its_owners_connection_and_model(
     assert elsewhere.json()["error"]["code"] == "ai.connection_not_found"
 
 
-async def test_a_personal_agent_has_at_most_level_two_and_its_owner_responsible(
+async def test_a_personal_agent_has_at_most_level_three_and_its_owner_responsible(
     bench: Bench,
 ) -> None:
     alice = bench.people.alice
-    high = await create(alice, level=3)
+    high = await create(alice, level=4)
     assert high.status_code == 403 and high.json()["error"]["code"] == "agent.level_denied"
     bob = await create(alice, responsible_user_id=bench.people.id("bob"))
     assert bob.status_code == 422 and bob.json()["error"]["code"] == "agent.responsible_invalid"
     body = await created(alice)
-    up = await alice.patch(f"{AGENTS}/{body['id']}", json={"level": 3, "version": 1})
+    up = await alice.patch(f"{AGENTS}/{body['id']}", json={"level": 4, "version": 1})
     assert up.status_code == 403 and up.json()["error"]["code"] == "agent.level_denied"
     admin = await bench.people.admin.patch(
-        f"{AGENTS}/{body['id']}", json={"level": 3, "version": 1}
+        f"{AGENTS}/{body['id']}", json={"level": 4, "version": 1}
     )
     assert admin.status_code == 403  # an admin neither
     moved = await alice.patch(
@@ -171,9 +171,9 @@ async def test_owners_manage_their_own_agents_only(bench: Bench) -> None:
     stale = await alice.patch(path, json={"name": "X", "version": 1})
     assert stale.status_code == 409
     tools = await alice.get(f"{path}/tools")
-    assert tools.status_code == 200 and tools.json()["max_level"] == 2  # never offered more
+    assert tools.status_code == 200 and tools.json()["max_level"] == 3  # never offered more
     shown = await bench.people.admin.get(f"{path}/tools")
-    assert shown.json()["max_level"] == 2  # an admin neither
+    assert shown.json()["max_level"] == 3  # an admin neither
     tightened = await alice.put(
         f"{path}/tools", json={"tools": [{"tool": "search", "policy": "block"}], "version": 2}
     )

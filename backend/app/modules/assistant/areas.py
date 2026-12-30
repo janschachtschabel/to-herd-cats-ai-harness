@@ -57,7 +57,7 @@ AREAS: dict[Area, Tools] = {
     Area.WIKI: Tools(
         read=("search", "read_page", "read_attachment", "list_tree", "list_versions"),
         propose=("propose_page_change", "propose_new_page", "propose_skill"),
-        write=("update_page",),
+        write=("update_page", "create_page"),
     ),
     Area.TICKETS: Tools(
         read=("read_ticket", "search_tickets"),

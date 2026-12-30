@@ -13,7 +13,10 @@
   the owner has AI); given ones must be those (422 `ai.connection_not_found`,
   `ai.model_unknown`). A run takes the owner's assignment as it is when it starts
   (`standing.run_target`), so a change by an admin applies from the next run.
-- **Level**: at most 2 (403 `agent.level_denied`), also when an admin sets it.
+- **Level**: at most PERSONAL_MAX_LEVEL (3: it writes itself; 403 `agent.level_denied`
+  above it, also when an admin sets it), set by the owner alone, as is `autonomous`
+  (Jan, 30 Dec 2026): it writes with her rights, in her personal space only. Level 4
+  (outside) stays with the organisation's agents.
 - **Spaces**: a member (`editor`) of its owner's personal space only, from its creation;
   adding it to any other space is refused (422 `agent.personal_space_only`; to
   someone who may not see it: 404 `agent.not_found`).
@@ -39,7 +42,7 @@ from app.core.repository import advisory_xact_lock
 from app.modules.agents.models import Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.standing import agent_not_found
-from app.modules.agents.toolbox.policy import FREE_LEVEL
+from app.modules.agents.toolbox.policy import PERSONAL_MAX_LEVEL
 from app.modules.ai.effective import Effective, effective_assignment
 from app.modules.audit.recorder import record_agent_admin_access
 from app.modules.spaces.repository import SpaceRepository
@@ -87,7 +90,7 @@ def check_given(
         raise ValidationFailed(code="ai.model_unknown")
     if responsible_user_id is not None and responsible_user_id != owner:
         raise ValidationFailed(code="agent.responsible_invalid")
-    if level is not None and level > FREE_LEVEL:
+    if level is not None and level > PERSONAL_MAX_LEVEL:
         raise Forbidden(code="agent.level_denied")
 
 
