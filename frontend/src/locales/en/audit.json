@@ -471,7 +471,9 @@
       "message_id": "Message",
       "page_id": "Page",
       "subject_id": "Concerns",
-      "ticket_id": "Ticket"
+      "ticket_id": "Ticket",
+      "agents_send": "Sending without asking by agents",
+      "autonomous": "Works on its own"
     },
     "targets": {
       "access_token": "Access token",

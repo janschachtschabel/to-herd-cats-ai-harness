@@ -26,7 +26,8 @@ KI-Sperren, Schreibregel des Bereichs, Leserkreis-Regel, Budgets und Kettentiefe
 unverändert. Externe Agenten: 422 `agent.external_invalid`. Die Seite warnt: Wer eine
 Nachricht oder E-Mail schreibt, die der Agent liest, kann beeinflussen, was er tut.
 
-**S2 Persönliche Agenten** stellt ihre Person selbst bis Stufe 3 und schaltet S1. Sie
+**S2 Persönliche Agenten** stellt ihre Person selbst bis Stufe 4 und schaltet S1
+(Stufe 4 braucht S10; fremde Werkzeuge fragen weiterhin jedes Mal). Sie
 schreiben weiter nur im persönlichen Bereich dieser Person.
 
 **S3 Schreibregel sichtbar.** Die Agentenseite zeigt je Bereich „schreibt selbst“ oder „macht
@@ -64,8 +65,13 @@ Tickets einordnen, eigenes Postfach durchsehen, Wochenbericht, Wiki pflegen.
 **S9 Eigenes Postfach**: Es weckt weiter niemanden (J3). Dafür die Vorlage als regelmäßige
 Kontrolle, und `search_mail` ohne Suchtext listet die neuesten E-Mails.
 
-**Offen für Jan**: E-Mails und fremde Dienste ganz ohne Freigabe. Bis dahin bleibt die
-Freigabe.
+**S10 E-Mails ohne Nachfrage** (Jan, 30.12.2026: „ja, falls User das so freigegeben haben, soll
+aber bei der Freigabe mit Warnung versehen sein“). `mailbox.agents_send`, ab Werk aus: Wem das
+Postfach gehört (Team-Postfach: wer es moderiert), schaltet es dort ein, nach einer Warnung, die
+bestätigt werden muss. Nur dann sendet ein selbstständiger Agent (S1) der Stufe 4 aus diesem
+Postfach ohne Karte; ein eigenes Postfach muss dafür für Agenten geöffnet sein, und wird das
+geschlossen, endet auch das Senden. Tagesgrenze, Grenze je Lauf und Protokoll bleiben. Fremde
+Dienste und Einladungen nach außen fragen weiterhin jedes Mal.
 
 ## Verworfen
 

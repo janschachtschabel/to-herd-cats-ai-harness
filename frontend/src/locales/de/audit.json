@@ -471,7 +471,9 @@
       "message_id": "Nachricht",
       "page_id": "Seite",
       "subject_id": "Betrifft",
-      "ticket_id": "Ticket"
+      "ticket_id": "Ticket",
+      "agents_send": "Senden ohne Nachfrage durch Agenten",
+      "autonomous": "Arbeitet selbstständig"
     },
     "targets": {
       "access_token": "Zugangstoken",

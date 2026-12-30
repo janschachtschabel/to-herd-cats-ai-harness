@@ -23,7 +23,13 @@ function agentPage(extra: Record<string, unknown> = {}) {
     'GET /api/agents/:id': makeExternalAgent(),
     'GET /api/agents/:id/tools': externalTools(),
     'GET /api/agents/:id/spaces': page([
-      { id: SPACE_ID, name: 'Werkstatt', kind: 'team', role: 'editor' },
+      {
+        id: SPACE_ID,
+        name: 'Werkstatt',
+        kind: 'team',
+        role: 'editor',
+        agent_write_policy: 'propose',
+      },
     ]),
     'GET /api/agents/:id/tokens': page([]),
     ...extra,

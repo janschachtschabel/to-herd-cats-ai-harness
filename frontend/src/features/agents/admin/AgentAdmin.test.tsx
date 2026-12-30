@@ -16,6 +16,7 @@ const agent: Agent = {
   name: 'Hilda',
   intro: 'Hilft beim Handbuch.',
   kind: 'internal',
+  autonomous: false,
   instructions: 'Antworte kurz.',
   connection_id: '00000000-0000-7000-8000-00000000c001',
   model: 'gpt-6-luna',
@@ -75,7 +76,13 @@ function base(extra: Record<string, unknown> = {}) {
     'GET /api/agents/:id': agent,
     'GET /api/agents/:id/tools': tools(),
     'GET /api/agents/:id/spaces': page([
-      { id: 'space-1', name: 'Handbuch', kind: 'team', role: 'editor' },
+      {
+        id: 'space-1',
+        name: 'Handbuch',
+        kind: 'team',
+        role: 'editor',
+        agent_write_policy: 'propose',
+      },
     ]),
     'GET /api/agents/:id/skills': { version: 4, skills: [] },
     ...extra,

@@ -16,6 +16,7 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
     name: 'Notizfuchs',
     intro: 'Sortiert meine Notizen.',
     kind: 'internal',
+    autonomous: false,
     instructions: '',
     connection_id: 'c-1',
     model: 'gpt-6-luna',
@@ -131,7 +132,7 @@ describe('my agents', () => {
     expect(api.find('POST', '/api/dms')[0]!.body).toEqual({ agent_id: OWN })
   })
 
-  test("an agent's own page caps the level at 2 and says why", async () => {
+  test("an agent's own page offers the levels the API gives it", async () => {
     const api = routes(['ai.use', 'agent.create_personal'], [], {
       'GET /api/agents/:id': makeAgent(),
       'GET /api/agents/:id/tools': {
@@ -148,15 +149,18 @@ describe('my agents', () => {
       },
       'PUT /api/agents/:id/tools': apiError(409, 'agent.version_conflict'),
       'GET /api/agents/:id/spaces': page([
-        { id: 'p', name: 'Mia (persönlich)', kind: 'personal', role: 'editor' },
+        {
+          id: 'p',
+          name: 'Mia (persönlich)',
+          kind: 'personal',
+          role: 'editor',
+          agent_write_policy: 'propose',
+        },
       ]),
     })
     const { user } = await renderApp(`/my-agents/${OWN}`)
     const levels = await screen.findByRole('group', { name: 'Autonomiestufe' })
     expect(within(levels).queryByRole('radio', { name: /Stufe 3/ })).toBeNull()
-    expect(
-      within(levels).getByText('Persönliche Agenten arbeiten höchstens auf Stufe 2.'),
-    ).toBeInTheDocument()
     expect(await screen.findByText('Mia (persönlich)')).toBeInTheDocument()
     expect(screen.getByText(/Dein Agent antwortet, wenn du ihm schreibst/)).toBeInTheDocument()
     // Tools it can never have are not listed; an entry stored for one stays.
