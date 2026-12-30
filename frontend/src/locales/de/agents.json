@@ -146,7 +146,10 @@
           "propose": "Das ändert, wer den Bereich verwaltet.",
           "direct": "Ab Stufe 3; so hat es festgelegt, wer den Bereich verwaltet."
         },
-        "all": "Gilt für alle Agenten in diesem Bereich."
+        "all": "Gilt für alle Agenten in diesem Bereich.",
+        "confirmTitle": "Agenten in {{name}} selbst schreiben lassen?",
+        "confirmText": "Alle Agenten, die in diesem Bereich schreiben dürfen und auf Stufe 3 oder höher stehen, ändern dann Seiten und Termine selbst, statt sie vorzuschlagen. Das gilt nicht nur für diesen Agenten. Frühere Fassungen von Seiten bleiben erhalten.",
+        "confirm": "Selbst schreiben lassen"
       }
     },
     "skills": {
@@ -215,14 +218,16 @@
       "title": "Selbstständig arbeiten",
       "hint": "Ob der Agent seine Arbeit in der App erledigt, ohne dich jedes Mal zu fragen.",
       "label": "Arbeitet selbstständig",
-      "help": "Eingeschaltet schreibt er Seiten, Termine, Tickets und Nachrichten ohne Freigabe, auch wenn ein Ereignis ihn geweckt hat oder er eine E-Mail von außen gelesen hat. Seine Stufe, seine Werkzeuge und die Regeln der Bereiche gelten weiter.",
-      "warning": "Wer dem Agenten schreibt oder Texte verfasst, die er liest, kann beeinflussen, was er tut. Gefragt wird weiterhin: bei Werkzeugen fremder Server, bei Einladungen an Adressen außerhalb, bei E-Mails (außer das Postfach erlaubt das Senden ohne Nachfrage), bei allem, was er aus persönlichen Konten gelesen hat, und bei Werkzeugen, die auf „Nur nach Freigabe“ stehen.",
-      "levelLow": "Auf Stufe {{level}} schlägt der Agent Änderungen an Seiten und Termine nur vor. Damit er sie selbst schreibt, stelle Stufe 3 oder höher ein."
+      "help": "Eingeschaltet schreibt er Seiten, Termine in Bereichskalendern, Tickets und Nachrichten ohne Freigabe, auch wenn ein Ereignis ihn geweckt hat oder er eine E-Mail von außen gelesen hat. Seine Stufe, seine Werkzeuge und die Regeln der Bereiche gelten weiter.",
+      "warning": "Wer dem Agenten schreibt oder Texte verfasst, die er liest, kann beeinflussen, was er tut. Gefragt wird weiterhin: bei Werkzeugen fremder Server, bei Einladungen an Adressen außerhalb, bei Terminen in deinem eigenen Kalender, bei neuen automatischen Aufgaben, bei allem, was er in der App aus persönlichen Konten weitergibt, und bei Werkzeugen, die auf „Nur nach Freigabe“ stehen. Auch vor jeder E-Mail fragt er, außer das Postfach erlaubt das Senden ohne Nachfrage. Dann kann er auch Inhalte aus deinem eigenen Postfach an andere schicken, ohne zu fragen.",
+      "levelLow": "Auf Stufe {{level}} schlägt der Agent Änderungen an Seiten und Termine nur vor. Damit er sie selbst schreibt, stelle Stufe 3 oder höher ein.",
+      "levelReads": "Auf Stufe {{level}} liest der Agent nur. Damit er etwas vorschlägt, braucht er Stufe 2, damit er selbst schreibt, Stufe 3 oder höher.",
+      "ownerOnly": "Das ist ein persönlicher Agent. Nur wem er gehört, kann ihn selbstständig arbeiten lassen; ausschalten kannst du es."
     }
   },
   "errors": {
     "agent": {
-      "level_denied": "Stufe 3 und 4 vergibt nur ein Admin.",
+      "level_denied": "Stufe 3 und 4 vergibt nur ein Admin, bei einem persönlichen Agenten nur, wem er gehört.",
       "tool_unknown": "Dieses Werkzeug gibt es nicht (mehr). Bitte neu laden.",
       "skill_not_assignable": "Mindestens ein Skill lässt sich diesem Agenten nicht zuweisen (unbekannt oder außerhalb seiner Bereiche).",
       "skill_names_clash": "Zwei der Skills heißen gleich; ein Agent kann nur einen davon haben.",

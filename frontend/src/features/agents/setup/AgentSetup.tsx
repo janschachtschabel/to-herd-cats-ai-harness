@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { PageSections } from '@/features/shared/PageSections'
 import { AgentSkillsPanel } from '../admin/AgentSkillsPanel'
 import { agentKeys } from '../keys'
@@ -18,18 +18,20 @@ export function AgentSetup({ agent, tools }: { agent: Agent; tools: ReactNode })
   const queryClient = useQueryClient()
   const reload = () => void queryClient.invalidateQueries({ queryKey: agentKeys.detail(agent.id) })
   const sections = useRef<HTMLDivElement>(null)
+  // What the agent is asked to set up from is the instructions as stored.
+  const [unsaved, setUnsaved] = useState(false)
   return (
     <>
       <SetupOverview agent={agent} onReload={reload} />
       <PageSections within={sections} level="h2" />
       <div ref={sections} className="contents">
         <div className="grid items-start gap-6 xl:grid-cols-2">
-          <InstructionsForm agent={agent} onReload={reload} />
+          <InstructionsForm agent={agent} onReload={reload} onUnsaved={setUnsaved} />
           <KnowledgeSection agent={agent} onReload={reload} />
         </div>
         <div className="grid items-start gap-6 xl:grid-cols-2">
           <AgentSkillsPanel agent={agent} onReload={reload} />
-          <TasksSection agent={agent} />
+          <TasksSection agent={agent} unsaved={unsaved} />
         </div>
         <AutonomySection agent={agent} onReload={reload} />
         {tools}

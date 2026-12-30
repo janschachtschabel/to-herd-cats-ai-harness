@@ -21,6 +21,7 @@ import {
 } from './form'
 import { EventFields, HeartbeatFields } from './HeartbeatEventFields'
 import { AgentField, PlaceFields } from './PlaceFields'
+import { useOfferedChannels } from './offeredChannels'
 import { placesFor, settled } from './places'
 import { PresetField } from './PresetField'
 import {
@@ -56,7 +57,7 @@ export function AutomationForm({
   const update = useUpdateAutomation(automation?.id ?? '')
   const reload = useReloadAutomation(automation?.id ?? '')
   const save = automation ? update : create
-  const [values, setValues] = useState<AutomationValues>(() =>
+  const [typed, setValues] = useState<AutomationValues>(() =>
     automation
       ? valuesOf(automation, viewerZone())
       : newValues({
@@ -77,6 +78,11 @@ export function AutomationForm({
   const allowed = { space, eventRules, manages }
   const change = (patch: Partial<AutomationValues>) =>
     setValues((v) => (automation ? { ...v, ...patch } : settled({ ...v, ...patch }, allowed)))
+  const channels = useOfferedChannels(typed, space?.id ?? null)
+  // A channel chosen for another kind and no longer offered is not chosen any more: what
+  // is shown is what is checked and sent.
+  const stale = !automation && !channels.some((one) => one.id === typed.conversationId)
+  const values = stale ? { ...typed, conversationId: '' } : typed
   const places = placesFor(values, allowed)
   // The space an event rule listens to: the one it watches, else its place's.
   const listensTo =
@@ -132,7 +138,7 @@ export function AutomationForm({
           <PresetField
             values={values}
             inSpace={space !== null}
-            manages={manages}
+            manages={space ? eventRules : manages}
             onChange={change}
           />
           <KindField kinds={KINDS} value={values.kind} onChange={(kind) => change({ kind })} />
@@ -142,7 +148,8 @@ export function AutomationForm({
             errors={errors}
             onChange={change}
             types={places}
-            spaceId={space?.id ?? null}
+            channels={channels}
+            inSpace={space !== null}
           />
         </>
       )}

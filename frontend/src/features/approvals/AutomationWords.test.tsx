@@ -32,13 +32,14 @@ describe('the release of an automatic task in words', () => {
     })
     expect(await screen.findByText('Auftrag: Beantworte Fragen.')).toBeInTheDocument()
     expect(screen.getByText(/Wann: .*Neue Nachricht in einem Kanal/)).toBeInTheDocument()
-    expect(await screen.findByText('Antwortet in Kanal: #eingang')).toBeInTheDocument()
+    expect(await screen.findByText('Hört mit und antwortet in Kanal: #eingang')).toBeInTheDocument()
     expect(await screen.findByText('Bereich: Support')).toBeInTheDocument()
   })
 
   test('a schedule reads as in "Meine Aufgaben"', async () => {
-    await show({ kind: 'recurring', cron: '0 9 * * 1-5' })
+    await show({ kind: 'recurring', cron: '0 9 * * 1-5', time_zone: 'Europe/Berlin' })
     expect(await screen.findByText(/^Wann: .*09:00/)).toBeInTheDocument()
+    expect(screen.getByText('Zeitzone: Europe/Berlin')).toBeInTheDocument()
   })
 
   test('arguments that do not read are left to the list below', async () => {

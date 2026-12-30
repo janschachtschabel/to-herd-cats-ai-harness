@@ -146,7 +146,10 @@
           "propose": "Whoever manages the space can change this.",
           "direct": "From level 3; set by whoever manages the space."
         },
-        "all": "Applies to all agents in this space."
+        "all": "Applies to all agents in this space.",
+        "confirmTitle": "Let agents in {{name}} write themselves?",
+        "confirmText": "All agents that may write in this space and are at level 3 or higher then change pages and events themselves instead of proposing. This applies not only to this agent. Earlier versions of pages are kept.",
+        "confirm": "Let them write"
       }
     },
     "skills": {
@@ -215,14 +218,16 @@
       "title": "Working on its own",
       "hint": "Whether the agent does its work inside the app without asking you each time.",
       "label": "Works on its own",
-      "help": "Switched on, it writes pages, events, tickets and messages without a release, also when an event woke it or it read an e-mail from outside. Its level, its tools and the rules of the spaces still apply.",
-      "warning": "Whoever writes to the agent, or writes texts it reads, can influence what it does. It still asks: for tools of external servers, for invitations to outside addresses, for e-mails (unless the mailbox allows sending without asking), for anything it read from personal accounts, and for tools set to “Only after approval”.",
-      "levelLow": "At level {{level}} the agent only proposes changes to pages and events. Set level 3 or higher for it to write them itself."
+      "help": "Switched on, it writes pages, events in the calendars of spaces, tickets and messages without a release, also when an event woke it or it read an e-mail from outside. Its level, its tools and the rules of the spaces still apply.",
+      "warning": "Whoever writes to the agent, or writes texts it reads, can influence what it does. It still asks: for tools of external servers, for invitations to outside addresses, for events in your own calendar, for new automatic tasks, for anything it passes on inside the app from personal accounts, and for tools set to “Only after approval”. It also asks before every e-mail, unless the mailbox allows sending without asking. Then it can also send content from your own mailbox to others without asking.",
+      "levelLow": "At level {{level}} the agent only proposes changes to pages and events. Set level 3 or higher for it to write them itself.",
+      "levelReads": "At level {{level}} the agent only reads. To propose something it needs level 2, to write by itself level 3 or higher.",
+      "ownerOnly": "This is a personal agent. Only the person it belongs to can let it work on its own; you can switch it off."
     }
   },
   "errors": {
     "agent": {
-      "level_denied": "Only an admin gives levels 3 and 4.",
+      "level_denied": "Only an admin sets levels 3 and 4, for a personal agent only the person it belongs to.",
       "tool_unknown": "This tool does not exist (any more). Please reload.",
       "skill_not_assignable": "At least one skill cannot be given to this agent (unknown, or outside its spaces).",
       "skill_names_clash": "Two of the skills have the same name; an agent can have only one of them.",

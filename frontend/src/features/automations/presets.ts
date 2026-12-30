@@ -15,11 +15,11 @@ const onEvent = (eventType: EventType): Partial<AutomationValues> => ({
   quietMinutes: defaultQuiet(eventType),
 })
 
-/** What a template sets. `manages`: its rule may stand in the channel it answers in. */
-export function presetPatch(id: PresetId, manages: boolean): Partial<AutomationValues> {
+/** What a template sets. */
+export function presetPatch(id: PresetId): Partial<AutomationValues> {
   switch (id) {
     case 'answer':
-      return { ...onEvent('message.posted'), placeType: manages ? 'channel' : 'dm' }
+      return { ...onEvent('message.posted'), placeType: 'channel' }
     case 'pages':
       return { ...onEvent('page.changed'), placeType: 'dm' }
     case 'tickets':
@@ -49,7 +49,8 @@ export function presetPatch(id: PresetId, manages: boolean): Partial<AutomationV
 }
 
 /** The templates offered: one's own mailbox is read only alone with the agent, so not
- *  for a task that reports into a space. */
-export function presetsFor(inSpace: boolean): readonly PresetId[] {
-  return inSpace ? PRESETS.filter((id) => id !== 'mailbox') : PRESETS
+ *  for a task that reports into a space. Answering in a channel needs a rule that stands
+ *  there, which only who manages the space may make (`manages`). */
+export function presetsFor(inSpace: boolean, manages: boolean): readonly PresetId[] {
+  return PRESETS.filter((id) => (id !== 'mailbox' || !inSpace) && (id !== 'answer' || manages))
 }

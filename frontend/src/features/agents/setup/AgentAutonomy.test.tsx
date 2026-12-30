@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { Schemas } from '@/lib/api'
-import { makeMe, makeSpace, mockApi, page, type Call } from '@/test/api'
+import { apiError, makeMe, makeSpace, mockApi, page, type Call } from '@/test/api'
 import { renderApp } from '@/test/render'
 
 type Agent = Schemas['AgentOut']
@@ -113,6 +113,10 @@ describe('an agent that works on its own', () => {
     const section = await region('Wissensbereiche')
     const rule = await within(section).findByRole('combobox', { name: 'Agenten in Handbuch' })
     await user.selectOptions(rule, 'schreiben selbst')
+    // Agents that write themselves concern everyone in the space: asked first.
+    const question = await screen.findByRole('alertdialog', { name: /Agenten in Handbuch selbst/ })
+    expect(api.find('PATCH', '/api/spaces/space-1')).toHaveLength(0)
+    await user.click(within(question).getByRole('button', { name: 'Selbst schreiben lassen' }))
     await waitFor(() =>
       expect(api.find('PATCH', '/api/spaces/space-1')[0]?.body).toEqual({
         agent_write_policy: 'direct',
@@ -148,5 +152,71 @@ describe('an agent that works on its own', () => {
       within(section).getByRole('button', { name: 'Aus den Anweisungen einrichten' }),
     ).toBeDisabled()
     expect(within(section).getByText(/Schreibe zuerst in die Anweisungen/)).toBeInTheDocument()
+  })
+
+  test('a space changed meanwhile is read again, then its rule can be saved', async () => {
+    let stored = { ...handbook, agent_write_policy: 'direct' as const }
+    const api = setUp(makeAgent(), {
+      'GET /api/agents/:id/spaces': page([
+        {
+          id: 'space-1',
+          name: 'Handbuch',
+          kind: 'team',
+          role: 'editor',
+          agent_write_policy: 'direct',
+        },
+      ]),
+      'GET /api/spaces': () => page([stored, sales, foreign]),
+      'PATCH /api/spaces/:id': (call: Call) =>
+        (call.body as { version: number }).version === stored.version
+          ? { ...stored, agent_write_policy: 'propose', version: stored.version + 1 }
+          : apiError(409, 'spaces.version_conflict'),
+    })
+    const { user } = await renderApp(`/admin/agents/${ID}`)
+    const section = await region('Wissensbereiche')
+    const rule = await within(section).findByRole('combobox', { name: 'Agenten in Handbuch' })
+    stored = { ...stored, version: handbook.version + 1 }
+    await user.selectOptions(rule, 'machen nur Vorschläge')
+    await user.click(await within(section).findByRole('button', { name: 'Aktuelle Fassung laden' }))
+    await waitFor(() => expect(within(section).queryByRole('alert')).toBeNull())
+    await user.selectOptions(rule, 'machen nur Vorschläge')
+    await waitFor(() => expect(api.find('PATCH', '/api/spaces/space-1')).toHaveLength(2))
+    expect(api.find('PATCH', '/api/spaces/space-1')[1]?.body).toMatchObject({
+      version: handbook.version + 1,
+    })
+  })
+
+  test('on level 1 it only reads: said so, not that it proposes', async () => {
+    setUp(makeAgent({ level: 1, autonomous: true }))
+    await renderApp(`/admin/agents/${ID}`)
+    const section = await region('Selbstständig arbeiten')
+    expect(within(section).getByRole('status')).toHaveTextContent(/liest der Agent nur/)
+  })
+
+  test("someone else's personal agent is not set to work on its own", async () => {
+    setUp(makeAgent({ owner_user_id: 'someone-else' }))
+    await renderApp(`/admin/agents/${ID}`)
+    const section = await region('Selbstständig arbeiten')
+    expect(within(section).getByRole('checkbox', { name: 'Arbeitet selbstständig' })).toBeDisabled()
+    expect(within(section).getByText(/Nur wem er gehört/)).toBeInTheDocument()
+  })
+
+  test('but it may be taken back', async () => {
+    setUp(makeAgent({ owner_user_id: 'someone-else', autonomous: true }))
+    await renderApp(`/admin/agents/${ID}`)
+    const section = await region('Selbstständig arbeiten')
+    expect(within(section).getByRole('checkbox', { name: 'Arbeitet selbstständig' })).toBeEnabled()
+  })
+
+  test('why its tasks cannot be set up now: paused, or instructions not saved', async () => {
+    setUp(makeAgent({ status: 'paused' }))
+    const { user } = await renderApp(`/admin/agents/${ID}`)
+    const section = await region('Wann der Agent aktiv wird')
+    const button = within(section).getByRole('button', { name: 'Aus den Anweisungen einrichten' })
+    expect(button).toBeDisabled()
+    expect(within(section).getByText(/erst, wenn der Agent aktiv ist/)).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Anweisungen' }), ' Montags berichten.')
+    expect(button).toBeDisabled()
+    expect(within(section).getByText(/Speichere zuerst die Anweisungen/)).toBeInTheDocument()
   })
 })

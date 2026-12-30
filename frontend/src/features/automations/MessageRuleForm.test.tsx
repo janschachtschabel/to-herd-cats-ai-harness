@@ -125,7 +125,7 @@ describe('a rule about messages in channels', () => {
     const { user, dialog } = await openForm()
     await user.selectOptions(
       within(dialog).getByRole('combobox', { name: 'Mit einer Vorlage beginnen' }),
-      'Fragen in einem Kanal beantworten',
+      'Neue Tickets einordnen',
     )
     expect(within(dialog).queryByRole('radio', { name: 'Ein Kanal' })).toBeNull()
     expect(
@@ -142,12 +142,55 @@ describe('starting from a template', () => {
     await user.selectOptions(template, 'Wochenbericht schreiben')
     const task = () =>
       within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: /Auftrag|Checkliste/ })
-    expect(task().value).toContain('Wochenbericht')
+    expect(task().value).toContain('Bericht über die letzten sieben Tage')
     await user.selectOptions(template, 'Eigenes Postfach durchsehen')
-    expect(task().value).toContain('Sieh in meinem Postfach')
+    expect(task().value).toContain('E-Mails in meinem Postfach')
     expect(within(dialog).getByText(/Öffne dein Postfach vorher/)).toBeInTheDocument()
     await user.type(task(), ' Danke.')
     await user.selectOptions(template, 'Wiki pflegen')
     expect(task().value).toContain('Danke.')
+  })
+
+  test('a channel chosen before that no longer fits is not sent (F-I1)', async () => {
+    const foreign = makeConversation({
+      id: 'c-2',
+      kind: 'channel',
+      name: 'plausch',
+      space_id: 's-2',
+      can_post: true,
+    })
+    const api = formApi({
+      'GET /api/spaces': page([
+        makeSpace({ id: 's-1', name: 'Support', my_role: 'admin' }),
+        makeSpace({ id: 's-2', name: 'Fremd', my_role: 'editor' }),
+      ]),
+      'GET /api/channels': page([eingang, foreign]),
+    })
+    const { user, dialog } = await openForm()
+    await pickHilda(user, dialog)
+    await user.click(within(dialog).getByRole('radio', { name: 'Ein Kanal' }))
+    await within(dialog).findByRole('option', { name: /plausch/ })
+    const channel = () => within(dialog).getByRole('combobox', { name: 'Kanal' })
+    await user.selectOptions(channel(), 'c-2')
+    await user.selectOptions(
+      within(dialog).getByRole('combobox', { name: 'Mit einer Vorlage beginnen' }),
+      'Fragen in einem Kanal beantworten',
+    )
+    expect(channel()).toHaveValue('')
+    await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
+    await waitFor(() => expect(channel()).toBeInvalid())
+    expect(api.find('POST', '/api/automations')).toHaveLength(0)
+  })
+
+  test('who manages no space is not offered to answer in a channel (F-I6)', async () => {
+    formApi({
+      'GET /api/spaces': page([makeSpace({ id: 's-1', name: 'Support', my_role: 'editor' })]),
+      'GET /api/channels': page([eingang]),
+    })
+    const { dialog } = await openForm()
+    await within(dialog).findByRole('option', { name: 'Neue Tickets einordnen' })
+    expect(
+      within(dialog).queryByRole('option', { name: 'Fragen in einem Kanal beantworten' }),
+    ).toBeNull()
   })
 })

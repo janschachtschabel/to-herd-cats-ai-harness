@@ -14,8 +14,9 @@ const SETS_UP_FROM = 2
 
 /** "Aus den Anweisungen einrichten" (design 2026-12-30, S7): asks the agent, in my DM
  *  with it, to set up the tasks its instructions speak of, and goes there. It proposes
- *  each one as a release; nothing is set up unseen. */
-export function TasksFromInstructions({ agent }: { agent: Agent }) {
+ *  each one as a release; nothing is set up unseen. It reads the stored instructions, so
+ *  not while others are typed (`unsaved`). */
+export function TasksFromInstructions({ agent, unsaved }: { agent: Agent; unsaved: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -43,27 +44,28 @@ export function TasksFromInstructions({ agent }: { agent: Agent }) {
       void navigate({ to: '/c/$conversationId', params: { conversationId } })
     },
   })
-  const able = agent.status === 'active' && agent.level >= SETS_UP_FROM
-  const written = agent.instructions.trim() !== ''
+  const obstacle = unsaved
+    ? 'unsaved'
+    : agent.instructions.trim() === ''
+      ? 'noInstructions'
+      : agent.level < SETS_UP_FROM
+        ? 'levelLow'
+        : agent.status !== 'active'
+          ? 'notActive'
+          : null
   return (
     <div className="flex flex-col items-start gap-1">
       <Button
         size="sm"
         variant="outline"
-        disabled={!able || !written || ask.isPending}
+        disabled={obstacle !== null || ask.isPending}
         onClick={() => ask.mutate()}
       >
         <WandSparkles aria-hidden />
         {t('automations.agent.fromInstructions.action')}
       </Button>
       <p className="text-xs text-muted-foreground">
-        {t(
-          !written
-            ? 'automations.agent.fromInstructions.noInstructions'
-            : agent.level < SETS_UP_FROM
-              ? 'automations.agent.fromInstructions.levelLow'
-              : 'automations.agent.fromInstructions.hint',
-        )}
+        {t(`automations.agent.fromInstructions.${obstacle ?? 'hint'}`)}
       </p>
       <SaveError error={ask.error} />
     </div>
