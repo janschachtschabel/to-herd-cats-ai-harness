@@ -51,7 +51,7 @@ describe('having AI keep a wiki', () => {
     expect(await within(shown).findByRole('radio', { name: /Er schreibt selbst/ })).toBeChecked()
     await user.click(within(shown).getByRole('radio', { name: /Er macht Vorschläge/ }))
     await user.click(within(shown).getByRole('button', { name: 'Einrichten' }))
-    expect(await within(shown).findByText('Dieses Wiki pflegt Wiki-Pflege.')).toBeVisible()
+    expect(await within(shown).findByText('„Wiki-Pflege“ pflegt dieses Wiki.')).toBeVisible()
     expect(within(shown).getByRole('link', { name: 'KI-Mitarbeiter öffnen' })).toHaveAttribute(
       'href',
       '/my-agents/agent-1',

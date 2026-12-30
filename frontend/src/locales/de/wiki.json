@@ -546,8 +546,8 @@
       "help": "Mehr dazu",
       "setUp": "Einrichten",
       "settingUp": "Wird eingerichtet …",
-      "keptBy": "Dieses Wiki pflegt {{name}}.",
-      "resting": "{{name}} hat dieses Wiki gepflegt und arbeitet hier nicht mehr. Ein neuer übernimmt die Seiten.",
+      "keptBy": "„{{name}}“ pflegt dieses Wiki.",
+      "resting": "„{{name}}“ hat dieses Wiki gepflegt und arbeitet hier nicht mehr. Ein neuer übernimmt die Seiten.",
       "now": {
         "write": "Er schreibt selbst.",
         "propose": "Er macht Vorschläge, die jemand annimmt."

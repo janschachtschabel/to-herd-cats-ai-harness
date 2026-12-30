@@ -546,8 +546,8 @@
       "help": "More about this",
       "setUp": "Set up",
       "settingUp": "Setting up …",
-      "keptBy": "{{name}} keeps this wiki.",
-      "resting": "{{name}} kept this wiki and no longer works here. A new one takes over the pages.",
+      "keptBy": "“{{name}}” keeps this wiki.",
+      "resting": "“{{name}}” kept this wiki and no longer works here. A new one takes over the pages.",
       "now": {
         "write": "It writes itself.",
         "propose": "It makes proposals that somebody accepts."
