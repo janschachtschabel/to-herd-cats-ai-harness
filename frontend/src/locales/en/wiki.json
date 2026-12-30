@@ -252,6 +252,7 @@
         "duplicate": "twice in the archive",
         "reserved": "the bundle's index or log, not a page",
         "outside_bundle": "outside the bundle",
+        "links_left": "page created, its links stay as written: the text would get too long",
         "too_deep": "nested too deeply",
         "too_large": "too large",
         "invalid_text": "not valid UTF-8 text",

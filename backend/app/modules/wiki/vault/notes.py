@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterator, Set
 from dataclasses import dataclass, field, replace
 
+from app.modules.wiki.import_layout import LOCKS
 from app.modules.wiki.vault import code, front_yaml
 from app.modules.wiki.vault.names import titled
 
@@ -48,8 +49,8 @@ def read_note(text: str, stem: str, *, keep: Set[str] = frozenset()) -> Note:
             title = _word(lines)
         elif name == "status" and (_word(lines) or "").lower() == "draft":
             draft = True
-        elif name == "no_ai":
-            no_ai = (_word(lines) or "").lower() != "false"
+        elif name in LOCKS:
+            no_ai = no_ai or (_word(lines) or "").lower() != "false"
         elif name not in keep:
             rest.extend(lines)
     return Note(title, draft, no_ai, tags, "\n".join(rest).strip("\n"), body)
@@ -181,29 +182,43 @@ def split_front(text: str) -> tuple[str, str]:
         rest = text[after:] if line_end == -1 else text[after:line_end]
         if not rest.strip():
             front = text[len(_FENCE) + 1 : end + 1].rstrip("\n")
-            if front.strip() and all(name is None for name, _ in segments(front)):
+            keyless = all(name is None for name, _ in segments(front))
+            if front.strip() and keyless and not _is_mapping(front):
                 return "", text  # between two rules stands text, no property
             return front, "" if line_end == -1 else text[line_end + 1 :]
         end = text.find(f"\n{_FENCE}", after)
     return "", text
 
 
+def _is_mapping(front: str) -> bool:
+    try:
+        return isinstance(front_yaml.load(front), dict)
+    except ValueError:
+        return False
+
+
 def segments(front: str) -> Iterator[tuple[str | None, list[str]]]:
-    """The front matter by top-level key, each with the lines that belong to it."""
-    if not front:
-        return
+    """The front matter by top-level key, each with the lines that belong to it. Comments
+    stand on their own, but for those among the lines of a key."""
     name: str | None = None
     lines: list[str] = []
-    for line in front.split("\n"):
-        match = _KEY.match(line)
-        if match or line.startswith("#"):
+    comments: list[str] = []
+    for line in front.split("\n") if front else ():
+        if match := _KEY.match(line):
             if lines:
                 yield name, lines
-            name = (match[1] or match[2] or match[3]).strip() if match else None
-            lines = [line]
+            if comments:
+                yield None, comments
+            name, lines, comments = (match[1] or match[2] or match[3]).strip(), [line], []
+        elif line.startswith("#") or (comments and not line.strip()):
+            comments.append(line)
         else:
-            lines.append(line)
-    yield name, lines
+            lines += [*comments, line]
+            comments = []
+    if lines:
+        yield name, lines
+    if comments:
+        yield None, comments
 
 
 def _loaded(text: str) -> object:

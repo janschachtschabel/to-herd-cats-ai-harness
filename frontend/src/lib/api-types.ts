@@ -15530,8 +15530,8 @@ export interface components {
          * @description `path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,
          *     exists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,
          *     of a bundle in the Open Knowledge Format also reserved (its index and log) and
-         *     outside_bundle, or why an attachment was refused (type_not_allowed, type_mismatch,
-         *     filename_invalid).
+         *     outside_bundle, links_left (the page is made, its links stay as written), or why an
+         *     attachment was refused (type_not_allowed, type_mismatch, filename_invalid).
          */
         SkippedOut: {
             /** Path */

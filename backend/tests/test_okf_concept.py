@@ -64,7 +64,7 @@ def test_who_made_the_text_replaces_what_the_page_brought() -> None:
 
 @pytest.mark.parametrize(
     "properties",
-    ["a: [1", "a: 1\na: 2", "nur Text", "type: [a, b]", "type: 7", "a: b\x7f", "x: *y"],
+    ["a: [1", "a: 1\na: 2", "nur Text", "type: [a, b]", "a: b\x7f", "x: *y"],
 )
 def test_properties_no_reader_takes_travel_as_text(properties: str) -> None:
     text = write_concept("T\x7f\u2028", "B", properties=properties)

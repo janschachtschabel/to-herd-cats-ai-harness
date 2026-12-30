@@ -3050,7 +3050,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `Bundle.locks`, `no_ai` as well as our own key. Front matters are read once, before the
   transaction. People and agents by id alone (`generated`). Any YAML above a wiki text goes
   through `front_yaml.load`. `tests/support/okf_check.py` holds an export to the format;
-  `test_okf_hardening.py` the review.
+  `test_okf_hardening.py` and
+  `test_okf_damaged.py` the two reviews. Nesting is judged by what the YAML parser meets
+  (`front_yaml._check`), never by counting brackets: libyaml composes on the C stack.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,

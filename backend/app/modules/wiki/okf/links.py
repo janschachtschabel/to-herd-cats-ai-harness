@@ -11,9 +11,10 @@ from dataclasses import dataclass
 from posixpath import relpath
 from urllib.parse import quote, unquote
 
+from app.modules.wiki.models import MAX_CONTENT_CHARS
 from app.modules.wiki.okf.paths import NOTE, Paths
 from app.modules.wiki.vault import code
-from app.modules.wiki.vault.links import EMBED, ESCAPE, LABEL, LINK, SCHEME, WIKI, FileRef
+from app.modules.wiki.vault.links import EMBED, ESCAPE, LINK, SCHEME, WIKI, FileRef
 
 _UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 _MARKS = re.compile(r"([\\\[\]|*_`<>])")
@@ -22,11 +23,10 @@ _TARGET = r"<[^<>\n]{1,1500}>|[^\s()<>]{1,1500}"
 _DEFINED = re.compile(
     r"(?m)^( {0,3}\[(?!\^)[^\[\]\n]{1,999}\]:[ \t]+)(<[^<>\n]{1,1500}>|[^\s<>]{1,1500})"
 )
-# `[![words](picture)](target)`: a picture that leads somewhere.
-_PICTURED = re.compile(rf"((?<!\\)\[!{LABEL}\([^()\n]{{1,2100}}\)\]\()({_TARGET})")
 _ENDS = re.compile(rf"((?<!\\)\]\()({_TARGET})")  # of any link: where it leads
 _UUID = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 _OURS = re.compile(rf"/(go/page|api/attachments)/({_UUID})(#[^\s()\"]{{0,500}})?")
+_ALL = (WIKI, _ENDS, _DEFINED)
 
 
 def heading_id(words: str) -> str:
@@ -48,7 +48,15 @@ def address(path: str, folder: str) -> str:
 
 
 def to_okf(markdown: str, at: str, paths: Paths) -> str:
-    """The text of a page whose file is `at`."""
+    """The text of a page whose file is `at`. One that would no longer be taken in, for its
+    length, keeps its `[[Title]]`, or every link as it is."""
+    for patterns in (_ALL, _ALL[1:]):
+        if len(text := _to_okf(markdown, at, paths, patterns)) <= MAX_CONTENT_CHARS:
+            return text
+    return markdown
+
+
+def _to_okf(markdown: str, at: str, paths: Paths, patterns: tuple[re.Pattern[str], ...]) -> str:
     folder = at.rpartition("/")[0]
 
     def wiki(match: re.Match[str]) -> str:
@@ -79,8 +87,8 @@ def to_okf(markdown: str, at: str, paths: Paths) -> str:
             return match[0]
         return f"{match[1]}{address(path + NOTE * page, folder)}{found[3] or ''}"
 
-    for pattern, new in ((WIKI, wiki), (_ENDS, ours), (_DEFINED, ours)):
-        markdown = code.replace(markdown, pattern, new)
+    for pattern in patterns:
+        markdown = code.replace(markdown, pattern, wiki if pattern is WIKI else ours)
     return markdown
 
 
@@ -144,14 +152,10 @@ def from_okf(markdown: str, at: str, targets: Targets) -> str:
         said = f' "{title}"' if title else ""
         return f"{'!' if shown else ''}[{match[2]}]({new}{said})"
 
-    def pictured(match: re.Match[str]) -> str:
-        found = lead(match[3])
-        return match[0] if found is None else match[1] + found[0]
-
-    def defined(match: re.Match[str]) -> str:
+    def end(match: re.Match[str]) -> str:
         found = lead(match[2])
         return match[0] if found is None else match[1] + found[0]
 
-    for pattern, new in ((_PICTURED, pictured), (LINK, link), (_DEFINED, defined)):
+    for pattern, new in ((LINK, link), (_ENDS, end), (_DEFINED, end)):
         markdown = code.replace(markdown, pattern, new)
     return markdown

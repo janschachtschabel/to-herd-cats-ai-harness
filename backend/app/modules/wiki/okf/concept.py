@@ -9,19 +9,18 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from app.modules.wiki.import_layout import NO_AI, page_title
+from app.modules.wiki.import_layout import LOCKS, OKF_LOCK, page_title
 from app.modules.wiki.models import MAX_PROPERTIES_CHARS
 from app.modules.wiki.vault import front_yaml, notes
 
 DEFAULT_TYPE = "Wiki Page"
-LOCK = "x-to-herd-cats-ai-locked"
+LOCK = OKF_LOCK
 RAW = "x-to-herd-cats-ai-properties"
 _UNPRINTED = re.compile("[\x7f-\x9f\ufeff\ufffe\uffff\u2028\u2029]")
-_DRAFT = re.compile(r"""(?mi)^status[ \t]*:[ \t]*["']?draft\b""")
+_DRAFT = re.compile(r"""(?mi)^["']?status["']?[ \t]*:[ \t]*["']?draft\b""")
 # What a lock says where the front matter cannot be read: anything but a plain `false`.
-_LOCKED = re.compile(rf"""(?mi)^["']?(?:{LOCK}|{NO_AI})["']?[ \t]*:(?![ \t]*false[ \t]*$)""")
-_LED = frozenset({"title", "type", "status", "tags", LOCK, NO_AI, RAW})
-_NOTHING = frozenset({"", "~", "null", "Null", "NULL"})
+_LOCKED = re.compile(rf"""(?mi)^["']?(?:{"|".join(LOCKS)})["']?[ \t]*:(?![ \t]*false[ \t]*$)""")
+_LED = frozenset({"title", "type", "status", "tags", RAW, *LOCKS})
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,11 +51,13 @@ def write_concept(
 ) -> str:
     """`generated`: (who, when) the text comes from, None to leave what the properties say."""
     data, raw = notes.mapping(properties), ""
-    kind = (data or {}).get("type")
-    typed = kind is None or (isinstance(kind, str) and kind.strip())
-    if data is None or not typed or not _by_line(properties):
-        data, raw, properties, kind = {}, properties, "", None
-    lines = [] if kind else [f"type: {DEFAULT_TYPE}"]
+    kind = word_of(properties, "type")
+    lost = tags and "tags" in names_of(properties) and _names(_told(properties, "tags")) is None
+    typed = kind or _told(properties, "type") is None
+    if data is None or lost or not typed or not _by_line(properties):
+        data, raw, properties, kind = {}, properties, "", ""
+    is_text = isinstance(data.get("type"), str)  # as the format asks; `2024` is a number
+    lines = [] if is_text else [f"type: {quoted(kind) if kind else DEFAULT_TYPE}"]
     lines.append(f"title: {quoted(title)}")
     if tags:
         lines += ["tags:", *(f"  - {quoted(tag)}" for tag in tags)]
@@ -72,7 +73,7 @@ def write_concept(
     led |= {"tags"} if tags else set()
     led |= {"status"} if draft or _word(data.get("status")).lower() == "draft" else set()
     led |= {"generated"} if generated else set()
-    led |= set() if kind else {"type"}
+    led |= set() if is_text else {"type"}
     if rest := notes.rest(properties, led):
         lines.append(rest)
     return "\n".join(["---", *lines, "---", body])
@@ -103,7 +104,7 @@ def read_concept(text: str, stem: str) -> Concept:
         _word(said.get("type")),
         _names(said.get("tags")),
     )
-    led = {"title", LOCK, NO_AI, RAW}
+    led = {"title", RAW, *LOCKS}
     led |= {"status"} if status == "draft" else set()
     led |= {"type"} if said.get("type") is None or kind == DEFAULT_TYPE else set()
     led |= {"tags"} if names is not None else set()
@@ -112,7 +113,7 @@ def read_concept(text: str, stem: str) -> Concept:
         title=page_title({"title": " ".join(_word(said.get("title")).split())}, body, stem),
         typed=bool(kind),
         draft=status == "draft",
-        no_ai=any(name in said and _word(said[name]).lower() != "false" for name in (LOCK, NO_AI)),
+        no_ai=any(name in said and _word(said[name]).lower() != "false" for name in LOCKS),
         tags=names or [],
         properties=raw if isinstance(raw, str) else notes.rest(front, led),
         body=body,
@@ -126,13 +127,18 @@ def names_of(front: str) -> set[str]:
 
 def word_of(front: str, name: str) -> str:
     """The one word or sentence a property says, empty for anything else."""
+    return _word(_told(front, name))
+
+
+def _told(front: str, name: str) -> object:
+    """What one property says; None for nothing, a mapping for what cannot be read."""
     for found, lines in notes.segments(front):
         if found == name:
             try:
-                return _word(_value(lines))
+                return _value(lines)
             except ValueError:
-                return ""
-    return ""
+                return {}
+    return None
 
 
 def description(properties: str) -> str:
@@ -161,12 +167,11 @@ def _said(front: str) -> dict[object, object] | None:
 
 
 def _value(lines: list[str], limit: int = MAX_PROPERTIES_CHARS) -> object:
-    text = "\n".join(lines)
-    data = front_yaml.load(text, texts=True, limit=limit)
+    data = front_yaml.load("\n".join(lines), texts=True, limit=limit)
     if not isinstance(data, dict) or len(data) != 1:
         raise ValueError("no property")
     value: object = next(iter(data.values()))
-    return None if text.partition(":")[2].strip() in _NOTHING else value
+    return value
 
 
 def _word(value: object) -> str:
@@ -177,7 +182,7 @@ def _names(tags: object) -> list[str] | None:
     """A scalar is one tag, never split; None for what names no tags."""
     if tags is None:
         return []
-    found = tags if isinstance(tags, list) else [tags]
+    found = [tag for tag in tags if tag is not None] if isinstance(tags, list) else [tags]
     if not all(isinstance(tag, str | int | float) for tag in found):
         return None
     return list(dict.fromkeys(filter(None, map(_word, found))))

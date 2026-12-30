@@ -22203,7 +22203,7 @@
         "type": "string"
       },
       "SkippedOut": {
-        "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,\nof a bundle in the Open Knowledge Format also reserved (its index and log) and\noutside_bundle, or why an attachment was refused (type_not_allowed, type_mismatch,\nfilename_invalid).",
+        "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,\nof a bundle in the Open Knowledge Format also reserved (its index and log) and\noutside_bundle, links_left (the page is made, its links stay as written), or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
         "properties": {
           "path": {
             "title": "Path",

@@ -13,13 +13,14 @@ from app.modules.wiki.okf.concept import quoted
 from app.modules.wiki.okf.links import address, page_path, resolved, words
 from app.modules.wiki.okf.paths import NOTE, key
 from app.modules.wiki.vault import code
-from app.modules.wiki.vault.links import ESCAPE, LINK
+from app.modules.wiki.vault.links import ESCAPE, LABEL, LINK
 
 VERSION = "0.3"
 PRODUCER = "x-to-herd-cats-ai-version"
 LOCKED = "x-to-herd-cats-ai-locked-files"  # some files are locked: `MANIFEST` says which
 MANIFEST = "_attachments/to-herd-cats-ai.json"
-_OURS = re.compile(r"# (?:Pages|Subdirectories)$|\* \[")
+_HEADED = re.compile(r"# (?:Pages|Subdirectories)$")
+_ENTRY = re.compile(rf"\* {LABEL}\(([^\s()]+)\)")
 _SAID = 160  # characters of a page's first words
 _MARKUP = re.compile(r"!?\[\[?([^\[\]\n]*)\]?\](?:\([^()\n]*\))?|[*_`~]+|<[^<>\n]{0,200}>")
 _NO_WORDS = re.compile(r"^\s*(?:#{1,6}\s|[|>]|[-*_=]{3,}\s*$|[`~]{3}|!\[|\[!)")
@@ -59,9 +60,15 @@ def listing(folder: str, entries: Iterable[Listed]) -> str:
     return "\n".join([*lines, ""])
 
 
-def is_listing(text: str) -> bool:
-    """Whether a listing says nothing but what the app writes into one."""
-    return all(_OURS.match(line) for line in text.split("\n") if line.strip())
+def is_listing(text: str, folder: str) -> bool:
+    """Whether a listing says nothing but what the app writes into one: entries that lead
+    to pages of the bundle."""
+    lines = [line for line in text.split("\n") if line.strip()]
+    return all(
+        _HEADED.match(line)
+        or ((link := _ENTRY.match(line)) and resolved(_bare(link[2]), folder) is not None)
+        for line in lines
+    )
 
 
 def root_listing(name: str, version: str, entries: Iterable[Listed], *, locked: bool) -> str:

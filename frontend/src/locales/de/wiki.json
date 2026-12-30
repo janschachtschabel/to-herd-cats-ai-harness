@@ -252,6 +252,7 @@
         "duplicate": "doppelt im Archiv",
         "reserved": "Verzeichnis oder Protokoll des Pakets, keine Seite",
         "outside_bundle": "außerhalb des Pakets",
+        "links_left": "Seite angelegt, ihre Links bleiben wie geschrieben: Der Text würde sonst zu lang",
         "too_deep": "zu tief verschachtelt",
         "too_large": "zu groß",
         "invalid_text": "kein gültiger UTF-8-Text",

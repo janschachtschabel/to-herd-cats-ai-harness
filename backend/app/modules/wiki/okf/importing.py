@@ -15,8 +15,7 @@ and in doubt; the files of a draft that is left out stay out, as readers would s
 import asyncio
 import uuid
 import zipfile
-from collections.abc import Iterable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 
 from uuid_utils.compat import uuid7
 
@@ -32,18 +31,17 @@ from app.modules.wiki.import_layout import ATTACHMENTS, SLUG_CHARS, title_of
 from app.modules.wiki.import_pages import PageMaker
 from app.modules.wiki.models import (
     MAX_CONTENT_CHARS,
-    MAX_PROPERTIES_CHARS,
     MAX_TITLE_CHARS,
     Page,
     PageStatus,
 )
-from app.modules.wiki.okf.bundle import INDEX, Bundle, fill, text_of
-from app.modules.wiki.okf.concept import Concept, read_concept
-from app.modules.wiki.okf.index import is_listing, listed_in
+from app.modules.wiki.okf.bundle import Bundle, fill, text_of
+from app.modules.wiki.okf.concept import Concept
 from app.modules.wiki.okf.links import Targets, from_okf
-from app.modules.wiki.okf.paths import NOTE, key
+from app.modules.wiki.okf.paths import NOTE
+from app.modules.wiki.okf.reading import LISTING, Listings, folders_of, read_all
 from app.modules.wiki.space_files import SpaceFiles
-from app.modules.wiki.vault import links, names, notes
+from app.modules.wiki.vault import links, notes
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,69 +52,10 @@ class _File:
 
 
 @dataclass(frozen=True, slots=True)
-class _Read:
-    """A concept's file, read before anything is written; its body is read again then."""
-
-    concept: Concept
-    refused: str | None
-    unread: bool  # nothing of its text is known
-
-
-def _read(zipped: zipfile.ZipFile, bundle: Bundle) -> dict[str, _Read]:
-    found = {}
-    for path, info in (bundle.concepts | bundle.too_deep).items():
-        text, refused = text_of(zipped, info)
-        concept = read_concept(text, path.rpartition("/")[2])
-        refused = refused or _refused(concept)
-        found[path] = _Read(replace(concept, body=""), refused, bool(refused) and not text)
-    return found
-
-
-@dataclass
-class _Listings:
-    """What the `index.md` files say: their text, and of each page its place and name."""
-
-    text: dict[str, str] = field(default_factory=dict)
-    rank: dict[str, int] = field(default_factory=dict)
-    name: dict[str, str] = field(default_factory=dict)
-    ours: set[str] = field(default_factory=set)  # those that say nothing of their own
-
-    @classmethod
-    def read(cls, zipped: zipfile.ZipFile, bundle: Bundle) -> "_Listings":
-        found = cls()
-        for folder, info in bundle.listings.items():
-            text, refused = text_of(zipped, info)
-            if refused is None:
-                found.text[folder] = text = notes.split(text)[1]
-                if bundle.own and is_listing(text):
-                    found.ours.add(folder)
-                for at, (path, name) in enumerate(listed_in(text, folder)):
-                    if path.rpartition("/")[0] == folder:
-                        found.rank[path] = at
-                        found.name[path] = name
-        return found
-
-    def order(self, path: str) -> tuple[int, int, list[tuple[bool, int, str, str]]]:
-        """The upper ones first, then as listed, then by name: `2` before `10`."""
-        natural = names.natural(key(path))
-        return path.count("/"), self.rank.get(path, len(self.rank)), natural
-
-
-def _folders(paths: Iterable[str]) -> set[str]:
-    return {
-        "/".join(parts[:depth])
-        for parts in (path.split("/") for path in paths)
-        for depth in range(1, len(parts))
-    }
-
-
-def _refused(concept: Concept) -> str | None:
-    words = [concept.title, concept.properties, *concept.tags]
-    if any("\x00" in w or w != w.encode("utf-8", "replace").decode() for w in words):
-        return "invalid_text"  # written as an escape
-    if len(concept.body) > MAX_CONTENT_CHARS or len(concept.properties) > MAX_PROPERTIES_CHARS:
-        return "too_large"
-    return None
+class _New:
+    page: Page
+    file: str  # its path, from which its links lead
+    info: zipfile.ZipInfo | None
 
 
 class OkfImport:
@@ -125,27 +64,30 @@ class OkfImport:
         self.session, self.actor, self.space_id = maker.session, maker.actor, maker.space_id
         self.attachments = AttachmentService(maker.session)
         self.at: dict[str, Page] = {}  # the page at each path of the bundle
-        self.new: dict[uuid.UUID, tuple[Page, str]] = {}  # those made, with their file's path
+        self.new: dict[uuid.UUID, _New] = {}
+        self.shown: dict[uuid.UUID, list[Page]] = {}  # the new pages that link a file
         self.kept_out: dict[str, str] = {}  # drafts left out, with the reason
         self.doubt = False  # a locked concept is left out: whose files are they?
 
     async def run(self, zipped: zipfile.ZipFile, bundle: Bundle) -> None:
         """The caller's transaction is committed."""
         await asyncio.to_thread(fill, bundle, zipped, self.result.skip)
-        listings = await asyncio.to_thread(_Listings.read, zipped, bundle)
-        self.read = await asyncio.to_thread(_read, zipped, bundle)
+        listings = await asyncio.to_thread(Listings.read, zipped, bundle)
+        said = set(bundle.listings) - set(bundle.concepts) - listings.ours - {""}
+        files_said = {f"{folder}/{LISTING}": folder for folder in said}
+        self.read = await asyncio.to_thread(read_all, zipped, bundle, files_said)
         for path in bundle.too_deep:
             self.kept_out[path] = "too_deep"
             self.doubt = self.doubt or self.read[path].unread or self.read[path].concept.no_ai
         files = await self._store(zipped, bundle)
         await require(self.session, self.actor, Action.SPACE_MANAGE, self.space_id)
         with remembered_facts(self.session):
-            folders = _folders(bundle.concepts) | (set(bundle.listings) - {""})
-            folders |= _folders(folders)
+            folders = folders_of(bundle.concepts) | (set(bundle.listings) - {""})
+            folders |= folders_of(folders)
             for path in sorted(folders | set(bundle.concepts), key=listings.order):
                 info = bundle.concepts.get(path)
                 if info is None or not await self._concept(zipped, path, info):
-                    await self._folder(path, path in folders, bundle, listings)
+                    await self._folder(zipped, path, path in folders, bundle, listings)
                 elif path in bundle.listings and path not in listings.ours:
                     self.result.skip(bundle.listings[path], "reserved")
             await self._link(files)
@@ -183,19 +125,7 @@ class OkfImport:
         read, (parent, slug, there) = self.read[path], await self._place(path)
         concept, refused = read.concept, "exists" if there else read.refused
         if refused is None:
-            text, _ = await asyncio.to_thread(text_of, zipped, info)
-            page = await self.maker.create(
-                parent,
-                slug,
-                concept.title,
-                notes.split(text)[1],
-                PageStatus.DRAFT if concept.draft else None,
-                concept.no_ai,
-                concept.properties,
-            )
-            if concept.tags:
-                await self.maker.tag(page, concept.tags)
-            self._made(path, page, path + NOTE)
+            await self._make(zipped, path, info, concept, path + NOTE, parent, slug)
             return True
         self.result.skip(info, refused)
         unread = read.unread and not there
@@ -209,7 +139,12 @@ class OkfImport:
         return there is not None
 
     async def _folder(
-        self, path: str, is_folder: bool, bundle: Bundle, listings: _Listings
+        self,
+        zipped: zipfile.ZipFile,
+        path: str,
+        is_folder: bool,
+        bundle: Bundle,
+        listings: Listings,
     ) -> None:
         """The page of a folder that has no concept, or one that is left out."""
         if not is_folder:
@@ -218,17 +153,45 @@ class OkfImport:
         if there is not None:
             self.at[path] = there
             return
-        name = listings.name.get(path) or title_of(path.rpartition("/")[2])
-        text = "" if path in listings.ours else listings.text.get(path, "")
-        if "\x00" in text or len(text) > MAX_CONTENT_CHARS:
-            self.result.skip(bundle.listings[path], "too_large")
-            text = ""
-        page = await self.maker.create(parent, slug, name[:MAX_TITLE_CHARS], text, None, False)
-        self._made(path, page, f"{path}/{INDEX}")
+        file, name = f"{path}/{LISTING}", listings.name.get(path)
+        name = (name or title_of(path.rpartition("/")[2]))[:MAX_TITLE_CHARS]
+        read, info = self.read.get(file), bundle.listings.get(path)
+        if read and info and not read.refused:
+            concept = read.concept if read.titled else replace(read.concept, title=name)
+            await self._make(zipped, path, info, concept, file + NOTE, parent, slug)
+            return
+        locked = read is not None and (read.unread or read.concept.no_ai)
+        if read and info and read.refused:
+            self.result.skip(info, read.refused)
+        self._made(path, await self.maker.create(parent, slug, name, "", None, locked), file + NOTE)
 
-    def _made(self, path: str, page: Page, file: str) -> None:
+    async def _make(
+        self,
+        zipped: zipfile.ZipFile,
+        path: str,
+        info: zipfile.ZipInfo,
+        concept: Concept,
+        file: str,
+        parent: Page | None,
+        slug: str,
+    ) -> None:
+        text, _ = await asyncio.to_thread(text_of, zipped, info)
+        page = await self.maker.create(
+            parent,
+            slug,
+            concept.title,
+            notes.split(text)[1],
+            PageStatus.DRAFT if concept.draft else None,
+            concept.no_ai,
+            concept.properties,
+        )
+        if concept.tags:
+            await self.maker.tag(page, concept.tags)
+        self._made(path, page, file, info)
+
+    def _made(self, path: str, page: Page, file: str, info: zipfile.ZipInfo | None = None) -> None:
         self.at[path] = page
-        self.new[page.id] = page, file
+        self.new[page.id] = _New(page, file, info)
 
     # --- links and files -------------------------------------------------------------
 
@@ -242,19 +205,19 @@ class OkfImport:
                 for path, file in files.items()
             },
         )
-        for page, file in self.new.values():
-            content = await asyncio.to_thread(from_okf, page.content_md, file, targets)
+        for new in self.new.values():
+            content = await asyncio.to_thread(from_okf, new.page.content_md, new.file, targets)
+            for id_ in links.linked(content):
+                self.shown.setdefault(id_, []).append(new.page)
             if len(content) <= MAX_CONTENT_CHARS:
-                await self.maker.rewrite(page, content)
+                await self.maker.rewrite(new.page, content)
+            elif new.info is not None:
+                self.result.skip(new.info, "links_left")
 
     async def _attach(self, files: dict[str, _File], bundle: Bundle) -> None:
-        shown: dict[uuid.UUID, list[Page]] = {}
-        for page, _ in self.new.values():
-            for id_ in links.linked(page.content_md):
-                shown.setdefault(id_, []).append(page)
         loose: uuid.UUID | None = None
         for path, file in files.items():
-            on = shown.get(file.id, [])
+            on = self.shown.get(file.id, [])
             named = path.removeprefix(f"{ATTACHMENTS}/").rpartition("/")[0]
             there = self.at.get(named) if path.startswith(f"{ATTACHMENTS}/") else None
             if there is not None and there.id in self.new and named not in self.kept_out:
