@@ -26,10 +26,10 @@ Rechtliche Risiken werden in zwei Dimensionen bewertet:
 | Stufe | Bezeichnung | Beschreibung |
 |---|---|---|
 | 1 | **Unerheblich** | Kleine Unannehmlichkeit; keine wesentlichen Folgen für Finanzen, Betrieb oder Ruf. Lässt sich im normalen Betrieb erledigen. |
-| 2 | **Gering** | Begrenzte Auswirkung; kleines finanzielles Risiko (< 1% des betreffenden Vertrags- oder Geschäftswerts); kleine Störung im Betrieb; keine öffentliche Aufmerksamkeit. |
-| 3 | **Mittel** | Spürbare Auswirkung; wesentliches finanzielles Risiko (1-5% des betreffenden Werts); merkliche Störung im Betrieb; begrenzte öffentliche Aufmerksamkeit möglich. |
-| 4 | **Hoch** | Erhebliche Auswirkung; beträchtliches finanzielles Risiko (5-25% des betreffenden Werts); erhebliche Störung im Betrieb; öffentliche Aufmerksamkeit wahrscheinlich; Prüfung durch Behörden möglich. |
-| 5 | **Kritisch** | Schwerwiegende Auswirkung; sehr großes finanzielles Risiko (> 25% des betreffenden Werts); grundlegende Störung des Geschäfts; erheblicher Rufschaden; Vorgehen von Behörden wahrscheinlich; persönliche Haftung von Mitgliedern der Leitungs- und Aufsichtsorgane möglich. |
+| 2 | **Gering** | Begrenzte Auswirkung; kleines finanzielles Risiko (< 1 % des betreffenden Vertrags- oder Geschäftswerts); kleine Störung im Betrieb; keine öffentliche Aufmerksamkeit. |
+| 3 | **Mittel** | Spürbare Auswirkung; wesentliches finanzielles Risiko (1-5 % des betreffenden Werts); merkliche Störung im Betrieb; begrenzte öffentliche Aufmerksamkeit möglich. |
+| 4 | **Hoch** | Erhebliche Auswirkung; beträchtliches finanzielles Risiko (5-25 % des betreffenden Werts); erhebliche Störung im Betrieb; öffentliche Aufmerksamkeit wahrscheinlich; Prüfung durch Behörden möglich. |
+| 5 | **Kritisch** | Schwerwiegende Auswirkung; sehr großes finanzielles Risiko (> 25 % des betreffenden Werts); grundlegende Störung des Geschäfts; erheblicher Rufschaden; Vorgehen von Behörden wahrscheinlich; persönliche Haftung von Mitgliedern der Leitungs- und Aufsichtsorgane möglich. |
 
 **Eintrittswahrscheinlichkeit** (wie wahrscheinlich das Risiko eintritt):
 

@@ -55,7 +55,7 @@ Plane einen Sprint: Lege den Umfang fest, schätze die Kapazität und setze klar
 | P1 | [Sollte fertig werden] | [X] Pkt. | [Person] | [Keine] |
 | P2 | [Wenn Zeit bleibt] | [X] Pkt. | [Person] | [Keine] |
 
-### Geplante Kapazität: [X] Punkte | Auslastung des Sprints: [X] Punkte ([X]% der Kapazität)
+### Geplante Kapazität: [X] Punkte | Auslastung des Sprints: [X] Punkte ([X] % der Kapazität)
 
 ### Risiken
 | Risiko | Auswirkung | Gegenmaßnahme |
@@ -79,7 +79,7 @@ Plane einen Sprint: Lege den Umfang fest, schätze die Kapazität und setze klar
 
 ## Tipps
 
-1. **Lass Puffer**: Plane 70-80% der Kapazität ein. Es kommt immer etwas dazwischen.
+1. **Lass Puffer**: Plane 70-80 % der Kapazität ein. Es kommt immer etwas dazwischen.
 2. **Ein klares Sprintziel**: Lässt es sich nicht in einem Satz sagen, fehlt dem Sprint der Fokus.
 3. **Benenne Einträge, die Kür sind**: So weißt du, was wegfallen kann, wenn etwas länger dauert als erwartet.
 4. **Übertrage ehrlich**: Wurde etwas nicht fertig, kläre den Grund, bevor du es wieder zusagst.

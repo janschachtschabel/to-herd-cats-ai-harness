@@ -4,7 +4,7 @@ Willkommen im Team Nord! Diese Liste begleitet dich durch die ersten fünf Tage.
 ## Tag 1
 
 - [ ] Rechner und Schlüssel bei Eva abholen
-- [ ] Anmelden und im Profil Foto und Aufgabe eintragen
+- [ ] Anmelden und im Profil Bild und Position eintragen
 - [ ] Zweiten Faktor einrichten, siehe [[IT-Sicherheit]]
 - [ ] Kurz in **#team-nord** vorstellen
 - [ ] Montags um 9:30 Uhr an der Wochenrunde teilnehmen

@@ -15,7 +15,7 @@ skills:
     de: Vergleicht Wettbewerber nach Funktionen, Positionierung, Stärken und Schwächen und leitet Folgen für die eigene Produktstrategie ab.
     en: Compares competitors by features, positioning, strengths and weaknesses and draws the consequences for your own product strategy.
   german:
-    sha256: de9ec54dce86e4458bf5d0bcf5388992a797f5f2681fb1b305750f493313c391
+    sha256: 5f7506db234a81cbbcaef7912b988c1f255bbfd668aa87bfe51071f22c012d5b
     translated_from: 200bb93d06f98c40fe5a3b36325ac63606332ed2e1f239e079acc2a23c1803eb
 - name: write-spec
   category: product
@@ -29,7 +29,7 @@ skills:
     de: Schreibt eine Anforderungsspezifikation mit Problem, Zielen, Nicht-Zielen, User Stories, priorisierten Anforderungen und Erfolgsmessung.
     en: Writes a requirements specification with problem, goals, non-goals, user stories, prioritised requirements and success metrics.
   german:
-    sha256: 9b39836fae727ea9a2515669626ac6ced1075ff351bc5ae831f7cc3b127c838f
+    sha256: 395fb268a544759bda7059242078f97c659c13ef4b111950cd74a42b4120223f
     translated_from: 312dcbb377f20258c3bd790ed8437d8e6b1048c4882ad4e72a7e9b48c575ba7b
 - name: roadmap-update
   category: product
@@ -43,7 +43,7 @@ skills:
     de: 'Legt eine Roadmap an oder aktualisiert sie: Einträge, Status, Priorisierung mit RICE oder MoSCoW, Abhängigkeiten und Kapazität.'
     en: 'Creates or updates a roadmap: items, status, prioritisation with RICE or MoSCoW, dependencies and capacity.'
   german:
-    sha256: e66938e1348de4c9291c1afd02eff6ae020f55b1eb3b1af7ed4f39cbdffab7e8
+    sha256: 713f4b621518dfa0e98a493a98cdb7cea6eeaa7e94c713ed255b831f11ccc888
     translated_from: 14385c867136e1c243e2dc8a77e6d4e9df1a4646d7f4f08fb1a0f43576a692db
 - name: sprint-planning
   category: product
@@ -57,7 +57,7 @@ skills:
     de: Plant einen Sprint mit Ziel, Kapazität des Teams, priorisiertem Backlog, Risiken und Definition of Done.
     en: Plans a sprint with a goal, the team's capacity, a prioritised backlog, risks and a definition of done.
   german:
-    sha256: ec6617d0648aefa232cd5370c1e49a1b9274e6f5fa31b491964623edc5925c37
+    sha256: d65a68ab71dfc1f96cbbaf60b3022ad2e6ef439b9a8278cfa354eb846487763d
     translated_from: 6364495c2f8b892658c36f246664f9c64ee10bc5440fa9aaac9e6e03a8813875
 - name: stakeholder-update
   category: product
@@ -71,7 +71,7 @@ skills:
     de: Schreibt ein Update passend zur Zielgruppe, von der Geschäftsleitung bis zum Kundenkreis, mit Ampelstatus, Risiken und klaren Bitten.
     en: Writes an update fitted to its audience, from leadership to customers, with a traffic-light status, risks and clear asks.
   german:
-    sha256: a3ab50909ec3b9b954d6aadcaf2d123639a9a240162f1973768b380d9a599456
+    sha256: 769e80cf705c85489d1daa1fe2c163d7925818eeacaa18743753b84434923c97
     translated_from: e3a55015c4dd9ae989a970c7ca2093f98946956c5236dc4b6b210ec669979c36
 - name: synthesize-research
   category: product
@@ -85,7 +85,7 @@ skills:
     de: Fasst Interviews, Umfragen und Rückmeldungen zu Themen, Erkenntnissen mit Belegen, Personas und Empfehlungen zusammen.
     en: Turns interviews, surveys and feedback into themes, findings with evidence, personas and recommendations.
   german:
-    sha256: a300963ce9d089d18dbd7378ae9b065abbdfe0fbf6d76226a2d006b37a6ed35d
+    sha256: 9adcc4c815e7026f0152183c754c1d8bfb92a10a10459cebf84369d809b71324
     translated_from: c088c78bdedcc5e87cd8f78af531f3f811dce9b71a5396506ca56bf0b03b181f
 - name: ticket-triage
   category: support
@@ -113,7 +113,7 @@ skills:
     de: Entwirft eine Antwort an Kundschaft passend zu Lage, Beziehung und Kanal, mit Hinweisen, was vor dem Senden zu prüfen ist.
     en: Drafts a reply to a customer fitted to the situation, relationship and channel, with notes on what to check before sending.
   german:
-    sha256: c35cc5146b3a14febe72036393b426a04297eefd690e965d17f65de926a076c5
+    sha256: d59313503a0e026b7b54acbdf276fe2f35445e9a3c39709fcd3557f02d6bf35a
     translated_from: a43112087bcfbf54308fc6d0b3dca420f30820db5cc2020203cdd3b8af25892e
 - name: kb-article
   category: support
@@ -155,7 +155,7 @@ skills:
     de: Vorlagen und Regeln für Blog, soziale Medien, Newsletter, Landingpage, Pressemitteilung und Fallstudie, mit SEO und Handlungsaufrufen.
     en: Templates and rules for blog, social media, newsletter, landing page, press release and case study, with SEO and calls to action.
   german:
-    sha256: 4983aa23a077c3d81417fe294911a57263656128a53fc777aff5d020d1fb2e23
+    sha256: d53d7aefdacfc4c444b5824f4e68fc571c72f9f9e4d7bf24321d815a09523177
     translated_from: 8523334c55319564a4d00cfa7f417a011e8f0ec1597fb2a41a8f3c87b1f8e0f9
 - name: draft-content
   category: marketing
@@ -169,7 +169,7 @@ skills:
     de: Entwirft einen Marketingtext nach Art, Zielgruppe, Kernbotschaften und Ton, mit SEO-Hinweisen und Vorschlägen für nächste Schritte.
     en: Drafts a piece of marketing content by type, audience, key messages and tone, with SEO notes and suggested next steps.
   german:
-    sha256: 7da68d702d0103129f5e5ad2a2d653379671304b8943d0cfb6219ac2099d5063
+    sha256: 8c182295c2bbb5059d61e39108204d641318fc5c31c0b62b2d4485b64a9afe21
     translated_from: 04bf2a2cde1f0365c59ed769ce182c153e635643d2ba4605dbed142c9c8f3269
 - name: campaign-plan
   category: marketing
@@ -183,7 +183,7 @@ skills:
     de: Erstellt ein Kampagnen-Briefing mit Ziel, Zielgruppe, Botschaften, Kanälen, Redaktionsplan, Budget und Kennzahlen.
     en: Creates a campaign brief with goal, audience, messages, channels, content calendar, budget and metrics.
   german:
-    sha256: 79e26b4fdd5985e52a8b0800e16c739f756aec1dda8ccabd49916b0d70bcf9d9
+    sha256: 28551a662896e863efdd2e9bba6dac87334c4fc88572e372e8a80eb40d79394d
     translated_from: 2af2057b33475dd442936092a376e7f9c0e7da68a7082bd57c2701341b65c852
 - name: brand-review
   category: marketing
@@ -197,7 +197,7 @@ skills:
     de: Prüft Inhalte gegen Markenstimme, Stilregeln und Botschaften, markiert Abweichungen und rechtlich heikle Aussagen und schlägt Fassungen vor.
     en: Checks content against brand voice, style rules and messaging, flags deviations and legally risky claims and suggests revisions.
   german:
-    sha256: 2d5f1daa2d1008139c1f095f30a9c95bd4c5e16888cf1e83801d7423f3885d2d
+    sha256: 9e071159261435880fd847eebeb2446158fab83d1049f13bc2919bd8980d8758
     translated_from: 94cbc15d8232a276ebbac6b7c40007e855aec05539eab8bb6db422c4c17cb2e0
 - name: sql-queries
   category: data
@@ -211,7 +211,7 @@ skills:
     de: Hinweise für korrektes, schnelles und lesbares SQL in den gängigen Dialekten, mit Mustern für Fenster, Kohorten, Trichter und Dubletten.
     en: Guidance for correct, fast and readable SQL across common dialects, with patterns for windows, cohorts, funnels and duplicates.
   german:
-    sha256: f5131165e443876052bf52fc321ae7f505ff4c803a9053731c1a5165c87f2339
+    sha256: 7ec3a2b617957612cb90df8172a48ecc1a60cbc6d17235d650fd3a40e687100f
     translated_from: 7855417d09ca4ec81502f78e8d6b0363e650dfdfbbda7eddf3537da86febd65d
 - name: write-query
   category: data
@@ -253,7 +253,7 @@ skills:
     de: Prüft eine Auswertung auf Methode, Rechenfehler, Verzerrungen und Darstellung und gibt eine Einschätzung, ob sie geteilt werden kann.
     en: Checks an analysis for method, calculation errors, biases and presentation and judges whether it is ready to share.
   german:
-    sha256: 93ce2389caae2e43df4b2e0ee4b1f927e5ce9603774a66032e94c0d59071622e
+    sha256: f87a87f4aaf8e4c6bcd4f465ea93e5b2fbbefbef12aea9dbbf9a08142700fb7a
     translated_from: f0b83d15df33be57afe1eee53bb4a0e7c87aa59a8d2f062cb845af750b663c0a
 - name: interview-prep
   category: people
@@ -281,7 +281,7 @@ skills:
     de: Vorlagen für Selbsteinschätzung, Beurteilung durch die Führungskraft und Kalibrierung, mit Hinweisen für gutes Feedback.
     en: Templates for self-assessment, manager review and calibration, with guidance on good feedback.
   german:
-    sha256: 24e7fbd20489af5d8a499ec72fc28865cbf505cd3f19011ddb4743752652f1b7
+    sha256: ea07d76223302742cab0416021dcd3086d8325249e49c92891fd5f75a253fc7c
     translated_from: 70af67827ce88913674825c55c46c59a844c85dd5cdaf734ca7cb69f0e14cf05
 - name: onboarding
   category: people
@@ -505,7 +505,7 @@ skills:
     de: Zerlegt Abweichungen zwischen Plan, Prognose und Ist, setzt Wesentlichkeitsschwellen und schreibt Erklärungen mit Brückendarstellung.
     en: Breaks down variances between budget, forecast and actuals, sets materiality thresholds and writes explanations with a bridge.
   german:
-    sha256: 823ace12abcd80e1b35db2c48e2109647632d75c17bf9777da89966b15735439
+    sha256: 4c0abdb0c4a4890b9e2e5ab45419a8caac1569fadc91ac8d0d80521476993ad2
     translated_from: 690a629194a92ce5da6ee4d5fe73d373389f7a1767d2bd7779fa8741f657d749
 - name: close-management
   category: finance
@@ -533,7 +533,7 @@ skills:
     de: Bewertet rechtliche Risiken nach Schwere und Wahrscheinlichkeit, empfiehlt Maßnahmen und sagt, wann externer Rat nötig ist.
     en: Rates legal risks by severity and likelihood, recommends actions and says when outside counsel is needed.
   german:
-    sha256: 86958532707e37e643ab3abd9f7506d04793b53dbef294dd3d82db4c4cc06055
+    sha256: c25060aaf8d7aeba719b423dfa52f87cd2d331e8632cd53f63ae5160af7bd9c6
     translated_from: 637f5f79810b29670500941d30051a0200d8b84b139a3e89e0d887fee9545c22
 - name: compliance-check
   category: legal
@@ -547,7 +547,7 @@ skills:
     de: Prüft ein Vorhaben auf Datenschutz- und andere Vorgaben, mit Anforderungen, Risiken, nötigen Freigaben und Prüflisten.
     en: Checks a plan against privacy and other rules, with requirements, risks, the sign-offs needed and checklists.
   german:
-    sha256: 78ab8290586c84653407bda3d6db718a3545bae2d6453592398b67520d8e46b6
+    sha256: d98117813ee4f45d40e4548f2cc277023ab048d03356cdba4ff825d7b75a7acb
     translated_from: 45a0bbc13d80b6d5ddc0924412c5f18a11b40cb9ffa3a551d4fa85ec304d5bba
 - name: meeting-briefing
   category: legal
@@ -561,5 +561,5 @@ skills:
     de: 'Bereitet eine Besprechung mit rechtlichem Bezug vor: Teilnehmende, Hintergrund, offene Punkte, Gesprächspunkte und Aufgaben danach.'
     en: 'Prepares a meeting with legal relevance: participants, background, open issues, talking points and follow-up actions.'
   german:
-    sha256: bb5ac0012a58e050d1341212ca1c20a1d4aa8a82cce3f606be19deb797e5c8a0
+    sha256: 2be70db6de4cc7e8ff787dc4522c4dc7d4f37cf1ccac582ec1186190f63acb38
     translated_from: ef34b0590f27347a6d5e9fc80298325a6e4ed131cffaa9854af1cdde023d4de3

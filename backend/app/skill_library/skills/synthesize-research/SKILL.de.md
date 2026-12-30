@@ -20,10 +20,10 @@ Verdichte Nutzerforschung aus mehreren Quellen zu strukturierten Erkenntnissen u
 Nimm Forschungsmaterial in jeder Kombination an:
 - **Eingefügter Text**: Interviewnotizen, Transkripte, Umfrageantworten, Rückmeldungen
 - **Hochgeladene Dateien**: Forschungsberichte, Tabellen, Zusammenfassungen von Aufzeichnungen
-- **deine Wissensdatenbank** (falls verbunden): Suche nach Forschungsberichten, Interviewnotizen und Umfrageergebnissen
-- **dein Werkzeug für Nutzerfeedback** (falls verbunden): Rufe aktuelle Support-Tickets, Funktionswünsche und Fehlermeldungen ab
-- **deine Produktanalyse** (falls verbunden): Rufe Nutzungsdaten, Funnel-Kennzahlen und Verhaltensdaten ab
-- **dein Werkzeug für Besprechungstranskripte** (falls verbunden): Rufe Interviewaufzeichnungen, Zusammenfassungen von Besprechungen und Gesprächsnotizen ab
+- **Deine Wissensdatenbank** (falls verbunden): Suche nach Forschungsberichten, Interviewnotizen und Umfrageergebnissen
+- **Dein Werkzeug für Nutzerfeedback** (falls verbunden): Rufe aktuelle Support-Tickets, Funktionswünsche und Fehlermeldungen ab
+- **Deine Produktanalyse** (falls verbunden): Rufe Nutzungsdaten, Funnel-Kennzahlen und Verhaltensdaten ab
+- **Dein Werkzeug für Besprechungstranskripte** (falls verbunden): Rufe Interviewaufzeichnungen, Zusammenfassungen von Besprechungen und Gesprächsnotizen ab
 
 Frage die Person, was vorliegt:
 - Welche Art von Forschung? (Interviews, Umfragen, Usability-Tests, Analysedaten, Support-Tickets, Notizen aus Vertriebsgesprächen)

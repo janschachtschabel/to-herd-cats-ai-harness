@@ -132,7 +132,7 @@ Wesentlichkeitsgrenzen bestimmen, welche Abweichungen untersucht und erläutert 
 ### Aufbau jeder Erläuterung
 
 ```
-[Position]: [Günstige/Ungünstige] Abweichung von [Betrag] € ([Prozentsatz]%)
+[Position]: [Günstige/Ungünstige] Abweichung von [Betrag] € ([Prozentsatz] %)
 gegenüber [Vergleichsbasis] für [Periode]
 
 Treiber: [Beschreibung des wichtigsten Treibers]

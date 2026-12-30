@@ -324,7 +324,7 @@ Für jeden Code (SQL, Python), der wiederverwendet werden könnte:
 
 ```python
 """
-Analyse: Monatliche Kohortenbindung
+Analyse: Monatliche Kundenbindung nach Kohorten
 Erstellt von: [Name]
 Datum: [Datum]
 Datenquelle: Tabelle events, Tabelle users
@@ -339,7 +339,7 @@ Annahmen:
     - Durchgehend Datumsangaben in UTC
 
 Ausgabe:
-    Matrix der Kohortenbindung mit Zeilen je cohort_month und Spalten je months_since_signup.
+    Matrix der Kundenbindung nach Kohorten mit Zeilen je cohort_month und Spalten je months_since_signup.
     Die Werte sind Bindungsraten (0-100 %).
 """
 ```

@@ -230,7 +230,7 @@ Rückmeldung:
 - Risiken zwischen guten Nachrichten verstecken. Wichtige Risiken gehören an den Anfang.
 - Vage bleiben: „Es könnte zu Verzögerungen kommen.“ Sag genau, was sich verzögert, wie lange und warum.
 - Risiken ohne Gegenmaßnahmen nennen. Zu jedem Risiko gehört ein Plan.
-- Zu lange warten. Ein früh gemeldetes Risiko fließt in die Planung ein. Ein spät gemeldetes löst einen Feuerwehreinsatz aus.
+- Zu lange warten. Ein früh gemeldetes Risiko fließt in die Planung ein. Ein spät gemeldetes führt zu hektischer Schadensbegrenzung.
 
 ## Entscheidungen dokumentieren (ADRs)
 

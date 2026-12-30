@@ -52,7 +52,7 @@ NORTH = (
     TicketSpec("app", "ben", "story", "epic", status="cancelled", priority="low"),
 )
 SERVICE = (
-    TicketSpec("login", "david", "bug", None, "eva", "review", None, "urgent", 0, ("fault",)),
+    TicketSpec("login", "david", "bug", None, "eva", "review", None, "urgent", None, ("fault",)),
     TicketSpec("report", "david", "bug", None, "eva", "in_work", None, due=2, tags=("fault",)),
     TicketSpec("double", "david", "bug", None, "david", "done", tags=("fault",), page="faq"),
     TicketSpec("faq", "david", "task", None, "eva", "review", None, "low", page="faq"),

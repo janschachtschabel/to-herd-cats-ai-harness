@@ -1,6 +1,6 @@
 ---
 name: roadmap-update
-description: 'Aktualisiert, erstellt oder priorisiert eine Produkt-Roadmap neu. Passt, wenn ein neues Vorhaben aufgenommen wird und zu klären ist, was dafür weicht, wenn neue Informationen die Prioritäten verschieben, wenn sich Termine wegen einer verspäteten Abhängigkeit verschieben oder wenn eine Übersicht nach Jetzt, Als Nächstes und Später neu entstehen soll. Typische Anfragen: „Aktualisiere die Roadmap“, „Nimm dieses Vorhaben auf“, „Was müssen wir verschieben?“, „Priorisiere unser Backlog neu“, „Erstelle eine Roadmap fürs nächste Quartal“.'
+description: 'Aktualisiert eine Produkt-Roadmap, erstellt sie oder priorisiert sie neu. Passt, wenn ein neues Vorhaben aufgenommen wird und zu klären ist, was dafür weicht, wenn neue Informationen die Prioritäten verschieben, wenn sich Termine wegen einer verspäteten Abhängigkeit verschieben oder wenn eine Übersicht nach Jetzt, Als Nächstes und Später neu entstehen soll. Typische Anfragen: „Aktualisiere die Roadmap“, „Nimm dieses Vorhaben auf“, „Was müssen wir verschieben?“, „Priorisiere unser Backlog neu“, „Erstelle eine Roadmap fürs nächste Quartal“.'
 license: Apache-2.0
 metadata:
   source: https://github.com/anthropics/knowledge-work-plugins

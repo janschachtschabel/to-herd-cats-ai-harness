@@ -126,11 +126,11 @@ Lege fest, woran Erfolg zu erkennen ist, bevor du irgendetwas anderes planst.
 - **Abwägung**: Interesse wecken und informieren (gemessen an Interaktionen mit Inhalten, E-Mail-Anmeldungen, Teilnahme an Webinaren)
 - **Abschluss**: Leads oder Verkäufe erzielen (gemessen an Registrierungen, Produktvorführungen, Käufen, Vertriebspipeline)
 - **Bindung**: Bestehende Kundschaft wieder aktivieren (gemessen an sinkender Abwanderung, Zusatzverkäufen, NPS)
-- **Weiterempfehlung**: Aus Kundschaft Fürsprache gewinnen (gemessen an Empfehlungen, Bewertungen, nutzergenerierten Inhalten)
+- **Weiterempfehlung**: Zufriedene Kundschaft zum Weiterempfehlen bewegen (gemessen an Empfehlungen, Bewertungen, nutzergenerierten Inhalten)
 
 Gute Ziele sind SMART: spezifisch, messbar, erreichbar, relevant, terminiert.
 
-Beispiel: „Innerhalb von 6 Wochen nach Kampagnenstart 200 Marketing Qualified Leads aus mittelgroßen SaaS-Unternehmen in Nordamerika gewinnen.“
+Beispiel: „Innerhalb von 6 Wochen nach Kampagnenstart 200 Marketing Qualified Leads aus mittelgroßen SaaS-Unternehmen im deutschsprachigen Raum gewinnen.“
 
 #### Zielgruppe
 Beschreibe so genau, wen du erreichen willst, dass sich Botschaften und Kanäle daraus ableiten lassen.
@@ -302,7 +302,7 @@ Ein gebräuchlicher Ausgangspunkt (passe ihn an Ziele und vorhandene Daten an):
 
 ## Ausgabe
 
-Gib das vollständige Kampagnenbriefing mit klaren Überschriften und sauberer Formatierung aus. Frage danach:
+Gib das vollständige Kampagnenbriefing mit klaren Überschriften und sauberer Formatierung aus. Frage anschließend:
 
 „Soll ich als Nächstes:
 - einen Abschnitt vertiefen?

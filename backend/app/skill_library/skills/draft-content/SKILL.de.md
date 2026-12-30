@@ -94,7 +94,7 @@ Kläre mit der Person die folgenden Punkte. Fehlt etwas, frage nach, bevor du we
 
 ### Fallstudie
 - Titel, der das Ergebnis hervorhebt
-- Überblick über den Kundenbetrieb (Branche, Größe, Herausforderung)
+- Überblick über das Kundenunternehmen (Branche, Größe, Herausforderung)
 - Abschnitt zur Herausforderung
 - Abschnitt zur Lösung (was umgesetzt wurde)
 - Abschnitt zu den Ergebnissen mit Kennzahlen (bitte die Person um die Daten)

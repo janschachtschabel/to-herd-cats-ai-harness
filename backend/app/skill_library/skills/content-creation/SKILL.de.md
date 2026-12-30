@@ -48,7 +48,7 @@ Leitlinien und Muster für wirksame Marketinginhalte auf allen Kanälen.
 ### Aufbau einer Pressemitteilung
 - **Überschrift**: sachlich, mit Nachrichtenwert, unter 80 Zeichen
 - **Unterüberschrift**: optional, liefert Zusammenhang
-- **Ortsmarke**: Stadt, Bundesland, Datum
+- **Ortsmarke**: Ort und Datum
 - **Vorspann**: wer, was, wann, wo, warum in 2-3 Sätzen
 - **Hauptabsätze**: weitere Einzelheiten, Zitate, Hintergrund
 - **Unternehmensprofil (Boilerplate)**: Beschreibung des Unternehmens (einheitlicher Text)
@@ -131,11 +131,11 @@ Leitlinien und Muster für wirksame Marketinginhalte auf allen Kanälen.
 - **[Thema]: Was [Zielgruppe] [Jahr] wissen muss**: „SEO: Was das Marketing 2025 wissen muss“
 
 ### Muster für Aufhänger (erste Sätze)
-- **Überraschende Zahl**: „73% der Marketingfachleute sagen, ihre größte Herausforderung sei nicht das Budget, sondern der Fokus.“
+- **Überraschende Zahl**: „73 % der Marketingfachleute sagen, ihre größte Herausforderung sei nicht das Budget, sondern der Fokus.“
 - **Widerspruch zur gängigen Meinung**: „Die besten Marketingkampagnen beginnen damit, zu den meisten Kanälen Nein zu sagen.“
 - **Frage**: „Wann hat eine Marketing-E-Mail zuletzt wirklich verändert, was Sie gekauft haben?“
 - **Szenario**: „Stellen Sie sich vor, Sie starten eine Kampagne und wissen schon vorher, welche Botschaften ankommen.“
-- **Kühne Behauptung**: „Die meisten Landingpages verlieren die Hälfte ihrer Besucher in den ersten drei Sekunden.“
+- **Kühne Behauptung**: „Die meisten Landingpages verlieren die Hälfte ihres Publikums in den ersten drei Sekunden.“
 - **Einstieg mit einer Geschichte**: „Im letzten Quartal hat unser Team 20 Stunden pro Woche mit Berichten verbracht. Das haben wir dagegen getan.“
 
 ## Gute Praxis für Handlungsaufforderungen
@@ -144,7 +144,7 @@ Leitlinien und Muster für wirksame Marketinginhalte auf allen Kanälen.
 - Nutze Verben, die zum Handeln auffordern: „Holen“, „Starten“, „Herunterladen“, „Mitmachen“, „Ausprobieren“, „Ansehen“
 - Sag genau, was als Nächstes passiert: „Kostenlos testen“ ist besser als „Absenden“
 - Erzeuge Dringlichkeit nur, wenn sie echt ist: „Schon 500 Teams sind dabei“ oder „Begrenzte Plätze“
-- Nimm das Risiko: „Keine Kreditkarte nötig“, „Jederzeit kündbar“, „14 Tage kostenlos“
+- Verringere das Risiko: „Keine Kreditkarte nötig“, „Jederzeit kündbar“, „14 Tage kostenlos“
 - Ein Haupt-CTA pro Seite oder E-Mail: Zu viel Auswahl senkt die Conversion-Rate
 
 ### Beispiele für CTAs nach Zusammenhang

@@ -152,7 +152,7 @@ Verfolge die Bewegungen der Wettbewerber über die Zeit:
 - Fehlt: Diese Fähigkeit ist nicht vorhanden.
 
 **Ausführlich (für vertiefte Vergleiche)**:
-- 5: Klassenbester. Setzt den Maßstab, an dem sich andere messen.
+- 5: Spitzenklasse. Setzt den Maßstab, an dem sich andere messen.
 - 4: Stark. Voller Funktionsumfang, gut umgesetzt.
 - 3: Ausreichend. Deckt den Grundbedarf, ohne sich abzuheben.
 - 2: Eingeschränkt. Vorhanden, aber mit deutlichen Lücken.

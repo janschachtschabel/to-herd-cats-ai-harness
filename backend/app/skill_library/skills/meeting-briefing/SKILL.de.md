@@ -212,7 +212,7 @@ Hilf der Person, die Aufgaben aus der Besprechung festzuhalten und zu ordnen:
 ### Nachbereitung
 
 Nach der Besprechung:
-1. **Aufgaben verteilen** an alle Teilnehmenden (per E-Mail oder über den passenden Kanal)
+1. **Aufgabenliste verschicken** an alle Teilnehmenden (per E-Mail oder über den passenden Kanal)
 2. **Erinnerungen im Kalender** für die Fristen anlegen
 3. **Betroffene Systeme aktualisieren** (CLM, Verwaltung der Rechtsangelegenheiten, Risikoregister) mit den Ergebnissen der Besprechung
 4. **Besprechungsnotizen ablegen** in der passenden Dokumentenablage

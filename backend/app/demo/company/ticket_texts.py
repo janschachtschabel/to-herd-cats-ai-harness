@@ -138,7 +138,7 @@ TICKETS: dict[Locale, dict[str, tuple[str, str]]] = {
         ),
         "print": (
             "Print the weekly plan in portrait format",
-            "Wished for by two customers who pin the plan to the notice board.",
+            "Requested by two customers who pin the plan to the notice board.",
         ),
         "export": (
             "Export hours per person as a table",
@@ -176,6 +176,6 @@ COMMENTS: dict[Locale, tuple[tuple[str, str, str], ...]] = {
         ("night", "farid", "I can reproduce it. Only shifts across midnight are affected."),
         ("login", "david", "The customer knows. {@eva}, how far are you?"),
         ("login", "eva", "> Fixed, the early shift can get in again. Please double-check."),
-        ("export", "david", "The third customer with this wish. I'll raise it with Anna."),
+        ("export", "david", "The third customer to ask for this. I'll raise it with Anna."),
     ),
 }

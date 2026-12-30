@@ -23,23 +23,20 @@ app/demo/mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Po
 the mail stub whose control routes answer at URL, its intake on, a customer's mail
 arriving and a draft; and the rest of a small company (app/demo/company/): three more
 people, the second team „Kundenservice“, more pages, tickets, conversations and events.
-`--locale en` builds it in English („Team North“, „Handbook“, „Leave“, #team-north; the people's names stay), German by default. The content is
-built by app/demo/build.py (`seed`), in the image since the final package's Task 2;
-this file is only the command.
-
-    cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \\
-        uv run python -m scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com \\
-        [--mcp-stub https://localhost:8098/mcp] [--oidc-stub https://localhost:8100] \
-        [--totp-file ben-totp.txt] [--calendar-stub https://localhost:8109] \
-        [--drive-stub https://localhost:8106] [--mail-stub http://127.0.0.1:8114] \
-        [--locale en]
-
+`--locale en` builds it in English („Team North“, „Handbook“, „Leave“, #team-north; the
+people's names stay), German by default. The content is built by app/demo/build.py
+(`seed`), in the image since the final package's Task 2; this file is only the command.
+cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \\ uv run python -m
+scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com \\ [--mcp-stub
+https://localhost:8098/mcp] [--oidc-stub https://localhost:8100] \ [--totp-file ben-
+totp.txt] [--calendar-stub https://localhost:8109] \ [--drive-stub
+https://localhost:8106] [--mail-stub http://127.0.0.1:8114] \ [--locale en]
 `HERD_DEMO_ADMIN_PASSWORD` is the admin's password, `HERD_DEMO_PASSWORD` (at least 10
-characters) becomes the demo people's password. Passwords are read from the
-environment only, never from arguments, and never printed. The worker must run (role
-`all`, or a worker beside the API): the script waits up to 60 s for the page's system
-entries (and then for the tickets'). A second run stops before changing anything (the
-demo people exist).
+characters) becomes the demo people's password. Passwords are read from the environment
+only, never from arguments, and never printed. The worker must run (role `all`, or a
+worker beside the API): the script waits up to 60 s for the page's system entries (and
+then for the tickets'). A second run stops before changing anything (the demo people
+exist).
 """
 
 import argparse

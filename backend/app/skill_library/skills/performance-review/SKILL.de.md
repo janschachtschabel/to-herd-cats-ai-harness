@@ -144,7 +144,7 @@ Wenn **eure Projektverwaltung** verbunden ist:
 2. **Halte Lob und Kritik im Gleichgewicht**: Beides ist unverzichtbar. Nichts davon sollte überraschend kommen.
 3. **Sprich über Verhalten, nicht über die Persönlichkeit**: „Deine Dokumentation war unvollständig“ statt „Du bist nachlässig“.
 4. **Mach Entwicklung umsetzbar**: „Kommunikation verbessern“ ist vage. „Beim nächsten großen Teamtreffen etwas vorstellen“ lässt sich umsetzen.
-5. **Beteilige den Betriebsrat früh**: Allgemeine Beurteilungsgrundsätze brauchen in Deutschland seine Zustimmung (§ 94 Abs. 2 BetrVG). Kläre das, bevor du Bewertungsstufen oder Zielquoten festlegst.
+5. **Beteilige den Betriebsrat früh, falls es einen gibt**: Allgemeine Beurteilungsgrundsätze brauchen in Deutschland seine Zustimmung (§ 94 Abs. 2 BetrVG). Kläre das, bevor du Bewertungsstufen oder Zielquoten festlegst.
 
 <!-- Source: https://github.com/anthropics/knowledge-work-plugins at commit f25a35d97b8f776bae5361a19172c4d23b7694d6, human-resources/skills/performance-review/SKILL.md.
      Licensed under the Apache License 2.0 (backend/app/skill_library/LICENSE of to-herd-cats-ai);

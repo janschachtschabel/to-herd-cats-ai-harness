@@ -115,7 +115,7 @@ Ordne die Merkmale zwischen zwei Polen ein, wenn du eine Markenstimme festlegst 
 | Emotion | Warm, einfühlsam | Direkt, sachlich |
 | Komplexität | Technisch, präzise | Einfach, zugänglich |
 | Energie | Mutig, energisch | Ruhig, maßvoll |
-| Humor | Verspielt, witzig | Ernst, ernsthaft |
+| Humor | Verspielt, witzig | Ernst, seriös |
 | Innovation | Wegweisend, zukunftsgerichtet | Etabliert, bewährt |
 
 Beschreibe jedes gewählte Merkmal in dieser Form:
@@ -213,7 +213,7 @@ Führe eine Liste der bevorzugten Begriffe und ihrer falschen Alternativen:
 | einrichten | aufsetzen | Als Hauptwort: „Einrichtung“ |
 | E-Mail | Email, e-mail | Mit Bindestrich und großem E |
 | Website | Web-Site, Web Site | Ein Wort |
-| die Daten zeigen (Plural) | die Daten zeigt | Außer die Publikation verlangt eine andere Form |
+| die Daten zeigen (Plural) | die Daten zeigt | „Daten“ steht im Deutschen immer in der Mehrzahl |
 
 #### Produkt- und Funktionsnamen
 - Offizielle Groß- und Kleinschreibung der Produktnamen

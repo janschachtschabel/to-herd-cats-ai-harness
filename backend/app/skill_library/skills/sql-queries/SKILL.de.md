@@ -346,7 +346,7 @@ summary AS (
 SELECT * FROM summary ORDER BY total_revenue DESC;
 ```
 
-### Kohortenbindung
+### Kundenbindung nach Kohorten
 
 ```sql
 WITH cohorts AS (

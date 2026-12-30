@@ -83,7 +83,7 @@ Wenn das PRD steht:
 - 3-5 konkrete, messbare Ergebnisse, die diese Funktion erreichen soll
 - Jedes Ziel soll die Frage beantworten: „Woran erkennen wir, dass es gelungen ist?“
 - Unterscheide Ziele für die Nutzenden (was sie davon haben) und Ziele fürs Geschäft (was das Unternehmen davon hat)
-- Ziele beschreiben Wirkungen, nicht Lieferungen („Zeit bis zum ersten Nutzen um 50% senken“, nicht „Einrichtungsassistenten bauen“)
+- Ziele beschreiben Wirkungen, nicht Lieferungen („Zeit bis zum ersten Nutzen um 50 % senken“, nicht „Einrichtungsassistenten bauen“)
 
 ### Nicht-Ziele
 - 3-5 Dinge, die diese Funktion ausdrücklich NICHT leisten wird
@@ -95,7 +95,7 @@ Wenn das PRD steht:
 Schreibe User Stories in der üblichen Form: „Als [Rolle] möchte ich [Fähigkeit], damit [Nutzen]“
 
 Hinweise:
-- Die Rolle soll genau genug sein, um etwas auszusagen („Administration eines Großunternehmens“ statt nur „Nutzer“)
+- Die Rolle soll genau genug sein, um etwas auszusagen („Administration eines Großunternehmens“ statt nur „nutzende Person“)
 - Die Fähigkeit beschreibt, was erreicht werden soll, nicht wie
 - Der Nutzen erklärt das „Warum“: Welchen Wert bringt es?
 - Berücksichtige Sonderfälle: Fehlerzustände, leere Zustände, Grenzwerte
@@ -136,16 +136,16 @@ Für jede Anforderung:
 Gute User Stories sind:
 - **Unabhängig**: Lassen sich für sich entwickeln und ausliefern
 - **Verhandelbar**: Über Einzelheiten kann man sprechen, die Story ist kein Vertrag
-- **Wertvoll**: Bringt den Nutzenden etwas (nicht nur dem Team)
+- **Wertvoll**: Bringen den Nutzenden etwas (nicht nur dem Team)
 - **Schätzbar**: Das Team kann den Aufwand grob schätzen
 - **Klein**: In einem Sprint oder einer Iteration zu schaffen
 - **Prüfbar**: Es gibt einen klaren Weg festzustellen, ob es funktioniert
 
 ### Häufige Fehler bei User Stories
-- Zu vage: „Als Nutzer möchte ich, dass das Produkt schneller ist“. Was genau soll schneller sein?
-- Gibt die Lösung vor: „Als Nutzer möchte ich ein Auswahlmenü“. Beschreibe den Bedarf, nicht das Bedienelement
-- Kein Nutzen: „Als Nutzer möchte ich auf eine Schaltfläche klicken“. Warum? Was wird damit erreicht?
-- Zu groß: „Als Nutzer möchte ich mein Team verwalten“. Zerlege das in einzelne Fähigkeiten
+- Zu vage: „Als nutzende Person möchte ich, dass das Produkt schneller ist“. Was genau soll schneller sein?
+- Gibt die Lösung vor: „Als nutzende Person möchte ich ein Auswahlmenü“. Beschreibe den Bedarf, nicht das Bedienelement
+- Kein Nutzen: „Als nutzende Person möchte ich auf eine Schaltfläche klicken“. Warum? Was wird damit erreicht?
+- Zu groß: „Als nutzende Person möchte ich mein Team verwalten“. Zerlege das in einzelne Fähigkeiten
 - Blick nach innen: „Als Entwicklungsteam möchten wir die Datenbank umbauen“. Das ist eine Aufgabe, keine User Story
 
 ## Anforderungen einordnen
@@ -182,7 +182,7 @@ Kennzahlen, die sich erst mit der Zeit entwickeln (Wochen bis Monate):
 - **Gewinnquote im Wettbewerb**: Hilft sie, mehr Aufträge zu gewinnen?
 
 ### Zielwerte setzen
-- Zielwerte sind konkret: „50% Annahme innerhalb von 30 Tagen“, nicht „hohe Annahme“
+- Zielwerte sind konkret: „50 % Annahme innerhalb von 30 Tagen“, nicht „hohe Annahme“
 - Leite Zielwerte aus vergleichbaren Funktionen, Branchenwerten oder ausdrücklichen Annahmen ab
 - Lege eine Schwelle für „Erfolg“ und ein ehrgeizigeres Ziel fest
 - Bestimme, wie gemessen wird: welches Werkzeug, welche Abfrage, welcher Zeitraum

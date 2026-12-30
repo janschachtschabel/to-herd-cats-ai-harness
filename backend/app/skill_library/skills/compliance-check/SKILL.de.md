@@ -73,7 +73,7 @@ Beschreibe, was du vorhast. Beispiele:
 - **Meldung von Datenschutzverletzungen**: Die Aufsichtsbehörde innerhalb von 72 Stunden nach Bekanntwerden einer Verletzung des Schutzes personenbezogener Daten benachrichtigen; bei hohem Risiko auch die betroffenen Personen unverzüglich
 - **Verzeichnis von Verarbeitungstätigkeiten**: Das Verzeichnis nach Artikel 30 führen
 - **Internationale Datenübermittlungen**: Geeignete Garantien für Übermittlungen in Länder außerhalb des EWR sicherstellen (Standardvertragsklauseln (SCC), Angemessenheitsbeschlüsse, verbindliche interne Datenschutzvorschriften (BCR))
-- **Datenschutzbeauftragte**: Eine Person als Datenschutzbeauftragte benennen, wenn dies vorgeschrieben ist (Behörde, umfangreiche Verarbeitung besonderer Kategorien, umfangreiche systematische Überwachung; in Deutschland nach § 38 BDSG in der Regel auch ab 20 Personen, die ständig mit automatisierter Verarbeitung beschäftigt sind)
+- **Datenschutzbeauftragte**: Eine Person als Datenschutzbeauftragte benennen, wenn dies vorgeschrieben ist (Behörde, umfangreiche Verarbeitung besonderer Kategorien, umfangreiche systematische Überwachung; in Deutschland nach § 38 BDSG in der Regel auch ab 20 Personen, die ständig mit der automatisierten Verarbeitung personenbezogener Daten beschäftigt sind)
 
 **Typische Berührungspunkte für die Rechtsabteilung**:
 - Auftragsverarbeitungsverträge (AVV) von Dienstleistern auf DSGVO-Konformität prüfen

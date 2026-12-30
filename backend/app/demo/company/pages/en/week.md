@@ -4,7 +4,7 @@ Welcome to Team North! This list takes you through your first five days. Your bu
 ## Day 1
 
 - [ ] Collect your computer and key from Eva
-- [ ] Sign in and add a photo and your role to your profile
+- [ ] Sign in and add a picture and your position to your profile
 - [ ] Set up the second factor, see [[IT security]]
 - [ ] Say hello in **#team-north**
 - [ ] Join the weekly meeting, Mondays at 9:30

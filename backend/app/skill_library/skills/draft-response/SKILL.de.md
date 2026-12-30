@@ -30,27 +30,27 @@ Werte die Angaben der anfragenden Person aus und bestimme:
 
 Trage wichtige Hintergründe aus den verfügbaren Quellen zusammen:
 
-**deine E-Mails:**
+**Deine E-Mails:**
 - Bisheriger Schriftwechsel mit dieser Kundin oder diesem Kunden zum Thema
 - Zusagen oder Termine, die bereits genannt wurden
 - Ton und Stil des bisherigen Verlaufs
 
-**dein Chat:**
+**Dein Chat:**
 - Interne Gespräche über diese Kundin, diesen Kunden oder das Thema
 - Vorgaben von Produktteam, Entwicklung oder Leitung
 - Ähnliche Fälle und wie damit umgegangen wurde
 
-**dein CRM (falls verbunden):**
+**Dein CRM (falls verbunden):**
 - Angaben zum Kundenkonto und zum gebuchten Tarif
 - Kontaktdaten und wichtige Ansprechpersonen
 - Frühere Eskalationen oder heikle Themen
 
-**deine Support-Plattform (falls verbunden):**
+**Deine Support-Plattform (falls verbunden):**
 - Verwandte Tickets und ihre Lösung
 - Bekannte Probleme oder Behelfslösungen
 - Stand der SLA und zugesagte Reaktionszeiten
 
-**deine Wissensdatenbank:**
+**Deine Wissensdatenbank:**
 - Offizielle Dokumentation oder Hilfeartikel, auf die du verweisen kannst
 - Angaben zur Produkt-Roadmap (falls sie weitergegeben werden dürfen)
 - Dokumentation zu Richtlinien oder Abläufen
@@ -65,7 +65,7 @@ Schreibe eine Antwort, die zur Situation passt:
 **An:** [Name der Ansprechperson]
 **Betreff:** [Betreff/Thema]
 **Kanal:** [E-Mail / Ticket / Chat]
-**Ton:** [Einfühlsam / Professionell / Technisch / Feierlich / Offen]
+**Ton:** [Einfühlsam / Professionell / Technisch / Erfreut / Offen]
 
 ---
 
@@ -155,7 +155,7 @@ Nutze für die meisten Nachrichten an die Kundschaft diesen Aufbau:
 
 | Situation | Ton | Merkmale |
 |-----------|-----|----------|
-| Gute Nachricht / Erfolg | Feierlich | Begeistert, herzlich, anerkennend, nach vorn gerichtet |
+| Gute Nachricht / Erfolg | Erfreut | Begeistert, herzlich, anerkennend, nach vorn gerichtet |
 | Laufende Information | Professionell | Klar, knapp, informativ, freundlich |
 | Technische Antwort | Präzise | Richtig, ausführlich, gegliedert, geduldig |
 | Verspätete Lieferung | Verantwortungsbewusst | Ehrlich, entschuldigend, lösungsorientiert, konkret |
