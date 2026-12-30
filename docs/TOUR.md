@@ -56,9 +56,9 @@ Spaces hold pages, tickets, channels and calendars. Open spaces are readable by
 everyone, team spaces only by their members, and everyone has a personal space
 ([Wiki](WIKI.md)).
 
-![The list of spaces: Allgemein as an open space, Team North as a team space and the personal space](images/tour/en/06-spaces.webp)
+![The list of spaces by team: Customer Service, Team North, Allgemein as an open space and the personal space](images/tour/en/06-spaces.webp)
 
-![The wiki of Team North with its page tree: the handbook and its page "Leave"](images/tour/en/07-space-wiki.webp)
+![The wiki of Team North with its page tree: the handbook and the project, each with its pages below](images/tour/en/07-space-wiki.webp)
 
 A page shows its text, the tickets linked to it, Drive files and attachments.
 
@@ -127,7 +127,7 @@ last working day.
 
 ![The sprints of Team North: one active, one planned and one closed with its tally](images/tour/en/17-sprints.webp)
 
-![The epic "Project Crane" with its progress bar](images/tour/en/18-epics.webp)
+![The epics of Team North, each with its progress bar](images/tour/en/18-epics.webp)
 
 A ticket has its fields on the right and its thread below. Here a Drive folder is
 attached.

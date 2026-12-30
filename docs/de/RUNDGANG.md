@@ -57,9 +57,9 @@ Bereiche enthalten Seiten, Tickets, Kanäle und Kalender. Offene Bereiche kann j
 Person lesen, Team-Bereiche nur ihre Mitglieder, und jede Person hat einen eigenen
 Bereich ([Wiki](WIKI.md)).
 
-![Die Liste der Bereiche: Allgemein als offener Bereich, Team Nord als Team-Bereich und der eigene Bereich](../images/tour/de/06-spaces.webp)
+![Die Liste der Bereiche nach Teams: Kundenservice, Team Nord, Allgemein als offener Bereich und der eigene Bereich](../images/tour/de/06-spaces.webp)
 
-![Das Wiki von Team Nord mit dem Seitenbaum: das Handbuch und seine Seite „Urlaub“](../images/tour/de/07-space-wiki.webp)
+![Das Wiki von Team Nord mit dem Seitenbaum: das Handbuch und das Projekt, jeweils mit ihren Unterseiten](../images/tour/de/07-space-wiki.webp)
 
 Eine Seite zeigt ihren Text, die mit ihr verknüpften Tickets, Drive-Dateien und
 Anhänge.
@@ -133,7 +133,7 @@ Arbeitstag den Status gewechselt hat.
 
 ![Die Sprints von Team Nord: einer aktiv, einer geplant, einer abgeschlossen mit seiner Bilanz](../images/tour/de/17-sprints.webp)
 
-![Das Epic „Projekt Kranich“ mit seinem Fortschrittsbalken](../images/tour/de/18-epics.webp)
+![Die Epics von Team Nord, jedes mit seinem Fortschrittsbalken](../images/tour/de/18-epics.webp)
 
 Ein Ticket hat rechts seine Felder und darunter seinen Thread. Hier hängt ein
 Drive-Ordner daran.
