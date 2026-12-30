@@ -69,7 +69,7 @@ class _Sheet(Handler):
         elif name == "f":
             self._formula = True
         elif name in ("v", "t") and self._parts is None:
-            self._parts, self._formula = [], False
+            self._parts = []
 
     def text(self, value: str) -> None:
         if self._parts is not None and self._size < _KEPT:
@@ -82,8 +82,10 @@ class _Sheet(Handler):
             self._parts = None
             if value != "":
                 self._keep(value)
+            elif self._formula and self._cell.get("t", "n") == "n":
+                self.cut_short = True  # nobody reckoned it: a formula without its result
         elif name == "c" and self._formula:
-            self.cut_short = True  # never reckoned by the program that wrote the file
+            self.cut_short = True
         elif name == "row" and self.rows and not self.rows[-1]:
             self.rows.pop()  # an empty row counts for nothing
         elif name == "sheetData":

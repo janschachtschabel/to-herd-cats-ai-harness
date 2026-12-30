@@ -92,12 +92,12 @@ def _filled_in(field: Any) -> str:
 
 
 def _is_a_scan(page: "PageObject") -> bool:
-    """Whether one picture has the page's own shape, as a scanner makes it."""
+    """Whether one picture has roughly the shape of the page, as a scan has."""
     try:
         shape = float(page.mediabox.width) / float(page.mediabox.height)
         for picture in _drawn(page):
             width, height = int(picture.get("/Width", 0)), int(picture.get("/Height", 1))
-            if width * height >= _SCAN_PIXELS and abs(width / height / shape - 1) < 0.05:
+            if width * height >= _SCAN_PIXELS and abs(width / height / shape - 1) < 0.2:
                 return True
     except Exception:
         return False

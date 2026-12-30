@@ -115,8 +115,8 @@ def test_a_far_cell_before_a_near_one_is_said_and_costs_no_memory() -> None:
 
 
 def test_a_formula_nobody_reckoned_is_said() -> None:
-    open_ = '<c r="A1"><f>1+1</f></c>'
-    assert _sheet(f'<row r="1">{open_}{cell("B1", "3")}</row>').truncated is True
+    for open_ in ('<c r="A1"><f>1+1</f></c>', '<c r="A1"><f>1+1</f><v/></c>'):
+        assert _sheet(f'<row r="1">{open_}{cell("B1", "3")}</row>').truncated is True
     empty = '<c r="A1" t="str"><f>IF(1,"")</f><v></v></c>'
     assert _sheet(f'<row r="1">{empty}{cell("B1", "3")}</row>').truncated is False
 

@@ -60,5 +60,6 @@ def test_ligatures_become_letters_and_a_fonts_own_signs_go() -> None:
 
 def test_a_stamped_scan_says_that_text_is_missing_and_a_logo_does_not() -> None:
     assert _read(scanned_pdf("Eingang 3. Mai", 1240, 1754)) == Markdown("Eingang 3. Mai", True)
+    assert _read(scanned_pdf("Eingang 3. Mai", 800, 1000)).truncated is True  # stretched
     assert _read(scanned_pdf("Kurzer Brief", 300, 90)).truncated is False
     assert _read(scanned_pdf("Wort " * 60, 1240, 1754)).truncated is False
