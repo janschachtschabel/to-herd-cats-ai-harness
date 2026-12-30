@@ -141,7 +141,7 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await anna.shot("team-nord-seiten", {
       url: spaceUrl,
-      ready: (p) => expect(p.getByText("Handbuch").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Handbuch").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("team-nord-seite", {
       url: leaveUrl,
@@ -151,7 +151,10 @@ test("the whole app with the demo data", async ({ browser }) => {
       url: leaveUrl,
       ready: async (p) => {
         // The demo's files are converted by the worker within a round or two.
-        const done = p.getByText("Text ist lesbar und durchsuchbar").first();
+        const done = p
+          .getByText("Text ist lesbar und durchsuchbar")
+          .filter({ visible: true })
+          .first();
         await expect(done).toBeVisible({ timeout: 90_000 });
         await p.getByRole("button", { name: "Vorschau von urlaubsplan.csv" }).click();
         const dialog = p.getByRole("dialog", { name: "Vorschau: urlaubsplan.csv" });
@@ -170,53 +173,90 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await anna.shot("team-nord-versionen", {
       url: `${leaveUrl}?view=versions`,
-      ready: (p) => expect(p.getByText(/Version/).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/Version/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
     await anna.shot("team-nord-seitendiskussion", {
       url: `${leaveUrl}?discussion=true`,
-      ready: (p) => expect(p.getByText(/gilt die Regel auch für Teilzeit/).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/gilt die Regel auch für Teilzeit/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
       full: false, // the panel is as tall as the window: a taller window only stretches it
     });
     await anna.shot("team-nord-mitglieder", {
       url: `${spaceUrl}/settings`,
-      ready: (p) => expect(p.getByText("Clara Klein").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Clara Klein").filter({ visible: true }).first()).toBeVisible(),
       allow: NOT_FOUND(/\/drive-account$/), // „no connection“ answers 404 by design
     });
     const root = await threadRoot(anna.context, at.kranich.id);
     await anna.shot("kanal-mit-thread", {
       url: `/c/${at.kranich.id}?thread=${root.id}`,
       ready: (p) =>
-        expect(p.getByText(/Ich lese mit und schreibe Protokoll/).first()).toBeVisible(),
+        expect(
+          p
+            .getByText(/Regel für uns: Es zählt immer der Tag/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
     const dms = await call(anna.context, "GET", "/api/dms?limit=100");
+    const withBen = dms.items.find((dm) => dm.participants.length <= 2);
     await anna.shot("direktnachricht", {
-      url: `/c/${dms.items[0].id}`,
-      ready: (p) => expect(p.getByText(/wegen des Budgets/).first()).toBeVisible(),
+      url: `/c/${withBen.id}`,
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/wegen des Budgets/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
     await anna.shot("aktivitaet", { url: "/activity" });
     await anna.shot("tickets-liste", {
       url: `/tickets?space=${at.space.id}&who=all`,
-      ready: (p) => expect(p.getByText("Kick-off vorbereiten").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Kick-off vorbereiten").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("tickets-board", {
       url: `${spaceUrl}/board`,
-      ready: (p) => expect(p.getByText("Protokollvorlage anlegen").first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p.getByText("Protokollvorlage anlegen").filter({ visible: true }).first(),
+        ).toBeVisible(),
     });
     await anna.shot("tickets-tagesansicht", {
       url: `${spaceUrl}/board?group=assignee`,
-      ready: (p) => expect(p.getByText("Ben Berg").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Ben Berg").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("tickets-sprints", {
       url: `${spaceUrl}/sprints`,
-      ready: (p) => expect(p.getByText("Sprint 46").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Sprint 46").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("tickets-vorrat", {
       url: `${spaceUrl}/backlog`,
-      ready: (p) => expect(p.getByText(/Folien für den Kick-off/).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/Folien für den Kick-off/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
     await anna.shot("tickets-epics", {
       url: `${spaceUrl}/epics`,
-      ready: (p) => expect(p.getByText("Projekt Kranich").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Projekt Kranich").filter({ visible: true }).first()).toBeVisible(),
     });
     const figures = await at.ticket("Zahlen für das erste Quartal sammeln");
     await anna.shot("ticket-mit-thread", {
@@ -228,16 +268,19 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await anna.shot("mein-board", { url: "/my-board" });
     await anna.shot("kalender-monat", {
-      url: "/calendar?view=month",
-      ready: (p) => expect(p.getByText("Wochenrunde").first()).toBeVisible(),
+      url: `/calendar?view=month&date=${DEMO_WEEK}`,
+      ready: (p) =>
+        expect(p.getByText("Wochenrunde").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("kalender-woche", {
       url: `/calendar?view=week&date=${DEMO_WEEK}`,
-      ready: (p) => expect(p.getByText("Wochenrunde").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Wochenrunde").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("kalender-agenda", {
       url: "/calendar?view=agenda",
-      ready: (p) => expect(p.getByText("Wochenrunde").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Wochenrunde").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.page
       .getByRole("button", { name: /Wochenrunde/ })
@@ -256,12 +299,18 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await anna.page.keyboard.press("Escape");
     await anna.page.goto(spaceUrl);
-    await expect(anna.page.getByText("Handbuch").first()).toBeVisible();
+    await expect(anna.page.getByText("Handbuch").filter({ visible: true }).first()).toBeVisible();
     await anna.page.keyboard.press("Control+k");
     const palette = anna.page.getByRole("dialog");
     await palette.getByRole("combobox").or(palette.getByRole("textbox")).first().fill("Kranich");
     await anna.shot("suche", {
-      ready: () => expect(palette.getByText(/Projekt Kranich/).first()).toBeVisible(),
+      ready: () =>
+        expect(
+          palette
+            .getByText(/Projekt Kranich/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
       full: false,
     });
     await anna.page.keyboard.press("Escape");
@@ -270,13 +319,16 @@ test("the whole app with the demo data", async ({ browser }) => {
       url: "/team",
       ready: (p) => expect(p.getByRole("main").getByText("Ben Berg")).toBeVisible(),
     });
-    await anna.page.getByRole("main").getByRole("link", { name: /Ben Berg/ }).click();
+    await anna.page
+      .getByRole("main")
+      .getByRole("link", { name: /Ben Berg/ })
+      .click();
     await anna.shot("team-profil", {
       ready: (p) => expect(p.getByRole("heading", { name: "Ben Berg", level: 1 })).toBeVisible(),
     });
     await anna.shot("bereich-dateien", {
       url: `${spaceUrl}/files`,
-      ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(2),
+      ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(3),
     });
     await anna.shot("profil-zugangstoken", { url: "/profile/tokens" });
 
@@ -286,7 +338,10 @@ test("the whole app with the demo data", async ({ browser }) => {
       url: "/my-board",
       ready: (p) =>
         expect(
-          p.getByText(/Protokollvorlage anlegen|Zahlen für das erste Quartal/).first(),
+          p
+            .getByText(/Protokollvorlage anlegen|Zahlen für das erste Quartal/)
+            .filter({ visible: true })
+            .first(),
         ).toBeVisible(),
     });
     await ben.shot("ben-tickets", { url: "/tickets" });
@@ -309,7 +364,8 @@ test("the whole app with the demo data", async ({ browser }) => {
     });
     await clara.shot("clara-tickets", {
       url: "/tickets?who=all",
-      ready: (p) => expect(p.getByText("Kick-off vorbereiten").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("Kick-off vorbereiten").filter({ visible: true }).first()).toBeVisible(),
     });
     await expect(clara.page.getByText(SECRET_WORD)).toHaveCount(0);
     await clara.page.keyboard.press("Control+k");
@@ -340,13 +396,25 @@ test("the whole app with the demo data", async ({ browser }) => {
     await clara.shot("clara-fremdes-ticket", {
       hidden: true,
       url: `/tickets/${secretTicket.number}`,
-      ready: (p) => expect(p.getByText(/nicht gefunden|gibt es nicht/i).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/nicht gefunden|gibt es nicht/i)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
       allow: NOT_FOUND(/^\/api\/tickets\/\d+/),
     });
     await clara.shot("clara-verwaltung-verborgen", {
       hidden: true,
       url: "/admin",
-      ready: (p) => expect(p.getByText(/nicht gefunden|gibt es nicht/i).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/nicht gefunden|gibt es nicht/i)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
 
     // --- The owner: agents, skills, automations and every page of the administration.
@@ -354,11 +422,12 @@ test("the whole app with the demo data", async ({ browser }) => {
     const hilda = agents.items.find((a) => a.name === "Hilda");
     await owner.shot("agenten-liste", {
       url: "/admin/agents",
-      ready: (p) => expect(p.getByText("Hilda").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Hilda").filter({ visible: true }).first()).toBeVisible(),
     });
     await owner.shot("agent-mit-skills", {
       url: `/admin/agents/${hilda.id}`,
-      ready: (p) => expect(p.getByText("policy-lookup").first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText("policy-lookup").filter({ visible: true }).first()).toBeVisible(),
     });
     await owner.shot("skills-verwaltung", { url: "/admin/skills" });
     await owner.page.getByRole("button", { name: "Aus Bibliothek …" }).first().click();
@@ -428,7 +497,7 @@ test("the whole app with the demo data", async ({ browser }) => {
       ["dunkel-seite", leaveUrl],
       ["dunkel-kanal", `/c/${at.kranich.id}`],
       ["dunkel-board", `${spaceUrl}/board`],
-      ["dunkel-kalender-monat", "/calendar?view=month"],
+      ["dunkel-kalender-monat", `/calendar?view=month&date=${DEMO_WEEK}`],
     ]) {
       await dark.shot(name, { url });
     }

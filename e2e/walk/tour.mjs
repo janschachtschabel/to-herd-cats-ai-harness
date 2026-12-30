@@ -53,7 +53,7 @@ const WORDS = {
     previewDialog: (name) => `Preview: ${name}`,
     converted: "Text can be read and searched",
     project: "project-crane",
-    reading: /taking the minutes/,
+    reading: /Our rule: the day a shift starts on/,
     dmAsk: /about the budget/,
     together: {
       title: "Kick-off of Project Crane",
@@ -124,7 +124,7 @@ const WORDS = {
     previewDialog: (name) => `Vorschau: ${name}`,
     converted: "Text ist lesbar und durchsuchbar",
     project: "projekt-kranich",
-    reading: /schreibe Protokoll/,
+    reading: /Regel für uns: Es zählt immer der Tag/,
     dmAsk: /wegen des Budgets/,
     together: {
       title: "Kick-off Projekt Kranich",
@@ -341,7 +341,7 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     });
     await anna.shot("space-wiki", {
       url: spaceUrl,
-      ready: (p) => expect(p.getByText(WORDS.handbook).first()).toBeVisible(),
+      ready: (p) => expect(p.getByRole("link", { name: WORDS.handbook }).first()).toBeVisible(),
     });
     await anna.shot("page", {
       url: leaveUrl,
@@ -375,7 +375,8 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     await ben.context.close();
     await anna.shot("page-discussion", {
       url: `${leaveUrl}?discussion=true`,
-      ready: (p) => expect(p.getByText(WORDS.partTime).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.partTime).filter({ visible: true }).first()).toBeVisible(),
       full: false,
     });
     const messages = await call(
@@ -386,46 +387,55 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     const root = messages.items.find((m) => (m.reply_count ?? 0) > 0) ?? messages.items[0];
     await anna.shot("channel-thread", {
       url: `/c/${project.id}?thread=${root.id}`,
-      ready: (p) => expect(p.getByText(WORDS.reading).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.reading).filter({ visible: true }).first()).toBeVisible(),
     });
     const dms = await call(anna.context, "GET", "/api/dms?limit=100");
+    const withBen = dms.items.find((dm) => dm.participants.length <= 2);
     await anna.shot("direct-message", {
-      url: `/c/${dms.items[0].id}`,
-      ready: (p) => expect(p.getByText(WORDS.dmAsk).first()).toBeVisible(),
+      url: `/c/${withBen.id}`,
+      ready: (p) =>
+        expect(p.getByText(WORDS.dmAsk).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("activity", { url: "/activity" });
     await anna.shot("tickets", {
       url: `/tickets?space=${space.id}&who=all`,
-      ready: (p) => expect(p.getByText(WORDS.kickoff).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.kickoff).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("board", {
       url: `${spaceUrl}/board`,
-      ready: (p) => expect(p.getByText(WORDS.kickoff).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.kickoff).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("daily-view", {
       url: `${spaceUrl}/board?group=assignee`,
-      ready: (p) => expect(p.getByText("Ben Berg").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Ben Berg").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("sprints", {
       url: `${spaceUrl}/sprints`,
-      ready: (p) => expect(p.getByText(WORDS.sprint).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.sprint).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("epics", {
       url: `${spaceUrl}/epics`,
-      ready: (p) => expect(p.getByText(WORDS.epic).first()).toBeVisible(),
+      ready: (p) => expect(p.getByText(WORDS.epic).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("ticket", {
       url: `/tickets/${figures.number}`,
-      ready: (p) => expect(p.getByText(WORDS.folder.name).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.folder.name).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("my-board", { url: "/my-board" });
     await anna.shot("calendar-month", {
-      url: "/calendar?view=month",
-      ready: (p) => expect(p.getByText(WORDS.weekly).first()).toBeVisible(),
+      url: `/calendar?view=month&date=${DEMO_WEEK}`,
+      ready: (p) =>
+        expect(p.getByText(WORDS.weekly).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("calendar-week", {
       url: `/calendar?view=week&date=${DEMO_WEEK}`,
-      ready: (p) => expect(p.getByText(WORDS.weekly).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.weekly).filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.page
       .getByRole("button", { name: new RegExp(WORDS.weekly) })
@@ -445,18 +455,26 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     const palette = anna.page.getByRole("dialog");
     await palette.getByRole("combobox").or(palette.getByRole("textbox")).first().fill(WORDS.search);
     await anna.shot("search", {
-      ready: () => expect(palette.getByText(WORDS.epic).first()).toBeVisible(),
+      ready: () =>
+        expect(palette.getByText(WORDS.epic).filter({ visible: true }).first()).toBeVisible(),
       full: false,
     });
     await anna.page.keyboard.press("Escape");
     const listed = await call(anna.context, "GET", `/api/mailboxes/${box.id}/messages?limit=10`);
     await anna.shot("mail", {
       url: `/mail?mailbox=${box.id}&mail=${encodeURIComponent(listed.items[0].remote_id)}`,
-      ready: (p) => expect(p.getByText(/kick-off|Kick-off/).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/kick-off|Kick-off/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
     await anna.shot("ticket-from-mail", {
       url: `/tickets/${fromMail.number}`,
-      ready: (p) => expect(p.getByText(WORDS.subject).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.subject).filter({ visible: true }).first()).toBeVisible(),
     });
     // The demo the administration loads makes no automation (it never starts a run), so
     // Anna sets up two here, as `backend/app/demo/automations.py` does: neither runs.
@@ -490,11 +508,11 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     const hilda = agents.items.find((a) => a.name === "Hilda");
     await owner.shot("agents", {
       url: "/admin/agents",
-      ready: (p) => expect(p.getByText("Hilda").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Hilda").filter({ visible: true }).first()).toBeVisible(),
     });
     await owner.shot("agent", {
       url: `/admin/agents/${hilda.id}`,
-      ready: (p) => expect(p.getByText("Hilda").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Hilda").filter({ visible: true }).first()).toBeVisible(),
     });
     await owner.page.goto("/admin/skills");
     await owner.page.getByRole("button", { name: WORDS.library }).first().click();
@@ -520,7 +538,8 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     );
     await dark.shot("dark-board", {
       url: `${spaceUrl}/board`,
-      ready: (p) => expect(p.getByText(WORDS.kickoff).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.kickoff).filter({ visible: true }).first()).toBeVisible(),
     });
     const phone = await person(
       browser,
@@ -535,7 +554,13 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     );
     await phone.shot("phone-channel", {
       url: `/c/${project.id}`,
-      ready: (p) => expect(p.getByText(/Kick-off/).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/Kick-off/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
       full: false,
     });
 
@@ -544,7 +569,9 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     await anna.shot("attachment-preview", {
       url: leaveUrl,
       ready: async (p) => {
-        await expect(p.getByText(WORDS.converted).first()).toBeVisible({ timeout: 90_000 });
+        await expect(p.getByText(WORDS.converted).filter({ visible: true }).first()).toBeVisible({
+          timeout: 90_000,
+        });
         await p.getByRole("button", { name: WORDS.preview(WORDS.table) }).click();
         const dialog = p.getByRole("dialog", { name: WORDS.previewDialog(WORDS.table) });
         await expect(dialog.getByRole("table")).toBeVisible();
@@ -558,11 +585,11 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     // app, an agent asking for a release, the backup page, the audit log and sign-in.
     await owner.shot("people", {
       url: "/admin/users",
-      ready: (p) => expect(p.getByText(ANNA).first()).toBeVisible(),
+      ready: (p) => expect(p.getByText(ANNA).filter({ visible: true }).first()).toBeVisible(),
     });
     await owner.shot("space-settings", {
       url: `${spaceUrl}/settings`,
-      ready: (p) => expect(p.getByText("Ben Berg").first()).toBeVisible(),
+      ready: (p) => expect(p.getByText("Ben Berg").filter({ visible: true }).first()).toBeVisible(),
     });
     await anna.shot("page-versions", {
       url: `${leaveUrl}?view=versions`,
@@ -570,7 +597,8 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     });
     await anna.shot("drive-search", {
       url: `/drive/search?q=${encodeURIComponent(WORDS.search)}`,
-      ready: (p) => expect(p.getByText(WORDS.offerName).first()).toBeVisible(),
+      ready: (p) =>
+        expect(p.getByText(WORDS.offerName).filter({ visible: true }).first()).toBeVisible(),
     });
     const reply = await call(
       anna.context,
@@ -603,11 +631,20 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     await post(anna.context, ottoDm.id, WORDS.agentAsk);
     await anna.shot("agent-release", {
       url: `/c/${ottoDm.id}`,
-      ready: (p) => expect(p.getByText(WORDS.pending).first()).toBeVisible({ timeout: 60_000 }),
+      ready: (p) =>
+        expect(p.getByText(WORDS.pending).filter({ visible: true }).first()).toBeVisible({
+          timeout: 60_000,
+        }),
     });
     await owner.shot("backup", {
       url: "/admin/backup",
-      ready: (p) => expect(p.getByText(/herd-\d{8}T/).first()).toBeVisible(),
+      ready: (p) =>
+        expect(
+          p
+            .getByText(/herd-\d{8}T/)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible(),
     });
     await owner.shot("audit", { url: "/admin/audit" });
     await owner.shot("sign-in-providers", { url: "/admin/sign-in" });
@@ -644,7 +681,7 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     });
     await anna.shot("space-files", {
       url: `${spaceUrl}/files`,
-      ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(2),
+      ready: (p) => expect(p.getByRole("main").getByRole("listitem")).toHaveCount(3),
     });
     const own = spaces.items.find((s) => s.kind === "personal");
     await anna.shot("own-space", { url: `/spaces/${own.id}` });
