@@ -19,6 +19,7 @@ from app.core.markdown_escape import markdown_text
 from app.modules.conversion.texts import Markdown, cut, decoded
 
 MAX_ROWS = 500
+MAX_DOCUMENT_ROWS = 2000  # of a table in an Office file, a worksheet included
 MAX_COLUMNS = 50
 MAX_CELL_CHARS = 1000
 SCAN_CHARS = 64 * 1024  # of the first line, for its delimiter
@@ -67,24 +68,32 @@ def from_sheet(data: bytes) -> Markdown:
 def _table(text: str, delimiter: str) -> Markdown:
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)
     rows: list[list[str]] = []
-    truncated = False
+    broken = False
     try:
         for row in reader:
-            if len(rows) > MAX_ROWS:
-                truncated = True
+            rows.append(row)
+            if len(rows) > MAX_ROWS + 1:
                 break
-            if len(row) > MAX_COLUMNS:
-                truncated = True
-            cells = [_cell(v) for v in row[:MAX_COLUMNS]]
-            truncated = truncated or any(lost for _, lost in cells)
-            rows.append([cell for cell, _ in cells])
     except csv.Error:
-        truncated = True
-    rows = [r for r in rows if any(r)] if rows else rows
-    if not rows:
+        broken = True
+    found = written(rows, max_rows=MAX_ROWS)
+    return Markdown(found.text, found.truncated or broken)
+
+
+def written(rows: list[list[str]], *, max_rows: int) -> Markdown:
+    """`rows` of plain cells as one table, the first its head, at most `max_rows` below
+    it; empty rows are left out."""
+    truncated = len(rows) > max_rows + 1
+    kept: list[list[str]] = []
+    for row in rows[: max_rows + 1]:
+        cells = [_cell(v) for v in row[:MAX_COLUMNS]]
+        truncated = truncated or len(row) > MAX_COLUMNS or any(lost for _, lost in cells)
+        if any(cell for cell, _ in cells):
+            kept.append([cell for cell, _ in cells])
+    if not kept:
         return Markdown("", truncated)
-    width = max(1, *(len(r) for r in rows))
-    lines = [_row(rows[0], width), "|" + " --- |" * width]
-    lines += [_row(r, width) for r in rows[1:]]
+    width = max(len(r) for r in kept)
+    lines = [_row(kept[0], width), "|" + " --- |" * width]
+    lines += [_row(r, width) for r in kept[1:]]
     table = cut("\n".join(lines))
     return Markdown(table.text, truncated or table.truncated)

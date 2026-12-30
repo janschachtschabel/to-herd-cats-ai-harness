@@ -114,11 +114,13 @@ def _imports(path: Path) -> set[str]:
 def test_only_caldav_xml_imports_an_xml_parser() -> None:
     """The plan names `defusedxml`; the standard library's expat, hardened in
     `caldav_xml`, serves instead (no new dependency). Besides it only the operator's
-    own S3 store is read with `xml` (`core/s3_client.py`, M9b)."""
+    own S3 store is read with `xml` (`core/s3_client.py`, M9b) and Office files in their bounded child
+    (`conversion/office_xml.py`)."""
     root = Path(app.__file__).parent
     allowed = {
         Path("app/modules/calendars/sync/caldav_xml.py"),
         Path("app/core/s3_client.py"),
+        Path("app/modules/conversion/office_xml.py"),  # expat, hardened alike
     }
     found = {
         path.relative_to(root.parent)

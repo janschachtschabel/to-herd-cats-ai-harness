@@ -1,11 +1,10 @@
-"""The two lanes of the conversion (plan M5 rest, decision 12, task 8): text, Markdown,
-CSV and HTML in the lane `text` of the ordinary worker; PDF, DOCX, XLSX and PPTX in the
-lane `docling`, and only while HERD_CONVERT_DOCLING is on. Off: no row, no state, no
-error. The ordinary worker never takes a row of the other lane."""
+"""The two lanes of the conversion (plan M5 rest, decision 12, task 8; spec 2026-12-30):
+text, Markdown, CSV and HTML in the lane `text` of the ordinary worker; PDF, DOCX, XLSX
+and PPTX there too, or in the lane `docling` while HERD_CONVERT_DOCLING is on. The
+ordinary worker never takes a row of the other lane, and a changed switch moves what
+waits."""
 
-import io
 import uuid
-import zipfile
 from collections.abc import Iterator
 from datetime import timedelta
 
@@ -16,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.models_base import utcnow
-from app.modules.conversion.lanes import DOCLING_TYPES, Lane, lane_of, types_of
+from app.modules.conversion import documents
+from app.modules.conversion.documents import DOCUMENTS
+from app.modules.conversion.lanes import CONVERTIBLE, DOCUMENT_TYPES, Lane, lane_of
 from app.modules.conversion.registry import IN_A_CHILD
 from app.modules.wiki import filetypes
 from app.modules.wiki.conversion_gauges import (
@@ -32,24 +33,15 @@ from tests.factories_conversion import conversion_of, uploaded
 from tests.factories_mail_loop import Beside
 from tests.factories_wiki import Wiki, new_page
 from tests.support.clock import SettableClock
-
-PDF = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<<>>\nendobj\n"
-
-
-def _office(part: str) -> bytes:
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w") as made:
-        made.writestr("[Content_Types].xml", "<Types/>")
-        made.writestr(part, "<x/>")
-    return buffer.getvalue()
-
+from tests.support.documents import cell, docx, para, pdf, pptx, protected_pdf, shape, xlsx
 
 FILES = {
-    "bericht.pdf": PDF,
-    "brief.docx": _office("word/document.xml"),
-    "zahlen.xlsx": _office("xl/workbook.xml"),
-    "folien.pptx": _office("ppt/presentation.xml"),
+    "bericht.pdf": pdf([["Quartalsbericht"]]),
+    "brief.docx": docx(para("Sehr geehrte Damen")),
+    "zahlen.xlsx": xlsx([("Umsatz", "visible", f"<row>{cell('A1', '42')}</row>")]),
+    "folien.pptx": pptx([shape([("Willkommen", 0)], "title")]),
 }
+PDF = FILES["bericht.pdf"]
 
 
 @pytest.fixture
@@ -71,29 +63,64 @@ async def _uploads(wiki: Wiki, files: dict[str, bytes]) -> dict[str, dict[str, o
 
 def test_the_types_of_each_lane() -> None:
     office = {filetypes.DOCX.mime, filetypes.XLSX.mime, filetypes.PPTX.mime}
-    assert {filetypes.PDF.mime} | office == DOCLING_TYPES
-    assert not DOCLING_TYPES & IN_A_CHILD
-    assert types_of(docling=False) == IN_A_CHILD
-    assert types_of(docling=True) == IN_A_CHILD | DOCLING_TYPES
-    assert lane_of("text/csv") is Lane.TEXT and lane_of("application/pdf") is Lane.DOCLING
-    assert lane_of("image/png") is None
+    assert {filetypes.PDF.mime} | office == DOCUMENT_TYPES == set(DOCUMENTS)
+    assert not DOCUMENT_TYPES & IN_A_CHILD
+    assert IN_A_CHILD | DOCUMENT_TYPES == CONVERTIBLE
+    for docling, lane in ((False, Lane.TEXT), (True, Lane.DOCLING)):
+        assert {lane_of(mime, docling=docling) for mime in DOCUMENT_TYPES} == {lane}
+        assert lane_of("text/csv", docling=docling) is Lane.TEXT
+        assert lane_of("image/png", docling=docling) is None
 
 
 def test_the_switch_is_off_by_default() -> None:
     assert type(get_settings()).model_fields["convert_docling"].default is False
 
 
-async def test_without_the_switch_a_pdf_or_office_file_has_no_state(
+def _loop(session: AsyncSession, clock: SettableClock) -> ConversionLoop:
+    return ConversionLoop(Beside(session), clock=clock, paused=lambda: False)  # type: ignore[arg-type]
+
+
+async def _converted(
+    session: AsyncSession, clock: SettableClock, attachment_id: object
+) -> AttachmentConversion:
+    while await _loop(session, clock).round():
+        pass
+    row = await conversion_of(session, str(attachment_id))
+    assert row is not None
+    return row
+
+
+async def test_without_the_switch_the_ordinary_worker_reads_pdf_and_office_files(
     wiki: Wiki, session: AsyncSession, clock: SettableClock
 ) -> None:
-    """Acceptance (c): no row, no state, no error, now or by the backfill."""
-    for body in (await _uploads(wiki, FILES)).values():
-        assert body["conversion"] is None
-        assert await conversion_of(session, str(body["id"])) is None
-        r = await wiki.editor.get(f"/api/attachments/{body['id']}/markdown")
-        assert r.status_code == 404
-        assert r.json()["error"]["code"] == "attachment.not_convertible"
-    assert await DueLoop(Beside(session), clock=clock).backfill_conversions() == 0  # type: ignore[arg-type]
+    said = ("Quartalsbericht", "Sehr geehrte Damen", "42", "## Willkommen")
+    for body, words in zip((await _uploads(wiki, FILES)).values(), said, strict=True):
+        row = await _converted(session, clock, body["id"])
+        assert (row.state, row.lane, row.error_code) == (ConversionState.DONE, Lane.TEXT, None)
+        shown = (await wiki.editor.get(f"/api/attachments/{body['id']}/markdown")).json()
+        assert words in shown["markdown"] and shown["truncated"] is False
+
+
+async def test_a_file_that_asks_for_a_password_says_so(
+    wiki: Wiki, session: AsyncSession, clock: SettableClock
+) -> None:
+    body = (await _uploads(wiki, {"geheim.pdf": protected_pdf("sesam")}))["geheim.pdf"]
+    row = await _converted(session, clock, body["id"])
+    assert (row.state, row.error_code) == (ConversionState.FAILED, "conversion.protected")
+
+
+async def test_a_document_may_be_larger_than_a_text(
+    wiki: Wiki, session: AsyncSession, clock: SettableClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "convert_max_bytes", 100)
+    files = {"bericht.pdf": PDF, "lang.txt": b"wort " * 50}
+    made = await _uploads(wiki, files)
+    assert (await _converted(session, clock, made["bericht.pdf"]["id"])).state == "done"
+    text = await _converted(session, clock, made["lang.txt"]["id"])
+    assert text.error_code == "conversion.too_large"
+    monkeypatch.setattr(documents, "MAX_BYTES", 100)
+    late = (await _uploads(wiki, {"zwei.pdf": PDF}))["zwei.pdf"]
+    assert (await _converted(session, clock, late["id"])).error_code == "conversion.too_large"
 
 
 async def test_with_the_switch_each_is_queued_in_its_lane(
@@ -136,16 +163,43 @@ async def test_switched_on_the_backfill_queues_older_files_in_their_lane(
         assert row.lane == (Lane.TEXT if name == "lies.txt" else Lane.DOCLING), name
 
 
-async def test_switched_off_what_waits_stays_waiting(
+async def _cleanup(session: AsyncSession, clock: SettableClock) -> int:
+    return await DueLoop(Beside(session), clock=clock).backfill_conversions()  # type: ignore[arg-type]
+
+
+async def test_switched_off_the_worker_takes_what_waited_for_the_service(
     wiki: Wiki, session: AsyncSession, clock: SettableClock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(get_settings(), "convert_docling", True)
-    pdf = (await _uploads(wiki, {"bericht.pdf": PDF}))["bericht.pdf"]
+    body = (await _uploads(wiki, {"bericht.pdf": PDF}))["bericht.pdf"]
     monkeypatch.setattr(get_settings(), "convert_docling", False)
-    await DueLoop(Beside(session), clock=clock).backfill_conversions()  # type: ignore[arg-type]
-    r = await wiki.editor.get(f"/api/attachments/{pdf['id']}/markdown")
-    assert r.status_code == 200, r.text
-    assert (r.json()["state"], r.json()["error_code"]) == ("queued", None)
+    await _cleanup(session, clock)
+    session.expire_all()
+    row = await _converted(session, clock, body["id"])
+    assert (row.state, row.lane) == (ConversionState.DONE, Lane.TEXT)
+
+
+async def test_switched_on_the_service_takes_what_the_worker_could_not_read_once(
+    wiki: Wiki, session: AsyncSession, clock: SettableClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {"scan.pdf": pdf([[]], picture=True), "bericht.pdf": PDF, "leer.txt": b" "}
+    made = {name: body["id"] for name, body in (await _uploads(wiki, files)).items()}
+    assert (await _converted(session, clock, made["scan.pdf"])).error_code == "conversion.empty"
+    monkeypatch.setattr(get_settings(), "convert_docling", True)
+
+    async def rows() -> dict[str, tuple[str, str]]:
+        await _cleanup(session, clock)
+        session.expire_all()
+        found = {name: await conversion_of(session, str(id_)) for name, id_ in made.items()}
+        return {name: (row.state, row.lane) for name, row in found.items() if row is not None}
+
+    others = {"bericht.pdf": ("done", "text"), "leer.txt": ("failed", "text")}
+    assert await rows() == {"scan.pdf": ("queued", "docling"), **others}
+    row = await conversion_of(session, str(made["scan.pdf"]))
+    assert row is not None and (row.error_code, row.attempts) == (None, 0)
+    row.state, row.error_code, row.converted_at = "failed", "conversion.empty", utcnow()  # type: ignore[assignment]
+    await session.flush()
+    assert await rows() == {"scan.pdf": ("failed", "docling"), **others}
 
 
 async def test_a_waiting_docling_file_is_no_lag_of_the_worker(
@@ -161,30 +215,6 @@ async def test_a_waiting_docling_file_is_no_lag_of_the_worker(
     assert conversion_gauges().docling_lag._value.get() > 0
     conversion_lag_held()
     assert conversion_gauges().docling_lag._value.get() == 0
-
-
-async def test_a_waiting_docling_file_says_that_the_conversion_is_off(
-    wiki: Wiki, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Review M5 MB5-2: nobody takes it, so it must not look as if it were being done."""
-    monkeypatch.setattr(get_settings(), "convert_docling", True)
-    made = await _uploads(wiki, {"bericht.pdf": PDF, "lies.txt": b"Hallo\n"})
-
-    async def shown() -> dict[str, tuple[str, bool]]:
-        listed = await wiki.editor.get(f"/api/pages/{made['bericht.pdf']['page_id']}/attachments")
-        return {
-            item["filename"]: (item["conversion"]["state"], item["conversion"]["switched_off"])
-            for item in listed.json()["items"]
-        }
-
-    assert await shown() == {"bericht.pdf": ("queued", False), "lies.txt": ("queued", False)}
-    monkeypatch.setattr(get_settings(), "convert_docling", False)
-    assert await shown() == {"bericht.pdf": ("queued", True), "lies.txt": ("queued", False)}
-    row = await session.get(AttachmentConversion, uuid.UUID(made["bericht.pdf"]["id"]))
-    assert row is not None
-    row.state, row.markdown = ConversionState.DONE, "Text"
-    await session.flush()
-    assert (await shown())["bericht.pdf"] == ("done", False)
 
 
 async def test_the_database_knows_the_two_lanes_and_text_by_default(

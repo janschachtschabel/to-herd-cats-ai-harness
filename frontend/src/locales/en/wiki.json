@@ -195,7 +195,6 @@
       "deleteText": "“{{name}}” is deleted. Links to it stop working.",
       "conversion": {
         "queued": "Making the text readable …",
-        "switchedOff": "Waiting: converting PDF and Office files is switched off.",
         "done": "Text can be read and searched",
         "truncated": "Text can be read and searched, but was cut short",
         "failed": "Conversion failed",
@@ -557,7 +556,6 @@
       "filename_invalid": "The file name is invalid.",
       "not_convertible": "This file is not converted to Markdown.",
       "not_converted": "The file has not been converted yet.",
-      "conversion_off": "PDF and Office files are not being converted at the moment.",
       "conversion_state": "Only a failed conversion can be started again.",
       "conversion_version_conflict": "The conversion has changed in the meantime.",
       "title_invalid": "The title is empty or invalid.",
@@ -569,8 +567,9 @@
     },
     "conversion": {
       "too_large": "The file is too large or has too many pages to convert.",
-      "too_costly": "Converting it took too much effort and was stopped, or the file is damaged or protected.",
-      "empty": "The file holds no readable text.",
+      "too_costly": "Converting it took too much effort and was stopped, or the file is damaged.",
+      "empty": "The file holds no readable text, perhaps only pictures (such as a scan).",
+      "protected": "The file is protected by a password.",
       "unavailable": "The file storage could not be reached.",
       "error": "An unexpected error stopped the conversion.",
       "other": "The conversion failed."

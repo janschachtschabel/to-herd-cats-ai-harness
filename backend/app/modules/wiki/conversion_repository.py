@@ -9,13 +9,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import case, func, literal, or_, select, text, true
+from sqlalchemy import case, func, literal, or_, select, text, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from app.modules.ai.models import AiPolicy
-from app.modules.conversion.lanes import DOCLING_TYPES, Lane
+from app.modules.conversion.lanes import CONVERTIBLE, DOCUMENT_TYPES, Lane
 from app.modules.spaces.models import Space
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.models import Attachment, Page
@@ -105,15 +105,21 @@ class ConversionRepository:
         return None if row is None else ToConvert(row[0], row[1], int(row[2]))
 
     async def backfill(
-        self, mimes: Sequence[str], now: datetime, limit: int, *, after: uuid.UUID | None = None
+        self,
+        now: datetime,
+        limit: int,
+        *,
+        docling: bool,
+        after: uuid.UUID | None = None,
     ) -> list[uuid.UUID]:
-        """Rows for at most `limit` attachments of these types that have none, by id
+        """Rows for at most `limit` attachments of a convertible type that have none, by id
         from after `after` on, due at `now`; the ids made, in order. Each attachment is
         read `FOR KEY SHARE` (review M5 RA3-5): one being deleted meanwhile is waited
         for and passed over, never a foreign-key error of the whole batch. Each row is of
-        its type's lane."""
+        the lane its type has while HERD_CONVERT_DOCLING is `docling`."""
+        documents = Lane.DOCLING if docling else Lane.TEXT
         lane = case(
-            (Attachment.mime.in_(sorted(DOCLING_TYPES)), Lane.DOCLING.value),
+            (Attachment.mime.in_(sorted(DOCUMENT_TYPES)), documents.value),
             else_=Lane.TEXT.value,
         )
         missing = (
@@ -125,7 +131,7 @@ class ConversionRepository:
                 literal(now),
             )
             .where(
-                Attachment.mime.in_(list(mimes)),
+                Attachment.mime.in_(sorted(CONVERTIBLE)),
                 true() if after is None else Attachment.id > after,
                 ~select(AttachmentConversion.attachment_id)
                 .where(AttachmentConversion.attachment_id == Attachment.id)
@@ -142,6 +148,47 @@ class ConversionRepository:
             .returning(AttachmentConversion.attachment_id)
         )
         return sorted((await self.session.scalars(stmt)).all())
+
+    async def follow_the_switch(self, now: datetime, limit: int, *, docling: bool) -> int:
+        """Put at most `limit` PDF and Office files into the lane HERD_CONVERT_DOCLING
+        gives them (spec 2026-12-30); how many. Off: those that wait for the role
+        `convert` go to the ordinary worker. On: those the worker could not read (a
+        scan) go to that role, once, as they are of its lane then. Never a leased row."""
+        row = AttachmentConversion
+        state = ConversionState.FAILED if docling else ConversionState.QUEUED
+        old, new = (Lane.TEXT, Lane.DOCLING) if docling else (Lane.DOCLING, Lane.TEXT)
+        misplaced = (
+            select(row.attachment_id)
+            .join(Attachment, Attachment.id == row.attachment_id)
+            .where(
+                row.lane == old.value,
+                row.state == state.value,
+                or_(row.leased_until.is_(None), row.leased_until <= now),
+                Attachment.mime.in_(sorted(DOCUMENT_TYPES)),
+            )
+            .order_by(row.attachment_id)
+            .limit(limit)
+            .with_for_update(of=row, skip_locked=True)
+            .cte("misplaced")
+            .prefix_with("MATERIALIZED")
+        )
+        stmt = (
+            update(row)
+            .where(row.attachment_id.in_(select(misplaced.c.attachment_id)))
+            .values(
+                lane=new.value,
+                state=ConversionState.QUEUED.value,
+                error_code=None,
+                converted_at=None,
+                attempts=0,
+                next_attempt_at=now,
+                leased_until=None,
+                version=row.version + 1,
+            )
+            .returning(row.attachment_id)
+            .execution_options(synchronize_session=False)
+        )
+        return len((await self.session.scalars(stmt)).all())
 
     async def search_bytes(self, attachment_id: uuid.UUID) -> int:
         """The size of the row's `search_tsv` as PostgreSQL holds it against its bound of

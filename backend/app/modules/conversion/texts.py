@@ -65,7 +65,7 @@ def from_text(data: bytes) -> Markdown:
     for p in _paragraphs(text):
         if not p.strip():
             continue
-        written.append("\\\n".join(_plain_line(line) for line in p.strip("\n").split("\n")))
+        written.append("\\\n".join(plain_line(line) for line in p.strip("\n").split("\n")))
         size += 2 + len(written[-1])
         if size > MAX_CHARS:
             break
@@ -81,7 +81,8 @@ def _paragraphs(text: str) -> Iterator[str]:
     yield text[start:]
 
 
-def _plain_line(line: str) -> str:
+def plain_line(line: str) -> str:
+    """One line of plain text, marking nothing up."""
     written = markdown_text(line.strip())
     # Asked here first: a call saved on nearly every line of a large file.
     return line_start(written) if written and written[0] in LINE_STARTS else written

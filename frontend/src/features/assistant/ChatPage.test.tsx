@@ -65,9 +65,8 @@ function chatApi(given: Given = {}) {
     ...given.extra,
   } as Parameters<typeof mockApi>[0])
 }
-interface Sent {
-  body_md: string
-}
+const leadsTo = (link: HTMLElement, to: string) => expect(link).toHaveAttribute('href', to)
+type Sent = { body_md: string }
 
 describe('the AI chat', () => {
   test(
@@ -164,8 +163,8 @@ describe('the AI chat', () => {
       'GET /api/assistant/chats': apiError(404, 'assistant.not_found'),
     })
     await renderApp('/chat')
-    expect(await screen.findByRole('link', { name: 'Zu den Zuordnungen' })).toHaveAttribute(
-      'href',
+    leadsTo(
+      await screen.findByRole('link', { name: 'Zu den Zuordnungen' }),
       '/admin/ai/assignments',
     )
     await waitFor(() => expect(api.find('GET', '/api/assistant/chats')).not.toHaveLength(0))
@@ -183,7 +182,6 @@ describe('the AI chat', () => {
         truncated: false,
         converted_at: null,
         version: 1,
-        switched_off: false,
       },
     })
     const api = chatApi({
@@ -277,19 +275,13 @@ describe('the AI chat', () => {
     expect(screen.queryByRole('button', { name: 'Neuer Chat' })).not.toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     // The way to them stays as well.
-    expect(await within(nav).findByRole('link', { name: 'KI-Chat' })).toHaveAttribute(
-      'href',
-      '/chat',
-    )
+    leadsTo(await within(nav).findByRole('link', { name: 'KI-Chat' }), '/chat')
   })
 
   test('switched off: a manager sees the way to switch it on', async () => {
     chatApi({ available: false, canSetUp: true })
     await renderApp('/chat')
-    expect(await screen.findByRole('link', { name: 'KI-Chat einstellen' })).toHaveAttribute(
-      'href',
-      '/admin/assistant',
-    )
+    leadsTo(await screen.findByRole('link', { name: 'KI-Chat einstellen' }), '/admin/assistant')
   })
 
   test('switched off and no chat ever held: no entry leads there', async () => {

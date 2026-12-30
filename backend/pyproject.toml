@@ -33,6 +33,7 @@ dependencies = [
     "python-dateutil>=4.0,<5",
     "icalendar>=7.3,<7.4",
     "idna>=3.20",
+    "pypdf>=7.4,<8",
 ]
 
 [project.optional-dependencies]
