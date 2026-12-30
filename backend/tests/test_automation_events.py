@@ -194,6 +194,10 @@ async def test_pages_attachments_and_due_reviews_start_runs(work: Work) -> None:
     admin = await actor_of(bench.session, bench.people.users["admin"])
     await page_event(bench.session, admin, PAGE_REVIEW_DUE, page)
     await take_in(bench, PAGE_REVIEW_DUE, T0)
+    collected = await reload(bench.session, rules["attachment.uploaded"].id)
+    assert collected.next_due_at is not None  # files come together, and are converted first
+    assert await runs_of(bench.session, collected.id) == []
+    await fire_next(bench.session, collected.next_due_at)
     for rule in rules.values():
         [run] = await runs_of(bench.session, rule.id)
         assert run.state == RunState.QUEUED

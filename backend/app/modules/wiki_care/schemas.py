@@ -5,8 +5,6 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-from app.modules.agents.models import AgentStatus
-
 
 class CareMode(StrEnum):
     WRITE = "write"  # it changes the wiki itself
@@ -28,14 +26,17 @@ class CareIn(BaseModel):
 
 
 class CarerOut(BaseModel):
-    """`mode`: what the agent's level and the space's rule for agents let it do now.
-    `manageable`: the caller may open the agent's page."""
+    """`active`: it works: the agent is active and a member of the space, and has a task
+    there of a person who still acts. `mode`: what its settings and the space's rule for
+    agents let it do now. `manageable`: the caller may open the agent's page. `yours`: its
+    tasks are the caller's, so it reports to her."""
 
     agent_id: uuid.UUID
     name: str
-    status: AgentStatus
+    active: bool
     mode: CareMode
     manageable: bool
+    yours: bool
 
 
 class CareOut(BaseModel):

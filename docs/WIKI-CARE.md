@@ -12,10 +12,11 @@ The idea is [Andrej Karpathy's](https://gist.github.com/karpathy/442a6bf55591489
 
 1. Open "My space" → "Actions for this space" (the three dots) → "Have AI keep it …".
 2. Choose how it works: **it writes itself** (changes are in the wiki at once, each a version
-   you can take back) or **it makes proposals** (each page waits until you accept it).
+   you can take back) or **it makes proposals** (each page waits until you accept it;
+   an accepted new page is a draft at first, which you publish).
 3. "Set up". Then put files or notes on the page "Sources".
 
-About a quarter of an hour after something changed the AI member begins. It tells you in a
+The AI member begins about a quarter of an hour after it was set up, and after every change. It tells you in a
 direct message what it did. Once a week it checks the whole wiki for contradictions, outdated
 statements, pages nothing links to and gaps.
 
@@ -26,7 +27,7 @@ You need AI switched on for you, and the organisation must allow personal AI mem
 The same menu in a shared space. It is set up by whoever manages both the space and the AI
 members. For the whole company use an open space, which everybody reads. If the AI member writes
 itself, the space from then on takes direct changes from the AI members that are members there;
-the dialog says so before.
+the dialog says so before. The same holds for your other agents in your own space.
 
 ### The four pages
 
@@ -37,11 +38,14 @@ the dialog says so before.
 | Wiki care log | What was taken in, changed or checked, and open questions. |
 | Sources | Your files and notes. The AI member is told never to change them. |
 
-A page that is there already with one of these titles is used as it is.
+A page that is there already with one of these titles is taken over: the text stays, and the AI
+member goes on writing the index and the log. One locked for AI must be unlocked or renamed first.
 
 ### What it does not do
 
 - It is told not to rewrite pages people wrote: it may add links, anything else it proposes.
+- It cannot create tickets, messages, events or mail: only the tools for pages are open to it.
+- While it writes by itself it does not see drafts.
 - It does not read pages and files locked for AI, nor a space closed to its model.
 - It is told to write only what a source says, with a link to it. It can still be wrong: check
   what matters against the source.
@@ -59,7 +63,8 @@ Everything is made of parts you find elsewhere too, and nothing is hidden:
   the person who set it up. Change their times there, or pause a single one.
 - The pages stay when the care ends.
 
-At most one active AI member keeps a space this way.
+At most one AI member keeps a space this way. When the person who set it up has left, or the AI
+member is no longer in the space, the dialog lets somebody set up a new one.
 
 ## How it works
 
@@ -71,8 +76,8 @@ At most one active AI member keeps a space this way.
   this space alone that reads no other open space.
 - It runs with the rights and on the AI budget of the person who set it up, with that person's
   model. The model must be able to use tools.
-- It collects changes for 15 minutes and takes them in together. What it changed itself does not
-  wake it again. Budgets, locks and the run log hold as for every
+- It collects changes for 15 minutes and takes them in together, a few in each run. Pages it
+  changed itself do not wake it. Budgets, locks and the run log hold as for every
   [AI member](AI-AGENTS.md).
 - The pages, the instructions and the tasks are in the language of that person's profile.
 - A wiki kept like this leaves as a bundle for other AI tools in the

@@ -539,7 +539,7 @@
         "write": "Er schreibt selbst",
         "writeHelp": "Änderungen stehen sofort im Wiki. Jede ist eine Version, die du zurücknehmen kannst.",
         "propose": "Er macht Vorschläge",
-        "proposeHelp": "Jede neue oder geänderte Seite wartet, bis jemand sie annimmt."
+        "proposeHelp": "Jede neue oder geänderte Seite wartet, bis jemand sie annimmt. Eine angenommene neue Seite ist zuerst ein Entwurf, den du veröffentlichst."
       },
       "opensSpace": "In diesem Bereich dürfen KI-Mitarbeiter dann selbst schreiben, auch andere, die hier Mitglied sind.",
       "cost": "Er arbeitet mit deinen Rechten und auf dein KI-Budget. Für KI gesperrte Seiten liest er nicht.",
@@ -547,13 +547,17 @@
       "setUp": "Einrichten",
       "settingUp": "Wird eingerichtet …",
       "keptBy": "Dieses Wiki pflegt {{name}}.",
-      "resting": "{{name}} hat dieses Wiki gepflegt und ruht gerade.",
+      "resting": "{{name}} hat dieses Wiki gepflegt und arbeitet hier nicht mehr. Ein neuer übernimmt die Seiten.",
       "now": {
         "write": "Er schreibt selbst.",
         "propose": "Er macht Vorschläge, die jemand annimmt."
       },
-      "next": "Lege etwas auf der Seite „Quellen“ ab: Eine Viertelstunde später fängt er an. Was er getan hat, schreibt er dir als Direktnachricht. Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
-      "open": "KI-Mitarbeiter öffnen"
+      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Lege auf der Seite „Quellen“ ab, was er aufnehmen soll. Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
+      "open": "KI-Mitarbeiter öffnen",
+      "reports": "Was er getan hat, schreibt er dir als Direktnachricht.",
+      "reportsElsewhere": "Was er getan hat, schreibt er der Person, die ihn eingerichtet hat.",
+      "opensOwn": "In deinem Bereich dürfen dann auch deine anderen Agenten selbst schreiben.",
+      "existing": "Gibt es schon Seiten, die „Verzeichnis“, „Quellen“ oder wie die beiden anderen heißen, übernimmt er sie; Verzeichnis und Protokoll schreibt er dann fort."
     }
   },
   "errors": {
@@ -628,7 +632,8 @@
       "not_allowed": "Das richtet ein, wer diesen Bereich und die KI-Mitarbeiter verwaltet.",
       "space_closed": "Dieser Bereich ist für dein KI-Modell gesperrt. Öffne ihn zuerst in den Einstellungen des Bereichs.",
       "no_tools": "Dein KI-Modell kann keine Werkzeuge benutzen und deshalb kein Wiki pflegen.",
-      "taken": "Dieses Wiki pflegt schon ein KI-Mitarbeiter."
+      "taken": "Dieses Wiki pflegt schon ein KI-Mitarbeiter.",
+      "page_locked": "Eine der Seiten, die er braucht, ist für KI gesperrt. Entsperre sie oder benenne sie um."
     }
   }
 }

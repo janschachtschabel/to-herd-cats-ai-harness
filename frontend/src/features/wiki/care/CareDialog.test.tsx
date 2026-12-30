@@ -8,9 +8,10 @@ const start = makePage({ space_id: own.id, title: 'Start', slug: 'start', path: 
 const carer = {
   agent_id: 'agent-1',
   name: 'Wiki-Pflege',
-  status: 'active',
+  active: true,
   mode: 'write',
   manageable: true,
+  yours: true,
 }
 
 type Permissions = Parameters<typeof makeMe>[0]
@@ -67,6 +68,12 @@ describe('having AI keep a wiki', () => {
     expect(within(shown).queryByText(text)).not.toBeInTheDocument()
   })
 
+  test('says to whom it reports', async () => {
+    const { shown } = await dialog(own, undefined, { carer: { ...carer, yours: false } })
+    expect(await within(shown).findByText(/der Person, die ihn eingerichtet hat/)).toBeVisible()
+    expect(within(shown).queryByText(/schreibt er dir/)).not.toBeInTheDocument()
+  })
+
   test('says why it cannot be set up, and offers nothing then', async () => {
     const { shown } = await dialog(own, undefined, { obstacle: 'space_closed' })
     expect(await within(shown).findByText(/für dein KI-Modell gesperrt/)).toBeVisible()
@@ -74,8 +81,8 @@ describe('having AI keep a wiki', () => {
   })
 
   test('offers to set it up anew while the one before rests', async () => {
-    const { shown } = await dialog(own, undefined, { carer: { ...carer, status: 'paused' } })
-    expect(await within(shown).findByText(/ruht gerade/)).toBeVisible()
+    const { shown } = await dialog(own, undefined, { carer: { ...carer, active: false } })
+    expect(await within(shown).findByText(/arbeitet hier nicht mehr/)).toBeVisible()
     expect(within(shown).getByRole('button', { name: 'Einrichten' })).toBeEnabled()
   })
 

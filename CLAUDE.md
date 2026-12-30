@@ -3060,8 +3060,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   transaction through their own services; nothing works by itself here. `wiki_care` names a
   space's agent; only one not active is replaced. Own space: a personal agent; elsewhere
   `agent.manage` and `space.manage` as a member. All words are in `texts.py` (de, en): how the
-  agent works stands in its instructions and the page of rules, never in code. Frontend
-  `features/wiki/care`.
+  agent works stands in its instructions and the page of rules, never in code. It gets only
+  the writing tools for pages (`WRITES`). Who keeps a space is `_owners` (active agent, member,
+  a task of a person still acting). Frontend `features/wiki/care`. For it: a run an automation
+  started sees no drafts when its agent is `autonomous` (`allowed_actor(by_itself=)`), a page
+  the rule's own agent changed starts no `page.changed` rule, `attachment.uploaded` is
+  `COLLECTED`, `read_page` comes in parts and names the page's files.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,

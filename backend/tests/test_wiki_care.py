@@ -48,7 +48,7 @@ async def test_a_person_lets_an_agent_of_her_own_keep_her_space(bench: Bench) ->
 
     care = await set_up(alice, space["id"])
     carer = care["carer"]
-    assert (carer["mode"], carer["status"], carer["manageable"]) == ("write", "active", True)
+    assert (carer["mode"], carer["active"], carer["manageable"]) == ("write", True, True)
     agent = (await alice.get(f"/api/agents/{carer['agent_id']}")).json()
     assert (agent["level"], agent["autonomous"], agent["reads_open_spaces"]) == (3, True, False)
     assert agent["owner_user_id"] == str(bench.people.id("alice"))

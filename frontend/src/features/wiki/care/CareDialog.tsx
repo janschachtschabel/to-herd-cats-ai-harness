@@ -49,8 +49,7 @@ function CareBody({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-4 text-sm">
       {carer && <Carer care={care.data} onDone={onDone} />}
-      {carer?.status !== 'active' &&
-        (obstacle ? <Obstacle obstacle={obstacle} /> : <SetUp care={care.data} />)}
+      {!carer?.active && (obstacle ? <Obstacle obstacle={obstacle} /> : <SetUp care={care.data} />)}
     </div>
   )
 }
@@ -59,14 +58,19 @@ function Carer({ care, onDone }: { care: Care; onDone: () => void }) {
   const { t } = useTranslation()
   const { carer, personal } = care
   if (!carer) return null
-  const active = carer.status === 'active'
+  const { active } = carer
   return (
     <div role="status" className="flex flex-col gap-2">
       <p className="font-medium">
         {t(active ? 'wiki.care.keptBy' : 'wiki.care.resting', { name: carer.name })}
       </p>
       {active && <p>{t(`wiki.care.now.${carer.mode}`)}</p>}
-      {active && <p className="text-muted-foreground">{t('wiki.care.next')}</p>}
+      {active && (
+        <p className="text-muted-foreground">
+          {t('wiki.care.next')}{' '}
+          {t(carer.yours ? 'wiki.care.reports' : 'wiki.care.reportsElsewhere')}
+        </p>
+      )}
       {carer.manageable && (
         <Button asChild variant="outline" className="self-start" onClick={onDone}>
           <Link
@@ -93,7 +97,7 @@ function SetUp({ care }: { care: Care }) {
   const { space } = useWiki()
   const setUp = useSetUpCare(space.id)
   const [mode, setMode] = useState<CareMode>('write')
-  const opens = mode === 'write' && !care.personal && space.agent_write_policy !== 'direct'
+  const opens = mode === 'write' && space.agent_write_policy !== 'direct'
   return (
     <form
       className="flex flex-col gap-4"
@@ -121,9 +125,10 @@ function SetUp({ care }: { care: Care }) {
           />
         ))}
       </fieldset>
-      {opens && <p>{t('wiki.care.opensSpace')}</p>}
+      {opens && <p>{t(care.personal ? 'wiki.care.opensOwn' : 'wiki.care.opensSpace')}</p>}
       <p className="text-muted-foreground">
-        {t('wiki.care.cost')} <HelpLink doc="wikiCare">{t('wiki.care.help')}</HelpLink>
+        {t('wiki.care.existing')} {t('wiki.care.cost')}{' '}
+        <HelpLink doc="wikiCare">{t('wiki.care.help')}</HelpLink>
       </p>
       <SaveError error={setUp.error} />
       <DialogFooter>

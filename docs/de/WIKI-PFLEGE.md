@@ -15,10 +15,11 @@ aktuell. Die Idee stammt von
    lassen …“.
 2. Wähle, wie er arbeitet: **Er schreibt selbst** (Änderungen stehen sofort im Wiki, jede ist
    eine Version, die du zurücknehmen kannst) oder **er macht Vorschläge** (jede Seite wartet, bis
-   du sie annimmst).
+   du sie annimmst; eine angenommene neue Seite ist zuerst ein Entwurf, den du veröffentlichst).
 3. „Einrichten“. Lege danach Dateien oder Notizen auf der Seite „Quellen“ ab.
 
-Etwa eine Viertelstunde nach einer Änderung fängt der KI-Mitarbeiter an. Was er getan hat,
+Der KI-Mitarbeiter fängt etwa eine Viertelstunde nach dem Einrichten an, danach nach jeder
+Änderung. Was er getan hat,
 schreibt er dir als Direktnachricht. Einmal in der Woche prüft er das ganze Wiki auf
 Widersprüche, Veraltetes, Seiten ohne Verweis und Lücken.
 
@@ -29,7 +30,8 @@ Voraussetzung: KI ist für dich eingeschaltet, und die Organisation erlaubt eige
 Dasselbe Menü in einem gemeinsamen Bereich. Einrichten kann es, wer sowohl den Bereich als auch
 die KI-Mitarbeiter verwaltet. Für das ganze Unternehmen nimm einen offenen Bereich, den alle
 lesen. Schreibt der KI-Mitarbeiter selbst, nimmt der Bereich von da an direkte Änderungen von den
-KI-Mitarbeitern an, die dort Mitglied sind; der Dialog sagt es vorher.
+KI-Mitarbeitern an, die dort Mitglied sind; der Dialog sagt es vorher. Dasselbe gilt im
+eigenen Bereich für deine anderen Agenten.
 
 ### Die vier Seiten
 
@@ -40,12 +42,17 @@ KI-Mitarbeitern an, die dort Mitglied sind; der Dialog sagt es vorher.
 | Protokoll der Wiki-Pflege | Was aufgenommen, geändert oder geprüft wurde, und offene Fragen. |
 | Quellen | Deine Dateien und Notizen. Er ist angewiesen, sie nie zu ändern. |
 
-Gibt es eine Seite mit einem dieser Titel schon, wird sie so verwendet, wie sie ist.
+Gibt es eine Seite mit einem dieser Titel schon, wird sie übernommen: Der Text bleibt, und der
+KI-Mitarbeiter schreibt Verzeichnis und Protokoll fort. Eine für KI gesperrte musst du zuerst
+entsperren oder umbenennen.
 
 ### Was er nicht tut
 
 - Er ist angewiesen, Seiten von Personen nicht umzuschreiben: Er darf Links ergänzen, alles andere
   schlägt er vor.
+- Er kann keine Tickets, Nachrichten, Termine oder E-Mails anlegen: Offen sind ihm nur die
+  Werkzeuge für Seiten.
+- Solange er selbst schreibt, sieht er keine Entwürfe.
 - Er liest keine Seiten und Dateien, die für KI gesperrt sind, und keinen Bereich, der seinem
   Modell verschlossen ist.
 - Er ist angewiesen, nur zu schreiben, was in einer Quelle steht, mit einem Link dorthin. Irren
@@ -65,7 +72,8 @@ Alles besteht aus Teilen, die du auch sonst findest, nichts ist versteckt:
   pausierst eine einzelne.
 - Die Seiten bleiben, wenn die Pflege endet.
 
-Höchstens ein aktiver KI-Mitarbeiter pflegt einen Bereich so.
+Höchstens ein KI-Mitarbeiter pflegt einen Bereich so. Ist die Person gegangen, die ihn
+eingerichtet hat, oder ist er nicht mehr im Bereich, lässt der Dialog einen neuen zu.
 
 ## So funktioniert es
 
@@ -78,8 +86,8 @@ Höchstens ein aktiver KI-Mitarbeiter pflegt einen Bereich so.
   dieses Bereichs, ohne Zugang zu anderen offenen Bereichen.
 - Er läuft mit den Rechten, dem KI-Budget und dem Modell der Person, die ihn eingerichtet hat. Das
   Modell muss Werkzeuge benutzen können.
-- Er sammelt Änderungen 15 Minuten und nimmt sie zusammen auf. Was er selbst geändert hat, weckt
-  ihn nicht wieder. Budgets, Sperren und das Laufprotokoll gelten wie für jeden
+- Er sammelt Änderungen 15 Minuten und nimmt sie zusammen auf, je Lauf einige. Seiten, die er
+  selbst geändert hat, wecken ihn nicht. Budgets, Sperren und das Laufprotokoll gelten wie für jeden
   [KI-Mitarbeiter](AGENTEN.md).
 - Seiten, Anweisungen und Aufgaben sind in der Sprache des Profils dieser Person.
 - Ein so gepflegtes Wiki lässt sich im [Open Knowledge Format](OKF.md) an andere KI-Werkzeuge

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.agents.models import Agent
 from app.modules.automations.models import Automation, AutomationState
+from app.modules.users.models import User
 from app.modules.wiki_care.models import WikiCare
 
 
@@ -20,15 +21,29 @@ class CareRepository:
             .where(WikiCare.space_id == space_id, WikiCare.org_id == self.org_id)
         )
 
+    async def owners(self, agent_id: uuid.UUID, space_id: uuid.UUID) -> set[uuid.UUID]:
+        """The people still acting whose tasks have the agent watch the space now."""
+        rows = await self.session.scalars(
+            select(Automation.owner_user_id)
+            .join(User, User.id == Automation.owner_user_id)
+            .where(
+                Automation.org_id == self.org_id,
+                Automation.agent_id == agent_id,
+                Automation.state == AutomationState.ACTIVE,
+                Automation.watch_space_id == space_id,
+                User.is_active,
+            )
+        )
+        return set(rows)
+
     async def tasks(
-        self, owner: uuid.UUID, agent_id: uuid.UUID, space_id: uuid.UUID, weekly: list[str]
+        self, agent_id: uuid.UUID, space_id: uuid.UUID, weekly: list[str]
     ) -> list[Automation]:
-        """The person's tasks of the agent that watch the space, and her `weekly` check."""
+        """The agent's tasks that watch the space, and its `weekly` check, whoever's."""
         rows = await self.session.scalars(
             select(Automation)
             .where(
                 Automation.org_id == self.org_id,
-                Automation.owner_user_id == owner,
                 Automation.agent_id == agent_id,
                 Automation.state != AutomationState.DELETED,
                 or_(Automation.watch_space_id == space_id, Automation.instruction.in_(weekly)),

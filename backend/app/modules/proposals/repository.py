@@ -15,7 +15,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import Principal
@@ -78,6 +78,19 @@ class ProposalRepository:
         if lock:
             stmt = stmt.with_for_update(of=PageProposal)
         return await self.session.scalar(stmt)
+
+    async def open_page_of(self, author: Principal, space_id: uuid.UUID, title: str) -> bool:
+        """Whether the author has a new page of that title proposed there, not decided yet."""
+        stmt = select(PageProposal.id).where(
+            PageProposal.org_id == self.scope.org_id,
+            PageProposal.space_id == space_id,
+            PageProposal.kind == ProposalKind.NEW,
+            PageProposal.state == ProposalState.OPEN,
+            PageProposal.author_type == author.type,
+            PageProposal.author_id == author.id,
+            func.lower(PageProposal.title) == title.lower(),
+        )
+        return await self.session.scalar(stmt.limit(1)) is not None
 
     async def page(
         self,

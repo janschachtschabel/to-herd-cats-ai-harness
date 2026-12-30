@@ -32,6 +32,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.core.access import Action, can
 from app.core.errors import NotFound
+from app.core.principal import PrincipalType
 from app.modules.agents.memory_repository import MemoryRepository
 from app.modules.agents.toolbox.base import (
     NOT_FOUND,
@@ -67,6 +68,7 @@ Reason = Annotated[
 ]
 DIFF_LINES = 400  # shown to the model at most; the token binds the whole content
 PROPOSE_INSTEAD = "This space takes changes from agents only as proposals: use propose_page_change."
+PROPOSED_ALREADY = "You proposed a page of this title here already; nobody has decided yet."
 USE_UPDATE_MEMORY = "This is an agent's memory page: change your memory with update_memory."
 
 
@@ -129,6 +131,11 @@ async def propose_new_page(ctx: WriteContext, args: ProposeNewPageArgs) -> ToolR
         await closed_to_ai(ctx, args.space_id)
     ):
         return refusal("wiki", NOT_FOUND, attrs)
+    author = by(ctx).principal
+    if author.type == PrincipalType.AGENT and await ProposalService(ctx.session).repo(
+        ctx.actor
+    ).open_page_of(author, args.space_id, args.title):
+        return refusal("wiki", PROPOSED_ALREADY, attrs)
     # A proposal is read only with `page.edit` in its space: a draft of it may go in.
     if why := await leaks_into(ctx, args.space_id, editors_only=True):
         return refusal("wiki", why, attrs)

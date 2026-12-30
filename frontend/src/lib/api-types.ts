@@ -9147,10 +9147,14 @@ export interface components {
         };
         /**
          * CarerOut
-         * @description `mode`: what the agent's level and the space's rule for agents let it do now.
-         *     `manageable`: the caller may open the agent's page.
+         * @description `active`: it works: the agent is active and a member of the space, and has a task
+         *     there of a person who still acts. `mode`: what its settings and the space's rule for
+         *     agents let it do now. `manageable`: the caller may open the agent's page. `yours`: its
+         *     tasks are the caller's, so it reports to her.
          */
         CarerOut: {
+            /** Active */
+            active: boolean;
             /**
              * Agent Id
              * Format: uuid
@@ -9161,7 +9165,8 @@ export interface components {
             mode: components["schemas"]["CareMode"];
             /** Name */
             name: string;
-            status: components["schemas"]["AgentStatus"];
+            /** Yours */
+            yours: boolean;
         };
         /** CatalogEntry */
         CatalogEntry: {

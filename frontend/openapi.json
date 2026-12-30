@@ -4845,8 +4845,12 @@
         "type": "object"
       },
       "CarerOut": {
-        "description": "`mode`: what the agent's level and the space's rule for agents let it do now.\n`manageable`: the caller may open the agent's page.",
+        "description": "`active`: it works: the agent is active and a member of the space, and has a task\nthere of a person who still acts. `mode`: what its settings and the space's rule for\nagents let it do now. `manageable`: the caller may open the agent's page. `yours`: its\ntasks are the caller's, so it reports to her.",
         "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
           "agent_id": {
             "format": "uuid",
             "title": "Agent Id",
@@ -4863,16 +4867,18 @@
             "title": "Name",
             "type": "string"
           },
-          "status": {
-            "$ref": "#/components/schemas/AgentStatus"
+          "yours": {
+            "title": "Yours",
+            "type": "boolean"
           }
         },
         "required": [
           "agent_id",
           "name",
-          "status",
+          "active",
           "mode",
-          "manageable"
+          "manageable",
+          "yours"
         ],
         "title": "CarerOut",
         "type": "object"

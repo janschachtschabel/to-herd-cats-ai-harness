@@ -12,7 +12,7 @@ the run too.
 """
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -105,11 +105,15 @@ async def allowed_actor(
     agent: Agent,
     reads: Reads,
     conversation_id: uuid.UUID,
+    *,
+    by_itself: bool = False,
 ) -> Actor | None:
     """The run's actor if the run may go on (None: `rights_revoked`): the person acts
     and has `ai.use` (and owns the agent, if it is a personal one), the agent may run
     (`standing.agent_refusal`), and every space read so far, where it was read and
-    where it is now, is still visible to the person and the agent together."""
+    where it is now, is still visible to the person and the agent together. `by_itself`: an
+    automation started it; an agent that works on its own then sees no drafts, as a reader
+    does: they are unfinished, and having read one it could write nothing others read."""
     actor = await run_actor(session, org_id, user_id, agent.id, conversation_id)
     if actor is None or not owned_by(agent, actor) or not await can(session, actor, Action.AI_USE):
         return None
@@ -119,4 +123,6 @@ async def allowed_actor(
     spaces = reads.spaces | (await repo.now(reads)).spaces
     if spaces and await repo.still_visible(actor, spaces) != spaces:
         return None
+    if by_itself and agent.autonomous and actor.read_scope is not None:
+        actor = replace(actor, read_scope=replace(actor.read_scope, drafts=False))
     return actor

@@ -6,6 +6,7 @@ For each rule (its row locked, in a fixed order):
 
 1. An event one of its own runs caused starts nothing: a rule never reacts to its own
    effects, whatever object they are about (an agent keeping a wiki would wake itself).
+   A changed page starts nothing either when any run of the rule's own agent changed it.
 2. Its filters (`ticket.created`: a tag, a kind) are read on the ticket as it is now; a
    rule about messages (`message.posted`) hears its own channel, one in a DM those of the
    space it watches or the one it names.
@@ -19,7 +20,8 @@ For each rule (its row locked, in a fixed order):
 6. Quiet time: within `quiet_seconds` of the rule's last term the event waits; the
    rule's `next_due_at` becomes the quiet time's end, when the due loop fires every
    waiting event as one term. A kind of `COLLECTED` (a page or an event is usually
-   changed several times in a row) always waits: the rule is due a quiet time after
+   changed several times in a row; files come together, and are converted first) always
+   waits: the rule is due a quiet time after
    the first event. Otherwise the term fires now, with the events still
    waiting (a due loop running late). The term's checks are those of any term
    (`term.fire`); a run is told the kind, the count and the ids of the newest
@@ -61,7 +63,9 @@ SOURCES: dict[str, EventType] = {
     calendar_events.UPDATED: EventType.CALENDAR_CHANGED,
     "message.created": EventType.MESSAGE_POSTED,
 }
-COLLECTED = frozenset({EventType.PAGE_CHANGED, EventType.CALENDAR_CHANGED})
+COLLECTED = frozenset(
+    {EventType.PAGE_CHANGED, EventType.CALENDAR_CHANGED, EventType.ATTACHMENT_UPLOADED}
+)
 # Ids of a payload that are no object a run is told of.
 NOT_OBJECTS = frozenset({"conversation_id", "run_id"})
 
@@ -92,7 +96,10 @@ async def _take(
     now: datetime,
 ) -> str | None:
     """The outcome of the term the event fired now; None: it fired none."""
-    if cause is not None and cause.automation_id == rule.id:
+    if cause is not None and (
+        cause.automation_id == rule.id
+        or (rule.event_type == EventType.PAGE_CHANGED and cause.agent_id == rule.agent_id)
+    ):
         return None
     if not await _matches(repo, rule, event) or not await event_sight.may_tell(
         session, rule, event

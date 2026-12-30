@@ -73,6 +73,7 @@ async def run_actor_now(session: AsyncSession, run: Working, agent: Agent) -> Ac
         agent,
         run.reads,
         claimed.conversation_id,
+        by_itself=claimed.automation_id is not None,
     )
     if actor is None:
         raise Halt("rights_revoked")
