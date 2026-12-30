@@ -38,6 +38,16 @@ describe('the result of a Markdown import', () => {
     expect(status).toHaveTextContent('4 davon sind für KI gesperrt, wie es im Archiv steht.')
   })
 
+  test('names what a bundle in the Open Knowledge Format left out, in words', async () => {
+    const skipped = [
+      { path: 'log.md', reason: 'reserved' },
+      { path: 'README.md', reason: 'outside_bundle' },
+    ]
+    const status = await imported({ created: 1, attachments: 0, locked: 0, skipped })
+    expect(status).toHaveTextContent('Verzeichnis oder Protokoll des Pakets, keine Seite')
+    expect(status).toHaveTextContent('außerhalb des Pakets')
+  })
+
   test('says nothing about the lock when the archive named none', async () => {
     const status = await imported({ created: 1, attachments: 0, locked: 0, skipped: [] })
     expect(status).not.toHaveTextContent('gesperrt')

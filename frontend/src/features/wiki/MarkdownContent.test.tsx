@@ -47,6 +47,18 @@ describe('MarkdownContent', () => {
     expect(good).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
+  test('a link to a page by its id opens the page itself, at the heading named', async () => {
+    renderMarkdown(
+      '[Orders](/go/page/01a2-b3#sch%C3%B6n) [a](/go/page/01a2-b3/x) [b](/go/page/1#%FF)',
+    )
+    expect(await screen.findByRole('link', { name: 'Orders' })).toHaveAttribute(
+      'href',
+      '/go/page/01a2-b3?file=true#sch%C3%B6n',
+    )
+    expect(screen.getByRole('link', { name: 'a' })).toHaveAttribute('href', '/go/page/01a2-b3/x')
+    expect(screen.getByRole('link', { name: 'b' })).toHaveAttribute('href', '/go/page/1?file=true')
+  })
+
   test('wiki links open the page; missing ones offer to create it', async () => {
     const create = vi.fn()
     renderMarkdown('[[Handbuch]] und [[Neue Seite]]', create)

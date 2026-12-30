@@ -6378,7 +6378,8 @@ export interface paths {
         /**
          * Export Space
          * @description The pages the caller may read (drafts with `page.edit`) and their attachments, as
-         *     Markdown files by page path or as an Obsidian vault.
+         *     Markdown files by page path, as an Obsidian vault or as a bundle in the Open
+         *     Knowledge Format.
          */
         get: operations["export_space_api_spaces__space_id__export_get"];
         put?: never;
@@ -6440,8 +6441,8 @@ export interface paths {
         put?: never;
         /**
          * Import Space
-         * @description Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413
-         *     `import.too_large` over 2,000 entries or 200 MB unpacked, 422
+         * @description Pages from a Markdown ZIP an Obsidian vault or a bundle in the Open
+         *     Knowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or 200 MB unpacked, 422
          *     `import.invalid_zip` for anything else.
          */
         post: operations["import_space_api_spaces__space_id__import_post"];
@@ -15527,8 +15528,10 @@ export interface components {
         /**
          * SkippedOut
          * @description `path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,
-         *     exists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page, or why an
-         *     attachment was refused (type_not_allowed, type_mismatch, filename_invalid).
+         *     exists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,
+         *     of a bundle in the Open Knowledge Format also reserved (its index and log) and
+         *     outside_bundle, or why an attachment was refused (type_not_allowed, type_mismatch,
+         *     filename_invalid).
          */
         SkippedOut: {
             /** Path */
@@ -30803,7 +30806,7 @@ export interface operations {
     export_space_api_spaces__space_id__export_get: {
         parameters: {
             query?: {
-                format?: "markdown" | "obsidian";
+                format?: "markdown" | "obsidian" | "okf";
             };
             header?: never;
             path: {

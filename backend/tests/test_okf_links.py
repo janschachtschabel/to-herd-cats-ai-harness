@@ -4,7 +4,6 @@ import uuid
 
 import pytest
 
-from app.modules.wiki.models import PageStatus
 from app.modules.wiki.okf.links import Targets, address, from_okf, resolved, to_okf
 from app.modules.wiki.okf.paths import FileRow, PageRow, Paths
 from app.modules.wiki.vault.links import FileRef
@@ -13,7 +12,7 @@ A, B, C, D, F, G, X = (uuid.UUID(int=n) for n in range(1, 8))
 
 
 def row(id_: uuid.UUID, slug: str, title: str, parent: uuid.UUID | None = None) -> PageRow:
-    return PageRow(id_, parent, slug, title, PageStatus.PUBLISHED, id_.int)
+    return PageRow(id_, parent, slug, title, id_.int)
 
 
 @pytest.fixture

@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 from typing import Self
 
 from app.modules.wiki.import_layout import ATTACHMENTS
-from app.modules.wiki.models import PageStatus
 
 NOTE = ".md"
 RESERVED = frozenset({"index", "log"})
@@ -25,7 +24,6 @@ class PageRow:
     parent_id: uuid.UUID | None
     slug: str
     title: str
-    status: PageStatus
     sort_order: int
 
 
