@@ -29,9 +29,7 @@ class AgentSpaceRepository:
         self, agent_id: uuid.UUID, after: tuple[str, uuid.UUID] | None, limit: int
     ) -> list[AgentSpace]:
         stmt = (
-            select(
-                Space.id, Space.name, Space.kind, Space.agent_write_policy, SpaceMember.role
-            )
+            select(Space.id, Space.name, Space.kind, Space.agent_write_policy, SpaceMember.role)
             .join(SpaceMember, SpaceMember.space_id == Space.id)
             .where(
                 Space.org_id == self.org_id,
