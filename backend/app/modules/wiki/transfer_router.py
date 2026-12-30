@@ -62,9 +62,9 @@ class ImportResultOut(BaseModel):
 async def import_space(
     space_id: uuid.UUID, request: Request, actor: ActorDep, session: SessionDep
 ) -> ImportResultOut:
-    """Pages from a Markdown ZIP an Obsidian vault or a bundle in the Open
-    Knowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or 200 MB unpacked, 422
-    `import.invalid_zip` for anything else."""
+    """Pages from a Markdown ZIP, an Obsidian vault or a bundle in the Open
+    Knowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or
+    200 MB unpacked, 422 `import.invalid_zip` for anything else."""
     result = await PageImport(session).import_zip(actor, space_id, request.stream())
     return ImportResultOut.of(result)
 

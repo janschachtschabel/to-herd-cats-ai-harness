@@ -48782,7 +48782,7 @@
     },
     "/api/spaces/{space_id}/import": {
       "post": {
-        "description": "Pages from a Markdown ZIP an Obsidian vault or a bundle in the Open\nKnowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or 200 MB unpacked, 422\n`import.invalid_zip` for anything else.",
+        "description": "Pages from a Markdown ZIP, an Obsidian vault or a bundle in the Open\nKnowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or\n200 MB unpacked, 422 `import.invalid_zip` for anything else.",
         "operationId": "import_space_api_spaces__space_id__import_post",
         "parameters": [
           {

@@ -6441,9 +6441,9 @@ export interface paths {
         put?: never;
         /**
          * Import Space
-         * @description Pages from a Markdown ZIP an Obsidian vault or a bundle in the Open
-         *     Knowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or 200 MB unpacked, 422
-         *     `import.invalid_zip` for anything else.
+         * @description Pages from a Markdown ZIP, an Obsidian vault or a bundle in the Open
+         *     Knowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or
+         *     200 MB unpacked, 422 `import.invalid_zip` for anything else.
          */
         post: operations["import_space_api_spaces__space_id__import_post"];
         delete?: never;

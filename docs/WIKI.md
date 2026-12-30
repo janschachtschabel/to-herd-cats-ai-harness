@@ -199,6 +199,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 - **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
   (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
   ([OBSIDIAN.md](OBSIDIAN.md)).
+- **Open Knowledge Format:** a space leaves as a bundle other AI tools can read, and such a
+  bundle arrives as pages ([OKF.md](OKF.md)).
 - **Properties:** a page can carry properties like a note's (`status: active`). They
   come with a note from Obsidian, stand above the text and are changed under "More
   actions" → "Properties …"; a page without properties does not offer the entry.
