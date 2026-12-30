@@ -1,16 +1,20 @@
 """A Word file's text as Markdown (spec 2026-12-30), pure: headings by their style's
-outline level, lists, tables, text boxes, foot- and endnotes at the end. Left out:
-deleted and hidden text, comments, headers and footers, pictures."""
+outline level, lists with their numbers, tables, text boxes, foot- and endnotes at the
+end. Left out: deleted and hidden text, comments, headers and footers, pictures."""
 
 from contextlib import suppress
 from typing import IO
 
 from app.modules.conversion import tables
 from app.modules.conversion.document_text import Blocks
+from app.modules.conversion.docx_numbering import Numbering
 from app.modules.conversion.office_package import Package
 from app.modules.conversion.office_xml import Broken, Enough, Handler
 from app.modules.conversion.texts import MAX_CHARS, Markdown
 
+_HEADINGS = {"title": 0} | {f"heading {n}": n - 1 for n in range(1, 10)}
+# The signs of the fonts Wingdings and Symbol that say something; any other is a box.
+_SIGNS = {0xFE: "☒", 0xFD: "☒", 0xFC: "✓", 0xFB: "✗", 0xE0: "→", 0xB7: "•", 0xA7: "•"}
 _OFF = ("0", "false", "off")
 _CHANGES = ("pPrChange", "rPrChange", "tblPrChange", "tcPrChange")  # what was before
 _MOST_GATHERED = 4 * MAX_CHARS  # characters of one paragraph or table still open
@@ -22,7 +26,8 @@ class _Style:
     def __init__(self, based_on: str | None = None) -> None:
         self.based_on = based_on
         self.level: int | None = None
-        self.listed: bool | None = None
+        self.number: str | None = None  # of its list; "0": of none
+        self.depth: int | None = None
 
 
 class _Styles(Handler):
@@ -36,27 +41,29 @@ class _Styles(Handler):
             if len(self.found) >= _MOST_STYLES:
                 raise Enough
             self._now = self.found[attributes.get("styleId", "")] = _Style()
-        elif name == "name" and value.lower() == "title":
-            self._now.level = 0
+        elif name == "name":
+            self._now.level = _HEADINGS.get(value.lower())
         elif name == "basedOn":
             self._now.based_on = value
         elif name == "outlineLvl" and value.isdecimal():
             self._now.level = int(value)
         elif name == "numId":
-            self._now.listed = value != "0"
+            self._now.number = value
+        elif name == "ilvl" and value.isdecimal():
+            self._now.depth = int(value)
 
-    def of(self, style_id: str) -> tuple[int | None, bool]:
-        """The outline level and whether its paragraphs are list items, inherited."""
-        level: int | None = None
-        listed: bool | None = None
+    def of(self, style_id: str) -> _Style:
+        """What the style says, or one it is based on."""
+        found = _Style()
         seen: set[str] = set()
         while style_id in self.found and style_id not in seen:
             seen.add(style_id)
             style = self.found[style_id]
-            level = style.level if level is None else level
-            listed = style.listed if listed is None else listed
+            found.level = style.level if found.level is None else found.level
+            found.number = style.number if found.number is None else found.number
+            found.depth = style.depth if found.depth is None else found.depth
             style_id = style.based_on or ""
-        return level, bool(listed)
+        return found
 
 
 class _Paragraph:
@@ -64,8 +71,8 @@ class _Paragraph:
         self.parts: list[str] = []
         self.style = ""
         self.level: int | None = None
-        self.listed: bool | None = None
-        self.depth = 0
+        self.number: str | None = None
+        self.depth: int | None = None
 
 
 class _Run:
@@ -78,15 +85,17 @@ class _Table:
     def __init__(self) -> None:
         self.rows: list[list[str]] = []
         self.cell: list[str] = []
+        self.last: list[str] = []  # the paragraphs of the last cell that ended
         self.span = 1
 
 
 class _Body(Handler):
     SKIP = frozenset({"Fallback", "delText", "instrText", "moveFrom", "tabs", "sectPr", *_CHANGES})
 
-    def __init__(self, blocks: Blocks, styles: _Styles) -> None:
+    def __init__(self, blocks: Blocks, styles: _Styles, numbering: Numbering) -> None:
         self.blocks = blocks
         self.styles = styles
+        self.numbering = numbering
         self.paragraphs: list[_Paragraph] = []  # a text box's stands in another's
         self.runs: list[_Run] = []
         self.tables: list[_Table] = []
@@ -106,6 +115,8 @@ class _Body(Handler):
             self.runs[-1].parts.append("\n")
         elif name in ("tab", "ptab") and self.runs:
             self.runs[-1].parts.append(" ")
+        elif name == "sym" and self.runs:
+            self.runs[-1].parts.append(_sign(attributes.get("char", "")))
         elif name == "noBreakHyphen" and self.runs:
             self.runs[-1].parts.append("-")
         elif name == "vanish" and self.runs:
@@ -128,13 +139,15 @@ class _Body(Handler):
         elif name == "outlineLvl" and value.isdecimal():
             paragraph.level = int(value)
         elif name == "numId":
-            paragraph.listed = value != "0"
+            paragraph.number = value
         elif name == "ilvl" and value.isdecimal():
             paragraph.depth = int(value)
 
     def _table_start(self, table: _Table, name: str, value: str) -> None:
         if name == "tr":
             table.rows.append([])
+        elif name == "gridBefore" and table.rows and value.isdecimal():
+            table.rows[-1] += [""] * min(int(value), tables.MAX_COLUMNS)
         elif name == "tc":
             table.cell, table.span = [], 1
         elif name == "gridSpan" and value.isdecimal():
@@ -153,13 +166,15 @@ class _Body(Handler):
             self._text = False
         elif name == "r" and self.runs:
             self._run_end(self.runs.pop())
+        elif name == "num" and self.paragraphs:
+            self.paragraphs[-1].parts.append("/")  # a fraction's upper part ended
         elif name == "p" and self.paragraphs:
             self._written(self.paragraphs.pop())
         elif name == "tc" and self.tables:
             table = self.tables[-1]
             if table.rows:
                 table.rows[-1] += [" ".join(table.cell), *[""] * (table.span - 1)]
-            table.cell = []
+            table.last, table.cell = table.cell, []
         elif name == "tbl" and self.tables:
             self._table_end(self.tables.pop())
 
@@ -187,16 +202,19 @@ class _Body(Handler):
         if self.tables:
             self.tables[-1].cell.append(text)
             return
-        level, listed = self.styles.of(paragraph.style)
-        level = paragraph.level if paragraph.level is not None else level
-        listed = paragraph.listed if paragraph.listed is not None else listed
+        style = self.styles.of(paragraph.style)
+        level = paragraph.level if paragraph.level is not None else style.level
+        number = paragraph.number if paragraph.number is not None else style.number
+        depth = paragraph.depth if paragraph.depth is not None else style.depth or 0
+        listed = number not in (None, "0")
+        label = self.numbering.next(number or "", depth) if listed else ""
         if self.note:
             text, self.note = f"[{self.note}] {text}", ""
             self.blocks.paragraph(text)
         elif level is not None and level < _LEVELS:
-            self.blocks.heading(text, level + 1)
+            self.blocks.heading(f"{label} {text}", level + 1)
         elif listed:
-            self.blocks.item(text, paragraph.depth)
+            self.blocks.item(text, depth, label)
         else:
             self.blocks.paragraph(text)
         self._so_far()
@@ -206,7 +224,16 @@ class _Body(Handler):
             words = (cell for row in table.rows for cell in row if cell)
             self.tables[-1].cell.append(" ".join(words))
             return
-        found = tables.written(table.rows, max_rows=tables.MAX_DOCUMENT_ROWS)
+        if len(table.rows) == 1 and len(table.rows[0]) == 1:  # a frame around a text
+            for text in table.last:
+                self.blocks.paragraph(text)
+            self._so_far()
+            return
+        found = tables.written(
+            table.rows,
+            max_rows=tables.MAX_DOCUMENT_ROWS,
+            max_cell=tables.MAX_DOCUMENT_CELL_CHARS,
+        )
         self.blocks.add(found.text)
         self.blocks.truncated |= found.truncated
         self._so_far()
@@ -217,6 +244,13 @@ class _Body(Handler):
             raise Enough
 
 
+def _sign(char: str) -> str:
+    try:
+        return _SIGNS.get(int(char, 16) & 0xFF, "☐")
+    except ValueError:
+        return "☐"
+
+
 def _mark(name: str, attributes: dict[str, str]) -> str:
     number = attributes.get("id", "")[:9]
     return f"E{number}" if name.startswith("endnote") else number
@@ -225,16 +259,19 @@ def _mark(name: str, attributes: dict[str, str]) -> str:
 def from_docx(file: IO[bytes]) -> Markdown:
     package = Package(file)
     main = package.main()
-    styles = _Styles()
+    styles, numbering = _Styles(), Numbering()
     if part := package.beside(main, "styles"):
         with suppress(Broken):  # then no heading is told, the text still is
             package.read(part, styles)
+    if part := package.beside(main, "numbering"):
+        with suppress(Broken):  # then every list has bullets
+            package.read(part, numbering)
     blocks = Blocks()
     parts = [main, package.beside(main, "footnotes"), package.beside(main, "endnotes")]
     for part in parts:
         if part is None or blocks.full:
             continue
-        body = _Body(blocks, styles)
+        body = _Body(blocks, styles, numbering)
         try:
             package.read(part, body)
         except Broken:

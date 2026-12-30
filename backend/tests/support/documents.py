@@ -38,13 +38,16 @@ def para(text: str, properties: str = "") -> str:
     return f"<w:p><w:pPr>{properties}</w:pPr>{run(text)}</w:p>"
 
 
-def docx(body: str, *, styles: str = "", footnotes: str = "") -> bytes:
+def docx(body: str, *, styles: str = "", footnotes: str = "", numbering: str = "") -> bytes:
     parts: dict[str, str | bytes] = {
         "word/document.xml": f'<w:document xmlns:w="{_W}"><w:body>{body}</w:body></w:document>',
         "word/_rels/document.xml.rels": relations(
-            ("r1", "styles", "styles.xml"), ("r2", "footnotes", "footnotes.xml")
+            ("r1", "styles", "styles.xml"),
+            ("r2", "footnotes", "footnotes.xml"),
+            ("r3", "numbering", "numbering.xml"),
         ),
         "word/styles.xml": f'<w:styles xmlns:w="{_W}">{styles}</w:styles>',
+        "word/numbering.xml": f'<w:numbering xmlns:w="{_W}">{numbering}</w:numbering>',
         "word/footnotes.xml": f'<w:footnotes xmlns:w="{_W}">{footnotes}</w:footnotes>',
     }
     return package("word/document.xml", parts)
@@ -90,7 +93,10 @@ def shape(texts: Sequence[tuple[str, int]], placeholder: str | None = "body") ->
     return f"<p:sp><p:nvSpPr>{mark}</p:nvSpPr><p:txBody>{words}</p:txBody></p:sp>"
 
 
-def pptx(slides: Sequence[str], *, hidden: Sequence[int] = ()) -> bytes:
+def pptx(
+    slides: Sequence[str], *, hidden: Sequence[int] = (), beside: Mapping[str, str] | None = None
+) -> bytes:
+    """`beside`: what the first slide names, its body by the relation's kind."""
     ids = "".join(f'<p:sldId id="{256 + n}" r:id="s{n}"/>' for n in range(len(slides)))
     parts: dict[str, str | bytes] = {
         "ppt/presentation.xml": f'<p:presentation xmlns:p="{_P}" xmlns:r="{_REL}">'
@@ -105,6 +111,14 @@ def pptx(slides: Sequence[str], *, hidden: Sequence[int] = ()) -> bytes:
             f'<p:sld xmlns:p="{_P}" xmlns:a="{_A}"{show}><p:cSld><p:spTree>{body}'
             "</p:spTree></p:cSld></p:sld>"
         )
+    if beside:
+        parts["ppt/slides/_rels/0.xml.rels"] = relations(
+            *((f"b{n}", kind, f"../beside/{n}.xml") for n, kind in enumerate(beside))
+        )
+        for n, body in enumerate(beside.values()):
+            parts[f"ppt/beside/{n}.xml"] = (
+                f'<p:beside xmlns:p="{_P}" xmlns:a="{_A}">{body}</p:beside>'
+            )
     return package("ppt/presentation.xml", parts)
 
 
@@ -153,3 +167,41 @@ def protected_pdf(password: str) -> bytes:
     out = io.BytesIO()
     writer.write(out)
     return out.getvalue()
+
+
+def form_pdf(line: str, filled: Mapping[str, str | bool]) -> bytes:
+    """One page and a form: a text field or, for a bool, a box each; „Kennwort“ is one."""
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import (
+        ArrayObject,
+        DictionaryObject,
+        NameObject,
+        NumberObject,
+        TextStringObject,
+    )
+
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf([[line]]))))
+    fields = ArrayObject()
+    for name, value in filled.items():
+        field = DictionaryObject({NameObject("/T"): TextStringObject(name)})
+        if isinstance(value, bool):
+            field[NameObject("/FT")] = NameObject("/Btn")
+            field[NameObject("/V")] = NameObject("/Ja" if value else "/Off")
+        else:
+            field[NameObject("/FT")] = NameObject("/Tx")
+            field[NameObject("/V")] = TextStringObject(value)
+            field[NameObject("/Ff")] = NumberObject(1 << 13 if name == "Kennwort" else 0)
+        fields.append(writer._add_object(field))
+    writer.root_object[NameObject("/AcroForm")] = DictionaryObject({NameObject("/Fields"): fields})
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def scanned_pdf(line: str, width: int, height: int) -> bytes:
+    """A page with a line of its own over a picture of that many pixels."""
+    made = pdf([[line], []], picture=True)
+    named = b"/XObject << /I 4 0 R >>"
+    made = made.replace(named, b"").replace(b"/F1 3 0 R >> ", b"/F1 3 0 R >> " + named)
+    made = made.replace(b" 8 0 R] /Count 2", b"] /Count 1")
+    return made.replace(b"/Width 1 /Height 1", b"/Width %d /Height %d" % (width, height))

@@ -34,7 +34,7 @@ def test_word_headings_by_their_style_and_lists_by_their_level() -> None:
         + para("eins", LISTED.format(0))
         + para("innen", LISTED.format(1))
     )
-    expected = "# Bericht\n\n## Ziele\n\n\\# Größe\n\n- eins\n  - innen"
+    expected = "# Bericht\n\n## Ziele\n\n\\# Größe\n\n- eins\n    - innen"
     assert _word(body, styles=STYLES) == Markdown(expected, False)
 
 
@@ -133,7 +133,7 @@ def test_powerpoint_slides_in_order_with_titles_lists_and_tables() -> None:
     )
     data = pptx([first, shape([("geheim", 0)]), shape([("frei", 0)], None)], hidden=[1])
     text = from_pptx(io.BytesIO(data)).text
-    assert text.startswith("## Überblick\n\n- eins\n  - innen\n\n| Kopf |")
+    assert text.startswith("## Überblick\n\n- eins\n    - innen\n\n| Kopf |")
     assert "| Wert |" in text and text.endswith("frei")
     assert "geheim" not in text and "Seite 1" not in text
 

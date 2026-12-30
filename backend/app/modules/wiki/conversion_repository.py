@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import case, func, literal, or_, select, text, true, update
+from sqlalchemy import and_, case, func, literal, or_, select, text, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
@@ -152,17 +152,21 @@ class ConversionRepository:
     async def follow_the_switch(self, now: datetime, limit: int, *, docling: bool) -> int:
         """Put at most `limit` PDF and Office files into the lane HERD_CONVERT_DOCLING
         gives them (spec 2026-12-30); how many. Off: those that wait for the role
-        `convert` go to the ordinary worker. On: those the worker could not read (a
-        scan) go to that role, once, as they are of its lane then. Never a leased row."""
+        `convert` go to the ordinary worker. On: those that wait, that the worker could not read (a
+        scan) or read in part only go to that role, once, as they are of its lane then.
+        Never a leased row."""
         row = AttachmentConversion
-        state = ConversionState.FAILED if docling else ConversionState.QUEUED
+        moves = row.state == ConversionState.QUEUED.value
+        if docling:
+            in_part = and_(row.state == ConversionState.DONE.value, row.truncated)
+            moves = or_(moves, row.state == ConversionState.FAILED.value, in_part)
         old, new = (Lane.TEXT, Lane.DOCLING) if docling else (Lane.DOCLING, Lane.TEXT)
         misplaced = (
             select(row.attachment_id)
             .join(Attachment, Attachment.id == row.attachment_id)
             .where(
                 row.lane == old.value,
-                row.state == state.value,
+                moves,
                 or_(row.leased_until.is_(None), row.leased_until <= now),
                 Attachment.mime.in_(sorted(DOCUMENT_TYPES)),
             )
@@ -179,6 +183,9 @@ class ConversionRepository:
                 lane=new.value,
                 state=ConversionState.QUEUED.value,
                 error_code=None,
+                markdown=None,
+                search_chars=0,
+                truncated=False,
                 converted_at=None,
                 attempts=0,
                 next_attempt_at=now,

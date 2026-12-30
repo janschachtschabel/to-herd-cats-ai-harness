@@ -87,8 +87,12 @@ def number(value: str, shown: Shown, *, from_1904: bool) -> str:
         return f"{amount * 100:.10g} %"
     if shown not in (Shown.NUMBER, Shown.PERCENT) and 0 <= amount < _LATEST:
         return _moment(amount, shown, from_1904)
+    if len(value) < 16 or value.removeprefix("-").isdecimal():  # an order number stays whole
+        return value
+    if amount.is_integer() and abs(amount) < 1e16:
+        return f"{amount:.0f}"
     # 0.1 + 0.2 is stored as 0.30000000000000004; Excel itself shows 15 digits.
-    return value if len(value) < 16 else f"{amount:.15g}"
+    return f"{amount:.15g}"
 
 
 def _moment(serial: float, shown: Shown, from_1904: bool) -> str:

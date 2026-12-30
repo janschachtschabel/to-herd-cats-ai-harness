@@ -202,6 +202,33 @@ async def test_switched_on_the_service_takes_what_the_worker_could_not_read_once
     assert await rows() == {"scan.pdf": ("failed", "docling"), **others}
 
 
+async def test_switched_on_the_service_takes_what_waits_and_what_was_read_in_part(
+    wiki: Wiki, session: AsyncSession, clock: SettableClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {"teils.pdf": pdf([["Text"], []], picture=True), "wartet.pdf": PDF}
+    made = {name: body["id"] for name, body in (await _uploads(wiki, files)).items()}
+    part = await _converted(session, clock, made["teils.pdf"])
+    assert (part.state, part.truncated) == (ConversionState.DONE, True)
+    waiting = await conversion_of(session, str(made["wartet.pdf"]))
+    assert waiting is not None
+    waiting.state, waiting.markdown, waiting.converted_at = "queued", None, None  # type: ignore[assignment]
+    waiting.leased_until = clock.now() + timedelta(minutes=1)
+    await session.flush()
+    monkeypatch.setattr(get_settings(), "convert_docling", True)
+    await _cleanup(session, clock)
+    session.expire_all()
+    moved = await conversion_of(session, str(made["teils.pdf"]))
+    held = await conversion_of(session, str(made["wartet.pdf"]))
+    assert moved is not None and (moved.state, moved.lane) == ("queued", "docling")
+    assert moved.truncated is False
+    assert held is not None and held.lane == "text"  # the worker is reading it
+    clock.advance(timedelta(hours=2))
+    await _cleanup(session, clock)
+    session.expire_all()
+    held = await conversion_of(session, str(made["wartet.pdf"]))
+    assert held is not None and (held.state, held.lane) == ("queued", "docling")
+
+
 async def test_a_waiting_docling_file_is_no_lag_of_the_worker(
     wiki: Wiki, session: AsyncSession, clock: SettableClock, switch: pytest.MonkeyPatch
 ) -> None:

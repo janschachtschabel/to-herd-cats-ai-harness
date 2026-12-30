@@ -22,6 +22,7 @@ MAX_ROWS = 500
 MAX_DOCUMENT_ROWS = 2000  # of a table in an Office file, a worksheet included
 MAX_COLUMNS = 50
 MAX_CELL_CHARS = 1000
+MAX_DOCUMENT_CELL_CHARS = 10_000  # of a cell in Word, where tables lay out text
 SCAN_CHARS = 64 * 1024  # of the first line, for its delimiter
 DELIMITERS = (",", ";", "\t")
 
@@ -43,12 +44,12 @@ def delimiter_of(text: str) -> str:
     return max(DELIMITERS, key=lambda d: counts[d])  # the first of a tie
 
 
-def _cell(value: str) -> tuple[str, bool]:
+def _cell(value: str, most: int) -> tuple[str, bool]:
     """The cell as written, and whether something of it was cut away."""
-    flat = " ".join(value[: MAX_CELL_CHARS + 1].split())
-    rest = value[MAX_CELL_CHARS + 1 :]
-    lost = len(flat) > MAX_CELL_CHARS or (rest != "" and not rest.isspace())
-    return markdown_text(flat[:MAX_CELL_CHARS]), lost
+    flat = " ".join(value[: most + 1].split())
+    rest = value[most + 1 :]
+    lost = len(flat) > most or (rest != "" and not rest.isspace())
+    return markdown_text(flat[:most]), lost
 
 
 def _row(cells: list[str], width: int) -> str:
@@ -80,13 +81,13 @@ def _table(text: str, delimiter: str) -> Markdown:
     return Markdown(found.text, found.truncated or broken)
 
 
-def written(rows: list[list[str]], *, max_rows: int) -> Markdown:
+def written(rows: list[list[str]], *, max_rows: int, max_cell: int = MAX_CELL_CHARS) -> Markdown:
     """`rows` of plain cells as one table, the first its head, at most `max_rows` below
     it; empty rows are left out."""
     truncated = len(rows) > max_rows + 1
     kept: list[list[str]] = []
     for row in rows[: max_rows + 1]:
-        cells = [_cell(v) for v in row[:MAX_COLUMNS]]
+        cells = [_cell(v, max_cell) for v in row[:MAX_COLUMNS]]
         truncated = truncated or len(row) > MAX_COLUMNS or any(lost for _, lost in cells)
         if any(cell for cell, _ in cells):
             kept.append([cell for cell, _ in cells])

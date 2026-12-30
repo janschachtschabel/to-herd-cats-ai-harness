@@ -41,7 +41,7 @@ class _Workbook(Handler):
 
 
 class _Sheet(Handler):
-    SKIP = frozenset({"f", "rPh", "sheetViews", "conditionalFormatting", "dataValidations"})
+    SKIP = frozenset({"rPh", "sheetViews", "conditionalFormatting", "dataValidations"})
 
     def __init__(self, formats: Formats, from_1904: bool, cells_left: int) -> None:
         self.formats = formats
@@ -49,6 +49,8 @@ class _Sheet(Handler):
         self.cells_left = cells_left
         self.rows: list[dict[int, _Value]] = []
         self._column = 0
+        self._first = 0  # the first column that holds anything so far
+        self._formula = False
         self._cell: dict[str, str] = {}
         self._parts: list[str] | None = None
         self._size = 0
@@ -63,9 +65,11 @@ class _Sheet(Handler):
         elif name == "c":
             self._cell = attributes
             self._column = _column(attributes.get("r", "")) or self._column + 1
-            self._parts, self._size = None, 0
+            self._parts, self._size, self._formula = None, 0, False
+        elif name == "f":
+            self._formula = True
         elif name in ("v", "t") and self._parts is None:
-            self._parts = []
+            self._parts, self._formula = [], False
 
     def text(self, value: str) -> None:
         if self._parts is not None and self._size < _KEPT:
@@ -76,13 +80,22 @@ class _Sheet(Handler):
         if name == "c" and self._parts is not None and self.rows:
             value = self._value("".join(self._parts))
             self._parts = None
-            if value != "" and self._column <= tables.MAX_COLUMNS + 1:
-                self.rows[-1][self._column] = value
-                self.cells_left -= 1
+            if value != "":
+                self._keep(value)
+        elif name == "c" and self._formula:
+            self.cut_short = True  # never reckoned by the program that wrote the file
         elif name == "row" and self.rows and not self.rows[-1]:
             self.rows.pop()  # an empty row counts for nothing
         elif name == "sheetData":
             raise Enough
+
+    def _keep(self, value: _Value) -> None:
+        self._first = min(self._first or self._column, self._column)
+        if self._column - self._first >= tables.MAX_COLUMNS:
+            self.cut_short = True
+            return
+        self.rows[-1][self._column] = value
+        self.cells_left -= 1
 
     def _value(self, stored: str) -> _Value:
         kind = self._cell.get("t", "n")
@@ -200,9 +213,10 @@ def _plain(rows: list[dict[int, _Value]], texts: dict[int, str]) -> list[list[st
     first = min((min(row) for row in rows if row), default=1)
     plain: list[list[str]] = []
     for row in rows:
-        cells = [""] * (max(row, default=first) - first + 1)
-        for column, value in row.items():
-            cells[column - first] = (
+        width = max(row, default=first) - first + 1
+        cells = [""] * min(width, tables.MAX_COLUMNS + 1)
+        for column, value in row.items():  # what is beyond shows that something is
+            cells[min(column - first, tables.MAX_COLUMNS)] = (
                 texts.get(value.place, "") if isinstance(value, _Shared) else value
             )
         plain.append(cells)

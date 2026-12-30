@@ -1,12 +1,14 @@
 """What the readers of PDF and Office files share (spec 2026-12-30, light reading), pure:
 the text gathered as Markdown (`Blocks`), and when to stop reading."""
 
+import re
 import resource
 import time
 
 from app.core.markdown_escape import clean
 from app.modules.conversion.texts import MAX_CHARS, Markdown, cut, plain_line
 
+_COUNTED = re.compile(r"[0-9]{1,9}\.")  # what Markdown itself takes for a number
 CPU_SHARE = 0.7  # of the child's CPU time: what is read by then is kept, as truncated
 
 
@@ -33,7 +35,7 @@ class Blocks:
     def __init__(self) -> None:
         self._parts: list[str] = []
         self._size = 0
-        self._in_list = False
+        self._depth = -1  # of the list item before, -1 after anything else
         self.truncated = False
 
     @property
@@ -42,13 +44,17 @@ class Blocks:
 
     def add(self, block: str, *, item: bool = False) -> None:
         """`block` is Markdown already; an `item` follows another without a blank line."""
-        if not block.strip() or self.full:
+        if not block.strip():
+            return
+        if self.full:
+            self.truncated = True
             return
         if self._parts:
-            self._parts.append("\n" if item and self._in_list else "\n\n")
+            block = ("\n" if item and self._depth >= 0 else "\n\n") + block
         self._parts.append(block)
-        self._size += len(block) + 2
-        self._in_list = item
+        self._size += len(block)
+        if not item:
+            self._depth = -1
 
     def paragraph(self, text: str) -> None:
         self.add(escaped(text))
@@ -57,9 +63,14 @@ class Blocks:
         if title := escaped(text, " "):
             self.add("#" * min(max(level, 1), 6) + " " + title)
 
-    def item(self, text: str, depth: int) -> None:
-        if words := escaped(text, " "):
-            self.add("  " * min(max(depth, 0), 8) + "- " + words, item=True)
+    def item(self, text: str, depth: int, label: str = "") -> None:
+        """A list item, at most one level below the one before (deeper is code to
+        Markdown); `label` is its number, as the file shows it."""
+        counted = _COUNTED.fullmatch(label)
+        if words := escaped(text if counted else f"{label} {text}", " "):
+            depth = min(max(depth, 0), self._depth + 1, 8)
+            self.add("    " * depth + f"{label if counted else '-'} {words}", item=True)
+            self._depth = depth
 
     def markdown(self) -> Markdown:
         found = cut("".join(self._parts))

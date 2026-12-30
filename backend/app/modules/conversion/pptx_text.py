@@ -1,12 +1,12 @@
 """A PowerPoint file's slides as Markdown (spec 2026-12-30), pure: slide after slide in
 the order shown, each title a heading, the other texts as paragraphs or lists, tables
-as tables. Left out: hidden slides, notes, comments, footers, slide numbers, charts,
-SmartArt and pictures."""
+as tables, the words of a SmartArt drawing as a list, the speaker's notes as a quote.
+Left out: hidden slides, comments, footers, slide numbers, charts and pictures."""
 
 from typing import IO
 
 from app.modules.conversion import tables
-from app.modules.conversion.document_text import Blocks
+from app.modules.conversion.document_text import Blocks, escaped
 from app.modules.conversion.office_package import Package
 from app.modules.conversion.office_xml import Broken, Enough, Handler
 from app.modules.conversion.texts import MAX_CHARS, Markdown
@@ -102,6 +102,11 @@ class _Slide(Handler):
             self.texts.append(self._shape)
         self._shape, self._placeholder = [], None
 
+    def words(self) -> list[str]:
+        """Every text read, one after another, one left open too (a drawing's)."""
+        self._close()
+        return [text for shape in self.texts for text, _ in shape]
+
     def write(self, blocks: Blocks) -> None:
         blocks.heading(" ".join(self.title), 2)
         for place, shape in enumerate(self.texts):
@@ -114,6 +119,26 @@ class _Slide(Handler):
                     blocks.item(text, level)
                 else:
                     blocks.paragraph(text)
+
+
+def _beside(package: Package, slide: str, blocks: Blocks) -> None:
+    """What belongs to the slide but stands in files of its own."""
+    for relation in package.relations(slide).values():
+        if relation.kind == "chart":
+            blocks.truncated = True  # its words stand in no text we read
+        if relation.kind not in ("diagramData", "notesSlide") or blocks.full:
+            continue
+        part = _Slide()
+        try:
+            package.read(relation.target, part)
+        except Broken:
+            blocks.truncated = True
+        blocks.truncated |= part.cut_short
+        for text in part.words():
+            if relation.kind == "diagramData":
+                blocks.item(text, 0)
+            elif quoted := escaped(text, " "):
+                blocks.add(f"> {quoted}")
 
 
 def from_pptx(file: IO[bytes]) -> Markdown:
@@ -134,4 +159,5 @@ def from_pptx(file: IO[bytes]) -> Markdown:
         blocks.truncated |= slide.cut_short
         if not slide.hidden:
             slide.write(blocks)
+            _beside(package, found.target, blocks)
     return blocks.markdown()
