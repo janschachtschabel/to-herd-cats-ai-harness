@@ -242,18 +242,38 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
 
 ### Anhänge als Markdown (seit M5-Rest)
 
-Der Worker wandelt Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um, damit später
-die Suche und Agenten ihren Text lesen können. Auch PDF-, DOCX-, XLSX- und PPTX-Dateien
-werden zu Markdown, wo der Betrieb die wahlfreie Rolle `convert` laufen lässt
-([unten](#pdf--und-office-dateien-die-rolle-convert)). Ohne sie bekommen sie keinen
-Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
+Der Worker wandelt Text-, Markdown-, CSV-, HTML-, PDF-, DOCX-, XLSX- und PPTX-Anhänge in
+Markdown um, damit die Suche, der KI-Chat und Agenten ihren Text lesen können. Gescannte
+Seiten und die Tabellen eines PDFs brauchen die wahlfreie Rolle `convert`
+([unten](#pdf--und-office-dateien-die-rolle-convert)); wo der Betrieb sie laufen lässt,
+liest sie alle PDF- und Office-Dateien anstelle des Workers. Bilder, ZIP-Dateien und die
+alten Formate `.doc`, `.xls` und `.ppt` bekommen keinen Zustand: Anhänge ohne Text.
+
+**Was der Worker allein liest:**
+
+- **PDF:** den Text Seite für Seite und die ausgefüllten Felder eines Formulars. Eine
+  Tabelle kommt als Textzeilen an. Eine Seite ohne Text (ein Scan) fehlt.
+- **Word:** Überschriften, Listen mit ihren Nummern und Tabellen; nicht den Text, den die
+  Änderungsverfolgung gelöscht hat.
+- **Excel:** jedes sichtbare Blatt unter seinem Namen als Tabelle, mit den zuletzt
+  gespeicherten Werten, Datum und Beträge lesbar: höchstens 2.000 Zeilen und 50 Spalten je
+  Blatt. Formeln rechnet die App nicht selbst.
+- **PowerPoint:** jede sichtbare Folie unter ihrem Titel, mit Tabellen und Notizen.
+- **Was fehlt, wird gesagt:** Wo eine Seite ein Scan ist, ein Diagramm oder eine nicht
+  berechnete Formel keinen Text hat oder die Datei mehr Text hat, als die App speichert, ist der Text als
+  unvollständig gekennzeichnet. Bilder werden nie beschrieben, Makros und Links einer Datei
+  nie ausgeführt oder verfolgt.
 
 - **Zustand:** Jeder solche Anhang bekommt beim Hochladen (auch beim Wiki-Import) einen
   Zustand: `queued` (wartet), `done` (Text gespeichert, höchstens 200.000 Zeichen;
   länger: gekürzt, `truncated`) oder `failed` mit einem Code: `conversion.too_large`
-  (größer als `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (die Umwandlung
-  brauchte mehr als `HERD_CONVERT_CPU_SECONDS` Rechenzeit, zweimal so viel Laufzeit oder
-  1 GiB Adressraum, oder ihr Prozess endete anders), `conversion.empty` (kein Text),
+  (größer als `HERD_CONVERT_MAX_BYTES`, 5 MiB; bei PDF und Office größer als 25 MiB, eine
+  Office-Datei auch mit mehr als 200 MiB entpackt oder 5.000 Einträgen),
+  `conversion.too_costly` (die Umwandlung brauchte mehr als `HERD_CONVERT_CPU_SECONDS`
+  Rechenzeit, zweimal so viel Laufzeit oder 1 GiB Adressraum, bei PDF und Office 256 MiB,
+  oder ihr Prozess endete anders, etwa an einer beschädigten Datei),
+  `conversion.protected` (die Datei verlangt ein Kennwort), `conversion.empty` (kein Text;
+  bei einem PDF meist ein Scan),
   `conversion.unavailable` (die Ablage war fünfmal nicht lesbar) oder
   `conversion.error` (fünfmal ein unerwarteter Fehler). Listen von Anhängen nennen den
   Zustand (`conversion`), nie den Text. Anhänge von vor dem Update reiht die
@@ -300,8 +320,7 @@ Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
   ohne Umwandlung: 404 `attachment.not_convertible`). Mit dem Bearbeitungsrecht der
   Seite stößt `POST /api/attachments/{id}/conversion` (`version`) eine fehlgeschlagene
   Umwandlung neu an (sonst 409 `attachment.conversion_state` oder
-  `attachment.conversion_version_conflict`, oder `attachment.conversion_off` bei einer
-  PDF- oder Office-Datei, solange `HERD_CONVERT_DOCLING` aus ist: niemand nähme sie auf). `POST /api/attachments/{id}/page`
+  `attachment.conversion_version_conflict`). `POST /api/attachments/{id}/page`
   (`space_id`, optional `parent_id`, `title`) legt aus dem umgewandelten Text einen
   Entwurf an, wo sie Seiten anlegen darf (unsichtbarer Bereich: 404 `space.not_found`;
   noch nicht umgewandelt: 409 `attachment.not_converted`): Titel ist `title` oder der
@@ -339,7 +358,8 @@ Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
 - **Betrieb:** Die Einstellungen stehen in
   [KONFIGURATION.md](KONFIGURATION.md#dateien-und-anhänge), samt der Regel für den
   Speicher des Workers (Worker plus ein Kindprozess bei `HERD_CONVERT_MAX_BYTES`:
-  gemessen 151 MiB bei 5 MiB, 701 MiB bei 25 MiB). Die Datei wird während der
+  gemessen 151 MiB bei 5 MiB, 701 MiB bei 25 MiB; für eine PDF- oder Office-Datei nie mehr
+  als 256 MiB). Die Datei wird während der
   Umwandlung nach `HERD_DATA_DIR/tmp` kopiert; im Chart hat der Worker dafür ohne
   gemeinsamen Dateien-Speicher ein `emptyDir` unter `/data`. Mit lokaler Ablage auf
   einem `ReadWriteOncePod`-Speicher kann der Worker die Dateien nicht lesen: ihre
@@ -358,8 +378,11 @@ Zustand, wie Bilder und ZIP-Dateien: Anhänge ohne Text.
 
 #### PDF- und Office-Dateien: die Rolle `convert`
 
-Mit `HERD_CONVERT_DOCLING` reiht die App PDF-, DOCX-, XLSX- und PPTX-Anhänge in einer
-eigenen Bahn ein, die nur die Rolle `convert` nimmt: ein Prozess in einem eigenen Abbild
+Den Text von PDF- und Office-Dateien liest der gewöhnliche Worker
+([oben](#anhänge-als-markdown-seit-m5-rest)). Für Scans, für Tabellen in PDFs und für
+mehrspaltige Seiten gibt es einen gründlicheren Weg: Mit `HERD_CONVERT_DOCLING` reiht die
+App PDF-, DOCX-, XLSX- und PPTX-Anhänge in einer eigenen Bahn ein, die nur die Rolle
+`convert` nimmt, nie der Worker: ein Prozess in einem eigenen Abbild
 (`Dockerfile.convert`, etwa 2 GB) mit [Docling](https://github.com/docling-project/docling)
 von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst außerhalb.
 
@@ -421,13 +444,14 @@ von IBM. Alles läuft auf der eigenen Maschine; keine Datei geht an einen Dienst
   die zwei festgelegten Modelle (etwa 365 MiB) einmal von huggingface.co, jede Datei an
   ihrem Hash geprüft; ohne Internetzugang holt man sie anderswo mit
   `deploy/scripts/fetch-docling-models.sh`. Ohne die Modelle endet die Rolle mit
-  `convert.models_missing` (Exit 5) und wandelt nichts um. Früher angehängte Dateien
-  reiht die Aufräumrunde des Workers ein. Nicht im Docker-Server-Stack: Die Rolle braucht
+  `convert.models_missing` (Exit 5) und wandelt nichts um. Die Aufräumrunde des
+  Workers (alle zehn Minuten, je 200 Dateien) übergibt der Rolle, was noch wartet, was der
+  Worker nicht lesen konnte, etwa Scans, und was er unvollständig gelesen hat; ein ganz
+  gelesener Text bleibt, wie er ist. Nicht im Docker-Server-Stack: Die Rolle braucht
   etwa 5 GiB Speicher neben der App.
-- **Ausschalten:** Schon umgewandelte Dateien behalten ihren Text; wartende warten
-  weiter, und die Liste sagt, dass die Umwandlung ausgeschaltet ist; neue bekommen keinen
-  Zustand, und „Neu umwandeln“ wird mit dem Grund abgelehnt. Der Verzug unten steht dann
-  auf 0, damit kein Alarm meldet; der Rückstand zählt die Wartenden weiter.
+- **Ausschalten:** Schon umgewandelte Dateien behalten ihren Text; wartende gehen mit
+  der nächsten Aufräumrunde an den gewöhnlichen Worker, der auch neue liest. Der Verzug
+  unten steht dann auf 0, damit kein Alarm meldet.
 - **Beobachten:** `herd_conversion_docling_backlog` und
   `herd_conversion_docling_lag_seconds`, gelesen vom gewöhnlichen Worker, damit sie auch
   eine fehlende Rolle zeigen; der Alarm `HerdDoclingLagging` meldet über eine Stunde

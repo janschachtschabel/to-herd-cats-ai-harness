@@ -36,18 +36,21 @@ Nicht Ziel: Texterkennung im Worker, alte Office-Formate (`.doc`, `.xls`, `.ppt`
 - Neue Fehlercodes: `conversion.protected` (Kennwort). Ein Scan endet als
   `conversion.empty`, die Oberfläche nennt den möglichen Grund.
 - `HERD_CONVERT_DOCLING` wählt nur noch die Spur (`lanes.lane_of`). Beim Umschalten ziehen
-  wartende Dateien mit (`follow_the_switch`). Die Zustände `switched_off` und
+  wartende Dateien mit (`follow_the_switch`); beim Einschalten auch die, die der Worker nicht
+  oder nur unvollständig lesen konnte. Die Zustände `switched_off` und
   `attachment.conversion_off` entfallen.
 - Vorhandene PDF- und Office-Anhänge ohne Zeile nimmt der vorhandene Nachholgang auf.
 - Kein neuer Schalter, keine Migration, keine neue Umgebungsvariable.
 
 ## Was beim Lesen gilt
 
-- Word: Überschriften nach Gliederungsebene, Listen, Tabellen; gelöschter Text aus der
+- Word: Überschriften nach Gliederungsebene, Listen mit ihren Nummern, Tabellen; gelöschter Text aus der
   Änderungsverfolgung nicht. Excel: jedes sichtbare Blatt unter seinem Namen als Tabelle,
   Werte wie gespeichert, Datumswerte lesbar. PowerPoint: jede sichtbare Folie unter ihrem
-  Titel, dazu Notizen. PDF: Text Seite für Seite.
-- Was nicht ganz hineinpasst, ist als gekürzt markiert, nie stillschweigend.
+  Titel, dazu Tabellen, Wörter aus SmartArt und Notizen. PDF: Text Seite für Seite und
+  ausgefüllte Formularfelder.
+- Was nicht ganz hineinpasst oder nicht gelesen wird (gescannte Seite, Diagramm, nicht
+  berechnete Formel), ist als gekürzt markiert, nie stillschweigend.
 
 ## Gemessen (30.12.2026)
 

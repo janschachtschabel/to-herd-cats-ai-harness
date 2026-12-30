@@ -175,8 +175,9 @@ docker compose -f compose.yml -f compose.nodes.yml down -v
 
 ## PDF and Office files
 
-`compose.convert.yml` adds the role `convert`, which turns PDF (scans included), DOCX,
-XLSX and PPTX attachments into text with Docling, in an image of its own
+The app reads the text of PDF, DOCX, XLSX and PPTX attachments itself. `compose.convert.yml`
+adds the role `convert`, which reads them more thoroughly with Docling, scans and the tables
+of PDFs included, in an image of its own
 ([`docs/WIKI.md`](../../docs/WIKI.md#pdf-and-office-files-the-role-convert)):
 
 ```bash
@@ -362,9 +363,9 @@ compose files.
 | `HERD_MAIL_POLL_MINUTES` | no | `5` | Minutes between two polls of a team mailbox whose intake is on, 1 to 1440 (`app`, worker) |
 | `HERD_MAIL_MAX_READS_PER_RUN` | no | `50` | Mailbox calls (`search_mail`, `read_mail`) one agent run may make, 1 to 1000 (`app`, worker) |
 | `HERD_MAIL_MAX_SENDS_PER_RUN` | no | `5` | Mails one agent run may send (`send_mail`, each after its release), 1 to 100 (`app`, worker) |
-| `HERD_CONVERT_MAX_BYTES` | no | `5242880` | Largest text attachment (Markdown, plain text, CSV, HTML) converted to Markdown, in bytes, 64 KiB to 25 MiB; a larger one stays without text (`app`, worker). The worker's memory must hold one converting child of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB |
+| `HERD_CONVERT_MAX_BYTES` | no | `5242880` | Largest text attachment (Markdown, plain text, CSV, HTML) converted to Markdown, in bytes, 64 KiB to 25 MiB; a larger one stays without text (`app`, worker). PDF and Office files always up to 25 MiB. The worker's memory must hold one converting child of this size: about 150 MiB at 5 MiB, 700 MiB at 25 MiB |
 | `HERD_CONVERT_CPU_SECONDS` | no | `20` | CPU seconds of the child process that converts one attachment, 1 to 300 (`app`, worker) |
-| `HERD_CONVERT_DOCLING` | no | `false` | Also queue PDF, DOCX, XLSX and PPTX attachments for conversion (`app`, API nodes, worker). `compose.convert.yml` turns it on for `app` and starts the role `convert`, which converts them; with `compose.nodes.yml` set it to `true` yourself. On without that role, they would only wait |
+| `HERD_CONVERT_DOCLING` | no | `false` | Hand PDF, DOCX, XLSX and PPTX attachments to the role `convert` instead of the worker (`app`, API nodes, worker). `compose.convert.yml` turns it on for `app` and starts that role; with `compose.nodes.yml` set it to `true` yourself. On without that role, they would only wait |
 | `HERD_CONVERT_DOCLING_MAX_BYTES` | no | `26214400` | Largest PDF or Office file converted, in bytes, 64 KiB to 100 MiB (`convert`) |
 | `HERD_CONVERT_DOCLING_SECONDS` | no | `300` | Seconds one PDF or Office file may take, 30 to 3600; a longer one is given up (`convert`). Raise it for long or scanned PDFs |
 | `HERD_CONVERT_DOCLING_MEMORY_MB` | no | `4096` | Address space of the child process that converts one file, in MiB, 2048 to 32768 (`convert`); raise `mem_limit` in `compose.convert.yml` (5g) with it: at least 512 MiB more |

@@ -7,8 +7,10 @@ einen Agenten anlegen oder auswählen. Er liest Dokumente, kennt das Wissen in d
 kann mit Tickets, Kalendern, E-Mail und dem Rest arbeiten, soweit die Verwaltung es erlaubt
 und die fragende Person es selbst darf.
 
-Nach der Installation ist er **ausgeschaltet**: Sobald er an ist, geht an euren KI-Anbieter,
-was Menschen fragen und was der Chat dafür liest. Das soll jemand entscheiden.
+Er ist **von Anfang an eingeschaltet**, für alle, denen ein KI-Modell zugeordnet ist. Was
+Menschen fragen und was der Chat dafür liest, geht an den KI-Anbieter, den die Verwaltung
+angebunden hat; vorher gibt es kein Modell und keine Antwort. Die Verwaltung kann den Chat
+jederzeit [abschalten](#für-die-verwaltung).
 
 ## Für Personen
 
@@ -44,9 +46,13 @@ du siehst, und in der Nachricht verlinkt. Vor dem Senden steht an jeder Datei, o
 der du chattest, sie lesen kann:
 
 - Text-, Markdown-, CSV- und HTML-Dateien gehen überall.
-- **PDF, Word, Excel und PowerPoint** brauchen den optionalen Umwandlungsdienst; ohne ihn wird
-  die Datei gespeichert, der Chat kann sie aber nicht lesen. So läuft er:
-  [PDF und Office](WIKI.md#pdf--und-office-dateien-die-rolle-convert).
+- **PDF, Word, Excel und PowerPoint** (`.pdf`, `.docx`, `.xlsx`, `.pptx`, bis 25 MiB) gehen
+  ebenfalls überall: Der Chat liest ihren Text und ihre Tabellen. Bilder und Diagramme sieht er
+  nicht, und eine Tabelle in einem PDF kommt als Textzeilen an.
+- **Scans**, also PDFs, die nur aus Bildern der Seiten bestehen, brauchen den optionalen
+  Umwandlungsdienst mit Texterkennung:
+  [PDF und Office](WIKI.md#pdf--und-office-dateien-die-rolle-convert). Eine Datei mit Kennwort
+  kann er nicht lesen; speichere sie vorher ohne.
 
 Nimmst du eine Datei aus der Nachricht, bleibt sie in deinem Bereich. Löschen kannst du sie
 dort unter „Dateien“.
@@ -66,7 +72,9 @@ fertig ist.
 
 ## Für die Verwaltung
 
-„Verwaltung → KI-Chat“ (Recht `agent.manage`). Du brauchst eine KI-Verbindung und ein Modell
+Der Chat ist an, ohne dass ihn jemand einrichtet; unter „Verwaltung → KI-Chat“ (Recht
+`agent.manage`) stellst du ein, was er darf, und schaltest ihn aus oder wieder ein. Deine Wahl
+bleibt bei jedem Update. Du brauchst eine KI-Verbindung und ein Modell
 für die Personen, die chatten sollen:
 [Ein Sprachmodell verbinden](KI.md#ein-sprachmodell-anbinden). Jede Person chattet mit dem
 Modell, das **ihr** zugeordnet ist; Verbrauch und
@@ -107,8 +115,8 @@ für das Gebiet wieder eine Einstellung wählst.
 Ausschalten löscht nichts: Die Chats bleiben lesbar und löschbar, Antworten kommen keine mehr.
 Änderungen stehen im Protokoll („KI-Chat eingestellt“).
 
-Wer von 1.3.0 aktualisiert und mehrere App-Prozesse nebeneinander betreibt, schaltet den Chat
-erst ein, wenn alle die neue Version haben: Ein Prozess mit 1.3.0 zeigt die KI-Chats unter den
+Wer von 1.3.0 aktualisiert und mehrere App-Prozesse nebeneinander betreibt, lässt den Chat
+erst nutzen, wenn alle die neue Version haben: Ein Prozess mit 1.3.0 zeigt die KI-Chats unter den
 Direktnachrichten.
 
 ## Wissen vor KI schützen

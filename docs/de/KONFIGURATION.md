@@ -219,9 +219,9 @@ Wo Anhänge liegen: im Ordner `/data` oder in einem S3-kompatiblen Speicher; meh
 | `HERD_S3_ACCESS_KEY_ID` | leer | API, Worker, Befehle | Kennung des Zugangsschlüssels zum S3-Speicher. | ja | `s3.existingSecret` (Schlüssel access-key-id) | – |
 | `HERD_S3_SECRET_ACCESS_KEY` | leer | API, Worker, Befehle | Geheimer Zugangsschlüssel zum S3-Speicher als Wert. | ja | – (`s3.existingSecret` als Datei) | – |
 | `HERD_S3_SECRET_ACCESS_KEY_FILE` | leer | API, Worker, Befehle | Datei mit dem geheimen S3-Schlüssel statt des Werts. | – | `s3.existingSecret` (Schlüssel secret-access-key) | – |
-| `HERD_CONVERT_MAX_BYTES` | 5 MiB; erlaubt 64 KiB bis 25 MiB | Worker | Größter Textanhang (Text, Markdown, CSV, HTML), den der Worker in Markdown umwandelt; ein größerer bleibt ohne Text (`conversion.too_large`). | ja | `convert.maxBytes` | – |
+| `HERD_CONVERT_MAX_BYTES` | 5 MiB; erlaubt 64 KiB bis 25 MiB | Worker | Größter Textanhang (Text, Markdown, CSV, HTML), den der Worker in Markdown umwandelt; ein größerer bleibt ohne Text (`conversion.too_large`). Für PDF- und Office-Dateien gelten immer 25 MiB. | ja | `convert.maxBytes` | – |
 | `HERD_CONVERT_CPU_SECONDS` | 20; erlaubt 1 bis 300 | Worker | Rechenzeit in Sekunden, die die Umwandlung eines Anhangs in ihrem eigenen Prozess brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). | ja | `convert.cpuSeconds` | – |
-| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Reiht auch PDF-, DOCX-, XLSX- und PPTX-Anhänge zum Umwandeln ein. Braucht die Rolle `convert` ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)); ohne sie würden sie nur warten. | ja | `convert.docling.enabled` | – |
+| `HERD_CONVERT_DOCLING` | `false` | API, Worker | Übergibt PDF-, DOCX-, XLSX- und PPTX-Anhänge der Rolle `convert`, die auch Scans und die Tabellen von PDFs liest ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Aus: Der Worker liest ihren Text selbst. An ohne diese Rolle: Sie würden nur warten. | ja | `convert.docling.enabled` | – |
 | `HERD_CONVERT_DOCLING_MAX_BYTES` | 25 MiB; erlaubt 64 KiB bis 100 MiB | `convert` | Größte PDF- oder Office-Datei, die umgewandelt wird; eine größere bleibt ohne Text (`conversion.too_large`). | ja | `convert.docling.maxBytes` | – |
 | `HERD_CONVERT_DOCLING_SECONDS` | 300; erlaubt 30 bis 3.600 | `convert` | Zeit in Sekunden, die eine PDF- oder Office-Datei brauchen darf; darüber gilt sie als zu aufwendig (`conversion.too_costly`). Für lange oder gescannte PDFs erhöhen. | ja | `convert.docling.seconds` | – |
 | `HERD_CONVERT_DOCLING_MEMORY_MB` | 4.096; erlaubt 2.048 bis 32.768 | `convert` | Adressraum in MiB des Kindprozesses, der eine Datei umwandelt. Das Speicherlimit des Containers muss mindestens 512 MiB darüber liegen. | ja | `convert.docling.memoryMb` | – |
@@ -234,7 +234,9 @@ deshalb mindestens so groß sein wie der Worker selbst (im Leerlauf etwa 175 MiB
 16 Agenten-Läufen zugleich bis 250 MiB) plus die Spitze eines Kindprozesses bei
 `HERD_CONVERT_MAX_BYTES`, mit etwas Reserve. Gemessen (18.12.2026, schlimmste Form:
 HTML als ein einziger langer Absatz): bei 5 MiB (Standard) höchstens 151 MiB, bei
-25 MiB höchstens 701 MiB; Text und CSV brauchen weniger als die Hälfte. Das Chart setzt
+25 MiB höchstens 701 MiB; Text und CSV brauchen weniger als die Hälfte. Eine
+PDF- oder Office-Datei bis 25 MiB bekommt nie mehr als 256 MiB; die schlimmste erprobte
+brauchte 230 MiB (30.12.2026). Das Chart setzt
 für den Worker Request 320Mi und Limit 512Mi (`worker.resources`); wer
 `convert.maxBytes` auf 25 MiB setzt, gibt dem Worker mindestens 1Gi. Wird die Grenze
 überschritten, beendet der Kernel den Container, und die Datei wird nach dem Ablauf

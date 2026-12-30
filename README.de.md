@@ -18,8 +18,8 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - Ein **Wiki** in jedem Bereich: Seiten in einem Baum, in Markdown geschrieben oder live
   gemeinsam bearbeitet, mit Versionen, Papierkorb, Tags und einer Diskussion je
   Seite.
-- **Anhänge werden durchsuchbarer Text**: Text, Markdown, CSV und HTML immer; PDF, Word,
-  Excel und PowerPoint, auch Scans, mit dem optionalen Umwandlungsdienst auf Ihrem
+- **Anhänge werden durchsuchbarer Text**: PDF, Word, Excel, PowerPoint, Text,
+  Markdown, CSV und HTML; auch Scans mit dem optionalen Umwandlungsdienst auf Ihrem
   eigenen Server. Aus einer umgewandelten Datei wird auf Wunsch eine eigene Seite.
 - **Arbeitet mit Obsidian zusammen**: einen ganzen Vault hereinholen, einen Bereich als
   Vault mitnehmen oder einen Ordner Ihres Vaults und einen Bereich in beide Richtungen

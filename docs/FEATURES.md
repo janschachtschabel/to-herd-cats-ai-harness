@@ -22,9 +22,9 @@ backup, load demo data. More: [Installation](INSTALLATION.md),
 Every space has its pages in a tree, with versions, tags, attachments and a trash.
 Pages are written in a visual editor, without Markdown, by several people at the same
 time; tables, links, formulas, images and files come from its toolbar. Each page can have
-its own discussion. Attached CSV, HTML and text files become readable text; with the
-optional conversion, PDF, Word, Excel and PowerPoint files and scans (by OCR) do too, so
-the search finds them and a file can become a page. An **Obsidian** vault comes in whole, a
+its own discussion. Attached PDF, Word, Excel, PowerPoint, CSV, HTML and text files
+become readable text, so the search and the AI chat find them and a file can become a page;
+scans do too with the optional conversion (by OCR). An **Obsidian** vault comes in whole, a
 space leaves as a vault, and a plugin keeps a folder and a space in step. More:
 [Wiki](WIKI.md), [Obsidian](OBSIDIAN.md).
 

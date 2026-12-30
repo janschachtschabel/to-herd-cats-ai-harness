@@ -22,10 +22,10 @@ Anmeldung und KI anbinden, eine Sicherung machen, Demo-Daten laden. Mehr:
 Jeder Bereich hat seine Seiten in einem Baum, mit Versionen, Tags, Anhängen und
 Papierkorb. Geschrieben wird in einem visuellen Editor, ohne Markdown und auch zu mehreren
 gleichzeitig; Tabellen, Links, Formeln, Bilder und Dateien kommen aus seiner Werkzeugleiste. Jede
-Seite kann ihre eigene Diskussion haben. Angehängte CSV-, HTML- und Textdateien werden zu
-lesbarem Text; mit der optionalen Umwandlung auch PDF-, Word-, Excel- und
-PowerPoint-Dateien und Scans (per OCR), so dass die Suche sie findet und eine Datei zur
-Seite werden kann. Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
+Seite kann ihre eigene Diskussion haben. Angehängte PDF-, Word-, Excel-,
+PowerPoint-, CSV-, HTML- und Textdateien werden zu lesbarem Text, so dass die Suche und der
+KI-Chat sie finden und eine Datei zur Seite werden kann; Scans ebenso mit der optionalen
+Umwandlung (per OCR). Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
 hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Mehr: [Wiki](WIKI.md),
 [Obsidian](OBSIDIAN.md).
 

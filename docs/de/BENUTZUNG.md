@@ -64,8 +64,8 @@ unter „Weitere Aktionen“ → „Als Markdown bearbeiten“. Eine
 neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.
 Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen kannst;
 Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite.
-Hängst du eine Text-, Markdown-, CSV- oder HTML-Datei an, wird sie in Markdown
-umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
+Hängst du eine PDF-, Word-, Excel-, PowerPoint-, Text-, Markdown-, CSV- oder HTML-Datei an,
+wird ihr Text in Markdown umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
 anlegen**, und die Suche findet Wörter aus der Datei. Notizen aus **Obsidian** kommen an,
 wie sie sind, und ein Ordner deines Vaults kann mit einem Bereich gleich bleiben:
 [Obsidian](OBSIDIAN.md). Mehr in

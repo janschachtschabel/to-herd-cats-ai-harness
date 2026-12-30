@@ -58,8 +58,8 @@ others type. Whoever prefers Markdown finds it under "More actions" → "Edit as
 A new page is a draft at first;
 once published, all readers of the space see it. Every save is a **version** that you can
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
-another page. If you attach a text, Markdown, CSV or HTML file, it is converted to
-Markdown: the attachment list shows its state and offers a **Preview** and **Create as
+another page. If you attach a PDF, Word, Excel, PowerPoint, text, Markdown, CSV or
+HTML file, its text is converted to Markdown: the attachment list shows its state and offers a **Preview** and **Create as
 page**, and the search finds words from the file. Notes from **Obsidian** come in as they
 are, and a folder of your vault can stay in step with a space: [Obsidian](OBSIDIAN.md). More in [WIKI.md](WIKI.md#use), on the
 files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5-rest).
