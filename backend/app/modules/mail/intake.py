@@ -158,7 +158,12 @@ async def take(
     try:
         async with session.begin_nested():
             ticket = await create_from_outside(
-                session, box.org_id, box.space_id, title=title, description_md=description
+                session,
+                box.org_id,
+                box.space_id,
+                title=title,
+                description_md=description,
+                automatic=mail.automatic,
             )
             ref = _ref(box, remote_id, mail, digest, ticket.space_id, now)
             ref.ticket_id = ticket.id

@@ -10,9 +10,18 @@ none, as it shows only their names.
 """
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.core.pagination import PageParams
@@ -38,6 +47,14 @@ MINUTE = "%Y-%m-%dT%H:%MZ"  # the stored times are UTC
 NOTHING_CHANGED = "Nothing you may read here changed since then."
 INVALID_CURSOR = "Invalid cursor."
 
+
+def _in_reach(at: datetime) -> datetime:
+    if not 1900 <= at.year <= 2399:  # beyond: no instant the database takes
+        raise ValueError("a year from 1900 to 2399")
+    return at
+
+
+Since = Annotated[AwareDatetime, AfterValidator(_in_reach)]
 Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
@@ -46,7 +63,7 @@ class ListTreeArgs(BaseModel):
 
     space_id: uuid.UUID | None = None
     cursor: Annotated[str, StringConstraints(max_length=500)] | None = None
-    changed_since: AwareDatetime | None = Field(
+    changed_since: Since | None = Field(
         None, description="with space_id: only pages changed since then, newest first"
     )
 
@@ -73,7 +90,7 @@ class SearchTicketsArgs(BaseModel):
     kind: TicketKind | None = None
     priority: Priority | None = None
     space_id: uuid.UUID | None = None
-    changed_since: AwareDatetime | None = Field(None, description="only tickets changed since then")
+    changed_since: Since | None = Field(None, description="only tickets changed since then")
 
     @model_validator(mode="after")
     def _either(self) -> Self:

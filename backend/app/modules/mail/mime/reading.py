@@ -15,6 +15,7 @@ its raw bytes, pure, never raising for the mail's sake.
   `HERD_MAIL_TEXT_FETCH_BYTES`): `truncated`, and the attachments not complete.
 """
 
+import re
 from datetime import datetime
 from email.message import Message
 from typing import NamedTuple
@@ -100,9 +101,12 @@ def _automatic(auto_submitted: str | None, content_type: str | None) -> bool:
     """Whether nobody wrote the mail but a machine answering one: an absence notice
     (RFC 3834 `auto-replied`) or a report on a delivery (`multipart/report`). What a
     system sends on its own (`auto-generated`, an alert) is a mail like any other."""
-    said = (auto_submitted or "").split(";")[0].strip().lower()
-    kind = (content_type or "").split(";")[0].strip().lower()
-    return said == "auto-replied" or kind == "multipart/report"
+    return _word(auto_submitted) == "auto-replied" or _word(content_type) == "multipart/report"
+
+
+def _word(value: str | None) -> str:
+    """A field's value without its parameters and comments (`auto-replied (vacation)`)."""
+    return re.sub(r"\([^()]*\)", " ", value or "").split(";")[0].strip().lower()
 
 
 def _field(root: Message, name: str) -> str | None:

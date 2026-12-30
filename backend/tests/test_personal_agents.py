@@ -169,7 +169,7 @@ async def test_owners_manage_their_own_agents_only(bench: Bench) -> None:
     tools = await alice.get(f"{path}/tools")
     assert tools.status_code == 200 and tools.json()["max_level"] == 4
     shown = await bench.people.admin.get(f"{path}/tools")
-    assert shown.json()["max_level"] == 4
+    assert shown.json()["max_level"] == 2  # only its owner lets it write itself
     tightened = await alice.put(
         f"{path}/tools", json={"tools": [{"tool": "search", "policy": "block"}], "version": 2}
     )

@@ -25,7 +25,8 @@ sent from inside a transaction and nothing is sent twice on its own.
   `sending` at `begin`'s version and not stale. An `unknown` one may have gone: nobody
   sends it again on their own; `resend` is an explicit act with the same `Message-ID`.
 `begin` with `unasked` (an agent's send nobody released) also asks, on the locked row,
-whether the mailbox is still open to it (`Stale` else), and the mail says that a machine
+whether the mailbox is still open to it and its addresses got few enough such mails
+(`unasked.within`; `Stale` else), and the mail says that a machine
 sent it. Counted after the commit: `herd_mail_sends_total{outcome}`. Nothing of the mail goes
 into a log, the audit or a metric (I1)."""
 
@@ -60,6 +61,7 @@ from app.modules.mail.repository import MailboxRepository
 from app.modules.mail.sending_finish import announce
 from app.modules.mail.sending_finish import finish as finish  # re-exported: `sending.finish`
 from app.modules.mail.transmitting import Sendable, transmit, word_of
+from app.modules.mail.unasked import within
 
 SEND_LIMIT = 10
 SEND_WINDOW = timedelta(minutes=10)
@@ -96,6 +98,8 @@ async def begin(
     if not _may_begin(draft, now, again=again):
         raise wrong_state(draft, now)
     require_version(draft, version)
+    if unasked and not await within(session, org_id, draft, now):  # others sent meanwhile
+        raise Stale()
     given = await _access(session, box)
     await backoff.before_call(session, box.id, now)
     raw, recipients = _composed(draft, box, now, unasked)

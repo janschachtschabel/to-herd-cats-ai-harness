@@ -168,7 +168,8 @@ wer den Bereich verwaltet, stellt es dort um. In allen anderen macht er Vorschl�
 **Weiter gefragt wird**, auch bei eingeschaltetem Schalter: vor jedem Aufruf eines
 schreibenden externen Werkzeugs, vor Einladungen an Leute von außen, bei jedem Werkzeug mit
 „Nur nach Freigabe“ und bevor etwas aus deinem eigenen Postfach, Kalender oder Zugang euer
-Gespräch verlässt. Rechte, KI-Sperren, Tagesbudgets und die Tiefe von Ketten gelten wie
+Gespräch verlässt (einzige Ausnahme: E-Mails aus einem Postfach mit [„Senden ohne
+Nachfrage“](MAIL.md)). Rechte, KI-Sperren, Tagesbudgets und die Tiefe von Ketten gelten wie
 bisher.
 
 **Das Risiko:** Wer eine Nachricht, ein Ticket oder eine E-Mail schreibt, die der Agent
@@ -1274,7 +1275,8 @@ Ein persönlicher Agent gehört einer Person (`owner_user_id`).
   `ai.model_unknown`). Verantwortlich ist die Besitzerin selbst (eine andere Person:
   422 `agent.responsible_invalid`). Er beginnt auf Stufe 2; Stufe 3 und 4 und
   `autonomous` gibt ihm nur, wem er gehört (alle anderen 403 `agent.level_denied`), Admins können
-  beides nur zurücknehmen. Höchstens `HERD_AI_PERSONAL_AGENTS_MAX` (Standard 5, 0 bis 100) je
+  beides nur zurücknehmen. Vorher lockert ein Admin auch keine Einstellung ihrer Werkzeuge
+  und ändert weder Anweisungen noch Skills eines solchen Agenten. Höchstens `HERD_AI_PERSONAL_AGENTS_MAX` (Standard 5, 0 bis 100) je
   Person (409 `agent.personal_limit`; gezählt unter einer Sperre je Person, zwei
   gleichzeitige Anlagen überschreiten die Grenze nicht).
 - **Bereiche**: Der Agent ist ab der Anlage Mitglied (`editor`) im persönlichen

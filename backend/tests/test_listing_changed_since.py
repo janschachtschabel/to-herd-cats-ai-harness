@@ -10,6 +10,7 @@ from sqlalchemy import update
 
 from app.modules.agents.run_models import StopReason
 from app.modules.agents.toolbox import listing
+from app.modules.automations import times
 from app.modules.spaces.models import Space
 from app.modules.tickets.models import WorkItem
 from app.modules.wiki.models import Page
@@ -18,6 +19,7 @@ from tests.factories_automations import T0, ruled
 from tests.factories_tickets import new_ticket
 from tests.factories_tools import tool_context
 from tests.factories_writing import Work
+from tests.support.clock import SettableClock
 from tests.test_automation_events import _channel, take_in
 from tests.test_automation_messages import _instructions, _say
 from tests.test_listing_tools import page, spaces
@@ -62,6 +64,12 @@ async def test_changed_since_takes_no_cursor() -> None:
         listing.ListTreeArgs(changed_since=SINCE)
 
 
+@pytest.mark.parametrize("at", ["0001-01-01T00:00:00+14:00", "9999-12-31T23:59:59-12:00"])
+def test_changed_since_beyond_the_calendar_is_a_bad_argument(at: str) -> None:
+    with pytest.raises(ValidationError):
+        listing.SearchTicketsArgs.model_validate({"changed_since": at})
+
+
 async def test_only_tickets_changed_since_then(bench: Bench, spaces: dict[str, Space]) -> None:
     space = spaces["both"]
     old = await new_ticket(bench.people.admin, space.id, "Alt")
@@ -73,7 +81,10 @@ async def test_only_tickets_changed_since_then(bench: Bench, spaces: dict[str, S
     assert "'Neu'" in text and "'Alt'" not in text and "changed=2026-02-01T00:00Z" in text
 
 
-async def test_a_run_knows_the_time_and_its_last_good_run(work: Work) -> None:
+async def test_a_run_knows_the_time_and_its_last_good_run(
+    work: Work, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(times, "CLOCK", SettableClock(T0 + timedelta(days=2)))  # waited since
     bench, channel = work.bench, await _channel(work)
     bench.people.users["alice"].time_zone = "Europe/Berlin"
     await ruled(bench, channel, "message.posted")
@@ -84,5 +95,6 @@ async def test_a_run_knows_the_time_and_its_last_good_run(work: Work) -> None:
         bench.stub.state.replies.append({"content": "HEARTBEAT_OK"})
         assert await bench.run_next() == StopReason.COMPLETED
         told.append(await _instructions(work))
-    assert "It is Monday, 2026-11-16T10:00+01:00 (Europe/Berlin). No run" in told[0]
+    assert "This task started on Monday, 2026-11-16T10:00+01:00. It is now Wednesday," in told[0]
+    assert "2026-11-18T10:00+01:00 (Europe/Berlin). No run" in told[0]
     assert "Its last run that ended well began at 2026-11-16T09:00:00+00:00" in told[1]

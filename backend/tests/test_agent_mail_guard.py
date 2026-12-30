@@ -11,9 +11,10 @@ from sqlalchemy import update
 from app.core.outbox import EventActor, emit
 from app.core.principal import Principal
 from app.modules.agents.run_models import StopReason
-from app.modules.agents.toolbox.mail_send_tool import SAME_RECIPIENT
-from app.modules.mail import sending
+from app.modules.mail import draft_reach, sending
+from app.modules.mail.draft_models import MailDraft
 from app.modules.mail.models import Mailbox
+from app.modules.mail.unasked import SAME_RECIPIENT
 from tests.factories_agent_mail import MailBench
 from tests.factories_agent_mail_writing import (
     _mail_stubs,
@@ -56,6 +57,35 @@ async def test_closed_between_the_gate_and_the_lock(
         await session.execute(
             update(Mailbox).where(Mailbox.id == uuid.UUID(str(m.id))).values(**off)
         )
+        return await original(session, *a, **kw)
+
+    monkeypatch.setattr(sending, "begin", begin)
+    await ask(m, send_call(draft_id))
+    assert sent(m) == []
+
+
+async def test_mails_of_other_runs_count_under_the_lock(
+    mail_bench: MailBench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    m = mail_bench
+    await _ready(m)
+    await _switch(m.bench.people.alice, m.id, agents_send=True)
+    draft_id = await drafted(m)
+    original = sending.begin
+
+    async def begin(session: Any, *a: Any, **kw: Any) -> Any:  # other runs sent meanwhile
+        draft = await session.get(MailDraft, uuid.UUID(str(draft_id)))
+        same = {
+            c.key: getattr(draft, c.key)
+            for c in MailDraft.__table__.columns
+            if c.key not in ("id", "message_id", "state", "sending_at", "ended_at")
+        }
+        now = draft_reach.CLOCK.now()
+        for n in range(SAME_RECIPIENT):
+            other = MailDraft(**same, message_id=f"<o{n}@example.test>")
+            other.state, other.sending_at, other.ended_at = "sent", now, now
+            session.add(other)
+        await session.flush()
         return await original(session, *a, **kw)
 
     monkeypatch.setattr(sending, "begin", begin)

@@ -34,7 +34,6 @@ this person and nobody changed since, and to one address at most `SAME_RECIPIENT
   in the result."""
 
 import uuid
-from collections import Counter
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
@@ -53,10 +52,10 @@ from app.modules.mail.draft_models import DraftState, MailDraft, state_at
 from app.modules.mail.draft_repository import DraftRepository
 from app.modules.mail.repository import MailboxRepository
 from app.modules.mail.transmitting import Outcome, Refused, Sendable, Sent, transmit, word_of
+from app.modules.mail.unasked import within
 from app.runtime.loop import ToolResult
 
 FAMILY = "mail_send"
-SAME_RECIPIENT = 3  # mails of agents a day to one address that nobody released
 NOT_FOUND = "No such draft you may send here."
 NOT_OPEN = "mail.draft_not_open"
 EXHAUSTED = (
@@ -120,12 +119,7 @@ async def _unasked(ctx: ToolContext, draft: MailDraft) -> bool:
     wrote = await RunRepository(ctx.session, ctx.run.org_id).get(draft.run_id)
     if wrote is None or wrote[0].user_id != ctx.run.user_id:
         return False
-    since = draft_reach.CLOCK.now() - sending.DAY
-    mailed = await DraftRepository(ctx.session, ctx.run.org_id).agents_mailed(
-        draft.mailbox_id, since
-    )
-    had = Counter(address.casefold() for address in mailed)
-    return all(had[p["address"].casefold()] < SAME_RECIPIENT for p in (*draft.to, *draft.cc))
+    return await within(ctx.session, ctx.run.org_id, draft, draft_reach.CLOCK.now())
 
 
 async def send_subjects(ctx: ToolContext, args: SendMailArgs) -> list[Subject] | None:

@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Actor
 from app.core.errors import ValidationFailed
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL, MAX_LEVEL, Agent
+from app.modules.agents.personal import check_loosened
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.service import AgentService
 from app.modules.agents.toolbox.base import ToolSpec
@@ -94,6 +95,7 @@ class GrantService:
         if unknown:
             raise ValidationFailed(code="agent.tool_unknown", details={"tools": unknown})
         repo = AgentRepository(self.session, actor.org_id)
+        check_loosened(actor, agent, await repo.tool_entries(agent.id), entries)
         await repo.replace_tool_entries(agent.id, {k: v.value for k, v in entries.items()})
         agent.version += 1
         await self.session.flush()

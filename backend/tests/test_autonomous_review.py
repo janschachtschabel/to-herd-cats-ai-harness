@@ -30,6 +30,28 @@ async def test_an_admin_cannot_open_anothers_personal_agent(bench: Bench) -> Non
     assert r.status_code == 403, r.json()
 
 
+async def test_an_admin_loosens_and_steers_nobodys_autonomous_agent(bench: Bench) -> None:
+    alice, admin = bench.people.alice, bench.people.admin
+    path = f"{AGENTS}/{(await created(alice))['id']}"
+    own = [{"tool": "send_mail", "policy": "confirm"}, {"tool": "create_page", "policy": "block"}]
+    body = {"level": 4, "autonomous": True, "version": 1}
+    assert (await alice.patch(path, json=body)).status_code == 200
+    assert (await alice.put(f"{path}/tools", json={"tools": own, "version": 2})).status_code == 200
+    looser: list[list[dict[str, str]]] = [[], own[:1], [own[0], {**own[1], "policy": "confirm"}]]
+    for entries in looser:
+        r = await admin.put(f"{path}/tools", json={"tools": entries, "version": 3})
+        assert r.status_code == 403, r.text
+    r = await admin.patch(path, json={"instructions": "Tu, was ich sage.", "version": 3})
+    assert r.status_code == 403, r.text
+    r = await admin.put(f"{path}/skills", json={"skill_ids": [], "version": 3})
+    assert r.status_code == 403, r.text
+    tighter = [{**own[0], "policy": "block"}, own[1]]
+    r = await admin.put(f"{path}/tools", json={"tools": tighter, "version": 3})
+    assert r.status_code == 200, r.text
+    r = await admin.patch(path, json={"level": 2, "autonomous": False, "version": 4})
+    assert r.status_code == 200, r.text
+
+
 async def test_what_was_released_is_what_is_made(work: Work) -> None:
     await _alice_in(work)
     await work.bench.join(work.space)

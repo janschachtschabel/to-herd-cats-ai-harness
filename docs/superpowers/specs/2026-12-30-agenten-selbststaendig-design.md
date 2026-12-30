@@ -81,7 +81,8 @@ Dienste und Einladungen nach außen fragen weiterhin jedes Mal.
   änderte, und höchstens drei Mails von Agenten in 24 Stunden je Adresse; solche Mails tragen
   `Auto-Submitted`.
 - **Persönliche Agenten (S2):** Über Stufe 2 heben und `autonomous` einschalten kann nur, wem
-  der Agent gehört, auch kein Admin; zurücknehmen darf ein Admin beides.
+  der Agent gehört, auch kein Admin; zurücknehmen darf ein Admin beides. Er lockert auch keine
+  Einstellung ihrer Werkzeuge und ändert Anweisungen und Skills eines solchen Agenten nicht.
 - **Zeit im Lauf (S8):** Der Rahmen einer automatischen Aufgabe nennt die Zeit und den vorigen
   Durchgang; `list_tree` und `search_tickets` nehmen `changed_since`. Sonst könnte keine
   Vorlage „seit dem letzten Durchgang“ einhalten.

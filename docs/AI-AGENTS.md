@@ -162,7 +162,7 @@ the space can change it there. In all other spaces it proposes.
 **It keeps asking**, also with the switch on: before every call of an external tool that
 writes, before inviting people from outside, for every tool set to "Only after approval",
 and before anything from your own mailbox, calendar or access leaves your conversation with
-it. Rights, AI locks, daily budgets and the depth of chains hold as before.
+it (the one exception: mail from a mailbox set to send [without asking](MAIL.md)). Rights, AI locks, daily budgets and the depth of chains hold as before.
 
 **The risk:** whoever writes a message, a ticket or an e-mail the agent reads can influence
 what it does. Switch it on only for agents whose level and spaces fit that.
@@ -1190,7 +1190,8 @@ A personal agent belongs to a person (`owner_user_id`).
   given, they must be these (422 `ai.connection_not_found`, `ai.model_unknown`). The
   owner herself is responsible (another person: 422 `agent.responsible_invalid`). It starts at level 2; only its
   owner gives it level 3 or 4 or sets `autonomous` (anyone else 403 `agent.level_denied`), an
-  admin may only lower the one and switch off the other. At most
+  admin may only lower the one and switch off the other. Nor may an admin loosen a tool setting
+  of hers, or change the instructions or skills of such an agent, before taking that back. At most
   `HERD_AI_PERSONAL_AGENTS_MAX` (default 5, 0 to 100) per person (409
   `agent.personal_limit`; counted under a lock per person, two simultaneous creations do
   not exceed the limit).

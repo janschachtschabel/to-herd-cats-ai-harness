@@ -464,7 +464,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `b2e6d4f8a1c7`, `c9e3f7a1d5b2`): `agent.autonomous` (off) lifts only what
   `toolbox/policy.watched` adds (event rule, outside mark); external tools, a floor or entry
   `confirm`, the personal mark, rights, policy, budgets and depth stay. A personal agent goes
-  above level 2 or autonomous by its owner alone (`personal.check_widened`). `create_page`
+  above level 2 or autonomous by its owner alone; an admin then loosens no tool entry and
+  changes no instructions or skills (`personal.check_*`). `create_page`
   (level 3) only where the space is `direct`. `message.posted` (from `message.created`, people
   in channels only, never one that mentions the rule's agent) and `read_channel`; a rule never
   hears what its own runs wrote. `create_automation` (always released) and `list_automations`
