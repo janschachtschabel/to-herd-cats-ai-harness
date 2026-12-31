@@ -4,9 +4,10 @@ may be told of it (`subject_id`, the object it is about, and `ids`, the ids of i
 payload: never content) and the chain's depth a run for it would have (`depth`).
 
 A row waits (`firing_id` empty) until a term starts a run, which takes every waiting
-one (or `skipped_depth` its own); a term skipped for another reason leaves them
-waiting (`event_rules.py`). The term that takes it names it. The run is told the event's
-kind, the ids of the objects and how many events its term took (`runs.assignment`).
+one, of a collected kind those of the objects it is told of (or `skipped_depth` its
+own); a term skipped for another reason leaves them waiting (`event_rules.py`). The
+term that takes it names it. The run is told the event's kind, the ids of the objects
+and how many events its term took (`runs.assignment`).
 """
 
 import uuid
@@ -21,7 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, OrgScoped
 
-MAX_WAITING = 1_000  # events a rule keeps, the newest, when a term could start no run
+MAX_WAITING = 1_000  # events a rule keeps, the newest, once a term has fired
 MAX_OBJECTS = 20  # objects an event rule's run is told of by id (the count says the rest)
 
 
@@ -32,7 +33,7 @@ class EventNote:
 
     type: str
     count: int
-    objects: list[dict[str, str]]  # the ids of the newest objects (at most MAX_OBJECTS)
+    objects: list[dict[str, str]]  # their ids, at most MAX_OBJECTS
 
 
 class AutomationEvent(OrgScoped, Base):

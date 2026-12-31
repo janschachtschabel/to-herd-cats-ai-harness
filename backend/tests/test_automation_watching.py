@@ -9,6 +9,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
 from app.core.authorship import Authorship
 from app.core.outbox import Event
@@ -17,6 +18,9 @@ from app.core.principal import Principal
 from app.modules.agents import memory
 from app.modules.agents.run_models import StopReason
 from app.modules.ai.models import AiPolicy
+from app.modules.automations import event_rules
+from app.modules.automations import runs as automation_runs
+from app.modules.automations.event_models import AutomationEvent
 from app.modules.automations.event_rules import on_event
 from app.modules.automations.firing import fire_next
 from app.modules.automations.models import Automation, FiringOutcome, PausedReason
@@ -264,3 +268,43 @@ async def test_the_agent_joins_a_space_it_may_only_then_watch(work: Work) -> Non
     await write(work, page["id"], "y")
     await take_in(work.bench, CHANGED, T0)
     assert await due(work, rule) == END
+
+
+async def test_more_than_a_run_is_told_waits_for_the_next(
+    work: Work, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nothing collected is taken without being told: the oldest first, the rest a quiet
+    time later; a term that starts no run takes none."""
+    monkeypatch.setattr(event_rules, "MAX_OBJECTS", 2)
+    bench, rule = work.bench, await watching(work)
+    pages = [await work.page(f"Seite {i}") for i in range(3)]
+    for i in range(3):
+        await take_in(bench, CHANGED, T0, i)
+    await write(work, pages[0], "noch einmal")  # its second change goes with the first
+    await take_in(bench, CHANGED, T0)
+
+    async def waiting() -> list[str]:
+        rows = await bench.session.scalars(
+            select(AutomationEvent.subject_id)
+            .where(AutomationEvent.automation_id == rule.id, AutomationEvent.firing_id.is_(None))
+            .order_by(AutomationEvent.event_id)
+        )
+        return [str(subject) for subject in rows]
+
+    fired = await fire_next(bench.session, END)
+    assert fired is not None and fired.run_id is not None
+    told = await automation_runs.assignment(bench.session, rule.org_id, fired.run_id)
+    assert told is not None and told.event is not None
+    assert (told.event.count, told.event.objects) == (3, [{"page_id": p} for p in pages[:2]])
+    assert await waiting() == [pages[2]]
+    second = END + timedelta(seconds=QUIET)
+    assert await due(work, rule) == second
+    busy = await fire_next(bench.session, second)  # the first run is still open
+    assert busy is not None and busy.outcome == FiringOutcome.SKIPPED_BUSY
+    assert await waiting() == [pages[2]]
+    await finish_runs(bench.session)
+    third = await due(work, rule)
+    assert third == second + timedelta(seconds=QUIET)
+    fired = await fire_next(bench.session, third)
+    assert fired is not None and fired.run_id is not None
+    assert (await waiting(), await due(work, rule)) == ([], None)
