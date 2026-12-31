@@ -399,7 +399,7 @@ auch wenn sie noch arbeitet.
 die öffentliche API derselben App (dieselben Rechte, Prüfungen, Audits und Ereignisse
 wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzung der
 Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
-Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den drei Konten,
+Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den sechs Konten,
 nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
 (Personen, Seiten, Nachrichten, Tickets, Sprints, Kalender, Agenten). Zustände:
 

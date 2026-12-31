@@ -388,7 +388,7 @@ task then writes nothing more into its row, even if it is still working.
 the public API of the same app (the same rights, checks, audits and events as in the
 browser), at most one per process. It acts with a session of the owner's own (device
 "Demo-Daten"), which is ended at the end. The demo people's password lives only in the
-memory of this task and as a hash on the three accounts, never in a row, a log, an audit
+memory of this task and as a hash on the six accounts, never in a row, a log, an audit
 or an answer. The page shows the step (People, Pages, Messages, Tickets, Sprints,
 Calendar, Agents). States:
 
