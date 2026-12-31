@@ -297,13 +297,15 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   it itself, with the owner's rights at the place: whoever triggered the event gains
   nothing, and about an object the run may not read (a draft, a page locked for AI) it
   learns nothing. **Collecting:** a page or an event is often saved several
-  times in a row. Rules for changed pages and calendar events therefore wait first: the
+  times in a row, and files come together and are converted first. Rules for changed pages,
+  calendar events and new files therefore wait first: the
   run starts one quiet time after the first change (the form suggests 30 minutes) and
   gets everything that happened until then. **Messages:** a rule at a channel hears that
   channel and answers in the message's thread; in your own direct message it hears the
   channels of a space, or one of them. Only messages of people count, and none that
   mentions the agent anyway. If there is nothing to say, the agent stays silent
-  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports, the
+  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports, a page the
+  same agent changed (for rules about changed pages), the
   memory pages of agents, private events and deleted events. **Mail:** only the
   [intake of a team mailbox](MAIL.md) counts, once it has made a ticket or a reply from a
   mail; the agent reads the ticket, and because its text comes from outside, everything
@@ -485,7 +487,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | Tool | Level | Effect | What it does |
 |---|---|---|---|
 | `search` | 1 | read | pages, tickets and converted files (files since M5 rest) by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
-| `read_page`, `read_ticket` | 1 | read | a page, a ticket |
+| `read_page`, `read_ticket` | 1 | read | a page (long ones in parts, with the files on it), a ticket |
 | `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
 | `list_tree` | 1 | read | readable spaces; pages of a space by path (without content), with `changed_since` only those changed since then |
 | `list_versions` | 1 | read | versions of a page (without content; only with `page.edit`) |
@@ -963,7 +965,9 @@ members of the space, drafts only by whoever has `page.edit`. This holds for
 `read_page`, `search`, `list_tree`, `list_versions` and the diff of `update_page`
 (content, title and excerpts): a draft answers there like an unknown page. Technically
 this is `ReadScope.drafts` on the run's actor, which `core/access.sees_drafts` and
-`draft_space_ids` evaluate.
+`draft_space_ids` evaluate. An agent that **works on its own** sees no drafts either in a run
+an automatic task started, also in the direct message: otherwise one draft in a listing would
+keep it from writing anything others read.
 
 **A draft read stays with its editors.** If a run has read a draft from space X (alone
 with the person: `read_page`, a hit of `search`, a title in `list_tree`, a hit of
@@ -1735,7 +1739,8 @@ in a fixed order:
    with the greatest depth, and the run learns kind, count and the IDs of the newest 20
    objects (`<untrusted source="event">`, a ticket with its key), never who caused it.
    Otherwise the handler fires the term at once (with all still waiting). Every
-   started term begins a new quiet time. Rules for `page.changed` and `calendar.changed` always wait
+   started term begins a new quiet time. Rules for
+   `page.changed`, `calendar.changed` and `attachment.uploaded` always wait
    (`event_rules.COLLECTED`): due one quiet time after the first event. Without waiting events a rule has no term and is never done.
    A paused rule misses what happens during its pause; events that were already waiting
    it keeps.

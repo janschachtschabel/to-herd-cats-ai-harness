@@ -222,7 +222,7 @@ With every token (reading):
 | Tool | What it does |
 |---|---|
 | `search` | search in pages, tickets and converted files by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
-| `read_page` | a page (Markdown) by ID |
+| `read_page` | a page (Markdown) by ID, a long one in parts, with the files on it |
 | `read_attachment` | the text of a converted file on a page by ID, in parts (since M5 rest; like `read_page`: never on a draft, never locked, only in the token's spaces) |
 | `read_ticket` | a ticket by key (`HC-12`) |
 | `list_tree` | without `space_id` the readable spaces, with `space_id` its page tree, optionally only pages changed since a time |

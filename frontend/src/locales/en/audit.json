@@ -243,6 +243,9 @@
         "totp_locked": "Second factor locked",
         "totp_recovery_codes_renewed": "Recovery codes renewed",
         "totp_reset": "Second factor reset"
+      },
+      "wiki_care": {
+        "set_up": "Wiki care set up"
       }
     },
     "areas": {
@@ -615,7 +618,8 @@
         "read_only": "Read only",
         "busy_only": "Only busy or free",
         "read": "Read only",
-        "write": "Read and write"
+        "write": "Read and write",
+        "propose": "Make proposals"
       },
       "spaces": {
         "all": "all"

@@ -26,8 +26,10 @@ its own discussion. Attached PDF, Word, Excel, PowerPoint, CSV, HTML and text fi
 become readable text, so the search and the AI chat find them and a file can become a page;
 scans do too with the optional conversion (by OCR). An **Obsidian** vault comes in whole, a
 space leaves as a vault, and a plugin keeps a folder and a space in step. In the
-**Open Knowledge Format** (OKF), knowledge goes to other AI tools and comes from them. More:
-[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md).
+**Open Knowledge Format** (OKF), knowledge goes to other AI tools and comes from them. On request an
+AI member keeps a space's wiki from its sources. More:
+[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md),
+[AI care](WIKI-CARE.md).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 

@@ -35,7 +35,9 @@ READING: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "read_page",
-        "Read one wiki page by its id (from a search hit). Returns its Markdown.",
+        "Read one wiki page by its id (from a search hit). Returns its Markdown and the "
+        "files on it; a long page in parts: the first names the next. Never save a page you "
+        "read only in part.",
         reading.ReadPageArgs,
         reading.read_page,
         1,

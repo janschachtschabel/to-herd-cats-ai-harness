@@ -221,6 +221,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   und einen Bereich gleich ([OBSIDIAN.md](OBSIDIAN.md)).
 - **Open Knowledge Format:** Ein Bereich geht als Paket hinaus, das andere KI-Werkzeuge
   lesen, und ein solches Paket kommt als Seiten an ([OKF.md](OKF.md)).
+- **KI-Pflege**: Ein KI-Mitarbeiter kann das Wiki eines Bereichs aus seinen Quellen pflegen
+  ([WIKI-PFLEGE.md](WIKI-PFLEGE.md)).
 - **Eigenschaften:** Eine Seite kann Eigenschaften tragen wie eine Notiz
   (`status: aktiv`). Sie kommen mit einer Notiz aus Obsidian, stehen über dem Text und
   werden unter „Weitere Aktionen“ → „Eigenschaften …“ geändert; eine Seite ohne

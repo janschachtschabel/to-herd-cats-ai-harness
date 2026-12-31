@@ -199,7 +199,7 @@ The documents are also a website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
 
 - **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md), [Obsidian](docs/OBSIDIAN.md),
-  [Open Knowledge Format](docs/OKF.md),
+  [Open Knowledge Format](docs/OKF.md), [a wiki AI keeps](docs/WIKI-CARE.md),
   [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md),
   [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),
   [AI chat](docs/CHAT.md), [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).

@@ -3070,6 +3070,19 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `test_okf_hardening.py` and
   `test_okf_damaged.py` the two reviews. Nesting is judged by what the YAML parser meets
   (`front_yaml._check`), never by counting brackets: libyaml composes on the C stack.
+- A wiki AI keeps (same spec, part B; documents `WIKI-CARE.md`/`WIKI-PFLEGE.md`; migration
+  `f1b5d9a3c7e6` on `c9e3f7a1d5b2`, no setting; `modules/wiki_care`): `GET|POST
+  /api/spaces/{id}/care` puts together what there is (agent, four pages, three automations in
+  the caller's DM with the agent, for `write` the space's `agent_write_policy`) in one
+  transaction through their own services; nothing works by itself here. `wiki_care` names a
+  space's agent; only one not active is replaced. Own space: a personal agent; elsewhere
+  `agent.manage` and `space.manage` as a member. All words are in `texts.py` (de, en): how the
+  agent works stands in its instructions and the page of rules, never in code. It gets only
+  the writing tools for pages (`WRITES`). Who keeps a space is `_owners` (active agent, member,
+  a task of a person still acting). Frontend `features/wiki/care`. For it: a run an automation
+  started sees no drafts when its agent is `autonomous` (`allowed_actor(by_itself=)`), a page
+  the rule's own agent changed starts no `page.changed` rule, `attachment.uploaded` is
+  `COLLECTED`, `read_page` comes in parts and names the page's files.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,

@@ -33,7 +33,7 @@ export const AUDIT_VALUES: Readonly<Record<string, readonly string[]>> = {
     'generic',
   ],
   language: ['de', 'en'],
-  mode: ['two_way', 'read_only', 'busy_only', 'read', 'write'],
+  mode: ['two_way', 'read_only', 'busy_only', 'read', 'write', 'propose'],
   move_open_to: ['next', 'backlog'],
   outcome: [
     'ok',

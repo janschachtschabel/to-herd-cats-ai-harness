@@ -4787,6 +4787,102 @@
         "title": "CardOut",
         "type": "object"
       },
+      "CareIn": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/CareMode"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "CareIn",
+        "type": "object"
+      },
+      "CareMode": {
+        "enum": [
+          "write",
+          "propose"
+        ],
+        "title": "CareMode",
+        "type": "string"
+      },
+      "CareOut": {
+        "description": "`obstacle`: why the caller cannot set it up (null: she can, unless an active agent\nkeeps the wiki already). `personal`: it becomes the caller's own agent.",
+        "properties": {
+          "carer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarerOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "obstacle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Obstacle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "personal": {
+            "title": "Personal",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "carer",
+          "obstacle",
+          "personal"
+        ],
+        "title": "CareOut",
+        "type": "object"
+      },
+      "CarerOut": {
+        "description": "`active`: it works: the agent is active and a member of the space, and has a task\nthere of a person who still acts. `mode`: what its settings and the space's rule for\nagents let it do now. `manageable`: the caller may open the agent's page. `yours`: its\ntasks are the caller's, so it reports to her.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "agent_id": {
+            "format": "uuid",
+            "title": "Agent Id",
+            "type": "string"
+          },
+          "manageable": {
+            "title": "Manageable",
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/CareMode"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "yours": {
+            "title": "Yours",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "agent_id",
+          "name",
+          "active",
+          "mode",
+          "manageable",
+          "yours"
+        ],
+        "title": "CarerOut",
+        "type": "object"
+      },
       "CatalogEntry": {
         "additionalProperties": false,
         "properties": {
@@ -14973,6 +15069,16 @@
         ],
         "title": "ObsidianConnectionOut",
         "type": "object"
+      },
+      "Obstacle": {
+        "description": "Why the caller cannot set it up now.",
+        "enum": [
+          "not_allowed",
+          "space_closed",
+          "no_tools"
+        ],
+        "title": "Obstacle",
+        "type": "string"
       },
       "OccurrenceOut": {
         "description": "One occurrence in the window. `recurrence_id`: for an occurrence of a series,\nthe wall time it is named by (ISO 8601 without offset), which changing or deleting\njust this one takes back (task 3b); null for an event that is no series.\n`series_id`: for an override, which is listed as an event of its own, the series\nit belongs to (to change the whole series from it); null otherwise. `redacted`:\nthe caller sees only times and \"busy\" (`title`, `location` null).",
@@ -48329,6 +48435,102 @@
         "summary": "Create Calendar",
         "tags": [
           "calendars"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/care": {
+      "get": {
+        "description": "Which agent keeps the space's wiki, and whether the caller may set one up.",
+        "operationId": "get_care_api_spaces__space_id__care_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Care",
+        "tags": [
+          "wiki"
+        ]
+      },
+      "post": {
+        "description": "The agent, its pages and its tasks in one step.",
+        "operationId": "set_up_care_api_spaces__space_id__care_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Up Care",
+        "tags": [
+          "wiki"
         ]
       }
     },

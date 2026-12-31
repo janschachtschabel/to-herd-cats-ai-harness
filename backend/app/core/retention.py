@@ -72,6 +72,7 @@ RETENTION: Mapping[str, Retention] = {
     "page_collab_state": Keep("one live-editing state per page; goes with its page"),
     "attachment": Keep(_CONTENT),
     "space_files_page": Keep("which page takes a space's loose files; goes with either"),
+    "wiki_care": Keep("which agent keeps a space's wiki; goes with either"),
     "attachment_conversion": Keep("a file's conversion to Markdown; goes with its attachment"),
     "embedding_index": Keep(
         "one row per generation of the semantic index; the older is retired when a new one is "

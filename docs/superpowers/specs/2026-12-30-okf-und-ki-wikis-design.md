@@ -107,13 +107,14 @@ fragt nach dem Umgang („selbst schreiben“ oder „vorschlagen“, wo beides 
   Bereich verwaltet; ein KI-Mitarbeiter der Organisation wird Mitglied des Bereichs.
 
 Angelegt werden: vier Seiten (Regeln, Verzeichnis, Protokoll, Quellen) in der Sprache der Person,
-ein Skill mit den drei Tätigkeiten, der KI-Mitarbeiter, ein Auslöser „neue Datei oder neue oder
+der KI-Mitarbeiter mit den drei Tätigkeiten in seinen Anweisungen (kein Skill: einen
+vergibt nur, wer Agenten verwaltet), ein Auslöser „neue Datei oder neue oder
 geänderte Seite“ und eine wöchentliche Prüfung. Seiten mit dem Namen, die es gibt, werden
 übernommen, nie überschrieben.
 
 ### Regeln
 
-- Quellen (Dateien und Seiten unter „Quellen“) ändert der Mitarbeiter nie; so steht es im Skill.
+- Quellen (Dateien und Seiten unter „Quellen“) ändert der Mitarbeiter nie; so steht es in seinen Anweisungen.
 - Selbst schreiben kann er nur, wo der Bereich es erlaubt (`agent_write_policy = direct`) und
   der Schalter „selbstständig“ an ist; sonst werden es Vorschläge. Beides baut der Thread „KI-Agenten
   selbstständig arbeiten lassen“ (`create_page`, `agent.autonomous`), hier wird es verwendet.

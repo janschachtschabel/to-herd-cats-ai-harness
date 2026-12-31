@@ -66,6 +66,24 @@ class FileReadingRepository:
             bool(row.truncated) and state == ConversionState.DONE,
         )
 
+    async def of_page(
+        self, page_id: uuid.UUID, limit: int
+    ) -> list[tuple[uuid.UUID, str, str | None]]:
+        """(id, name, the conversion's state) of the page's files AI may read, the newest
+        first; whoever asks has read the page."""
+        stmt = (
+            select(Attachment.id, Attachment.filename, AttachmentConversion.state)
+            .outerjoin(
+                AttachmentConversion,
+                (AttachmentConversion.attachment_id == Attachment.id)
+                & (AttachmentConversion.org_id == self.org_id),
+            )
+            .where(Attachment.page_id == page_id, ai_readable(Attachment, self.org_id))
+            .order_by(Attachment.id.desc())
+            .limit(limit)
+        )
+        return [(row[0], row[1], row[2]) for row in await self.session.execute(stmt)]
+
     async def still_open(self, attachment_ids: set[uuid.UUID]) -> set[uuid.UUID]:
         """Those of them still there and not locked for AI (their own lock)."""
         stmt = select(Attachment.id).where(
