@@ -161,8 +161,8 @@ async def test_front_matter_costs_little(wiki: Wiki, monkeypatch: pytest.MonkeyP
     r = await wiki.admin.post(f"/api/spaces/{wiki.space.id}/import", content=pack(files))
     assert r.status_code == 200
     whole = len(front) * len(files)
-    assert 0 < read["load"] <= whole
-    assert 0 < read["parse"] <= whole
+    assert 0.99 * whole < read["load"] < 1.01 * whole
+    assert 0.99 * whole < read["parse"] < 1.01 * whole
 
 
 # --- data loss
