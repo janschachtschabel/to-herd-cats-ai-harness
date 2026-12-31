@@ -139,7 +139,12 @@
       },
       "selected": "ausgewählt",
       "chosen_one": "{{count}} Element ausgewählt",
-      "chosen_other": "{{count}} Elemente ausgewählt"
+      "chosen_other": "{{count}} Elemente ausgewählt",
+      "unseen": {
+        "where": "Außerhalb der Ansicht:",
+        "show_one": "{{count}} Vorschlag ansehen",
+        "show_other": "{{count}} Vorschläge ansehen"
+      }
     },
     "open": "Whiteboard öffnen",
     "stuck": "Deine letzten Änderungen am Whiteboard „{{title}}“ sind nicht gespeichert.",

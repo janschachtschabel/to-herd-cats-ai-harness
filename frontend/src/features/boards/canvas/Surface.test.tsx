@@ -95,3 +95,27 @@ it('refused changes are said, and can be given up', async () => {
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   expect(sync.snapshot().items.get('a')?.x).toBe(0)
 })
+
+it('says what was suggested out of view, and goes there', async () => {
+  const sizes = (['offsetWidth', 'offsetHeight'] as const).map((side) =>
+    vi.spyOn(HTMLElement.prototype, side, 'get').mockReturnValue(600),
+  )
+  const suggested = { suggested: true, author: IDA }
+  const { server, sync, user } = await open(
+    [{ id: 'a' }, { id: 's', x: 300, ...suggested }, { id: 'u', ...suggested }, { id: 'p' }],
+    false,
+  )
+  const button = () => screen.queryByRole('button', { name: /Vorschl/ })
+  await waitFor(() => expect(thing('s')).toBeVisible())
+  // jsdom measures nothing, so the first view is laid out with the first change only.
+  server.other('a', { text: 'Eis' })
+  await act(() => sync.pull())
+  expect(button()).toBeNull()
+  for (const id of ['s', 'u', 'p']) server.other(id, { x: 9_000 })
+  await act(() => sync.pull())
+  expect(button()).toHaveTextContent('2 Vorschläge ansehen')
+  await user.click(button()!)
+  await waitFor(() => expect(button()).toBeNull())
+  await waitFor(() => expect(thing('s')).toHaveFocus())
+  sizes.forEach((size) => size.mockRestore())
+})

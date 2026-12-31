@@ -66,7 +66,8 @@ same rights do: "What is on the board for the kick-off? Sum it up." They read it
 frame by frame, with the connections.
 
 Asked for ideas, they **suggest** notes. A suggestion has a dashed edge and the name of who made
-it. "Accept" makes it an ordinary note, "Decline" takes it away. The AI never changes or
+it. "Accept" makes it an ordinary note, "Decline" takes it away. If suggestions lie where you
+are not looking, a line at the top of the board says how many and takes you there. The AI never changes or
 deletes what people wrote.
 
 **Keeping a board from AI:** moderators tick "Lock for AI" in the board's menu under "Title and

@@ -139,7 +139,12 @@
       },
       "selected": "selected",
       "chosen_one": "{{count}} item selected",
-      "chosen_other": "{{count}} items selected"
+      "chosen_other": "{{count}} items selected",
+      "unseen": {
+        "where": "Out of view:",
+        "show_one": "Show {{count}} suggestion",
+        "show_other": "Show {{count}} suggestions"
+      }
     },
     "open": "Open whiteboard",
     "stuck": "Your latest changes to the whiteboard “{{title}}” are not saved.",
