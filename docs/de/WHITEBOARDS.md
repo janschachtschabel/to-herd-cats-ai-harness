@@ -21,7 +21,8 @@ ansehen.
 
 - **Eine Notiz**: Doppelklick auf eine leere Stelle und schreiben. Oder unten auf „Notiz“.
 - **Text** ist Geschriebenes ohne Zettel, für eine Überschrift oder eine Bemerkung.
-- **Ein Rahmen** ist eine Fläche mit Namen. Was in ihm liegt, bewegt sich mit ihm.
+- **Ein Rahmen** ist eine Fläche mit Namen. Was in ihm liegt, bewegt sich mit ihm,
+  auch kleinere Rahmen.
 - **Eine Verbindung** ist ein Pfeil: auf eine Notiz zeigen und von einem der Punkte an ihrem
   Rand zu einer anderen ziehen. „Verbinden“ macht dasselbe mit zwei Listen. Ein Doppelklick
   auf den Pfeil beschriftet ihn.
@@ -88,7 +89,7 @@ auch KI-Mitarbeiter nicht; gelöscht wird nichts, und nach dem Einschalten ist a
 Die Änderung steht im Audit-Log.
 
 Im KI-Chat legt der Bereich „Whiteboards“ fest, was der Chat darf: nichts, nur lesen oder
-Notizen vorschlagen, mit oder ohne Rückfrage
+auch Notizen vorschlagen. Vorschläge erscheinen sofort, denn übernehmen können sie nur Menschen
 ([KI-Chat](CHAT.md#für-die-verwaltung)).
 
 Zu installieren oder einzurichten ist nichts: Die Whiteboards liegen in der Datenbank, jede

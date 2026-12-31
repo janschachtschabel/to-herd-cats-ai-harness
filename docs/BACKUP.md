@@ -333,8 +333,8 @@ file, although neither says it in these words: this needs the
 **When loading is allowed:**
 
 - On a **fresh** installation the password is enough. Fresh means: no ticket, no
-  message by a person, no team or open space but "Allgemein", no page outside personal
-  spaces, **no person but the first owner and no agent**. AI connections, groups,
+  message by a person, no team or open space but "Allgemein", no page or whiteboard
+  outside personal spaces, **no person but the first owner and no agent**. AI connections, groups,
   sign-in providers, skills, mailboxes or calendar events do not count. Without a backup
   directory a fresh installation is loaded **without a backup**: then there is no
   automatic way back, only locking the demo people.

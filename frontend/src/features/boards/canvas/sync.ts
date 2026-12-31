@@ -119,9 +119,9 @@ export class BoardSync {
     this.schedule()
   }
 
-  /** Words of hers for one item, written with `from` before her. */
-  write = (item: Item, text: string, from: string) => {
-    const mine = fitting(item.kind, text)
+  /** Words of hers for one item, written with `before` as she found it. */
+  write = (item: Item, text: string, before: string) => {
+    const [mine, from] = [fitting(item.kind, text), fitting(item.kind, before)]
     if (mine === from) return
     if (this.snapshot().items.has(item.id))
       this.edit([[item.id, { op: 'change', patch: { text: mine }, from }]])

@@ -59,7 +59,9 @@ def _frame(text: str, x: int, w: int) -> dict[str, Any]:
 async def build(
     people: dict[str, httpx.AsyncClient], *, space_id: str, locale: Locale = "de"
 ) -> str:
-    """Makes the board and gives its id."""
+    """Makes the board and gives its id; none where whiteboards are switched off."""
+    if "board.use" not in (await call(people["anna"], "GET", "/api/auth/me"))["permissions"]:
+        return ""
     texts = TEXTS[locale]
     board = await call(
         people["anna"], "POST", f"/api/spaces/{space_id}/boards", {"title": texts.title}

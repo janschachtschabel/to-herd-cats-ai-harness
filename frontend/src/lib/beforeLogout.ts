@@ -16,3 +16,13 @@ export async function runBeforeLogout(timeoutMs = 3000): Promise<void> {
   await Promise.race([Promise.allSettled([...tasks].map((task) => task())), timeout])
   clearTimeout(timer)
 }
+
+const holds: (() => boolean)[] = []
+
+/** `held` tells the person what would be lost and answers true: she stays signed in, this
+ *  time. It is asked once the tasks above are done. */
+export function holdLogout(held: () => boolean): void {
+  holds.push(held)
+}
+
+export const isLogoutHeld = (): boolean => holds.map((held) => held()).includes(true)

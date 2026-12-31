@@ -108,7 +108,7 @@
       },
       "boards": {
         "label": "Whiteboards",
-        "help": "Lesen, was auf Whiteboards steht, die nicht für KI gesperrt sind. „Mit Rückfrage“: Er darf auch Notizen vorschlagen; übernommen werden sie erst von Menschen."
+        "help": "Lesen, was auf Whiteboards steht, die nicht für KI gesperrt sind. Mit „Mit Rückfrage vor jeder Änderung“ schlägt er auch Notizen vor; sie erscheinen sofort, und übernehmen können sie nur Menschen."
       },
       "agents": {
         "label": "KI-Agenten fragen",

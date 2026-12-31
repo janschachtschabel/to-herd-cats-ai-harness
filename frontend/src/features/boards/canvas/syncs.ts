@@ -1,5 +1,5 @@
 import { api, unwrap } from '@/lib/api'
-import { beforeLogout } from '@/lib/beforeLogout'
+import { beforeLogout, holdLogout } from '@/lib/beforeLogout'
 import { forgetWithPerson, isPersonChanged } from '@/lib/signedIn'
 import type { BoardApi } from './api'
 import { BoardSync } from './sync'
@@ -8,11 +8,23 @@ import { BoardSync } from './sync'
 const syncs = new Map<string, BoardSync>()
 forgetWithPerson(() => syncs.clear())
 
+/** How to tell her that something of hers on a board is not stored. */
+const tellers = new Map<string, () => void>()
 const waiting = () => [...syncs.values()].filter((sync) => sync.snapshot().unsaved)
 
 // Signing out waits for the last second's work, as for the live editor.
 beforeLogout(async () => {
   await Promise.allSettled(waiting().map((sync) => sync.settled()))
+})
+// What only she can decide holds the first try to sign out: she is told where it is.
+const warned = new WeakSet<BoardSync>()
+holdLogout(() => {
+  const held = [...syncs].filter(([, sync]) => stuck(sync) && !warned.has(sync))
+  for (const [boardId, sync] of held) {
+    warned.add(sync)
+    tellers.get(boardId)?.()
+  }
+  return held.length > 0
 })
 
 const LOOK = 100
@@ -63,6 +75,7 @@ export function show(boardId: string, sync: BoardSync): () => void {
 export function enter(boardId: string, sync: BoardSync, onStuck: () => void): () => void {
   behind.get(boardId)?.()
   syncs.set(boardId, sync)
+  tellers.set(boardId, onStuck)
   return () => {
     sync.flush()
     let told = false
@@ -89,8 +102,9 @@ export function enter(boardId: string, sync: BoardSync, onStuck: () => void): ()
 }
 
 function stuck(sync: BoardSync) {
-  const { problem } = sync.snapshot()
-  return problem !== null && !problem.waiting && !isPersonChanged(problem.error)
+  const { problem, conflicts } = sync.snapshot()
+  if (problem && isPersonChanged(problem.error)) return false
+  return conflicts.length > 0 || (problem !== null && !problem.waiting)
 }
 
 // The browser asks before the tab closes over something not stored, on whatever page.

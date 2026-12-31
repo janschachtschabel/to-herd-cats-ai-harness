@@ -19,7 +19,7 @@ and above) makes one with "New whiteboard"; whoever may read the space may look 
 
 - **A note**: double-click an empty place and write. Or press "Note" at the bottom.
 - **Text** is writing without paper, for a heading or a remark.
-- **A frame** is an area with a name. What lies in it moves with it.
+- **A frame** is an area with a name. What lies in it moves with it, smaller frames too.
 - **A connection** is an arrow: point at a note and drag from one of the dots at its edge to
   another one. "Connect" does the same with two lists. A double click on the arrow writes
   words on it.
@@ -83,8 +83,8 @@ autonomy may do is in [Tools](AI-AGENTS.md#levels-and-tool-grants).
 members neither; nothing is deleted, and switched on again everything is there as before. The
 change is in the audit log.
 
-In the AI chat the area "Whiteboards" decides what the chat may do: off, read only, or
-suggest notes, with or without asking first
+In the AI chat the area "Whiteboards" decides what the chat may do: nothing, only read, or
+also suggest notes. Suggestions appear at once, as only people take them over
 ([AI chat](CHAT.md#for-the-administration)).
 
 There is nothing to install or to set up: the boards are in the database, so every

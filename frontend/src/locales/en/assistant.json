@@ -108,7 +108,7 @@
       },
       "boards": {
         "label": "Whiteboards",
-        "help": "Read what stands on whiteboards that are not locked for AI. “Asks first”: it may also suggest notes; only people take them over."
+        "help": "Read what stands on whiteboards that are not locked for AI. With “Asks before every change” it also suggests notes; these appear at once, and only people take them over."
       },
       "agents": {
         "label": "Asking AI agents",

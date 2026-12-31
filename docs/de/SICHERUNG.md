@@ -341,7 +341,7 @@ diese Datei, obwohl beide es anders sagen: Dafür braucht es das
 
 - Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: kein
   Ticket, keine Nachricht einer Person, kein Team- oder offener Bereich außer
-  „Allgemein“, keine Seite außerhalb persönlicher Bereiche, **keine Person außer der
+  „Allgemein“, keine Seite und kein Whiteboard außerhalb persönlicher Bereiche, **keine Person außer der
   ersten Eigentümerin und kein Agent**. KI-Verbindungen, Gruppen, Anmeldeanbieter,
   Skills, Postfächer oder Kalendertermine zählen nicht mit. Ohne
   Sicherungsverzeichnis wird eine frische Installation **ohne Sicherung** geladen:

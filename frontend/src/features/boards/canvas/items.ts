@@ -54,10 +54,17 @@ export const place = (value: number) => within(value, -PLACE_MAX, PLACE_MAX)
 export const size = (value: number) => within(value, SIZE.min, SIZE.max)
 
 /** What lies in a frame follows from where it lies: its middle is inside (as
- *  `boards/arrange.py`). */
+ *  `boards/arrange.py`); another frame only as a whole. */
 export function insideOf(frame: Item, items: Item[]): Item[] {
   return items.filter((item) => {
-    if (item.kind === 'connection' || item.kind === 'frame') return false
+    if (item.kind === 'connection' || item.id === frame.id) return false
+    if (item.kind === 'frame')
+      return (
+        item.x >= frame.x &&
+        item.y >= frame.y &&
+        item.x + item.w <= frame.x + frame.w &&
+        item.y + item.h <= frame.y + frame.h
+      )
     const [x, y] = [item.x + item.w / 2, item.y + item.h / 2]
     return x >= frame.x && x <= frame.x + frame.w && y >= frame.y && y <= frame.y + frame.h
   })

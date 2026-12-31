@@ -1,10 +1,11 @@
-import { Link, Outlet, useMatchRoute, useSearch } from '@tanstack/react-router'
+import { Link, Outlet, useMatchRoute, useParams, useSearch } from '@tanstack/react-router'
 import { Settings } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useMe } from '@/features/auth/queries'
+import { LostWords } from '@/features/boards/LostWords'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { isOwnPersonal } from '@/features/spaces/display'
 import { useSpace } from '@/features/spaces/queries'
@@ -38,11 +39,17 @@ const VIEWS = [
 export function WikiLayout({ spaceId }: { spaceId: string }) {
   const space = useSpace(spaceId)
   const { view } = useSearch({ strict: false })
+  const { boardId } = useParams({ strict: false })
   const editing = view === 'live' || view === 'edit'
   if (space.isPending) return <LoadingState />
   // A failed refetch never closes an open editor (see `PageScreen`).
   if (space.isError && !(space.data && editing))
-    return <ErrorState error={space.error} onRetry={() => void space.refetch()} />
+    return (
+      <div className="flex flex-col gap-6">
+        <ErrorState error={space.error} onRetry={() => void space.refetch()} />
+        {boardId && <LostWords boardId={boardId} />}
+      </div>
+    )
   return <WikiFrame space={space.data} />
 }
 

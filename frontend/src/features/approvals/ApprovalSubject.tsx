@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ticketKey } from '@/features/tickets/refs'
 import { DiffLines } from '@/features/wiki/versions/DiffLines'
 import { errorMessage } from '@/lib/errors'
+import { useBoard } from '@/features/boards/queries'
 import { shownArgs, subjectsOf } from './display'
 import { MailSubject } from './MailSubject'
 import { useApprovalDiff, type Approval } from './queries'
@@ -43,25 +44,43 @@ export function ApprovalSubject({ approval }: { approval: Approval }) {
   return <InternalSubject approval={approval} />
 }
 
+/** The whiteboard a call names, by its title. Nothing for one the reader cannot open. */
+function BoardLink({ boardId, className }: { boardId: string; className: string }) {
+  const { t } = useTranslation()
+  const board = useBoard(boardId)
+  if (!board.data) return null
+  const { space_id, title } = board.data
+  return (
+    <Link
+      to="/spaces/$spaceId/whiteboards/$boardId"
+      params={{ spaceId: space_id, boardId }}
+      className={className}
+    >
+      {t('approvals.card.openBoard', { title })}
+    </Link>
+  )
+}
+
 function InternalSubject({ approval }: { approval: Approval }) {
   const { t } = useTranslation()
   const personal = approval.personal === true && approval.args !== null
   const [opened, setOpened] = useState(false)
   const diffOpen = personal || opened
   const diff = useApprovalDiff(approval.id, diffOpen && approval.diff_url !== null)
-  const { pageId, ticketNumber } = subjectsOf(approval)
+  const { pageId, boardId, ticketNumber } = subjectsOf(approval)
   const args = shownArgs(approval)
   const link = 'text-xs font-medium underline underline-offset-2'
   const argsText = args && Object.keys(args).length > 0 ? JSON.stringify(args, null, 2) : null
   return (
     <div className="flex flex-col gap-2">
-      {(pageId || ticketNumber) && (
+      {(pageId || boardId || ticketNumber) && (
         <p className="flex flex-wrap gap-x-3 gap-y-1">
           {pageId && (
             <Link to="/go/page/$pageId" params={{ pageId }} className={link}>
               {t('approvals.card.openPage')}
             </Link>
           )}
+          {boardId && <BoardLink boardId={boardId} className={link} />}
           {ticketNumber && (
             <Link to="/tickets/$number" params={{ number: String(ticketNumber) }} className={link}>
               {t('approvals.card.openTicket', { key: ticketKey(ticketNumber) })}

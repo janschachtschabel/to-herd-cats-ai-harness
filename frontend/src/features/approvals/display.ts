@@ -39,11 +39,12 @@ export function questionView(question: Question, now: number): QuestionView {
   return question.state === 'answered' ? 'answered' : 'pending'
 }
 
-/** What a call would change, for links: a page and a ticket, from the call's
+/** What a call would change, for links: a page, a whiteboard and a ticket, from the call's
  *  arguments or else the server's summary (`tool: k=v, ...`); both are the person
  *  asked's alone, so anyone else gets none. */
 export interface Subjects {
   pageId: string | null
+  boardId: string | null
   ticketNumber: number | null
 }
 
@@ -73,9 +74,13 @@ function namedInSummary(summary: string | null): Named {
 
 export function subjectsOf(approval: Pick<Approval, 'args' | 'summary'>): Subjects {
   const named = approval.args ? namedInArgs(approval.args) : namedInSummary(approval.summary)
-  const page = named.page_id && UUID.test(named.page_id) ? named.page_id : null
+  const id = (named: string | undefined) => (named && UUID.test(named) ? named : null)
   const key = named.key ? KEY.exec(named.key) : null
-  return { pageId: page, ticketNumber: key ? Number(key[1]) : null }
+  return {
+    pageId: id(named.page_id),
+    boardId: id(named.board_id),
+    ticketNumber: key ? Number(key[1]) : null,
+  }
 }
 
 /** What a card says of a call in words. The status is the summary's: the server found

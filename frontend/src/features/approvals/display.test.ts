@@ -40,18 +40,24 @@ describe('what a call would change', () => {
   test("from the call's arguments, or else from the server's summary", () => {
     expect(subjectsOf({ args: { page_id: page, key: 'HC-12' }, summary: '' })).toEqual({
       pageId: page,
+      boardId: null,
       ticketNumber: 12,
     })
     expect(
       subjectsOf({ args: null, summary: `link_ticket_page: key=HC-3, page_id=${page}` }),
-    ).toEqual({ pageId: page, ticketNumber: 3 })
+    ).toEqual({ pageId: page, boardId: null, ticketNumber: 3 })
     expect(subjectsOf({ args: null, summary: 'post_message: conversation_id=x' })).toEqual({
       pageId: null,
+      boardId: null,
       ticketNumber: null,
     })
     expect(subjectsOf({ args: { page_id: 'not-an-id' }, summary: '' }).pageId).toBeNull()
   })
   test('nothing for a reader who gets neither (not the person asked)', () => {
-    expect(subjectsOf({ args: null, summary: null })).toEqual({ pageId: null, ticketNumber: null })
+    expect(subjectsOf({ args: null, summary: null })).toEqual({
+      pageId: null,
+      boardId: null,
+      ticketNumber: null,
+    })
   })
 })

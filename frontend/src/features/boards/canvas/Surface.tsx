@@ -8,7 +8,7 @@ import type { Snapshot } from './api'
 import { ConflictDialog } from './ConflictDialog'
 import { ConnectDialog } from './ConnectDialog'
 import { BoardContext } from './context'
-import type { Item } from './items'
+import { fitting, type Item } from './items'
 import { onBoardKey } from './keyboard'
 import { Problem } from './Problem'
 import { SelectionBar } from './SelectionBar'
@@ -97,7 +97,8 @@ export function Surface({
         if (goBack && id) focus(id)
       },
       write: sync.write,
-      drop: (item: Item, from: string) => {
+      drop: (item: Item, before: string) => {
+        const from = fitting(item.kind, before)
         // Somebody else's words in it stay; hers can be had back.
         if (sync.snapshot().items.get(item.id)?.text !== from) sync.write(item, '', from)
         else if (from) remove([item.id])
