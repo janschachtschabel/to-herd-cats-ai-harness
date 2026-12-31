@@ -1,13 +1,18 @@
 import uuid
+from collections.abc import Collection
 
-from sqlalchemy import or_, select
+from sqlalchemy import ScalarSelect, Select, exists, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.principal import PrincipalType
 from app.modules.agents.models import Agent
-from app.modules.automations.models import Automation, AutomationState
+from app.modules.automations.models import Automation, AutomationKind, AutomationState
 from app.modules.users.models import User
+from app.modules.wiki.models import Page, PageVersion, SpaceFilesPage
 from app.modules.wiki_care.models import WikiCare
+
+TASKS = 3  # what setting a care up makes (`service._tasks`)
 
 
 class CareRepository:
@@ -36,17 +41,87 @@ class CareRepository:
         )
         return set(rows)
 
-    async def tasks(
-        self, agent_id: uuid.UUID, space_id: uuid.UUID, weekly: list[str]
-    ) -> list[Automation]:
-        """The agent's tasks that watch the space, and its `weekly` check, whoever's."""
+    async def spaces_of(self, agent_id: uuid.UUID) -> set[uuid.UUID]:
+        """The spaces whose wiki the agent keeps."""
+        rows = await self.session.scalars(
+            select(WikiCare.space_id).where(
+                WikiCare.org_id == self.org_id, WikiCare.agent_id == agent_id
+            )
+        )
+        return set(rows)
+
+    async def has_top_page(self, space_id: uuid.UUID, path: str, titles: Collection[str]) -> bool:
+        """Whether the space's top-level page at `path` bears one of the titles."""
+        return await self._any(
+            select(Page.id).where(
+                Page.org_id == self.org_id,
+                Page.space_id == space_id,
+                Page.path == path,
+                Page.trashed_at.is_(None),
+                Page.title.in_(titles),
+            )
+        )
+
+    async def person_wrote(self, page_id: uuid.UUID) -> bool:
+        """Whether a version of the page is a person's."""
+        return await self._any(
+            select(PageVersion.id).where(
+                PageVersion.org_id == self.org_id,
+                PageVersion.page_id == page_id,
+                PageVersion.author_type != PrincipalType.AGENT,
+            )
+        )
+
+    async def lies_loose(
+        self, agent_id: uuid.UUID, space_id: uuid.UUID, page_id: uuid.UUID
+    ) -> bool:
+        """Whether the agent keeps the space's wiki and the page is the space's page for
+        loose files (`wiki/space_files.py`)."""
+        return await self._any(
+            select(WikiCare.space_id)
+            .join(SpaceFilesPage, SpaceFilesPage.space_id == WikiCare.space_id)
+            .where(
+                WikiCare.org_id == self.org_id,
+                WikiCare.space_id == space_id,
+                WikiCare.agent_id == agent_id,
+                SpaceFilesPage.page_id == page_id,
+            )
+        )
+
+    async def _any(self, stmt: Select[uuid.UUID]) -> bool:
+        return bool(await self.session.scalar(select(exists(stmt))))
+
+    async def check_of(self, space_id: uuid.UUID) -> Automation | None:
+        """The active regular check of the agent that keeps the space, locked."""
+        keeper = (
+            select(WikiCare.agent_id)
+            .where(WikiCare.org_id == self.org_id, WikiCare.space_id == space_id)
+            .scalar_subquery()
+        )
+        return await self.session.scalar(
+            select(Automation)
+            .where(
+                Automation.org_id == self.org_id,
+                Automation.id.in_(_made_with(keeper)),
+                Automation.kind == AutomationKind.RECURRING,
+                Automation.state == AutomationState.ACTIVE,
+            )
+            .order_by(Automation.id)
+            .limit(1)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+    async def tasks(self, agent_id: uuid.UUID, space_id: uuid.UUID) -> list[Automation]:
+        """The agent's tasks that watch the space, whoever's, and those made with it,
+        whatever became of their words and times."""
         rows = await self.session.scalars(
             select(Automation)
             .where(
                 Automation.org_id == self.org_id,
                 Automation.agent_id == agent_id,
                 Automation.state != AutomationState.DELETED,
-                or_(Automation.watch_space_id == space_id, Automation.instruction.in_(weekly)),
+                or_(Automation.watch_space_id == space_id, Automation.id.in_(_made_with(agent_id))),
             )
             .order_by(Automation.id)
         )
@@ -59,3 +134,14 @@ class CareRepository:
                 index_elements=[WikiCare.space_id], set_={"agent_id": row.excluded.agent_id}
             )
         )
+
+
+def _made_with(agent_id: uuid.UUID | ScalarSelect[uuid.UUID]) -> Select[uuid.UUID]:
+    """The tasks that setting the care up made: the agent's first ones, as they came with it
+    in one transaction (ids are uuid7; a deleted task keeps its row)."""
+    return (
+        select(Automation.id)
+        .where(Automation.agent_id == agent_id)
+        .order_by(Automation.id)
+        .limit(TASKS)
+    )

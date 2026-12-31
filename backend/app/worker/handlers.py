@@ -13,3 +13,4 @@ import app.modules.skills.proposal_handlers  # noqa: F401 -- notify_on_skill_pro
 import app.modules.tickets.handlers  # noqa: F401 -- ticket_timeline, notify_on_ticket
 import app.modules.users.handlers  # noqa: F401 -- notify_on_signup
 import app.modules.wiki.review_handlers  # noqa: F401 -- notify_on_review_due
+import app.modules.wiki_care.handlers  # noqa: F401 -- wiki_care_import

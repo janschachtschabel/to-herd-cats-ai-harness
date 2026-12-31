@@ -3,7 +3,8 @@ rewrites, a wiki the model writes, a page of rules that says how (design
 `2026-12-30-okf-und-ki-wikis-design.md`, part B).
 
 Nothing here works by itself: setting it up puts together what there is, and all of it
-stays visible and changeable where it always is.
+stays visible and changeable where it always is. One limit holds whatever becomes of it
+(`guard.py`): what people wrote, the sources and the rules the agent changes by proposals.
 
 - **The agent**: in one's own space a personal agent (`agent.create_personal`), elsewhere
   one of the organisation (`agent.manage` and `space.manage`, as a member of the space),
@@ -16,8 +17,9 @@ stays visible and changeable where it always is.
   that is there with that title, in either language, is taken; one locked for AI is
   refused (409 `wiki_care.page_locked`).
 - **Three automations** of the caller in her DM with the agent: a page changed, a file
-  uploaded, a weekly check. They run with her rights and on her budget. The pages made
-  wake the agent for the first time; where all were there, the check begins at once.
+  uploaded, a weekly check, which an import brings forward (`handlers.py`). They run with
+  her rights and on her budget. The pages made wake the agent for the first time; where all
+  were there, the check begins at once.
 
 At most one agent keeps a space (409 `wiki_care.taken`). One that rests, left the space or
 has no task there of a person who still acts (`_owners`) is replaced, and its tasks end.
@@ -238,7 +240,7 @@ class CareService:
         besides stays."""
         control = AutomationControl(self.session)
         for automation in await CareRepository(self.session, actor.org_id).tasks(
-            agent.id, space_id, texts.weekly()
+            agent.id, space_id
         ):
             await control.delete(actor, automation.id, automation.version)
 
