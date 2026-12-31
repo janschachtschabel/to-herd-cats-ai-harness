@@ -17,7 +17,8 @@ steps:
    or taken over since the claim; a row begun five times without any outcome, as a file
    that takes the whole process down leaves it, is given up, review M5 RA8-7);
 2. with no transaction and no pooled connection (U4): a file larger than
-   `HERD_CONVERT_MAX_BYTES` is `conversion.too_large` without opening the storage;
+   `HERD_CONVERT_MAX_BYTES` (a PDF or Office file: `documents.MAX_BYTES`) is
+   `conversion.too_large` without opening the storage;
    else the file is copied from `Storage.open` into a spool file (`core/spool`, at most
    that size) and converted by `conversion.bounded.convert_bounded` in a child under
    `HERD_CONVERT_CPU_SECONDS`;
@@ -26,15 +27,14 @@ steps:
    before: a conversion begun before writes nothing, its lease runs out).
 
 Outcomes: `done`; `too_large`, `too_costly` (every failure of the child), `empty` (no
-text); a failing storage (`StorageUnavailable`, a file missing, an error writing the
-spool) is passing: due again after 1, 2, 4, 8 minutes, the fifth `unavailable`; any
-other error of a conversion or of writing its outcome (review M5 RA3-1) is counted
-against the row the same way, the fifth `conversion.error`, logged
+text), `protected` (a password); a failing storage (`StorageUnavailable`, a file
+missing, an error writing the spool) is passing: due again after 1, 2, 4, 8 minutes, the
+fifth `unavailable`; any other error of a conversion or of writing its outcome (review
+M5 RA3-1) is counted against the row the same way, the fifth `conversion.error`, logged
 `conversion.unexpected` with its class; the process's child slots full (`Busy`): the
 lease given back, due in a minute, and the attempt too, as where the process stops in
-good order (due at once). Each outcome is counted after its
-commit (`herd_conversions_total`). Never a byte, a name or a text of a file in a log
-(U1).
+good order (due at once). Each outcome is counted after its commit
+(`herd_conversions_total`). Never a byte, a name or a text of a file in a log (U1).
 
 The lease (review M5 RA3-3) always outlasts the longest a child may run
 (`bounded.WALL_FACTOR` times `HERD_CONVERT_CPU_SECONDS`) by `LEASE_MARGIN` for reading
@@ -68,10 +68,17 @@ from app.core.db import Database
 from app.core.spool import spool_dir
 from app.core.storage import Storage, StorageUnavailable, StoredFileMissing, get_storage
 from app.modules.calendars.lease_repository import claim
-from app.modules.conversion.bounded import WALL_FACTOR, Busy, TooCostly, convert_bounded
+from app.modules.conversion import documents, office_limits
+from app.modules.conversion.bounded import (
+    WALL_FACTOR,
+    Busy,
+    PasswordNeeded,
+    TooCostly,
+    convert_bounded,
+)
 from app.modules.conversion.docling_bounded import Limits, TooLarge, convert_docling, spool
 from app.modules.conversion.docling_models import FOLDER
-from app.modules.conversion.lanes import Lane
+from app.modules.conversion.lanes import DOCUMENT_TYPES, Lane
 from app.modules.conversion.registry import Markdown
 from app.modules.maintenance.cache import in_maintenance
 from app.modules.wiki import conversion_metrics, conversion_outcome
@@ -112,6 +119,14 @@ def docling_limits(settings: Settings) -> Limits:
 
 class _Passing(Exception):
     """The storage or the spool failed: worth another attempt later."""
+
+
+_REFUSED: dict[type[Exception], str] = {
+    TooLarge: writes.TOO_LARGE,
+    office_limits.TooLarge: writes.TOO_LARGE,
+    TooCostly: writes.TOO_COSTLY,
+    PasswordNeeded: writes.PROTECTED,
+}
 
 
 class ConversionLoop(RoundLoop):
@@ -185,28 +200,26 @@ class ConversionLoop(RoundLoop):
         self, attachment_id: uuid.UUID, until: datetime, version: int, found: ToConvert
     ) -> str | None:
         settings = self.settings()
-        if found.size > self._most(settings):
+        if found.size > self._most(settings, found.mime):
             return await self._write(attachment_id, until, version, writes.failed(writes.TOO_LARGE))
         try:
             markdown = await self._convert(found, settings)
-        except TooLarge:
-            return await self._write(attachment_id, until, version, writes.failed(writes.TOO_LARGE))
-        except TooCostly:
-            return await self._write(
-                attachment_id, until, version, writes.failed(writes.TOO_COSTLY)
-            )
         except _Passing:
             return await self._write(attachment_id, until, version, writes.again)
         except Busy:
             await self._write(attachment_id, until, version, writes.released)
             return None
+        except tuple(_REFUSED) as refused:
+            word = _REFUSED[type(refused)]
+            return await self._write(attachment_id, until, version, writes.failed(word))
         if not markdown.text.strip():
             return await self._write(attachment_id, until, version, writes.failed(writes.EMPTY))
         return await self._write(attachment_id, until, version, writes.done(markdown))
 
-    def _most(self, settings: Settings) -> int:
-        docling = self.lane is Lane.DOCLING
-        return settings.convert_docling_max_bytes if docling else settings.convert_max_bytes
+    def _most(self, settings: Settings, mime: str) -> int:
+        if self.lane is Lane.DOCLING:
+            return settings.convert_docling_max_bytes
+        return documents.MAX_BYTES if mime in DOCUMENT_TYPES else settings.convert_max_bytes
 
     async def _convert(self, found: ToConvert, settings: Settings) -> Markdown:
         docling = self.lane is Lane.DOCLING
@@ -219,7 +232,7 @@ class ConversionLoop(RoundLoop):
         path = Path(name)  # noqa: ASYNC240 - a name only, nothing is read here
         try:
             with os.fdopen(handle, "wb") as spooled:
-                await self._copy(found.storage_key, spooled, self._most(settings))
+                await self._copy(found.storage_key, spooled, self._most(settings, found.mime))
             if docling:
                 return await convert_docling(path, found.mime, docling_limits(settings))
             return await convert_bounded(path, found.mime, cpu_seconds=settings.convert_cpu_seconds)

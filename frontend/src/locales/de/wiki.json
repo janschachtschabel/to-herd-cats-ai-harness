@@ -195,7 +195,6 @@
       "deleteText": "„{{name}}“ wird gelöscht. Links darauf funktionieren dann nicht mehr.",
       "conversion": {
         "queued": "Text wird lesbar gemacht …",
-        "switchedOff": "Wartet: Die Umwandlung von PDF- und Office-Dateien ist ausgeschaltet.",
         "done": "Text ist lesbar und durchsuchbar",
         "truncated": "Text ist lesbar und durchsuchbar, aber gekürzt",
         "failed": "Umwandlung fehlgeschlagen",
@@ -561,7 +560,6 @@
       "filename_invalid": "Der Dateiname ist ungültig.",
       "not_convertible": "Diese Datei wird nicht in Markdown umgewandelt.",
       "not_converted": "Die Datei ist noch nicht umgewandelt.",
-      "conversion_off": "PDF- und Office-Dateien werden derzeit nicht umgewandelt.",
       "conversion_state": "Nur eine fehlgeschlagene Umwandlung lässt sich neu anstoßen.",
       "conversion_version_conflict": "Die Umwandlung hat sich inzwischen geändert.",
       "title_invalid": "Der Titel ist leer oder ungültig.",
@@ -573,8 +571,9 @@
     },
     "conversion": {
       "too_large": "Die Datei ist zu groß oder hat zu viele Seiten, um sie umzuwandeln.",
-      "too_costly": "Die Umwandlung war zu aufwendig und wurde abgebrochen, oder die Datei ist beschädigt oder geschützt.",
-      "empty": "Die Datei enthält keinen lesbaren Text.",
+      "too_costly": "Die Umwandlung war zu aufwendig und wurde abgebrochen, oder die Datei ist beschädigt.",
+      "empty": "Die Datei enthält keinen lesbaren Text, vielleicht nur Bilder (etwa ein Scan).",
+      "protected": "Die Datei ist mit einem Passwort geschützt.",
       "unavailable": "Die Ablage der Dateien war nicht erreichbar.",
       "error": "Bei der Umwandlung ist ein unerwarteter Fehler aufgetreten.",
       "other": "Die Umwandlung ist fehlgeschlagen."

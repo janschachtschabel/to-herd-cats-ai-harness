@@ -150,7 +150,8 @@ The semantic index (M5 rest Task 11): pages, tickets and converted files embedde
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
 a ready index it is full text as before. PDF, DOCX, XLSX and PPTX attachments become
-Markdown in the optional role `convert` (M5 rest Task 8: Docling and Tesseract, an image
+Markdown in the worker, more thoroughly (scans, tables of PDFs) in the optional role
+`convert` (M5 rest Task 8: Docling and Tesseract, an image
 of its own, off by default).
 Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
 default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
@@ -2982,8 +2983,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `teams/queries.invalidateTeams`. e2e `teams.spec.mjs`.
 - AI chat (spec and plan `2026-12-25-ki-chat*.md`, documents `CHAT.md`; migration
   `e5a9c3f7b1d4`, no setting; `modules/assistant`, frontend `features/assistant`):
-  - One built-in agent per organisation (`agent.assistant`) on the ordinary run loop, off until
-    an admin turns it on (`/admin/assistant`). It runs on the asker's own
+  - One built-in agent per organisation (`agent.assistant`) on the ordinary run loop, on
+    without anybody setting it up (Jan, 30 Dec 2026: `assistant/setup.py` makes it with the
+    defaults when first needed) until an admin switches it off (`/admin/assistant`); a stored
+    choice stays. It runs on the asker's own
     `effective_assignment` and reads with her roles; it is in no directory, mention, agent
     list, membership, automation, token or `/mcp` (409 `agent.built_in` where one tries). A
     chat is a DM with `conversation.chat` (place `ALONE`, never in `GET /api/dms`), really
@@ -3353,25 +3356,35 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `id` a synonym of `attachment_id` for `lease_repository.claim`, `due_order` by
     `next_attempt_at` then `attachment_id` (`claim` takes a tuple); retention `Keep`).
     `AttachmentService.add` calls `ConversionService.enqueue` in its transaction for a
-    type of `conversions.converted_types()` (`IN_A_CHILD`; with `HERD_CONVERT_DOCLING`
-    also PDF and Office, bullet „Lanes“), the wiki
+    type of `lanes.CONVERTIBLE` (`IN_A_CHILD`, PDF and Office; bullet „Lanes“), the wiki
     import too; `AttachmentOut.conversion` (`ConversionOut`: state, code, truncated,
     converted_at, version; null without a row), read for a page's list in one
     statement (`AttachmentService.conversions`). `ConversionService.retry(actor, id,
     version)` (only from `failed`, `page.edit`, 404 `attachment.not_found` like an
     unseen attachment, 404 `attachment.not_convertible`, 409
-    `attachment.conversion_version_conflict`/`attachment.conversion_state`; a type
-    nobody takes up while `HERD_CONVERT_DOCLING` is off `attachment.conversion_off`,
-    review RA8-13) is Task 4's route.
+    `attachment.conversion_version_conflict`/`attachment.conversion_state`) is Task 4's route.
   - PDF and Office files (Task 8, decisions 12, 13; migration `e9a1c3b5d7f2` on
     `d7f9b1c3e5a8`, expand only; `docs/WIKI.md` „PDF and Office files: the role
     `convert`“). Lanes: `attachment_conversion.lane` `text`|`docling`
-    (`conversion/lanes.py`, pure: `Lane`, `DOCLING_TYPES`, `types_of(docling=)`,
-    `lane_of`; index `ix_attachment_conversion_lane_due`). `HERD_CONVERT_DOCLING`
-    (`false`; API at the upload, the worker's cleanup) queues PDF, DOCX, XLSX and PPTX in
-    the lane `docling`; off, they get no row, and rows already there wait:
-    `ConversionOut.switched_off` (`conversions.is_switched_off`, review M5 MB5-2), which
-    the interface words without a spinner and does not poll.
+    (`conversion/lanes.py`, pure: `Lane`, `DOCUMENT_TYPES`, `CONVERTIBLE`,
+    `lane_of(mime, docling=)`; index `ix_attachment_conversion_lane_due`).
+    `HERD_CONVERT_DOCLING` (`false`; API at the upload, the worker's cleanup) only chooses
+    who reads PDF, DOCX, XLSX and PPTX: off the worker (lane `text`, next bullet), on the
+    role `convert`. After a change of the switch `ConversionRepository.follow_the_switch`
+    (the cleanup's backfill) moves them: on, those waiting, failed or read in part go to
+    the role; off, those waiting go to the worker; never a leased row.
+    - The worker's own readers (spec `2026-12-30-chat-und-dokumente-design.md`; no setting):
+      `documents.DOCUMENTS` (type → reader), run by `child.py` alone, never in the register:
+      `pdf_text` (`pypdf`, imported nowhere else), `docx_text` with `docx_numbering`,
+      `xlsx_text` with `number_formats`, `pptx_text`, over `office_package` (ZIP under
+      `office_limits`) and `office_xml` (the only other module with expat,
+      `tests/test_caldav_xml.py`: a DTD refused, events only, never a whole tree).
+      `document_text` gathers up to 200,000 characters. 25 MiB a file whatever
+      `HERD_CONVERT_MAX_BYTES` says, `bounded.DOCUMENT_MEMORY_BYTES` 256 MiB: it must fit
+      beside the worker in the chart's 512 MiB. What is not read (a scanned page, a chart,
+      an uncomputed formula, a cut) marks the text `truncated`, never silently; a password is
+      `conversion.protected`. A new shape of file joins `tests/support/document_hostile.py`
+      (counted by `test_document_hostile.py`).
     - Role `convert` (`HERD_ROLE=convert`, `app/convert/main.py`; only in the convert
       image): one `ConversionLoop(lane=Lane.DOCLING, docling=…)` beside the internal
       port, no migration, no session or key. Without its interpreter or models it ends

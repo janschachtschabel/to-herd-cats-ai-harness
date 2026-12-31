@@ -122,12 +122,12 @@ for where in "s3" "none"; do
   grep -q "readOnlyRootFilesystem: true" <<<"$worker" || fail "the worker's root is writable ($where)"
   grep -q "mountPath: /data$" <<<"$worker" \
     || fail "the worker converts attachments but has no writable /data for its spool files ($where)"
-  grep -q "sizeLimit: 44040192$" <<<"$worker" \
-    || fail "the worker's spool emptyDir is not twice convert.maxBytes and 32 MiB ($where)"
+  grep -q "sizeLimit: 85983232$" <<<"$worker" \
+    || fail "the worker's spool emptyDir is not twice the 25 MiB of a PDF or Office file and 32 MiB ($where)"
 done
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$(render --set persistence.enabled=false \
-  --set backup.enabled=false --set convert.maxBytes=26214400)")
-grep -q "sizeLimit: 85983232$" <<<"$worker" || fail "the spool emptyDir does not follow convert.maxBytes"
+  --set backup.enabled=false --set convert.maxBytes=65536)")
+grep -q "sizeLimit: 85983232$" <<<"$worker" || fail "a small convert.maxBytes leaves no room for PDF and Office files"
 worker=$(doc Deployment t-to-herd-cats-ai-worker "$(render --set 'persistence.accessModes={ReadWriteMany}')")
 grep -q "claimName: t-to-herd-cats-ai-data" <<<"$worker" || fail "a shared files claim is no longer the worker's /data"
 grep -q "emptyDir" <<<"$worker" && grep -q "sizeLimit" <<<"$worker" && fail "the worker has a spool emptyDir beside its files claim"

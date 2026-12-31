@@ -374,10 +374,10 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   JSON, HTML, DOCX, XLSX, PPTX und ZIP, erkannt am Inhalt; SVG wird abgelehnt, HTML nur
   als Download ausgeliefert (`application/octet-stream`, nie angezeigt; die Regel in
   [WIKI.md](WIKI.md#versionen-papierkorb-tags-anhänge-suche)). Der Worker wandelt
-  Text-, Markdown-, CSV- und HTML-Anhänge in Markdown um und schreibt sie dafür kurz
+  Text-, Markdown-, CSV-, HTML-, PDF- und Office-Anhänge in Markdown um und schreibt sie dafür kurz
   nach `HERD_DATA_DIR/tmp`; im Chart hat er dort ohne gemeinsamen Dateien-Speicher ein
   eigenes `emptyDir` ([WIKI.md](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
-  PDF- und Office-Anhänge wandelt die wahlfreie Rolle `convert` um, ein eigener Container
+  Scans und Tabellen in PDFs liest die wahlfreie Rolle `convert`, ein eigener Container
   mit etwa 5 GiB Speicher (Einstellungen, Modelle, Alarm:
   [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
   Eine Datei wird erst gelöscht, nachdem die Transaktion, die ihren letzten Anhang

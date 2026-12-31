@@ -21,6 +21,7 @@ const chat = {
 
 interface Given {
   available?: boolean
+  canSetUp?: boolean
   withoutTools?: boolean
   extra?: Record<string, unknown>
 }
@@ -37,7 +38,7 @@ function chatApi(given: Given = {}) {
     ...shellRoutes(me, [own]),
     'GET /api/assistant': {
       available: given.available ?? true,
-      can_set_up: false,
+      can_set_up: given.canSetUp ?? false,
       agent_id: 'agent-chat',
       name: 'KI-Chat',
       areas: AREAS,
@@ -64,9 +65,8 @@ function chatApi(given: Given = {}) {
     ...given.extra,
   } as Parameters<typeof mockApi>[0])
 }
-interface Sent {
-  body_md: string
-}
+const leadsTo = (link: HTMLElement, to: string) => expect(link).toHaveAttribute('href', to)
+type Sent = { body_md: string }
 
 describe('the AI chat', () => {
   test(
@@ -149,21 +149,24 @@ describe('the AI chat', () => {
     expect(screen.queryByLabelText('Dateien anfügen', { selector: 'input' })).toBeNull()
   })
 
-  test('not set up yet: a manager sees the way to set it up and no error', async () => {
+  test('on, but no model assigned: a manager sees the way to the assignments and no error', async () => {
     const api = mockApi({
       ...shellRoutes(makeMe(['agent.manage'], { id: 'user-me' })),
       'GET /api/assistant': {
         available: false,
         can_set_up: true,
         agent_id: null,
-        name: 'KI-Chat',
+        name: null,
         areas: [],
         without_tools: false,
       },
       'GET /api/assistant/chats': apiError(404, 'assistant.not_found'),
     })
     await renderApp('/chat')
-    expect(await screen.findByRole('link', { name: 'KI-Chat einrichten' })).toBeVisible()
+    leadsTo(
+      await screen.findByRole('link', { name: 'Zu den Zuordnungen' }),
+      '/admin/ai/assignments',
+    )
     await waitFor(() => expect(api.find('GET', '/api/assistant/chats')).not.toHaveLength(0))
     expect(await screen.findByText('Noch kein Chat.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -179,7 +182,6 @@ describe('the AI chat', () => {
         truncated: false,
         converted_at: null,
         version: 1,
-        switched_off: false,
       },
     })
     const api = chatApi({
@@ -273,10 +275,13 @@ describe('the AI chat', () => {
     expect(screen.queryByRole('button', { name: 'Neuer Chat' })).not.toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
     // The way to them stays as well.
-    expect(await within(nav).findByRole('link', { name: 'KI-Chat' })).toHaveAttribute(
-      'href',
-      '/chat',
-    )
+    leadsTo(await within(nav).findByRole('link', { name: 'KI-Chat' }), '/chat')
+  })
+
+  test('switched off: a manager sees the way to switch it on', async () => {
+    chatApi({ available: false, canSetUp: true })
+    await renderApp('/chat')
+    leadsTo(await screen.findByRole('link', { name: 'KI-Chat einstellen' }), '/admin/assistant')
   })
 
   test('switched off and no chat ever held: no entry leads there', async () => {

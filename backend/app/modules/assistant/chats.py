@@ -2,6 +2,8 @@
 as she likes (`Conversation.chat`, a key of its own), so a run there reads and writes as in
 any DM alone with an agent (`agents/scope.py`, place `ALONE`). They are in no list of
 direct messages. A chat's title is its first message's first line until she names it.
+An organisation's first chat makes the assistant (`setup.first_use`): it is on until an
+administrator switches it off (409 `assistant.off`).
 Deleting one deletes its messages and runs for good (foreign keys), while a run is open
 409 `assistant.chat_busy`. Whoever has no AI has no chats (404 `assistant.not_found`);
 another person's answers like an unknown id (404 `assistant.chat_not_found`), an admin's
@@ -20,9 +22,9 @@ from app.core.principal import PrincipalType, SystemRole
 from app.modules.agents.models import Agent, AgentStatus
 from app.modules.agents.repository import AgentRepository
 from app.modules.ai.effective import effective_assignment
-from app.modules.assistant.areas import Area, Mode, modes_of
+from app.modules.assistant.areas import DEFAULTS, Area, Mode, modes_of
 from app.modules.assistant.repository import ChatRepository
-from app.modules.assistant.setup import not_found
+from app.modules.assistant.setup import first_use, not_found
 from app.modules.messaging.dms import DmEntry, DmService, Opened
 from app.modules.messaging.models import Conversation
 
@@ -31,7 +33,7 @@ from app.modules.messaging.models import Conversation
 class Standing:
     available: bool
     can_set_up: bool
-    agent: Agent | None
+    agent: Agent | None  # None: nobody chatted yet
     modes: dict[Area, Mode | None]
     without_tools: bool  # her model can use none of the areas
 
@@ -52,7 +54,7 @@ class ChatService:
         repo = AgentRepository(self.session, actor.org_id)
         agent = await repo.assistant()
         if agent is None:
-            return Standing(False, manages, None, {}, bare)
+            return Standing(uses, manages, None, dict(DEFAULTS), bare)
         modes = modes_of(await repo.tool_entries(agent.id))
         available = uses and agent.status == AgentStatus.ACTIVE
         return Standing(available, manages, agent, modes, bare)
@@ -65,7 +67,9 @@ class ChatService:
     async def open(self, actor: Actor) -> Opened:
         await self._gate(actor)
         agent = await AgentRepository(self.session, actor.org_id).assistant()
-        if agent is None or agent.status != AgentStatus.ACTIVE:
+        if agent is None:
+            agent = await first_use(self.session, actor)
+        if agent.status != AgentStatus.ACTIVE:
             raise Conflict(code="assistant.off")
         key = hashlib.sha256(f"chat:{uuid.uuid4()}".encode()).hexdigest()
         return await self.dms.make(

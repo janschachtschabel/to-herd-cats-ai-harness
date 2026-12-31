@@ -13,7 +13,8 @@
 # which only the API pod can mount, those files stay); with s3.enabled it uses the store.
 # The conversion loop spools each attachment to /data/tmp on the read-only root (review
 # M5 RA3-2): without the files claim the worker gets an emptyDir at /data, sized for two
-# files of convert.maxBytes and 32 MiB besides. On ReadWriteOncePod without S3 the
+# files of convert.maxBytes, at least of the 25 MiB a PDF or Office file may have, and
+# 32 MiB besides. On ReadWriteOncePod without S3 the
 # worker cannot read the files: their conversions end conversion.unavailable
 # (docs/WIKI.md); use ReadWriteMany or s3.enabled.
 {{- $files := and .Values.persistence.enabled (not .Values.s3.enabled) }}
@@ -162,7 +163,7 @@ spec:
             claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "herd.fullname" .)) }}
           {{- else }}
           emptyDir:
-            sizeLimit: {{ add (mul 2 (int64 .Values.convert.maxBytes)) 33554432 }}
+            sizeLimit: {{ add (mul 2 (max (int64 .Values.convert.maxBytes) 26214400)) 33554432 }}
           {{- end }}
 ---
 # The worker's internal port, for the metrics scrape only (headless: nothing else

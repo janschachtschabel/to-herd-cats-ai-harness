@@ -2307,9 +2307,7 @@ export interface paths {
          * Retry Attachment Conversion
          * @description „Neu umwandeln“: a failed conversion queued again (`page.edit` on its page; 409
          *     `attachment.conversion_state` with `details.state` unless failed, 409
-         *     `attachment.conversion_version_conflict` at another version, 409
-         *     `attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is
-         *     off).
+         *     `attachment.conversion_version_conflict` at another version).
          */
         post: operations["retry_attachment_conversion_api_attachments__attachment_id__conversion_post"];
         delete?: never;
@@ -8394,7 +8392,8 @@ export interface components {
         };
         /**
          * AssistantOut
-         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on;
+         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on and
+         *     off; `agent_id` null: nobody chatted yet, the first chat makes it;
          *     `without_tools`: her model takes no tools, so the chat can use none of the areas.
          */
         AssistantOut: {
@@ -8431,7 +8430,7 @@ export interface components {
         };
         /**
          * AssistantSettingsOut
-         * @description `version` 0: never set up; the areas are then what a first saving gives.
+         * @description `version` 0: nobody chatted or saved yet; it is on, at the areas shown.
          */
         AssistantSettingsOut: {
             /** Agent Id */
@@ -9659,9 +9658,8 @@ export interface components {
          * ConversionOut
          * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
          *     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
-         *     `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
-         *     was done or failed; `switched_off`: queued, but PDF and Office files are not converted
-         *     now (HERD_CONVERT_DOCLING). `version` guards "Neu umwandeln".
+         *     `conversion.too_large|too_costly|empty|protected|unavailable|error`);
+         *     `converted_at`: when it was done or failed. `version` guards "Neu umwandeln".
          */
         ConversionOut: {
             /** Converted At */
@@ -9669,8 +9667,6 @@ export interface components {
             /** Error Code */
             error_code: string | null;
             state: components["schemas"]["ConversionState"];
-            /** Switched Off */
-            switched_off: boolean;
             /** Truncated */
             truncated: boolean;
             /** Version */

@@ -159,9 +159,9 @@ Drive lesen** (Task 17), und der Betrieb (Task 21). Vorgeführt in
   könnte, sie übernimmt man als Seite. Vorgewählt ist die Seite, an der der Verweis
   hängt. Von da an ist die Kopie ein Anhang wie ein hochgeladener: Wer die Seite liest,
   lädt sie herunter, auch ohne Zugang bei Google; es gelten dieselben Dateitypen,
-  dieselbe Größe (25 MiB) und derselbe Virenscan, und Text, Markdown, CSV und HTML
-  werden umgewandelt ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)), PDF und
-  Office-Dateien ebenso, wo die Rolle `convert` läuft
+  dieselbe Größe (25 MiB) und derselbe Virenscan, und Text, Markdown, CSV, HTML, PDF
+  und Office-Dateien werden umgewandelt
+  ([`WIKI.md`](WIKI.md#anhänge-als-markdown-seit-m5-rest)), Scans, wo die Rolle `convert` läuft
   ([`WIKI.md`](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Fehlt dem
   Namen die Endung, bekommt die Kopie die ihres Typs. Ist die Datei irgendwo für KI
   gesperrt oder hat der Bereich des Verweises die KI-Richtlinie „Keine KI“, wird es auch

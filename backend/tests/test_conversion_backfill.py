@@ -5,7 +5,6 @@ batch of BACKFILL_BATCH, oldest first; a failure of that part stops no other par
 import asyncio
 import time
 import uuid
-from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -145,10 +144,10 @@ async def test_a_walk_reads_on_and_begins_again_once_it_ended(
     real = ConversionRepository.backfill
 
     async def watched(
-        self: ConversionRepository, mimes: Sequence[str], now: datetime, limit: int, **kw: Any
+        self: ConversionRepository, now: datetime, limit: int, **kw: Any
     ) -> list[uuid.UUID]:
         asked.append(kw.get("after"))
-        return await real(self, mimes, now, limit, **kw)
+        return await real(self, now, limit, **kw)
 
     monkeypatch.setattr(ConversionRepository, "backfill", watched)
     loop = DueLoop(real_db.database, clock=SettableClock(utcnow()))

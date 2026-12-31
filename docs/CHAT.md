@@ -7,8 +7,10 @@ or choose an agent for it. It reads documents, knows the knowledge of the app an
 work with tickets, calendars, mail and the rest, as far as the administration allows it and
 the person asking may do so herself.
 
-It is **switched off** after the installation: from the moment it is on, what people ask and
-what the chat reads for them goes to your AI provider, and somebody should decide that.
+It is **on from the start** for everyone who has an AI model assigned. What people ask and what
+the chat reads for them goes to the AI provider the administration connected; before that there
+is no model and no answer. The administration can [switch the chat off](#for-the-administration)
+at any time.
 
 ## For people
 
@@ -40,9 +42,12 @@ your own space (page "Files"), which only you see, and linked in the message. Be
 each file says whether the AI you chat with can read it:
 
 - Text, Markdown, CSV and HTML files work everywhere.
-- **PDF, Word, Excel and PowerPoint** need the optional conversion service; without it the
-  file is stored, but the chat cannot read it. How to run it:
-  [PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert).
+- **PDF, Word, Excel and PowerPoint** files (`.pdf`, `.docx`, `.xlsx`, `.pptx`, up to 25 MiB)
+  work everywhere too: the chat reads their text and tables. It does not see pictures and
+  charts, and a table in a PDF arrives as lines of text.
+- **Scans**, PDFs that are only pictures of pages, need the optional conversion service, which
+  recognises text: [PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert). A
+  file with a password cannot be read; save it without one first.
 
 Taking a file out of a message leaves it in your space. You delete it there, under "Files".
 
@@ -60,7 +65,9 @@ While the chat waits, a further message of yours there is taken up once it is do
 
 ## For the administration
 
-"Administration → AI chat" (right `agent.manage`). You need an AI connection and a model for
+The chat is on without anybody setting it up; "Administration → AI chat" (right
+`agent.manage`) changes what it may do and switches it off or on again. Your choice stays
+through every update. You need an AI connection and a model for
 the people who are to chat: [Connecting a language model](AI.md#connecting-a-language-model).
 Everyone chats with the model assigned to **them**; usage and
 [budgets](AI.md#budgets-apiaibudgets-aimanage) count for them as always.
@@ -99,9 +106,9 @@ or release tools of connected [MCP servers](MCP.md). If you set a single tool, i
 Switching the chat off deletes nothing: people can still read and delete their chats, but
 get no answers. Changes to the settings are in the audit log ("AI chat set").
 
-When you update from 1.3.0 with several app processes side by side, turn the chat on only once
-every one of them runs the new release: a process of 1.3.0 shows the AI chats among the direct
-messages.
+When you update from 1.3.0 with several app processes side by side, let people use the chat only
+once every one of them runs the new release: a process of 1.3.0 shows the AI chats among the
+direct messages.
 
 ## Keeping knowledge from AI
 
