@@ -67,7 +67,7 @@ async def test_a_draft_in_the_space_stops_no_write(bench: Bench, alice_space: An
     bench.stub.state.replies.extend(
         [
             call("list_tree", space_id=sid),
-            call("create_page", space_id=sid, title="Bienen", content_md="x", reason="r"),
+            call("create_page", space_id=sid, title="Bienen", content_md="x"),
             {"content": "Fertig."},
         ]
     )
@@ -112,7 +112,7 @@ async def test_a_file_in_a_team_space_is_read_and_a_page_written(bench: Bench) -
         [
             call("read_attachment", attachment_id=file["id"]),
             call("list_tree", space_id=space["id"]),
-            call("create_page", space_id=space["id"], title="Bienen", content_md="x", reason="r"),
+            call("create_page", space_id=space["id"], title="Bienen", content_md="x"),
             {"content": "Fertig."},
         ]
     )
@@ -130,7 +130,7 @@ async def test_the_weekly_check_writes_in_a_team_space(bench: Bench) -> None:
     bench.stub.state.replies.extend(
         [
             call("list_tree", space_id=space["id"]),
-            call("create_page", space_id=space["id"], title="Neu", content_md="x", reason="r"),
+            call("create_page", space_id=space["id"], title="Neu", content_md="x"),
             {"content": "Geprüft."},
         ]
     )
@@ -162,7 +162,7 @@ async def test_what_the_file_task_writes_wakes_nothing(bench: Bench, alice_space
     await woken(bench, "attachment.uploaded")
     bench.stub.state.replies.extend(
         [
-            call("create_page", space_id=sid, title="Bienen", content_md="x", reason="r"),
+            call("create_page", space_id=sid, title="Bienen", content_md="x"),
             {"content": "Fertig."},
         ]
     )

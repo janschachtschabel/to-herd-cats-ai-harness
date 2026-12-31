@@ -160,7 +160,6 @@ async def test_a_changed_page_is_taken_in_by_the_agent_itself(bench: Bench) -> N
                 space_id=space["id"],
                 title="Bienen",
                 content_md="Bienen verständigen sich im Tanz.",
-                reason="Aus dem Artikel",
             ),
             {"content": "Eine Seite über Bienen angelegt."},
         ]
