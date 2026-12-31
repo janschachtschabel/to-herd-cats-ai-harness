@@ -321,8 +321,9 @@ umstellen. Auf Englisch heißt der Bereich „Team North“.
 Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
 App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
 Seitendiskussion, zwei Anhängen an der Seite „Urlaub“ (eine Tabelle und eine
-Textdatei, die der Worker in Markdown umwandelt), Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
-einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
+Textdatei, die der Worker in Markdown umwandelt), Tickets, Sprints,
+einem Whiteboard mit Ideen und einem Kalender mit einer Serie, Antworten und einer
+Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
 zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
 beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und
 „meeting-briefing“, organisationsweit übernommen; gibt es schon einen Skill dieses
@@ -387,7 +388,8 @@ wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzu
 Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
 Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den drei Konten,
 nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
-(Personen, Seiten, Nachrichten, Tickets, Sprints, Kalender, Agenten). Zustände:
+(Personen, Seiten, Nachrichten, Tickets, Sprints, Whiteboard, Kalender,
+Agenten). Zustände:
 
 | Zustand | Bedeutung |
 |---|---|

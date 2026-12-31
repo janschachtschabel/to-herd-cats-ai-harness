@@ -29,7 +29,9 @@ def _tree(name: str) -> ast.Module:
 
 
 def test_the_load_builds_only_the_parts_without_stubs() -> None:
-    assert runner.UI_PARTS == frozenset({"pages", "messaging", "tickets", "sprints", "calendar"})
+    assert runner.UI_PARTS == frozenset(
+        {"pages", "messaging", "tickets", "sprints", "boards", "calendar"}
+    )
     assert runner.UI_PARTS.isdisjoint(COMMAND_ONLY)
     assert built_parts(runner.UI_PARTS) == runner.UI_PARTS  # each with what it needs
     assert all(NEEDS.get(part, frozenset()) <= runner.UI_PARTS for part in runner.UI_PARTS)

@@ -654,6 +654,13 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       url: "/admin/ai/index",
       ready: (p) => expect(p.getByRole("button", { name: WORDS.installModel })).toBeEnabled(),
     });
+
+    const boards = await call(anna.context, "GET", `/api/spaces/${space.id}/boards`);
+    await anna.shot("whiteboard", {
+      url: `${spaceUrl}/whiteboards/${boards.items[0].id}`,
+      ready: (p) => expect(p.locator(".react-flow__edge")).toHaveCount(1),
+      full: false,
+    });
   } finally {
     const out = findings.write();
     console.log(`tour: ${out.shots.length} pictures, ${out.findings.length} findings`);

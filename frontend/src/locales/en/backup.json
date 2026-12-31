@@ -194,6 +194,7 @@
         "messaging": "Messages",
         "tickets": "Tickets",
         "sprints": "Sprints",
+        "boards": "Whiteboard",
         "calendar": "Calendar",
         "agents": "Agents"
       },
@@ -202,7 +203,7 @@
         "text": "Sample content for trying the app out. Loading takes a few minutes; you see what is being made meanwhile.",
         "made": "What you get:",
         "people": "three people who can sign in with the password below:",
-        "space": "the space “{{team}}” with pages, channels, messages, tickets, sprints and a calendar",
+        "space": "the space “{{team}}” with pages, channels, messages, tickets, sprints, a whiteboard and a calendar",
         "agents": "two AI agents, if an AI model is already set up for everyone",
         "notMade": "Nothing is sent outside, no agent starts working, and your settings stay as they are.",
         "fresh": "The installation is still empty.",

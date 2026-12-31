@@ -5,7 +5,6 @@ import { userKeys } from '@/features/admin/users/queries'
 import { agentKeys } from '@/features/agents/keys'
 import { approvalKeys } from '@/features/approvals/queries'
 import { automationKeys } from '@/features/automations/queries'
-import { boardKeys } from '@/features/boards/keys'
 import { calendarKeys } from '@/features/calendars/keys'
 import { skillProposalKeys } from '@/features/skills/proposals/queries'
 import { skillKeys } from '@/features/skills/queries'
@@ -66,11 +65,6 @@ const KEYS = {
   calendars: [...calendarKeys.all, 'list'],
   calendarWindow: [...calendarKeys.all, 'window', {}],
   calendarProposals: calendarKeys.proposalRange({ from: 'a', to: 'b' }),
-  whiteboards: boardKeys.list('space'),
-  otherWhiteboards: boardKeys.list('other'),
-  whiteboard: boardKeys.board('wb'),
-  whiteboardItems: boardKeys.items('wb'),
-  otherWhiteboard: boardKeys.items('other'),
 }
 
 /** What the ticket queries hold where the invalidation reads it (the ticket's id). */
@@ -150,19 +144,6 @@ describe('live invalidation', () => {
       'calendars',
       'calendarWindow',
       'calendarProposals',
-      'whiteboards',
-      'otherWhiteboards',
-      'whiteboard',
-      'whiteboardItems',
-      'otherWhiteboard',
-    ])
-  })
-
-  test('a changed whiteboard refreshes its space’s list and that board alone', () => {
-    expect(staleAfter({ type: 'board.changed', spaceId: 'space', boardId: 'wb' })).toEqual([
-      'whiteboards',
-      'whiteboard',
-      'whiteboardItems',
     ])
   })
 

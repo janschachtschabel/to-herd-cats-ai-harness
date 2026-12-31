@@ -78,7 +78,7 @@ eine Seiten-Diskussion mit Systemmeldungen, dazu elf Tickets: ein Epic mit Stori
 Aufgaben und einem Fehler in mehreren Status samt einem eigenen Status „Blockiert“,
 Zuweisungen, Tags, eine verknüpfte Seite, Kommentare und ein Ticket-Schlüssel im Kanal;
 drei Sprints: „Sprint 45“ abgeschlossen mit Bilanz, „Sprint 46“ laufend, „Sprint 47“
-geplant, und ein Vorrat; der Worker muss laufen). Das Kommando ist
+geplant, und ein Vorrat; ein Whiteboard mit Ideen für den Kick-off; der Worker muss laufen). Das Kommando ist
 `backend/scripts/demo_seed.py`; die Bausteine der Demo liegen in `backend/app/demo/`
 (im Image, damit die Verwaltung sie später auch laden kann):
 

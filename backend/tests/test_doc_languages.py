@@ -28,6 +28,7 @@ PAIRS = {
     "docs/OBSIDIAN.md": "docs/de/OBSIDIAN.md",
     "docs/MESSAGING.md": "docs/de/NACHRICHTEN.md",
     "docs/TICKETS.md": "docs/de/TICKETS.md",
+    "docs/WHITEBOARDS.md": "docs/de/WHITEBOARDS.md",
     "docs/CALENDAR.md": "docs/de/KALENDER.md",
     "docs/AI.md": "docs/de/KI.md",
     "docs/AI-AGENTS.md": "docs/de/AGENTEN.md",

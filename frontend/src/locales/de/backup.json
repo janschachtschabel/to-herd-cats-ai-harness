@@ -194,6 +194,7 @@
         "messaging": "Nachrichten",
         "tickets": "Tickets",
         "sprints": "Sprints",
+        "boards": "Whiteboard",
         "calendar": "Kalender",
         "agents": "Agenten"
       },
@@ -202,7 +203,7 @@
         "text": "Beispielinhalt zum Ausprobieren. Das Laden dauert einige Minuten; du siehst dabei, was gerade entsteht.",
         "made": "Das bekommst du:",
         "people": "drei Personen, die sich mit dem Passwort unten anmelden können:",
-        "space": "den Bereich „{{team}}“ mit Seiten, Kanälen, Nachrichten, Tickets, Sprints und einem Kalender",
+        "space": "den Bereich „{{team}}“ mit Seiten, Kanälen, Nachrichten, Tickets, Sprints, einem Whiteboard und einem Kalender",
         "agents": "zwei KI-Agenten, falls schon ein KI-Modell für alle eingerichtet ist",
         "notMade": "Es wird nichts nach außen gesendet, kein Agent beginnt zu arbeiten, und deine Einstellungen bleiben, wie sie sind.",
         "fresh": "Die Installation ist noch leer.",

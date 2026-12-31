@@ -33,6 +33,7 @@
     },
     "admin": {
       "description": "On whiteboards, teams collect ideas on notes together and connect them. Every space can have its own.",
+      "docs": "Guide to whiteboards",
       "enabled": "Offer whiteboards",
       "enabledHelp": "Everyone who may read a space sees its whiteboards. Editors and above may create and change them.",
       "offTitle": "Switch whiteboards off?",

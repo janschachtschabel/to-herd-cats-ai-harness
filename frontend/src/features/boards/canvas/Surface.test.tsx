@@ -71,7 +71,8 @@ it('the keys on one of several selected things apply to all of them', async () =
   await waitFor(() => expect(server.rows.get('a')?.deleted).toBe(true))
   expect(server.rows.get('c')?.deleted).toBe(false)
   press('c', 'Delete')
-  await waitFor(() => expect(server.rows.get('c')?.deleted).toBe(true))
+  // It waits its second after the request before.
+  await waitFor(() => expect(server.rows.get('c')?.deleted).toBe(true), { timeout: 3_000 })
 })
 
 it('a reader selects, and no key or double click changes anything', async () => {

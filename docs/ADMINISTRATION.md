@@ -158,6 +158,9 @@ those who manage it:
 Every member sees the space's AI policy, agents' write policy and review interval, so
 nobody has to guess what AI may read there.
 
+Every space offers **whiteboards** for collecting ideas; "Administration → Whiteboards" switches
+them off for everybody ([Whiteboards](WHITEBOARDS.md#for-the-administration)).
+
 ## 5. AI and agents
 
 The app works without AI: wiki, tickets, messages, calendar and search all run without it.

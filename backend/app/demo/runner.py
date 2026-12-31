@@ -50,7 +50,7 @@ from app.modules.backups.repository import BackupRunRepository
 logger = logging.getLogger(__name__)
 
 CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
-UI_PARTS = frozenset({"pages", "messaging", "tickets", "sprints", "calendar"})
+UI_PARTS = frozenset({"pages", "messaging", "tickets", "sprints", "boards", "calendar"})
 WAIT_SECONDS = 60.0  # for the worker's system entries
 BACKUP_WAIT_SECONDS = 15 * 60.0
 TAKE_UP_SECONDS = 60.0  # for a worker to take up the backup before (review RM-5)

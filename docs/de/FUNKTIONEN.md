@@ -56,6 +56,14 @@ geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
 
 ![Das Board des Bereichs „Team Nord“: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
 
+## Whiteboards für Ideen
+
+Notizzettel auf einer Fläche ohne Rand, in Rahmen geordnet und mit Pfeilen verbunden, von
+mehreren zugleich. KI-Mitarbeiter lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
+für KI sperren. Mehr: [Whiteboards](WHITEBOARDS.md).
+
+![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)
+
 ## Ein Kalender für das Team
 
 Kalender je Bereich und ein eigener, Serien, Einladungen, Erinnerungen und frei/belegt.

@@ -145,7 +145,8 @@ Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (leve
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
-rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 40 tools.
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); whiteboards (`list_boards`, `read_board`, `suggest_board_notes`)
+make the catalog 43 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
@@ -216,6 +217,7 @@ holds every SVG inert (no script, foreignObject, event attribute, outside addres
 excepted) and each diagram shown with alternative text; a change of what a diagram
 draws is drawn again and its PNG looked at),
 `docs/OBSIDIAN.md` (vaults: import, export, the plugin, the switch),
+`docs/WHITEBOARDS.md` (whiteboards for people, for AI members, the switch),
 `docs/SICHERUNG.md` (backup, restore, retention), `docs/DOCKER-SERVER.md` (install on a
 server with Docker, through a hosting provider's Docker manager or the command line;
 it names no provider (Jan, 24 Dec 2026), the simplest path: `DOMAIN`, then the setup wizard with the code from
@@ -238,7 +240,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 55 stations as
+the wizard, loads the demo in that language and takes 56 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -3001,6 +3003,25 @@ both languages. The interface review against unslop (CC BY 4.0) is
     first read; a row gone meanwhile is 404. A model without tools: `AssistantOut.without_tools`.
   - Files go to the person's own page for loose files; `FilesPageOut.no_ai` says when no AI
     reads there.
+- Whiteboards (spec and plan `2026-12-30-whiteboard*.md`, documents `WHITEBOARDS.md`;
+  migration `e8c4a2f6d1b3`, no setting; `modules/boards`, frontend `features/boards`):
+  - Tables `board`, `board_item` (note, text, frame, connection), `board_setting` (on by
+    default). Off, or unseen: 404 `board.not_found`. A board's `revision` rises with each
+    change and stamps the items it wrote; `GET …/items?since=` reads what is newer, `POST
+    …/changes` writes up to 200 items atomically at their versions. Live `board.changed`
+    carries ids only.
+  - What an AI member sees goes through `boards/ai_reading.BoardReader` alone; a run notes a
+    board it read in `Reads.boards`. AI only ever suggests (`suggest_board_notes`); nothing
+    of a person's is changed or deleted by it.
+  - Browser: `canvas/sync.ts` holds what is stored and what she did on top of it; nothing from
+    outside takes an unsent edit away. A lost answer sends the very same request again (the
+    ids are the browser's), after asking who is signed in; another's words never go under
+    hers unseen (`store.settle`, `ConflictDialog`). `syncs.ts` keeps a board left with
+    something unsent. The words are cleaned as the server does (`items.fitting`,
+    `words.samples.json` holds both). `test/boardServer.ts` stands in for the server: change
+    it with `boards/items.py`.
+  - `@xyflow/react` is imported in `canvas/` alone, a chunk of its own; no HTML in words. All
+    that the mouse does the keyboard does too. e2e `boards.spec.mjs`, `boards-care.spec.mjs`.
 - Lock for AI down the tree: `ai_lock.AiLockService.set_branch`; whatever comes below a locked
   page (made, moved, imported: `siblings.locks`; restored: `trash.restore`) is locked with it.
   A new way to put a page somewhere asks the parent too; a restore asks up through trashed

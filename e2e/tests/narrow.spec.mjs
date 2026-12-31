@@ -53,6 +53,23 @@ for (const [path, shown] of [
   });
 }
 
+test("a space's whiteboards and one of them fit a phone", async () => {
+  const { id } = await call(owner, "POST", "/api/spaces", { name: "Schmale Tafel", kind: "team" });
+  const title = "Ein Whiteboard mit einem recht langen Titel für ein schmales Telefon";
+  const board = await call(owner, "POST", `/api/spaces/${id}/boards`, { title });
+  const page = await owner.newPage();
+  for (const [path, shown] of [
+    ["", "main li a"],
+    [`/${board.id}`, ".react-flow"],
+  ]) {
+    await page.goto(`/spaces/${id}/whiteboards${path}`);
+    await expect(page.locator(shown).first()).toBeVisible();
+    expect(await cutOff(page)).toBeNull();
+    expect(await sideways(page)).toBe(0);
+  }
+  await page.close();
+});
+
 test("an agent's page fits a phone: nothing cut off, no sideways scrolling", async () => {
   const { hilda } = await aiBasics(owner);
   const page = await owner.newPage();

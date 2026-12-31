@@ -140,6 +140,7 @@ gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)). **Vorhanden 
 nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML im Worker; PDF und Office,
 auch gescannte, in der wahlfreien Rolle `convert`) und die Suche nach Bedeutung mit einem
 lokalen Modell, aus, bis es geladen ist ([Messung](#gemessen-hybride-suche-m5-rest)).
+**Vorhanden (nach 1.4.0):** [Whiteboards](#whiteboards-nach-140) je Bereich.
 
 | | |
 |---|---|
@@ -1051,6 +1052,20 @@ Vorschau und „Als Seite anlegen“ in der Anhangsliste. Keine neue Laufzeit-Ab
 - **Kosten:** 200 Dateien zu 200 KiB in rund 26 s auf einem Worker, der dabei um
   2–3 MiB wächst; ein Kind rund 16 MiB, bei 5 MiB teuren HTMLs bis 151 MiB
   (siehe „Gemessen: Umwandlung von Anhängen“ und „Empfehlung Request und Limit“).
+
+### Whiteboards (nach 1.4.0)
+
+Notizen, Text, Rahmen und Verbindungen je Bereich ([`WHITEBOARDS.md`](de/WHITEBOARDS.md));
+Tabellen `board`, `board_item`, `board_setting` (Migration `e8c4a2f6d1b3`), keine neue
+Einstellung, kein neuer Prozess, keine Verbindung nach außen. Im Frontend `@xyflow/react`
+(MIT) in einem eigenen Teil des Bündels, den nur lädt, wer ein Whiteboard öffnet.
+
+- **Laufzeit:** Jede Änderung geht nach höchstens 1 s als ein Aufruf mit bis zu 200
+  Elementen an die API, zählt als ein Schreibzugriff und meldet sich über die Outbox als ein
+  `board.changed` mit Kennungen; die anderen Browser lesen nur, was seit ihrer Revision kam.
+- **Kosten:** Ein volles Whiteboard (1.000 Notizen) ist im Browsertest auf dieser Maschine
+  in 1,3 s offen, 20 Schritte eines Ziehens dauern 0,6 s. Gelöschtes räumt der Worker nach
+  30 Tagen weg.
 
 ## Abhängigkeiten
 

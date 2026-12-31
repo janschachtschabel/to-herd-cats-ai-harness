@@ -315,7 +315,8 @@ space is called "Team North".
 Clara; the owner types their password in the dialog, the app's password rules apply),
 the team space "Team Nord" with pages, channels, a direct message, a page discussion,
 two attachments on the page "Leave" (a table and a text file, which the worker converts to
-Markdown), tickets, sprints and a calendar with a series, answers and a reminder. If an AI model
+Markdown), tickets, sprints, a whiteboard with ideas and a calendar with a series, answers
+and a reminder. If an AI model
 is assigned to everyone (the default assignment), two agents (Hilda and Otto) are added
 as members of "Team Nord", **without a run**, and both carry two skills from the shipped
 library ("documentation" and "meeting-briefing", adopted organisation-wide; if a skill
@@ -377,7 +378,7 @@ browser), at most one per process. It acts with a session of the owner's own (de
 "Demo-Daten"), which is ended at the end. The demo people's password lives only in the
 memory of this task and as a hash on the three accounts, never in a row, a log, an audit
 or an answer. The page shows the step (People, Pages, Messages, Tickets, Sprints,
-Calendar, Agents). States:
+Whiteboard, Calendar, Agents). States:
 
 | State | Meaning |
 |---|---|

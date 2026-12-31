@@ -46,13 +46,13 @@ Tafel ebenso.
 
 - `GET|POST /api/spaces/{id}/boards`, `GET|PATCH|DELETE /api/boards/{id}`,
   `POST /api/boards/{id}/restore`.
-- `GET /api/boards/{id}/items?since=&cursor=&limit=`: ohne `since` alles Bestehende, mit
+- `GET /api/boards/{id}/items?since=&live=&limit=`: ohne `since` alles Bestehende, mit
   `since` alles, was danach kam, Gelöschtes eingeschlossen. Ordnung (revision, id). Die
   Revision steigt unter der Sperre der Tafelzeile, darum fehlt nach einer gesehenen Revision nie
   eine frühere.
 - `POST /api/boards/{id}/changes`: anlegen, ändern (mit `version`), löschen (mit `version`),
   zurückholen; zusammen ≤ 200, ganz oder gar nicht. 409 `board.item_conflict` nennt die ids;
-  409 `board.item_exists`; 422 `board.connection_invalid`, `board.full`. Mit einer Notiz gehen
+  409 `board.item_exists`; 409 `board.full`; 422 `board.connection_invalid`. Mit einer Notiz gehen
   ihre Verbindungen; ein Zurückholen bringt sie mit, wenn sie zusammen gingen.
 - `GET|PUT /api/admin/board-settings`: der Schalter, `version`.
 

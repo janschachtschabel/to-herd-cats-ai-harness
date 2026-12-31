@@ -13,6 +13,7 @@ import httpx
 
 from app.demo import ai as demo_ai
 from app.demo import automations as demo_automations
+from app.demo import boards as demo_boards
 from app.demo import calendar as demo_calendar
 from app.demo import drive as demo_drive
 from app.demo import mail as demo_mail
@@ -61,6 +62,7 @@ class Seeded:
     emails: dict[str, str] = field(default_factory=dict)
     channels: dict[str, str] = field(default_factory=dict)
     dm_id: str = ""
+    board_id: str = ""
     tickets: SeededTickets = field(default_factory=SeededTickets)
     sprints: dict[str, str] = field(default_factory=dict)  # ids by name
     ai: demo_ai.SeededAi | None = None
@@ -151,6 +153,11 @@ async def seed(
     try:
         await demo_people.introduce(people, locale=locale)
         await _content(admin, people, seeded, built, step, settle=settle, wait_seconds=wait_seconds)
+        if "boards" in built:
+            await step("boards")
+            seeded.board_id = await demo_boards.build(
+                people, space_id=seeded.space_id, locale=locale
+            )
         if "ai" in built and ai is not None:
             await step("ai")
             await _agents(admin, people, seeded, built, ai=ai, wait_seconds=wait_seconds)

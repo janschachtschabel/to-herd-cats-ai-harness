@@ -88,6 +88,13 @@ ticket can have sub-tickets and be linked to pages. More in
 
 ![A ticket with status, assignment, due date, sprint, tags and an attached Drive folder](images/tour/en/19-ticket.webp)
 
+## Whiteboards
+
+Every space has **whiteboards** for collecting ideas together: double-click an empty place and
+write a note, sort notes into frames, join them with arrows. Everybody sees the others' changes
+at once. AI members can read a whiteboard and suggest notes, which you accept or decline. More
+in [WHITEBOARDS.md](WHITEBOARDS.md#for-people).
+
 ## Calendar
 
 Under "Work" → "Calendar" you see the calendars of your spaces and your own, as a month,

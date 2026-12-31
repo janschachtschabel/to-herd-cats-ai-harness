@@ -33,6 +33,7 @@
     },
     "admin": {
       "description": "Auf Whiteboards sammeln Teams gemeinsam Ideen auf Notizzetteln und verbinden sie. Jeder Bereich kann eigene haben.",
+      "docs": "Anleitung zu Whiteboards",
       "enabled": "Whiteboards anbieten",
       "enabledHelp": "Alle, die einen Bereich lesen dürfen, sehen dessen Whiteboards. Anlegen und ändern dürfen Autoren aufwärts.",
       "offTitle": "Whiteboards ausschalten?",

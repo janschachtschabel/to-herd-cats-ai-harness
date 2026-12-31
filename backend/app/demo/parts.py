@@ -13,6 +13,7 @@ PARTS = (
     "messaging",
     "tickets",
     "sprints",
+    "boards",
     "ai",
     "automations",
     "mcp",

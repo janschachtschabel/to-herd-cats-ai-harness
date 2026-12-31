@@ -73,7 +73,8 @@ pages, channels with threads, mentions and reactions, a direct message, a page
 discussion with system entries, plus eleven tickets: an epic with stories, tasks and a
 bug in several statuses including a status of its own "Blockiert", assignments, tags,
 a linked page, comments and a ticket key in the channel; three sprints: "Sprint 45"
-closed with its tally, "Sprint 46" running, "Sprint 47" planned, and a backlog; the
+closed with its tally, "Sprint 46" running, "Sprint 47" planned, and a backlog; a
+whiteboard with ideas for the kick-off; the
 worker must run). The command is `backend/scripts/demo_seed.py`; the building blocks of
 the demo are in `backend/app/demo/` (in the image, so that the administration can load
 them later too):

@@ -55,6 +55,14 @@ day, sprints keep a tally. More: [Tickets](TICKETS.md).
 
 ![The board of the space "Team North": tickets in the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
 
+## Whiteboards for ideas
+
+Sticky notes on endless paper, sorted into frames and joined with arrows, by several people at
+once. AI members read a board and suggest notes; a board can be locked for AI. More:
+[Whiteboards](WHITEBOARDS.md).
+
+![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
+
 ## A calendar for the team
 
 Calendars per space and a personal one, series, invitations, reminders and free/busy.

@@ -144,6 +144,10 @@ Drive-Ordner daran.
 
 ![Mein Board: die Anna zugewiesenen Tickets nach Statuskategorie](../images/tour/de/20-my-board.webp)
 
+## Whiteboards
+
+![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)
+
 ## Der Kalender
 
 Jeder Bereich hat Kalender. Die Kalenderseite zeigt außerdem Sprints, Fälligkeiten von

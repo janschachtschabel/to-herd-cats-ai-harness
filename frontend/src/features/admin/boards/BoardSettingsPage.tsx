@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import { isConflict, SaveError } from '@/features/shared/forms'
+import { HelpLink } from '@/features/shared/help/HelpLink'
 import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
 import {
@@ -73,6 +74,9 @@ function SwitchForm({ settings }: { settings: BoardSettings }) {
         label={t('boards.admin.enabled')}
         help={t('boards.admin.enabledHelp')}
       />
+      <p>
+        <HelpLink doc="whiteboards">{t('boards.admin.docs')}</HelpLink>
+      </p>
       {!asking && <SaveError error={save.error} onReload={() => void reload()} />}
       <div>
         <Button type="submit" size="sm" disabled={save.isPending || enabled === settings.enabled}>

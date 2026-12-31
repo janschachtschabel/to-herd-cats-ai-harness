@@ -607,7 +607,7 @@ nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
 
 Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
 drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
-Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
+Sprints, einem Whiteboard und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
 Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Kommandozeile. Der Weg ist für beide
 derselbe, auch für eine Inhaberin aus `ADMIN_EMAIL`, die den Einrichtungsdialog nie
 gesehen hat; kürzer geht es über die Karte „Demo-Daten“ der „Ersten Schritte“, die in den
@@ -630,7 +630,7 @@ dann zu den vorhandenen dazu.
 `<projekt>_backups` (dieser Stack hat eines; das Archiv erscheint auch unter
 `docker compose exec backup python -m app.ops backup list`). Danach legt sie Personen und
 Inhalte an; die Seite zeigt den Schritt (Sicherung, Personen, Seiten, Nachrichten,
-Aufgaben, Sprints, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
+Aufgaben, Sprints, Whiteboard, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
 Dienst `app` selbst (Rolle `all`: API und Worker in einem Container); es muss nichts
 zusätzlich gestartet werden.
 
