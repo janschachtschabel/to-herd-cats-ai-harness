@@ -42,6 +42,7 @@ WRITING = {
     "propose_skill": 2,
     "update_memory": 2,
     "update_page": 3,
+    "create_page": 3,
     "assign_ticket": 3,
     "post_message": 3,
     "propose_event": 2,
@@ -53,11 +54,13 @@ WRITING = {
 def test_the_levels_offer_the_writing_tools() -> None:
     for name, level in WRITING.items():
         assert CATALOG[name].level == level
-    names = {level: {s.name for s in allowed(level, offered(), {})} for level in (1, 2, 3)}
+    names = {
+        level: {s.name for s in allowed(level, offered(assistant=False), {})} for level in (1, 2, 3)
+    }
     assert not names[1] & set(WRITING)
     assert names[2] & set(WRITING) == {n for n, lv in WRITING.items() if lv == 2}
     assert names[3] >= set(WRITING)
-    held = allowed(3, offered(), {"update_page": Grant.BLOCK})
+    held = allowed(3, offered(assistant=False), {"update_page": Grant.BLOCK})
     assert "update_page" not in {s.name for s in held}
 
 

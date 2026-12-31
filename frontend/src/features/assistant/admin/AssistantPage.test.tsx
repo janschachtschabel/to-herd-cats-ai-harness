@@ -127,7 +127,7 @@ describe('setting the AI chat up', () => {
     await user.click(await screen.findByText(/2 von 2 Werkzeugen nutzbar/))
     const table = screen.getByRole('table', { name: 'Werkzeuge des Chats' })
     const choice = within(table).getByRole('combobox', { name: 'Freigabe für E-Mail senden' })
-    expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('Standard (nach Freigabe)')
+    expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('Standard (Freigabe)')
     expect(screen.queryByText(/Stufe/)).toBeNull()
   })
 })

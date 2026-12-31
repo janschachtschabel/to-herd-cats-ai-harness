@@ -9,10 +9,11 @@ import { useAgentAutomations, useMyAgentAutomations } from '@/features/automatio
 import type { Agent } from '../queries'
 import { TasksLink } from '../TasksHint'
 import { SetupSection } from './SetupSection'
+import { TasksFromInstructions } from './TasksFromInstructions'
 
 /** When the agent works: whenever someone asks it, and by its tasks (once, on a
  *  schedule, a regular look), which are made right here. */
-export function TasksSection({ agent }: { agent: Agent }) {
+export function TasksSection({ agent, unsaved }: { agent: Agent; unsaved: boolean }) {
   const { t } = useTranslation()
   const me = useMe()
   const [creating, setCreating] = useState(false)
@@ -32,6 +33,7 @@ export function TasksSection({ agent }: { agent: Agent }) {
       }
     >
       {draft && <p className="text-sm">{t('automations.agent.draft')}</p>}
+      {hasPermission(me, 'ai.use') && <TasksFromInstructions agent={agent} unsaved={unsaved} />}
       {agent.owner_user_id ? <OwnTasks agentId={agent.id} /> : <AllTasks agentId={agent.id} />}
       {hasPermission(me, 'ai.use') && (
         <p className="text-sm">

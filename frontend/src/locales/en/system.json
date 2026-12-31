@@ -324,7 +324,7 @@
       },
       "HERD_MAIL_MAX_SENDS_PER_RUN": {
         "label": "Mails sent per agent run",
-        "help": "At most this many mails one agent run sends (each after release)."
+        "help": "At most this many mails one agent run sends, with or without a release."
       },
       "HERD_DRIVE_READ_MAX_BYTES": {
         "label": "Largest Drive file read",

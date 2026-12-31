@@ -104,7 +104,7 @@
       },
       "channels": {
         "label": "Nachrichten in Kanäle",
-        "help": "Im Namen des Chats in Kanäle schreiben, in denen die Person schreiben darf."
+        "help": "In Kanälen lesen, die die Person liest, und im Namen des Chats schreiben, wo sie schreiben darf."
       },
       "agents": {
         "label": "KI-Agenten fragen",

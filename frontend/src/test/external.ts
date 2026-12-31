@@ -12,6 +12,7 @@ export function makeExternalAgent(overrides: Partial<Agent> = {}): Agent {
     name: 'Codi',
     intro: 'Arbeitet Tickets von außen ab.',
     kind: 'external',
+    autonomous: false,
     instructions: '',
     connection_id: null,
     model: null,

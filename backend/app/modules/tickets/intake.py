@@ -8,7 +8,8 @@ the `ticket.created` audit), without anyone's rights: the caller has decided tha
 space takes it (a team mailbox's intake, by `mail.moderate`). The reporter is
 `Principal.system()`; the event's actor is the system too, so nobody's own rule and no
 person's notification follows from it (`messaging/notifications.py` tells people only;
-`ticket_hooks.people` names people only). In the caller's transaction; `ValueError` for
+`ticket_hooks.people` names people only). `automatic`: a machine's
+answer, whose event says so and starts no event rule. In the caller's transaction; `ValueError` for
 a title or description the table refuses (the caller cuts them, `mail/quoting.py`)."""
 
 import uuid
@@ -46,6 +47,7 @@ async def create_from_outside(
     *,
     title: str,
     description_md: str,
+    automatic: bool = False,
 ) -> WorkItem:
     if not 1 <= len(title) <= MAX_TITLE_CHARS or "\x00" in title:
         raise ValueError("a ticket's title")
@@ -74,7 +76,7 @@ async def create_from_outside(
             reporter_id=principal.id,
         )
     )
-    await emit_change(session, actor, TICKET_CREATED, ticket, {})
+    await emit_change(session, actor, TICKET_CREATED, ticket, {}, automatic=automatic)
     details = {"space_id": str(space_id), "number": ticket.number}
     await record(session, actor, "ticket.created", "ticket", ticket.id, details)
     return ticket

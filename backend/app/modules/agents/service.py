@@ -44,6 +44,8 @@ from app.modules.agents.agent_checks import (
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL, Agent, AgentKind
 from app.modules.agents.personal import (
     check_given,
+    check_steered,
+    check_widened,
     join_home,
     may_manage,
     note_admin_access,
@@ -70,6 +72,7 @@ _FIELDS = (
     "max_runtime_seconds",
     "level",
     "reads_open_spaces",
+    "autonomous",
 )
 
 
@@ -156,6 +159,7 @@ class AgentService:
                 max_runtime_seconds=data.max_runtime_seconds,
                 level=data.level,
                 reads_open_spaces=data.reads_open_spaces,
+                autonomous=data.autonomous,
             )
         )
         if owner is not None:
@@ -170,7 +174,7 @@ class AgentService:
         await require_agents(self.session, actor)
         if data.personal or data.connection_id is not None or data.model is not None:
             raise external_invalid()
-        if data.level > EXTERNAL_MAX_LEVEL:
+        if data.level > EXTERNAL_MAX_LEVEL or data.autonomous:
             raise external_invalid()
         if data.responsible_user_id is None:
             raise ValidationFailed(code="agent.responsible_invalid")
@@ -201,6 +205,7 @@ class AgentService:
         if agent.external and (
             {"connection_id", "model"} & given
             or (data.level is not None and data.level > EXTERNAL_MAX_LEVEL)
+            or data.autonomous
         ):
             raise external_invalid()
         if ("connection_id" in given or "model" in given) and (
@@ -218,6 +223,9 @@ class AgentService:
                 responsible_user_id=data.responsible_user_id,
                 level=data.level,
             )
+            check_widened(actor, agent, data.level, data.autonomous)
+            if data.instructions not in (None, agent.instructions):
+                check_steered(actor, agent)
             if target is not None:
                 await usable_connection(
                     self.session, actor.org_id, target.connection_id, target.model
@@ -226,7 +234,7 @@ class AgentService:
             await usable_connection(self.session, actor.org_id, data.connection_id, data.model)
         if data.responsible_user_id is not None:
             await check_responsible(self.session, actor.org_id, data.responsible_user_id)
-        if data.level is not None and data.level > agent.level:
+        if agent.owner_user_id is None and data.level is not None and data.level > agent.level:
             check_level(actor, data.level)
         before = snapshot(agent, _FIELDS)
         for name in given:

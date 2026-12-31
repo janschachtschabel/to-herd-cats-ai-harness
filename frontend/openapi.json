@@ -1287,6 +1287,11 @@
         "additionalProperties": false,
         "description": "`connection_id`/`model`: a chat connection of the organisation and one of its\nmodels. `responsible_user_id`: an active person (no guest) who answers for it.\nBoth are needed for the organisation's agents (`agent.manage`). `personal`: the\ncaller's own agent (`agent.create_personal`), which takes the caller's connection\nand model and has the caller as responsible person (given, they must be those).\n`kind: external` (plan M8 decision 11, `agent.manage`): an agent that works from\noutside through `/mcp`; no connection, no model, not personal, level at most 2\n(else 422 `agent.external_invalid`), a responsible person required.",
         "properties": {
+          "autonomous": {
+            "default": false,
+            "title": "Autonomous",
+            "type": "boolean"
+          },
           "connection_id": {
             "anyOf": [
               {
@@ -1441,8 +1446,12 @@
         "type": "string"
       },
       "AgentOut": {
-        "description": "An agent as those who manage it see it (`agent.manage`; a personal agent's\nowner); `responsible_name`: the responsible person's name; `owner_user_id`: a\npersonal agent's owner (null: the organisation's). `kind`: `external` for an\nagent that works from outside through `/mcp` (plan M8): no connection or model\n(both null). `reads_open_spaces`: it reads every open space; false: only the\nspaces it is a member of.",
+        "description": "An agent as those who manage it see it (`agent.manage`; a personal agent's\nowner); `responsible_name`: the responsible person's name; `owner_user_id`: a\npersonal agent's owner (null: the organisation's). `kind`: `external` for an\nagent that works from outside through `/mcp` (plan M8): no connection or model\n(both null). `reads_open_spaces`: it reads every open space; false: only the\nspaces it is a member of. `autonomous`: inside the app it asks for no release because\nan event woke it or because it read an e-mail (`toolbox/policy.watched`).",
         "properties": {
+          "autonomous": {
+            "title": "Autonomous",
+            "type": "boolean"
+          },
           "connection_id": {
             "anyOf": [
               {
@@ -1564,6 +1573,7 @@
           "max_runtime_seconds",
           "level",
           "reads_open_spaces",
+          "autonomous",
           "version",
           "created_at",
           "updated_at"
@@ -1785,8 +1795,11 @@
         "type": "object"
       },
       "AgentSpaceOut": {
-        "description": "A space the agent is a member of, with its `role` there.",
+        "description": "A space the agent is a member of, with its `role` there and whether agents write\nin that space themselves or only propose (`agent_write_policy`, the space's rule).",
         "properties": {
+          "agent_write_policy": {
+            "$ref": "#/components/schemas/AgentWritePolicy"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1807,7 +1820,8 @@
           "id",
           "name",
           "kind",
-          "role"
+          "role",
+          "agent_write_policy"
         ],
         "title": "AgentSpaceOut",
         "type": "object"
@@ -1962,8 +1976,19 @@
       },
       "AgentUpdate": {
         "additionalProperties": false,
-        "description": "Fields left out stay as they are; `connection_id` and `model` go together. A\npersonal agent takes its owner's connection and model anew with every change. The\nkind stays; an external agent takes no connection or model and no level above 2\n(422 `agent.external_invalid`).",
+        "description": "Fields left out stay as they are; `connection_id` and `model` go together. A\npersonal agent takes its owner's connection and model anew with every change. The\nkind stays; an external agent takes no connection or model, no level above 2 and is\nnever `autonomous` (422 `agent.external_invalid`).",
         "properties": {
+          "autonomous": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autonomous"
+          },
           "connection_id": {
             "anyOf": [
               {
@@ -3654,6 +3679,16 @@
             "title": "Agent Lost Space",
             "type": "boolean"
           },
+          "channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "cron": {
             "anyOf": [
               {
@@ -3846,6 +3881,7 @@
           "filter_tag_id",
           "filter_ticket_kind",
           "watch_space",
+          "channel",
           "last_run",
           "upcoming",
           "abilities"
@@ -9193,6 +9229,18 @@
       "EventIn": {
         "additionalProperties": false,
         "properties": {
+          "channel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
           "event_type": {
             "$ref": "#/components/schemas/EventType"
           },
@@ -9768,7 +9816,8 @@
           "page.review_due",
           "page.changed",
           "calendar.changed",
-          "mail.received"
+          "mail.received",
+          "message.posted"
         ],
         "title": "EventType",
         "type": "string"
@@ -12738,8 +12787,19 @@
       },
       "MailboxChangeIn": {
         "additionalProperties": false,
-        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:\nits incoming mail becomes tickets every reader of the space reads, task 15b) and\n`ai_access` (a person's own mailbox only: her agents may read it, task 18).",
+        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:\nits incoming mail becomes tickets every reader of the space reads, task 15b) and\n`ai_access` (a person's own mailbox only: her agents may read it, task 18) and\n`agents_send` (agents that work on their own send from it without asking).",
         "properties": {
+          "agents_send": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agents Send"
+          },
           "ai_access": {
             "anyOf": [
               {
@@ -13083,7 +13143,7 @@
         "type": "object"
       },
       "MailboxOut": {
-        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).\n`intake`: a space's mailbox turns its incoming mail into tickets, since\n`intake_since`; `last_polled_at`: when the last poll that read everything began.\n`ai_access`: her agents may read her personal mailbox (task 18).",
+        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).\n`intake`: a space's mailbox turns its incoming mail into tickets, since\n`intake_since`; `last_polled_at`: when the last poll that read everything began.\n`ai_access`: her agents may read her personal mailbox (task 18).\n`agents_send`: agents that work on their own send from it without asking.",
         "properties": {
           "address": {
             "anyOf": [
@@ -13095,6 +13155,10 @@
               }
             ],
             "title": "Address"
+          },
+          "agents_send": {
+            "title": "Agents Send",
+            "type": "boolean"
           },
           "ai_access": {
             "title": "Ai Access",
@@ -13296,6 +13360,7 @@
           "intake_since",
           "last_polled_at",
           "ai_access",
+          "agents_send",
           "version"
         ],
         "title": "MailboxOut",

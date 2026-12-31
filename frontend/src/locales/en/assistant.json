@@ -104,7 +104,7 @@
       },
       "channels": {
         "label": "Messages into channels",
-        "help": "Write in the chat’s name into channels where the person may write."
+        "help": "Read in channels the person reads, and write in the chat’s name where the person may write."
       },
       "agents": {
         "label": "Asking AI agents",

@@ -5,9 +5,11 @@ thread of the space, what a viewer of the space may see, `agents/scope.py`), by 
 rules its tools read by (`PageReader.for_ai`: no drafts there, no page locked for AI,
 no space closed to AI; an attachment locked for AI is not told either; a ticket in a
 space whose tickets the run may read; an event of a calendar of a space the run may
-read, never a private one). An agent's own memory (`_agenten/…`, its memory page
-wherever it lies) is no knowledge that changed. An event about anything else is not taken in
-at all: no run, no count, nothing in the log, so nothing of it reaches the place.
+read, never a private one; a person's message in a channel of a space the run may read,
+never one that mentioned the agent and so asked it already). An agent's own memory
+(`_agenten/…`, its memory page wherever it lies) is no knowledge that changed. An event
+about anything else is not taken in at all: no run, no count, nothing in the log, so
+nothing of it reaches the place.
 
 Whoever caused the event plays no part: the run is its owner's, at its place.
 
@@ -52,14 +54,21 @@ async def may_tell(session: AsyncSession, rule: Automation, event: Event) -> boo
     connection = await session.get(AiConnection, target.connection_id) if target else None
     if await place_closed(session, place, connection, rule.watch_space_id):
         return True  # the term logs `skipped_policy`
-    return await _readable(session, actor, event)
+    return await _readable(session, actor, event, agent.id)
 
 
-async def _readable(session: AsyncSession, actor: Actor, event: Event) -> bool:
+async def _readable(session: AsyncSession, actor: Actor, event: Event, agent_id: uuid.UUID) -> bool:
     ids = event.payload
     try:
         if event.subject_type == "calendar_event":
             return await _calendar_event(session, actor, event.subject_id)
+        if event.subject_type == "message":
+            return await EventRuleRepository(session, actor.org_id).tells_message(
+                event.subject_id,
+                agent_id,
+                space_ids_with(actor, Action.SPACE_READ),
+                ai_space_ids(actor.org_id),
+            )
         if event.type in (EventType.TICKET_CREATED, EventType.MAIL_RECEIVED):
             return await _ticket(session, actor, uuid.UUID(ids["ticket_id"]))
         reader = PageReader(session)

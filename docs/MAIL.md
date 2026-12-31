@@ -146,7 +146,7 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   only what arrives from then on, as after switching it on. An agent can start working
   when the intake has taken in a mail (automatic task "On changes", event `mail.received`
   with the ticket's id only, [`AI-AGENTS.md`](AI-AGENTS.md)); a personal mailbox never
-  starts one.
+  starts one, and neither does an automatic answer (out of office, delivery failure).
   A mail that cannot be read or written three times is skipped; if the server is
   disturbed, that does not count against the mail.
 - **Limits when sending**: at most 10 mails per mailbox in ten minutes and 200
@@ -201,14 +201,15 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   opened**; its mail reaches agents only as tickets and messages that someone or the
   intake took over. What an agent reads from outside (a mail, a ticket from a mail, a
   mail message) marks its run "from outside": every tool that writes (whatever its
-  level) and every one that goes outside waits for a confirmation afterwards; only
+  level) and every one that goes outside waits for a confirmation afterwards
+  (unless the agent [works on its own](AI-AGENTS.md#agents-that-work-on-their-own)); only
   proposals stay free
   ([`AI-AGENTS.md`](AI-AGENTS.md#reading-mail-and-the-from-outside-mark-since-m11)).
 - **Agents draft, people release**: An agent can write a draft into a mailbox from
   which the asking person may send (her own, opened for her agents, or a team mailbox
   where she is an author), also as an answer to a ticket from a mail. The draft
-  appears under "Drafts" like one of your own and is not sent by that. Only an agent of
-  the organisation on level 4 can send, and every sending waits for a release: the card
+  appears under "Drafts" like one of your own and is not sent by that. Only an agent on
+  level 4 can send, and every sending waits for a release (one exception below): the card
   shows the person asked exactly the mail that would go out (sender, recipients,
   subject, text). If the draft or the mailbox's server, password or access changes
   afterwards, the release sends nothing. For her own mailbox only the person herself
@@ -216,6 +217,15 @@ mailbox (Task 18), draft mail and send it after a release (Task 19).
   whether a mail went out, the agent never sends it a second time; the draft then
   stands at "unknown" and can be sent again by hand
   ([`AI-AGENTS.md`](AI-AGENTS.md#drafting-and-sending-mail-since-m11)).
+
+- **Sending without asking**: Whoever owns a mailbox (for a team mailbox: whoever moderates
+  it) can press "Allow sending without asking …" on it. The app first shows a warning: mails
+  then go out that nobody read before, they cannot be called back, and strangers can mislead
+  the agent with a cleverly written mail. After that, agents that
+  [work on their own](AI-AGENTS.md#agents-that-work-on-their-own) on level 4 send from it
+  without a card, but only drafts they wrote themselves and nobody changed, and at most three
+  mails in 24 hours to the same address; beyond that they ask. For your own mailbox it must be
+  opened to agents first; closing it ends the sending too. "Ask again" takes it back at once.
 
 ## For the administration
 
@@ -257,8 +267,8 @@ How to make the Google app for Gmail at Google, step by step: [Setting up Google
   no sign-in through OAuth (XOAUTH2).
 - **Intake of a team mailbox:** If it is on, every person who may read the space
   reads the incoming mail as tickets and answers. And every run of an agent that reads
-  such a ticket counts as "from outside": its writing tools wait for a release
-  (decision 20, [`AI-AGENTS.md`](AI-AGENTS.md)).
+  such a ticket counts as "from outside": its writing tools wait for a release, unless the agent works
+  on its own (decision 20, [`AI-AGENTS.md`](AI-AGENTS.md)).
 - When the administration changes the endpoints of a mail app, its accesses are lost:
   the mailboxes stay and stand at *connect again*. Connecting again then goes through
   a mail app.

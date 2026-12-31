@@ -10,6 +10,7 @@ from app.core.principal import SystemRole
 from app.modules.agents.models import Agent
 from app.modules.agents.toolbox.base import Grant
 from app.modules.agents.toolbox.catalog import CATALOG
+from app.modules.agents.toolbox.policy import NOT_ASSISTANT
 from app.modules.assistant.areas import (
     ALWAYS,
     AREAS,
@@ -32,7 +33,7 @@ MODES = {area.value: mode.value for area, mode in DEFAULTS.items()}
 def test_every_tool_of_the_catalog_stands_in_exactly_one_place() -> None:
     placed = [*chain.from_iterable(tools_of(area) for area in Area), *ALWAYS]
     assert len(placed) == len(set(placed))
-    assert set(placed) == set(CATALOG)
+    assert set(placed) | NOT_ASSISTANT == set(CATALOG) and not set(placed) & NOT_ASSISTANT
 
 
 def test_every_mode_reads_back_as_itself() -> None:

@@ -6,19 +6,24 @@ its grants allow (`policy.py`), and a call to any other name is a bad call.
 To add a tool: write its arguments' model and its `run` (see `base.py`; reading tools
 in `reading.py`, `listing.py`, `conversation.py`, `past_runs.py`,
 `skill_tools.py`, `calendar_reading.py`, `calendar_free_time.py`), and list it with
-its description, level and effect in `catalog_reading.py` (reading tools) or
-`catalog_acting.py` (asking, proposing, writing). A writing tool writes through the
-services with `ctx.actor` in `ctx.session` (its effect and its journal entry commit
-together); it checks its rights itself, before it writes.
+its description, level and effect in `catalog_reading.py` (reading tools),
+`catalog_acting.py` (asking, proposing, writing) or `catalog_automating.py` (automatic
+tasks). A writing tool writes through the services with `ctx.actor` in `ctx.session`
+(its effect and its journal entry commit together); it checks its rights itself, before
+it writes.
 """
 
 from app.modules.agents.toolbox.base import ToolSpec
 from app.modules.agents.toolbox.catalog_acting import ACTING
+from app.modules.agents.toolbox.catalog_automating import AUTOMATING
 from app.modules.agents.toolbox.catalog_reading import READING
+from app.modules.agents.toolbox.policy import ASSISTANT_ONLY, NOT_ASSISTANT
 
-CATALOG: dict[str, ToolSpec] = {spec.name: spec for spec in (*READING, *ACTING)}
+CATALOG: dict[str, ToolSpec] = {spec.name: spec for spec in (*READING, *ACTING, *AUTOMATING)}
 
 
-def offered() -> list[ToolSpec]:
-    """The tools a run offers the model, in the catalog's order."""
-    return list(CATALOG.values())
+def offered(*, assistant: bool) -> list[ToolSpec]:
+    """The tools an agent can have at all (`assistant`: the AI chat's), in the catalog's
+    order; which of them a run offers its model: `policy.allowed`."""
+    hidden = NOT_ASSISTANT if assistant else ASSISTANT_ONLY
+    return [spec for spec in CATALOG.values() if spec.name not in hidden]

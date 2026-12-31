@@ -39,7 +39,9 @@ The system never answers a mail (no acknowledgement: no mail loop), and nothing 
 asks a provider.
 
 A mail that became a ticket or a reply is told as `mail.received` (outbox; the ticket's
-id only), for automations' event rules. Only a team mailbox has an intake: a person's
+id only), for automations' event rules; an automatic reply or a bounce is not
+(`ReadMail.automatic`): an agent that answers mail on its own would answer a machine that
+answers it (`mailbox.agents_send`). Only a team mailbox has an intake: a person's
 mail is never told to anyone (decision J3)."""
 
 import hashlib
@@ -150,13 +152,18 @@ async def take(
         session, box, mail, remote_id, digest, ticket_id, now
     ):
         await mail_live.changed(session, box)  # a ref written (R16-5)
-        await _tell(session, box, ticket_id)
+        await _tell(session, box, mail, ticket_id)
         return Taken.REPLY
     title, description = quoting.as_ticket(mail)
     try:
         async with session.begin_nested():
             ticket = await create_from_outside(
-                session, box.org_id, box.space_id, title=title, description_md=description
+                session,
+                box.org_id,
+                box.space_id,
+                title=title,
+                description_md=description,
+                automatic=mail.automatic,
             )
             ref = _ref(box, remote_id, mail, digest, ticket.space_id, now)
             ref.ticket_id = ticket.id
@@ -164,11 +171,13 @@ async def take(
     except IntegrityError:  # a person took it as a ticket meanwhile
         return Taken.DUPLICATE
     await mail_live.changed(session, box)
-    await _tell(session, box, ticket.id)
+    await _tell(session, box, mail, ticket.id)
     return Taken.ID_REUSED if reused else Taken.TICKET
 
 
-async def _tell(session: AsyncSession, box: Mailbox, ticket_id: uuid.UUID) -> None:
+async def _tell(session: AsyncSession, box: Mailbox, mail: ReadMail, ticket_id: uuid.UUID) -> None:
+    if mail.automatic:
+        return
     await emit(
         session,
         type=RECEIVED,

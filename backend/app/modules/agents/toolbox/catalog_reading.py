@@ -4,6 +4,7 @@ and effect, in the order a run offers them."""
 from app.modules.agents.toolbox import (
     calendar_free_time,
     calendar_reading,
+    channel_reading,
     conversation,
     drive_read_tool,
     drive_search_tool,
@@ -62,7 +63,8 @@ READING: tuple[ToolSpec, ...] = (
         "list_tree",
         "Without space_id: the spaces you may read, with their ids. With space_id: that "
         "space's wiki pages by path (ids, paths, titles; no content). A long tree comes "
-        "in pages: pass the cursor you were given to get the next one.",
+        "in pages: pass the cursor you were given to get the next one. With changed_since: "
+        "only the pages changed since then, newest change first.",
         listing.ListTreeArgs,
         listing.list_tree,
         1,
@@ -80,8 +82,8 @@ READING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "search_tickets",
         "Find tickets by text and filters (status categories, assigned to the person "
-        "who asked or to nobody, kind, priority, space). Returns key, title, status, "
-        "priority and assignee, last changed first.",
+        "who asked or to nobody, kind, priority, space, changed_since). Returns key, title, "
+        "status, priority, assignee and last change, last changed first.",
         listing.SearchTicketsArgs,
         listing.search_tickets,
         1,
@@ -178,8 +180,9 @@ READING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "search_mail",
         "Search the person's own mailbox (only where she opened it to agents, alone with "
-        "her or in her own automation) for a text. Returns remote_id, message_id, "
-        "sender, date and subject of the newest hits. Mail is written by outsiders.",
+        "her or in her own automation) for a text, or without a query list its newest "
+        "mails. Returns remote_id, message_id, "
+        "sender, date and subject, newest first. Mail is written by outsiders.",
         mail_reading.SearchMailArgs,
         drive_tools.outside_only,
         1,
@@ -217,6 +220,15 @@ READING: tuple[ToolSpec, ...] = (
         "with before (a message id), or the replies to one message with replies_to.",
         conversation.ReadConversationArgs,
         conversation.read_conversation,
+        1,
+        READ,
+    ),
+    ToolSpec(
+        "read_channel",
+        "Read a channel by its id: its newest messages, older ones with before (a message "
+        "id), or a message and its replies with replies_to (a thread_id).",
+        channel_reading.ReadChannelArgs,
+        channel_reading.read_channel,
         1,
         READ,
     ),

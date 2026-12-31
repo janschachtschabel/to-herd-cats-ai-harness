@@ -145,7 +145,7 @@ Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (leve
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
-rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 40 tools.
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); the catalog has 44 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
@@ -461,6 +461,20 @@ both languages. The interface review against unslop (CC BY 4.0) is
   one's own DM may watch: `automations/watchable.py`. `activity_repository.ActivityEntry` is
   built positionally: new fields go last. On the agent's page `useSectionDraft.sent()` keeps
   what was typed during a save: never clear a draft unconditionally on success.
+- Agents on their own (design `2026-12-30-agenten-selbststaendig-design.md`; migrations
+  `b2e6d4f8a1c7`, `c9e3f7a1d5b2`): `agent.autonomous` (off) lifts only what
+  `toolbox/policy.watched` adds (event rule, outside mark); external tools, a floor or entry
+  `confirm`, the personal mark, rights, policy, budgets and depth stay. A personal agent goes
+  above level 2 or autonomous by its owner alone; an admin then loosens no tool entry and
+  changes no instructions or skills (`personal.check_*`). `create_page`
+  (level 3) only where the space is `direct`. `message.posted` (from `message.created`, people
+  in channels only, never one that mentions the rule's agent) and `read_channel`; a rule never
+  hears what its own runs wrote. `create_automation` (always released) and `list_automations`
+  only alone with the person, never in an automation's run. `automations/times.py` tells a run
+  the time and its last pass (`Asked.time`). Mail without a card: `mailbox.agents_send`
+  (`outside_sending.on_its_own`), only the agent's own untouched draft for the same person and <
+  `SAME_RECIPIENT` mails of agents a day and address; `ReadMail.automatic` wakes no rule (two
+  machines never answer each other). The templates are the frontend's `automations/presets.ts`.
 - Automations (`modules/automations`): terms and schedules (`term.py`, `terms.py`,
   `schedule.py`, `heartbeat_terms.py`), firing one term (`firing.py`, `runs.py`),
   heartbeats, event rules (`event_rules.py`, handler in `handlers.py`), pausing and

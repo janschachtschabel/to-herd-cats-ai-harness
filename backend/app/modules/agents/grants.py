@@ -28,15 +28,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Actor
 from app.core.errors import ValidationFailed
 from app.modules.agents.models import EXTERNAL_MAX_LEVEL, MAX_LEVEL, Agent
+from app.modules.agents.personal import check_loosened
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.service import AgentService
 from app.modules.agents.toolbox.base import ToolSpec
-from app.modules.agents.toolbox.catalog import CATALOG
+from app.modules.agents.toolbox.catalog import offered
 from app.modules.agents.toolbox.external import every_external, tool_id_of
 from app.modules.agents.toolbox.external_bound import left_out
 from app.modules.agents.toolbox.policy import (
-    ASSISTANT_ONLY,
     FREE_LEVEL,
+    PERSONAL_MAX_LEVEL,
     Grant,
     default_grant,
     effective,
@@ -94,6 +95,7 @@ class GrantService:
         if unknown:
             raise ValidationFailed(code="agent.tool_unknown", details={"tools": unknown})
         repo = AgentRepository(self.session, actor.org_id)
+        check_loosened(actor, agent, await repo.tool_entries(agent.id), entries)
         await repo.replace_tool_entries(agent.id, {k: v.value for k, v in entries.items()})
         agent.version += 1
         await self.session.flush()
@@ -119,8 +121,9 @@ class GrantService:
         return AgentTools(agent, tools, self.max_level(actor, agent))
 
     def max_level(self, actor: Actor, agent: Agent) -> int:
-        if agent.owner_user_id is not None:  # personal agents stay at 2 (`personal.py`)
-            return FREE_LEVEL
+        if agent.owner_user_id is not None:  # it writes itself at most (`personal.py`)
+            own = agent.owner_user_id == actor.principal.id
+            return PERSONAL_MAX_LEVEL if own else max(agent.level, FREE_LEVEL)
         if agent.external:  # it proposes at most (plan M8 decision 11)
             return EXTERNAL_MAX_LEVEL
         return MAX_LEVEL if may_grant_level(actor, MAX_LEVEL) else FREE_LEVEL
@@ -128,7 +131,7 @@ class GrantService:
 
 def _catalog(agent: Agent) -> list[ToolSpec]:
     """The catalog's tools the agent can have at all."""
-    return [s for s in CATALOG.values() if agent.assistant or s.name not in ASSISTANT_ONLY]
+    return offered(assistant=agent.assistant)
 
 
 def _grant(

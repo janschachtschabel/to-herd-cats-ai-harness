@@ -6,9 +6,7 @@ payload: never content) and the chain's depth a run for it would have (`depth`).
 A row waits (`firing_id` empty) until a term starts a run, which takes every waiting
 one (or `skipped_depth` its own); a term skipped for another reason leaves them
 waiting (`event_rules.py`). The term that takes it names it. The run is told the event's
-kind, the ids of the objects and how many events its term took (`runs.assignment`); a rule never
-reacts to an event its own run caused on an object that run was about (`subject_id`
-of the rows of that run's term).
+kind, the ids of the objects and how many events its term took (`runs.assignment`).
 """
 
 import uuid
