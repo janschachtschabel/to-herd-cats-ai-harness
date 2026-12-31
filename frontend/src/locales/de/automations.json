@@ -10,7 +10,7 @@
     },
     "agent": {
       "title": "Wann der Agent aktiv wird",
-      "description": "Er antwortet immer, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan, als regelmäßiger Blick auf das Wichtige oder wenn sich Seiten, Termine, E-Mails, Tickets oder Nachrichten in Kanälen ändern. Du kannst ihm eine Aufgabe auch einfach im Gespräch auftragen oder in seine Anweisungen schreiben.",
+      "description": "Er antwortet immer, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan, als regelmäßiger Blick auf das Wichtige oder wenn sich Seiten, Termine oder Tickets ändern oder neue E-Mails oder Nachrichten in Kanälen eintreffen. Du kannst ihm eine Aufgabe auch einfach im Gespräch auftragen oder in seine Anweisungen schreiben.",
       "empty": "Noch keine Aufgaben. Der Agent arbeitet nur, wenn ihn jemand fragt.",
       "draft": "Aufgaben kann ein Agent erst übernehmen, wenn er aktiv ist.",
       "fromInstructions": {
@@ -18,7 +18,9 @@
         "hint": "Der Agent liest seine Anweisungen und schlägt dir passende Aufgaben vor. Jede gilt erst, wenn du sie freigibst.",
         "noInstructions": "Schreibe zuerst in die Anweisungen, wann der Agent von selbst arbeiten soll, etwa: „Fasse jeden Freitag die neuen Seiten zusammen.“",
         "levelLow": "Dafür braucht der Agent mindestens Stufe 2.",
-        "message": "Lies deine Anweisungen und richte die automatischen Aufgaben ein, die darin stehen: wann du von selbst arbeiten sollst und worauf du achten sollst. Sieh zuerst nach, welche Aufgaben es schon gibt, und lege keine doppelt an. Wenn etwas unklar ist, frag mich. Wenn in den Anweisungen nichts davon steht, sag mir das."
+        "message": "Lies deine Anweisungen und richte die automatischen Aufgaben ein, die darin stehen: wann du von selbst arbeiten sollst und worauf du achten sollst. Sieh zuerst nach, welche Aufgaben es schon gibt, und lege keine doppelt an. Wenn etwas unklar ist, frag mich. Wenn in den Anweisungen nichts davon steht, sag mir das.",
+        "unsaved": "Speichere zuerst die Anweisungen. Der Agent liest nur, was gespeichert ist.",
+        "notActive": "Das geht erst, wenn der Agent aktiv ist."
       }
     },
     "space": {
@@ -273,7 +275,7 @@
       "ticket_created": "Im Bereich wird ein Ticket angelegt.",
       "attachment_uploaded": "An eine Seite des Bereichs wird eine Datei gehängt.",
       "page_review_due": "Die Prüffrist einer Seite ist abgelaufen.",
-      "message_posted": "Ein Mensch schreibt in einem Kanal, den der Agent lesen darf, oder eine E-Mail kommt dort an. Direktnachrichten lösen nie etwas aus, und Agenten lösen einander nicht aus."
+      "message_posted": "Ein Mensch schreibt in einem Kanal, den der Agent lesen darf. Wird der Agent darin erwähnt, antwortet er ohnehin; dann startet die Aufgabe nicht noch einmal. Direktnachrichten und andere Agenten lösen nichts aus. Für E-Mails wähle „Neue E-Mail“."
     },
     "presets": {
       "label": "Mit einer Vorlage beginnen",
@@ -291,23 +293,23 @@
       },
       "tickets": {
         "name": "Neue Tickets einordnen",
-        "hint": "Der Agent sieht sich jedes neue Ticket an, auch solche aus E-Mails.",
+        "hint": "Der Agent sieht sich jedes neue Ticket an, auch solche aus E-Mails. Bei Tickets aus E-Mails fragt er vor dem Kommentar nach, wenn er nicht selbstständig arbeitet.",
         "instruction": "Sieh dir das neue Ticket an. Suche nach ähnlichen Tickets und passenden Wiki-Seiten. Schreibe einen kurzen Kommentar ins Ticket: worum es geht, was noch fehlt, was hilft und ob es das Ticket schon gibt."
       },
       "mailbox": {
         "name": "Eigenes Postfach durchsehen",
         "hint": "Öffne dein Postfach vorher in deinem Profil für deine Agenten. Neue E-Mails in deinem eigenen Postfach lösen nichts aus; der Agent sieht stattdessen regelmäßig nach.",
-        "instruction": "Sieh in meinem Postfach nach neuen E-Mails seit deinem letzten Durchgang. Nenne mir die, die eine Antwort oder eine Entscheidung brauchen, mit Absender und einem Satz. Entwirf für einfache Fälle eine Antwort. Newsletter und Werbung lass weg. Gibt es nichts Neues, melde dich nicht."
+        "instruction": "Sieh dir die neuesten E-Mails in meinem Postfach an und beachte nur die, die nach deinem letzten Durchgang gekommen sind. Beim ersten Mal nimm die von heute. Nenne mir die, die eine Antwort oder eine Entscheidung brauchen, mit Absender und einem Satz. Entwirf für einfache Fälle eine Antwort. Newsletter und Werbung lass weg. Gibt es nichts Neues, melde dich nicht."
       },
       "weekly": {
         "name": "Wochenbericht schreiben",
         "hint": "Jeden Freitag um 14 Uhr. Tag und Uhrzeit kannst du ändern.",
-        "instruction": "Schreibe einen kurzen Wochenbericht: Welche Tickets wurden fertig, welche hängen, welche Seiten sind neu, welche Termine stehen nächste Woche an? Höchstens eine halbe Seite, mit Links."
+        "instruction": "Schreibe einen kurzen Bericht über die letzten sieben Tage. Suche dafür die Tickets und Seiten, die sich seitdem geändert haben: Welche Tickets wurden fertig, welche hängen, welche Seiten sind neu oder wichtig geändert? Nenne auch die Termine der nächsten sieben Tage. Höchstens eine halbe Seite, mit Links."
       },
       "wiki": {
         "name": "Wiki pflegen",
         "hint": "Jeden Montag um 7 Uhr. Ab Stufe 3 ändert der Agent Seiten selbst, wo der Bereich das erlaubt, sonst schlägt er Änderungen vor.",
-        "instruction": "Gehe die Seiten durch, die sich zuletzt geändert haben. Suche veraltete Angaben, Widersprüche, doppelte Seiten und fehlende Verweise. Behebe Eindeutiges und fasse am Ende zusammen, was du geändert hast und was ein Mensch entscheiden muss."
+        "instruction": "Gehe die Seiten durch, die sich seit deinem letzten Durchgang geändert haben, beim ersten Mal die der letzten sieben Tage. Suche veraltete Angaben, Widersprüche, doppelte Seiten und fehlende Verweise. Behebe Eindeutiges und fasse am Ende zusammen, was du geändert hast und was ein Mensch entscheiden muss."
       }
     }
   },

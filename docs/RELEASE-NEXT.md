@@ -8,6 +8,28 @@ Jede Revision nach `a7c1e5d9f3b8` ist nur erweiternd (`scripts/check_migrations.
 Zurückbau braucht `contract_of` einer freigegebenen Revision
 ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
+## Agenten arbeiten selbstständig
+
+([Entwurf](superpowers/specs/2026-12-30-agenten-selbststaendig-design.md); Revisionen
+`b2e6d4f8a1c7`, `c9e3f7a1d5b2`; keine neue Einstellung.)
+
+- Neuer Schalter „Arbeitet selbstständig“ je Agent, anfangs aus: Er erledigt dann, was seine
+  Stufe erlaubt, ohne jedes Mal zu fragen, auch wenn ein Ereignis ihn geweckt hat. Die
+  Seite sagt, welches Risiko das hat und wo er weiter fragt.
+- Persönliche Agenten kann ihre Person selbst bis Stufe 4 anheben.
+- Agenten ab Stufe 3 legen Wiki-Seiten selbst an, wo der Bereich „Direkt schreiben“ erlaubt;
+  die Seite des Agenten zeigt das je Bereich.
+- Neuer Auslöser: neue Nachrichten in einem Kanal.
+- Automatische Aufgaben beginnen mit einer von sechs Vorlagen, oder man sagt dem Agenten in
+  Worten, was er tun soll; er schlägt die Aufgabe vor, und eine Freigabe legt sie an.
+- Ein Postfach kann Agenten das Senden ohne Nachfrage erlauben, nach einer Warnung. Höchstens
+  drei E-Mails in 24 Stunden an dieselbe Adresse; automatische Antworten wecken keinen Agenten.
+- Eine Regel reagiert nie mehr auf das, was ihre eigenen Läufe geschrieben haben, gleich an
+  welchem Objekt.
+
+Beim Einspielen: Läuft noch ein Prozess von 1.4.0, kennt er den neuen Auslöser nicht. Lege
+Kanal-Regeln erst an, wenn alle Prozesse die neue Fassung haben.
+
 ## Bedienoberfläche
 
 Durchgesehen anhand der Gestaltungsregeln von Metas offenem Designsystem Astryx

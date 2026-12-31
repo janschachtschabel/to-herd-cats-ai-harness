@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { DirectoryCombobox } from '@/features/directory/DirectoryCombobox'
-import { useChannels } from '@/features/messaging/queries'
 import { Field } from '@/features/shared/forms'
 import { useSidebarSpaces } from '@/features/spaces/queries'
+import type { Conversation } from '@/lib/api'
 import type { AutomationValues, FieldErrors, PlaceType } from './form'
 
 const NONE = new Set<string>()
@@ -52,13 +52,15 @@ export function PlaceFields({
   errors,
   onChange,
   types,
-  spaceId,
+  channels,
+  inSpace,
 }: {
   values: AutomationValues
   errors: FieldErrors
   onChange: Change
   types: readonly PlaceType[]
-  spaceId: string | null
+  channels: readonly Conversation[]
+  inSpace: boolean
 }) {
   const { t } = useTranslation()
   const name = useId()
@@ -82,7 +84,13 @@ export function PlaceFields({
         ))}
       </div>
       {values.placeType === 'channel' && (
-        <ChannelSelect values={values} error={errors.place} onChange={onChange} spaceId={spaceId} />
+        <ChannelSelect
+          values={values}
+          error={errors.place}
+          onChange={onChange}
+          offered={channels}
+          inSpace={inSpace}
+        />
       )}
       {values.placeType === 'ticket' && (
         <Field
@@ -112,32 +120,23 @@ function ChannelSelect({
   values,
   error,
   onChange,
-  spaceId,
+  offered,
+  inSpace,
 }: {
   values: AutomationValues
   error?: string
   onChange: Change
-  spaceId: string | null
+  offered: readonly Conversation[]
+  inSpace: boolean
 }) {
   const { t } = useTranslation()
-  const channels = useChannels()
   const spaces = useSidebarSpaces()
   const spaceNames = new Map(spaces.items.map((space) => [space.id, space.name]))
-  // An event rule stands only in the channels of a space one manages (as the API has it).
-  const rule = values.kind === 'event'
-  const managed = new Set(spaces.items.filter((s) => s.my_role === 'admin').map((s) => s.id))
-  const offered = channels.items.filter(
-    (c) =>
-      c.kind === 'channel' &&
-      !c.archived_at &&
-      c.can_post &&
-      (spaceId ? c.space_id === spaceId : !rule || managed.has(c.space_id ?? '')),
-  )
   return (
     <Field
       label={t('automations.form.channel')}
       hint={t(
-        rule && values.eventType === 'message.posted'
+        values.kind === 'event' && values.eventType === 'message.posted'
           ? 'automations.form.channelListensHint'
           : 'automations.form.channelHint',
       )}
@@ -152,7 +151,7 @@ function ChannelSelect({
           <option value="">{t('automations.form.channelNone')}</option>
           {offered.map((channel) => (
             <option key={channel.id} value={channel.id}>
-              {spaceId
+              {inSpace
                 ? `#${channel.name ?? ''}`
                 : t('automations.form.channelOption', {
                     name: channel.name ?? '',

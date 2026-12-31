@@ -65,7 +65,8 @@ READING: tuple[ToolSpec, ...] = (
         "list_tree",
         "Without space_id: the spaces you may read, with their ids. With space_id: that "
         "space's wiki pages by path (ids, paths, titles; no content). A long tree comes "
-        "in pages: pass the cursor you were given to get the next one.",
+        "in pages: pass the cursor you were given to get the next one. With changed_since: "
+        "only the pages changed since then, newest change first.",
         listing.ListTreeArgs,
         listing.list_tree,
         1,
@@ -83,8 +84,8 @@ READING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "search_tickets",
         "Find tickets by text and filters (status categories, assigned to the person "
-        "who asked or to nobody, kind, priority, space). Returns key, title, status, "
-        "priority and assignee, last changed first.",
+        "who asked or to nobody, kind, priority, space, changed_since). Returns key, title, "
+        "status, priority, assignee and last change, last changed first.",
         listing.SearchTicketsArgs,
         listing.search_tickets,
         1,

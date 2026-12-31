@@ -15,6 +15,7 @@ export function PresetField({
 }: {
   values: AutomationValues
   inSpace: boolean
+  /** Whether a rule of the reader's may stand in a channel here. */
   manages: boolean
   onChange: (patch: Partial<AutomationValues>) => void
 }) {
@@ -29,7 +30,7 @@ export function PresetField({
       if (untouched) onChange({ instruction: '' })
       return
     }
-    onChange({ ...presetPatch(id, manages), ...(untouched && { instruction: words(id) }) })
+    onChange({ ...presetPatch(id), ...(untouched && { instruction: words(id) }) })
   }
   return (
     <Field
@@ -43,7 +44,7 @@ export function PresetField({
           onChange={(e) => pick(e.target.value as PresetId | '')}
         >
           <option value="">{t('automations.presets.none')}</option>
-          {presetsFor(inSpace).map((id) => (
+          {presetsFor(inSpace, manages).map((id) => (
             <option key={id} value={id}>
               {t(`automations.presets.${id}.name`)}
             </option>

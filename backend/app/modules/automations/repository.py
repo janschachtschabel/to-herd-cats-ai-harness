@@ -222,8 +222,12 @@ class AutomationRepository:
             stmt = stmt.with_for_update(of=Message).execution_options(populate_existing=True)
         return await self.session.scalar(stmt)
 
-    async def has_written(self, run_id: uuid.UUID) -> bool:
-        stmt = select(Message.id).where(Message.org_id == self.org_id, Message.run_id == run_id)
+    async def has_written(self, run_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
+        stmt = (
+            select(Message.id)
+            .where(Message.conversation_id == conversation_id, Message.run_id == run_id)
+            .where(Message.org_id == self.org_id)
+        )
         return await self.session.scalar(stmt.limit(1)) is not None
 
     async def pause(self, automation: Automation, reason: PausedReason) -> None:

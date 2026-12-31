@@ -109,7 +109,9 @@ describe('agent administration: level, tools, skills', () => {
       }),
     )
     expect(
-      await within(levels).findByText(/Stufe 3 und 4 vergibt nur ein Admin\./),
+      await within(levels).findByText(
+        /Stufe 3 und 4 vergibt nur ein Admin, bei einem persönlichen/,
+      ),
     ).toBeInTheDocument()
   })
 

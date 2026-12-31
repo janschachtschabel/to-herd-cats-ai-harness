@@ -181,8 +181,9 @@ async def _fire(
 
 def _says_nothing(event: Event) -> bool:
     """An update of a calendar's event that names no field and no occurrence (a linked
-    calendar was brought in step) changed nothing; a timeline's entry is no message."""
-    if event.payload.get("system"):
+    calendar was brought in step) changed nothing; a timeline's entry is no message; a ticket
+    made of a machine's answer by mail wakes nobody."""
+    if event.payload.get("system") or event.payload.get("automatic"):
         return True
     if event.type != calendar_events.UPDATED:
         return False

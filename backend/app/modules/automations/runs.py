@@ -110,7 +110,9 @@ async def heard_in_place(session: AsyncSession, org_id: uuid.UUID, run_id: uuid.
     automation = await repo.get(firing.automation_id)
     if automation is None or not _posts_late(firing, automation):
         return True
-    return await repo.entry_of(firing.id) is not None or await repo.has_written(run_id)
+    if await repo.entry_of(firing.id) is not None:
+        return True
+    return await repo.has_written(run_id, automation.conversation_id)
 
 
 async def silent(

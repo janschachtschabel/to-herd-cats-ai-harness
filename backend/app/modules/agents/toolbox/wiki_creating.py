@@ -7,31 +7,42 @@ readers may read (`writing.leaks_into`). Below a draft it stays a draft, as a pe
 page does (then only what the space's editors may read). Its first version carries the
 agent and the run; the page is announced like any published one."""
 
-from pydantic import ConfigDict
+import uuid
+
+from pydantic import BaseModel, ConfigDict
 
 from app.core.access import Action, can
 from app.modules.agents.memory import is_memory
 from app.modules.agents.toolbox.base import NOT_FOUND, Subject, ToolContext, WriteContext
 from app.modules.agents.toolbox.wiki_tools import (
     USE_UPDATE_MEMORY,
-    ProposeNewPageArgs,
-    new_page_subjects,
+    Content,
+    PageTitle,
+    page_subject,
     readable_page,
 )
 from app.modules.agents.toolbox.writing import by, closed_to_ai, effect, leaks_into, refusal
 from app.modules.proposals.service import ProposalService
-from app.modules.wiki.models import PageStatus
+from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.service import PageService
 from app.runtime.loop import ToolResult
 
 PROPOSE_INSTEAD = "This space takes pages from agents only as proposals: use propose_new_page."
 
 
-class CreatePageArgs(ProposeNewPageArgs):
+class CreatePageArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    space_id: uuid.UUID
+    parent_id: uuid.UUID | None = None
+    title: PageTitle
+    content_md: Content
 
-async def create_page(ctx: WriteContext, args: CreatePageArgs) -> ToolResult:
+
+async def _checked(
+    ctx: WriteContext, args: CreatePageArgs
+) -> tuple[Page | None, bool] | ToolResult:
+    """The parent page and whether the new one stays a draft, or why nothing is made."""
     attrs = {"space": str(args.space_id)}
     if not await can(ctx.session, ctx.actor, Action.PAGE_CREATE, args.space_id) or (
         await closed_to_ai(ctx, args.space_id)
@@ -39,7 +50,7 @@ async def create_page(ctx: WriteContext, args: CreatePageArgs) -> ToolResult:
         return refusal("wiki", NOT_FOUND, attrs)
     if not await ProposalService(ctx.session).agent_writes_directly(ctx.actor, args.space_id):
         return refusal("wiki", PROPOSE_INSTEAD, attrs)
-    draft = False
+    parent, draft = None, False
     if args.parent_id is not None:
         parent = await readable_page(ctx, args.parent_id)
         if parent is None or parent.space_id != args.space_id:
@@ -49,6 +60,15 @@ async def create_page(ctx: WriteContext, args: CreatePageArgs) -> ToolResult:
         draft = parent.status == PageStatus.DRAFT  # only the space's editors read it
     if why := await leaks_into(ctx, args.space_id, editors_only=draft):
         return refusal("wiki", why, attrs)
+    return parent, draft
+
+
+async def create_page(ctx: WriteContext, args: CreatePageArgs) -> ToolResult:
+    found = await _checked(ctx, args)
+    if isinstance(found, ToolResult):
+        return found
+    draft = found[1]
+    attrs = {"space": str(args.space_id)}
 
     async def write() -> ToolResult:
         page = await PageService(ctx.session).create(
@@ -70,4 +90,9 @@ async def create_page(ctx: WriteContext, args: CreatePageArgs) -> ToolResult:
 
 
 async def create_subjects(ctx: ToolContext, args: CreatePageArgs) -> list[Subject] | None:
-    return await new_page_subjects(ctx, args)
+    """No release is asked for a call that is refused anyway."""
+    found = await _checked(ctx, args)
+    if isinstance(found, ToolResult):
+        return None
+    space = Subject("space", args.space_id, 0, args.space_id)
+    return [space] if found[0] is None else [space, page_subject(found[0])]

@@ -123,7 +123,7 @@ async def _update_published(work: Work, ctx: ToolContext) -> str:
 
 async def _create_page_in(space_id: object, ctx: ToolContext, parent_id: object = None) -> str:
     args = wiki_creating.CreatePageArgs(
-        space_id=space_id, parent_id=parent_id, title="t", content_md="c", reason="r"
+        space_id=space_id, parent_id=parent_id, title="t", content_md="c"
     )
     return (await wiki_creating.create_page(ctx, args)).text
 

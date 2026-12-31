@@ -114,10 +114,13 @@ and mail. It sees no more than you do and asks before it changes something. More
 If your organisation has set up AI, **agents** work alongside you like colleagues: you
 write them a direct message or mention them in a channel, and they answer with sources.
 An agent never reads more than you may, and depending on its level it only reads,
-proposes changes or writes itself. Whatever goes outside (an e-mail, a call to an
-outside service) waits for your **release**. **Automatic tasks** have agents work at fixed
-times or when something changes: a page, an event in a space's calendar, mail in the team
-mailbox. You make them on the agent's page or under **Automatic tasks**; in your own direct
+proposes changes or writes itself. If it should not ask each time, let it
+[work on its own](AI-AGENTS.md#agents-that-work-on-their-own). Whatever goes outside (an e-mail, a
+call to an outside service) waits for your **release**; only for e-mails can you allow a mailbox to
+send without asking, after a warning. **Automatic tasks** have agents work at fixed
+times or when something changes: a page, a message in a channel, an event in a
+space's calendar, mail in the team mailbox. Start from a template on the agent's page or under
+**Automatic tasks**, or tell the agent in words what it should watch; in your own direct
 message with the agent you may watch any space you both read. More in [AI-AGENTS.md](AI-AGENTS.md#use).
 
 ![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)

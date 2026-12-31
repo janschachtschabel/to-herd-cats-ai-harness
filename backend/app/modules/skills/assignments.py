@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.access import Actor, visible_space_ids
 from app.core.errors import ValidationFailed
 from app.modules.agents.models import Agent
+from app.modules.agents.personal import check_steered
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.service import AgentService
 from app.modules.audit.recorder import record
@@ -78,6 +79,7 @@ class AgentSkills:
         if clashes:
             raise ValidationFailed(code="agent.skill_names_clash", details={"names": clashes})
         agent = await self.agents.current(actor, agent_id, version)
+        check_steered(actor, agent)
         await repo.replace(agent.id, wanted)
         agent.version += 1
         await self.session.flush()

@@ -43,7 +43,7 @@ function whenOf(args: Args): Scheduled | null {
   return null
 }
 
-function ChannelWord({ id, words }: { id: string; words: 'watches' | 'reports' }) {
+function ChannelWord({ id, words }: { id: string; words: 'watches' | 'reports' | 'listens' }) {
   const { t } = useTranslation()
   const channel = useConversation(id)
   if (!channel.data?.name) return null
@@ -68,6 +68,9 @@ export function AutomationWords({ args }: { args: Args }) {
   }
   const watches = text(args, 'channel_id')
   const reports = text(args, 'report_to_channel_id')
+  // A rule about messages that answers in a channel listens in that very one.
+  const listens = event === 'message.posted'
+  const zone = text(args, 'time_zone')
   return (
     <>
       {instruction && (
@@ -76,8 +79,9 @@ export function AutomationWords({ args }: { args: Args }) {
         </li>
       )}
       {when && <li>{t('approvals.card.words.when', { value: when })}</li>}
+      {scheduled && zone && <li>{t('approvals.card.words.zone', { value: zone })}</li>}
       {watches && !reports && <ChannelWord id={watches} words="watches" />}
-      {reports && <ChannelWord id={reports} words="reports" />}
+      {reports && <ChannelWord id={reports} words={listens ? 'listens' : 'reports'} />}
     </>
   )
 }

@@ -53,6 +53,7 @@ class Filters:
     epic_id: uuid.UUID | None = None  # an epic's children and their children
     sprint_id: uuid.UUID | None = None
     backlog: bool = False  # only tickets in no sprint
+    changed_since: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)

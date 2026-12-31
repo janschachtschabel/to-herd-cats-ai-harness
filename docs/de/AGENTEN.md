@@ -52,7 +52,7 @@ Ein Agent hat einen Namen, eine Kurzvorstellung, Anweisungen (darin auch seine
 | 1: nur lesen | Seiten, Tickets, Versionslisten, das eigene Gespräch und frühere eigene Läufe lesen, Skills laden, zurückfragen, antworten |
 | 2: vorschlagen | dazu Änderungen an Seiten und neue Seiten **vorschlagen**, Skills vorschlagen, Tickets kommentieren, anlegen, mit Seiten verknüpfen und bis „Zur Prüfung“ setzen, sein Gedächtnis pflegen, Termine **vorschlagen** |
 | 3: intern schreiben | dazu Seiten und Termine direkt schreiben (nur in Bereichen, die das erlauben; in den eigenen Kalender der Person nur nach ihrer Freigabe), Tickets übergeben, in Gespräche schreiben, in denen er Mitglied ist |
-| 4: extern handeln | dazu schreibende Werkzeuge externer MCP-Server und Adressen zu einem Termin einladen, immer nach Freigabe |
+| 4: extern handeln | dazu schreibende Werkzeuge externer MCP-Server und Adressen zu einem Termin einladen, immer nach Freigabe; E-Mails senden, nach Freigabe, außer ein Postfach [erlaubt es ohne](#agenten-die-selbstständig-arbeiten) |
 
 Ein Agent liest nie mehr, als die Person darf, die ihn gerade fragt, und nie mehr, als
 er selbst als Mitglied darf, und davon nur, was alle sehen dürfen, die die Antwort
@@ -150,6 +150,39 @@ ein wartender oder noch nicht begonnener sofort, und er schreibt danach nichts m
 Links zu einem Lauf (an Antworten, Vorschlägen, Ticketmeldungen) erscheinen nur für
 Personen, die ihn sehen dürfen.
 
+### Agenten, die selbstständig arbeiten
+
+Die Stufe sagt, **was** ein Agent darf; der Schalter **Arbeitet selbstständig** auf seiner
+Seite (Abschnitt „Selbstständig arbeiten“, anfangs aus) sagt, **ob er vorher fragt**, wenn etwas
+nicht aus dem Gespräch mit dir kommt:
+
+| | Schalter aus | Schalter ein |
+|---|---|---|
+| im Gespräch mit dir | tut, was seine Stufe erlaubt | genauso |
+| von einem Ereignis geweckt oder nach einer E-Mail von außen | fragt dich vor jeder direkten Änderung | tut ohne Nachfrage, was seine Stufe erlaubt |
+
+Seiten schreibt er selbst (`create_page`, `update_page`, Stufe 3) nur in Bereichen, in denen
+für Agenten „Direkt schreiben“ gilt. Die Seite des Agenten sagt es für jeden Bereich, und
+wer den Bereich verwaltet, stellt es dort um. In allen anderen macht er Vorschläge.
+
+**Weiter gefragt wird**, auch bei eingeschaltetem Schalter: vor jedem Aufruf eines
+schreibenden externen Werkzeugs, vor Einladungen an Leute von außen, bei jedem Werkzeug mit
+„Nur nach Freigabe“ und bevor etwas aus deinem eigenen Postfach, Kalender oder Zugang euer
+Gespräch verlässt (einzige Ausnahme: E-Mails aus einem Postfach mit [„Senden ohne
+Nachfrage“](MAIL.md)). Rechte, KI-Sperren, Tagesbudgets und die Tiefe von Ketten gelten wie
+bisher.
+
+**Das Risiko:** Wer eine Nachricht, ein Ticket oder eine E-Mail schreibt, die der Agent
+liest, kann beeinflussen, was er tut. Schalte es nur für Agenten ein, deren Stufe und
+Bereiche dazu passen.
+
+**E-Mails ohne Nachfrage.** Wem ein Postfach gehört (beim Teampostfach: wer es moderiert),
+der kann Agenten erlauben, daraus ohne Freigabe zu senden; die App warnt vorher und will eine
+Bestätigung. Dann sendet ein selbstständiger Agent der Stufe 4 ohne Karte. Er fragt trotzdem,
+wenn er den Entwurf nicht selbst geschrieben hat, wenn der Entwurf danach geändert wurde und
+sobald Agenten derselben Adresse innerhalb von 24 Stunden drei E-Mails geschickt haben. Die
+Grenzen je Lauf und Tag gelten weiter. Mehr in [`MAIL.md`](MAIL.md#für-personen).
+
 ### Vorschläge
 
 Auf Stufe 2 schreibt ein Agent Seiten nicht selbst, sondern **schlägt** Änderungen oder
@@ -198,7 +231,8 @@ Gedächtnisseiten der Bereiche, die er in diesem Lauf lesen darf (zusammen höch
 
 Unter **Meine Agenten** legt man eigene Agenten an (wenn die Organisation es erlaubt,
 höchstens `HERD_AI_PERSONAL_AGENTS_MAX`, Standard 5). Ein persönlicher Agent nutzt das
-eigene Modell, arbeitet höchstens auf Stufe 2, ist nur Mitglied im eigenen persönlichen
+eigene Modell, beginnt auf Stufe 2 (nur du selbst kannst ihn bis Stufe 4 anheben und
+selbstständig arbeiten lassen; Admins können beides nur zurücknehmen), ist nur Mitglied im eigenen persönlichen
 Bereich und nur für seine Eigentümerin erreichbar (Direktnachricht, Erwähnung,
 Zuweisung); alle anderen sehen ihn nicht. Admins sehen ihn in der Verwaltung, mit
 Vermerk im Audit. Eingerichtet wird er wie jeder Agent auf seiner eigenen Seite
@@ -239,7 +273,7 @@ anspricht. Es gibt vier Arten:
 | Einmalig | einmal zu einem Zeitpunkt |
 | Wiederkehrend | nach einem Zeitplan (Cron) in einer Zeitzone, etwa werktags um 9 Uhr; höchstens alle 15 Minuten |
 | Regelmäßige Kontrolle | alle 15 bis 1.440 Minuten innerhalb aktiver Stunden (Wochentage, von–bis, Zeitzone) geht er eine Checkliste durch |
-| Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
+| Bei Änderungen (Ereignis-Regel) | wenn in einem Bereich etwas geschieht: eine Seite geändert oder veröffentlicht, eine E-Mail im Teampostfach eingegangen, ein Termin im Kalender des Bereichs angelegt oder geändert, ein Ticket angelegt (wahlweise nur mit einem Tag oder einer Art), eine neue Nachricht in einem Kanal, ein Anhang hochgeladen, die Prüffrist einer Seite abgelaufen |
 
 **Automatische Aufgaben** (Seitenleiste) listet die eigenen mit nächstem Termin und letztem
 Lauf; **KI → Automatische Aufgaben** eines Bereichs zeigt die an seinen Kanälen und Tickets,
@@ -248,6 +282,13 @@ wird**, mit „Neue automatische Aufgabe“ gleich daneben. Die Ansicht einer Au
 die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: gestartet
 (mit Link zum Lauf), still (`HEARTBEAT_OK`) oder übersprungen mit Grund.
 
+- **Drei Wege, eine anzulegen.** Mit einer **Vorlage** im Formular (neue Seiten
+  zusammenfassen, Fragen im Kanal beantworten, neue Tickets einordnen, eigenes Postfach
+  durchsehen, Wochenbericht, Wiki pflegen); indem man das Formular selbst ausfüllt; oder **in
+  Worten**: Schreib dem Agenten in deiner Direktnachricht „Sag mir jeden Morgen, was im Wiki
+  neu ist“, oder schreib es in seine Anweisungen und drück auf seiner Seite **Aus den
+  Anweisungen einrichten**. Der Agent schlägt dann jede Aufgabe auf einer Freigabekarte vor,
+  und erst deine Freigabe legt sie an. Was nur in den Anweisungen steht, weckt niemanden.
 - **Jede Aufgabe gehört einer Person**, der Eigentümerin. Ihr Lauf läuft in ihrem
   Auftrag: Es gelten ihre Rechte ∩ die des Agenten ∩ das Publikum des Ortes (wie bei
   jedem Lauf, siehe [Die Publikumsregel](#die-publikumsregel-wer-liest-mit)); ihr wird
@@ -273,12 +314,19 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   hintereinander gespeichert, Dateien kommen zusammen und werden erst umgewandelt. Regeln für
   geänderte Seiten, Termine und neue Dateien warten deshalb
   zuerst: Der Lauf beginnt eine Ruhezeit nach der ersten Änderung (das Formular schlägt
-  30 Minuten vor) und bekommt alles, was bis dahin geschah. **Was nichts auslöst:**
-  Entwürfe, Importe, eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte
-  Seiten), die Gedächtnisseiten von Agenten, private und gelöschte Termine.
+  30 Minuten vor) und bekommt alles, was bis dahin geschah. **Nachrichten:** Eine Regel an einem Kanal hört auf
+  diesen Kanal und antwortet im Faden der Nachricht; in der eigenen Direktnachricht hört sie
+  auf die Kanäle eines Bereichs oder auf einen davon. Es zählen nur Nachrichten von Menschen,
+  und keine, die den Agenten ohnehin erwähnt. Gibt es nichts zu sagen, bleibt der Agent still
+  (`HEARTBEAT_OK`). **Was nichts auslöst:** Entwürfe,
+  Importe, eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte Seiten),
+  die Gedächtnisseiten von Agenten, private und gelöschte Termine.
   **E-Mail:** Es zählt nur der [Eingang eines Teampostfachs](MAIL.md), sobald er aus einer
   Mail ein Ticket oder eine Antwort gemacht hat; der Agent liest das Ticket, und weil
-  dessen Text von außen kommt, wartet alles, was er schreibt, auf deine Freigabe. Ein
+  dessen Text von außen kommt, wartet alles, was er schreibt, auf deine Freigabe, außer der
+  Agent [arbeitet selbstständig](#agenten-die-selbstständig-arbeiten). Automatische Antworten
+  (Abwesenheit, unzustellbar) lösen nichts aus, damit sich nie zwei Postfächer im Kreis
+  antworten. Ein
   **persönliches Postfach** löst nie etwas aus, damit sein Inhalt es nicht unbemerkt
   verlässt; dafür legt man eine wiederkehrende Aufgabe in der eigenen Direktnachricht mit
   dem Agenten an. **Ruhezeit** (Standard 5 Minuten,
@@ -290,12 +338,13 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   höchstens die neuesten 1.000 Ereignisse. Das Protokoll nennt den Grund einmal, nicht bei
   jedem neuen Versuch.
   **Tiefe:** Lösen Agenten mit ihren Läufen weitere Regeln aus, endet die Kette bei
-  Tiefe 3 (Übergaben zählen mit); eine Regel reagiert nie auf das, was ihr eigener Lauf
-  an seinem Objekt getan hat. **Freigabe:** Was ein anderer ins Objekt schreibt (der Titel
+  Tiefe 3 (Übergaben zählen mit); eine Regel reagiert nie auf das, was ihre eigenen Läufe
+  getan haben, gleich an welchem Objekt. **Freigabe:** Was ein anderer ins Objekt schreibt (der Titel
   eines Tickets, eine Seite), liest das Modell im Lauf der Eigentümerin. Deshalb fragt
   dort jedes direkt schreibende Werkzeug der Stufe 3 (`update_page`, `assign_ticket`,
   `post_message`), das sonst ohne Rückfrage liefe (`allow`), die Eigentümerin um
-  Freigabe (wie `confirm`, eine Karte am Ort und eine Aktivität). Werkzeuge der Stufe 2
+  Freigabe (wie `confirm`, eine Karte am Ort und eine Aktivität), außer der Agent [arbeitet
+  selbstständig](#agenten-die-selbstständig-arbeiten). Werkzeuge der Stufe 2
   (Tickets anlegen, kommentieren, Status, Vorschläge, Gedächtnis) bleiben, wie sie dem
   Agenten erlaubt sind, damit Ketten von Regeln ohne Freigabe weiterlaufen; die Antwort
   des Laufs in seinem Thread braucht keine. Ein **externes Werkzeug** fragt dort immer,
@@ -353,7 +402,8 @@ Rückfragekarten, Einträge in Aktivität und Suche, die Einsicht in Direktnachr
 - keinen Inhalt an eine Verbindung oder einen externen MCP-Server schicken, deren
   Datenort die KI-Richtlinie eines gelesenen Bereichs nicht zulässt (ein externes
   Werkzeug antwortet dann `policy_blocked` und wird nicht aufgerufen), ohne Freigabe
-  der fragenden Person nach außen handeln (schreibende externe Werkzeuge), und nichts in einen Bereich mit der KI-Richtlinie `none`
+  der fragenden Person nach außen handeln (schreibende externe Werkzeuge; E-Mails nur aus einem
+  Postfach, dessen Besitzer es erlaubt hat), und nichts in einen Bereich mit der KI-Richtlinie `none`
   schreiben (keine Nachricht, kein Gedächtnis, kein Ticket, kein Vorschlag: jedes
   Werkzeug antwortet dort „nicht gefunden“);
 - Code ausführen (es gibt kein solches Werkzeug), andere Agenten erwähnen oder sich
@@ -382,8 +432,9 @@ danach öffnet; jeder Abschnitt wird für sich gespeichert:
    Änderungen). Ein Entwurf kann keine haben; erst den Agenten aktivieren. Ohne Aufgabe
    arbeitet er, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt.
 6. **Autonomiestufe und Werkzeuge**. Die Werkzeuge sind zugeklappt; eine Zeile sagt, wie
-   viele der Agent nutzen kann. Aufgeklappt lässt sich jedes einzeln verschärfen. Was ein
-   persönlicher Agent nie bekommt (ab Stufe 3), steht dort nicht.
+   viele der Agent nutzen kann. Aufgeklappt lässt sich jedes einzeln verschärfen. Darüber
+   steht unter **Selbstständig arbeiten** der Schalter für [Agenten, die selbstständig
+   arbeiten](#agenten-die-selbstständig-arbeiten).
 7. **Modell und Grenzen**.
 
 ### Agenten anlegen (`agent.manage`)
@@ -443,14 +494,14 @@ Das Verzeichnis (`GET /api/directory`) nennt bei Agenten `kind`, damit Auswahlli
 
 ### Stufen und Werkzeugfreigaben
 
-Neue Agenten haben Stufe 2; Agenten aus M5 wurden bei der Migration Stufe 1. Eine Stufe
-über 2 vergibt nur ein Admin (sonst 403 `agent.level_denied`): Agenten der Organisation
-ändert ohnehin nur, wer `agent.manage` hat, und persönliche Agenten bleiben bei 2;
-`max_level` in `GET /api/agents/{id}/tools` nennt die höchste Stufe, die man selbst
+Neue Agenten haben Stufe 2; Agenten aus M5 wurden bei der Migration Stufe 1. Agenten
+der Organisation ändert nur, wer `agent.manage` hat; einen persönlichen Agenten hebt nur seine
+Eigentümerin über 2, bis 4 (alle anderen, auch Admins, 403 `agent.level_denied`), und ebenso
+schaltet nur sie `autonomous` ein; `max_level` in `GET /api/agents/{id}/tools` nennt die höchste Stufe, die man selbst
 geben darf. Stufe 4 (extern handeln, seit M8) öffnet die schreibenden Werkzeuge externer
 MCP-Server (siehe „Externe Werkzeuge“), seit M10 `invite_external` (siehe „Kalender
-schreiben“) und seit M11 `send_mail` (siehe „Mail entwerfen und senden“), immer nur mit
-Freigabe. Persönliche Agenten bleiben bei Stufe 2 und bekommen keines davon angeboten.
+schreiben“) und seit M11 `send_mail` (siehe „Mail entwerfen und senden“), jedes Mal mit
+Freigabe, außer bei E-Mails aus einem Postfach mit `agents_send`.
 
 Die Stufe ist eine **Voreinstellung**: Jedes Werkzeug ab seiner Mindeststufe steht auf
 `allow`, darunter auf `block`. Je Werkzeug kann ein Eintrag (`allow`, `confirm`,
@@ -466,9 +517,13 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `search` | 1 | lesen | Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) nach Wörtern und, mit dem semantischen Index, nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)) |
 | `read_page`, `read_ticket` | 1 | lesen | eine Seite (lange in Teilen, mit den Dateien darauf), ein Ticket |
 | `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
-| `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt) |
+| `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt), mit `changed_since` nur seitdem geänderte |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
-| `search_tickets` | 1 | lesen | Tickets nach Text und Filtern |
+| `search_tickets` | 1 | lesen | Tickets nach Text und Filtern, auch `changed_since` |
+| `read_channel` | 1 | lesen | ein Kanal oder ein Faden darin, den Person und Agent beide lesen dürfen |
+| `list_automations` | 1 | lesen | die automatischen Aufgaben der fragenden Person mit diesem Agenten, nur in ihrer Direktnachricht allein mit ihm |
+| `create_automation` | 2 | schreiben | schlägt eine automatische Aufgabe vor; immer mit Freigabe, nur dort, nie aus dem Lauf einer automatischen Aufgabe |
+| `create_page` | 3 | schreiben | legt eine Seite an und veröffentlicht sie, nur in Bereichen mit „Direkt schreiben“ |
 | `list_calendars`, `list_events`, `read_event` | 1 | lesen | Kalender, Termine eines Zeitraums (höchstens 62 Tage), ein Termin (seit M10, siehe „Kalender lesen“) |
 | `find_free_time` | 1 | lesen | freie Zeiten und Belegt-Zeiten je Person, nie Titel (seit M10) |
 | `list_drive_links`, `search_drive`, `read_drive_file` | 1 | lesen | Drive-Verweise eines Tickets, einer Seite oder eines Bereichs; Suche in verknüpften Ordnern; Text einer verknüpften Datei (seit M11, siehe „Drive lesen“) |
@@ -787,7 +842,8 @@ Gesprächsfenster (eine solche Nachricht als „an e-mail from outside“), die 
 Thread eines solchen Tickets, `search_past_runs` und die Antworten markierter Läufe.
 Ist der Eingang eines Team-Postfachs an, kommen solche Tickets von selbst in den
 Bereich: Jeder Lauf, der sie liest, ist dann markiert ([`MAIL.md`](MAIL.md)).
-Von da an wartet **jedes schreibende Werkzeug, gleich welcher Stufe**, auf die Freigabe:
+Von da an wartet **jedes schreibende Werkzeug, gleich welcher Stufe**, auf die Freigabe
+(außer der Agent ist `autonomous`):
 was schreibt (Wirkung `WRITE`, auch der Stufe 2 wie `create_ticket`,
 `comment_ticket`, `set_ticket_status`, `update_memory`, `post_message`) oder nach
 außen geht (Stufe 4, externe Werkzeuge) und `allow` ist, wird `confirm` (die fragende
@@ -864,8 +920,13 @@ Zwei Werkzeuge (Plan M11 Task 19, Entscheidungen 19, 20 und 22;
   ablehnt. Das Audit `mail.sent` trägt das System als Handelnden und nennt Lauf und
   Agent (`run_id`, `agent_id`, nur IDs). Entwurf und Senden im eigenen Postfach der
   Person melden der Ansicht live `mail.changed`, nur ihr und nur mit IDs.
-  Angeboten wird `send_mail` nur einem Agenten der Organisation auf Stufe 4, dem es
-  gewährt ist; persönliche Agenten enden bei Stufe 2 und bekommen es nie.
+  Angeboten wird `send_mail` nur einem Agenten auf Stufe 4.
+  **Ohne Freigabe** geht eine Mail nur hinaus, wenn all das gilt: Der Agent ist `autonomous`, das Postfach hat `agents_send` (das eigene auch
+  `ai_access`), der Agent hat den Entwurf selbst für dieselbe Person geschrieben und niemand hat
+  ihn seitdem geändert, und jede Empfängeradresse bekam in 24 Stunden weniger als drei Mails von
+  Agenten. Sonst kommt wie immer die Karte; wird die Erlaubnis inzwischen
+  zurückgenommen, hält das die Mail auch noch beim Beginn des Sendens auf. Eine solche Mail trägt `Auto-Submitted`, damit andere
+  Systeme nicht von selbst darauf antworten.
 
 Beide schicken Worte des Modells nach außen: nur, wenn die Richtlinie von allem
 Gelesenen den Datenort `external` zulässt (sonst `policy_blocked: …`; Entscheidung 22).
@@ -879,7 +940,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 40 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 44 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -1218,8 +1279,10 @@ Ein persönlicher Agent gehört einer Person (`owner_user_id`).
   `agent.personal_disabled`. Verbindung und Modell sind die der Person (ihre
   Zuordnung); gibt man sie an, müssen es diese sein (422 `ai.connection_not_found`,
   `ai.model_unknown`). Verantwortlich ist die Besitzerin selbst (eine andere Person:
-  422 `agent.responsible_invalid`). Höchstens Stufe 2 (403 `agent.level_denied`, auch
-  für Admins). Höchstens `HERD_AI_PERSONAL_AGENTS_MAX` (Standard 5, 0 bis 100) je
+  422 `agent.responsible_invalid`). Er beginnt auf Stufe 2; Stufe 3 und 4 und
+  `autonomous` gibt ihm nur, wem er gehört (alle anderen 403 `agent.level_denied`), Admins können
+  beides nur zurücknehmen. Vorher lockert ein Admin auch keine Einstellung ihrer Werkzeuge
+  und ändert weder Anweisungen noch Skills eines solchen Agenten. Höchstens `HERD_AI_PERSONAL_AGENTS_MAX` (Standard 5, 0 bis 100) je
   Person (409 `agent.personal_limit`; gezählt unter einer Sperre je Person, zwei
   gleichzeitige Anlagen überschreiten die Grenze nicht).
 - **Bereiche**: Der Agent ist ab der Anlage Mitglied (`editor`) im persönlichen
@@ -1762,16 +1825,17 @@ etwas zuzustellen hat (Antwort, Karte, den Hinweis seines Endes).
 **Ereignis-Regel.** Ein Outbox-Handler (`automation_events`) gibt jedes Ereignis der Arten
 `page.published`, `page.changed` (eine neue Fassung, eine wiederhergestellte oder die
 Veröffentlichung einer veröffentlichten Seite; ein Entwurf, ein Import und ein Speichern,
-das in der Fassung davor aufgeht, senden keines), `ticket.created`, `mail.received` (der
-Eingang machte ein Ticket oder eine Antwort; die Nutzlast hält nur die ID des Tickets),
+das in der Fassung davor aufgeht, senden keines), `ticket.created`, `message.created` eines Menschen in einem
+Kanal (als `message.posted`), `mail.received` (der Eingang machte ein Ticket oder eine Antwort; die
+Nutzlast hält nur die ID des Tickets; bei einer automatischen Antwort keines),
 `calendar_event.created` und `.updated` (als `calendar.changed`), `attachment.uploaded`
 (ein Upload über die Route; ein Import sendet keines) und `page.review_due` an die aktiven
 Regeln seiner Art, die auf den Bereich des Ereignisses achten (der Bereich des Ortes, oder
 `watch_space_id` einer Regel in einer Direktnachricht), je Regel gesperrt in fester
 Reihenfolge:
 
-1. Ein Ereignis, das ihr eigener Lauf an einem Objekt verursacht hat, um das es in
-   diesem Lauf ging, startet nichts.
+1. Ein Ereignis, das ein Lauf genau dieser Regel verursacht hat, startet nichts, gleich an
+   welchem Objekt.
 2. Die Filter (`ticket.created`: Tag, Art) werden am Ticket gelesen, wie es beim
    Zustellen ist (ein Tag, das kurz nach dem Anlegen gesetzt wird, zählt vielleicht
    nicht; ein gelöschtes Tag passt auf nichts).

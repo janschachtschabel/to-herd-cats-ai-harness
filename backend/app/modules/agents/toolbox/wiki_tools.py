@@ -70,6 +70,9 @@ DIFF_LINES = 400  # shown to the model at most; the token binds the whole conten
 PROPOSE_INSTEAD = "This space takes changes from agents only as proposals: use propose_page_change."
 PROPOSED_ALREADY = "You proposed a page of this title here already; nobody has decided yet."
 USE_UPDATE_MEMORY = "This is an agent's memory page: change your memory with update_memory."
+PageTitle = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS)
+]
 
 
 class ProposePageChangeArgs(BaseModel):
@@ -85,9 +88,7 @@ class ProposeNewPageArgs(BaseModel):
 
     space_id: uuid.UUID
     parent_id: uuid.UUID | None = None
-    title: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS)
-    ]
+    title: PageTitle
     content_md: Content
     reason: Reason
 
@@ -205,7 +206,7 @@ async def update_page(ctx: WriteContext, args: UpdatePageArgs) -> ToolResult:
 
 async def page_subjects(ctx: ToolContext, args: ProposePageChangeArgs) -> list[Subject] | None:
     page = await readable_page(ctx, args.page_id)
-    return None if page is None else [_subject(page)]
+    return None if page is None else [page_subject(page)]
 
 
 async def new_page_subjects(ctx: ToolContext, args: ProposeNewPageArgs) -> list[Subject] | None:
@@ -216,7 +217,7 @@ async def new_page_subjects(ctx: ToolContext, args: ProposeNewPageArgs) -> list[
         parent = await readable_page(ctx, args.parent_id)
         if parent is None:
             return None
-        subjects.append(_subject(parent))
+        subjects.append(page_subject(parent))
     return subjects
 
 
@@ -225,10 +226,10 @@ async def update_subjects(ctx: ToolContext, args: UpdatePageArgs) -> list[Subjec
     page = await readable_page(ctx, args.page_id)
     if page is None or args.token != _token(ctx, page, args.content_md):
         return None
-    return [_subject(page)]
+    return [page_subject(page)]
 
 
-def _subject(page: Page) -> Subject:
+def page_subject(page: Page) -> Subject:
     return Subject("page", page.id, page.version, page.space_id)
 
 

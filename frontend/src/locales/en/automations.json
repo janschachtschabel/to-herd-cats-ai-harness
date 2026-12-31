@@ -10,7 +10,7 @@
     },
     "agent": {
       "title": "When the agent works",
-      "description": "It always answers when someone writes to it, mentions it or gives it a ticket. With automatic tasks it also works by itself: once, on a schedule, as a regular look at what matters, or when pages, events, e-mail, tickets or messages in channels change. You can also simply give it a task in a conversation or write it into its instructions.",
+      "description": "It always answers when someone writes to it, mentions it or gives it a ticket. With automatic tasks it also works by itself: once, on a schedule, as a regular look at what matters, or when pages, events or tickets change or new e-mails or messages in channels arrive. You can also simply give it a task in a conversation or write it into its instructions.",
       "empty": "No automatic tasks yet. The agent works only when someone asks it.",
       "draft": "An agent can take on automatic tasks only once it is active.",
       "fromInstructions": {
@@ -18,7 +18,9 @@
         "hint": "The agent reads its instructions and proposes matching tasks. Each one starts only once you release it.",
         "noInstructions": "First write into the instructions when the agent should work by itself, for example: “Summarise the new pages every Friday.”",
         "levelLow": "The agent needs at least level 2 for this.",
-        "message": "Read your instructions and set up the automatic tasks they speak of: when you should work by yourself and what you should watch. First check which tasks exist already and do not make any twice. If something is unclear, ask me. If your instructions say nothing about this, tell me so."
+        "message": "Read your instructions and set up the automatic tasks they speak of: when you should work by yourself and what you should watch. First check which tasks exist already and do not make any twice. If something is unclear, ask me. If your instructions say nothing about this, tell me so.",
+        "unsaved": "Save the instructions first. The agent reads only what is saved.",
+        "notActive": "This works only once the agent is active."
       }
     },
     "space": {
@@ -273,7 +275,7 @@
       "ticket_created": "A ticket is created in the space.",
       "attachment_uploaded": "A file is attached to a page of the space.",
       "page_review_due": "A page's review is due.",
-      "message_posted": "A person writes in a channel the agent may read, or an e-mail arrives there. Direct messages never start anything, and agents do not start one another."
+      "message_posted": "A person writes in a channel the agent may read. When the message mentions the agent, it answers anyway, and the task does not start a second time. Direct messages and other agents start nothing. For e-mails choose “New e-mail”."
     },
     "presets": {
       "label": "Start with a template",
@@ -291,23 +293,23 @@
       },
       "tickets": {
         "name": "Sort new tickets",
-        "hint": "The agent looks at every new ticket, also those made from e-mails.",
+        "hint": "The agent looks at every new ticket, also those made from e-mails. For tickets made from e-mails it asks before it comments unless it works on its own.",
         "instruction": "Look at the new ticket. Search for similar tickets and matching wiki pages. Write a short comment on the ticket: what it is about, what is still missing, what helps, and whether the ticket exists already."
       },
       "mailbox": {
         "name": "Go through my own mailbox",
         "hint": "First open your mailbox to your agents in your profile. New e-mails in your own mailbox start nothing; the agent looks regularly instead.",
-        "instruction": "Look in my mailbox for new e-mails since your last round. Name those that need an answer or a decision, with the sender and one sentence. Draft an answer for simple cases. Leave out newsletters and advertising. If there is nothing new, stay silent."
+        "instruction": "Look at the newest e-mails in my mailbox and consider only those that came after your last round. The first time, take today’s. Name those that need an answer or a decision, with the sender and one sentence. Draft an answer for simple cases. Leave out newsletters and advertising. If there is nothing new, stay silent."
       },
       "weekly": {
         "name": "Write a weekly report",
         "hint": "Every Friday at 14:00. You can change day and time.",
-        "instruction": "Write a short weekly report: which tickets were finished, which are stuck, which pages are new, which events are coming up next week? Half a page at most, with links."
+        "instruction": "Write a short report on the last seven days. Look for the tickets and pages that changed since then: which tickets were finished, which are stuck, which pages are new or changed in an important way? Also name the events of the next seven days. Half a page at most, with links."
       },
       "wiki": {
         "name": "Look after the wiki",
         "hint": "Every Monday at 07:00. From level 3 the agent changes pages itself where the space allows it; otherwise it proposes changes.",
-        "instruction": "Go through the pages that changed recently. Look for outdated facts, contradictions, duplicate pages and missing links. Fix what is clear, and at the end sum up what you changed and what a person has to decide."
+        "instruction": "Go through the pages that changed since your last round, the first time those of the last seven days. Look for outdated facts, contradictions, duplicate pages and missing links. Fix what is clear, and at the end sum up what you changed and what a person has to decide."
       }
     }
   },

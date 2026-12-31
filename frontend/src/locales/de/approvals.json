@@ -38,7 +38,9 @@
         "instruction": "Auftrag: {{value}}",
         "when": "Wann: {{value}}",
         "watches": "Achtet auf Kanal: {{value}}",
-        "reports": "Antwortet in Kanal: {{value}}"
+        "reports": "Antwortet in Kanal: {{value}}",
+        "listens": "Hört mit und antwortet in Kanal: {{value}}",
+        "zone": "Zeitzone: {{value}}"
       }
     },
     "state": {

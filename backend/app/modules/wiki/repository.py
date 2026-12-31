@@ -9,6 +9,7 @@ change rows in bulk, behind the session's back."""
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import ColumnElement, Select, and_, false, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -130,6 +131,32 @@ class PageRepository:
             stmt = stmt.where(tuple_(Page.path, Page.id) > tuple_(*after))
         for ids in among:
             stmt = stmt.where(Page.id.in_(ids))
+        return list((await self.session.scalars(stmt)).all())
+
+    async def changed_pages(
+        self,
+        space_id: uuid.UUID,
+        since: datetime,
+        *,
+        drafts: bool,
+        limit: int,
+        among: Select[uuid.UUID],
+    ) -> list[Page]:
+        """The space's pages outside the trash changed since then, newest change first."""
+        stmt = (
+            select(Page)
+            .where(
+                self._live(),
+                Page.space_id == space_id,
+                Page.updated_at >= since,
+                Page.id.in_(among),
+            )
+            .order_by(Page.updated_at.desc(), Page.id.desc())
+            .limit(limit)
+            .execution_options(populate_existing=True)
+        )
+        if not drafts:
+            stmt = stmt.where(Page.status == PageStatus.PUBLISHED)
         return list((await self.session.scalars(stmt)).all())
 
     async def sibling_slugs(self, space_id: uuid.UUID, parent_id: uuid.UUID | None) -> set[str]:

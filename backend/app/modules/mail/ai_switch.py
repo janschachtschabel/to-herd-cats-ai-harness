@@ -19,6 +19,12 @@ PERSONAL_ONLY = "mailbox.ai_access_personal_only"
 NEEDS_ACCESS = "mailbox.agents_send_needs_access"
 
 
+def open_to_agents(box: Mailbox) -> bool:
+    """Whether an agent may send from it unasked: a personal one only while agents may
+    read it."""
+    return box.agents_send and (box.space_id is not None or box.ai_access)
+
+
 def switch(box: Mailbox, ai_access: bool | None, agents_send: bool | None) -> list[str]:
     """The names of the switches that changed (None: left as it is)."""
     before = (box.ai_access, box.agents_send)
