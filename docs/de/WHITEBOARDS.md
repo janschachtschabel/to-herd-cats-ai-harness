@@ -72,7 +72,8 @@ geordnet, Rahmen für Rahmen, mit den Verbindungen.
 Nach Ideen gefragt, **schlagen** sie Notizen **vor**. Ein Vorschlag hat einen gestrichelten Rand
 und den Namen dessen, der ihn gemacht hat. „Übernehmen“ macht daraus eine gewöhnliche Notiz,
 „Ablehnen“ nimmt ihn weg. Liegen Vorschläge außerhalb der Ansicht, sagt eine Zeile oben auf
-dem Whiteboard, wie viele es sind, und bringt dich hin. Was Menschen geschrieben haben, ändert oder löscht die KI nie.
+dem Whiteboard, wie viele es sind, und bringt dich hin. Was Menschen geschrieben haben, ändert
+oder löscht die KI nie.
 
 **Ein Whiteboard vor KI schützen:** Moderatoren setzen im Menü des Whiteboards unter „Titel und
 KI-Sperre“ den Haken „Für KI sperren“. Dann sehen es weder Agenten noch der Chat noch
