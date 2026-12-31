@@ -93,7 +93,7 @@ ticket can have sub-tickets and be linked to pages. More in
 
 Every space has **whiteboards** for collecting ideas together: double-click an empty place and
 write a note, sort notes into frames, join them with arrows. Everybody sees the others' changes
-at once. AI members can read a whiteboard and suggest notes, which you accept or decline. More
+at once. Agents can read a whiteboard and suggest notes, which you accept or decline. More
 in [WHITEBOARDS.md](WHITEBOARDS.md#for-people).
 
 ## Calendar
@@ -111,7 +111,7 @@ calendar or a CalDAV calendar. More in
 
 ## AI chat
 
-If your administration switched it on, **AI chat** in the sidebar is the shortest way to
+Once you have an AI model, **AI chat** in the sidebar is the shortest way to
 the AI: ask about anything the app knows, attach documents, or let it find tickets, events
 and mail. It sees no more than you do and asks before it changes something. More in
 [CHAT.md](CHAT.md#for-people).

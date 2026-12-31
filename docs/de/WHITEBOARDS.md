@@ -88,7 +88,7 @@ Autonomiestufe darf, steht unter
 
 „Verwaltung → Whiteboards“ hat einen Schalter. Ausgeschaltet kann niemand ein Whiteboard öffnen,
 auch Agenten nicht; gelöscht wird nichts, und nach dem Einschalten ist alles wieder da.
-Die Änderung steht im Audit-Log.
+Die Änderung steht im Protokoll.
 
 Im KI-Chat legt der Bereich „Whiteboards“ fest, was der Chat darf: nichts, nur lesen oder
 auch Notizen vorschlagen. Vorschläge erscheinen sofort, denn übernehmen können sie nur Menschen

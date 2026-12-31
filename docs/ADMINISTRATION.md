@@ -176,8 +176,8 @@ To use AI:
    ([Who uses which model](AI.md#who-uses-which-model-apiaiassignments-aimanage)).
 3. **Budgets**: a limit per day for the organisation, a person or an agent
    ([Budgets](AI.md#budgets-apiaibudgets-aimanage)); **Usage** shows what was spent.
-4. **Administration → AI chat**: switch on the chat everyone with a model may use without an
-   agent, and set per area whether it reads, changes after asking or changes right away
+4. **Administration → AI chat**: the chat everyone with a model may use without an
+   agent is on from the start; switch it off here, or set per area whether it reads, changes after asking or changes right away
    ([AI chat](CHAT.md#for-the-administration)). What AI must not see you lock there and then:
    a space, a page with all below it, a file ([Keeping knowledge from
    AI](CHAT.md#keeping-knowledge-from-ai)).
@@ -186,15 +186,20 @@ To use AI:
    sees (also whether it reads the open spaces), its level of autonomy (read, propose,
    write) and tools, its skills, when it works, and the model ([Setting an agent
    up](AI-AGENTS.md#setting-an-agent-up)). An agent becomes a member of
-   spaces like a person, with a space role. Write tools that leave the house (sending mail,
-   inviting outside people, calling an external server) always wait for a person's
-   release ([Levels and tool grants](AI-AGENTS.md#levels-and-tool-grants)).
+   spaces like a person, with a space role. Write tools that leave the house
+   (inviting outside people, calling an external server) always wait for a person's
+   release, and so does sending mail, unless a mailbox's owner allows it without one
+   ([Levels and tool grants](AI-AGENTS.md#levels-and-tool-grants)). "Works on its own", off at
+   first, lets an agent use its level without asking each time; read [the
+   risk](AI-AGENTS.md#agents-that-work-on-their-own) before you switch it on.
+   In a space's menu, "Have AI keep it …" sets up an agent for its wiki; you must be a member
+   of that space ([AI care](WIKI-CARE.md)).
 6. **Administration → Skills**: instructions agents can use. **"From library …"** offers
    40 ready-made skills (meeting notes, reviews, research and more) to adopt as they are.
 7. **MCP** (if you use it), in the AI pages of the administration: access for Claude Code,
    Codex and other clients, external servers whose tools agents may call, and connectors
-   ([MCP](MCP.md)). A switch of its own, off at first, lets people [give AI members
-   work](MCP.md#giving-ai-members-work) from such a client; this uses AI budget.
+   ([MCP](MCP.md)). A switch of its own, off at first, lets people [give agents
+   work](MCP.md#giving-agents-work) from such a client; this uses AI budget.
 
 ![Administration → AI settings: a connection with its data location and its models](images/tour/en/36-ai-connections.webp)
 

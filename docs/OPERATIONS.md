@@ -177,7 +177,7 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   is not ready without a revision or at a known older one. That is why migrations must be
   compatible with the previous version: expand first, contract one version later at the
   earliest. `backend/alembic/RELEASED` names the revision of the last release (with
-  1.4.0 `a7c1e5d9f3b8`, with 1.2.0 and 1.3.0 `a4c6e8b0d2f7`; set it to the head when tagging,
+  1.5.0 `d4b8f2a6c1e3`, with 1.4.0 `a7c1e5d9f3b8`, with 1.2.0 and 1.3.0 `a4c6e8b0d2f7`; set it to the head when tagging,
   `release.yml` checks it). `scripts/check_migrations.py` (CI job `backend`) refuses
   dropping, renaming and type changes in every later revision (`drop_*`,
   `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute` with
@@ -534,9 +534,10 @@ published release is therefore **1.1.0**
 its tag `v1.1.0` has stood on the commit `f1d3b02` since 24 December 2026, that of
 **1.2.0** ([`docs/RELEASE-1.2.0.md`](RELEASE-1.2.0.md) (German)) on `4495eff` since
 25 December, and that of **1.3.0** ([`docs/RELEASE-1.3.0.md`](RELEASE-1.3.0.md) (German))
-on `6fc2d11` since the same day. The next is **1.4.0**
-([`docs/RELEASE-1.4.0.md`](RELEASE-1.4.0.md) (German)): versions and chart are set to it,
-`RELEASED` names `a7c1e5d9f3b8`; Jan sets the tag `v1.4.0` on the commit of `main` that
+on `6fc2d11` since the same day; that of **1.4.0**
+([`docs/RELEASE-1.4.0.md`](RELEASE-1.4.0.md) (German)) on `ee5948a` since 26 December. The
+next is **1.5.0** ([`docs/RELEASE-1.5.0.md`](RELEASE-1.5.0.md) (German)): versions and chart
+are set to it, `RELEASED` names `d4b8f2a6c1e3`; Jan sets the tag `v1.5.0` on the commit of `main` that
 carries them. What comes after it is collected in
 [`docs/RELEASE-NEXT.md`](RELEASE-NEXT.md) (German).
 
@@ -598,7 +599,7 @@ not in that backup.
    (`backup.schema_ahead`).
 2. Stop the app and the backup: `docker compose stop app backup`.
 3. Set the previous version without starting it. Docker server stack: enter its number in
-   `.env` (such as `HERD_IMAGE_TAG=1.3.0`). Compose reference: `git checkout v1.3.0`, then
+   `.env` (such as `HERD_IMAGE_TAG=1.4.0`). Compose reference: `git checkout v1.4.0`, then
    `docker compose build` in `deploy/compose`.
 4. Empty the database, check the archive from before the update and restore it, as
    described in [`BACKUP.md`](BACKUP.md#procedure-in-compose) from "Empty the database" on,

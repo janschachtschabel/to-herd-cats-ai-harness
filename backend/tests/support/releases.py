@@ -7,3 +7,4 @@ V1_1_0 = "f9d5b3a7c1e4"  # the head at 1.1.0 (the setup wizard's migration)
 V1_2_0 = "a4c6e8b0d2f7"  # the head at 1.2.0 (people's profiles and a space's files page)
 V1_3_0 = V1_2_0  # 1.3.0 brings no migration
 V1_4_0 = "a7c1e5d9f3b8"  # the head at 1.4.0 (what a chat had read, with its question)
+V1_5_0 = "d4b8f2a6c1e3"  # the head at 1.5.0 (what was forbidden in 1.4.0 stays so)

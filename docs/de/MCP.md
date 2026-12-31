@@ -11,7 +11,7 @@ Seit M8 öffnet sich das System in beide Richtungen (Plan
   ([Der Endpunkt `/mcp`](#der-endpunkt-mcp)). [Externe Agenten](#externe-agenten) sind
   Teammitglieder, die von außen mit einem Agenten-Token Tickets abholen und bis „Zur
   Prüfung“ bringen. Erlaubt es die Verwaltung, [beauftragt eine Person auch die eigenen
-  Agenten](#ki-mitarbeiter-beauftragen) des Systems aus ihrem Client.
+  Agenten](#agenten-beauftragen) des Systems aus ihrem Client.
 - **Nach innen, als MCP-Client:** Die eigenen Agenten rufen Werkzeuge
   [externer MCP-Server](#externe-mcp-server) auf, jedes einzeln freigegeben, mit
   gespeicherten Zugängen ([Konnektoren](#konnektoren), auch
@@ -89,7 +89,7 @@ Personen mit `ai.manage` (alle anderen: 404 `ai.not_found`):
 - `GET /api/ai/mcp`, `PUT /api/ai/mcp` (`enabled`, `data_location`, `agents_enabled`,
   `version`; ohne `agents_enabled` bleibt es, wie es ist; 409
   `mcp.settings_version_conflict` bei veralteter Version). `agents_enabled` ist der
-  Schalter für [Agenten beauftragen](#ki-mitarbeiter-beauftragen), ab Werk aus.
+  Schalter für [Agenten beauftragen](#agenten-beauftragen), ab Werk aus.
 - `GET /api/ai/mcp/tokens` (seitenweise): alle Token der Organisation, nur Metadaten
   und wem sie gehören.
 - `DELETE /api/ai/mcp/tokens/{id}`: widerruft jedes Token der Organisation (Audit
@@ -256,7 +256,7 @@ Skills, frühere Läufe, das Gespräch des Laufs), Werkzeuge mit Freigabe,
 zu den Werkzeugen des nächsten Abschnitts. Ein unbekannter Werkzeugname ist ein
 Protokollfehler (`-32602`).
 
-### KI-Mitarbeiter beauftragen
+### Agenten beauftragen
 
 Mit dem Schalter **„Agenten über Token beauftragen“** (Verwaltung → KI-Einstellungen →
 Externe Werkzeuge (MCP) → MCP-Zugang, ab Werk aus) gibt eine Person den eigenen Agenten des Systems aus ihrem
@@ -1341,7 +1341,7 @@ Er **sieht nicht**:
   unbekannte ID („Nothing found (or not readable).“), auch in Suche und Listen;
 - Nachrichten, Kanäle, Direktnachrichten und Threads (es gibt kein lesendes Werkzeug
   dafür), Läufe der Agenten außer denen, die das Token selbst begonnen hat
-  ([Agenten beauftragen](#ki-mitarbeiter-beauftragen); von ihnen nur Stand und
+  ([Agenten beauftragen](#agenten-beauftragen); von ihnen nur Stand und
   Antwort), ihr Journal, Gedächtnis und Skills, Freigaben,
   Rückfragen, Audit, Personen- und Gruppenverwaltung, Konnektoren, Geheimnisse und
   externe MCP-Server: `/mcp` bietet nur die Werkzeuge oben;

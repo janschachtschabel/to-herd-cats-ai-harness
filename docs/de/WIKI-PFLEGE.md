@@ -79,7 +79,8 @@ entsperren oder umbenennen.
   von einem anderen Agenten oder dem KI-Chat schreiben ließ oder später verbessert hat (auch
   umbenannt), für die Quellen und für die Seite mit den Regeln: Dort macht er einen Vorschlag,
   selbst für einen Link. Unter den Quellen legt er auch keine Seite an. Selbst schreibt er nur
-  Verzeichnis, Protokoll und seine eigenen Seiten, auch die des Agenten, den er ersetzt hat. Benennst du Verzeichnis oder Protokoll um, gilt die Seite als deine.
+  Verzeichnis, Protokoll und seine eigenen Seiten, auch die des Agenten, den er ersetzt hat.
+  Benennst du Verzeichnis oder Protokoll um, gilt die Seite als deine.
 - Er kann keine Tickets, Nachrichten, Termine oder E-Mails anlegen: Offen sind ihm nur die
   Werkzeuge für Seiten.
 - Solange er selbst schreibt, sieht er keine Entwürfe.

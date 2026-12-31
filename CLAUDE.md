@@ -38,12 +38,17 @@ wide layout, the search model installed by a button and the review of it all mak
 **1.3.0**, released on 25 December 2026 (tag `v1.3.0` on `6fc2d11`, no migration, `V1_3_0`). Obsidian, AI members over MCP, the
 agent page with new triggers, teams, backup copies in Google Drive, the sidebar, the AI chat
 with its locks and the review of it all (`docs/superpowers/reviews/2026-12-26-seit-1.3.0.md`)
-make **1.4.0**, prepared up to the tag: version 1.4.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+make **1.4.0**, released on 26 December 2026 (tag `v1.4.0` on `ee5948a`, head `a7c1e5d9f3b8`,
+`V1_4_0`). Whiteboards, the AI chat on from the start with PDF and Office files, agents that
+work on their own, wikis AI keeps, the Open Knowledge Format, the demo company with German
+skills, the calmer interface and the review of it all
+(`docs/superpowers/reviews/2026-12-31-seit-1.4.0.md`) make **1.5.0**, prepared up to the tag:
+version 1.5.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` `a7c1e5d9f3b8` (`V1_4_0`), release note
-`docs/RELEASE-1.4.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
-collects what comes after 1.4.0. Tests that judge a migration of M9b to M11 against
+`backend/alembic/RELEASED` `d4b8f2a6c1e3` (`V1_5_0`), release note
+`docs/RELEASE-1.5.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.5.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -234,7 +239,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.4.0.md` the newest;
+the final package and the setup wizard; `docs/RELEASE-1.5.0.md` the newest;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
@@ -313,7 +318,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   the server who is signed in before it sends again.
   The tabs of a browser share one session: a sign-out or another person is announced to them
   (`lib/otherTabs`), each follows as if it had happened there (`auth/watch.followSignIn`), and
-  until it did `lib/api` sends no write but a sign-in (`auth.person_changed`). A session that
+  until it did `lib/api` sends no write but a sign-in (`auth.person_changed`). The same person
+  back after her session ended keeps her page and its text (`back`); a tab where somebody chose
+  to stay is left without asking once another person comes. A session that
   ended by itself is not announced. e2e `other-tab.spec.mjs`.
 - Sidebar (`frontend/src/app/shell`, spec `2026-12-25-seitenleiste-und-bedienbarkeit-design.md`):
   search and activity fixed at the top, then groups that fold (`groups/NavGroup`, its
@@ -460,7 +467,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   the ticket's id only; a personal mailbox never triggers anything, J3). A rule stands in
   its owner's DM only with `watch_space_id`, elsewhere only without. `COLLECTED` kinds
   always wait a quiet time and come in turns: a run is told of the objects waiting longest
-  (`MAX_OBJECTS`, files 4: `A_TURN`), takes their events alone, the rule is due again while others
+  (`MAX_OBJECTS`, files 4: `A_TURN`; pages 4 too for the agent that keeps the watched wiki), takes their events alone, the rule is due again while others
   wait. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
   `event_repository` and the form's `eventForm.ts`. Only a STARTED term takes a rule's waiting
   events (`Fired.again`); a skipped one leaves them and looks again after a quiet time (budget:
@@ -3122,8 +3129,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   started sees no drafts when its agent is `autonomous` (`allowed_actor(by_itself=)`), a page
   the rule's own agent changed starts no `page.changed` rule, `attachment.uploaded` is
   `COLLECTED`, `read_page` comes in parts and names the page's files. Whatever its
-  instructions: `guard.only_by_proposal` keeps the carer's `update_page` from pages of people
-  (imported, corrected or renamed ones too), the sources and the rules, found by title and place;
+  instructions: `guard.only_by_proposal` lets the carer's `update_page` write only the index and
+  the log named in its instructions (`CareRepository.kept_page`) and pages it, or an agent that
+  kept the wiki before it, wrote alone (`keepers_alone`); `makes_by_proposal` keeps `create_page`
+  out of the sources and from a second page of rules;
   `CareRepository.lies_loose` keeps its rules from `space_files_page`; `space.imported` (outbox,
   `space_id` only) brings its weekly check forward (`handlers.py`). The care's own tasks are the
   agent's first `TASKS`, never told by their words.

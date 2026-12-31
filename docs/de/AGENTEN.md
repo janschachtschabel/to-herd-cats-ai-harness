@@ -71,7 +71,7 @@ abgeschaltet, Lauf wartet noch auf eine Antwort, Antwort in einem Thread).
 
 Erlaubt es die Verwaltung, kann eine Person einem Agenten auch aus ihrem eigenen
 KI-Client, etwa Claude Code, einen Auftrag geben; er kommt hier als ihre Nachricht an,
-mit dem Namen des Tokens gekennzeichnet ([`MCP.md`](MCP.md#ki-mitarbeiter-beauftragen)).
+mit dem Namen des Tokens gekennzeichnet ([`MCP.md`](MCP.md#agenten-beauftragen)).
 
 ### Erwähnen in Kanal und Thread
 
@@ -175,8 +175,9 @@ Gespräch verlässt (einzige Ausnahme: E-Mails aus einem Postfach mit [„Senden
 Nachfrage“](MAIL.md)). Rechte, KI-Sperren, Tagesbudgets und die Tiefe von Ketten gelten wie
 bisher.
 
-**Das Risiko:** Wer eine Nachricht, ein Ticket oder eine E-Mail schreibt, die der Agent
-liest, kann beeinflussen, was er tut. Schalte es nur für Agenten ein, deren Stufe und
+**Das Risiko:** Wer etwas schreibt, das der Agent liest, kann beeinflussen, was er tut: eine
+Nachricht, ein Ticket, eine E-Mail, eine Seite, eine Datei, ein importiertes Wiki, eine Notiz
+auf einem Whiteboard. Schalte es nur für Agenten ein, deren Stufe und
 Bereiche dazu passen.
 
 **E-Mails ohne Nachfrage.** Wem ein Postfach gehört (beim Teampostfach: wer es moderiert),
@@ -559,7 +560,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `create_event`, `update_event` | 3 | schreiben | Termin anlegen, ändern; nur bei `agent_write_policy = direct`, im eigenen Kalender der Person nur allein mit ihr und nach Freigabe (seit M10) |
 | `invite_external` | 4 | schreiben | Adressen zu ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender einladen; immer mit Freigabe (seit M10) |
 | `draft_mail` | 2 | vorschlagen | Entwurf einer Mail in einem Postfach, aus dem die Person senden darf; sendet nichts (seit M11, siehe „Mail entwerfen und senden“) |
-| `send_mail` | 4 | schreiben | sendet einen Entwurf, immer erst nach der Freigabe genau dieser Mail (seit M11) |
+| `send_mail` | 4 | schreiben | sendet einen Entwurf, nach der Freigabe genau dieser Mail, oder ohne, wo das Postfach es erlaubt (seit M11) |
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
 

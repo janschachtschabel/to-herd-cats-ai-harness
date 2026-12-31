@@ -27,8 +27,8 @@ into the field, where you can finish it before you send it. Useful to know:
 - **It never sees more than you do.** It reads with your memberships. Spaces, pages and
   files locked for AI stay hidden from it, for you as for everyone.
 - **It asks before it changes something**, unless the administration set it otherwise: a
-  card in the chat shows what it is about to do, and you release or refuse it. Sending mail
-  and inviting people from outside always wait for your release.
+  card in the chat shows what it is about to do, and you release or refuse it. Inviting
+  people from outside always waits for your release, and so does sending mail.
 - **Your chats are yours.** Nobody else sees them in a list. An administrator can open one
   only through the inspection, which is logged and shown to you, as for direct messages.
 - **Not every model can look things up.** If yours cannot use tools, the start page says so:
@@ -52,7 +52,7 @@ each file says whether the AI you chat with can read it:
   file with a password cannot be read; save it without one first.
 
 Taking a file out of a message leaves it in your space. You delete it there, under "Files".
-If [an AI member keeps a wiki](WIKI-CARE.md) in your space, it does not take these files in; put a
+If [an agent keeps a wiki](WIKI-CARE.md) in your space, it does not take these files in; put a
 file on the page "Sources" for that.
 
 ### Asking AI agents

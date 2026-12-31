@@ -57,7 +57,7 @@ der du chattest, sie lesen kann:
   kann er nicht lesen; speichere sie vorher ohne.
 
 Nimmst du eine Datei aus der Nachricht, bleibt sie in deinem Bereich. Löschen kannst du sie
-dort unter „Dateien“. [Pflegt ein KI-Mitarbeiter ein Wiki](WIKI-PFLEGE.md) in deinem Bereich,
+dort unter „Dateien“. [Pflegt ein Agent ein Wiki](WIKI-PFLEGE.md) in deinem Bereich,
 nimmt er diese Dateien nicht auf; lege eine Datei dafür auf die Seite „Quellen“.
 
 ### KI-Agenten fragen

@@ -185,8 +185,8 @@ ohne sie. Für KI:
 3. **Budgets**: eine Grenze je Tag für die Organisation, eine Person oder einen Agenten
    ([Budgets](KI.md#budgets-apiaibudgets-aimanage)); **Verbrauch** zeigt, was verbraucht
    wurde.
-4. **Verwaltung → KI-Chat**: den Chat einschalten, den alle mit einem Modell ohne Agenten
-   nutzen können, und je Gebiet festlegen, ob er liest, nach Rückfrage ändert oder gleich
+4. **Verwaltung → KI-Chat**: Der Chat, den alle mit einem Modell ohne Agenten nutzen
+   können, ist von Anfang an ein; hier schalten Sie ihn ab oder legen je Gebiet fest, ob er liest, nach Rückfrage ändert oder gleich
    ([KI-Chat](CHAT.md#für-die-verwaltung)). Was KI nicht sehen darf, sperren Sie an Ort und
    Stelle: einen Bereich, eine Seite mit allem darunter, eine Datei ([Wissen vor KI
    schützen](CHAT.md#wissen-vor-ki-schützen)).
@@ -196,17 +196,22 @@ ohne sie. Für KI:
    schreiben) und Werkzeuge, Skills, wann er aktiv wird, und das Modell ([Einen Agenten
    einrichten](AGENTEN.md#einen-agenten-einrichten)). Ein Agent wird
    wie eine Person Mitglied von Bereichen, mit einer Rolle im Bereich. Schreibende
-   Werkzeuge, die das Haus verlassen (E-Mail senden, Personen von außen einladen, einen
-   externen Server aufrufen), warten immer auf die Freigabe einer Person
-   ([Stufen und Werkzeugfreigaben](AGENTEN.md#stufen-und-werkzeugfreigaben)).
+   Werkzeuge, die das Haus verlassen (Personen von außen einladen, einen externen
+   Server aufrufen), warten immer auf die Freigabe einer Person, E-Mails auch, außer wem das
+   Postfach gehört, erlaubt es ohne ([Stufen und
+   Werkzeugfreigaben](AGENTEN.md#stufen-und-werkzeugfreigaben)). „Arbeitet selbstständig“,
+   anfangs aus, lässt einen Agenten seine Stufe nutzen, ohne jedes Mal zu fragen; lesen Sie
+   vorher [das Risiko](AGENTEN.md#agenten-die-selbstständig-arbeiten). „Von KI pflegen
+   lassen …“ im Menü eines Bereichs richtet einen Agenten für sein Wiki ein; Sie müssen
+   dafür Mitglied des Bereichs sein ([KI-Pflege](WIKI-PFLEGE.md)).
 6. **Verwaltung → Skills**: Anleitungen, die Agenten nutzen können. **„Aus Bibliothek …“**
    bietet 40 fertige Skills (Besprechungsnotizen, Reviews, Recherche und mehr) zum
    Übernehmen an.
 7. **MCP** (wenn Sie es nutzen), in den KI-Seiten der Verwaltung: Zugang für Claude Code,
    Codex und andere Programme, externe Server, deren Werkzeuge Agenten aufrufen dürfen,
    und Verbindungen ([MCP](MCP.md)). Ein eigener Schalter, anfangs aus, lässt Personen
-   aus einem solchen Programm [KI-Mitarbeiter
-   beauftragen](MCP.md#ki-mitarbeiter-beauftragen); das verbraucht KI-Budget.
+   aus einem solchen Programm [Agenten
+   beauftragen](MCP.md#agenten-beauftragen); das verbraucht KI-Budget.
 
 ![Verwaltung → KI-Einstellungen: eine Verbindung mit ihrem Datenort und ihren Modellen](../images/tour/de/36-ai-connections.webp)
 

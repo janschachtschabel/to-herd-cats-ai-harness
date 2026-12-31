@@ -69,7 +69,7 @@ answer, answer in a thread).
 
 If the administration allows it, a person can also give an agent a task from her own AI
 client, such as Claude Code; it arrives here as her message, marked with the token's name
-([`MCP.md`](MCP.md#giving-ai-members-work)).
+([`MCP.md`](MCP.md#giving-agents-work)).
 
 ### Mentioning in channel and thread
 
@@ -167,8 +167,8 @@ writes, before inviting people from outside, for every tool set to "Only after a
 and before anything from your own mailbox, calendar or access leaves your conversation with
 it (the one exception: mail from a mailbox set to send [without asking](MAIL.md)). Rights, AI locks, daily budgets and the depth of chains hold as before.
 
-**The risk:** whoever writes a message, a ticket or an e-mail the agent reads can influence
-what it does. Switch it on only for agents whose level and spaces fit that.
+**The risk:** whoever writes something the agent reads can influence what it does: a message, a
+ticket, an e-mail, a page, a file, an imported wiki, a note on a whiteboard. Switch it on only for agents whose level and spaces fit that.
 
 **E-mails without a question.** Whoever owns a mailbox (for a team mailbox: whoever
 moderates it) can allow agents to send from it without a release; the app warns first and
@@ -528,7 +528,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `create_event`, `update_event` | 3 | write | create, change an event; only with `agent_write_policy = direct`, in the person's own calendar only alone with her and after a release (since M10) |
 | `invite_external` | 4 | write | invite addresses to her event in a calendar synced both ways with Google; always with a release (since M10) |
 | `draft_mail` | 2 | propose | draft of a mail in a mailbox the person may send from; sends nothing (since M11, see "Drafting and sending mail") |
-| `send_mail` | 4 | write | sends a draft, always only after the release of exactly this mail (since M11) |
+| `send_mail` | 4 | write | sends a draft, after the release of exactly this mail, or without one where the mailbox allows it (since M11) |
 | `ext_…` (external tool, `read`) | 2 | read | call of an external MCP tool; only with an entry |
 | `ext_…` (external tool, `write`) | 4 | write | call of an external MCP tool; only with an entry, always with a release |
 

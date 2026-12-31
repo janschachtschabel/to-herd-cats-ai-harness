@@ -1,8 +1,11 @@
 # Steckbrief To Herd Cats
 
-Stand: Version 1.4.0 (26.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+Stand: Version 1.5.0 (31.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+[`RELEASE-1.5.0.md`](RELEASE-1.5.0.md)): Whiteboards, der KI-Chat von Anfang an mit PDF und
+Office, Agenten, die selbstständig arbeiten, Wikis, die KI pflegt, das Open Knowledge Format
+und eine Beispielfirma auf 1.4.0 (veröffentlicht am 26.12.2026,
 [`RELEASE-1.4.0.md`](RELEASE-1.4.0.md)): der KI-Chat, Teams, die Agentenseite mit neuen
-Auslösern, Obsidian, KI-Mitarbeiter über MCP und Kopien in Google Drive auf 1.3.0
+Auslösern, Obsidian, Agenten über MCP und Kopien in Google Drive auf 1.3.0
 (veröffentlicht am 25.12.2026, [`RELEASE-1.3.0.md`](RELEASE-1.3.0.md)): das Wiki ohne Markdown mit Formeln, die Breite
 großer Bildschirme und das Suchmodell per Knopf auf 1.2.0 (veröffentlicht am 25.12.2026,
 [`RELEASE-1.2.0.md`](RELEASE-1.2.0.md)): durchsuchbare Anhänge, die Suche nach Bedeutung,
@@ -17,7 +20,7 @@ volles Chart, ASVS-Prüfung, Lasttest) und M9b (Einspielen im Betrieb und in der
 Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die ASVS-Lücken J7–J14, Docker-Server-Stack),
 auf Meilenstein 8 (Öffnung: MCP), M7 (Automatisierung), M6 (Agenten als Mitarbeiter) und
 M5 (KI-Grundlage), 19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste
-veröffentlichte ist 1.1.0, was nach 1.4.0 kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
+veröffentlichte ist 1.1.0, was nach 1.5.0 kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
 Steckbrief wird mit jedem Meilenstein aktualisiert (Spezifikation 12.7). Die Messwerte aus
 M2 (Image, Compose, `docker stats`) bleiben stehen. Ohne Docker, an Prozessen auf der
 Maschine, sind gemessen: die Nachrichten aus M3, die Tickets aus M4, die Sprints und
@@ -137,10 +140,10 @@ Entwürfe auf Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von 
 direkte Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
 `/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft ([Nicht
 gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)). **Vorhanden (M5-Rest,
-nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML und, nach 1.4.0, PDF und Office
+nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML und, seit 1.5.0, PDF und Office
 im Worker; Scans und Tabellen in PDFs in der wahlfreien Rolle `convert`) und die Suche nach Bedeutung mit einem
 lokalen Modell, aus, bis es geladen ist ([Messung](#gemessen-hybride-suche-m5-rest)).
-**Vorhanden (nach 1.4.0):** [Whiteboards](#whiteboards-nach-140) je Bereich.
+**Vorhanden (seit 1.5.0):** [Whiteboards](#whiteboards-seit-150) je Bereich.
 
 | | |
 |---|---|
@@ -1053,7 +1056,7 @@ Vorschau und „Als Seite anlegen“ in der Anhangsliste. Keine neue Laufzeit-Ab
   2–3 MiB wächst; ein Kind rund 16 MiB, bei 5 MiB teuren HTMLs bis 151 MiB
   (siehe „Gemessen: Umwandlung von Anhängen“ und „Empfehlung Request und Limit“).
 
-### Whiteboards (nach 1.4.0)
+### Whiteboards (seit 1.5.0)
 
 Notizen, Text, Rahmen und Verbindungen je Bereich ([`WHITEBOARDS.md`](de/WHITEBOARDS.md));
 Tabellen `board`, `board_item`, `board_setting` (Migration `e8c4a2f6d1b3`), keine neue
