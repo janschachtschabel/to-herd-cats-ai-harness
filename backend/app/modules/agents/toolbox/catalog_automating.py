@@ -1,6 +1,6 @@
 """The catalog's tools for automatic tasks (`automation_tools.py`)."""
 
-from app.modules.agents.toolbox import automation_tools
+from app.modules.agents.toolbox import automation_args, automation_tools
 from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 
 AUTOMATING: tuple[ToolSpec, ...] = (
@@ -9,7 +9,7 @@ AUTOMATING: tuple[ToolSpec, ...] = (
         "List the person's automatic tasks with you, the time now, her time zone, and the "
         "spaces and channels (with ids) a new one may listen to. Only in the direct "
         "messages alone with her.",
-        automation_tools.ListAutomationsArgs,
+        automation_args.ListAutomationsArgs,
         automation_tools.list_automations,
         1,
     ),
@@ -23,7 +23,7 @@ AUTOMATING: tuple[ToolSpec, ...] = (
         "list_automations first: for ids and to make none twice. She releases each one. "
         "Her own mailbox wakes nobody: use a heartbeat that calls search_mail without a "
         "query. Only in the direct messages alone with her.",
-        automation_tools.CreateAutomationArgs,
+        automation_args.CreateAutomationArgs,
         automation_tools.create_automation,
         2,
         Effect.WRITE,

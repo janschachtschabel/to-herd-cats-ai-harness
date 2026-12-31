@@ -13,7 +13,7 @@ from app.modules.agents.journal import replay
 from app.modules.agents.listed import listed
 from app.modules.agents.run_models import EventKind, RunEvent, StopReason
 from app.modules.agents.step_records import tool_content
-from app.modules.agents.toolbox import automation_tools, board_tools, past_runs
+from app.modules.agents.toolbox import automation_args, automation_tools, board_tools, past_runs
 from app.modules.agents.toolbox.writing import LEAKS
 from app.modules.spaces.repository import SpaceRepository
 from app.runtime.loop import ToolCall
@@ -49,7 +49,7 @@ async def _setup(work: Work) -> uuid.UUID:
 async def test_the_replayed_list_leaves_the_same_reads(work: Work) -> None:
     await _setup(work)
     ctx = await tool_context(work.bench)
-    args = automation_tools.ListAutomationsArgs()
+    args = automation_args.ListAutomationsArgs()
     done = await automation_tools.list_automations(ctx, args)
     assert SECRET in done.text and work.private.id in ctx.reads.spaces
     called = ToolCall("c1", "list_automations", {})
