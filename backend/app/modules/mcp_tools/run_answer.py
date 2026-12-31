@@ -18,13 +18,13 @@ person's AI chat asked in her name (`agents/told.py`): the chat reads with all h
 and with tools no token has.
 """
 
-import re
 import uuid
 from dataclasses import fields
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
+from app.modules.agents.listed import listed
 from app.modules.agents.past_runs_repository import PastRunRepository, RunReads
 from app.modules.agents.read_repository import ReadRepository
 from app.modules.agents.run_models import Run
@@ -58,9 +58,6 @@ KEPT_IN = frozenset(
         *("list_agents", "ask_agent"),  # the AI chat's alone, which no token reaches
     }
 )
-# What `list_tree` and `list_boards` named: the journal notes no page of a list,
-# as a run may go on when one is locked meanwhile; its answer is judged by them all.
-_LISTED = re.compile(r"^- (space|page|board) id=([0-9a-f-]{36}) ", re.MULTILINE)
 
 
 async def reads_behind(session: AsyncSession, run: Run) -> RunReads | None:
@@ -70,8 +67,7 @@ async def reads_behind(session: AsyncSession, run: Run) -> RunReads | None:
         return None
     repo = TokenRunRepository(session, run.org_id)
     behind: set[uuid.UUID] = set()
-    listed = RunReads()
-    into = {"space": listed.own_spaces, "page": listed.pages, "board": listed.boards}
+    lists: list[RunReads] = []
     found = {run.id}
     while found:
         behind |= found
@@ -84,12 +80,12 @@ async def reads_behind(session: AsyncSession, run: Run) -> RunReads | None:
                 return None
             if tool == CONVERSATION:
                 whole.add(run_id)
-            for kind, listed_id in _LISTED.findall(text):
-                into[kind].add(uuid.UUID(listed_id))
+            if text:  # a list: the answer is judged by everything it named
+                lists.append(listed(text))
         found = set().union(*noted.values()) | await repo.earlier(whole, MAX_RUNS + 1)
         found -= behind
     reads = await PastRunRepository(session, run.org_id).reads(behind)
-    return _together([*reads.values(), listed])
+    return _together([*reads.values(), *lists])
 
 
 async def may_leave(session: AsyncSession, actor: Actor, answer: Message, reads: RunReads) -> bool:

@@ -13,7 +13,9 @@ the chat goes on.
 What the chat read must be allowed at the asked agent's model (`reads_allowed_at`), and
 under the personal mark the person releases the question first (`writing.effect`); under
 the outside mark too (`policy.watched`: a `WRITE` tool), and after the chat read something
-not everybody may read (`leaks_into_organisation`). What the chat had read is kept with
+not everybody may read (`leaks_into_organisation`). An agent that works on its own acts
+on what it is asked without a card of its own, so asking it always waits for her release,
+bound to that setting (`ask_subjects`); its card says so. What the chat had read is kept with
 the question (`QuestionReads`), and every run that is given the question, the asked one
 first, is judged by it (`told.py`): by the AI policy and the locks of then, by the leak
 rule unless she released it. With
@@ -51,7 +53,7 @@ from app.modules.agents.standing import refusal as standing_refusal
 from app.modules.agents.standing import run_target, visible_agent
 from app.modules.agents.step_records import reads_content
 from app.modules.agents.told import behind
-from app.modules.agents.toolbox.base import NOT_FOUND, ToolContext, Wait
+from app.modules.agents.toolbox.base import NOT_FOUND, Subject, ToolContext, Wait
 from app.modules.agents.toolbox.shown import shown, within
 from app.modules.agents.toolbox.writing import effect, leaks_into_organisation, refusal
 from app.modules.ai.effective import personal_agents_allowed
@@ -63,6 +65,7 @@ from app.modules.messaging.visibility import ConversationReader
 from app.runtime.loop import ToolResult
 
 SOURCE = "agent"
+ASKED = "asked_agent"  # the kind of its subject
 MAX_AGENTS = 50
 MAX_QUESTION = 8_000
 MAX_WAIT = timedelta(minutes=15)
@@ -124,6 +127,16 @@ async def under_way(ctx: ToolContext) -> bool:
     return await repo.of_call(ctx.run.id, ctx.call.step, ctx.call.id) is not None
 
 
+async def ask_subjects(ctx: ToolContext, args: AskAgentArgs) -> list[Subject] | None:
+    """The agent, its version whether it works on its own: switched on since she was asked,
+    the release is stale. No release is asked for one she may not ask."""
+    try:
+        agent = await visible_agent(ctx.session, ctx.actor, args.agent_id)
+    except NotFound:
+        return None
+    return [Subject(ASKED, agent.id, int(agent.autonomous), None)]
+
+
 async def ask_agent(ctx: ToolContext, args: AskAgentArgs) -> ToolResult | Wait:
     attrs = {"agent": str(args.agent_id)}
     if ctx.call is None:  # outside a run there is no call to come back to
@@ -161,7 +174,7 @@ async def _ask(
         return refusal(SOURCE, f"The agent cannot work now ({why.value}).", attrs)
     if not await _may_go_to(ctx, agent):
         return refusal(SOURCE, POLICY, attrs)
-    if await leaks_into_organisation(ctx):
+    if agent.autonomous or await leaks_into_organisation(ctx):
         ctx.owed.release = True
 
     async def write() -> ToolResult:

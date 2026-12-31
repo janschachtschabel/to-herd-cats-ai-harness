@@ -7,8 +7,8 @@ import uuid
 from app.core.authorship import Authorship
 from app.core.permissions import SpaceRole
 from app.core.principal import Principal
+from app.modules.agents.toolbox import automation_args, wiki_creating
 from app.modules.agents.toolbox import automation_tools as tools
-from app.modules.agents.toolbox import wiki_creating
 from app.modules.automations import runs as automation_runs
 from app.modules.messaging.service import MessageService
 from tests.factories_agents import Bench
@@ -92,7 +92,7 @@ async def test_the_list_notes_what_it_read(work: Work) -> None:
     )
     assert r.status_code == 201, r.text
     ctx = await tool_context(work.bench)
-    text = (await tools.list_automations(ctx, tools.ListAutomationsArgs())).text
+    text = (await tools.list_automations(ctx, automation_args.ListAutomationsArgs())).text
     assert "fusion-mit-acme" in text
     assert work.private.id in ctx.reads.spaces
 

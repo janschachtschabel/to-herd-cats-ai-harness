@@ -59,7 +59,9 @@ If it is allowed, the chat can ask your [AI agents](AI-AGENTS.md): "Ask Hilda ho
 returns." Your question and the agent's answer then stand in your direct message with that
 agent, and the chat waits for it and goes on with the answer. It asks only agents you may
 address yourself. If it has read something before that not everybody may see, you release the
-question first. Does the agent need a release from you first, or longer than 15 minutes,
+question first. You also release it when the agent [works on its
+own](AI-AGENTS.md#agents-that-work-on-their-own): it may change things without asking you
+again, and the card says so. Does the agent need a release from you first, or longer than 15 minutes,
 the chat tells you where the answer will appear. While it waits, the chat and its run say for
 which agent.
 

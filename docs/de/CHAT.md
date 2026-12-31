@@ -64,7 +64,9 @@ Ist es erlaubt, kann der Chat eure [KI-Agenten](AGENTEN.md) fragen: „Frag Hild
 Rücksendungen behandeln.“ Deine Frage und die Antwort des Agenten stehen dann in deiner
 Direktnachricht mit ihm; der Chat wartet darauf und macht mit der Antwort weiter. Er fragt nur
 Agenten, die du auch selbst ansprechen darfst. Hat er vorher etwas gelesen, das nicht alle
-sehen dürfen, gibst du die Frage erst frei. Braucht der Agent erst eine Freigabe von dir
+sehen dürfen, gibst du die Frage erst frei. Das gilt auch, wenn der Agent
+[selbstständig arbeitet](AGENTEN.md#agenten-die-selbstständig-arbeiten): Er ändert womöglich
+etwas, ohne dich noch einmal zu fragen, und die Karte sagt es dir. Braucht der Agent erst eine Freigabe von dir
 oder länger als 15 Minuten, sagt der Chat, wo die Antwort erscheinen wird. Solange er wartet,
 steht im Chat und an seinem Lauf, auf welchen Agenten.
 

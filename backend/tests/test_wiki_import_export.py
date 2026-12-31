@@ -241,6 +241,15 @@ async def test_published_pages_only_below_published_parents(wiki: Wiki) -> None:
     assert tree["entwurf"]["status"] == tree["entwurf/kind"]["status"] == "draft"
 
 
+@pytest.mark.parametrize(
+    ("form", "name"),
+    [("markdown", "wiki.zip"), ("obsidian", "wiki-obsidian.zip"), ("okf", "wiki-okf.zip")],
+)
+async def test_each_export_has_a_file_name_of_its_own(wiki: Wiki, form: str, name: str) -> None:
+    r = await wiki.admin.get(f"/api/spaces/{wiki.space_id}/export", params={"format": form})
+    assert r.headers["content-disposition"].startswith(f'attachment; filename="{name}"')
+
+
 async def test_export_round_trips_content_and_front_matter(wiki: Wiki) -> None:
     await _import(wiki.admin, wiki.space_id, _zip(FIXTURE))
     r = await wiki.admin.get(f"/api/spaces/{wiki.space_id}/export")

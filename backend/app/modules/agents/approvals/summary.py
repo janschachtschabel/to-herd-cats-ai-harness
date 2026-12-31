@@ -8,9 +8,12 @@ connector).
   the place's audience);
 - `status`: the name of a status of that ticket's space, as the space names it;
 - an id (`page_id`, `space_id`, `parent_id`, `conversation_id`, `calendar_id`,
-  `event_id`, `mailbox_id`, `draft_id`): only of an object the release is bound to
-  (`ToolSpec.subjects`, found by the system);
-- `assignee_type`: one of its fixed choices.
+  `event_id`, `mailbox_id`, `draft_id`, `board_id`, `agent_id`): only of an object the
+  release is bound to (`ToolSpec.subjects`, found by the system);
+- `assignee_type`: one of its fixed choices;
+- `on_its_own`: the agent the call asks works on its own (`asking_agents.ask_subjects`);
+- `time_zone`: the zone an automatic task would run in, named by the call or not
+  (`automation_tools.zone_of`).
 
 A value that resolves to nothing is left out (the person asked sees the call's
 arguments in full beside it). The summary is the person asked's alone
@@ -20,6 +23,8 @@ arguments in full beside it). The summary is the person asked's alone
 
 from typing import Any
 
+from app.modules.agents.toolbox import automation_tools
+from app.modules.agents.toolbox.asking_agents import ASKED
 from app.modules.agents.toolbox.base import Subject, ToolContext
 from app.modules.agents.toolbox.ticket_tools import find_ticket
 from app.modules.tickets.models import WorkItem, ticket_key
@@ -35,6 +40,7 @@ IDS = (
     "mailbox_id",
     "draft_id",
     "board_id",
+    "agent_id",
 )
 CHOICES = {"assignee_type": frozenset({"user", "agent"})}
 MAX_SUMMARY = 500
@@ -52,6 +58,10 @@ async def summary(
     if ticket is not None and (status := await _status(ctx, ticket, args.get("status"))):
         named.append(f"status={status}")
     named += [f"{k}={args[k]}" for k, allowed in CHOICES.items() if args.get(k) in allowed]
+    if any(s.kind == ASKED and s.version for s in subjects):
+        named.append("on_its_own=true")
+    if tool == automation_tools.CREATES and (zone := await automation_tools.zone_of(ctx, args)):
+        named.append(f"time_zone={zone}")
     return (f"{tool}: {', '.join(named)}" if named else tool)[:MAX_SUMMARY]
 
 

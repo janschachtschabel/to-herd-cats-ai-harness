@@ -54,8 +54,8 @@ Dokumente beziehen.
 ### Die eigene Zeitzone
 
 - Der Kalender zeigt alle Zeiten in deiner Zeitzone. Sie steht in deinem Profil.
-- Hast du noch keine gewählt, nimmt der Kalender beim ersten Öffnen die deines
-  Browsers und speichert sie für dich.
+- Hast du noch keine, übernimmt die App bei der Anmeldung die deines Browsers und
+  speichert sie für dich.
 - Unter dem Titel der Seite steht, in welcher Zeitzone die Zeiten gezeigt werden.
   Steht dein Browser auf einer anderen (etwa auf einer Reise), sagt die Seite das und
   bietet „Im Profil ändern“ an.
@@ -1478,16 +1478,17 @@ sie von den Arbeitszeiten der Terminsuche und den ganztägigen Terminen in ihrer
 Verfügbarkeit, und die Kalenderseite zeigt ihre Tage und Zeiten in ihr (ohne Angabe in
 der Zone des Browsers); sie nennt die Zone („Zeiten in Europe/Berlin.“), und steht der
 Browser auf einer anderen, sagt sie das mit einem Link „Im Profil ändern“ (wer reist,
-sieht so weiter die Zeiten der eigenen Zone, bis sie sie im Profil ändert). Beim ersten
-Aufruf des Kalenders ohne Zeitzone speichert die Seite die des Browsers für die Person;
-das geschieht je Browser einmal: Hat der Kalender in diesem Browser schon einmal eine
-gespeicherte Zone gesehen oder selbst eine gespeichert (auch wenn man die Seite vor der
-Antwort verlassen hat), bekommt man eine im Profil gelöschte Zone hier nicht wieder
-gesetzt. Ein anderer Browser, in dem der Kalender noch nie offen war, setzt sie beim
-ersten Kalenderaufruf erneut; so ist es gewollt (die Merkhilfe liegt im Browser). Lehnt
-der Server die Zone des Browsers ab (422), versucht die Seite es in diesem Browser nicht
-noch einmal; ein Konflikt, eine Grenze oder ein Ausfall versucht es beim nächsten
-Aufruf.
+sieht so weiter die Zeiten der eigenen Zone, bis sie sie im Profil ändert). Auch
+automatische Aufgaben, die man in Worten einrichten lässt, laufen in ihr. Ist eine Person
+ohne Zeitzone angemeldet, speichert die App selbst die des Browsers für sie, gleich auf
+welcher Seite; das geschieht je Browser einmal: Hat die App in diesem Browser schon einmal
+eine gespeicherte Zone gesehen oder selbst eine gespeichert (auch wenn man vor der Antwort
+gegangen ist), bekommt man eine im Profil gelöschte Zone hier nicht wieder gesetzt. Ein
+anderer Browser setzt sie bei der ersten Anmeldung dort erneut; so ist es gewollt (die
+Merkhilfe liegt im Browser). Lehnt der Server die Zone des Browsers ab (422), versucht die
+App es in diesem Browser nicht noch einmal; ein Konflikt, eine Grenze oder ein Ausfall
+versucht es, wenn die App das nächste Mal geöffnet wird. Ein Tab, den gerade niemand
+benutzt, speichert nichts.
 
 ## Die Kalenderseite
 

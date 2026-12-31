@@ -13,6 +13,7 @@ from sqlalchemy import select
 from app.core.permissions import SpaceRole
 from app.core.principal import Principal
 from app.modules.agents.run_models import StopReason
+from app.modules.agents.toolbox import automation_args
 from app.modules.agents.toolbox import automation_tools as tools
 from app.modules.agents.toolbox.base import Grant, ToolContext
 from app.modules.agents.toolbox.catalog import CATALOG, offered
@@ -40,7 +41,7 @@ async def _alice_in(work: Work, role: SpaceRole = SpaceRole.ADMIN) -> None:
 
 
 async def _create(ctx: ToolContext, **fields: Any) -> str:
-    args = tools.CreateAutomationArgs.model_validate(fields)
+    args = automation_args.CreateAutomationArgs.model_validate(fields)
     return (await tools.create_automation(replace(ctx, released=True), args)).text
 
 
@@ -69,6 +70,44 @@ async def test_a_run_sets_one_up_only_after_her_release(work: Work) -> None:
     assert str(made.conversation_id) == bench.dm_id
 
 
+@pytest.mark.parametrize(
+    ("profile", "named", "applies"),
+    [
+        ("Europe/Berlin", None, "Europe/Berlin"),
+        (None, None, "UTC"),
+        (None, "Asia/Tokyo", "Asia/Tokyo"),
+    ],
+)
+async def test_the_card_names_the_zone_that_will_apply(
+    work: Work, profile: str | None, named: str | None, applies: str
+) -> None:
+    await _alice_in(work)
+    work.bench.people.users["alice"].time_zone = profile
+    await work.bench.session.flush()
+    await work.bench.say("Mach mir jeden Montag um 8 einen Wochenbericht.")
+    zone = {"time_zone": named} if named else {}
+    work.bench.stub.state.replies.append(call("create_automation", **WEEKLY, **zone))
+    assert await work.bench.run_next() is None
+    [asked] = await pending(work.bench.people.alice)
+    assert asked["summary"] == f"create_automation: time_zone={applies}"
+
+
+async def test_another_zone_since_the_card_makes_the_release_stale(work: Work) -> None:
+    bench, alice = work.bench, work.bench.people.alice
+    await _alice_in(work)
+    await bench.session.flush()
+    await bench.say("Mach mir jeden Montag um 8 einen Wochenbericht.")
+    bench.stub.state.replies.append(call("create_automation", **WEEKLY))
+    assert await bench.run_next() is None
+    [asked] = await pending(alice)
+    bench.people.users["alice"].time_zone = "Asia/Tokyo"
+    await bench.session.flush()
+    await decide(alice, asked, "approve")
+    bench.stub.state.replies.append({"content": "Nicht eingerichtet."})
+    assert await bench.run_next() == StopReason.COMPLETED
+    assert await _rows(work) == []
+
+
 async def test_a_refused_one_asks_for_no_release(work: Work) -> None:
     await _alice_in(work, SpaceRole.VIEWER)
     ctx = await tool_context(work.bench)
@@ -78,10 +117,10 @@ async def test_a_refused_one_asks_for_no_release(work: Work) -> None:
         ({**RULE, "report_to_channel_id": channel}, "automation.not_allowed"),
         ({**WEEKLY, "report_to_channel_id": uuid.uuid4()}, "conversation.not_found"),
     ):
-        args = tools.CreateAutomationArgs.model_validate(fields)
+        args = automation_args.CreateAutomationArgs.model_validate(fields)
         assert await tools.automation_subjects(ctx, args) is None
         assert (await tools.create_automation(ctx, args)).text == f"Refused ({code})."
-    unreleased = tools.CreateAutomationArgs.model_validate(WEEKLY)
+    unreleased = automation_args.CreateAutomationArgs.model_validate(WEEKLY)
     assert (await tools.create_automation(ctx, unreleased)).text == tools.UNRELEASED
     assert await _rows(work) == []
 
@@ -95,7 +134,7 @@ async def test_only_alone_with_her_and_never_from_an_automations_run(work: Work)
     rule = replace(alone, run=replace(alone.run, event_rule=True))
     for ctx in (elsewhere, own, rule):
         assert await _create(ctx, **WEEKLY) == tools.ONLY_ALONE
-        listed = await tools.list_automations(ctx, tools.ListAutomationsArgs())
+        listed = await tools.list_automations(ctx, automation_args.ListAutomationsArgs())
         assert listed.text == tools.ONLY_ALONE
     assert await _rows(work) == []
 
@@ -114,14 +153,14 @@ async def test_the_list_names_what_a_new_one_needs(work: Work) -> None:
         channel_id=channel,
     )
     assert made.startswith("Automatic task id=")
-    text = (await tools.list_automations(ctx, tools.ListAutomationsArgs())).text
+    text = (await tools.list_automations(ctx, automation_args.ListAutomationsArgs())).text
     assert "Europe/Berlin" in text and f"space id={work.space.id}" in text
     assert f"channel id={channel} 'fragen'" in text
     assert "event=message.posted" in text and "'Beantworte Fragen.'" in text
     assert str(work.private.id) not in text  # she is no member there
     work.space.ai_policy = AiPolicy.NONE
     await work.bench.session.flush()
-    closed = (await tools.list_automations(ctx, tools.ListAutomationsArgs())).text
+    closed = (await tools.list_automations(ctx, automation_args.ListAutomationsArgs())).text
     assert f"channel id={channel} " not in closed
 
 
@@ -157,7 +196,7 @@ async def test_heartbeats_take_the_whole_day_unless_told(work: Work) -> None:
 )
 def test_incomplete_arguments_are_a_bad_call(fields: dict[str, Any]) -> None:
     with pytest.raises(ValueError):
-        tools.CreateAutomationArgs.model_validate(fields)
+        automation_args.CreateAutomationArgs.model_validate(fields)
 
 
 def test_its_release_is_never_lifted_and_the_chat_has_neither_tool() -> None:

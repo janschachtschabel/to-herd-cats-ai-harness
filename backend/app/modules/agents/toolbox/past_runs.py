@@ -17,7 +17,9 @@ also notes an admin's read by admin right):
   for the pages and tickets asked where they are now (an event notes only what was
   new to its run, re-checks RC3-18-1 and RC3-18-2); a hit whose policy refuses the
   run's connection is left out, counted in the result's `left_out` (RC2-18-3), and a
-  hit found joins its run's spaces to `Reads.own_spaces`.
+  hit found joins its run's spaces to `Reads.own_spaces`;
+- a list of pages or boards (`listed.py`) only while none it named is locked for AI or
+  gone since: its event notes spaces alone, and the hit would name it still.
 The result is the asker's alone in the run view (`runs.ASKER_ONLY`) once a hit holds
 the model's words, comes from a run that carried the personal mark (module review M8
 3, H1), or from a run that noted no space (or from such a result):
@@ -46,6 +48,7 @@ from app.core.access import visible_space_ids
 from app.core.errors import NotFound
 from app.modules.agents import told
 from app.modules.agents.actor import Reads
+from app.modules.agents.listed import LISTS, listed
 from app.modules.agents.outside_mark import OUTSIDE_LINE
 from app.modules.agents.past_runs_repository import (
     PastHit,
@@ -154,14 +157,16 @@ class _Checker:
         if not await self._sees(hit.conversation_id):
             return None
         repo = ReadRepository(ctx.session, ctx.run.org_id)
+        lists = hit.content.get("name") in (*LISTS, "search_past_runs")
+        named = listed(str(hit.content.get("text") or "")) if lists else RunReads()
         now = await repo.now(
             Reads(
-                pages=set(whole.pages),
+                pages=whole.pages | named.pages,
                 tickets=set(whole.tickets),
                 drive_links=set(whole.drive_links),
                 drive_files=set(whole.drive_files),
                 attachments=set(whole.attachments),
-                boards=set(whole.boards),
+                boards=whole.boards | named.boards,
             )
         )
         if now.blocked or not await may_read_drafts(ctx.session, ctx.actor, noted.drafts):

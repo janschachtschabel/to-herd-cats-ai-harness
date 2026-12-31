@@ -75,7 +75,8 @@ class ActivityAccount(BaseModel):
 
 class ActivityOut(BaseModel):
     """A notification: why, where, from whom, and the first 140 characters of the
-    message's Markdown. `parent_id`: the thread the message is in (null: top level).
+    message's Markdown (a mention or link that begins there goes to its end).
+    `parent_id`: the thread the message is in (null: top level).
     `read_at`/`done_at`: null until marked. An `assignment` points at a timeline entry:
     `author` is who assigned, `snippet` is empty. A `proposal` for a new page at the top
     level has no conversation and no message, but `proposal` (plan M6); a

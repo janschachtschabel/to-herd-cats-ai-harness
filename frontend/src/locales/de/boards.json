@@ -66,6 +66,7 @@
       "fromTo": "von „{{from}}“ zu „{{to}}“",
       "by": "von {{name}}",
       "you": "dir",
+      "anAgent": "einem KI-Mitarbeiter",
       "suggestedBy": "Vorschlag von {{name}}",
       "accept": "Übernehmen",
       "decline": "Ablehnen",

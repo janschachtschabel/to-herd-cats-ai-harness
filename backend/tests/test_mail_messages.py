@@ -16,10 +16,10 @@ from app.core.outbox import EventOutbox
 from app.modules.agents.run_models import Run
 from app.modules.mail import quoting
 from app.modules.mail.mime.headers import Address
-from app.modules.messaging.activity_repository import SNIPPET_CHARS
 from app.modules.messaging.mail_messages import fenced_body, post_mail
 from app.modules.messaging.models import Conversation, Message
 from app.modules.messaging.notification_models import Notification
+from app.modules.messaging.snippets import SNIPPET_CHARS
 from app.modules.messaging.social_models import MessageMention
 from tests.factories_tickets import Desk, new_ticket
 from tests.test_mail_quoting import HOSTILE, blocks, mail

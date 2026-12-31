@@ -195,7 +195,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   can also be downloaded on its own as `.md`. While an export reads files or an import
   stores them, no database connection is held; the pages of an import then appear all
   at once or not at all. A file the archive cannot give is skipped as `unreadable`; if
-  the storage cannot write (a full disk, say), the import fails.
+  the storage cannot write (a full disk, say), the import fails. The file is named after the
+  space; `-obsidian` or `-okf` at its end tells the other two forms of export.
 - **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
   (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
   ([OBSIDIAN.md](OBSIDIAN.md)).

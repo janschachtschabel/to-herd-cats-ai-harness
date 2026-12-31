@@ -34,9 +34,13 @@ function profileApi(me: Me, patch?: (call: Call) => unknown) {
   }
 }
 
+/** This browser asked already: no offer of its own in between. */
+const offered = (id: string) => localStorage.setItem(`herd.calendar.zoneOffered:${id}`, '1')
+
 describe('the time zone in the profile', () => {
   test('shows that none is set and stores the one chosen', async () => {
-    const { api } = profileApi(makeMe(['space.create'], { time_zone: null }))
+    offered('user-none')
+    const { api } = profileApi(makeMe(['space.create'], { id: 'user-none', time_zone: null }))
     const { user } = await renderApp('/profile')
     const select = await screen.findByLabelText('Zeitzone')
     expect(select).toHaveValue('')
@@ -66,7 +70,8 @@ describe('the time zone in the profile', () => {
   })
 
   test('a version changed elsewhere is read again and the zone stored once more', async () => {
-    const profile = profileApi(makeMe(['space.create'], { time_zone: null }))
+    offered('user-none')
+    const profile = profileApi(makeMe(['space.create'], { id: 'user-none', time_zone: null }))
     const { user } = await renderApp('/profile')
     const select = await screen.findByLabelText('Zeitzone')
     profile.elsewhere(4) // another tab
@@ -114,7 +119,7 @@ function calendarVisit(me: Me) {
 }
 
 describe('the time zone and the calendar', () => {
-  test('the first calendar visit without a zone stores the browser’s', async () => {
+  test('the calendar opened first stores the browser’s too', async () => {
     const visit = calendarVisit(makeMe([], { id: 'user-zone-1', time_zone: null }))
     await renderApp('/calendar?date=2026-11-19')
     await waitFor(() =>

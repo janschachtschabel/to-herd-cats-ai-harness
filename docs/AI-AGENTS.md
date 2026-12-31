@@ -159,6 +159,9 @@ It writes pages itself (`create_page`, `update_page`, level 3) only in spaces wh
 agents is "Write directly". The agent's page says so for every space, and whoever manages
 the space can change it there. In all other spaces it proposes.
 
+If the [AI chat](CHAT.md#asking-ai-agents) wants to ask such an agent for you, you release the
+question first; the card says that the agent works on its own.
+
 **It keeps asking**, also with the switch on: before every call of an external tool that
 writes, before inviting people from outside, for every tool set to "Only after approval",
 and before anything from your own mailbox, calendar or access leaves your conversation with
@@ -274,7 +277,9 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   after the wiki); by filling in the form yourself; or **in words**: write to the agent in your
   direct message "tell me every morning what is new in the wiki", or put it into its
   instructions and press **Set up from the instructions** on its page. The agent then
-  suggests each task on a release card, and only your release creates it. What merely stands in
+  suggests each task on a release card, and only your release creates it. For a recurring task
+  and a regular check the card names the time zone they will run in: the one you asked for, else
+  the one in your profile, else UTC. What merely stands in
   the instructions wakes nobody.
 - **Every automatic task belongs to a person**, the owner. Its run runs on her behalf: her
   rights ∩ those of the agent ∩ the audience of the place apply (as for every run, see

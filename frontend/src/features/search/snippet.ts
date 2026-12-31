@@ -13,6 +13,27 @@ function linkTexts(line: string): string {
     )
 }
 
+/** What the server puts between two pieces of one text (`FragmentDelimiter`). */
+const BETWEEN = ' … '
+
+/** A piece is cut out of its text at any word, also within a mention, a link or a wiki
+ *  link. What is left of one at either end reads as its name: never brackets, an id or half
+ *  an address, unless the hit lies in it. */
+function mended(piece: string): string {
+  return piece
+    .replace(/^([^[\]()\n]*)\]\(([^)\n]*)\)/, (whole, text: string, address: string) =>
+      HIT.test(address) ? whole : text,
+    )
+    .replace(/^\(?(?:(?:user|agent)?:)?[\da-f-]*[\da-f]{12}\)\s*/i, '')
+    .replace(/([@!]?)\[([^\]\n]*)\]\(([^)\n]*)$/, (whole, sign: string, text: string, address) =>
+      HIT.test(address) ? whole : (sign === '@' ? sign : '') + text,
+    )
+    .replace(/@\[([^\]\n]*)\]?$/, '@$1')
+    .replace(/!?\[\[([^\]|\n]*)(?:\|([^\]\n]*))?\]?$/, (_, target: string, text?: string) =>
+      text && !HIT.test(target) ? text : target,
+    )
+}
+
 /** A table's row: its cells with a dot between them; the line of dashes says nothing. */
 function row(line: string): string {
   if ((line.match(/\|/g)?.length ?? 0) < 2 || line.includes('||')) return line
@@ -41,6 +62,9 @@ function withoutMarks(text: string): string {
  *  out of its text, so a sign may stand alone; what is no sign stays as written. */
 export function plainSnippet(markdown: string): string {
   return markdown
+    .split(BETWEEN)
+    .map(mended)
+    .join(BETWEEN)
     .split('\n')
     .map((line) =>
       row(linkTexts(line))
