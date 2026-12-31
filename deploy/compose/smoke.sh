@@ -419,7 +419,7 @@ mcp() {
 }
 listed="$(mcp "$base" '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}')"
 [[ "$(json '" ".join(sorted(t["name"] for t in d["result"]["tools"]))' "$listed" 2>/dev/null)" \
-  == "list_calendars list_events list_tree list_versions read_attachment read_event read_page read_ticket search search_tickets" ]] \
+  == "list_boards list_calendars list_events list_tree list_versions read_attachment read_board read_event read_page read_ticket search search_tickets" ]] \
   || fail "/mcp on $base listed $listed"
 read_call="{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\", \"params\": {\"name\": \"read_page\", \"arguments\": {\"page_id\": \"$page_id\"}}}"
 called="$(mcp "$base_b" "$read_call")"
