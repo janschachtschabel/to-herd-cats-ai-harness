@@ -55,6 +55,7 @@
         "mail": "E-Mails lesen und Antworten entwerfen",
         "drive": "Verknüpfte Dateien aus Google Drive lesen",
         "channels": "Nachrichten in Kanäle schreiben",
+        "boards": "Whiteboards lesen und Notizen vorschlagen",
         "agents": "KI-Agenten fragen und ihre Antworten zusammenfassen",
         "memory": "Sich Dinge merken, die du ihm aufträgst"
       }
@@ -105,6 +106,10 @@
       "channels": {
         "label": "Nachrichten in Kanäle",
         "help": "In Kanälen lesen, die die Person liest, und im Namen des Chats schreiben, wo sie schreiben darf."
+      },
+      "boards": {
+        "label": "Whiteboards",
+        "help": "Lesen, was auf Whiteboards steht, die nicht für KI gesperrt sind. Mit „Mit Rückfrage vor jeder Änderung“ schlägt er auch Notizen vor; sie erscheinen sofort, und übernehmen können sie nur Menschen."
       },
       "agents": {
         "label": "KI-Agenten fragen",

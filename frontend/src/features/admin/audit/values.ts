@@ -106,6 +106,7 @@ export const AUDIT_VALUES: Readonly<Record<string, readonly string[]>> = {
     'messaging',
     'tickets',
     'sprints',
+    'boards',
     'calendar',
     'company',
     'agents',

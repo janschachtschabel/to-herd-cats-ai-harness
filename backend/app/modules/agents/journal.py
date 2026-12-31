@@ -59,6 +59,7 @@ def replay(events: Iterable[RunEvent]) -> Replay:
             reads.drive_files |= _strings(read.get("drive_files"))
             reads.attachments |= _ids(read.get("attachments"))  # plan M5 rest, task 5
             reads.told |= _ids(read.get("told"))  # told.py
+            reads.boards |= _ids(read.get("boards"))
         elif event.kind == EventKind.MARK:  # what its take-up gave it (take_up.py)
             read = content.get("read") or {}
             reads.spaces |= _ids(content.get("spaces"))

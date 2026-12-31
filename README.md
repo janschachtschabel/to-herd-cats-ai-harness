@@ -34,6 +34,9 @@ desktop and on the phone.
   space, people assigned, tags, due dates and a thread per ticket.
 - A **board** to move cards on, **sprints** with a backlog, a **daily view** of what
   changed since the last working day and **my board** across all spaces.
+- **Whiteboards** for collecting ideas together: sticky notes, frames and arrows, changed
+  live by several people at once; AI members read them and suggest notes
+  ([Whiteboards](docs/WHITEBOARDS.md)).
 
 ### Communication
 
@@ -200,7 +203,8 @@ The documents are also a website:
 
 - **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md), [Obsidian](docs/OBSIDIAN.md),
   [Open Knowledge Format](docs/OKF.md), [a wiki AI keeps](docs/WIKI-CARE.md),
-  [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md),
+  [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md),
+  [whiteboards](docs/WHITEBOARDS.md), [calendar](docs/CALENDAR.md),
   [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),
   [AI chat](docs/CHAT.md), [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).
 - **Running it:** [installation](docs/INSTALLATION.md), [a server with Docker](docs/DOCKER-SERVER.md),

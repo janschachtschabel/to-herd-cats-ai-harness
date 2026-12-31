@@ -7,6 +7,7 @@ import { agentKeys } from '@/features/agents/keys'
 import { approvalKeys } from '@/features/approvals/queries'
 import { automationEventKeys, automationKeys } from '@/features/automations/queries'
 import { backupKeys } from '@/features/backup/queries'
+import { boardEventKeys, boardKeys } from '@/features/boards/keys'
 import { calendarKeys, COUNTED_CALENDAR_ROOTS } from '@/features/calendars/keys'
 import { calendarEventKeys } from '@/features/calendars/live'
 import { driveKeys, GOOGLE_ROOT } from '@/features/drive/keys'
@@ -75,6 +76,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         driveKeys.all,
         mailKeys.all,
         peopleKeys.all,
+        boardKeys.all,
       ]
     case 'access.changed':
       // Reload whatever is shown; what is gone answers 404 and is dropped.
@@ -165,6 +167,8 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         ...(event.mailboxId ? [mailKeys.mailboxDrafts(event.mailboxId)] : []),
         mailKeys.refs,
       ]
+    case 'board.changed':
+      return boardEventKeys(event.spaceId, event.boardId ?? null)
     case 'drive.changed':
       // A link made, changed or gone in the space (ids only): the lists of links read
       // again; nothing that asks Google is asked again on its own.

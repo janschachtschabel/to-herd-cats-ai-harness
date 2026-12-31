@@ -21,6 +21,9 @@ class Action(StrEnum):
     TICKET_CREATE = "ticket.create"
     TICKET_EDIT = "ticket.edit"  # also: assign oneself an unassigned ticket, or let go of it
     TICKET_ASSIGN = "ticket.assign"  # assign anyone who may read tickets in the space
+    BOARD_READ = "board.read"  # see the space's whiteboards
+    BOARD_EDIT = "board.edit"  # make boards, change what lies on them
+    BOARD_MODERATE = "board.moderate"  # lock a board for AI; delete another person's
     CALENDAR_READ = "calendar.read"  # see the space's calendars and their events (plan M10)
     CALENDAR_WRITE = "calendar.write"  # create, change and delete events in them
     CALENDAR_MODERATE = "calendar.moderate"  # create, rename, archive calendars; import
@@ -50,6 +53,7 @@ class Action(StrEnum):
     # (plan M11 decisions 3 to 5): admins; never anyone's content.
     DRIVE_MANAGE = "drive.manage"
     MAIL_MANAGE = "mail.manage"
+    BOARD_MANAGE = "board.manage"  # the organisation's whiteboard switch: admins
     OBSIDIAN_MANAGE = "obsidian.manage"  # the organisation's Obsidian switch: admins
     AI_USE = "ai.use"  # derived from the AI assignment, never from a role (DERIVED_ACTIONS)
     # Own personal agents (spec 8.1, plan M6 decision 13): derived, `ai.use` while the
@@ -68,6 +72,7 @@ class Action(StrEnum):
     # active person but guests while the organisation's switch for it is on.
     DRIVE_CONNECT = "drive.connect"
     MAIL_CONNECT = "mail.connect"
+    BOARD_USE = "board.use"  # derived: everyone while the whiteboard switch is on
     OBSIDIAN_CONNECT = "obsidian.connect"  # an Obsidian vault with a space, likewise
 
 
@@ -124,6 +129,9 @@ SPACE_ACTION_MIN_ROLE: dict[Action, SpaceRole] = {
     Action.TICKET_CREATE: SpaceRole.EDITOR,
     Action.TICKET_EDIT: SpaceRole.EDITOR,
     Action.TICKET_ASSIGN: SpaceRole.MODERATOR,
+    Action.BOARD_READ: SpaceRole.VIEWER,
+    Action.BOARD_EDIT: SpaceRole.EDITOR,
+    Action.BOARD_MODERATE: SpaceRole.MODERATOR,
     Action.CALENDAR_READ: SpaceRole.VIEWER,
     Action.CALENDAR_WRITE: SpaceRole.EDITOR,
     Action.CALENDAR_MODERATE: SpaceRole.MODERATOR,
@@ -142,6 +150,7 @@ READ_ACTIONS: frozenset[Action] = frozenset(
     {
         Action.SPACE_READ,
         Action.TICKET_READ,
+        Action.BOARD_READ,
         Action.CALENDAR_READ,
         Action.DRIVE_READ,
         Action.MAIL_READ,
@@ -158,7 +167,7 @@ ADMIN_ROLES: frozenset[SystemRole] = frozenset({SystemRole.OWNER, SystemRole.ADM
 # organisation's MCP switch, plan M8 decision 5; `calendar.sync` from the
 # organisation's calendar sync switch and `calendar.feed` from its feeds switch, plan
 # M10 decision 2; `drive.connect` and `mail.connect` from the organisation's Drive and
-# mail switches, plan M11 decision 4).
+# mail switches, plan M11 decision 4; `board.use` from the whiteboard switch).
 DERIVED_ACTIONS: frozenset[Action] = frozenset(
     {
         Action.AI_USE,
@@ -169,6 +178,7 @@ DERIVED_ACTIONS: frozenset[Action] = frozenset(
         Action.DRIVE_CONNECT,
         Action.MAIL_CONNECT,
         Action.OBSIDIAN_CONNECT,
+        Action.BOARD_USE,
     }
 )
 

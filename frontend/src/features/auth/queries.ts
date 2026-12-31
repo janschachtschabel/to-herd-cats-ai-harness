@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { api, unwrap, type Me, type Permission, type Schemas } from '@/lib/api'
-import { runBeforeLogout } from '@/lib/beforeLogout'
+import { isLogoutHeld, runBeforeLogout } from '@/lib/beforeLogout'
 
 export const meQuery = queryOptions({
   queryKey: ['auth', 'me'],
@@ -66,11 +66,15 @@ export function useSecondFactor() {
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
+    /** False: she stays signed in, as something of hers would be lost (she is told). */
     mutationFn: async () => {
       await runBeforeLogout()
+      if (isLogoutHeld()) return false
       await api.POST('/api/auth/logout')
+      return true
     },
-    onSettled: () => {
+    onSettled: (left) => {
+      if (left === false) return
       queryClient.setQueryData(meQuery.queryKey, null)
       queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
     },

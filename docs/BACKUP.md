@@ -318,7 +318,7 @@ app's password rules apply) and two teams:
 - **"Team Nord"** runs projects for customers. Its space holds a handbook with sub-pages
   (leave, meetings, expenses, information security and more), the pages of a project,
   minutes and decisions, three channels, a page discussion, an epic with tickets in every
-  status, sprints and a calendar with a weekly series, answers and a reminder. Two files
+  status, sprints, a whiteboard with ideas and a calendar with a weekly series, answers and a reminder. Two files
   hang on the page "Leave" (a table and a text file, which the worker converts to
   Markdown), one on a project page.
 - **"Kundenservice"** answers customers. Only David, Eva and Anna see its space, so that
@@ -345,8 +345,8 @@ file, although neither says it in these words: this needs the
 **When loading is allowed:**
 
 - On a **fresh** installation the password is enough. Fresh means: no ticket, no
-  message by a person, no team or open space but "Allgemein", no page outside personal
-  spaces, **no person but the first owner and no agent**. AI connections, groups,
+  message by a person, no team or open space but "Allgemein", no page or whiteboard
+  outside personal spaces, **no person but the first owner and no agent**. AI connections, groups,
   sign-in providers, skills, mailboxes or calendar events do not count. Without a backup
   directory a fresh installation is loaded **without a backup**: then there is no
   automatic way back, only locking the demo people.
@@ -390,7 +390,7 @@ browser), at most one per process. It acts with a session of the owner's own (de
 "Demo-Daten"), which is ended at the end. The demo people's password lives only in the
 memory of this task and as a hash on the six accounts, never in a row, a log, an audit
 or an answer. The page shows the step (People, Pages, Messages, Tickets, Sprints,
-Calendar, Agents). States:
+Whiteboard, Calendar, Agents). States:
 
 | State | Meaning |
 |---|---|

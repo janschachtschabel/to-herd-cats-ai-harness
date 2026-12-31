@@ -21,6 +21,7 @@ const EVERY_RIGHT: Permission[] = [
   'skill.manage',
   'backup.manage',
   'calendar.manage',
+  'board.manage',
   'drive.manage',
   'mail.manage',
   'ai.use',
@@ -32,6 +33,7 @@ const ID = '00000000-0000-7000-8000-00000000abcd'
 
 /** What the pages that show one thing need: their thing, the rest answers an empty page. */
 const ONE_THING: Record<string, unknown> = {
+  'GET /api/admin/board-settings': { enabled: true, version: 1 },
   'GET /api/admin/system': {
     version: '1.0.0',
     groups: [

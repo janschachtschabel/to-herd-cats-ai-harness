@@ -122,6 +122,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/board-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Board Settings */
+        get: operations["get_board_settings_api_admin_board_settings_get"];
+        /** Set Board Settings */
+        put: operations["set_board_settings_api_admin_board_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/calendar-settings": {
         parameters: {
             query?: never;
@@ -3271,6 +3289,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{board_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Board */
+        get: operations["get_board_api_boards__board_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Board
+         * @description One's own with `board.edit`, another person's with `board.moderate`.
+         */
+        delete: operations["delete_board_api_boards__board_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Board */
+        patch: operations["update_board_api_boards__board_id__patch"];
+        trace?: never;
+    };
+    "/api/boards/{board_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Board
+         * @description Makes, changes, deletes and restores items, all or none of them.
+         */
+        post: operations["change_board_api_boards__board_id__changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{board_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Board Items
+         * @description What changed after the revision `since`, oldest change first, deleted items by their
+         *     id. `live=true` leaves those out, for the first look at a board; whoever used it asks for
+         *     the changes since the first answer's `revision` next.
+         */
+        get: operations["list_board_items_api_boards__board_id__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{board_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Board
+         * @description Takes a deletion back, within 30 days.
+         */
+        post: operations["restore_board_api_boards__board_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar-subscriptions/{subscription_id}": {
         parameters: {
             query?: never;
@@ -6245,6 +6347,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Boards */
+        get: operations["list_boards_api_spaces__space_id__boards_get"];
+        put?: never;
+        /** Create Board */
+        post: operations["create_board_api_spaces__space_id__boards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/calendar-subscriptions": {
         parameters: {
             query?: never;
@@ -7304,7 +7424,7 @@ export interface components {
          * Action
          * @enum {string}
          */
-        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "calendar.read" | "calendar.write" | "calendar.moderate" | "drive.read" | "drive.moderate" | "mail.read" | "mail.send" | "mail.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "drive.manage" | "mail.manage" | "obsidian.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed" | "drive.connect" | "mail.connect" | "obsidian.connect";
+        Action: "space.read" | "space.manage" | "page.create" | "page.edit" | "page.publish" | "page.trash" | "page.moderate" | "channel.post" | "channel.manage" | "ticket.read" | "ticket.create" | "ticket.edit" | "ticket.assign" | "board.read" | "board.edit" | "board.moderate" | "calendar.read" | "calendar.write" | "calendar.moderate" | "drive.read" | "drive.moderate" | "mail.read" | "mail.send" | "mail.moderate" | "space.create" | "directory.read" | "user.manage" | "group.manage" | "audit.read" | "page.purge" | "tag.manage" | "dm.inspect" | "ai.manage" | "agent.manage" | "skill.manage" | "backup.manage" | "calendar.manage" | "drive.manage" | "mail.manage" | "board.manage" | "obsidian.manage" | "ai.use" | "agent.create_personal" | "mcp.use" | "calendar.sync" | "calendar.feed" | "drive.connect" | "mail.connect" | "board.use" | "obsidian.connect";
         /**
          * ActivityAccount
          * @description The self-registered account a `signup` notification is about (plan M9 task 5b;
@@ -8374,7 +8494,7 @@ export interface components {
          * Area
          * @enum {string}
          */
-        Area: "wiki" | "tickets" | "calendar" | "mail" | "drive" | "channels" | "agents" | "memory";
+        Area: "wiki" | "tickets" | "calendar" | "mail" | "drive" | "channels" | "boards" | "agents" | "memory";
         /**
          * AreaOut
          * @description `mode` null: single tools of the area were set by hand.
@@ -8858,6 +8978,33 @@ export interface components {
             status_id: string;
         };
         /**
+         * BoardChanges
+         * @description `restore`: ids of deleted items to bring back, each with the connections that went with
+         *     it; one that is there already stays, a connection whose other end is gone stays away.
+         */
+        BoardChanges: {
+            /**
+             * Create
+             * @default []
+             */
+            create?: components["schemas"]["ItemNew"][];
+            /**
+             * Delete
+             * @default []
+             */
+            delete?: components["schemas"]["ItemRef"][];
+            /**
+             * Restore
+             * @default []
+             */
+            restore?: string[];
+            /**
+             * Update
+             * @default []
+             */
+            update?: components["schemas"]["ItemChange"][];
+        };
+        /**
          * BoardColumnOut
          * @description A status of the board: how many tickets it holds under the filters, the first
          *     of them in board order (priority, due date with none last, number), and the
@@ -8871,6 +9018,102 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
             status: components["schemas"]["StatusRef"];
+        };
+        /**
+         * BoardCreate
+         * @description At most 100 boards per space (409 `board.limit`).
+         */
+        BoardCreate: {
+            /** Title */
+            title: string;
+        };
+        /** BoardItemOut */
+        BoardItemOut: {
+            author: components["schemas"]["ItemAuthor"];
+            color: components["schemas"]["ItemColor"];
+            /** Deleted */
+            deleted: boolean;
+            /** H */
+            h: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            /** Revision */
+            revision: number;
+            /** Source Id */
+            source_id: string | null;
+            /** Suggested */
+            suggested: boolean;
+            /** Target Id */
+            target_id: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** W */
+            w: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * BoardItemsOut
+         * @description `revision`: the board's as this was read. `more`: ask again with the last item's
+         *     revision as `since`. An answer to a change has every item it touched, never `more`; its
+         *     `revision` is no place to ask on from: others may have changed something in between.
+         */
+        BoardItemsOut: {
+            /** Items */
+            items: components["schemas"]["BoardItemOut"][];
+            /** More */
+            more: boolean;
+            /** Revision */
+            revision: number;
+        };
+        /** BoardListed */
+        BoardListed: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["PrincipalRef"];
+            /** Elements */
+            elements: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** No Ai */
+            no_ai: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
         };
         /**
          * BoardOut
@@ -8902,6 +9145,33 @@ export interface components {
             assignee: components["schemas"]["PersonOut"] | null;
             /** Cells */
             cells: components["schemas"]["BoardCellOut"][];
+        };
+        /** BoardSettingsIn */
+        BoardSettingsIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /** BoardSettingsOut */
+        BoardSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Version */
+            version: number;
+        };
+        /**
+         * BoardUpdate
+         * @description Fields left out stay as they are (none can be null). `no_ai`, the lock for AI, needs
+         *     `board.moderate`.
+         */
+        BoardUpdate: {
+            /** No Ai */
+            no_ai?: boolean | null;
+            /** Title */
+            title?: string | null;
+            /** Version */
+            version: number;
         };
         /**
          * BudgetIn
@@ -11817,6 +12087,119 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * ItemAuthor
+         * @description `name` is null for whom the reader may not name (another person's own agent).
+         */
+        ItemAuthor: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string | null;
+            /** Type */
+            type: string;
+        };
+        /**
+         * ItemChange
+         * @description Fields left out (or null) stay as they are. `suggested: false` takes an AI member's
+         *     suggestion over; nothing makes one a suggestion again.
+         */
+        ItemChange: {
+            color?: components["schemas"]["ItemColor"] | null;
+            /** H */
+            h?: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Suggested */
+            suggested?: false | null;
+            /** Text */
+            text?: string | null;
+            /** Version */
+            version: number;
+            /** W */
+            w?: number | null;
+            /** X */
+            x?: number | null;
+            /** Y */
+            y?: number | null;
+            /** Z */
+            z?: number | null;
+        };
+        /**
+         * ItemColor
+         * @enum {string}
+         */
+        ItemColor: "yellow" | "green" | "blue" | "pink" | "orange" | "grey";
+        /**
+         * ItemKind
+         * @enum {string}
+         */
+        ItemKind: "note" | "text" | "frame" | "connection";
+        /**
+         * ItemNew
+         * @description `id` is made by the sender, so the same request sent again makes nothing twice (409
+         *     `board.item_exists`). A connection has its two ends and no place of its own.
+         */
+        ItemNew: {
+            /** @default yellow */
+            color?: components["schemas"]["ItemColor"];
+            /**
+             * H
+             * @default 200
+             */
+            h?: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ItemKind"];
+            /** Source Id */
+            source_id?: string | null;
+            /** Target Id */
+            target_id?: string | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /**
+             * W
+             * @default 200
+             */
+            w?: number;
+            /**
+             * X
+             * @default 0
+             */
+            x?: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y?: number;
+            /**
+             * Z
+             * @default 0
+             */
+            z?: number;
+        };
+        /** ItemRef */
+        ItemRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+        };
         /** KeyOut */
         KeyOut: {
             /** Key */
@@ -13555,6 +13938,13 @@ export interface components {
         Page_BackupRunOut_: {
             /** Items */
             items: components["schemas"]["BackupRunOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[BoardListed] */
+        Page_BoardListed_: {
+            /** Items */
+            items: components["schemas"]["BoardListed"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -17226,6 +17616,41 @@ export interface components {
             via_token?: string | null;
         };
         /**
+         * WhiteboardOut
+         * @description `revision` rises with every change of what lies on it, `version` with its own.
+         */
+        WhiteboardOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["PrincipalRef"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** No Ai */
+            no_ai: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
          * WorkingHoursIn
          * @description Wall times of the zone, on ISO weekdays (Monday 1).
          */
@@ -17469,6 +17894,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_AuditOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_board_settings_api_admin_board_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsOut"];
+                };
+            };
+        };
+    };
+    set_board_settings_api_admin_board_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSettingsOut"];
                 };
             };
             /** @description Validation Error */
@@ -24226,6 +24704,204 @@ export interface operations {
             };
         };
     };
+    get_board_api_boards__board_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhiteboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_board_api_boards__board_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_board_api_boards__board_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhiteboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_board_api_boards__board_id__changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardChanges"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardItemsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_board_items_api_boards__board_id__items_get: {
+        parameters: {
+            query?: {
+                since?: number;
+                live?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardItemsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_board_api_boards__board_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhiteboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_subscription_api_calendar_subscriptions__subscription_id__get: {
         parameters: {
             query?: never;
@@ -30525,6 +31201,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_TicketSummaryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_boards_api_spaces__space_id__boards_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BoardListed_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_board_api_spaces__space_id__boards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhiteboardOut"];
                 };
             };
             /** @description Validation Error */

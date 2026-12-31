@@ -7,19 +7,22 @@ To add a tool: write its arguments' model and its `run` (see `base.py`; reading 
 in `reading.py`, `listing.py`, `conversation.py`, `past_runs.py`,
 `skill_tools.py`, `calendar_reading.py`, `calendar_free_time.py`), and list it with
 its description, level and effect in `catalog_reading.py` (reading tools),
-`catalog_acting.py` (asking, proposing, writing) or `catalog_automating.py` (automatic
-tasks). A writing tool writes through the services with `ctx.actor` in `ctx.session`
-(its effect and its journal entry commit together); it checks its rights itself, before
-it writes.
+`catalog_acting.py` (asking, proposing, writing), `catalog_boards.py` (whiteboards) or
+`catalog_automating.py` (automatic tasks). A writing tool writes through the services
+with `ctx.actor` in `ctx.session` (its effect and its journal entry commit together); it
+checks its rights itself, before it writes.
 """
 
 from app.modules.agents.toolbox.base import ToolSpec
 from app.modules.agents.toolbox.catalog_acting import ACTING
 from app.modules.agents.toolbox.catalog_automating import AUTOMATING
+from app.modules.agents.toolbox.catalog_boards import BOARDS
 from app.modules.agents.toolbox.catalog_reading import READING
 from app.modules.agents.toolbox.policy import ASSISTANT_ONLY, NOT_ASSISTANT
 
-CATALOG: dict[str, ToolSpec] = {spec.name: spec for spec in (*READING, *ACTING, *AUTOMATING)}
+CATALOG: dict[str, ToolSpec] = {
+    spec.name: spec for spec in (*READING, *ACTING, *BOARDS, *AUTOMATING)
+}
 
 
 def offered(*, assistant: bool) -> list[ToolSpec]:

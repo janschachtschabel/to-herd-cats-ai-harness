@@ -8,12 +8,13 @@ SPACE: dict[Locale, str] = {"de": "Team Nord", "en": "Team North"}
 # The parts in the order they are built; each needs the parts `NEEDS` names (built
 # before it): messages hang on a page, tickets link a page and a channel, the agents
 # read pages, the automations post into channels, Drive links the epic, and the company goes on with
-# all of what the first five parts and the calendar began.
+# what the pages, messages, tickets, sprints and the calendar began.
 PARTS = (
     "pages",
     "messaging",
     "tickets",
     "sprints",
+    "boards",
     "ai",
     "automations",
     "mcp",

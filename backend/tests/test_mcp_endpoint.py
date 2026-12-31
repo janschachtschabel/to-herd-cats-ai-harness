@@ -23,6 +23,8 @@ READ_TOOLS = {
     "list_calendars",
     "list_events",
     "read_event",
+    "list_boards",
+    "read_board",
 }
 
 

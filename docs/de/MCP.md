@@ -236,6 +236,7 @@ Mit jedem Token (lesend):
 | `list_calendars` | die Kalender der Bereiche des Tokens (seit M10, [Kalender](#kalender-nur-lesend)) |
 | `list_events` | die Termine eines Zeitraums (höchstens 62 Tage, Seiten zu 50), optional eines Kalenders, in einer Zeitzone (ohne Angabe die der Person, sonst UTC) |
 | `read_event` | einen Termin nach ID: Version, Zeit, Regel, Ort, Status, Eingeladene (nie eine Adresse), Text |
+| `list_boards`, `read_board` | die Whiteboards der Bereiche des Tokens, die nicht für KI gesperrt sind; was auf einem steht ([Whiteboards](WHITEBOARDS.md)) |
 
 Zusätzlich mit einem `write`-Token:
 

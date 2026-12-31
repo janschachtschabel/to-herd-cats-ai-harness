@@ -10,6 +10,7 @@
       "title": "Freigabe erbeten: {{tool}}",
       "titleUnknown": "Freigabe erbeten",
       "openPage": "Betroffene Seite öffnen",
+      "openBoard": "Whiteboard „{{title}}“ öffnen",
       "openTicket": "Ticket {{key}} öffnen",
       "showDiff": "Änderung ansehen",
       "hideDiff": "Änderung ausblenden",

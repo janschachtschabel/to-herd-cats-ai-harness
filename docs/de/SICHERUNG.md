@@ -324,7 +324,7 @@ gelten die Passwortregeln der App) und zwei Teams:
 - **„Team Nord“** führt Projekte bei Kunden durch. In seinem Bereich stehen ein Handbuch
   mit Unterseiten (Urlaub, Besprechungen, Reisen und Auslagen, Informationssicherheit und
   mehr), die Seiten eines Projekts, Protokolle und Entscheidungen, drei Kanäle, eine
-  Seitendiskussion, ein Epic mit Tickets in jedem Status, Sprints und ein Kalender mit
+  Seitendiskussion, ein Epic mit Tickets in jedem Status, Sprints, ein Whiteboard mit Ideen und ein Kalender mit
   einer wöchentlichen Serie, Antworten und einer Erinnerung. An der Seite „Urlaub“ hängen
   zwei Dateien (eine Tabelle und eine Textdatei, die der Worker in Markdown umwandelt), an
   einer Projektseite eine weitere.
@@ -354,7 +354,7 @@ diese Datei, obwohl beide es anders sagen: Dafür braucht es das
 
 - Auf einer **frischen** Installation genügt das Passwort. Frisch heißt: kein
   Ticket, keine Nachricht einer Person, kein Team- oder offener Bereich außer
-  „Allgemein“, keine Seite außerhalb persönlicher Bereiche, **keine Person außer der
+  „Allgemein“, keine Seite und kein Whiteboard außerhalb persönlicher Bereiche, **keine Person außer der
   ersten Eigentümerin und kein Agent**. KI-Verbindungen, Gruppen, Anmeldeanbieter,
   Skills, Postfächer oder Kalendertermine zählen nicht mit. Ohne
   Sicherungsverzeichnis wird eine frische Installation **ohne Sicherung** geladen:
@@ -401,7 +401,8 @@ wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzu
 Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
 Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den sechs Konten,
 nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
-(Personen, Seiten, Nachrichten, Tickets, Sprints, Kalender, Agenten). Zustände:
+(Personen, Seiten, Nachrichten, Tickets, Sprints, Whiteboard, Kalender,
+Agenten). Zustände:
 
 | Zustand | Bedeutung |
 |---|---|

@@ -1,0 +1,165 @@
+{
+  "nav": {
+    "boards": "Whiteboards"
+  },
+  "adminHome": {
+    "cards": {
+      "whiteboards": "Whether spaces have whiteboards on which teams collect ideas together."
+    }
+  },
+  "boards": {
+    "title": "Whiteboards",
+    "description": "Collect ideas together: write notes, arrange and connect them.",
+    "create": "New whiteboard",
+    "empty": "No whiteboard yet. Create one to collect ideas with your team.",
+    "emptyReader": "This space has no whiteboard yet.",
+    "elements_one": "{{count}} element",
+    "elements_other": "{{count}} elements",
+    "changed": "changed {{when}}",
+    "locked": "Locked for AI",
+    "more": "More actions for “{{title}}”",
+    "rename": "Rename …",
+    "settings": "Title and AI lock …",
+    "delete": "Delete",
+    "deleted": "“{{title}}” deleted.",
+    "restored": "“{{title}}” is back.",
+    "path": "Path to this whiteboard",
+    "form": {
+      "title": "Title",
+      "create": "Create",
+      "edit": "Change whiteboard",
+      "noAi": "Lock for AI",
+      "noAiHelp": "AI members and the AI chat then cannot see this whiteboard and cannot suggest anything on it."
+    },
+    "admin": {
+      "description": "On whiteboards, teams collect ideas on notes together and connect them. Every space can have its own.",
+      "docs": "Guide to whiteboards",
+      "enabled": "Offer whiteboards",
+      "enabledHelp": "Everyone who may read a space sees its whiteboards. Editors and above may create and change them.",
+      "offTitle": "Switch whiteboards off?",
+      "offText": "Nobody can open the whiteboards then, AI members included. Nothing is lost: once you switch them on again, everything is back.",
+      "off": "Switch off"
+    },
+    "canvas": {
+      "label": "Whiteboard “{{title}}”",
+      "help": "Use Tab to go from item to item. The arrow keys move it, with Shift further, with Ctrl they make it larger or smaller. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 opens more actions, Escape clears the selection.",
+      "helpReader": "Tab goes from element to element. Space selects or deselects.",
+      "start": "Double-click the surface to write a note.",
+      "startReader": "There is nothing on this whiteboard yet.",
+      "kinds": {
+        "note": "Note",
+        "text": "Text",
+        "frame": "Frame",
+        "connection": "Connection"
+      },
+      "empty": {
+        "note": "Empty note",
+        "text": "Empty text",
+        "frame": "Frame without a name"
+      },
+      "words": {
+        "note": "Text of the note",
+        "text": "Text",
+        "frame": "Name of the frame",
+        "connection": "Text of the connection"
+      },
+      "fromTo": "from “{{from}}” to “{{to}}”",
+      "by": "by {{name}}",
+      "you": "you",
+      "suggestedBy": "Suggested by {{name}}",
+      "accept": "Accept",
+      "decline": "Decline",
+      "tools": {
+        "label": "New on the whiteboard",
+        "note": "Note",
+        "text": "Text",
+        "frame": "Frame",
+        "connect": "Connect"
+      },
+      "zoom": {
+        "label": "View",
+        "out": "Zoom out",
+        "in": "Zoom in",
+        "fit": "Show everything"
+      },
+      "bar": {
+        "label": "Selection",
+        "edit": "Change text",
+        "connect": "Connect …",
+        "front": "Bring to front",
+        "back": "Send to back",
+        "delete": "Delete"
+      },
+      "colors": {
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue",
+        "pink": "Pink",
+        "orange": "Orange",
+        "grey": "Grey"
+      },
+      "removed_one": "Deleted.",
+      "removed_other": "{{count}} elements deleted.",
+      "back_one": "It is back.",
+      "back_other": "{{count}} elements are back.",
+      "connect": {
+        "title": "Connect two elements",
+        "text": "An arrow leads from the first to the second. You can also drag it from the edge of one element to the other.",
+        "from": "From",
+        "to": "To",
+        "choose": "Please choose"
+      },
+      "conflict": {
+        "mine": "Your text",
+        "theirs": "The other text",
+        "nothing": "(no text)",
+        "keepBoth": "Keep both",
+        "both": {
+          "title": "Somebody changed the same text",
+          "text": "While you were writing, somebody else changed this text too. Which one should stay?",
+          "keep": "Keep mine",
+          "drop": "Keep the other"
+        },
+        "gone": {
+          "title": "Somebody deleted the element",
+          "text": "While you were writing, the element was deleted. Your text is still here.",
+          "keep": "Make a new note of it",
+          "drop": "Discard"
+        }
+      },
+      "problem": {
+        "waiting": "No connection. Your changes are stored as soon as it is back. Keep this page open until then.",
+        "stopped": "Your last changes are not stored. {{why}}",
+        "discard": "Discard changes",
+        "busy": "Your latest changes could not be saved yet. Another try follows shortly. Keep the page open until then."
+      },
+      "said": {
+        "connectionGone": "A connection is missing now: somebody deleted one of its ends.",
+        "kept": "Not deleted: somebody has changed the text meanwhile."
+      },
+      "selected": "selected",
+      "chosen_one": "{{count}} item selected",
+      "chosen_other": "{{count}} items selected"
+    },
+    "open": "Open whiteboard",
+    "stuck": "Your latest changes to the whiteboard “{{title}}” are not saved.",
+    "lost": {
+      "title": "Your text that was not saved",
+      "text": "This is what you last wrote here. It was not saved any more: copy it before you leave the page.",
+      "copy": "Copy text",
+      "copied": "Copied"
+    }
+  },
+  "errors": {
+    "board": {
+      "not_found": "This whiteboard does not exist (any more), or you may not see it.",
+      "limit": "This space already has 100 whiteboards. Delete one you no longer need.",
+      "version_conflict": "Somebody else has changed this whiteboard meanwhile.",
+      "item_conflict": "Somebody else has changed this meanwhile.",
+      "item_exists": "This is on the whiteboard already.",
+      "connection_invalid": "This connection does not work: one end is missing, or both are the same.",
+      "full": "This whiteboard is full (at most 1,000 elements and 2,000 connections).",
+      "settings_version_conflict": "Somebody else has changed the switch meanwhile."
+    }
+  }
+}

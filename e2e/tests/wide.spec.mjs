@@ -10,6 +10,7 @@ const FULL_HD = { width: 1920, height: 1080 };
 let owner;
 let space;
 let agent;
+let board;
 
 test.beforeAll(async ({ browser }) => {
   owner = await browser.newContext({ viewport: FULL_HD });
@@ -17,6 +18,7 @@ test.beforeAll(async ({ browser }) => {
   space = await call(owner, "POST", "/api/spaces", { name: "Breite Wand", kind: "team" });
   await ticket(owner, space.id, "Breite nutzen");
   await call(owner, "POST", "/api/teams", { name: "Breites Team" });
+  board = await call(owner, "POST", `/api/spaces/${space.id}/boards`, { title: "Breite Ideen" });
   agent = (await aiBasics(owner)).hilda;
 });
 test.afterAll(async () => owner?.close());
@@ -46,6 +48,8 @@ const views = () => [
   ["/my-board", "main section h2"],
   [`/spaces/${space.id}/board`, "main article, main li"],
   [`/spaces/${space.id}/board?group=assignee`, "main section h3"],
+  [`/spaces/${space.id}/whiteboards`, "main li a"],
+  [`/spaces/${space.id}/whiteboards/${board.id}`, ".react-flow"],
   ["/spaces", "main li a"],
   ["/profile", "main section h2"],
   ["/calendar?view=month", "[role=grid]"],

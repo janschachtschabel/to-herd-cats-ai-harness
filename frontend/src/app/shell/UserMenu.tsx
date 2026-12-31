@@ -88,7 +88,9 @@ export function UserMenu() {
         )}
         <DropdownMenuItem
           onSelect={() =>
-            logout.mutate(undefined, { onSettled: () => void navigate({ to: '/login' }) })
+            logout.mutate(undefined, {
+              onSettled: (left) => left !== false && void navigate({ to: '/login' }),
+            })
           }
         >
           <LogOut className="size-4" aria-hidden />

@@ -489,6 +489,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `search` | 1 | read | pages, tickets and converted files (files since M5 rest) by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
 | `read_page`, `read_ticket` | 1 | read | a page (long ones in parts, with the files on it), a ticket |
 | `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
+| `list_boards`, `read_board` | 1 | read | whiteboards the agent may read and that are not locked for AI; what stands on one, by frame, with its connections (see [WHITEBOARDS.md](WHITEBOARDS.md#ai-members)) |
 | `list_tree` | 1 | read | readable spaces; pages of a space by path (without content), with `changed_since` only those changed since then |
 | `list_versions` | 1 | read | versions of a page (without content; only with `page.edit`) |
 | `search_tickets` | 1 | read | tickets by text and filters, also `changed_since` |
@@ -511,6 +512,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `comment_ticket` | 2 | write | comment in the ticket discussion |
 | `set_ticket_status` | 2 | write | status, at most category `review` |
 | `create_ticket` | 2 | write | create a ticket (reporter: the agent) |
+| `suggest_board_notes` | 2 | write | 1 to 20 notes on a whiteboard as suggestions; people take them over or dismiss them (`board.edit` required) |
 | `link_ticket_page` | 2 | write | link a ticket to a page |
 | `update_page` | 3 | write | write a page, in two steps (diff, then write); only with `agent_write_policy = direct` |
 | `assign_ticket` | 3 | write | hand a ticket on, with the reason as a comment |
@@ -881,7 +883,7 @@ Approved tools of external MCP servers ([`MCP.md`](MCP.md#external-mcp-servers))
 in the same list, after the catalog, with `external` (server ID and name, tool ID and
 name, `usable`, `left_out`). The list has no pages but a fixed upper bound: it is a
 document with the agent's version that `PUT` replaces as a whole, and pages would split
-that. Shown are the 44 tools of the catalog, the approved external tools (at most 200
+that. Shown are the 47 tools of the catalog, the approved external tools (at most 200
 per organisation, see [`MCP.md`](MCP.md#external-mcp-servers)) and tools with an entry (at
 most 100 per `PUT`); only these are read in SQL. Their name in the run and in the
 entries is `ext_<tool ID, all 32 hex characters>_<name>` (at most 64 characters, the ID
@@ -979,7 +981,7 @@ answers with a tool error ("Not allowed: you have read a draft …") that the mo
 
 | Tool | after a draft from X |
 |---|---|
-| `search`, `read_page`, `read_attachment`, `read_ticket`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | read, no check |
+| `search`, `read_page`, `read_attachment`, `read_ticket`, `list_boards`, `read_board`, `list_tree`, `list_versions`, `search_tickets`, `list_calendars`, `list_events`, `read_event`, `find_free_time`, `list_drive_links`, `search_drive`, `read_drive_file`, `search_mail`, `read_mail`, `read_conversation`, `search_past_runs`, `load_skill` | read, no check |
 | `ask_user`, `submit_result`, the answer | allowed (own conversation) |
 | `post_message` | allowed into the own conversation, refused into a channel |
 | `propose_page_change` | allowed for a page of X, else refused |

@@ -166,6 +166,9 @@ Mitglieder und die eigenen Einstellungen des Bereichs:
 Jedes Mitglied sieht die KI-Richtlinie, die Schreibregel für Agenten und das
 Prüffrist seines Bereichs, so muss niemand raten, was KI dort lesen darf.
 
+Jeder Bereich bietet **Whiteboards** zum Sammeln von Ideen; „Verwaltung → Whiteboards“ schaltet
+sie für alle aus ([Whiteboards](WHITEBOARDS.md#für-die-verwaltung)).
+
 ## 5. KI und Agenten
 
 Die App funktioniert ohne KI: Wiki, Tickets, Nachrichten, Kalender und Suche laufen auch

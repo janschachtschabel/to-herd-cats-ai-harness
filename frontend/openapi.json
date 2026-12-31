@@ -336,6 +336,9 @@
           "ticket.create",
           "ticket.edit",
           "ticket.assign",
+          "board.read",
+          "board.edit",
+          "board.moderate",
           "calendar.read",
           "calendar.write",
           "calendar.moderate",
@@ -359,6 +362,7 @@
           "calendar.manage",
           "drive.manage",
           "mail.manage",
+          "board.manage",
           "obsidian.manage",
           "ai.use",
           "agent.create_personal",
@@ -367,6 +371,7 @@
           "calendar.feed",
           "drive.connect",
           "mail.connect",
+          "board.use",
           "obsidian.connect"
         ],
         "title": "Action",
@@ -2790,6 +2795,7 @@
           "mail",
           "drive",
           "channels",
+          "boards",
           "agents",
           "memory"
         ],
@@ -4189,6 +4195,51 @@
         "title": "BoardCellOut",
         "type": "object"
       },
+      "BoardChanges": {
+        "additionalProperties": false,
+        "description": "`restore`: ids of deleted items to bring back, each with the connections that went with\nit; one that is there already stays, a connection whose other end is gone stays away.",
+        "properties": {
+          "create": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ItemNew"
+            },
+            "maxItems": 200,
+            "title": "Create",
+            "type": "array"
+          },
+          "delete": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ItemRef"
+            },
+            "maxItems": 200,
+            "title": "Delete",
+            "type": "array"
+          },
+          "restore": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Restore",
+            "type": "array"
+          },
+          "update": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ItemChange"
+            },
+            "maxItems": 200,
+            "title": "Update",
+            "type": "array"
+          }
+        },
+        "title": "BoardChanges",
+        "type": "object"
+      },
       "BoardColumnOut": {
         "description": "A status of the board: how many tickets it holds under the filters, the first\nof them in board order (priority, due date with none last, number), and the\ncursor for more (`GET /api/spaces/{space_id}/board/{status_id}`).",
         "properties": {
@@ -4225,6 +4276,218 @@
           "next_cursor"
         ],
         "title": "BoardColumnOut",
+        "type": "object"
+      },
+      "BoardCreate": {
+        "additionalProperties": false,
+        "description": "At most 100 boards per space (409 `board.limit`).",
+        "properties": {
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "BoardCreate",
+        "type": "object"
+      },
+      "BoardItemOut": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/ItemAuthor"
+          },
+          "color": {
+            "$ref": "#/components/schemas/ItemColor"
+          },
+          "deleted": {
+            "title": "Deleted",
+            "type": "boolean"
+          },
+          "h": {
+            "title": "H",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "suggested": {
+            "title": "Suggested",
+            "type": "boolean"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "w": {
+            "title": "W",
+            "type": "integer"
+          },
+          "x": {
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "title": "Y",
+            "type": "integer"
+          },
+          "z": {
+            "title": "Z",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "color",
+          "x",
+          "y",
+          "w",
+          "h",
+          "z",
+          "source_id",
+          "target_id",
+          "author",
+          "suggested",
+          "deleted",
+          "version",
+          "revision",
+          "updated_at"
+        ],
+        "title": "BoardItemOut",
+        "type": "object"
+      },
+      "BoardItemsOut": {
+        "description": "`revision`: the board's as this was read. `more`: ask again with the last item's\nrevision as `since`. An answer to a change has every item it touched, never `more`; its\n`revision` is no place to ask on from: others may have changed something in between.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BoardItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "revision",
+          "more"
+        ],
+        "title": "BoardItemsOut",
+        "type": "object"
+      },
+      "BoardListed": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "elements": {
+            "title": "Elements",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "space_id",
+          "title",
+          "no_ai",
+          "version",
+          "revision",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "elements"
+        ],
+        "title": "BoardListed",
         "type": "object"
       },
       "BoardOut": {
@@ -4301,6 +4564,81 @@
           "cells"
         ],
         "title": "BoardRowOut",
+        "type": "object"
+      },
+      "BoardSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "version"
+        ],
+        "title": "BoardSettingsIn",
+        "type": "object"
+      },
+      "BoardSettingsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "version"
+        ],
+        "title": "BoardSettingsOut",
+        "type": "object"
+      },
+      "BoardUpdate": {
+        "additionalProperties": false,
+        "description": "Fields left out stay as they are (none can be null). `no_ai`, the lock for AI, needs\n`board.moderate`.",
+        "properties": {
+          "no_ai": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Ai"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "BoardUpdate",
         "type": "object"
       },
       "BudgetIn": {
@@ -11747,6 +12085,289 @@
         "title": "IntegrationSettingsOut",
         "type": "object"
       },
+      "ItemAuthor": {
+        "description": "`name` is null for whom the reader may not name (another person's own agent).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ],
+        "title": "ItemAuthor",
+        "type": "object"
+      },
+      "ItemChange": {
+        "additionalProperties": false,
+        "description": "Fields left out (or null) stay as they are. `suggested: false` takes an AI member's\nsuggestion over; nothing makes one a suggestion again.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemColor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "h": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 20.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "H"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "const": false,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "w": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 20.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "W"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "ItemChange",
+        "type": "object"
+      },
+      "ItemColor": {
+        "enum": [
+          "yellow",
+          "green",
+          "blue",
+          "pink",
+          "orange",
+          "grey"
+        ],
+        "title": "ItemColor",
+        "type": "string"
+      },
+      "ItemKind": {
+        "enum": [
+          "note",
+          "text",
+          "frame",
+          "connection"
+        ],
+        "title": "ItemKind",
+        "type": "string"
+      },
+      "ItemNew": {
+        "additionalProperties": false,
+        "description": "`id` is made by the sender, so the same request sent again makes nothing twice (409\n`board.item_exists`). A connection has its two ends and no place of its own.",
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/ItemColor",
+            "default": "yellow"
+          },
+          "h": {
+            "default": 200,
+            "maximum": 20000.0,
+            "minimum": 20.0,
+            "title": "H",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "w": {
+            "default": 200,
+            "maximum": 20000.0,
+            "minimum": 20.0,
+            "title": "W",
+            "type": "integer"
+          },
+          "x": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Y",
+            "type": "integer"
+          },
+          "z": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Z",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "ItemNew",
+        "type": "object"
+      },
+      "ItemRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "ItemRef",
+        "type": "object"
+      },
       "KeyOut": {
         "properties": {
           "key": {
@@ -16331,6 +16952,33 @@
           "items"
         ],
         "title": "Page[BackupRunOut]",
+        "type": "object"
+      },
+      "Page_BoardListed_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BoardListed"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[BoardListed]",
         "type": "object"
       },
       "Page_BudgetOut_": {
@@ -26494,6 +27142,63 @@
         "title": "VersionSummaryOut",
         "type": "object"
       },
+      "WhiteboardOut": {
+        "description": "`revision` rises with every change of what lies on it, `version` with its own.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "space_id",
+          "title",
+          "no_ai",
+          "version",
+          "revision",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WhiteboardOut",
+        "type": "object"
+      },
       "WorkingHoursIn": {
         "additionalProperties": false,
         "description": "Wall times of the zone, on ISO weekdays (Monday 1).",
@@ -26897,6 +27602,66 @@
         "summary": "List Audit",
         "tags": [
           "audit"
+        ]
+      }
+    },
+    "/api/admin/board-settings": {
+      "get": {
+        "operationId": "get_board_settings_api_admin_board_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Board Settings",
+        "tags": [
+          "boards"
+        ]
+      },
+      "put": {
+        "operationId": "set_board_settings_api_admin_board_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Board Settings",
+        "tags": [
+          "boards"
         ]
       }
     },
@@ -37230,6 +37995,320 @@
         "summary": "Restore Status",
         "tags": [
           "backups"
+        ]
+      }
+    },
+    "/api/boards/{board_id}": {
+      "delete": {
+        "description": "One's own with `board.edit`, another person's with `board.moderate`.",
+        "operationId": "delete_board_api_boards__board_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Board",
+        "tags": [
+          "boards"
+        ]
+      },
+      "get": {
+        "operationId": "get_board_api_boards__board_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhiteboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Board",
+        "tags": [
+          "boards"
+        ]
+      },
+      "patch": {
+        "operationId": "update_board_api_boards__board_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhiteboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Board",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/api/boards/{board_id}/changes": {
+      "post": {
+        "description": "Makes, changes, deletes and restores items, all or none of them.",
+        "operationId": "change_board_api_boards__board_id__changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardChanges"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Board",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/api/boards/{board_id}/items": {
+      "get": {
+        "description": "What changed after the revision `since`, oldest change first, deleted items by their\nid. `live=true` leaves those out, for the first look at a board; whoever used it asks for\nthe changes since the first answer's `revision` next.",
+        "operationId": "list_board_items_api_boards__board_id__items_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "live",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Live",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Board Items",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/api/boards/{board_id}/restore": {
+      "post": {
+        "description": "Takes a deletion back, within 30 days.",
+        "operationId": "restore_board_api_boards__board_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhiteboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Board",
+        "tags": [
+          "boards"
         ]
       }
     },
@@ -48189,6 +49268,128 @@
         "summary": "Board Column",
         "tags": [
           "tickets"
+        ]
+      }
+    },
+    "/api/spaces/{space_id}/boards": {
+      "get": {
+        "operationId": "list_boards_api_spaces__space_id__boards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_BoardListed_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Boards",
+        "tags": [
+          "boards"
+        ]
+      },
+      "post": {
+        "operationId": "create_board_api_spaces__space_id__boards_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhiteboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Board",
+        "tags": [
+          "boards"
         ]
       }
     },

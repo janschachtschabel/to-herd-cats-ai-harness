@@ -58,7 +58,9 @@ class TokenRunRepository:
     async def calls(self, run_ids: Collection[uuid.UUID]) -> list[tuple[uuid.UUID, str, str]]:
         """The tool calls of the runs: run, tool and, of a `list_tree`, the result."""
         name = RunEvent.content["name"].astext
-        text = case((name == "list_tree", RunEvent.content["text"].astext), else_="")
+        text = case(
+            (name.in_(("list_tree", "list_boards")), RunEvent.content["text"].astext), else_=""
+        )
         stmt = select(RunEvent.run_id, func.coalesce(name, ""), func.coalesce(text, "")).where(
             RunEvent.org_id == self.org_id,
             RunEvent.run_id.in_(run_ids),

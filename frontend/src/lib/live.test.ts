@@ -136,6 +136,14 @@ describe('live stream', () => {
     ).toMatchObject({ type: 'calendar.changed', spaceId: 's1', calendarId: 'c1', ticketId: null })
   })
 
+  test('a whiteboard event carries its space and the board', () => {
+    expect(parseLiveEvent('board.changed', '{"space_id":"s1","board_id":"b1"}')).toMatchObject({
+      type: 'board.changed',
+      spaceId: 's1',
+      boardId: 'b1',
+    })
+  })
+
   test('an invitation carries its event alone (plan M10 task 4)', () => {
     expect(parseLiveEvent('event.invited', '{"event_id":"e1"}')).toMatchObject({
       type: 'event.invited',

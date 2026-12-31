@@ -10,6 +10,7 @@ import pytest
 
 from app.core.permissions import SpaceRole
 from app.modules.agents.toolbox import (
+    board_suggesting,
     memory_tools,
     message_tools,
     reading,
@@ -23,6 +24,7 @@ from app.modules.agents.toolbox.catalog import CATALOG
 from app.modules.agents.toolbox.writing import DRAFTS
 from app.modules.spaces.models import AgentWritePolicy
 from tests import factories_calendar_writing as calendar_tools
+from tests.factories_boards import new_board
 from tests.factories_calendar import new_calendar, new_event
 from tests.factories_linked_google import google_event
 from tests.factories_tools import tool_context
@@ -39,6 +41,8 @@ UNCHECKED = {
     "search",
     "read_page",
     "read_attachment",
+    "list_boards",
+    "read_board",
     "read_ticket",
     "list_tree",
     "list_versions",
@@ -121,6 +125,14 @@ async def _update_published(work: Work, ctx: ToolContext) -> str:
     return (await wiki_tools.update_page(ctx, args)).text
 
 
+async def _board_notes(work: Work, ctx: ToolContext) -> str:
+    board = await new_board(work.admin, work.space.id)
+    args = board_suggesting.SuggestNotesArgs.model_validate(
+        {"board_id": board["id"], "notes": [{"text": "t"}]}
+    )
+    return (await board_suggesting.suggest_board_notes(ctx, args)).text
+
+
 async def _create_page_in(space_id: object, ctx: ToolContext, parent_id: object = None) -> str:
     args = wiki_creating.CreatePageArgs(
         space_id=space_id, parent_id=parent_id, title="t", content_md="c"
@@ -185,6 +197,7 @@ REFUSED: dict[str, Call] = {
     "create_page": _create_page,
     "post_message": _to_channel,
     "propose_page_change": _change_elsewhere,
+    "suggest_board_notes": _board_notes,
 }
 
 

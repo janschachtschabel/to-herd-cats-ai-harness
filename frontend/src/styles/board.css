@@ -1,0 +1,60 @@
+/* The whiteboards (`features/boards/canvas`), loaded with them. */
+.board {
+  --xy-background-color: var(--background);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--ring);
+  --xy-connectionline-stroke: var(--ring);
+  --xy-handle-background-color: var(--background);
+  --xy-handle-border-color: var(--ring);
+  --xy-attribution-background-color: transparent;
+}
+
+/* Paper keeps its colour and its dark ink in both themes. */
+.board [data-color='yellow'] {
+  --paper: oklch(0.93 0.09 98);
+}
+.board [data-color='green'] {
+  --paper: oklch(0.9 0.08 150);
+}
+.board [data-color='blue'] {
+  --paper: oklch(0.89 0.06 240);
+}
+.board [data-color='pink'] {
+  --paper: oklch(0.89 0.07 350);
+}
+.board [data-color='orange'] {
+  --paper: oklch(0.88 0.09 65);
+}
+.board [data-color='grey'] {
+  --paper: oklch(0.91 0.005 260);
+}
+.board .board-note {
+  background: var(--paper);
+  color: oklch(0.22 0.01 260);
+}
+.board .board-frame {
+  border-color: color-mix(in oklab, var(--paper) 60%, var(--muted-foreground));
+  background: color-mix(in oklab, var(--paper) 14%, transparent);
+}
+
+.board .react-flow__node.selected {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+/* The points to begin a connection from: seen on the thing one points at or has chosen. */
+.board .board-handle {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ring);
+  border-radius: 50%;
+  opacity: 0;
+}
+.board .react-flow__node:is(:hover, .selected) .board-handle {
+  opacity: 1;
+}
+.board .react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--ring);
+  stroke-width: 4;
+}

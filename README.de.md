@@ -38,6 +38,9 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - Ein **Board** zum Verschieben der Karten, **Sprints** mit Backlog, eine
   **Tagesansicht** mit dem, was sich seit dem letzten Arbeitstag geändert hat, und
   **mein Board** über alle Bereiche.
+- **Whiteboards**, um gemeinsam Ideen zu sammeln: Notizzettel, Rahmen und Pfeile, von
+  mehreren zugleich live bearbeitet; KI-Mitarbeiter lesen sie und schlagen Notizen vor
+  ([Whiteboards](docs/de/WHITEBOARDS.md)).
 
 ### Kommunikation
 
@@ -215,7 +218,7 @@ Die Dokumente gibt es auch als Website:
   [Obsidian](docs/de/OBSIDIAN.md), [Open Knowledge Format](docs/de/OKF.md),
   [ein Wiki, das KI pflegt](docs/de/WIKI-PFLEGE.md),
   [Nachrichten](docs/de/NACHRICHTEN.md), [Tickets](docs/de/TICKETS.md),
-  [Kalender](docs/de/KALENDER.md), [Google Drive](docs/de/DRIVE.md), [E-Mail](docs/de/MAIL.md),
+  [Whiteboards](docs/de/WHITEBOARDS.md), [Kalender](docs/de/KALENDER.md), [Google Drive](docs/de/DRIVE.md), [E-Mail](docs/de/MAIL.md),
   [KI-Verbindungen](docs/de/KI.md), [KI-Chat](docs/de/CHAT.md),
   [Agenten und Automatisierungen](docs/de/AGENTEN.md),
   [MCP](docs/de/MCP.md).

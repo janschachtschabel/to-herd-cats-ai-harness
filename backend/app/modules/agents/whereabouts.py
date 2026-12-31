@@ -10,6 +10,7 @@ from typing import Protocol
 from sqlalchemy import not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.boards.reading_repository import BoardReadingRepository
 from app.modules.drive.link_models import DriveLink
 from app.modules.drive.link_repository import LinkRepository
 from app.modules.drive.sight import locked_sql
@@ -29,6 +30,8 @@ class ReadIds(Protocol):
     def drive_files(self) -> set[str]: ...
     @property
     def attachments(self) -> set[uuid.UUID]: ...
+    @property
+    def boards(self) -> set[uuid.UUID]: ...
 
 
 @dataclass(slots=True)
@@ -40,6 +43,7 @@ class Ids:
     drive_links: set[uuid.UUID] = field(default_factory=set)
     drive_files: set[str] = field(default_factory=set)
     attachments: set[uuid.UUID] = field(default_factory=set)
+    boards: set[uuid.UUID] = field(default_factory=set)
 
     def add(self, reads: ReadIds) -> None:
         self.pages |= reads.pages
@@ -47,6 +51,7 @@ class Ids:
         self.drive_links |= reads.drive_links
         self.drive_files |= reads.drive_files
         self.attachments |= reads.attachments
+        self.boards |= reads.boards
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +69,7 @@ class Found:
     open_pages: set[uuid.UUID] = field(default_factory=set)
     drafts: set[uuid.UUID] = field(default_factory=set)  # pages
     open_attachments: set[uuid.UUID] = field(default_factory=set)
+    open_boards: set[uuid.UUID] = field(default_factory=set)
     open_links: set[uuid.UUID] = field(default_factory=set)
     locked_files: set[str] = field(default_factory=set)
 
@@ -73,12 +79,14 @@ class Found:
         a Drive link it read through that is gone or locked for AI (its own lock or its
         page's) since, or a file of a chain it read locked anywhere (review G2-1), or an
         attachment whose text it read that is gone or locked for AI since (its page is
-        among `pages`; plan M5 rest, task 5, U3)."""
+        among `pages`; plan M5 rest, task 5, U3), or a whiteboard deleted or locked for AI
+        since."""
         placed = {one for one in reads.pages | reads.tickets if one in self.spaces}
         still_open = (
             reads.pages <= self.open_pages
             and reads.tickets <= placed
             and reads.attachments <= self.open_attachments
+            and reads.boards <= self.open_boards
             and reads.drive_links <= self.open_links
             and reads.drive_files.isdisjoint(self.locked_files)
         )
@@ -109,6 +117,9 @@ async def find(session: AsyncSession, org_id: uuid.UUID, reads: ReadIds) -> Foun
     if reads.attachments:
         files = FileReadingRepository(session, org_id)
         found.open_attachments = await files.still_open(reads.attachments)
+    if reads.boards:
+        boards = BoardReadingRepository(session, org_id)
+        found.open_boards = await boards.still_open(reads.boards)
     if reads.drive_links:
         links = select(DriveLink.id).where(
             DriveLink.org_id == org_id,

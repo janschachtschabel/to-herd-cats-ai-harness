@@ -1,0 +1,165 @@
+{
+  "nav": {
+    "boards": "Whiteboards"
+  },
+  "adminHome": {
+    "cards": {
+      "whiteboards": "Ob es in den Bereichen Whiteboards gibt, auf denen Teams gemeinsam Ideen sammeln."
+    }
+  },
+  "boards": {
+    "title": "Whiteboards",
+    "description": "Gemeinsam Ideen sammeln: Notizzettel anlegen, ordnen und verbinden.",
+    "create": "Neues Whiteboard",
+    "empty": "Noch kein Whiteboard. Leg eines an, um mit deinem Team Ideen zu sammeln.",
+    "emptyReader": "In diesem Bereich gibt es noch kein Whiteboard.",
+    "elements_one": "{{count}} Element",
+    "elements_other": "{{count}} Elemente",
+    "changed": "geändert {{when}}",
+    "locked": "Für KI gesperrt",
+    "more": "Weitere Aktionen für „{{title}}“",
+    "rename": "Umbenennen …",
+    "settings": "Titel und KI-Sperre …",
+    "delete": "Löschen",
+    "deleted": "„{{title}}“ gelöscht.",
+    "restored": "„{{title}}“ ist wieder da.",
+    "path": "Weg zu diesem Whiteboard",
+    "form": {
+      "title": "Titel",
+      "create": "Anlegen",
+      "edit": "Whiteboard ändern",
+      "noAi": "Für KI sperren",
+      "noAiHelp": "KI-Mitarbeiter und der KI-Chat sehen dieses Whiteboard dann nicht und können nichts vorschlagen."
+    },
+    "admin": {
+      "description": "Auf Whiteboards sammeln Teams gemeinsam Ideen auf Notizzetteln und verbinden sie. Jeder Bereich kann eigene haben.",
+      "docs": "Anleitung zu Whiteboards",
+      "enabled": "Whiteboards anbieten",
+      "enabledHelp": "Alle, die einen Bereich lesen dürfen, sehen dessen Whiteboards. Anlegen und ändern dürfen Autoren aufwärts.",
+      "offTitle": "Whiteboards ausschalten?",
+      "offText": "Niemand kann die Whiteboards dann öffnen, auch KI-Mitarbeiter nicht. Es geht nichts verloren: Schaltest du sie wieder ein, ist alles wieder da.",
+      "off": "Ausschalten"
+    },
+    "canvas": {
+      "label": "Whiteboard „{{title}}“",
+      "help": "Mit der Tabulatortaste von Element zu Element. Pfeiltasten verschieben es, mit Umschalt weiter, mit Strg machen sie es größer oder kleiner. Eingabe ändert den Text, Leertaste wählt aus oder ab, Entf löscht, Alt+F10 öffnet weitere Aktionen, Escape hebt die Auswahl auf.",
+      "helpReader": "Mit der Tabulatortaste von Element zu Element. Leertaste wählt aus oder ab.",
+      "start": "Doppelklick auf die Fläche legt eine Notiz an.",
+      "startReader": "Auf diesem Whiteboard liegt noch nichts.",
+      "kinds": {
+        "note": "Notiz",
+        "text": "Text",
+        "frame": "Rahmen",
+        "connection": "Verbindung"
+      },
+      "empty": {
+        "note": "Leere Notiz",
+        "text": "Leerer Text",
+        "frame": "Rahmen ohne Namen"
+      },
+      "words": {
+        "note": "Text der Notiz",
+        "text": "Text",
+        "frame": "Name des Rahmens",
+        "connection": "Text der Verbindung"
+      },
+      "fromTo": "von „{{from}}“ zu „{{to}}“",
+      "by": "von {{name}}",
+      "you": "dir",
+      "suggestedBy": "Vorschlag von {{name}}",
+      "accept": "Übernehmen",
+      "decline": "Ablehnen",
+      "tools": {
+        "label": "Neues auf dem Whiteboard",
+        "note": "Notiz",
+        "text": "Text",
+        "frame": "Rahmen",
+        "connect": "Verbinden"
+      },
+      "zoom": {
+        "label": "Ansicht",
+        "out": "Verkleinern",
+        "in": "Vergrößern",
+        "fit": "Alles zeigen"
+      },
+      "bar": {
+        "label": "Auswahl",
+        "edit": "Text ändern",
+        "connect": "Verbinden …",
+        "front": "Nach vorne",
+        "back": "Nach hinten",
+        "delete": "Löschen"
+      },
+      "colors": {
+        "yellow": "Gelb",
+        "green": "Grün",
+        "blue": "Blau",
+        "pink": "Rosa",
+        "orange": "Orange",
+        "grey": "Grau"
+      },
+      "removed_one": "Gelöscht.",
+      "removed_other": "{{count}} Elemente gelöscht.",
+      "back_one": "Ist wieder da.",
+      "back_other": "{{count}} Elemente sind wieder da.",
+      "connect": {
+        "title": "Zwei Elemente verbinden",
+        "text": "Ein Pfeil führt vom ersten zum zweiten. Du kannst ihn auch vom Rand eines Elements zum anderen ziehen.",
+        "from": "Von",
+        "to": "Zu",
+        "choose": "Bitte wählen"
+      },
+      "conflict": {
+        "mine": "Dein Text",
+        "theirs": "Der andere Text",
+        "nothing": "(kein Text)",
+        "keepBoth": "Beides behalten",
+        "both": {
+          "title": "Jemand hat denselben Text geändert",
+          "text": "Während du geschrieben hast, hat jemand anderes diesen Text auch geändert. Welcher soll bleiben?",
+          "keep": "Meinen behalten",
+          "drop": "Den anderen behalten"
+        },
+        "gone": {
+          "title": "Jemand hat das Element gelöscht",
+          "text": "Während du geschrieben hast, wurde das Element gelöscht. Dein Text ist noch da.",
+          "keep": "Als neue Notiz anlegen",
+          "drop": "Verwerfen"
+        }
+      },
+      "problem": {
+        "waiting": "Keine Verbindung. Deine Änderungen werden gespeichert, sobald sie wieder da ist. Lass die Seite so lange offen.",
+        "stopped": "Deine letzten Änderungen sind nicht gespeichert. {{why}}",
+        "discard": "Änderungen verwerfen",
+        "busy": "Deine letzten Änderungen konnten noch nicht gespeichert werden. Es wird gleich noch einmal versucht. Lass die Seite so lange offen."
+      },
+      "said": {
+        "connectionGone": "Eine Verbindung fehlt jetzt: Jemand hat eines ihrer Enden gelöscht.",
+        "kept": "Nicht gelöscht: Jemand hat den Text inzwischen geändert."
+      },
+      "selected": "ausgewählt",
+      "chosen_one": "{{count}} Element ausgewählt",
+      "chosen_other": "{{count}} Elemente ausgewählt"
+    },
+    "open": "Whiteboard öffnen",
+    "stuck": "Deine letzten Änderungen am Whiteboard „{{title}}“ sind nicht gespeichert.",
+    "lost": {
+      "title": "Dein Text, der nicht gespeichert wurde",
+      "text": "Das hattest du hier zuletzt geschrieben. Es wurde nicht mehr gespeichert: Kopiere es, bevor du die Seite verlässt.",
+      "copy": "Text kopieren",
+      "copied": "Kopiert"
+    }
+  },
+  "errors": {
+    "board": {
+      "not_found": "Dieses Whiteboard gibt es nicht (mehr), oder du darfst es nicht sehen.",
+      "limit": "Dieser Bereich hat schon 100 Whiteboards. Lösche eines, das ihr nicht mehr braucht.",
+      "version_conflict": "Jemand anderes hat dieses Whiteboard inzwischen geändert.",
+      "item_conflict": "Jemand anderes hat das inzwischen geändert.",
+      "item_exists": "Das liegt schon auf dem Whiteboard.",
+      "connection_invalid": "Diese Verbindung geht nicht: Ein Ende fehlt, oder es ist zweimal dasselbe.",
+      "full": "Dieses Whiteboard ist voll (höchstens 1.000 Elemente und 2.000 Verbindungen).",
+      "settings_version_conflict": "Jemand anderes hat den Schalter inzwischen geändert."
+    }
+  }
+}

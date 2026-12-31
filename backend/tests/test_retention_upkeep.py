@@ -23,6 +23,8 @@ from app.models_registry import Base as Registry
 from app.modules.agents.run_control_models import RateWindow
 from app.modules.ai.models import AiConnection
 from app.modules.auth.models import UserSession
+from app.modules.boards.item_models import BoardItem
+from app.modules.boards.models import Board
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
 from app.modules.calendars.models import Calendar, CalendarColor
@@ -214,7 +216,44 @@ async def _revoked_vault(
     )
 
 
+async def _board(
+    session: AsyncSession, org: Organization, user: User, at: datetime | None
+) -> Board:
+    """A whiteboard deleted at `at`."""
+    space = Space(org_id=org.id, name=uuid.uuid4().hex, kind="team")
+    session.add(space)
+    await session.flush()
+    return Board(
+        org_id=org.id,
+        space_id=space.id,
+        title="T",
+        created_by_type="user",
+        created_by_id=user.id,
+        deleted_at=at,
+    )
+
+
+async def _board_item(session: AsyncSession, org: Organization, user: User, at: datetime) -> Base:
+    """A note deleted at `at` from a whiteboard that is there."""
+    board = await _board(session, org, user, None)
+    session.add(board)
+    await session.flush()
+    return BoardItem(
+        id=uuid.uuid4(),
+        org_id=org.id,
+        board_id=board.id,
+        kind="note",
+        color="yellow",
+        author_type="user",
+        author_id=user.id,
+        revision=1,
+        deleted_at=at,
+    )
+
+
 MAKERS: dict[str, Make] = {
+    "board": _board,
+    "board_item": _board_item,
     "calendar_sync_conflict": conflict,
     "calendar_remote_deletion": remote_deletion,
     "calendar_event_proposal": proposal,

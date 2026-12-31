@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.demo import (
     ai_texts,
     automations,
+    boards,
     calendar,
     mail,
     mcp,
@@ -38,6 +39,7 @@ TABLES = (
     messaging.TEXTS,
     ticket_texts.TEXTS,
     sprints.TEXTS,
+    boards.TEXTS,
     calendar.TEXTS,
     ai_texts.TEXTS,
     automations.TEXTS,

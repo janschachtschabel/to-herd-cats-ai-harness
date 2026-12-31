@@ -55,6 +55,7 @@
         "mail": "Read mail and draft replies",
         "drive": "Read linked files from Google Drive",
         "channels": "Write messages into channels",
+        "boards": "Read whiteboards and suggest notes",
         "agents": "Ask AI agents and sum up their answers",
         "memory": "Remember what you tell it to"
       }
@@ -105,6 +106,10 @@
       "channels": {
         "label": "Messages into channels",
         "help": "Read in channels the person reads, and write in the chat’s name where the person may write."
+      },
+      "boards": {
+        "label": "Whiteboards",
+        "help": "Read what stands on whiteboards that are not locked for AI. With “Asks before every change” it also suggests notes; these appear at once, and only people take them over."
       },
       "agents": {
         "label": "Asking AI agents",

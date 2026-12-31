@@ -34,6 +34,7 @@ IDS = (
     "event_id",
     "mailbox_id",
     "draft_id",
+    "board_id",
 )
 CHOICES = {"assignee_type": frozenset({"user", "agent"})}
 MAX_SUMMARY = 500

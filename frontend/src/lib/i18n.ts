@@ -2,6 +2,7 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import deAgents from '@/locales/de/agents.json'
 import deBackup from '@/locales/de/backup.json'
+import deBoards from '@/locales/de/boards.json'
 import deCalendars from '@/locales/de/calendars.json'
 import deDrive from '@/locales/de/drive.json'
 import deMail from '@/locales/de/mail.json'
@@ -29,6 +30,7 @@ import dePeople from '@/locales/de/people.json'
 import deSetup from '@/locales/de/setup.json'
 import enAgents from '@/locales/en/agents.json'
 import enBackup from '@/locales/en/backup.json'
+import enBoards from '@/locales/en/boards.json'
 import enCalendars from '@/locales/en/calendars.json'
 import enDrive from '@/locales/en/drive.json'
 import enMail from '@/locales/en/mail.json'
@@ -77,7 +79,7 @@ type Tree = { [key: string]: string | Tree }
  *  `runs.json`, `approvals.json`, `automations.json`, `mcp.json`, `tokens.json`, `external.json`,
  *  `signin.json`, `backup.json`, `totp.json`, `security.json`, `calendars.json`,
  *  `drive.json`, `mail.json`, `system.json`, `help.json`, `audit.json`, `setup.json`,
- *  `people.json`):
+ *  `people.json`, `boards.json`):
  *  groups
  *  such as `errors` are merged key by key. */
 export function mergeResources(...trees: Tree[]): Tree {
@@ -115,6 +117,7 @@ void i18n.use(initReactI18next).init({
         deBackup,
         deTotp,
         deSecurity,
+        deBoards,
         deCalendars,
         deDrive,
         deMail,
@@ -146,6 +149,7 @@ void i18n.use(initReactI18next).init({
         enBackup,
         enTotp,
         enSecurity,
+        enBoards,
         enCalendars,
         enDrive,
         enMail,

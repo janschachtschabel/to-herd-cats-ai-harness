@@ -1,0 +1,50 @@
+import { MarkerType, type Edge, type Node } from '@xyflow/react'
+import type { Box } from './geometry'
+import { PLACE_MAX, type Item } from './items'
+
+export type BoardNode = Node<{ item: Item }, 'note' | 'text' | 'frame'>
+export type BoardEdge = Edge<{ item: Item }, 'connection'>
+
+/** Frames always lie below everything else, among each other by their own `z`. */
+const BELOW = 2_000_001
+
+export function toNode(
+  item: Item,
+  box: Box,
+  selected: boolean,
+  ariaLabel: string,
+  moving = false,
+): BoardNode {
+  const { w: width, h: height } = box
+  return {
+    id: item.id,
+    type: item.kind as BoardNode['type'],
+    position: { x: box.x, y: box.y },
+    width,
+    height,
+    // As known as if it had been measured: where its handles lie is kept with it.
+    measured: { width, height },
+    // What one is holding is over everything, a frame still under the notes.
+    zIndex: (moving ? PLACE_MAX : item.z) - (item.kind === 'frame' ? BELOW : 0),
+    selected,
+    ariaLabel,
+    data: { item },
+  }
+}
+
+export const toEdge = (item: Item, selected: boolean, ariaLabel: string): BoardEdge => ({
+  id: item.id,
+  type: 'connection',
+  source: item.source_id!,
+  target: item.target_id!,
+  selected,
+  ariaLabel,
+  markerEnd: {
+    type: MarkerType.ArrowClosed,
+    width: 18,
+    height: 18,
+    color: 'var(--muted-foreground)',
+  },
+  interactionWidth: 24,
+  data: { item },
+})

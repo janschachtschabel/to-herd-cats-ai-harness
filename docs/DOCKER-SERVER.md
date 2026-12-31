@@ -593,8 +593,8 @@ More: [AI.md](AI.md#the-semantic-index).
 
 If you want to see the app with content first, load the demo data after step 4: a small
 company with six people and two teams, "Team Nord" and "Kundenservice" (in English "Team
-North" and "Customer Service"), with pages, channels, conversations, tickets, sprints and
-calendars. Only the owner can do this (the first person, from the setup or from
+North" and "Customer Service"), with pages, channels, conversations, tickets, sprints, a
+whiteboard and calendars. Only the owner can do this (the first person, from the setup or from
 `ADMIN_EMAIL`), in the app, without a command line. The way is the same for both, also for
 an owner from `ADMIN_EMAIL` who never saw the setup wizard; a shortcut is the card
 "Demo data" of "First steps", which **Spaces** shows at the top as long as the
@@ -617,7 +617,7 @@ there.
 `<project>_backups` (this stack has one; the archive also appears under
 `docker compose exec backup python -m app.ops backup list`). Then it creates people and
 content; the page shows the step (Backup, People, Pages, Messages, Tickets, Sprints,
-Calendar, Second team and everyday work, Agents). This takes a few minutes. The work is done by the service `app`
+Whiteboard, Calendar, Second team and everyday work, Agents). This takes a few minutes. The work is done by the service `app`
 itself (role `all`: API and worker in one container); nothing needs to be started in
 addition.
 

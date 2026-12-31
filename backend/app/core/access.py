@@ -63,6 +63,7 @@ from app.modules.ai.effective import effective_assignment, personal_agents_allow
 from app.modules.audit.models import ADMIN_ACCESS
 from app.modules.audit.recorder import record_admin_access
 from app.modules.auth.context import AuthContext
+from app.modules.boards.standing import holds_board_use
 from app.modules.calendars.standing import holds_calendar_feed, holds_calendar_sync
 from app.modules.groups.repository import GroupRepository
 from app.modules.integrations.standing import Switch, holds_connect
@@ -214,7 +215,8 @@ async def _derived(session: AsyncSession, actor: Actor, action: Action) -> bool:
     while the organisation allows personal agents. `mcp.use`: the person as now and
     the organisation's switch (no AI assignment needed). `calendar.sync` and
     `calendar.feed`: the same, with the organisation's calendar sync and feeds
-    switches; `drive.connect` and `mail.connect` with the Drive and mail switches."""
+    switches; `drive.connect` and `mail.connect` with the Drive and mail switches;
+    `board.use` with the whiteboard switch, guests too."""
     if actor.principal.type != PrincipalType.USER:
         return False
     if action == Action.MCP_USE:
@@ -223,6 +225,8 @@ async def _derived(session: AsyncSession, actor: Actor, action: Action) -> bool:
         return await holds_calendar_sync(session, actor.org_id, actor.principal.id)
     if action == Action.CALENDAR_FEED:
         return await holds_calendar_feed(session, actor.org_id, actor.principal.id)
+    if action == Action.BOARD_USE:
+        return await holds_board_use(session, actor.org_id, actor.principal.id)
     if action in _CONNECT_SWITCHES:
         switch = _CONNECT_SWITCHES[action]
         return await holds_connect(session, actor.org_id, actor.principal.id, switch)

@@ -100,6 +100,14 @@ Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 
 ![Ein Ticket mit Status, Zuweisung, Fälligkeit, Sprint, Tags und einem Drive-Ordner](../images/tour/de/19-ticket.webp)
 
+## Whiteboards
+
+Jeder Bereich hat **Whiteboards**, um gemeinsam Ideen zu sammeln: Doppelklick auf eine leere
+Stelle und eine Notiz schreiben, Notizen in Rahmen ordnen, mit Pfeilen verbinden. Alle sehen die
+Änderungen der anderen sofort. KI-Mitarbeiter können ein Whiteboard lesen und Notizen
+vorschlagen, die du übernimmst oder ablehnst. Mehr in
+[WHITEBOARDS.md](WHITEBOARDS.md#für-personen).
+
 ## Kalender
 
 Unter „Arbeit“ → „Kalender“ siehst du die Kalender deiner Bereiche und deinen eigenen,

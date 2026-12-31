@@ -1,3 +1,5 @@
+/* React Flow's own styles (whiteboards) stand below the utilities. */
+@layer theme, base, components, xyflow, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './styles/shadcn-variants.css';

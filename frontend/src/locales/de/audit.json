@@ -65,6 +65,13 @@
         "restored": "Sicherung eingespielt",
         "uploaded": "Archiv hochgeladen"
       },
+      "board": {
+        "ai_lock_set": "Whiteboard für KI gesperrt oder freigegeben",
+        "created": "Whiteboard angelegt",
+        "deleted": "Whiteboard gelöscht",
+        "restored": "Whiteboard wiederhergestellt",
+        "settings_set": "Whiteboards ein- oder ausgeschaltet"
+      },
       "calendar": {
         "account_connected": "Kalenderkonto verbunden",
         "account_disconnected": "Kalenderkonto getrennt",
@@ -485,6 +492,7 @@
       "automation": "Automatische Aufgabe",
       "backup_drive": "Kopien in Google Drive",
       "backup_run": "Sicherung",
+      "board": "Whiteboard",
       "calendar": "Kalender",
       "calendar_account": "Kalenderkonto",
       "calendar_event": "Termin",
@@ -656,6 +664,7 @@
         "messaging": "Nachrichten",
         "tickets": "Tickets",
         "sprints": "Sprints",
+        "boards": "Whiteboard",
         "calendar": "Kalender",
         "company": "Ausbau (weitere Personen, Seiten, Tickets)",
         "agents": "Agenten"

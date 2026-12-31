@@ -8,6 +8,24 @@ Jede Revision nach `a7c1e5d9f3b8` ist nur erweiternd (`scripts/check_migrations.
 Zurückbau braucht `contract_of` einer freigegebenen Revision
 ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
+## Whiteboards
+
+Auf einem Whiteboard sammelt ein Team gemeinsam Ideen ([`WHITEBOARDS.md`](de/WHITEBOARDS.md)):
+Notizzettel, Text, Rahmen und Pfeile, von mehreren zugleich. Die Bibliothek für die Fläche ist
+React Flow (`@xyflow/react`, MIT), nur im Browser und erst geladen, wenn jemand ein Whiteboard
+öffnet; Revision `e8c4a2f6d1b3`, keine neue Einstellung.
+
+- **Ab Werk eingeschaltet**; „Verwaltung → Whiteboards“ schaltet sie aus.
+- Lesen darf, wer den Bereich liest; schreiben Autoren und höher; Moderatoren sperren ein
+  Whiteboard für KI.
+- Ändern zwei denselben Text, sieht die spätere Person beide Fassungen. Was bei einer
+  Störung nicht gespeichert ist, bleibt und wird nachgeholt.
+- Alles geht auch mit der Tastatur; auf dem Telefon lässt sich lesen und schreiben.
+- KI-Mitarbeiter, der KI-Chat und Programme über `/mcp` lesen Whiteboards, die nicht für KI
+  gesperrt sind. KI-Mitarbeiter und Chat schlagen Notizen vor (`suggest_board_notes`);
+  übernommen werden sie von Menschen, und Bestehendes ändert die KI nie.
+- Noch nicht dabei: Suche über Whiteboards, Export, Bilder, Zeichnen von Hand.
+
 ## KI-Chat von Anfang an, Dokumente im Chat
 
 - Der KI-Chat ist nach der Installation an, für alle, denen ein Modell zugeordnet ist.

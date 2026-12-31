@@ -8,6 +8,7 @@ export const STEPS = [
   'messaging',
   'tickets',
   'sprints',
+  'boards',
   'calendar',
   'company',
   'agents',

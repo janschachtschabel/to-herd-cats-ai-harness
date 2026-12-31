@@ -37,6 +37,7 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
     member_ref = {"member_type": "user", "member_id": str(user.id)}
     providers = "/api/admin/oidc-providers"
     calendar = "/api/admin/calendar-settings"
+    boards = "/api/admin/board-settings"
     integrations = "/api/admin/integration-settings"
     drive_accounts = "/api/admin/drive-accounts"
     mailboxes = "/api/admin/mailboxes"
@@ -103,6 +104,8 @@ def _table(user: User, group: Group) -> list[tuple[str, str, str, dict[str, obje
         ),
         ("GET", calendar, calendar, None),
         ("PUT", calendar, calendar, {"sync_enabled": True, "version": 1}),
+        ("GET", boards, boards, None),
+        ("PUT", boards, boards, {"enabled": False, "version": 1}),
         ("GET", integrations, integrations, None),
         ("PUT", integrations, integrations, {"mail_enabled": True, "version": 1}),
         ("GET", drive_accounts, drive_accounts, None),

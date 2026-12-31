@@ -138,6 +138,10 @@ attached.
 
 ![My board: the tickets assigned to Anna by status category](images/tour/en/20-my-board.webp)
 
+## Whiteboards
+
+![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
+
 ## The calendar
 
 Each space has calendars. The calendar page also shows sprints, ticket due dates and

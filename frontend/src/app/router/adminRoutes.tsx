@@ -26,6 +26,10 @@ const CalendarSettingsPage = lazyRouteComponent(
   'CalendarSettingsPage',
 )
 
+const BoardSettingsPage = lazyRouteComponent(
+  () => import('@/features/admin/boards/BoardSettingsPage'),
+  'BoardSettingsPage',
+)
 const IntegrationsPage = lazyRouteComponent(
   () => import('@/features/admin/integrations/IntegrationsPage'),
   'IntegrationsPage',
@@ -134,6 +138,14 @@ const calendarSettingsRoute = createRoute({
   component: CalendarSettingsPage,
 })
 
+/** The switch of the whiteboards (`board.manage`). */
+const boardSettingsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/whiteboards',
+  loader: ({ context }) => requirePermission(context.me, 'board.manage'),
+  component: BoardSettingsPage,
+})
+
 /** Backups of the installation (plan M9 task 13): owners only (`backup.manage`). */
 const backupRoute = createRoute({
   getParentRoute: () => adminRoute,
@@ -176,6 +188,7 @@ export const adminTree = adminRoute.addChildren([
   ...adminAiRoutes,
   calendarSettingsRoute,
   integrationsRoute,
+  boardSettingsRoute,
   backupRoute,
   systemRoute,
 ])

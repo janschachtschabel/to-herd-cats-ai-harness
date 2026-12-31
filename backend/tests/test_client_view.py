@@ -19,6 +19,8 @@ ADMIN_SYSTEM = [
     "agent.manage",
     "ai.manage",
     "audit.read",
+    "board.manage",
+    "board.use",  # derived: everybody, while whiteboards are switched on
     "calendar.manage",  # the organisation's calendar switches (plan M10)
     "directory.read",
     "dm.inspect",
@@ -40,8 +42,8 @@ OWNER_SYSTEM = sorted([*ADMIN_SYSTEM, "backup.manage"])  # owners only (plan M9 
     [
         (SystemRole.OWNER, OWNER_SYSTEM),
         (SystemRole.ADMIN, ADMIN_SYSTEM),
-        (SystemRole.MEMBER, ["directory.read", "space.create"]),
-        (SystemRole.GUEST, []),
+        (SystemRole.MEMBER, ["board.use", "directory.read", "space.create"]),
+        (SystemRole.GUEST, ["board.use"]),
     ],
 )
 async def test_me_lists_system_permissions(
@@ -56,6 +58,7 @@ async def test_me_lists_system_permissions(
 async def test_system_permissions_are_read_live(session: AsyncSession, member: User) -> None:
     actor = await actor_of(session, member)
     assert [a.value for a in await system_permissions(session, actor)] == [
+        "board.use",
         "directory.read",
         "space.create",
     ]

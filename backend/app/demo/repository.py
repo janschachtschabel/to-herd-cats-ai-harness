@@ -17,6 +17,7 @@ from app.core.principal import SystemRole
 from app.demo.models import DemoLoad, DemoState
 from app.modules.agents.models import Agent
 from app.modules.audit.models import AuditLog
+from app.modules.boards.models import Board
 from app.modules.messaging.models import Message
 from app.modules.spaces.models import Space, SpaceKind
 from app.modules.spaces.service import GENERAL_SPACE_NAME
@@ -122,6 +123,16 @@ class DemoRepository:
             .select_from(Page)
             .join(Space, Space.id == Page.space_id)
             .where(Page.org_id == org_id, Space.kind != SpaceKind.PERSONAL)
+        )
+        return await self._count(query)
+
+    async def boards(self, org_id: uuid.UUID) -> int:
+        """Whiteboards outside personal spaces (deleted ones too)."""
+        query = (
+            select(func.count())
+            .select_from(Board)
+            .join(Space, Space.id == Board.space_id)
+            .where(Board.org_id == org_id, Space.kind != SpaceKind.PERSONAL)
         )
         return await self._count(query)
 

@@ -76,6 +76,7 @@ SECTIONS: dict[str, tuple[str, list[Page]]] = {
             Page("wiki-care", "docs/WIKI-CARE.md", "docs/de/WIKI-PFLEGE.md"),
             Page("messaging", "docs/MESSAGING.md", "docs/de/NACHRICHTEN.md"),
             Page("tickets", "docs/TICKETS.md", "docs/de/TICKETS.md"),
+            Page("whiteboards", "docs/WHITEBOARDS.md", "docs/de/WHITEBOARDS.md"),
             Page("calendar", "docs/CALENDAR.md", "docs/de/KALENDER.md"),
             Page("drive", "docs/DRIVE.md", "docs/de/DRIVE.md"),
             Page("mail", "docs/MAIL.md", "docs/de/MAIL.md"),

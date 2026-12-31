@@ -65,6 +65,13 @@
         "restored": "Backup restored",
         "uploaded": "Archive uploaded"
       },
+      "board": {
+        "ai_lock_set": "Whiteboard AI lock set",
+        "created": "Whiteboard created",
+        "deleted": "Whiteboard deleted",
+        "restored": "Whiteboard restored",
+        "settings_set": "Whiteboards switched on or off"
+      },
       "calendar": {
         "account_connected": "Calendar account connected",
         "account_disconnected": "Calendar account disconnected",
@@ -485,6 +492,7 @@
       "automation": "Automatic task",
       "backup_drive": "Copies in Google Drive",
       "backup_run": "Backup",
+      "board": "Whiteboard",
       "calendar": "Calendar",
       "calendar_account": "Calendar account",
       "calendar_event": "Event",
@@ -656,6 +664,7 @@
         "messaging": "Messages",
         "tickets": "Tickets",
         "sprints": "Sprints",
+        "boards": "Whiteboard",
         "calendar": "Calendar",
         "company": "Extras (more people, pages, tickets)",
         "agents": "Agents"

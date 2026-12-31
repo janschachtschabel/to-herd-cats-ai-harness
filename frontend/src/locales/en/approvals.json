@@ -10,6 +10,7 @@
       "title": "Release requested: {{tool}}",
       "titleUnknown": "Release requested",
       "openPage": "Open the affected page",
+      "openBoard": "Open whiteboard “{{title}}”",
       "openTicket": "Open ticket {{key}}",
       "showDiff": "Show the change",
       "hideDiff": "Hide the change",
