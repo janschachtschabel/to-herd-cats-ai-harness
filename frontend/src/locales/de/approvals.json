@@ -42,7 +42,7 @@
         "reports": "Antwortet in Kanal: {{value}}",
         "listens": "Hört mit und antwortet in Kanal: {{value}}",
         "zone": "Zeitzone: {{value}}",
-        "agent": "KI-Agent: {{value}}",
+        "agent": "Agent: {{value}}",
         "question": "Frage: {{value}}",
         "onItsOwn": "Dieser Agent arbeitet selbstständig: Was er daraufhin in der App tut, legt er dir nicht noch einmal zur Freigabe vor."
       }

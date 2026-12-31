@@ -22,8 +22,8 @@ outdated statements, pages nothing links to and gaps.
 
 ### Much at once
 
-- **Many files:** it takes in four files in a run and goes on by itself with the others, a
-  quarter of an hour later each time. Forty files take about two and a half hours.
+- **Many files or pages:** it takes in four in a run and goes on by itself with the others, a
+  quarter of an hour later each time. Forty take about two and a half hours.
 - **An import** (Markdown, Obsidian, Open Knowledge Format): it begins about a quarter of an hour
   later, once. It takes in the first few pages or sources and tells you how many are left. "Run now"
   at the task "Check the wiki …" under "Automatic tasks" goes on at once; otherwise the next weekly
@@ -70,9 +70,10 @@ agent goes on writing the index and the log. One locked for AI must be unlocked 
 ### What it does not do
 
 - It does not change pages of people by itself, whatever its instructions or a source say. That
-  holds for pages a person wrote, brought in by an import or corrected later (renaming counts),
-  for the sources and for the page of rules: there it makes a proposal, even for a link. By itself
-  it writes only the index, the log and its own pages. An index or log you rename is a page of yours
+  holds for pages a person wrote, brought in by an import, had another agent or the AI chat write,
+  or corrected later (renaming counts), for the sources and for the page of rules: there it makes a
+  proposal, even for a link. Below the sources it makes no page either. By itself
+  it writes only the index, the log and its own pages, also those of the agent it replaced. An index or log you rename is a page of yours
   from then on.
 - It cannot create tickets, messages, events or mail: only the tools for pages are open to it.
 - While it writes by itself it does not see drafts.
@@ -111,8 +112,8 @@ agent is no longer in the space, the dialog lets somebody set up a new one.
   this space alone that reads no other open space.
 - It runs with the rights and on the AI budget of the person who set it up, with that person's
   model. The model must be able to use tools.
-- It collects changes for 15 minutes and takes them in together, at most four files or twenty
-  pages in a run; the others wait for the next one
+- It collects changes for 15 minutes and takes them in together, at most four files or pages
+  in a run; the others wait for the next one
   ([event rules](AI-AGENTS.md)). Pages it changed itself do not wake it. Budgets, locks and the run log hold as for every
   [agent](AI-AGENTS.md).
 - The pages, the instructions and the tasks are in the language of that person's profile.

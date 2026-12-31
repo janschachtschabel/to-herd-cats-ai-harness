@@ -3,7 +3,7 @@ agent's earlier runs for one person, filtered in the statement by the spaces the
 current run may read, and what those runs read. Scoped by the organisation."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -157,6 +157,23 @@ class PastRunRepository:
             into.attachments |= noted.attachments
             into.told |= noted.told
             into.boards |= noted.boards
+        return found
+
+    async def lists(
+        self, run_ids: Iterable[uuid.UUID], names: Collection[str]
+    ) -> dict[uuid.UUID, str]:
+        """The texts of the runs' results of the tools `names`, a run's one below the other."""
+        text = RunEvent.content["text"].astext
+        stmt = select(RunEvent.run_id, text).where(
+            RunEvent.org_id == self.org_id,
+            RunEvent.run_id.in_(set(run_ids)),
+            RunEvent.kind == EventKind.TOOL_CALL,
+            RunEvent.content["name"].astext.in_(names),
+            text.is_not(None),
+        )
+        found: dict[uuid.UUID, str] = {}
+        for run_id, shown in await self.session.execute(stmt):
+            found[run_id] = f"{found.get(run_id, '')}{shown}\n"
         return found
 
 

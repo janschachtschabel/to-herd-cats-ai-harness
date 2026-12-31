@@ -552,7 +552,7 @@
         "write": "Er schreibt selbst.",
         "propose": "Er macht Vorschläge, die jemand annimmt."
       },
-      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Von vielen Dateien nimmt er vier je Lauf auf und macht dann von selbst weiter; nach einem Import nimmt er die ersten auf und sagt dir, wie viele noch fehlen.",
+      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Von vielen Dateien oder Seiten nimmt er vier je Lauf auf und macht dann von selbst weiter; nach einem Import nimmt er die ersten auf und sagt dir, wie viele noch fehlen.",
       "open": "Agenten öffnen",
       "reports": "Was er getan hat, schreibt er dir als Direktnachricht.",
       "reportsElsewhere": "Was er getan hat, schreibt er der Person, die ihn eingerichtet hat.",
@@ -566,7 +566,7 @@
       "rulesOn": "Wie er arbeitet, steht auf der Seite „{{title}}“; du kannst sie ändern.",
       "pages": "Seiten der Pflege",
       "toMembers": "Zu den Mitgliedern",
-      "trust": "Er liest Texte, die andere geschrieben haben, und kann sich von ihnen in die Irre führen lassen. Deshalb ändert er höchstens Seiten, die er selbst angelegt hat; für Seiten von Personen macht er Vorschläge. Jede Änderung lässt sich in den Versionen zurücknehmen."
+      "trust": "Er liest Texte, die andere geschrieben haben, und kann sich von ihnen in die Irre führen lassen. Deshalb ändert er selbst nur das Verzeichnis, das Protokoll und Seiten, die er angelegt hat; für Seiten von Personen macht er Vorschläge. Jede Änderung lässt sich in den Versionen zurücknehmen."
     }
   },
   "errors": {

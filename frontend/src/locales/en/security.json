@@ -1,7 +1,7 @@
 {
   "errors": {
     "auth": {
-      "person_changed": "Someone else has signed in meanwhile. Nothing was stored.",
+      "person_changed": "You are no longer signed in here. Nothing was stored.",
       "session_not_found": "This session no longer exists.",
       "reauth_required": "Please sign in again."
     },

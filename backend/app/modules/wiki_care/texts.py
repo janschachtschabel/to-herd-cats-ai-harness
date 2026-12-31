@@ -127,7 +127,7 @@ Sage am Ende in ein, zwei Sätzen, was du getan hast. War nichts zu tun, sage ge
             "Seiten im Wiki sind neu oder geändert. Nimm sie nach deinen Anweisungen auf. Eine "
             "Quelle wertest du aus; bei anderen Seiten führst du nur Verzeichnis und Verweise "
             "nach. Fehlt im Verzeichnis nichts und ist auch sonst nichts offen, ist nichts zu "
-            "tun."
+            "tun. Kamen mehr zusammen, folgen die übrigen von selbst im nächsten Lauf."
         ),
         EventType.ATTACHMENT_UPLOADED: (
             "Neue Dateien liegen im Bereich. Nimm sie nach deinen Anweisungen als Quellen auf. "
@@ -233,6 +233,7 @@ At the end say in a sentence or two what you did. If there was nothing to do, sa
             "Pages of the wiki are new or changed. Take them in as your instructions say. A source "
             "you work through; for other pages you only bring the index and the links up to date. "
             "If nothing is missing from the index and nothing else is open, there is nothing to do."
+            " If more came at once, the others follow by themselves in the next run."
         ),
         EventType.ATTACHMENT_UPLOADED: (
             "New files lie in the space. Take them in as sources, as your instructions say. If "

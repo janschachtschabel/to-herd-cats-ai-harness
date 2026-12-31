@@ -30,7 +30,7 @@ For each rule (its row locked, in a fixed order):
    MAX_OBJECTS objects, counted in SQL and copied to the term's row as it fires
    (`runs.assignment` reads the copy). A new quiet time starts with every term.
    A kind of `COLLECTED` comes in turns, as each object is work of its own: a run is told
-   of those that wait longest, MAX_OBJECTS or as many as `A_TURN` says, and takes their
+   of those that wait longest, MAX_OBJECTS or as many as `_a_turn` says, and takes their
    events alone; the others go on waiting and the rule is due again a quiet time later.
 7. Only a term that starts a run takes waiting events. Skipped (the previous run
    still open, a budget reached, the agent paused, the place closed), they go on
@@ -74,8 +74,9 @@ COLLECTED = frozenset(
     {EventType.PAGE_CHANGED, EventType.CALENDAR_CHANGED, EventType.ATTACHMENT_UPLOADED}
 )
 # How many objects a run takes at once, where that is less than MAX_OBJECTS: files are read
-# to the end, one by one.
+# to the end, one by one. A page may be a source for the agent that keeps the space's wiki.
 A_TURN = {EventType.ATTACHMENT_UPLOADED: 4}
+SOURCES_A_TURN = 4
 # Ids of a payload that are no object a run is told of.
 NOT_OBJECTS = frozenset({"conversation_id", "run_id"})
 
@@ -167,7 +168,7 @@ async def _fire(
     assert rule.event_type is not None  # an event rule
     kind = EventType(rule.event_type)
     in_turns = kind in COLLECTED
-    objects = await repo.objects(rule.id, A_TURN.get(kind, MAX_OBJECTS), oldest=in_turns)
+    objects = await repo.objects(rule.id, await _a_turn(session, rule, kind), oldest=in_turns)
     turn = objects if in_turns else None  # None: every waiting event
     count, depth = await repo.waiting(rule.id, turn)
     note = EventNote(kind, count, objects)
@@ -192,6 +193,13 @@ async def _fire(
             rule.next_due_at = max(rule.next_due_at, next_day)
     await session.flush()
     return fired
+
+
+async def _a_turn(session: AsyncSession, rule: Automation, kind: EventType) -> int:
+    if kind == EventType.PAGE_CHANGED:
+        kept = await CareRepository(session, rule.org_id).spaces_of(rule.agent_id)
+        return SOURCES_A_TURN if rule.watch_space_id in kept else MAX_OBJECTS
+    return A_TURN.get(kind, MAX_OBJECTS)
 
 
 def _says_nothing(event: Event) -> bool:

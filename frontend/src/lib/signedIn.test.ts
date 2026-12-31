@@ -39,9 +39,9 @@ describe('a change of the person signed in, across tabs', () => {
     noteSignedIn('ben')
     signsIn('ben') // his second tab: nothing changes
     signsIn('eva')
-    await vi.waitFor(() => expect(elsewhere).toHaveBeenCalledWith('eva'))
+    await vi.waitFor(() => expect(elsewhere).toHaveBeenCalledWith('eva', false))
     signsIn('')
-    await vi.waitFor(() => expect(elsewhere).toHaveBeenCalledWith(null))
+    await vi.waitFor(() => expect(elsewhere).toHaveBeenCalledWith(null, false))
     expect(elsewhere).toHaveBeenCalledTimes(2)
   })
 
@@ -65,7 +65,7 @@ describe('a change of the person signed in, across tabs', () => {
     localStorage.setItem(NAME, 'eva') // no message came
     await expect(touch()).rejects.toSatisfy((e) => refused(e) === 'auth.person_changed')
     expect(fetched).toHaveBeenCalledTimes(1)
-    expect(elsewhere).toHaveBeenCalledWith('eva')
+    expect(elsewhere).toHaveBeenCalledWith('eva', false)
     // Nor once his page knows of nobody, as long as it still stands.
     noteSignedIn(null)
     await expect(touch()).rejects.toSatisfy((e) => refused(e) === 'auth.person_changed')
@@ -93,7 +93,7 @@ describe('a change of the person signed in, across tabs', () => {
     noteSignedIn('eva')
     noteSignedIn('eva') // told again by the same answer
     expect(his.aborted).toBe(true)
-    expect(elsewhere).toHaveBeenCalledExactlyOnceWith('eva')
+    expect(elsewhere).toHaveBeenCalledExactlyOnceWith('eva', false)
     expect(forgotten).not.toHaveBeenCalled()
     noteSignedIn(null) // left
     noteSignedIn('eva') // asked anew

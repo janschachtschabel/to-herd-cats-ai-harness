@@ -26,23 +26,36 @@ export interface SignInDoor {
 
 /** Follows a change of the person signed in made in another tab: the page of the one before
  *  is left with everything read for it, as on signing out here, and only then the tab is
- *  the next person's. */
+ *  the next person's. Where she chose to stay on her page at a sign-out, it is left
+ *  without asking once somebody else comes, and stays as it is when she comes back. */
 export function followSignIn(queryClient: QueryClient, door: SignInDoor): void {
   let under: { id: string | null; done: Promise<void> } | null = null
-  const follow = async (id: string | null) => {
+  let turn = 0
+  const follow = async (id: string | null, back: boolean) => {
+    const mine = ++turn
     // Not within the cache's own notice of who is signed in.
     await Promise.resolve()
+    if (back) {
+      await queryClient.fetchQuery({ ...meQuery, staleTime: 0 })
+      return door.enter()
+    }
     queryClient.setQueryData(meQuery.queryKey, null)
-    await door.leave(id === null)
+    if (id === null) {
+      // Never waited for: if she stays on the page, the way to the sign-in never ends.
+      void door.leave(true).then(() => {
+        if (mine === turn) forgetRead(queryClient)
+      })
+      return
+    }
+    await door.leave(false)
     forgetRead(queryClient)
-    if (id === null) return
     queryClient.removeQueries({ queryKey: meQuery.queryKey, exact: true })
     await door.enter()
   }
-  onSignedInElsewhere((id) => {
+  onSignedInElsewhere((id, back) => {
     if (under?.id === id) return under.done
     const before = under?.done.catch(() => undefined) ?? Promise.resolve()
-    const mine = { id, done: before.then(() => follow(id)) }
+    const mine = { id, done: before.then(() => follow(id, back)) }
     under = mine
     void mine.done
       .catch(() => undefined)

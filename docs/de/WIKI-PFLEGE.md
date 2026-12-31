@@ -24,8 +24,8 @@ ganze Wiki auf Widersprüche, Veraltetes, Seiten ohne Verweis und Lücken.
 
 ### Viel auf einmal
 
-- **Viele Dateien:** Er nimmt vier Dateien je Lauf auf und macht mit den übrigen von selbst
-  weiter, jeweils eine Viertelstunde später. Vierzig Dateien dauern etwa zweieinhalb Stunden.
+- **Viele Dateien oder Seiten:** Er nimmt vier je Lauf auf und macht mit den übrigen von selbst
+  weiter, jeweils eine Viertelstunde später. Vierzig dauern etwa zweieinhalb Stunden.
 - **Ein Import** (Markdown, Obsidian, Open Knowledge Format): Er fängt etwa eine Viertelstunde
   danach an, einmal. Er nimmt die ersten Seiten oder Quellen auf und sagt dir, wie viele noch
   fehlen. Mit „Jetzt ausführen“ an der Aufgabe „Prüfe das Wiki …“ unter „Automatische Aufgaben“ geht es
@@ -75,10 +75,11 @@ entsperren oder umbenennen.
 ### Was er nicht tut
 
 - Er ändert Seiten von Personen nicht selbst, was auch immer in seinen Anweisungen oder in einer
-  Quelle steht. Das gilt für Seiten, die eine Person geschrieben, importiert oder später
-  verbessert hat (auch umbenannt), für die Quellen und für die Seite mit den Regeln: Dort macht er
-  einen Vorschlag, selbst für einen Link. Selbst schreibt er nur Verzeichnis, Protokoll und seine
-  eigenen Seiten. Benennst du Verzeichnis oder Protokoll um, gilt die Seite als deine.
+  Quelle steht. Das gilt für Seiten, die eine Person geschrieben oder importiert hat,
+  von einem anderen Agenten oder dem KI-Chat schreiben ließ oder später verbessert hat (auch
+  umbenannt), für die Quellen und für die Seite mit den Regeln: Dort macht er einen Vorschlag,
+  selbst für einen Link. Unter den Quellen legt er auch keine Seite an. Selbst schreibt er nur
+  Verzeichnis, Protokoll und seine eigenen Seiten, auch die des Agenten, den er ersetzt hat. Benennst du Verzeichnis oder Protokoll um, gilt die Seite als deine.
 - Er kann keine Tickets, Nachrichten, Termine oder E-Mails anlegen: Offen sind ihm nur die
   Werkzeuge für Seiten.
 - Solange er selbst schreibt, sieht er keine Entwürfe.
@@ -122,7 +123,7 @@ eingerichtet hat, oder ist er nicht mehr im Bereich, lässt der Dialog einen neu
 - Er läuft mit den Rechten, dem KI-Budget und dem Modell der Person, die ihn eingerichtet hat. Das
   Modell muss Werkzeuge benutzen können.
 - Er sammelt Änderungen 15 Minuten und nimmt sie zusammen auf, je Lauf höchstens vier Dateien
-  oder zwanzig Seiten; die übrigen warten auf den nächsten
+  oder Seiten; die übrigen warten auf den nächsten
   ([Ereignis-Regeln](AGENTEN.md)). Seiten, die er selbst geändert hat, wecken ihn nicht. Budgets, Sperren und das Laufprotokoll gelten wie für jeden
   [Agenten](AGENTEN.md).
 - Seiten, Anweisungen und Aufgaben sind in der Sprache des Profils dieser Person.

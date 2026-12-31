@@ -1,13 +1,24 @@
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import ScalarSelect, Select, and_, exists, or_, select
+from sqlalchemy import (
+    ScalarSelect,
+    Select,
+    Text,
+    and_,
+    cast,
+    distinct,
+    exists,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.principal import PrincipalType
 from app.modules.agents.models import Agent, AgentStatus
-from app.modules.automations.models import Automation, AutomationKind, AutomationState
+from app.modules.automations.models import Automation, AutomationKind, AutomationState, EventType
 from app.modules.spaces.models import SpaceMember
 from app.modules.users.models import User
 from app.modules.wiki.models import Page, PageVersion, SpaceFilesPage
@@ -97,13 +108,51 @@ class CareRepository:
             )
         )
 
-    async def person_wrote(self, page_id: uuid.UUID) -> bool:
-        """Whether a version of the page is a person's."""
-        return await self._any(
+    async def kept_page(
+        self, agent_id: uuid.UUID, space_id: uuid.UUID, titles: Collection[str]
+    ) -> uuid.UUID | None:
+        """The one top-level page with one of the titles that the agent keeps: the one its
+        instructions name, else the oldest."""
+        named = Agent.instructions.contains(cast(Page.id, Text))
+        return await self.session.scalar(
+            select(Page.id)
+            .join(Agent, Agent.id == agent_id)
+            .where(
+                Page.org_id == self.org_id,
+                Page.space_id == space_id,
+                Page.parent_id.is_(None),
+                Page.trashed_at.is_(None),
+                Page.title.in_(titles),
+            )
+            .order_by(named.desc(), Page.id)
+            .limit(1)
+        )
+
+    async def keepers_alone(self, agent_id: uuid.UUID, page: Page) -> bool:
+        """Whether the agent, or one that kept the page's space before it, made the page and
+        nobody else wrote a version of it. Who kept a space had both its tasks there, for
+        pages and for files (a deleted task keeps its row)."""
+        before = (
+            select(Automation.agent_id)
+            .where(
+                Automation.org_id == self.org_id,
+                Automation.watch_space_id == page.space_id,
+                Automation.event_type.in_((EventType.PAGE_CHANGED, EventType.ATTACHMENT_UPLOADED)),
+            )
+            .group_by(Automation.agent_id)
+            .having(func.count(distinct(Automation.event_type)) == 2)
+        )
+        keepers = {agent_id, *await self.session.scalars(before)}
+        if page.created_by_type != PrincipalType.AGENT or page.created_by_id not in keepers:
+            return False
+        return not await self._any(
             select(PageVersion.id).where(
                 PageVersion.org_id == self.org_id,
-                PageVersion.page_id == page_id,
-                PageVersion.author_type != PrincipalType.AGENT,
+                PageVersion.page_id == page.id,
+                or_(
+                    PageVersion.author_type != PrincipalType.AGENT,
+                    PageVersion.author_id.not_in(keepers),
+                ),
             )
         )
 

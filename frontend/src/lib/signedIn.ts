@@ -24,16 +24,18 @@ export function endWithPerson(end: () => void): void {
   leaves.push(end)
 }
 
-let elsewhere: ((id: string | null) => Promise<void>) | null = null
+type Show = (id: string | null, back: boolean) => Promise<void>
+let elsewhere: Show | null = null
 
 /** Who shows this tab's page anew once the browser's session is no longer this person's:
- *  somebody (`id`) signed in, or she signed out (null), in another tab. */
-export function onSignedInElsewhere(show: ((id: string | null) => Promise<void>) | null): void {
+ *  somebody (`id`) signed in, or she signed out (null), in another tab. `back`: it is the
+ *  same person again, after her session had ended; what she wrote may still stand here. */
+export function onSignedInElsewhere(show: Show | null): void {
   elsewhere = show
 }
 
 onAnnounced((id) => {
-  if (id !== person) void elsewhere?.(id)
+  if (id !== person) void elsewhere?.(id, id !== null && person === null && id === last)
 })
 
 /** Whether the browser's session is another person's than the one this tab last belonged
@@ -47,7 +49,7 @@ const isAnothers = () => {
 // Whatever a stale tab still wants to store is not stored in the next person's name.
 refuseWrites(() => {
   if (!isAnothers()) return null
-  if (person !== null) void elsewhere?.(heldBy() || null)
+  if (person !== null) void elsewhere?.(heldBy() || null, false)
   return personChanged()
 })
 
@@ -66,7 +68,7 @@ export function noteSignedIn(id: string | null): void {
   // left first, then the app notes the next person anew.
   next = id
   become(null)
-  void elsewhere(id)
+  void elsewhere(id, false)
 }
 
 function become(id: string | null): void {

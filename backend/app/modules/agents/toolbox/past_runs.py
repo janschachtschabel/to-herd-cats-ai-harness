@@ -72,6 +72,8 @@ HITS = 5
 CANDIDATES = 50
 AROUND = 200  # characters of a hit's text on each side of the match
 
+SHOW_LISTS = (*LISTS, "search_past_runs")  # what they show is judged by its lines
+
 
 class SearchPastRunsArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -99,7 +101,7 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
         limit=CANDIDATES,
     )
     of_runs = await repo.reads(h.run_id for h in hits)
-    checker = _Checker(ctx)
+    checker = _Checker(ctx, await repo.lists((h.run_id for h in hits if _words(h)), SHOW_LISTS))
     lines: list[str] = []
     spaces: set[uuid.UUID] = set()
     private = False
@@ -142,8 +144,9 @@ async def search_past_runs(ctx: ToolContext, args: SearchPastRunsArgs) -> ToolRe
 
 
 class _Checker:
-    def __init__(self, ctx: ToolContext) -> None:
+    def __init__(self, ctx: ToolContext, lists: dict[uuid.UUID, str]) -> None:
         self.ctx = ctx
+        self.lists = lists  # what the lists of a run showed it: its words may repeat it
         self.conversations: dict[uuid.UUID, bool] = {}
         self.left_out = 0  # hits the policy refused: a count only, journaled
 
@@ -157,8 +160,12 @@ class _Checker:
         if not await self._sees(hit.conversation_id):
             return None
         repo = ReadRepository(ctx.session, ctx.run.org_id)
-        lists = hit.content.get("name") in (*LISTS, "search_past_runs")
-        named = listed(str(hit.content.get("text") or "")) if lists else RunReads()
+        if _words(hit):
+            named = listed(self.lists.get(hit.run_id, ""))
+        elif hit.content.get("name") in SHOW_LISTS:
+            named = listed(str(hit.content.get("text") or ""))
+        else:
+            named = RunReads()
         now = await repo.now(
             Reads(
                 pages=whole.pages | named.pages,

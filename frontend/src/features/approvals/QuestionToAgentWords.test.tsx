@@ -23,7 +23,7 @@ async function show(summary: string) {
 describe('the release of a question to an AI agent in words', () => {
   test('whom it goes to, what is asked, and that the agent then acts by itself', async () => {
     await show(`ask_agent: agent_id=${AGENT}, on_its_own=true`)
-    expect(await screen.findByText(`KI-Agent: ${HILDA.name}`)).toBeInTheDocument()
+    expect(await screen.findByText(`Agent: ${HILDA.name}`)).toBeInTheDocument()
     expect(screen.getByText('Frage: Leg die Seite an.')).toBeInTheDocument()
     expect(screen.getByText(/^Dieser Agent arbeitet selbstständig/)).toBeInTheDocument()
   })

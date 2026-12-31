@@ -131,7 +131,7 @@ describe('having AI keep a wiki', () => {
   test('says before it is set up what it may do with what others wrote', async () => {
     const { shown } = await dialog()
     const told = await within(shown).findByText(/in die Irre führen/)
-    expect(told).toHaveTextContent(/höchstens Seiten, die er selbst angelegt hat/)
+    expect(told).toHaveTextContent(/ändert er selbst nur das Verzeichnis/)
     expect(told).toHaveTextContent(/in den Versionen zurücknehmen/)
   })
 

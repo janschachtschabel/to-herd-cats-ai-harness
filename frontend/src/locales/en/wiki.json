@@ -552,7 +552,7 @@
         "write": "It writes itself.",
         "propose": "It makes proposals that somebody accepts."
       },
-      "next": "It begins about a quarter of an hour after it is set up and after every change. Of many files it takes in four in a run and then goes on by itself; after an import it takes in the first few and tells you how many are left.",
+      "next": "It begins about a quarter of an hour after it is set up and after every change. Of many files or pages it takes in four in a run and then goes on by itself; after an import it takes in the first few and tells you how many are left.",
       "open": "Open the agent",
       "reports": "It tells you in a direct message what it did.",
       "reportsElsewhere": "It tells the person who set it up what it did.",
@@ -566,7 +566,7 @@
       "rulesOn": "How it works is on the page “{{title}}”, which you can change.",
       "pages": "Pages of the care",
       "toMembers": "To the members",
-      "trust": "It reads what others wrote and can be misled by it. So at most it changes pages it made itself; for people's pages it makes proposals. Every change can be taken back in the versions."
+      "trust": "It reads what others wrote and can be misled by it. So by itself it changes only the index, the log and pages it made; for people's pages it makes proposals. Every change can be taken back in the versions."
     }
   },
   "errors": {
