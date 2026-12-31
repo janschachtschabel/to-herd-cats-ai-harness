@@ -56,7 +56,7 @@ async def test_without_a_worker_the_load_fails_and_says_so(
     failed = ("demo.load_failed", {"step": "messaging", "code": "demo.worker_missing"})
     assert (await _audits(demo_bench))[-1] == failed
     # What was made stays; another load waits until the backup before is restored.
-    assert await _demo_people(demo_bench) == 3
+    assert await _demo_people(demo_bench) == 6
     again = await demo_bench.load()
     assert again.status_code == 409 and again.json()["error"]["code"] == "demo.exists"
 

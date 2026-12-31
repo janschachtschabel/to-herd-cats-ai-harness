@@ -9,6 +9,7 @@ export const STEPS = [
   'tickets',
   'sprints',
   'calendar',
+  'company',
   'agents',
 ] as const
 

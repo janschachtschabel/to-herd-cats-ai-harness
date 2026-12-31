@@ -446,6 +446,7 @@
       "topic": "Topic",
       "category": "Category",
       "label": "Label",
+      "language": "Language",
       "file_sent": "File sent mail",
       "intake": "Tickets from e-mail",
       "ai_access": "Reading by agents",
@@ -647,6 +648,7 @@
         "too_large": "Too large",
         "gone": "Deleted at the provider"
       },
+      "language": { "de": "German", "en": "English" },
       "step": {
         "backup": "Backup",
         "people": "People",
@@ -655,6 +657,7 @@
         "tickets": "Tickets",
         "sprints": "Sprints",
         "calendar": "Calendar",
+        "company": "Extras (more people, pages, tickets)",
         "agents": "Agents"
       },
       "outcome": {

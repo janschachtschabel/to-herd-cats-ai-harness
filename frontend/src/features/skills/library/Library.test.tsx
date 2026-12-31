@@ -22,13 +22,15 @@ function entry(overrides: Partial<Entry> = {}): Entry {
     state: 'available',
     skill_id: null,
     skill_version: null,
+    skill_language: null,
     ...overrides,
   }
 }
 
-function detail(overrides: Partial<Entry> = {}): Detail {
+function detail(overrides: Partial<Detail> = {}): Detail {
   return {
-    ...entry(overrides),
+    ...entry(),
+    language: 'de',
     content: '# Competitive brief\n\nCompare the field.\n',
     source: {
       repository: 'https://github.com/anthropics/knowledge-work-plugins',
@@ -36,6 +38,7 @@ function detail(overrides: Partial<Entry> = {}): Detail {
       path: 'product-management/skills/competitive-brief/SKILL.md',
       license: 'Apache-2.0',
     },
+    ...overrides,
   }
 }
 
@@ -50,6 +53,7 @@ const ticket = entry({
   state: 'adopted',
   skill_id: 's1',
   skill_version: 1,
+  skill_language: 'en',
 })
 
 function spaceRoutes(extra: Record<string, unknown> = {}) {
@@ -98,7 +102,7 @@ describe('skill library', () => {
     expect(within(dialog).getByRole('heading', { name: 'Kundenservice' })).toBeInTheDocument()
     expect(within(dialog).getAllByRole('heading', { level: 3 })).toHaveLength(2)
     expect(within(dialog).queryByRole('heading', { name: 'Vertrieb' })).not.toBeInTheDocument()
-    expect(within(dialog).getByText('übernommen')).toBeInTheDocument()
+    expect(within(dialog).getByText('auf Englisch übernommen')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Anfragen sortieren')).toBeDisabled()
     expect(api.find('GET', '/api/skill-library')[0]?.query.get('space_id')).toBe(space.id)
 
@@ -112,6 +116,7 @@ describe('skill library', () => {
     expect(api.find('POST', '/api/skill-library/adopt')[0]?.body).toEqual({
       names: ['competitive-brief', 'write-spec'],
       space_id: space.id,
+      language: 'de',
     })
   })
 
@@ -141,7 +146,7 @@ describe('skill library', () => {
           shown = detail({ state: 'differs', skill_id: 's1', skill_version: 2 })
           return apiError(409, 'skill.version_conflict')
         }
-        shown = detail({ state: 'adopted', skill_id: 's1', skill_version: 3 })
+        shown = detail({ state: 'adopted', skill_id: 's1', skill_version: 3, skill_language: 'de' })
         return makeSkillDetail({ id: 's1', version: 3 })
       },
     })
@@ -176,9 +181,59 @@ describe('skill library', () => {
       'Der Skill steht jetzt auf dem Stand der Bibliothek.',
     )
     expect(api.find('POST', path).map((c) => c.body)).toEqual([
-      { skill_id: 's1', version: 1 },
-      { skill_id: 's1', version: 2 },
+      { skill_id: 's1', version: 1, language: 'de' },
+      { skill_id: 's1', version: 2, language: 'de' },
     ])
+  })
+
+  test('the instructions come in the chosen language, and an adopted skill can change', async () => {
+    let held: 'de' | 'en' = 'en'
+    const api = mockApi({
+      'GET /api/auth/me': admin,
+      'GET /api/spaces': page([space]),
+      'GET /api/skills': page([]),
+      'GET /api/skill-proposals': page([]),
+      'GET /api/skill-library': () =>
+        page([entry({ state: 'adopted', skill_id: 's1', skill_version: 1, skill_language: held })]),
+      'GET /api/skill-library/:name': (call: { query: URLSearchParams }) => {
+        const language = call.query.get('language') === 'en' ? 'en' : 'de'
+        return detail({
+          state: 'adopted',
+          skill_id: 's1',
+          skill_version: held === 'en' ? 1 : 2,
+          skill_language: held,
+          language,
+          content: language === 'de' ? 'Vergleiche das Feld.' : 'Compare the field.',
+        })
+      },
+      'POST /api/skill-library/:name/refresh': () => {
+        held = 'de'
+        return makeSkillDetail({ id: 's1', version: 2 })
+      },
+    })
+    const { user } = await renderApp('/admin/skills')
+    await user.click(screen.getByRole('button', { name: 'Aus Bibliothek …' }))
+    const dialog = await screen.findByRole('dialog')
+    const choice = within(dialog).getByLabelText('Sprache der Anweisungen')
+    expect(choice).toHaveValue('de')
+    await user.click(
+      await within(dialog).findByRole('button', { name: 'Wettbewerbsanalyse ansehen' }),
+    )
+    expect(await within(dialog).findByText('Vergleiche das Feld.')).toBeInTheDocument()
+    await user.selectOptions(within(dialog).getByLabelText('Sprache der Anweisungen'), 'en')
+    expect(await within(dialog).findByText('Compare the field.')).toBeInTheDocument()
+    // It holds the English text already: nothing to change to.
+    expect(within(dialog).queryByRole('button', { name: /umstellen/ })).not.toBeInTheDocument()
+
+    await user.selectOptions(within(dialog).getByLabelText('Sprache der Anweisungen'), 'de')
+    await user.click(await within(dialog).findByRole('button', { name: 'Auf Deutsch umstellen …' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Ja, auf Deutsch umstellen' }))
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Stand der Bibliothek')
+    expect(api.find('POST', '/api/skill-library/competitive-brief/refresh')[0]?.body).toEqual({
+      skill_id: 's1',
+      version: 1,
+      language: 'de',
+    })
   })
 
   test('a failing list says so and offers to try again', async () => {

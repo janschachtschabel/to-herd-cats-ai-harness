@@ -36,7 +36,7 @@ Was sich gegenüber 1.0.0 ändert: [`RELEASE-1.1.0.md`](../RELEASE-1.1.0.md).
 
 ![Sicherung: sichern, prüfen, ein gutes Archiv aufbewahren und offsite kopieren, Demo-Daten erst danach laden; beim Einspielen erst ein Schutzarchiv, dann Wartung, danach wieder in Betrieb oder zurückgerollt](../architecture/backup.svg)
 
-![Verwaltung → Sicherung nach dem Laden der Demo-Daten: die Sicherung davor und die drei Demo-Personen](../images/tour/de/05-demo-loaded.webp)
+![Verwaltung → Sicherung nach dem Laden der Demo-Daten: die Sicherung davor und die Demo-Personen](../images/tour/de/05-demo-loaded.webp)
 
 ## Was gesichert wird
 
@@ -315,19 +315,33 @@ solange die Installation leer ist, und immer unter **Verwaltung**.
 **In welcher Sprache:** Der Dialog fragt danach, Deutsch oder Englisch; voreingestellt
 ist die Sprache des Profils (`language` `de` oder `en` in der Anfrage; ohne Angabe die des
 Profils). Sie gilt für alles, was die Demo schreibt, und lässt sich danach nicht mehr
-umstellen. Auf Englisch heißt der Bereich „Team North“.
+umstellen. Auf Englisch heißen die Bereiche „Team North“ und „Customer Service“.
 
-**Was entsteht:** drei Personen mit Adressen unter `demo.example` (Anna, Ben und
-Clara; ihr Passwort tippt die Eigentümerin im Dialog, es gelten die Passwortregeln der
-App), der Teambereich „Team Nord“ mit Seiten, Kanälen, einer Direktnachricht, einer
-Seitendiskussion, zwei Anhängen an der Seite „Urlaub“ (eine Tabelle und eine
-Textdatei, die der Worker in Markdown umwandelt), Tickets, Sprints und einem Kalender mit einer Serie, Antworten und
-einer Erinnerung. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
-zwei Agenten (Hilda und Otto) als Mitglieder von „Team Nord“ dazu, **ohne Lauf**, und
-beide tragen zwei Skills aus der mitgelieferten Bibliothek („documentation“ und
-„meeting-briefing“, organisationsweit übernommen; gibt es schon einen Skill dieses
-Namens, wird er genommen, wie er ist, nie überschrieben); sonst zeigt das Ergebnis
-„Agenten übersprungen“. **Was nicht entsteht:** keine Agentenläufe, kein MCP-Token,
+**Was entsteht:** eine kleine Firma mit sechs Personen mit Adressen unter `demo.example`
+(Anna, Ben, Clara, David, Eva und Farid; ihr Passwort tippt die Eigentümerin im Dialog, es
+gelten die Passwortregeln der App) und zwei Teams:
+
+- **„Team Nord“** führt Projekte bei Kunden durch. In seinem Bereich stehen ein Handbuch
+  mit Unterseiten (Urlaub, Besprechungen, Reisen und Auslagen, Informationssicherheit und
+  mehr), die Seiten eines Projekts, Protokolle und Entscheidungen, drei Kanäle, eine
+  Seitendiskussion, ein Epic mit Tickets in jedem Status, Sprints und ein Kalender mit
+  einer wöchentlichen Serie, Antworten und einer Erinnerung. An der Seite „Urlaub“ hängen
+  zwei Dateien (eine Tabelle und eine Textdatei, die der Worker in Markdown umwandelt), an
+  einer Projektseite eine weitere.
+- **„Kundenservice“** beantwortet Anfragen. Nur David, Eva und Anna sehen diesen Bereich,
+  damit der Unterschied der Rollen sichtbar wird: Wer sich als Clara anmeldet, findet ihn
+  nicht. Er hat eigene Seiten, einen Kanal, Tickets und einen Dienstkalender.
+
+Jede Person hat ein Profil mit Position und Vorstellung. In Seiten, Tickets und
+Nachrichten erwähnen sie einander und nennen Tickets, damit Aktivität, Suche und Verweise
+etwas zu zeigen haben. Ist ein KI-Modell allen zugewiesen (die Standardzuweisung), kommen
+drei Agenten dazu, **ohne Lauf**: Hilda (antwortet aus dem Handbuch) und Otto (schreibt
+Protokolle) in „Team Nord“, Selma (ordnet Anfragen) im „Kundenservice“. Jeder hat eigene
+Anweisungen und zwei oder drei passende Skills aus der mitgelieferten Bibliothek,
+organisationsweit übernommen in der Sprache der Demo-Daten; gibt es schon einen Skill
+dieses Namens, wird er genommen, wie er ist, nie überschrieben. Ohne Modell zeigt das
+Ergebnis „Agenten übersprungen“.
+**Was nicht entsteht:** keine Agentenläufe, kein MCP-Token,
 keine Verbindung nach außen (OIDC, TOTP, Drive, Mail, CalDAV), kein Schalter wird
 umgelegt.
 
@@ -385,14 +399,14 @@ auch wenn sie noch arbeitet.
 die öffentliche API derselben App (dieselben Rechte, Prüfungen, Audits und Ereignisse
 wie im Browser), höchstens eines je Prozess. Es handelt mit einer eigenen Sitzung der
 Eigentümerin (Gerät „Demo-Daten“), die am Ende beendet wird. Das Passwort der
-Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den drei Konten,
+Demo-Personen steht nur im Speicher dieser Aufgabe und als Hash an den sechs Konten,
 nie in einer Zeile, einem Log, Audit oder einer Antwort. Die Seite zeigt den Schritt
 (Personen, Seiten, Nachrichten, Tickets, Sprints, Kalender, Agenten). Zustände:
 
 | Zustand | Bedeutung |
 |---|---|
 | `running` | lädt gerade |
-| `done` | fertig; die drei Personen melden sich mit dem Passwort an |
+| `done` | fertig; die Demo-Personen melden sich mit dem Passwort an |
 | `failed` | mit Code und Schritt abgebrochen: `demo.worker_missing` (kein Worker nahm binnen 60 s die Sicherung davor auf, oder er schrieb die Einträge der Seitendiskussion oder Aufgabe nicht binnen 60 s: läuft er?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
 | `interrupted` (`demo.interrupted`) | der Prozess endete mitten im Laden (Neustart; sichtbar 60 Minuten nach dem Beginn), oder seither wurde ein Archiv eingespielt, das während des Ladens entstand |
 | `restored` | die Sicherung von davor wurde eingespielt (ihre Zeile steht noch beim Schritt „Sicherung“): von den Demo-Daten ist nichts geblieben; die Seite sagt „Stand vor den Demo-Daten wiederhergestellt“ |

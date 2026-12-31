@@ -591,9 +591,10 @@ More: [AI.md](AI.md#the-semantic-index).
 
 ## Trying it out with demo data
 
-If you want to see the app with content first, load the demo data after step 4: three
-people and the space "Team Nord" with pages, channels, messages, tickets, sprints and a
-calendar. Only the owner can do this (the first person, from the setup or from
+If you want to see the app with content first, load the demo data after step 4: a small
+company with six people and two teams, "Team Nord" and "Kundenservice" (in English "Team
+North" and "Customer Service"), with pages, channels, conversations, tickets, sprints and
+calendars. Only the owner can do this (the first person, from the setup or from
 `ADMIN_EMAIL`), in the app, without a command line. The way is the same for both, also for
 an owner from `ADMIN_EMAIL` who never saw the setup wizard; a shortcut is the card
 "Demo data" of "First steps", which **Spaces** shows at the top as long as the
@@ -603,8 +604,8 @@ installation is empty:
 2. In the section "Demo data", click **"Load demo data …"**.
 3. Choose the language of the demo data, German or English (preset to the language of
    your profile; it cannot be changed afterwards).
-4. Type a password for the three demo people (at least 10 characters; it holds for all
-   three and is stored nowhere except as a hash on the accounts) and click
+4. Type a password for the six demo people (at least 10 characters; it holds for all
+   of them and is stored nowhere except as a hash on the accounts) and click
    **"Load demo data"**.
 
 On a fresh installation (no ticket yet, no message, no further space, no further
@@ -616,21 +617,24 @@ there.
 `<project>_backups` (this stack has one; the archive also appears under
 `docker compose exec backup python -m app.ops backup list`). Then it creates people and
 content; the page shows the step (Backup, People, Pages, Messages, Tickets, Sprints,
-Calendar, Agents). This takes a few minutes. The work is done by the service `app`
+Calendar, Second team and everyday work, Agents). This takes a few minutes. The work is done by the service `app`
 itself (role `all`: API and worker in one container); nothing needs to be started in
 addition.
 
 **Afterwards sign in** with the password you just typed:
 
-| Person | Sign-in | Role in "Team Nord" |
-|---|---|---|
-| Anna Nord | `anna.nord@demo.example` | Moderator |
-| Ben Berg | `ben.berg@demo.example` | Author |
-| Clara Klein | `clara.klein@demo.example` | Reader |
+| Person | Sign-in | Role in "Team Nord" | Role in "Kundenservice" |
+|---|---|---|---|
+| Anna Nord | `anna.nord@demo.example` | Moderator | Reader |
+| Ben Berg | `ben.berg@demo.example` | Author | none, does not see it |
+| Clara Klein | `clara.klein@demo.example` | Reader | none, does not see it |
+| David Demir | `david.demir@demo.example` | Reader | Moderator |
+| Eva Engel | `eva.engel@demo.example` | Author | Author |
+| Farid Faris | `farid.faris@demo.example` | Author | none, does not see it |
 
-The addresses under `demo.example` receive no mail; that is on purpose. Two agents
-(Hilda and Otto, without a run, with two skills from the bundled library) are created
-only when an AI model was assigned to everyone beforehand (Administration → AI settings →
+The addresses under `demo.example` receive no mail; that is on purpose. Three agents
+(Hilda and Otto in "Team Nord", Selma in "Kundenservice", without a run, each with skills
+from the bundled library that suit its work) are created only when an AI model was assigned to everyone beforehand (Administration → AI settings →
 Assignments, "Organisation standard"); otherwise the page says "Agents skipped". There
 are no agent runs, connections to the outside or switches turned.
 
@@ -639,7 +643,7 @@ page offers two ways:
 
 - **"Restore the state before the demo data …"** restores the backup from before;
   everything that happened in the installation since is lost.
-- **"Lock demo people"** locks Anna, Ben and Clara (their content stays; they can be
+- **"Lock demo people"** locks the six demo people (their content stays; they can be
   unlocked again under Administration → People).
 
 **When it gets stuck:**

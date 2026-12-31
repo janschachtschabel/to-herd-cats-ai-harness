@@ -10,13 +10,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormActions, SaveError } from '@/features/shared/forms'
+import { LanguageChoice } from './LanguageChoice'
 import { LibraryList } from './LibraryList'
 import { LibraryPreview } from './LibraryPreview'
 import { useAdoptSkills, useLibrary, type LibraryAdoption } from './queries'
+import { languageOf } from './state'
 
 /** The shipped skill library against a target (a space, or the organisation:
  *  `spaceId` null): pick skills and adopt them as ordinary skills of the target. Nothing
  *  is assigned to an agent by itself, and a name the target holds is never overwritten.
+ *  Their instructions come in German and English, the interface's language first.
  *  `onAdopted`: the opener assigns what was adopted (an agent's page), and `after` says
  *  so in place of the hint that nobody has them yet. */
 export function LibraryDialog({
@@ -70,7 +73,8 @@ function Library({
   onAdopted?: ((skillIds: string[]) => void) | undefined
   onDone: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [language, setLanguage] = useState(() => languageOf(i18n.language))
   const library = useLibrary(spaceId)
   const adopt = useAdoptSkills(spaceId)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
@@ -85,15 +89,25 @@ function Library({
 
   if (adopt.data) return <Result result={adopt.data} after={after} onDone={onDone} />
   if (previewing)
-    return <LibraryPreview name={previewing} spaceId={spaceId} onBack={() => setPreviewing(null)} />
+    return (
+      <LibraryPreview
+        name={previewing}
+        spaceId={spaceId}
+        language={language}
+        onLanguage={setLanguage}
+        onBack={() => setPreviewing(null)}
+      />
+    )
   return (
     <div className="flex flex-col gap-4">
       <Alert>
         <AlertDescription>{t('skills.library.safe')}</AlertDescription>
       </Alert>
       {where}
+      <LanguageChoice value={language} onChange={setLanguage} />
       <LibraryList
         library={library}
+        language={language}
         selected={selected}
         onToggle={toggle}
         onPreview={setPreviewing}
@@ -107,9 +121,10 @@ function Library({
           type="button"
           disabled={selected.size === 0 || adopt.isPending}
           onClick={() =>
-            adopt.mutate([...selected], {
-              onSuccess: (made) => onAdopted?.(made.adopted.map((a) => a.skill_id)),
-            })
+            adopt.mutate(
+              { names: [...selected], language },
+              { onSuccess: (made) => onAdopted?.(made.adopted.map((a) => a.skill_id)) },
+            )
           }
         >
           {t('skills.library.adopt', { count: selected.size })}

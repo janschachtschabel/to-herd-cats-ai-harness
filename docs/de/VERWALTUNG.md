@@ -280,8 +280,8 @@ Server.
 - **„Archiv hochladen“** und das Wiederherstellen ersetzen alles in der Installation durch
   den Stand des Archivs; die App sichert vorher den jetzigen Stand
   ([In der Verwaltung](SICHERUNG.md#in-der-verwaltung)).
-- **Demo-Daten** füllen eine Testinstallation mit drei Personen und dem Bereich „Team
-  Nord“. Lassen Sie sie auf einer Installation mit echten Daten weg
+- **Demo-Daten** füllen eine Testinstallation mit einer kleinen Firma: sechs
+  Personen und die Teams „Team Nord“ und „Kundenservice“. Lassen Sie sie auf einer Installation mit echten Daten weg
   ([Demo-Daten](SICHERUNG.md#demo-daten)).
 
 ## 9. Den Überblick behalten

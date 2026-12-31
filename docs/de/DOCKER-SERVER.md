@@ -606,8 +606,8 @@ nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
 ## Ausprobieren mit Demo-Daten
 
 Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
-drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
-Sprints und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
+eine kleine Firma mit sechs Personen und zwei Teams, „Team Nord“ und „Kundenservice“, mit
+Seiten, Kanälen, Gesprächen, Aufgaben, Sprints und Kalendern. Das geht nur für die Inhaberin (die erste Person, aus der
 Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Kommandozeile. Der Weg ist für beide
 derselbe, auch für eine Inhaberin aus `ADMIN_EMAIL`, die den Einrichtungsdialog nie
 gesehen hat; kürzer geht es über die Karte „Demo-Daten“ der „Ersten Schritte“, die in den
@@ -617,8 +617,8 @@ gesehen hat; kürzer geht es über die Karte „Demo-Daten“ der „Ersten Schr
 2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.
 3. Die Sprache der Demo-Daten wählen, Deutsch oder Englisch (voreingestellt ist die
    Sprache deines Profils; umstellen lässt sie sich danach nicht mehr).
-4. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
-   für alle drei und wird nirgends gespeichert außer als Hash an den Konten) und
+4. Ein Passwort für die sechs Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
+   für alle sechs und wird nirgends gespeichert außer als Hash an den Konten) und
    **„Demo-Daten laden“** klicken.
 
 Auf einer frischen Installation (noch keine Aufgabe, keine Nachricht, kein weiterer
@@ -630,21 +630,24 @@ dann zu den vorhandenen dazu.
 `<projekt>_backups` (dieser Stack hat eines; das Archiv erscheint auch unter
 `docker compose exec backup python -m app.ops backup list`). Danach legt sie Personen und
 Inhalte an; die Seite zeigt den Schritt (Sicherung, Personen, Seiten, Nachrichten,
-Aufgaben, Sprints, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
+Aufgaben, Sprints, Kalender, Zweites Team und Alltag der Firma, Agenten). Das dauert einige Minuten. Die Arbeit macht der
 Dienst `app` selbst (Rolle `all`: API und Worker in einem Container); es muss nichts
 zusätzlich gestartet werden.
 
 **Danach anmelden** mit dem eben getippten Passwort:
 
-| Person | Anmeldung | Rolle in „Team Nord“ |
-|---|---|---|
-| Anna Nord | `anna.nord@demo.example` | Moderator |
-| Ben Berg | `ben.berg@demo.example` | Autor |
-| Clara Klein | `clara.klein@demo.example` | Leser |
+| Person | Anmeldung | Rolle in „Team Nord“ | Rolle in „Kundenservice“ |
+|---|---|---|---|
+| Anna Nord | `anna.nord@demo.example` | Moderator | Leser |
+| Ben Berg | `ben.berg@demo.example` | Autor | keine, sieht ihn nicht |
+| Clara Klein | `clara.klein@demo.example` | Leser | keine, sieht ihn nicht |
+| David Demir | `david.demir@demo.example` | Leser | Moderator |
+| Eva Engel | `eva.engel@demo.example` | Autor | Autor |
+| Farid Faris | `farid.faris@demo.example` | Autor | keine, sieht ihn nicht |
 
-Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Zwei Agenten
-(Hilda und Otto, ohne Lauf, mit zwei Skills aus der mitgelieferten Bibliothek) entstehen
-nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI-Einstellungen → Zuordnung,
+Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Drei Agenten
+(Hilda und Otto in „Team Nord“, Selma im „Kundenservice“, ohne Lauf, jeder mit Skills aus
+der mitgelieferten Bibliothek, die zu seiner Arbeit passen) entstehen nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI-Einstellungen → Zuordnung,
 „Standard der Organisation“); sonst sagt die
 Seite „Agenten übersprungen“. Agentenläufe, Verbindungen nach außen oder umgelegte
 Schalter gibt es nicht.
@@ -654,7 +657,7 @@ Seite stehen zwei Wege:
 
 - **„Stand vor den Demo-Daten einspielen …“** spielt die Sicherung von eben ein; alles,
   was seither in der Installation geschah, geht dabei verloren.
-- **„Demo-Personen sperren“** sperrt Anna, Ben und Clara (ihre Inhalte bleiben; in
+- **„Demo-Personen sperren“** sperrt die sechs Demo-Personen (ihre Inhalte bleiben; in
   Verwaltung → Personen wieder entsperrbar).
 
 **Wenn es hakt:**

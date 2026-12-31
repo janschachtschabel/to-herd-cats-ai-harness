@@ -24,10 +24,11 @@ TEMPLATE = TEXTS["de"].template
 @dataclass
 class SeededTickets:
     numbers: dict[str, int] = field(default_factory=dict)  # by title
+    tag_ids: dict[str, str] = field(default_factory=dict)  # by name
     status_ids: dict[str, str] = field(default_factory=dict)  # by name
 
 
-async def _statuses(
+async def statuses(
     admin: httpx.AsyncClient, space_id: str, seeded: SeededTickets, texts: TicketTexts
 ) -> None:
     """The defaults (renamed in the demo's language), and „Blockiert" (in work, but
@@ -46,7 +47,7 @@ async def _statuses(
         seeded.status_ids[status["name"]] = str(status["id"])
 
 
-async def _ticket(
+async def ticket(
     client: httpx.AsyncClient, space_id: str, seeded: SeededTickets, **body: Any
 ) -> dict[str, Any]:
     ticket: dict[str, Any] = await call(client, "POST", f"/api/spaces/{space_id}/tickets", body)
@@ -54,14 +55,19 @@ async def _ticket(
     return ticket
 
 
-async def _move(client: httpx.AsyncClient, ticket: dict[str, Any], status_id: str) -> None:
+async def move(client: httpx.AsyncClient, ticket: dict[str, Any], status_id: str) -> None:
     body = {"status_id": status_id, "version": ticket["version"]}
     ticket.update(await call(client, "PATCH", f"/api/tickets/{ticket['number']}", body))
 
 
-async def _tag(client: httpx.AsyncClient, ticket: dict[str, Any], *tag_ids: str) -> None:
+async def tag(client: httpx.AsyncClient, ticket: dict[str, Any], *tag_ids: str) -> None:
     body = {"tag_ids": list(tag_ids), "version": ticket["version"]}
     ticket.update(await call(client, "PUT", f"/api/tickets/{ticket['number']}/tags", body))
+
+
+async def space_tag(client: httpx.AsyncClient, space_id: str, name: str, color: str) -> str:
+    body = {"name": name, "color": color, "space_id": space_id}
+    return str((await call(client, "POST", "/api/tags", body))["id"])
 
 
 def _person(ids: dict[str, str], key: str) -> dict[str, str]:
@@ -82,16 +88,13 @@ async def build(
     texts = TEXTS[locale]
     seeded = SeededTickets()
     anna, ben = people["anna"], people["ben"]
-    await _statuses(admin, space_id, seeded, texts)
-    tags = {}
+    await statuses(admin, space_id, seeded, texts)
+    tags = seeded.tag_ids
     for name, color in ((texts.crane, "#2563eb"), (texts.finance, "#16a34a")):
-        tag = await call(
-            anna, "POST", "/api/tags", {"name": name, "color": color, "space_id": space_id}
-        )
-        tags[name] = str(tag["id"])
+        tags[name] = await space_tag(anna, space_id, name, color)
     crane, finance = tags[texts.crane], tags[texts.finance]
 
-    epic = await _ticket(
+    epic = await ticket(
         anna,
         space_id,
         seeded,
@@ -100,15 +103,15 @@ async def build(
         priority="high",
         description_md=texts.epic_text,
     )
-    await _tag(anna, epic, crane)
-    kickoff = await _ticket(
+    await tag(anna, epic, crane)
+    kickoff = await ticket(
         anna, space_id, seeded, title=texts.kickoff, kind="story", parent_id=epic["id"]
     )
-    forecast = await _ticket(
+    forecast = await ticket(
         anna, space_id, seeded, title=texts.forecast, kind="story", parent_id=epic["id"]
     )
 
-    figures = await _ticket(
+    figures = await ticket(
         anna,
         space_id,
         seeded,
@@ -119,10 +122,10 @@ async def build(
         assignee=_person(ids, "ben"),
         description_md=texts.figures_text,
     )
-    await _tag(anna, figures, crane, finance)
-    await _move(ben, figures, seeded.status_ids[texts.in_work])  # Ben starts on it
+    await tag(anna, figures, crane, finance)
+    await move(ben, figures, seeded.status_ids[texts.in_work])  # Ben starts on it
 
-    room = await _ticket(
+    room = await ticket(
         anna,
         space_id,
         seeded,
@@ -130,8 +133,8 @@ async def build(
         parent_id=kickoff["id"],
         assignee=_person(ids, "anna"),
     )
-    await _move(anna, room, seeded.status_ids[texts.done])
-    await _ticket(
+    await move(anna, room, seeded.status_ids[texts.done])
+    await ticket(
         anna,
         space_id,
         seeded,
@@ -140,7 +143,7 @@ async def build(
         priority="low",
         assignee=_person(ids, "clara"),
     )
-    cost = await _ticket(
+    cost = await ticket(
         anna,
         space_id,
         seeded,
@@ -148,9 +151,9 @@ async def build(
         parent_id=forecast["id"],
         assignee=_person(ids, "anna"),
     )
-    await _tag(anna, cost, finance)
-    await _move(anna, cost, seeded.status_ids[texts.blocked])
-    bug = await _ticket(
+    await tag(anna, cost, finance)
+    await move(anna, cost, seeded.status_ids[texts.blocked])
+    bug = await ticket(
         ben,
         space_id,
         seeded,
@@ -161,8 +164,8 @@ async def build(
         description_md=texts.bug_text,
     )
     await call(ben, "PUT", f"/api/tickets/{bug['number']}/pages/{page_id}")
-    await _move(ben, bug, seeded.status_ids[texts.review])
-    await _ticket(
+    await move(ben, bug, seeded.status_ids[texts.review])
+    await ticket(
         ben, space_id, seeded, title=texts.attendees, parent_id=kickoff["id"]
     )  # open, nobody on it yet
 

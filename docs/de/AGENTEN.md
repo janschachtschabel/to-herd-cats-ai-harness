@@ -20,7 +20,7 @@ Modell nutzt, Verbrauch, KI-Richtlinie je Bereich und KI-Sperre) steht in
 Agenten an Tickets: [`TICKETS.md`](TICKETS.md#zuweisung), Erwähnungen in Kanälen:
 [`NACHRICHTEN.md`](NACHRICHTEN.md).
 
-![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+![Die Agenten Hilda, Otto und Selma in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
 ![Die Agentin Hilda: ihre Stufe der Selbstständigkeit und darunter jedes Werkzeug mit dem, was es darf](../images/tour/de/32-agent.webp)
 
@@ -209,7 +209,9 @@ Mitgeliefert ist eine **Skill-Bibliothek** mit rund 40 Skills für typische Aufg
 (Produkt, Kundenservice, Marketing, Daten, Personal, Betrieb, Technik, Gestaltung,
 Finanzen, Recht). Wer die Skills eines Bereichs oder der
 Organisation pflegt, öffnet sie dort mit **Aus Bibliothek …**, liest jeden Skill vorher
-(die Anweisungen sind englisch, Titel und Kurztext deutsch) und übernimmt ausgewählte.
+(Titel, Kurztext und Anweisungen gibt es auf Deutsch und auf Englisch; voreingestellt ist
+die Sprache der Oberfläche, im Dialog umschaltbar) und übernimmt ausgewählte in dieser
+Sprache.
 Übernommene Skills sind gewöhnliche Skills des Bereichs oder der Organisation und
 **keinem Agenten zugewiesen**; das bleibt ein eigener Schritt in der Ansicht des Agenten.
 Nichts aus der Bibliothek entsteht von selbst. Einzelheiten:
@@ -1439,9 +1441,10 @@ holt er mit `load_skill`.
 #### Skill-Bibliothek (`/api/skill-library`)
 
 Die Bibliothek liegt im Image (`backend/app/skill_library/`: `manifest.yaml`, je Skill
-eine `SKILL.md`, `LICENSE`, `NOTICE`). Ihre Texte sind ausgewählte und angepasste Skills
+eine englische `SKILL.md` und ihre deutsche Übersetzung `SKILL.de.md`, `LICENSE`, `NOTICE`). Ihre Texte sind ausgewählte und angepasste Skills
 aus `anthropics/knowledge-work-plugins` (Apache-2.0, fester Commit; jede Datei nennt am
-Ende Quelle, Commit, Pfad und dass sie geändert wurde). Die Bibliothek wird einmal je
+Ende Quelle, Commit, Pfad und dass sie geändert wurde, eine deutsche auch, dass sie
+übersetzt ist). Die Bibliothek wird einmal je
 Prozess gelesen und nie geschrieben.
 
 - **Lesen** `GET /api/skill-library?space_id=&category=` (nach Name, seitenweise) und
@@ -1450,15 +1453,18 @@ Prozess gelesen und nie geschrieben.
   KI). Je Eintrag sein Zustand gegenüber den Skills des Ziels, beim Lesen verglichen,
   nirgends gespeichert: `available` (kein Skill dieses Namens), `adopted` (ein aktiver
   mit Beschreibung und Text der Bibliothek), `differs` (ein aktiver mit anderem Text),
-  `archived` (ein archivierter). Ein unbekannter Name ist 404 `skill_library.not_found`.
-- **Übernehmen** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` oder keine):
+  `archived` (ein archivierter). `language` (`en` oder `de`, ohne Angabe Englisch) wählt
+  Beschreibung und Text; ein übernommener Skill gilt in beiden Sprachen als unverändert,
+  und `skill_language` nennt die, die er trägt. Ein unbekannter Name ist 404 `skill_library.not_found`.
+- **Übernehmen** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` oder keine, `language`):
   jeder Skill ein gewöhnliches Anlegen durch die Person (Autorin sie, Version 1, Audit
   `skill.created`), je Skill ein Savepoint; ein Name, den das Ziel schon trägt, wird
   **nie überschrieben** (`skipped` mit `exists` oder `archived`), ein unbekannter mit
   `unknown`. Zusätzlich ein Audit `skill.library_adopted` (Ziel, Namen, Zahl der
   übersprungenen). Zugewiesen wird nichts.
 - **Auf Bibliotheksstand bringen** `POST /api/skill-library/{name}/refresh`
-  (`skill_id`, `version`): Beschreibung und Text des Skills werden die der Bibliothek,
+  (`skill_id`, `version`, `language`): Beschreibung und Text des Skills werden die der
+  Bibliothek in dieser Sprache, auch zum Wechseln der Sprache,
   als neue Version (409 `skill.version_conflict` bei alter Version, 422
   `skill_library.name_mismatch` für einen Skill anderen Namens; Audit `skill.updated`).
 - Ohne `ai.use` und `skill.manage` antworten alle vier Routen 404 `skill.not_found` wie

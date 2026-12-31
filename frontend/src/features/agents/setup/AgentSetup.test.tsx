@@ -195,6 +195,7 @@ describe("an agent's page sets everything up", () => {
           state: 'available',
           skill_id: null,
           skill_version: null,
+          skill_language: null,
         },
       ]),
       'POST /api/skill-library/adopt': {

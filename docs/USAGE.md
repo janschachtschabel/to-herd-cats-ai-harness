@@ -123,7 +123,7 @@ space's calendar, mail in the team mailbox. Start from a template on the agent's
 **Automatic tasks**, or tell the agent in words what it should watch; in your own direct
 message with the agent you may watch any space you both read. More in [AI-AGENTS.md](AI-AGENTS.md#use).
 
-![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
+![The agents Hilda, Otto and Selma in the administration, with level, model and state](images/tour/en/31-agents.webp)
 
 ## Mailbox
 

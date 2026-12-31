@@ -446,6 +446,7 @@
       "topic": "Thema",
       "category": "Kategorie",
       "label": "Bezeichnung",
+      "language": "Sprache",
       "file_sent": "Gesendete ablegen",
       "intake": "Tickets aus E-Mails",
       "ai_access": "Lesen durch Agenten",
@@ -647,6 +648,7 @@
         "too_large": "Zu groß",
         "gone": "Beim Anbieter gelöscht"
       },
+      "language": { "de": "Deutsch", "en": "Englisch" },
       "step": {
         "backup": "Sicherung",
         "people": "Personen",
@@ -655,6 +657,7 @@
         "tickets": "Tickets",
         "sprints": "Sprints",
         "calendar": "Kalender",
+        "company": "Ausbau (weitere Personen, Seiten, Tickets)",
         "agents": "Agenten"
       },
       "outcome": {

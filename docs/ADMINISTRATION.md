@@ -262,8 +262,8 @@ Neither sends your content to an outside service: both run on your own server.
 - **"Upload archive"** and restoring replace everything in the installation with the
   archive's state; the app makes a backup of the current state first
   ([In the administration](BACKUP.md#in-the-administration)).
-- **Demo data** fills a test installation with three people and the space "Team North".
-  Leave it out on an installation with real data ([Demo data](BACKUP.md#demo-data)).
+- **Demo data** fills a test installation with a small company: six people and the
+  teams "Team North" and "Customer Service". Leave it out on an installation with real data ([Demo data](BACKUP.md#demo-data)).
 
 ## 9. Keeping an eye on things
 

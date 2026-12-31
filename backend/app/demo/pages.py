@@ -126,12 +126,12 @@ async def attach_files(
 ) -> tuple[str, str]:
     """Anna uploads the table and the text file to the page; returns their ids."""
     texts = TEXTS[locale]
-    table = await _upload(anna, page_id, texts.table_name, texts.table)
-    note = await _upload(anna, page_id, texts.note_name, texts.note)
+    table = await upload(anna, page_id, texts.table_name, texts.table)
+    note = await upload(anna, page_id, texts.note_name, texts.note)
     return table, note
 
 
-async def _upload(client: httpx.AsyncClient, page_id: str, filename: str, text: str) -> str:
+async def upload(client: httpx.AsyncClient, page_id: str, filename: str, text: str) -> str:
     """One upload as the browser sends it (the raw bytes, the name as a parameter),
     waiting out the upload limit's 429 like `api.call`."""
     path = f"/api/pages/{page_id}/attachments"

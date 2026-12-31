@@ -4162,7 +4162,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   path (RW1-4), a LICENSE whose whitespace-collapsed text is not `LICENSE_SHA256`
   (RW1-2), a file without its origin comment, a NOTICE line missing and a source path outside the allowed plugin
   folders (never `partner-built/`). Ruff never formats `app/skill_library/skills`
-  (`extend-exclude`: the hashes are the source's text).
+  (`extend-exclude`: the hashes are the source's text). Every skill also has a German
+  `SKILL.de.md` beside it (spec `2026-12-30-beispieldaten-und-deutsche-skills-design.md`),
+  translated by hand, heading for heading, for a German company (law, examples):
+  `scripts/skill_library_german.py --structure` compares the outlines, `--seal NAME` writes
+  head and closing comment and notes `german.sha256` and `german.translated_from` (the
+  English file's hash) in the manifest; a changed English text makes the check ask for its
+  translation anew.
 - Help and the system page (final package Task 8, A2; review
   `docs/superpowers/reviews/2026-12-17-konfiguration-und-hilfe.md`, its rows ticked):
   - `GET /api/admin/system` (`modules/system_info`, `audit.read`, else 404
@@ -4221,7 +4227,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `skill_proposal.not_found`; review RM-11, `tests/test_skill_gate_first.py`); rights
   `base.require_manage`):
   `GET /api/skill-library` (`space_id`, `category`, paged by name), `GET …/{name}`
-  (content, source repository, commit, path, licence; unknown 404
+  (content, source repository, commit, path, licence; `language` `en`|`de`, English unless
+  named, on every route; `adopted` holds in either language, `skill_language` names it; unknown 404
   `skill_library.not_found`), `POST …/adopt` (`names` 1–40, `space_id`): each an
   ordinary skill through `SkillService` in a savepoint of its own, never over an
   existing one (`skipped` with `exists`, `archived` or `unknown`), not assigned to any
@@ -4229,11 +4236,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   …/{name}/refresh` (`skill_id`, `version`) writes the library's text as a new version
   (409 `skill.version_conflict`, 422 `skill_library.name_mismatch`). Frontend
   `features/skills/library/` („Aus Bibliothek …“ beside the import in a space's skills
-  and the admin page: grouped by category, a preview of the English text with source
-  and licence, adopt several, refresh one that differs). Tests
+  and the admin page: grouped by category, a preview with source and
+  licence, adopt several, refresh one that differs; the language is the interface's until
+  another is chosen). Tests
   `test_skill_library.py`, `test_skill_library_sight.py`, `Library.test.tsx`,
-  `library/errors.test.ts`, e2e in `proposals-skills.spec.mjs`. The demo agents'
-  adoption of review skills (Task 6 Step 5) waits for Task 3.
+  `library/errors.test.ts`, e2e in `proposals-skills.spec.mjs`. The demo's
+  agents adopt theirs in the demo's language (`app/demo/idle_agents.py`).
 - Collab (`collab/`, Node 22, ESM): Hocuspocus server, talks only to the API's
   `/internal/collab/*` (internal token plus, per connection, a grant `herd_cg_…` bound
   to one page and generation, `wiki/collab_grants.py`; the session cookie never leaves
@@ -4914,6 +4922,12 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   finds the text file, and `PageTexts.question`, which only the search by meaning answers
   (M5 rest Task 13; neither stands on a page; the real model must find both,
   `test_embedder_model.py`, in the workflow Models); `tests/test_demo_files.py`),
+  `roster.py` (`PEOPLE` always, `COLLEAGUES` with the part `company`), the package
+  `company/` (part `company`, spec `2026-12-30-beispieldaten-und-deutsche-skills-design.md`:
+  the second team „Kundenservice“ (David, Eva, Anna reads; nobody else sees it), pages as
+  `pages/<locale>/<key>.md`, tickets, conversations, events; texts carry the marks
+  `{d+2}`, `{@anna}`, `{#plans}` of `words.py`, both languages alike,
+  `tests/test_demo_company.py`; the other parts never need it),
   shared API helpers in
   `api.py`) goes through the public API only; extend it and its test with each
   milestone. Tests import the builders as `from app.demo import tickets as
@@ -4967,9 +4981,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `test_demo_imports.test_only_repositories_of_the_demo_speak_sql`, RM-10), calls `build.seed(...,
   admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
   `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
-  (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
-  default model is assigned, else `agents=skipped`; each carries the library skills
-  `idle_agents.REVIEW_SKILLS`, adopted org-wide through `/api/skill-library/adopt`,
+  (`https://demo-data`), then `idle_agents.build` (`agents(locale)`: Hilda, Otto and Selma, without a run, when a
+  default model is assigned, else `agents=skipped`; each carries the library skills of its
+  work, adopted org-wide in the demo's language through `/api/skill-library/adopt`,
   one of that name already there taken as it is; RW2-4); codes `demo.worker_missing`
   (`api.WorkerMissing`, the timelines not written in 60 s), `demo.step_failed`,
   `demo.exists`; audits `demo.load_requested`, `demo.loaded`/`demo.load_failed`
