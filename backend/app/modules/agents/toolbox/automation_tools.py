@@ -196,6 +196,7 @@ async def list_automations(ctx: ToolContext, args: ListAutomationsArgs) -> ToolR
     if mine.next_cursor:
         lines.append("- (more: she sees them all under her automatic tasks)")
     lines.append("Spaces an event may be watched in, with their channels:")
+    named: set[uuid.UUID] = set()
     spaces = await watchable_spaces(
         ctx.session, ctx.actor, ctx.run.agent_id, PageParams(limit=SPACES)
     )
@@ -211,12 +212,13 @@ async def list_automations(ctx: ToolContext, args: ListAutomationsArgs) -> ToolR
             for c in channels.items
         ]
         if channels.items:  # their names are what the space's readers alone know
-            ctx.reads.spaces.add(space.id)
+            named.add(space.id)
         if channels.next_cursor:
             lines.append("  - (more channels, not shown)")
     if spaces.next_cursor:
         lines.append("- (more spaces, not shown)")
-    return ToolResult(SOURCE, "\n".join(lines))
+    ctx.reads.spaces |= named
+    return ToolResult(SOURCE, "\n".join(lines), {"asker_only": "true"}, frozenset(named))
 
 
 def _listens_elsewhere(args: CreateAutomationArgs, channel: Conversation) -> bool:
