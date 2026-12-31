@@ -22,7 +22,8 @@ desktop and on the phone.
   server. A converted file can become a page of its own.
 - **Works with Obsidian**: bring a whole vault in, take a space along as a vault, or keep a
   folder of your vault and a space in step, both ways, with the plugin that comes with it.
-- **Import and export** of whole spaces as Markdown; review reminders for pages that
+- **Import and export** of whole spaces as Markdown or in the Open Knowledge Format (OKF),
+  which other AI tools read; review reminders for pages that
   should stay up to date.
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](docs/images/tour/en/08-page.webp)
@@ -198,6 +199,7 @@ The documents are also a website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
 
 - **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md), [Obsidian](docs/OBSIDIAN.md),
+  [Open Knowledge Format](docs/OKF.md),
   [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md), [calendar](docs/CALENDAR.md),
   [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),
   [AI chat](docs/CHAT.md), [agents and automations](docs/AI-AGENTS.md), [MCP](docs/MCP.md).

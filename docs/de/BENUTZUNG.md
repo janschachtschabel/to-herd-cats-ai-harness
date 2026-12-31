@@ -68,7 +68,8 @@ Hängst du eine PDF-, Word-, Excel-, PowerPoint-, Text-, Markdown-, CSV- oder HT
 wird ihr Text in Markdown umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
 anlegen**, und die Suche findet Wörter aus der Datei. Notizen aus **Obsidian** kommen an,
 wie sie sind, und ein Ordner deines Vaults kann mit einem Bereich gleich bleiben:
-[Obsidian](OBSIDIAN.md). Mehr in
+[Obsidian](OBSIDIAN.md). Wissen aus anderen KI-Werkzeugen kommt im
+[Open Knowledge Format](OKF.md). Mehr in
 [WIKI.md](WIKI.md#bedienung), zu den Dateien unter
 [„Anhänge als Markdown“](WIKI.md#anhänge-als-markdown-seit-m5-rest).
 

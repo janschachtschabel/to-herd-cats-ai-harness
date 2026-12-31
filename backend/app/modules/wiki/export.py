@@ -17,7 +17,7 @@ import asyncio
 import uuid
 import zipfile
 from dataclasses import dataclass
-from typing import IO
+from typing import IO, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,11 +34,13 @@ from app.modules.wiki.attachments_repository import AttachmentRepository
 from app.modules.wiki.export_files import copy_stored
 from app.modules.wiki.import_layout import ATTACHMENTS, LED, NO_AI
 from app.modules.wiki.models import Attachment, Page
+from app.modules.wiki.okf.exporting import OkfExport
 from app.modules.wiki.vault import notes
 from app.modules.wiki.vault.exporting import VaultExport
 from app.modules.wiki.visibility import PageReader
 
 BATCH = 100
+Form = Literal["markdown", "obsidian", "okf"]
 _SPOOL_BYTES = 1024 * 1024
 
 
@@ -87,15 +89,19 @@ class PageExport:
         return f"{page.slug}.md", page_markdown(page, tags.get(page.id, []), locked=locked)
 
     async def export_space(
-        self, actor: Actor, space_id: uuid.UUID, *, vault: bool = False
+        self, actor: Actor, space_id: uuid.UUID, form: Form = "markdown"
     ) -> Export:
-        """`vault`: as an Obsidian vault (`vault/exporting.py`)."""
+        """`obsidian`: a vault (`vault/exporting.py`); `okf`: a bundle in the Open Knowledge
+        Format (`okf/exporting.py`)."""
         space = await SpaceService(self.session).get(actor, space_id)
         file = spooled_file(_SPOOL_BYTES)
         try:
             with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as zipped:
-                if vault:
+                if form == "obsidian":
                     await VaultExport(self.session, actor, space_id, self.storage).write(zipped)
+                elif form == "okf":
+                    okf = OkfExport(self.session, actor, space_id, self.storage)
+                    await okf.write(zipped, space.name)
                 else:
                     await self._write(actor, space_id, zipped)
             size = file.tell()

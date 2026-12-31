@@ -26,8 +26,9 @@ Seite kann ihre eigene Diskussion haben. Angehängte PDF-, Word-, Excel-,
 PowerPoint-, CSV-, HTML- und Textdateien werden zu lesbarem Text, so dass die Suche und der
 KI-Chat sie finden und eine Datei zur Seite werden kann; Scans ebenso mit der optionalen
 Umwandlung (per OCR). Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
-hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Mehr: [Wiki](WIKI.md),
-[Obsidian](OBSIDIAN.md).
+hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Im **Open
+Knowledge Format** (OKF) geht Wissen an andere KI-Werkzeuge und kommt von ihnen. Mehr:
+[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 

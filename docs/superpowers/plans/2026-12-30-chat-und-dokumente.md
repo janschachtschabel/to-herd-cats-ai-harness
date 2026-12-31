@@ -9,4 +9,4 @@ Entwurf: `docs/superpowers/specs/2026-12-30-chat-und-dokumente-design.md`.
 - [x] Task 5: bösartige Dateien (`tests/test_document_hostile.py`), Chart (Spool, Speicher).
 - [x] Task 6: Prüfung, Befunde beheben.
 - [x] Task 7: Dokumente in beiden Sprachen, Freigabenotiz, CLAUDE.md.
-- [ ] Task 8: alle Prüfungen, e2e, Pull Request.
+- [x] Task 8: alle Prüfungen, e2e, Pull Request.

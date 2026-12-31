@@ -15,6 +15,8 @@ import { PageImage } from './PageImage'
 
 const WIKI = 'wiki:'
 const MISSING = 'wiki-missing:'
+/** A page by its id, maybe at a heading: how an import and the editor's link list link one. */
+const BY_ID = /^\/go\/page\/([\w-]+)(?:#(.+))?$/
 
 function urlTransform(url: string): string {
   return url.startsWith(WIKI) || url.startsWith(MISSING) ? url : safeUrl(url)
@@ -100,6 +102,22 @@ function pageComponents(spaceId: string, localImagesOnly: boolean): Components {
           <MissingLink title={title} creatable>
             {children}
           </MissingLink>
+        )
+      }
+      const [, pageId, part] = BY_ID.exec(href) ?? []
+      if (pageId) {
+        const hash = part === undefined ? undefined : (decoded(part) ?? undefined)
+        return (
+          <Link
+            to="/go/page/$pageId"
+            params={{ pageId }}
+            search={{ file: true }}
+            hash={hash}
+            preload={false}
+            className={embed}
+          >
+            <InLink.Provider value>{children}</InLink.Provider>
+          </Link>
         )
       }
       const external = /^(https?:|mailto:)/i.test(href)

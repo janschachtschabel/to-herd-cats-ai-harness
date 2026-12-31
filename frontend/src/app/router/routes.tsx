@@ -77,7 +77,7 @@ const pageByIdRoute = createRoute({
   path: '/go/page/$pageId',
   validateSearch: pageTargetSearch,
   loaderDeps: ({ search }) => search,
-  loader: async ({ context, params, deps }) => {
+  loader: async ({ context, params, deps, location }) => {
     const page = await context.queryClient.fetchQuery(pageQuery(params.pageId)).catch(() => {
       throw notFound()
     })
@@ -86,6 +86,7 @@ const pageByIdRoute = createRoute({
       to: '/spaces/$spaceId/p/$',
       params: { spaceId: page.space_id, _splat: page.path },
       search: file ? {} : { discussion: true, ...message },
+      hash: location.hash,
       replace: true,
     })
   },

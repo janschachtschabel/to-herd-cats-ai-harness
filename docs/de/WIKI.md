@@ -219,6 +219,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
 - **Obsidian:** Das ZIP eines Obsidian-Vaults wird importiert, wie es ist, „Für Obsidian
   exportieren (ZIP)“ gibt einen Bereich als Vault heraus, und ein Plugin hält einen Ordner
   und einen Bereich gleich ([OBSIDIAN.md](OBSIDIAN.md)).
+- **Open Knowledge Format:** Ein Bereich geht als Paket hinaus, das andere KI-Werkzeuge
+  lesen, und ein solches Paket kommt als Seiten an ([OKF.md](OKF.md)).
 - **Eigenschaften:** Eine Seite kann Eigenschaften tragen wie eine Notiz
   (`status: aktiv`). Sie kommen mit einer Notiz aus Obsidian, stehen über dem Text und
   werden unter „Weitere Aktionen“ → „Eigenschaften …“ geändert; eine Seite ohne
