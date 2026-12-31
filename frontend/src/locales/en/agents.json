@@ -48,7 +48,7 @@
       "choices": {
         "default": {
           "allow": "Default (allowed)",
-          "confirm": "Default (after approval)"
+          "confirm": "Default (approval)"
         },
         "confirm": "Only after approval",
         "block": "Blocked"

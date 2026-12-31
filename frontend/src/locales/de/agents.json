@@ -48,7 +48,7 @@
       "choices": {
         "default": {
           "allow": "Standard (erlaubt)",
-          "confirm": "Standard (nach Freigabe)"
+          "confirm": "Standard (Freigabe)"
         },
         "confirm": "Nur nach Freigabe",
         "block": "Gesperrt"
