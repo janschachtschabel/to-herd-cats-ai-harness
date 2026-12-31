@@ -59,6 +59,7 @@ SHOWN = {
     "intake_since",
     "last_polled_at",
     "ai_access",
+    "agents_send",
 }
 
 
