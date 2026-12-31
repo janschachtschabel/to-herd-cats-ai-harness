@@ -1,8 +1,8 @@
 import { ArrowDownToLine, ArrowUpToLine, Pencil, Spline, Trash2 } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
 import { ToolButton } from '@/features/wiki/collab/ToolButton'
-import { cn } from '@/lib/utils'
 import { useBoardContext } from './context'
 import { authorName } from './useNames'
 import { COLORS, type Item, type ItemColor } from './items'
@@ -46,19 +46,21 @@ export function SelectionBar({
         <>
           {colored.length > 0 &&
             COLORS.map((color) => (
-              <button
+              <Button
                 key={color}
                 type="button"
-                data-color={color}
+                variant="ghost"
+                size="icon-xs"
                 aria-label={t(`boards.canvas.colors.${color}`)}
-                title={t(`boards.canvas.colors.${color}`)}
                 aria-pressed={colored.every((i) => i.color === color)}
                 onClick={() => onColor(color)}
-                className={cn(
-                  'board-note size-6 rounded-full border border-foreground/40',
-                  'aria-pressed:ring-2 aria-pressed:ring-ring aria-pressed:ring-offset-1 aria-pressed:ring-offset-popover',
-                )}
-              />
+                className="rounded-full aria-pressed:ring-2 aria-pressed:ring-ring"
+              >
+                <span
+                  data-color={color}
+                  className="board-note size-5 rounded-full border border-foreground/40"
+                />
+              </Button>
             ))}
           {selection.length === 1 && (
             <ToolButton label={say('edit')} icon={Pencil} onClick={() => startEditing(one!.id)} />

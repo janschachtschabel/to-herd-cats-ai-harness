@@ -10,8 +10,8 @@ export interface BoardContext {
   /** `goBack`: she ended it from the keyboard, the focus stays with the item. */
   stopEditing: (goBack: boolean) => void
   write: (item: Item, text: string, from: string) => void
-  /** Takes away what never had words, without a word about it. */
-  drop: (id: string) => void
+  /** Takes away free text left without words; `from`: what it said before she wrote. */
+  drop: (item: Item, from: string) => void
   /** A suggestion of an AI member: taken, or taken away. */
   accept: (ids: string[]) => void
   remove: (ids: string[]) => void

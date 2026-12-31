@@ -1,0 +1,92 @@
+[
+  {
+    "raw": "",
+    "lines": "",
+    "line": ""
+  },
+  {
+    "raw": "  a  ",
+    "lines": "a",
+    "line": "a"
+  },
+  {
+    "raw": "a\tb",
+    "lines": "a b",
+    "line": "a b"
+  },
+  {
+    "raw": "a\u000bb",
+    "lines": "a b",
+    "line": "a b"
+  },
+  {
+    "raw": "\u202a+49 30 1234\u202c",
+    "lines": "+49 30 1234",
+    "line": "+49 30 1234"
+  },
+  {
+    "raw": "a\u200eb\u061c",
+    "lines": "ab",
+    "line": "ab"
+  },
+  {
+    "raw": "\ufeffa\ufeff",
+    "lines": "\ufeffa\ufeff",
+    "line": "\ufeffa\ufeff"
+  },
+  {
+    "raw": "a\u00a0",
+    "lines": "a",
+    "line": "a"
+  },
+  {
+    "raw": "\u3000a\u2003b\u3000",
+    "lines": "a\u2003b",
+    "line": "a b"
+  },
+  {
+    "raw": "a \n\n\n\n b\t\n",
+    "lines": "a\n\n b",
+    "line": "a b"
+  },
+  {
+    "raw": "a\r\nb\rc\u0085d\u2028e\u2029f",
+    "lines": "a\nb\nc\nd\ne\nf",
+    "line": "a b c d e f"
+  },
+  {
+    "raw": "x\u0000y\u001fz\u009f",
+    "lines": "x y z",
+    "line": "x y z"
+  },
+  {
+    "raw": "e\u0301",
+    "lines": "\u00e9",
+    "line": "\u00e9"
+  },
+  {
+    "raw": "\u200da\u200d \ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc67",
+    "lines": "\u200da\u200d \ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc67",
+    "line": "\u200da\u200d \ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc67"
+  },
+  {
+    "raw": "a\u180eb ",
+    "lines": "a\u180eb",
+    "line": "a\u180eb"
+  },
+  {
+    "raw": "a  b\nc  d",
+    "lines": "a  b\nc  d",
+    "line": "a b c d"
+  },
+  {
+    "raw": "\u001ca\u001c b",
+    "lines": "a  b",
+    "line": "a b"
+  },
+  {
+    "raw": "\n\na\n",
+    "lines": "a",
+    "line": "a"
+  }
+]

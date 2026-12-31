@@ -41,7 +41,7 @@
     },
     "canvas": {
       "label": "Whiteboard “{{title}}”",
-      "help": "Tab goes from element to element. Arrow keys move it, with Shift further. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 opens more actions, Escape clears the selection.",
+      "help": "Use Tab to go from item to item. The arrow keys move it, with Shift further, with Ctrl they make it larger or smaller. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 opens more actions, Escape clears the selection.",
       "helpReader": "Tab goes from element to element. Space selects or deselects.",
       "start": "Double-click the surface to write a note.",
       "startReader": "There is nothing on this whiteboard yet.",
@@ -129,12 +129,24 @@
       "problem": {
         "waiting": "No connection. Your changes are stored as soon as it is back. Keep this page open until then.",
         "stopped": "Your last changes are not stored. {{why}}",
-        "discard": "Discard changes"
+        "discard": "Discard changes",
+        "busy": "Your latest changes could not be saved yet. Another try follows shortly. Keep the page open until then."
       },
       "said": {
         "connectionGone": "A connection is missing now: somebody deleted one of its ends.",
         "kept": "Not deleted: somebody has changed the text meanwhile."
-      }
+      },
+      "selected": "selected",
+      "chosen_one": "{{count}} item selected",
+      "chosen_other": "{{count}} items selected"
+    },
+    "open": "Open whiteboard",
+    "stuck": "Your latest changes to the whiteboard “{{title}}” are not saved.",
+    "lost": {
+      "title": "Your text that was not saved",
+      "text": "This is what you last wrote here. It was not saved any more: copy it before you leave the page.",
+      "copy": "Copy text",
+      "copied": "Copied"
     }
   },
   "errors": {

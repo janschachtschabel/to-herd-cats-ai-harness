@@ -29,9 +29,10 @@ export function WordsEditor({
   })
   useEffect(() => {
     // In the capturing phase: before the board looks what is not stored yet.
-    window.addEventListener('beforeunload', keep, true)
+    const leaving = ['beforeunload', 'visibilitychange']
+    for (const event of leaving) window.addEventListener(event, keep, true)
     return () => {
-      window.removeEventListener('beforeunload', keep, true)
+      for (const event of leaving) window.removeEventListener(event, keep, true)
       keep()
     }
   }, [keep])
@@ -39,10 +40,15 @@ export function WordsEditor({
   const finish = (goBack: boolean) => {
     if (at.current.ended) return
     at.current.ended = true
+    // Free text without words would be nothing to see or to catch.
+    if (item.kind === 'text' && !draft.trim()) {
+      const { over } = at.current
+      at.current.over = at.current.typed
+      stopEditing(goBack)
+      return drop(item, over)
+    }
     keep()
     stopEditing(goBack)
-    // Free text without words would be nothing to see or to catch.
-    if (item.kind === 'text' && !draft.trim()) drop(item.id)
   }
   return (
     <textarea

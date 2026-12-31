@@ -30,16 +30,23 @@ export const hasLines = (kind: ItemKind) => kind === 'note' || kind === 'text'
  *  back is known as one's own. */
 export function fitting(kind: ItemKind, raw: string): string {
   const text = raw.normalize('NFC').replace(/\r\n?|[\u2028\u2029\u0085]/g, '\n')
-  // eslint-disable-next-line no-control-regex
-  const kept = text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, (c) =>
-    c === '\t' ? ' ' : '',
-  )
-  if (!hasLines(kind)) return kept.split(/\s+/).filter(Boolean).join(' ')
+  const kept = text.replace(BIDI, '').replace(/(?!\n)\p{Cc}/gu, ' ')
+  if (!hasLines(kind)) return kept.split(SPACE).filter(Boolean).join(' ')
   return kept
-    .replace(/[^\S\n]+$/gm, '')
+    .split('\n')
+    .map((line) => line.replace(LINE_END, ''))
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
-    .trim()
+    .replace(AROUND, '')
 }
+
+// As `core/plain_text.py` and Python's own idea of white space, which unlike JavaScript's
+// leaves U+FEFF alone. `words.samples.json` holds both sides to it.
+const BIDI = /[\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c]/g
+const BLANK = ' \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000'
+const SPACE = new RegExp(`[\\n${BLANK}]+`)
+const LINE_END = new RegExp(`[${BLANK}]+$`)
+const AROUND = new RegExp(`^[\\n${BLANK}]+|[\\n${BLANK}]+$`, 'g')
 
 const within = (value: number, min: number, max: number) =>
   Math.round(Math.min(Math.max(value, min), max))

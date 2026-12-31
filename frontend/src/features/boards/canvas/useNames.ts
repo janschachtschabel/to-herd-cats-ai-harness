@@ -30,7 +30,7 @@ export function useNames(items: ReadonlyMap<string, Item>) {
   const { t } = useTranslation()
   const short = useShortName()
   return useCallback(
-    (item: Item) => {
+    (item: Item, selected = false) => {
       const kind = t(`boards.canvas.kinds.${item.kind}`)
       const what =
         item.kind === 'connection'
@@ -43,6 +43,7 @@ export function useNames(items: ReadonlyMap<string, Item>) {
       if (item.kind === 'connection' && item.text) parts.push(item.text)
       if (item.suggested)
         parts.push(t('boards.canvas.suggestedBy', { name: authorName(t, item.author) }))
+      if (selected) parts.push(t('boards.canvas.selected'))
       return parts.join(', ')
     },
     [items, short, t],

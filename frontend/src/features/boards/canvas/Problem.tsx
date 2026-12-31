@@ -1,8 +1,12 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import type { Snapshot } from './api'
+
+/** The server was reached, but could not take it just now. */
+const answered = (error: unknown) => error instanceof ApiError
 
 /** Why something is not stored, or was not done, above the board. */
 export function Problem({
@@ -31,7 +35,7 @@ export function Problem({
         {!problem
           ? said
           : problem.waiting
-            ? t('boards.canvas.problem.waiting')
+            ? t(`boards.canvas.problem.${answered(problem.error) ? 'busy' : 'waiting'}`)
             : t('boards.canvas.problem.stopped', { why: errorMessage(t, problem.error) })}
       </p>
       {problem ? (

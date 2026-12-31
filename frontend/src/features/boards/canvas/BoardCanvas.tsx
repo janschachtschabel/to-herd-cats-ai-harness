@@ -15,7 +15,7 @@ export default function BoardCanvas({
   title: string
   canEdit: boolean
 }) {
-  const { sync, snapshot, read } = useBoardItems(boardId)
+  const { sync, snapshot, read } = useBoardItems(boardId, title)
   if (!snapshot.loaded)
     return read.isError ? (
       <ErrorState error={read.error} onRetry={() => void read.refetch()} />

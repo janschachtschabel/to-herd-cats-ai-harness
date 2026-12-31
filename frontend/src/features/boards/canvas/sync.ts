@@ -1,16 +1,17 @@
 import { ApiError } from '@/lib/api'
-import { personChanged, whileSignedIn } from '@/lib/signedIn'
+import { confirmSignedIn, personChanged, samePerson, whileSignedIn } from '@/lib/signedIn'
 import type { BoardApi, Changes, Snapshot } from './api'
 import { nextBatch } from './batch'
 import { fitting, type Item } from './items'
-import { removal } from './removal'
-import { conflictOf, merge, put, settle, under, view } from './store'
+import { readLive } from './pages'
+import { bringBack, removal } from './removal'
+import { maySettle, nextChange, waitAfter } from './retries'
+import { conflictOf, merge, put, settle, under, view, words } from './store'
 import type { Base, Conflict, Edit, Edits } from './store'
 
 /** Others see a change about this long after it was made; dragging one note after another
  *  stays far below the 120 writes a minute (`core/write_limit.py`). */
 const PAUSE_MS = 1_000
-const LONGEST_WAIT_MS = 30_000
 /** A refusal that reading the board anew does not settle. */
 const MAX_REFUSALS = 5
 
@@ -31,11 +32,17 @@ export class BoardSync {
   private timer: ReturnType<typeof setTimeout> | undefined
   private lastSent = 0
   private sending: Promise<void> | null = null
-  private failures = 0
+  /** In a row: requests without an answer, and refusals. */
+  private unreached = 0
+  private refusals = 0
+  /** Somebody else may have signed in since the last request went out. */
+  private doubt = false
   private pulling: Promise<void> | null = null
   private pullAgain: Promise<void> | null = null
   private readonly listeners = new Set<() => void>()
   private signedIn = whileSignedIn()
+  /** Whether the person it was opened for is still the one at this tab. */
+  readonly hers = samePerson()
 
   /** Told of what the board alone does not explain. */
   tell: (what: 'connectionGone' | 'kept') => void = () => undefined
@@ -68,9 +75,7 @@ export class BoardSync {
   }
 
   /** How many look at it now. */
-  get watchers() {
-    return this.listeners.size
-  }
+  watchers = () => this.listeners.size
 
   /** Reads what is new. Asked again while it reads, it reads once more afterwards: the
    *  first may have begun before what the second was told of. */
@@ -90,18 +95,9 @@ export class BoardSync {
 
   private async read() {
     if (!this.loaded) {
-      // What is there now, in several looks; then what changed while it was read.
-      let base: Base = new Map()
-      let first: number | null = null
-      for (let since = 0, more = true; more;) {
-        const page = await this.api.items(since, true)
-        first ??= page.revision
-        base = merge(base, page.items)
-        since = page.items.at(-1)?.revision ?? since
-        more = page.more && page.items.length > 0
-      }
+      const { base, revision } = await readLive(this.api)
       this.base = merge(base, [...this.base.values()])
-      this.revision = first ?? 0
+      this.revision = revision
     }
     for (let more = true; more;) {
       const page = await this.api.items(this.revision, false)
@@ -130,19 +126,25 @@ export class BoardSync {
     if (this.snapshot().items.has(item.id))
       this.edit([[item.id, { op: 'change', patch: { text: mine }, from }]])
     else if (mine) {
-      this.conflicts = [...this.conflicts, conflictOf(item, mine, null)]
+      this.conflicts = [...this.conflicts, conflictOf(item, mine, null, this.base)]
       this.changed()
     }
   }
 
-  /** Takes items away; `undo` brings them back, with the connections that went along. */
+  /** Takes items away; `undo` brings them back, with the connections that went along, and
+   *  is refused where nothing can come back. */
   remove = (ids: string[]): (() => Promise<void>) => {
     const stored = view(this.base, this.sent ?? new Map())
-    const { edits, back } = removal(ids, this.snapshot().items, stored, this.pending)
+    const { edits, back } = removal(ids, this.snapshot().items, stored, this.sent, this.pending)
     this.edit(edits)
-    return () => {
-      this.edit(back)
-      return this.settled()
+    return async () => {
+      this.edit(back.map((way) => bringBack(way, this.base, this.sent)))
+      await this.settled()
+      const { items } = this.snapshot()
+      const missing = back.filter(({ id }) => !items.has(id)).length
+      if (missing === 0) return
+      if (missing === back.length) throw new ApiError('board.connection_invalid', 422)
+      this.tell('connectionGone')
     }
   }
 
@@ -157,23 +159,27 @@ export class BoardSync {
 
   /** Tries again after a problem. */
   retry = () => {
-    this.failures = 0
+    // A session that ended by itself goes on once the same person is back, never in
+    // anybody else's name.
+    if (!this.hers()) return
+    this.unreached = this.refusals = 0
     this.lastSent = 0
     this.problem = null
-    // A session that ended by itself goes on once the same person is back; anybody else
-    // never meets this board (`syncs.ts`).
     this.signedIn = whileSignedIn()
     clearTimeout(this.timer)
     this.changed()
     this.schedule()
   }
 
-  /** Once everything is stored, or refused. */
+  /** Once everything is stored, however long the server is out of reach, or refused. */
   async settled(): Promise<void> {
     while (this.sent || this.pending.size > 0) {
-      if (this.problem) throw this.problem.error
-      clearTimeout(this.timer)
-      await this.send()
+      if (this.problem?.waiting) await nextChange(this)
+      else if (this.problem) throw this.problem.error
+      else {
+        clearTimeout(this.timer)
+        await this.send()
+      }
     }
   }
 
@@ -212,11 +218,14 @@ export class BoardSync {
     }
     this.lastSent = Date.now()
     try {
+      if (this.doubt) await confirmSignedIn()
+      if (this.signedIn.aborted) return this.stop(personChanged())
+      this.doubt = false
       const answer = await this.api.change(this.request)
       // Never the answer's revision: others' changes before it have not been read.
       this.base = merge(this.base, answer.items)
       this.sent = null
-      this.failures = 0
+      this.unreached = this.refusals = 0
       this.problem = null
     } catch (error) {
       await this.refused(error)
@@ -224,12 +233,11 @@ export class BoardSync {
   }
 
   private async refused(error: unknown): Promise<void> {
-    this.failures += 1
-    const status = error instanceof ApiError ? error.status : 0
-    if (status === 0 || status === 429 || status >= 500) {
+    this.doubt = true
+    const wait = waitAfter(error, this.unreached + 1)
+    if (wait !== null) {
       // Maybe it went through: the very same goes out again.
-      const told = error instanceof ApiError ? (error.retryAfter ?? 0) * 1_000 : 0
-      const wait = Math.max(told, Math.min(LONGEST_WAIT_MS, 1_000 * 2 ** this.failures))
+      this.unreached += 1
       this.problem = { error, waiting: true }
       this.timer = setTimeout(() => {
         this.problem = null
@@ -237,9 +245,9 @@ export class BoardSync {
       }, wait)
       return
     }
-    const code = error instanceof ApiError ? error.code : ''
-    const settles = code === 'board.item_conflict' || code === 'board.item_exists'
-    if (this.failures > MAX_REFUSALS || !(settles || code === 'board.connection_invalid')) {
+    this.unreached = 0
+    this.refusals += 1
+    if (this.refusals > MAX_REFUSALS || !maySettle(error)) {
       // Nothing of it is stored; it stays on her screen until she decides.
       this.giveBack()
       return this.stop(error)
@@ -280,8 +288,12 @@ export class BoardSync {
   /** Lets go of what cannot be stored. */
   discard = () => {
     this.pending = new Map()
+    this.sent = null
     this.problem = null
-    this.failures = 0
+    this.unreached = this.refusals = 0
     this.changed()
   }
+
+  /** What she wrote here and nobody else has. */
+  words = () => words(this.conflicts, this.sent ?? new Map(), this.pending)
 }

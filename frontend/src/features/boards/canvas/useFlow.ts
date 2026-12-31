@@ -12,7 +12,12 @@ const NOTHING: Boxes = new Map()
 /** The board as the canvas draws it: the items, what is selected, and where a thing is
  *  while it is being dragged or resized. Only the end of such a movement is an edit. */
 export function useFlow(sync: BoardSync, items: ReadonlyMap<string, Item>, nameOf: Name) {
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [chosen, setSelected] = useState<ReadonlySet<string>>(new Set())
+  // What somebody else took away is selected no more.
+  const selected = useMemo(() => {
+    const there = [...chosen].filter((id) => items.has(id))
+    return there.length === chosen.size ? chosen : new Set(there)
+  }, [chosen, items])
   const [moved, setMoved] = useState(NOTHING)
   const movedNow = useRef(NOTHING)
   const [order, setOrder] = useState(() => readingOrder(items.values()))
@@ -23,7 +28,8 @@ export function useFlow(sync: BoardSync, items: ReadonlyMap<string, Item>, nameO
     const next = new Map<string, Drawn>()
     const rank = new Map(order.map((id, i) => [id, i]))
     for (const item of items.values()) {
-      const [box, chosen, name] = [moved.get(item.id) ?? item, selected.has(item.id), nameOf(item)]
+      const [box, chosen] = [moved.get(item.id) ?? item, selected.has(item.id)]
+      const name = nameOf(item, chosen)
       const last = drawn.current.get(item.id)
       const same =
         last?.item === item && last.box === box && last.chosen === chosen && last.name === name
@@ -46,8 +52,9 @@ export function useFlow(sync: BoardSync, items: ReadonlyMap<string, Item>, nameO
   const drop = useCallback(() => {
     const boxes = movedNow.current
     move(NOTHING)
-    sync.edit(dropped(items, boxes))
-  }, [items, move, sync])
+    // Not `items`: it would make this another function, and draw all notes, at each change.
+    sync.edit(dropped(sync.snapshot().items, boxes))
+  }, [move, sync])
 
   const select = useCallback(
     (changes: Iterable<{ type: string; id?: string; selected?: boolean }>) => {
@@ -112,7 +119,7 @@ export function useFlow(sync: BoardSync, items: ReadonlyMap<string, Item>, nameO
 }
 
 /** How an item is read out; the same function as long as the words are the same. */
-export type Name = (item: Item) => string
+export type Name = (item: Item, selected: boolean) => string
 
 interface Drawn {
   item: Item

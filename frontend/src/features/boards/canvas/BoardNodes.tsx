@@ -1,6 +1,7 @@
 import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
+import { LEAST } from './actions'
 import { useBoardContext } from './context'
 import { authorName } from './useNames'
 import type { BoardNode } from './flow'
@@ -20,8 +21,8 @@ function Grips({ selected }: { selected: boolean }) {
       {canEdit && (
         <NodeResizer
           isVisible={selected && editing === null}
-          minWidth={SIZE.min * 2}
-          minHeight={SIZE.min * 2}
+          minWidth={LEAST}
+          minHeight={LEAST}
           maxWidth={SIZE.max}
           maxHeight={SIZE.max}
           onResizeEnd={resized}
@@ -73,7 +74,7 @@ export function Words({
         className={cn(
           'size-full overflow-hidden rounded-sm',
           note && 'board-note shadow-md',
-          item.suggested && 'border-2 border-dashed border-foreground/60',
+          item.suggested && 'border-2 border-dashed border-current/60',
         )}
       >
         {editing === id ? (

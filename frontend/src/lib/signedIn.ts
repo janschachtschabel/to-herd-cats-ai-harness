@@ -39,6 +39,13 @@ export function whileSignedIn(): AbortSignal {
   return stay.signal
 }
 
+/** Whether this tab still belongs to whoever was signed in when this was taken: true again
+ *  once the same person is back after a session that ended. For work that waits for her. */
+export function samePerson(): () => boolean {
+  const then = last
+  return () => last === then
+}
+
 /** Asks the server whose session the browser holds, as somebody may have signed in in
  *  another tab meanwhile, and ends this one's work if it is another person's. With no
  *  session left nothing changes here: the next request is refused and leads to the login. */

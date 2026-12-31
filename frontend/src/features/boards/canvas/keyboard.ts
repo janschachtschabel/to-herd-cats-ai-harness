@@ -15,6 +15,7 @@ export interface Keys {
   /** The bar with everything else for this thing. */
   bar: (id: string) => void
   move: (id: string, dx: number, dy: number) => void
+  resize: (id: string, dw: number, dh: number) => void
   remove: (id: string) => void
   deselect: () => void
 }
@@ -25,7 +26,8 @@ export function onBoardKey(event: KeyboardEvent<HTMLElement>, canEdit: boolean, 
   const on = event.target as HTMLElement
   const id = on.matches('.react-flow__node, .react-flow__edge') ? on.dataset.id : undefined
   if (event.key === 'Escape') return keys.deselect()
-  if (!id || event.ctrlKey || event.metaKey) return
+  const control = event.ctrlKey || event.metaKey
+  if (!id || (control && !(event.key in ARROWS))) return
   const act = (): boolean => {
     if (event.key === 'F10' && event.altKey) keys.bar(id)
     else if (event.altKey) return false
@@ -36,7 +38,8 @@ export function onBoardKey(event: KeyboardEvent<HTMLElement>, canEdit: boolean, 
     else if (event.key in ARROWS) {
       const [x, y] = ARROWS[event.key]!
       const far = event.shiftKey ? FAR : STEP
-      keys.move(id, x * far, y * far)
+      if (control) keys.resize(id, x * far, y * far)
+      else keys.move(id, x * far, y * far)
     } else return false
     return true
   }

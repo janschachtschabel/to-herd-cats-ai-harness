@@ -9,6 +9,7 @@ import { useWiki } from '@/features/wiki/WikiContext'
 import { ApiError } from '@/lib/api'
 import { boardAbilities } from './abilities'
 import { BoardMenu } from './BoardMenu'
+import { LostWords } from './LostWords'
 import { useBoard } from './queries'
 
 // The canvas weighs more than the rest of the page: only who opens a board loads it.
@@ -22,13 +23,19 @@ export function BoardScreen({ boardId }: { boardId: string }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { space } = useWiki()
-  const abilities = boardAbilities(useMe(), space.my_role)
+  const me = useMe()
+  const abilities = boardAbilities(me, space.my_role)
   const board = useBoard(boardId)
   const params = { spaceId: space.id }
   if (board.isPending) return <LoadingState />
   // Deleted, or no longer hers to see, while it was open.
   if (board.isError && (!board.data || isGone(board.error)))
-    return <ErrorState error={board.error} onRetry={() => void board.refetch()} />
+    return (
+      <div className="flex flex-col gap-6">
+        <ErrorState error={board.error} onRetry={() => void board.refetch()} />
+        <LostWords boardId={boardId} />
+      </div>
+    )
   const { title, no_ai } = board.data
   return (
     <section aria-label={title} className="flex flex-col gap-3">
@@ -53,7 +60,13 @@ export function BoardScreen({ boardId }: { boardId: string }) {
         />
       </div>
       <Suspense fallback={<LoadingState />}>
-        <BoardCanvas key={boardId} boardId={boardId} title={title} canEdit={abilities.edit} />
+        <BoardCanvas
+          // Never what one person wrote in the hands of the next one signed in here.
+          key={`${boardId}:${me?.user.id}`}
+          boardId={boardId}
+          title={title}
+          canEdit={abilities.edit}
+        />
       </Suspense>
     </section>
   )

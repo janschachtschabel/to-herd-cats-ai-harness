@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,6 +22,7 @@ export function ConflictDialog({
   onDecide: (text: string | null) => void
 }) {
   const { t } = useTranslation()
+  const content = useRef<HTMLDivElement>(null)
   const { kind, mine, theirs } = conflict
   const gone = theirs === null
   const both = `${theirs}\n\n${mine}`
@@ -29,7 +31,14 @@ export function ConflictDialog({
   return (
     <Dialog open>
       <DialogContent
+        ref={content}
+        tabIndex={-1}
         showCloseButton={false}
+        // Never on a button: it opens by itself, and the next key would choose.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          content.current?.focus()
+        }}
         onEscapeKeyDown={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"

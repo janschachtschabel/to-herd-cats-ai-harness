@@ -7,6 +7,8 @@ type Line = [string, Edit]
 
 const SIZES = { note: { w: 200, h: 200 }, text: { w: 260, h: 70 }, frame: { w: 640, h: 440 } }
 export type Tool = keyof typeof SIZES
+/** Smaller there is nothing left to take hold of. */
+export const LEAST = 40
 
 const layer = (items: Items, frame: boolean) =>
   [...items.values()].filter((i) => i.kind !== 'connection' && (i.kind === 'frame') === frame)
@@ -42,6 +44,16 @@ export function nudge(items: Items, ids: Iterable<string>, dx: number, dy: numbe
   return [...going].map((id) => {
     const { x, y } = items.get(id)!
     return [id, { op: 'change', patch: { x: place(x + dx), y: place(y + dy) } }]
+  })
+}
+
+/** Makes things wider and higher, or narrower and lower, by the keyboard. */
+export function stretch(items: Items, ids: Iterable<string>, dw: number, dh: number): Line[] {
+  return [...ids].flatMap((id): Line[] => {
+    const item = items.get(id)
+    if (!item || item.kind === 'connection') return []
+    const [w, h] = [Math.max(item.w + dw, LEAST), Math.max(item.h + dh, LEAST)]
+    return [[id, { op: 'change', patch: { w: size(w), h: size(h) } }]]
   })
 }
 

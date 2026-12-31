@@ -41,7 +41,7 @@
     },
     "canvas": {
       "label": "Whiteboard „{{title}}“",
-      "help": "Mit der Tabulatortaste von Element zu Element. Pfeiltasten verschieben es, mit Umschalt weiter. Eingabe ändert den Text, Leertaste wählt aus oder ab, Entf löscht, Alt+F10 öffnet weitere Aktionen, Escape hebt die Auswahl auf.",
+      "help": "Mit der Tabulatortaste von Element zu Element. Pfeiltasten verschieben es, mit Umschalt weiter, mit Strg machen sie es größer oder kleiner. Eingabe ändert den Text, Leertaste wählt aus oder ab, Entf löscht, Alt+F10 öffnet weitere Aktionen, Escape hebt die Auswahl auf.",
       "helpReader": "Mit der Tabulatortaste von Element zu Element. Leertaste wählt aus oder ab.",
       "start": "Doppelklick auf die Fläche legt eine Notiz an.",
       "startReader": "Auf diesem Whiteboard liegt noch nichts.",
@@ -129,12 +129,24 @@
       "problem": {
         "waiting": "Keine Verbindung. Deine Änderungen werden gespeichert, sobald sie wieder da ist. Lass die Seite so lange offen.",
         "stopped": "Deine letzten Änderungen sind nicht gespeichert. {{why}}",
-        "discard": "Änderungen verwerfen"
+        "discard": "Änderungen verwerfen",
+        "busy": "Deine letzten Änderungen konnten noch nicht gespeichert werden. Es wird gleich noch einmal versucht. Lass die Seite so lange offen."
       },
       "said": {
         "connectionGone": "Eine Verbindung fehlt jetzt: Jemand hat eines ihrer Enden gelöscht.",
         "kept": "Nicht gelöscht: Jemand hat den Text inzwischen geändert."
-      }
+      },
+      "selected": "ausgewählt",
+      "chosen_one": "{{count}} Element ausgewählt",
+      "chosen_other": "{{count}} Elemente ausgewählt"
+    },
+    "open": "Whiteboard öffnen",
+    "stuck": "Deine letzten Änderungen am Whiteboard „{{title}}“ sind nicht gespeichert.",
+    "lost": {
+      "title": "Dein Text, der nicht gespeichert wurde",
+      "text": "Das hattest du hier zuletzt geschrieben. Es wurde nicht mehr gespeichert: Kopiere es, bevor du die Seite verlässt.",
+      "copy": "Text kopieren",
+      "copied": "Kopiert"
     }
   },
   "errors": {

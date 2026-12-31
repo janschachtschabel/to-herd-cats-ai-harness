@@ -68,8 +68,14 @@ export class BoardServer implements BoardApi {
     for (const row of [...this.rows.values()])
       if (!row.deleted && [row.id, row.source_id, row.target_id].some((id) => gone.has(id!)))
         this.other(row.id, { deleted: true })
-    for (const row of [...this.rows.values()])
-      if (row.deleted && [row.id, row.source_id, row.target_id].some((id) => restore.includes(id!)))
+    const back = [...this.rows.values()].filter(
+      (row) =>
+        row.deleted && [row.id, row.source_id, row.target_id].some((id) => restore.includes(id!)),
+    )
+    const there = (id: string | null) => !this.rows.get(id!)?.deleted || restore.includes(id!)
+    for (const row of back)
+      // One whose other end is gone meanwhile stays away, without a word.
+      if (row.kind !== 'connection' || (there(row.source_id) && there(row.target_id)))
         this.other(row.id, { deleted: false })
     for (const item of create) this.write({ ...makeItem(), ...item, version: 1 })
   }

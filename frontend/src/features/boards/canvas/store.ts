@@ -148,7 +148,7 @@ export function settle(
       if (!item) next.set(id, edit)
     } else if (!item) continue
     else if (edit.op === 'change') {
-      const change = settled(item, edit)
+      const change = settled(base, item, edit)
       if (change.edit) next.set(id, change.edit)
       if (change.conflict) conflicts.push(change.conflict)
     } else if (edit.op === 'delete') {
@@ -162,11 +162,15 @@ export function settle(
   return { edits: next, conflicts, kept }
 }
 
-function settled(item: Stored, { patch, from }: Change): { edit?: Change; conflict?: Conflict } {
+function settled(
+  base: Base,
+  item: Stored,
+  { patch, from }: Change,
+): { edit?: Change; conflict?: Conflict } {
   const { text } = patch
   if (item.deleted) {
     if (!text || text === from) return {}
-    return { conflict: conflictOf(item, text, null) }
+    return { conflict: conflictOf(item, text, null, base) }
   }
   const left: Patch = {}
   for (const [name, value] of Object.entries(patch))
@@ -174,7 +178,7 @@ function settled(item: Stored, { patch, from }: Change): { edit?: Change; confli
       Object.assign(left, { [name]: value })
   let conflict: Conflict | undefined
   if (left.text !== undefined && item.text !== from) {
-    conflict = conflictOf(item, left.text, item.text)
+    conflict = conflictOf(item, left.text, item.text, base)
     delete left.text
   }
   const some = Object.keys(left).length > 0
@@ -192,13 +196,39 @@ const FIELDS: Record<keyof Patch, true> = {
   suggested: true,
 }
 
-export const conflictOf = (item: Item | Stored, mine: string, theirs: string | null) => ({
-  id: item.id,
-  kind: item.kind,
-  mine,
-  theirs,
-  at: { x: item.x, y: item.y },
-})
+export function conflictOf(
+  item: Item | Stored,
+  mine: string,
+  theirs: string | null,
+  base: Base,
+): Conflict {
+  return { id: item.id, kind: item.kind, mine, theirs, at: placeOf(item, base) }
+}
+
+/** Where an item lies; a connection has no place of its own, but between its ends. */
+function placeOf(item: Item | Stored, base: Base) {
+  const [a, b] = [base.get(item.source_id ?? ''), base.get(item.target_id ?? '')]
+  if (!a || !b) return { x: item.x, y: item.y }
+  return { x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2) }
+}
+
+/** The words in what is not stored, the newest of each item. */
+export function words(conflicts: Conflict[], ...layers: Edits[]): string[] {
+  const found = new Map<string, string>()
+  for (const edits of layers)
+    for (const [id, edit] of edits) {
+      const text =
+        edit.op === 'create'
+          ? edit.item.text
+          : edit.op === 'change'
+            ? edit.patch.text
+            : edit.op === 'restore'
+              ? edit.then?.patch.text
+              : undefined
+      if (text) found.set(id, text)
+    }
+  return [...conflicts.map((c) => c.mine), ...found.values()].filter(Boolean)
+}
 
 /** Whether so many more fit on the board. */
 export function hasRoom(items: Iterable<Item>, more: { elements: number; connections: number }) {
