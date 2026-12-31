@@ -69,6 +69,11 @@ def automation_out(view: AutomationView) -> AutomationOut:
         watch_space=NamedOut(id=automation.watch_space_id, name=row.watch_name if shown else None)
         if automation.watch_space_id is not None
         else None,
+        channel=NamedOut(
+            id=automation.filter_conversation_id, name=row.channel_name if shown else None
+        )
+        if automation.filter_conversation_id is not None
+        else None,
         last_run=last,
         upcoming=view.upcoming,
         abilities=AbilitiesOut.model_validate(view.abilities, from_attributes=True),

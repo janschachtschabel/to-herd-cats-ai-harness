@@ -62,7 +62,8 @@ class MailboxChangeIn(BaseModel):
     the password) is checked at the servers first and raises `route_version`. IMAP
     mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
     its incoming mail becomes tickets every reader of the space reads, task 15b) and
-    `ai_access` (a person's own mailbox only: her agents may read it, task 18)."""
+    `ai_access` (a person's own mailbox only: her agents may read it, task 18) and
+    `agents_send` (agents that work on their own send from it without asking)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -71,6 +72,7 @@ class MailboxChangeIn(BaseModel):
     file_sent: bool | None = None
     intake: bool | None = None
     ai_access: bool | None = None
+    agents_send: bool | None = None
     username: UserName | None = None
     password: Password | None = None
     imap_host: Host | None = None
@@ -99,7 +101,8 @@ class MailboxOut(BaseModel):
     `route_version` rises with every new route (a release of a send binds it).
     `intake`: a space's mailbox turns its incoming mail into tickets, since
     `intake_since`; `last_polled_at`: when the last poll that read everything began.
-    `ai_access`: her agents may read her personal mailbox (task 18)."""
+    `ai_access`: her agents may read her personal mailbox (task 18).
+    `agents_send`: agents that work on their own send from it without asking."""
 
     id: uuid.UUID
     kind: str
@@ -123,6 +126,7 @@ class MailboxOut(BaseModel):
     intake_since: datetime | None
     last_polled_at: datetime | None
     ai_access: bool
+    agents_send: bool
     version: int
 
     @classmethod
@@ -150,6 +154,7 @@ class MailboxOut(BaseModel):
             intake_since=box.intake_since,
             last_polled_at=box.last_polled_at,
             ai_access=box.ai_access,
+            agents_send=box.agents_send,
             version=box.version,
         )
 

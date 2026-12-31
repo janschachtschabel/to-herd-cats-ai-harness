@@ -12,8 +12,9 @@ Rights (spec 5.3) come only from `core/access.py`:
 
 import uuid
 from collections.abc import Iterable
+from datetime import datetime
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, Select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import (
@@ -107,6 +108,23 @@ class PageReader:
         if not await self.may_see(actor, page):
             raise page_not_found()
         return page
+
+    async def changed(
+        self,
+        actor: Actor,
+        space_id: uuid.UUID,
+        since: datetime,
+        limit: int,
+        *,
+        among: Select[uuid.UUID],
+    ) -> list[Page]:
+        """The space's pages the actor sees that changed since then, newest change first;
+        of them only those `among` selects."""
+        await require(self.session, actor, Action.SPACE_READ, space_id)
+        drafts = await sees_drafts(self.session, actor, space_id)
+        return await self.repo(actor).changed_pages(
+            space_id, since, drafts=drafts, limit=limit, among=among
+        )
 
     async def may_see(self, actor: Actor, page: Page) -> bool:
         if page.status == PageStatus.PUBLISHED:

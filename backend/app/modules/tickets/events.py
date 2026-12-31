@@ -2,7 +2,8 @@
 an event exists exactly when its change committed. One event per change:
 
 - `ticket.created` (payload `ticket_id`, `conversation_id`: the ticket's thread;
-  `fields`/`changes` name an assignee it was created with);
+  `fields`/`changes` name an assignee it was created with; `automatic`: a machine's
+  answer by mail made it, so no event rule starts);
 - `ticket.updated` (the same keys): `fields` names every field that changed, sorted;
   `changes` holds the old and new value for the fields with a value worth a timeline
   entry (`VALUED`): ids (status, assignee, parent, a page linked or unlinked) and
@@ -114,6 +115,7 @@ async def ticket_event(
     conversation_id: uuid.UUID | None,
     changes: Changes,
     run_id: uuid.UUID | None = None,
+    automatic: bool = False,
 ) -> None:
     await emit(
         session,
@@ -122,7 +124,8 @@ async def ticket_event(
         space_id=space_id,
         subject_type="ticket",
         subject_id=ticket_id,
-        payload=payload(ticket_id, conversation_id, changes, run_id),
+        payload=payload(ticket_id, conversation_id, changes, run_id)
+        | ({"automatic": True} if automatic else {}),
     )
 
 

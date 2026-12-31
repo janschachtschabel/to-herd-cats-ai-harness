@@ -28,6 +28,7 @@ from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import get_settings
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.pagination import Page, PageParams, decode_id_cursor, encode_id_cursor
+from app.modules.agents.models import Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.standing import agent_not_found, visible_agent
 from app.modules.ai.access import ai_not_found
@@ -91,13 +92,21 @@ class AutomationService:
             raise ai_not_found()
         return plan(schedule, self.clock.now()).terms
 
-    async def create(self, actor: Actor, body: AutomationCreate) -> AutomationView:
+    async def checked(
+        self, actor: Actor, body: AutomationCreate
+    ) -> tuple[Agent, Conversation, Planned]:
+        """What `create` refuses before it writes: also asked by an agent's tool before
+        the person is asked for a release (`agents/toolbox/automation_tools.py`)."""
         if not await can(self.session, actor, Action.AI_USE):
             raise ai_not_found()
         planned = plan(body.schedule, self.clock.now())
         agent = await visible_agent(self.session, actor, body.agent_id)
         place = await placing.find(self.session, actor, agent, body.place)
         await placing.check(self.session, actor, agent, place, planned)
+        return agent, place, planned
+
+    async def create(self, actor: Actor, body: AutomationCreate) -> AutomationView:
+        agent, place, planned = await self.checked(actor, body)
         await hold_room(self.session, actor.org_id, actor.principal.id)
         automation = Automation(
             org_id=actor.org_id,
@@ -267,10 +276,10 @@ def _current(automation: Automation) -> Planned:
 
 
 def _listens_elsewhere(automation: Automation, planned: Planned) -> bool:
-    """An event rule given another kind of event or another space."""
+    """An event rule given another kind of event, space or channel."""
     if planned.kind != AutomationKind.EVENT:
         return False
-    names = ("event_type", "watch_space_id")
+    names = ("event_type", "watch_space_id", "filter_conversation_id")
     return any(getattr(automation, name) != planned.columns[name] for name in names)
 
 

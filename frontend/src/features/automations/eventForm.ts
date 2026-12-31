@@ -14,8 +14,12 @@ export const DEFAULT_QUIET_MINUTES = QUIET.default / 60
 const COLLECTED: readonly EventType[] = ['page.changed', 'calendar.changed']
 export const COLLECTED_QUIET_MINUTES = 30
 export const collects = (type: EventType) => COLLECTED.includes(type)
-export const defaultQuiet = (type: EventType) =>
-  String(collects(type) ? COLLECTED_QUIET_MINUTES : DEFAULT_QUIET_MINUTES)
+/** Who writes in a channel waits for the answer. */
+export const MESSAGE_QUIET_MINUTES = 1
+export const defaultQuiet = (type: EventType) => {
+  if (type === 'message.posted') return String(MESSAGE_QUIET_MINUTES)
+  return String(collects(type) ? COLLECTED_QUIET_MINUTES : DEFAULT_QUIET_MINUTES)
+}
 
 /** Another kind of event; a quiet time nobody typed follows it. */
 export function eventTypePatch(
@@ -34,6 +38,7 @@ export function eventSchedule(values: AutomationValues): ScheduleIn | null {
   const filters = values.eventType === 'ticket.created'
   const watched = values.placeType === 'dm'
   if (watched && !values.watchSpaceId) return null
+  const channel = watched && values.eventType === 'message.posted' && values.watchChannelId
   return {
     kind: 'event',
     event_type: values.eventType,
@@ -41,6 +46,7 @@ export function eventSchedule(values: AutomationValues): ScheduleIn | null {
     filter_tag_id: filters && values.tagId ? values.tagId : null,
     filter_ticket_kind: filters && values.ticketKind ? values.ticketKind : null,
     ...(watched && { watch_space_id: values.watchSpaceId }),
+    ...(channel && { channel_id: channel }),
   }
 }
 

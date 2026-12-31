@@ -11,11 +11,12 @@ import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { canEditMembers } from '@/features/spaces/display'
 import { useSpaces } from '@/features/spaces/queries'
-import type { Schemas, SpaceRole } from '@/lib/api'
+import type { Schemas, Space, SpaceRole } from '@/lib/api'
 import { useAgentSpaces } from '../adminQueries'
 import { useUpdateAgent, type Agent } from '../queries'
 import { useSetMembership } from './memberships'
 import { SetupSection } from './SetupSection'
+import { WritePolicy } from './WritePolicy'
 
 /** The roles offered here; a space's settings offer all of them. */
 const OFFERED: readonly SpaceRole[] = ['viewer', 'editor']
@@ -53,6 +54,7 @@ function Memberships({ agent, fixed }: { agent: Agent; fixed: boolean }) {
   const spaces = useSpaces()
   const change = useSetMembership(agent.id)
   const editable = fixed ? [] : spaces.items.filter(canEditMembers)
+  const known = new Map(spaces.items.map((space) => [space.id, space]))
   const mine = new Set(editable.map((space) => space.id))
   const held = new Set(members.items.map((space) => space.id))
   return (
@@ -71,6 +73,7 @@ function Memberships({ agent, fixed }: { agent: Agent; fixed: boolean }) {
             <MembershipRow
               key={space.id}
               space={space}
+              known={known.get(space.id)}
               editable={mine.has(space.id)}
               pending={change.isPending}
               onRole={(role) => change.mutate({ spaceId: space.id, role })}
@@ -113,11 +116,14 @@ function useRoleLabel() {
 
 function MembershipRow({
   space,
+  known,
   editable,
   pending,
   onRole,
 }: {
   space: Schemas['AgentSpaceOut']
+  /** The space as the reader's own list has it. */
+  known: Space | undefined
   editable: boolean
   pending: boolean
   onRole: (role: SpaceRole | null) => void
@@ -164,6 +170,7 @@ function MembershipRow({
       ) : (
         <Badge variant="secondary">{label(space.role)}</Badge>
       )}
+      {space.role !== 'viewer' && <WritePolicy held={space} space={known} />}
     </li>
   )
 }

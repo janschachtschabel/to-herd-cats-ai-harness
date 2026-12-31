@@ -49,6 +49,7 @@ def dumps(mail: ReadMail) -> bytes:
         "attachments": [_info(a) for a in mail.attachments],
         "attachments_complete": mail.attachments_complete,
         "problems": list(mail.problems),
+        "automatic": mail.automatic,
     }
     return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode()
 
@@ -72,6 +73,7 @@ def loads(data: bytes) -> ReadMail:
             attachments=tuple(_load_info(a) for a in _list(body["attachments"], MAX_ATTACHMENTS)),
             attachments_complete=_bool(body["attachments_complete"]),
             problems=tuple(_code(c) for c in _list(body["problems"], len(problems.CODES))),
+            automatic=_bool(body["automatic"]),
         )
     except (KeyError, TypeError, ValueError, RecursionError) as exc:
         raise TransportError("unreadable answer") from exc

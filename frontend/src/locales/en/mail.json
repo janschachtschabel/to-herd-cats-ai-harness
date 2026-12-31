@@ -292,6 +292,18 @@
       "disable": "Close to agents",
       "confirmTitle": "Open this mailbox to your agents?",
       "confirm": "Open"
+    },
+    "agentsSend": {
+      "title": "Sending without asking",
+      "on": "Agents that work on their own send from this mailbox without asking first.",
+      "off": "The agent asks before every e-mail.",
+      "warning": "Careful: switched on, e-mails go out that no person has read before, and they cannot be called back. With a cleverly written e-mail, strangers can lead the agent to a wrong answer or to sending them content it may read, also from your own mailbox.",
+      "whoOwn": "This applies to all agents your mailbox is open to that are set to “Works on its own” and level 4, while they work alone with you or in your own automatic tasks. Without asking, at most three e-mails in 24 hours go to the same address, and only drafts the agent wrote itself and nobody changed.",
+      "whoTeam": "This applies to all agents that may write in this space and are set to “Works on its own” and level 4. Without asking, at most three e-mails in 24 hours go to the same address, and only drafts the agent wrote itself and nobody changed.",
+      "enable": "Allow sending without asking …",
+      "disable": "Ask again",
+      "confirmTitle": "Let e-mails go out without asking?",
+      "confirm": "Allow anyway"
     }
   },
   "errors": {
@@ -363,7 +375,8 @@
       "sending": "Mail is being sent from this mailbox right now. Try again shortly.",
       "unavailable": "The mailbox is resting.",
       "username_invalid": "This user name does not work.",
-      "version_conflict": "The mailbox was changed meanwhile."
+      "version_conflict": "The mailbox was changed meanwhile.",
+      "agents_send_needs_access": "Open the mailbox to your agents first. Only then can you allow sending without asking."
     }
   }
 }

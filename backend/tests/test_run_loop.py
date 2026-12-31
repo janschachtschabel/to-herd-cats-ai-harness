@@ -32,7 +32,7 @@ from app.runtime.loop import Halt, Reply, ToolCall, ToolResult, run_loop, storab
 from app.runtime.models import wrap_model
 from app.runtime.untrusted import MAX_TOOL_CHARS, frame_untrusted
 
-TOOLS = offered()
+TOOLS = offered(assistant=False)
 
 
 class Host:

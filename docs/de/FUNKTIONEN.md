@@ -104,7 +104,8 @@ Agenten. Mehr: [KI](KI.md), [Agenten](AGENTEN.md).
 ## Arbeit, die von selbst läuft
 
 Automatische Aufgaben geben einem Agenten Arbeit einmal, nach Zeitplan oder wenn sich in einem
-Bereich etwas ändert (Seiten, Kalender, Teampostfach, Tickets), im Rahmen eines Tagesbudgets. Über MCP arbeiten KI-Clients wie
+Bereich etwas ändert (Seiten, Nachrichten im Kanal, Kalender, Teampostfach, Tickets), im Rahmen eines
+Tagesbudgets. Mit einem Schalter erledigt ein Agent das, ohne jedes Mal zu fragen. Über MCP arbeiten KI-Clients wie
 Claude Code oder Codex mit einem Zugangstoken, nie mit mehr Rechten als ihre Person;
 erlaubt es die Verwaltung, beauftragen sie auch die KI-Mitarbeiter der App und holen
 deren Antwort ab.

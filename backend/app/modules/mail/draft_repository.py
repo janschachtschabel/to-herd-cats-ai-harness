@@ -9,6 +9,7 @@ from datetime import datetime
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.principal import PrincipalType
 from app.modules.mail.draft_models import OPEN, DraftState, MailDraft
 
 
@@ -41,6 +42,16 @@ class DraftRepository:
             MailDraft.org_id == self.org_id, MailDraft.run_id == run_id
         )
         return int(await self.session.scalar(stmt) or 0)
+
+    async def agents_mailed(self, mailbox_id: uuid.UUID, since: datetime) -> list[str]:
+        """The addresses agents mailed from the mailbox after `since`, one entry a mail
+        (at most a day's sends: `HERD_MAIL_SEND_PER_DAY`)."""
+        stmt = select(MailDraft.to, MailDraft.cc).where(
+            MailDraft.mailbox_id == mailbox_id,
+            MailDraft.sending_at > since,
+            MailDraft.author_type == PrincipalType.AGENT.value,
+        )
+        return [p["address"] for to, cc in await self.session.execute(stmt) for p in (*to, *cc)]
 
     async def any_sending(self, mailbox_id: uuid.UUID, since: datetime) -> bool:
         """Whether a send of the mailbox may still be running: a `sending` draft whose

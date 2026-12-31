@@ -200,6 +200,36 @@ class AutomationRepository:
             stmt = stmt.with_for_update(of=Message).execution_options(populate_existing=True)
         return await self.session.scalar(stmt)
 
+    async def root_at_place(
+        self, automation_id: uuid.UUID, message_id: uuid.UUID, *, lock: bool = False
+    ) -> Message | None:
+        """The message as a thread's root in the channel the automation stands in (None:
+        gone, or elsewhere)."""
+        stmt = (
+            select(Message)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .join(Automation, Automation.conversation_id == Conversation.id)
+            .where(
+                Message.org_id == self.org_id,
+                Message.id == message_id,
+                Message.parent_id.is_(None),
+                Message.deleted_at.is_(None),
+                Automation.id == automation_id,
+                Conversation.kind == ConversationKind.CHANNEL,
+            )
+        )
+        if lock:
+            stmt = stmt.with_for_update(of=Message).execution_options(populate_existing=True)
+        return await self.session.scalar(stmt)
+
+    async def has_written(self, run_id: uuid.UUID, conversation_id: uuid.UUID) -> bool:
+        stmt = (
+            select(Message.id)
+            .where(Message.conversation_id == conversation_id, Message.run_id == run_id)
+            .where(Message.org_id == self.org_id)
+        )
+        return await self.session.scalar(stmt.limit(1)) is not None
+
     async def pause(self, automation: Automation, reason: PausedReason) -> None:
         """Paused (locked by the caller); it keeps its next term."""
         automation.state = AutomationState.PAUSED

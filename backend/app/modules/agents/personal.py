@@ -13,7 +13,12 @@
   the owner has AI); given ones must be those (422 `ai.connection_not_found`,
   `ai.model_unknown`). A run takes the owner's assignment as it is when it starts
   (`standing.run_target`), so a change by an admin applies from the next run.
-- **Level**: at most 2 (403 `agent.level_denied`), also when an admin sets it.
+- **Level**: at most PERSONAL_MAX_LEVEL (4: it writes itself; 403 `agent.level_denied`
+  above it, also when an admin sets it), set by the owner alone, as is `autonomous`
+  (Jan, 30 Dec 2026): it writes with her rights, in her personal space only. What
+  leaves (level 4) asks her each time, but a mail from a mailbox she opened to that.
+  Nor does an admin loosen a tool she set, or change the instructions or skills of one
+  above level 2 or autonomous.
 - **Spaces**: a member (`editor`) of its owner's personal space only, from its creation;
   adding it to any other space is refused (422 `agent.personal_space_only`; to
   someone who may not see it: 404 `agent.not_found`).
@@ -26,7 +31,7 @@
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,7 +44,8 @@ from app.core.repository import advisory_xact_lock
 from app.modules.agents.models import Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.agents.standing import agent_not_found
-from app.modules.agents.toolbox.policy import FREE_LEVEL
+from app.modules.agents.toolbox.external import tool_id_of
+from app.modules.agents.toolbox.policy import FREE_LEVEL, PERSONAL_MAX_LEVEL, Grant
 from app.modules.ai.effective import Effective, effective_assignment
 from app.modules.audit.recorder import record_agent_admin_access
 from app.modules.spaces.repository import SpaceRepository
@@ -87,8 +93,45 @@ def check_given(
         raise ValidationFailed(code="ai.model_unknown")
     if responsible_user_id is not None and responsible_user_id != owner:
         raise ValidationFailed(code="agent.responsible_invalid")
-    if level is not None and level > FREE_LEVEL:
+    if level is not None and level > PERSONAL_MAX_LEVEL:
         raise Forbidden(code="agent.level_denied")
+
+
+def check_widened(actor: Actor, agent: Agent, level: int | None, autonomous: bool | None) -> None:
+    """It acts with its owner's rights: only she lets it do more than propose; an admin
+    may still take that back."""
+    if agent.owner_user_id == actor.principal.id:
+        return
+    if (level or 0) > max(agent.level, FREE_LEVEL) or (autonomous and not agent.autonomous):
+        raise Forbidden(code="agent.level_denied")
+
+
+def check_steered(actor: Actor, agent: Agent) -> None:
+    """What an agent that writes by itself with her rights is told to do (instructions,
+    skills), its owner alone changes; an admin takes the level back first."""
+    if agent.owner_user_id in (None, actor.principal.id):
+        return
+    if agent.level > FREE_LEVEL or agent.autonomous:
+        raise Forbidden(code="agent.level_denied")
+
+
+def check_loosened(
+    actor: Actor, agent: Agent, before: Mapping[str, str], after: Mapping[str, Grant]
+) -> None:
+    """Nobody but its owner loosens what she set for a tool, by a looser entry or none."""
+    if agent.owner_user_id in (None, actor.principal.id):
+        return
+    for name in {*before, *after}:
+        had = Grant(before[name]) if name in before else None
+        if _looseness(name, after.get(name)) > _looseness(name, had):
+            raise Forbidden(code="agent.level_denied")
+
+
+def _looseness(name: str, entry: Grant | None) -> int:
+    """No entry: an external tool is not offered, one of the catalog as its level says."""
+    if entry is None:
+        return 0 if tool_id_of(name) is not None else 2
+    return {Grant.BLOCK: 0, Grant.CONFIRM: 1, Grant.ALLOW: 3}[entry]
 
 
 async def within_limit(session: AsyncSession, org_id: uuid.UUID, owner: uuid.UUID) -> None:
