@@ -324,7 +324,7 @@
       },
       "HERD_MAIL_MAX_SENDS_PER_RUN": {
         "label": "Gesendete Mails je Agentenlauf",
-        "help": "Höchstens so viele Mails sendet ein Agentenlauf (jede nach Freigabe)."
+        "help": "Höchstens so viele Mails sendet ein Agentenlauf, mit oder ohne Freigabe."
       },
       "HERD_DRIVE_READ_MAX_BYTES": {
         "label": "Größte gelesene Drive-Datei",

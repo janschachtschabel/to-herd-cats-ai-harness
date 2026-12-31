@@ -207,6 +207,8 @@ function EventDetails({ automation }: { automation: Automation }) {
     <span className="text-muted-foreground">
       {automation.watch_space &&
         `${t('automations.detail.watch', { space: nameOf(automation.watch_space) ?? t('automations.place.unnamed') })} · `}
+      {automation.channel &&
+        `${t('automations.detail.watchChannel', { name: automation.channel.name ?? t('automations.place.unnamed') })} · `}
       {t('automations.detail.quiet', { count: minutes })}
       {automation.filter_ticket_kind &&
         ` · ${t('automations.detail.filterKind', { kind: t(`tickets.kinds.${automation.filter_ticket_kind}`) })}`}

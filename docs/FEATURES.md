@@ -103,7 +103,8 @@ connection the app works fully, just without agents. More: [AI](AI.md),
 ## Work that runs on its own
 
 Automatic tasks give an agent work once, on a schedule or when something changes in a
-space (pages, calendar, team mailbox, tickets), within a daily budget. Over MCP, AI clients such as Claude Code or Codex work
+space (pages, messages in a channel, calendar, team mailbox, tickets), within a daily budget.
+With a switch, an agent does this work without asking each time. Over MCP, AI clients such as Claude Code or Codex work
 with an access token, never with more rights than their person; if the administration
 allows it, they also give the app's own AI members work and fetch the answer. More:
 [Agents](AI-AGENTS.md), [MCP](MCP.md).

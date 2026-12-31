@@ -10,9 +10,18 @@
     },
     "agent": {
       "title": "Wann der Agent aktiv wird",
-      "description": "Er antwortet immer, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan, als regelmäßiger Blick auf das Wichtige oder wenn sich Seiten, Termine, E-Mails oder Tickets ändern.",
+      "description": "Er antwortet immer, wenn ihn jemand anschreibt, erwähnt oder ihm ein Ticket gibt. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan, als regelmäßiger Blick auf das Wichtige oder wenn sich Seiten, Termine oder Tickets ändern oder neue E-Mails oder Nachrichten in Kanälen eintreffen. Du kannst ihm eine Aufgabe auch einfach im Gespräch auftragen oder in seine Anweisungen schreiben.",
       "empty": "Noch keine Aufgaben. Der Agent arbeitet nur, wenn ihn jemand fragt.",
-      "draft": "Aufgaben kann ein Agent erst übernehmen, wenn er aktiv ist."
+      "draft": "Aufgaben kann ein Agent erst übernehmen, wenn er aktiv ist.",
+      "fromInstructions": {
+        "action": "Aus den Anweisungen einrichten",
+        "hint": "Der Agent liest seine Anweisungen und schlägt dir passende Aufgaben vor. Jede gilt erst, wenn du sie freigibst.",
+        "noInstructions": "Schreibe zuerst in die Anweisungen, wann der Agent von selbst arbeiten soll, etwa: „Fasse jeden Freitag die neuen Seiten zusammen.“",
+        "levelLow": "Dafür braucht der Agent mindestens Stufe 2.",
+        "message": "Lies deine Anweisungen und richte die automatischen Aufgaben ein, die darin stehen: wann du von selbst arbeiten sollst und worauf du achten sollst. Sieh zuerst nach, welche Aufgaben es schon gibt, und lege keine doppelt an. Wenn etwas unklar ist, frag mich. Wenn in den Anweisungen nichts davon steht, sag mir das.",
+        "unsaved": "Speichere zuerst die Anweisungen. Der Agent liest nur, was gespeichert ist.",
+        "notActive": "Das geht erst, wenn der Agent aktiv ist."
+      }
     },
     "space": {
       "tab": "Automatische Aufgaben",
@@ -44,7 +53,7 @@
       "once": "Einmal zu einem Zeitpunkt.",
       "recurring": "Nach einem Zeitplan, etwa jeden Werktag um 9 Uhr.",
       "heartbeat": "In festen Abständen innerhalb aktiver Stunden eine Checkliste durchgehen.",
-      "event": "Wenn sich in einem Wissensbereich etwas ändert: Seiten, Termine, E-Mails, Tickets."
+      "event": "Wenn in einem Wissensbereich etwas geschieht: neue Seiten, Termine, E-Mails, Tickets oder Nachrichten in Kanälen."
     },
     "states": {
       "active": "Aktiv",
@@ -111,7 +120,8 @@
       "page_published": "Seite veröffentlicht",
       "ticket_created": "Ticket angelegt",
       "attachment_uploaded": "Anhang hochgeladen",
-      "page_review_due": "Prüffrist einer Seite abgelaufen"
+      "page_review_due": "Prüffrist einer Seite abgelaufen",
+      "message_posted": "Neue Nachricht in einem Kanal"
     },
     "outcomes": {
       "started": "Gestartet",
@@ -146,7 +156,8 @@
       "notFound": "Diese Aufgabe gibt es nicht, oder du darfst sie nicht sehen.",
       "termErrors_one": "Der letzte Termin ließ sich nicht auslösen; das System versucht es später erneut.",
       "termErrors_other": "Die letzten {{count}} Termine ließen sich nicht auslösen; das System versucht es später erneut.",
-      "watch": "Achtet auf {{space}}"
+      "watch": "Achtet auf {{space}}",
+      "watchChannel": "Kanal #{{name}}"
     },
     "actions": {
       "label": "Aktionen",
@@ -251,7 +262,10 @@
       "watchEmpty": "Der Agent liest keinen Bereich, den du auch liest. Was er sieht, stellst du auf seiner Seite unter „Wissensbereiche“ ein.",
       "watchNone": "Bereich wählen …",
       "watchRights": "Das Ergebnis geht nur an dich, in deine Direktnachricht mit dem Agenten. Jeder Lauf zählt auf dein KI-Budget.",
-      "collectHint": "So lange sammelt der Agent Änderungen, dann startet ein Lauf für alle zusammen. Eine längere Zeit spart KI-Kosten."
+      "collectHint": "So lange sammelt der Agent Änderungen, dann startet ein Lauf für alle zusammen. Eine längere Zeit spart KI-Kosten.",
+      "watchChannel": "Kanal, auf den der Agent achtet",
+      "watchChannelAll": "Alle Kanäle des Bereichs",
+      "channelListensHint": "Der Agent hört in diesem Kanal mit und antwortet im Thread der Nachricht. Er muss Mitglied des Bereichs sein."
     },
     "eventHints": {
       "page_changed": "Eine veröffentlichte Seite ist neu oder hat einen neuen Inhalt. Entwürfe und Importe zählen nicht.",
@@ -260,7 +274,43 @@
       "mail_received": "Der Eingang eines Team-Postfachs hat aus einer E-Mail ein Ticket oder eine Antwort im Ticket gemacht. Persönliche Postfächer lösen nichts aus.",
       "ticket_created": "Im Bereich wird ein Ticket angelegt.",
       "attachment_uploaded": "An eine Seite des Bereichs wird eine Datei gehängt.",
-      "page_review_due": "Die Prüffrist einer Seite ist abgelaufen."
+      "page_review_due": "Die Prüffrist einer Seite ist abgelaufen.",
+      "message_posted": "Ein Mensch schreibt in einem Kanal, den der Agent lesen darf. Wird der Agent darin erwähnt, antwortet er ohnehin; dann startet die Aufgabe nicht noch einmal. Direktnachrichten und andere Agenten lösen nichts aus. Für E-Mails wähle „Neue E-Mail“."
+    },
+    "presets": {
+      "label": "Mit einer Vorlage beginnen",
+      "none": "Ohne Vorlage",
+      "hint": "Eine Vorlage füllt das Formular aus. Du kannst danach alles ändern.",
+      "answer": {
+        "name": "Fragen in einem Kanal beantworten",
+        "hint": "Der Agent hört mit und antwortet, wenn er etwas beitragen kann.",
+        "instruction": "Lies die neuen Nachrichten. Steht darin eine Frage, die du aus dem Wissen des Bereichs beantworten kannst, dann antworte kurz und verlinke die Seite, aus der du es weißt. Wenn du es nicht sicher weißt, sag das und nenne, wer es wissen könnte. Auf Nachrichten ohne Frage antworte nur, wenn du dringend etwas richtigstellen musst."
+      },
+      "pages": {
+        "name": "Neue und geänderte Wiki-Seiten zusammenfassen",
+        "hint": "Änderungen werden eine Weile gesammelt und kommen dann in einer Nachricht.",
+        "instruction": "Lies die neuen und geänderten Seiten. Fasse in höchstens fünf Sätzen zusammen, was neu ist und für wen es wichtig ist. Verlinke jede Seite. Weise auf Widersprüche zu anderen Seiten hin."
+      },
+      "tickets": {
+        "name": "Neue Tickets einordnen",
+        "hint": "Der Agent sieht sich jedes neue Ticket an, auch solche aus E-Mails. Bei Tickets aus E-Mails fragt er vor dem Kommentar nach, wenn er nicht selbstständig arbeitet.",
+        "instruction": "Sieh dir das neue Ticket an. Suche nach ähnlichen Tickets und passenden Wiki-Seiten. Schreibe einen kurzen Kommentar ins Ticket: worum es geht, was noch fehlt, was hilft und ob es das Ticket schon gibt."
+      },
+      "mailbox": {
+        "name": "Eigenes Postfach durchsehen",
+        "hint": "Öffne dein Postfach vorher in deinem Profil für deine Agenten. Neue E-Mails in deinem eigenen Postfach lösen nichts aus; der Agent sieht stattdessen regelmäßig nach.",
+        "instruction": "Sieh dir die neuesten E-Mails in meinem Postfach an und beachte nur die, die nach deinem letzten Durchgang gekommen sind. Beim ersten Mal nimm die von heute. Nenne mir die, die eine Antwort oder eine Entscheidung brauchen, mit Absender und einem Satz. Entwirf für einfache Fälle eine Antwort. Newsletter und Werbung lass weg. Gibt es nichts Neues, melde dich nicht."
+      },
+      "weekly": {
+        "name": "Wochenbericht schreiben",
+        "hint": "Jeden Freitag um 14 Uhr. Tag und Uhrzeit kannst du ändern.",
+        "instruction": "Schreibe einen kurzen Bericht über die letzten sieben Tage. Suche dafür die Tickets und Seiten, die sich seitdem geändert haben: Welche Tickets wurden fertig, welche hängen, welche Seiten sind neu oder wichtig geändert? Nenne auch die Termine der nächsten sieben Tage. Höchstens eine halbe Seite, mit Links."
+      },
+      "wiki": {
+        "name": "Wiki pflegen",
+        "hint": "Jeden Montag um 7 Uhr. Ab Stufe 3 ändert der Agent Seiten selbst, wo der Bereich das erlaubt, sonst schlägt er Änderungen vor.",
+        "instruction": "Gehe die Seiten durch, die sich seit deinem letzten Durchgang geändert haben, beim ersten Mal die der letzten sieben Tage. Suche veraltete Angaben, Widersprüche, doppelte Seiten und fehlende Verweise. Behebe Eindeutiges und fasse am Ende zusammen, was du geändert hast und was ein Mensch entscheiden muss."
+      }
     }
   },
   "errors": {

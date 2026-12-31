@@ -10,9 +10,18 @@
     },
     "agent": {
       "title": "When the agent works",
-      "description": "It always answers when someone writes to it, mentions it or gives it a ticket. With automatic tasks it also works by itself: once, on a schedule, as a regular look at what matters, or when pages, events, e-mail or tickets change.",
+      "description": "It always answers when someone writes to it, mentions it or gives it a ticket. With automatic tasks it also works by itself: once, on a schedule, as a regular look at what matters, or when pages, events or tickets change or new e-mails or messages in channels arrive. You can also simply give it a task in a conversation or write it into its instructions.",
       "empty": "No automatic tasks yet. The agent works only when someone asks it.",
-      "draft": "An agent can take on automatic tasks only once it is active."
+      "draft": "An agent can take on automatic tasks only once it is active.",
+      "fromInstructions": {
+        "action": "Set up from the instructions",
+        "hint": "The agent reads its instructions and proposes matching tasks. Each one starts only once you release it.",
+        "noInstructions": "First write into the instructions when the agent should work by itself, for example: “Summarise the new pages every Friday.”",
+        "levelLow": "The agent needs at least level 2 for this.",
+        "message": "Read your instructions and set up the automatic tasks they speak of: when you should work by yourself and what you should watch. First check which tasks exist already and do not make any twice. If something is unclear, ask me. If your instructions say nothing about this, tell me so.",
+        "unsaved": "Save the instructions first. The agent reads only what is saved.",
+        "notActive": "This works only once the agent is active."
+      }
     },
     "space": {
       "tab": "Automatic tasks",
@@ -44,7 +53,7 @@
       "once": "Once, at a set time.",
       "recurring": "On a schedule, such as every weekday at 9.",
       "heartbeat": "Go through a checklist at fixed intervals within active hours.",
-      "event": "When something changes in a space: pages, events, e-mail, tickets."
+      "event": "When something happens in a space: new pages, events, e-mail, tickets or messages in channels."
     },
     "states": {
       "active": "Active",
@@ -111,7 +120,8 @@
       "page_published": "Page published",
       "ticket_created": "Ticket created",
       "attachment_uploaded": "Attachment uploaded",
-      "page_review_due": "A page's review is due"
+      "page_review_due": "A page's review is due",
+      "message_posted": "New message in a channel"
     },
     "outcomes": {
       "started": "Started",
@@ -146,7 +156,8 @@
       "notFound": "This automatic task does not exist, or you may not see it.",
       "termErrors_one": "The last term could not fire; the system tries again later.",
       "termErrors_other": "The last {{count}} terms could not fire; the system tries again later.",
-      "watch": "Watches {{space}}"
+      "watch": "Watches {{space}}",
+      "watchChannel": "Channel #{{name}}"
     },
     "actions": {
       "label": "Actions",
@@ -251,7 +262,10 @@
       "watchEmpty": "The agent reads no space that you read too. What it sees is set on its page under “Knowledge areas”.",
       "watchNone": "Choose a space …",
       "watchRights": "The result goes to you alone, into your direct message with the agent. Every run counts towards your AI budget.",
-      "collectHint": "The agent collects changes for this long, then one run starts for all of them. A longer time saves AI costs."
+      "collectHint": "The agent collects changes for this long, then one run starts for all of them. A longer time saves AI costs.",
+      "watchChannel": "Channel the agent watches",
+      "watchChannelAll": "All channels of the space",
+      "channelListensHint": "The agent listens in this channel and answers in the message’s thread. It must be a member of the space."
     },
     "eventHints": {
       "page_changed": "A published page is new or has new content. Drafts and imports do not count.",
@@ -260,7 +274,43 @@
       "mail_received": "The intake of a team mailbox turned an e-mail into a ticket or a reply in one. Personal mailboxes start nothing.",
       "ticket_created": "A ticket is created in the space.",
       "attachment_uploaded": "A file is attached to a page of the space.",
-      "page_review_due": "A page's review is due."
+      "page_review_due": "A page's review is due.",
+      "message_posted": "A person writes in a channel the agent may read. When the message mentions the agent, it answers anyway, and the task does not start a second time. Direct messages and other agents start nothing. For e-mails choose “New e-mail”."
+    },
+    "presets": {
+      "label": "Start with a template",
+      "none": "No template",
+      "hint": "A template fills in the form. You can change everything afterwards.",
+      "answer": {
+        "name": "Answer questions in a channel",
+        "hint": "The agent listens and answers when it can contribute.",
+        "instruction": "Read the new messages. If one asks something you can answer from the knowledge in this space, answer briefly and link the page you know it from. If you are not sure, say so and name who might know. Answer messages without a question only when something urgently needs correcting."
+      },
+      "pages": {
+        "name": "Summarise new and changed wiki pages",
+        "hint": "Changes are collected for a while and then arrive in one message.",
+        "instruction": "Read the new and changed pages. Summarise in at most five sentences what is new and for whom it matters. Link every page. Point out contradictions with other pages."
+      },
+      "tickets": {
+        "name": "Sort new tickets",
+        "hint": "The agent looks at every new ticket, also those made from e-mails. For tickets made from e-mails it asks before it comments unless it works on its own.",
+        "instruction": "Look at the new ticket. Search for similar tickets and matching wiki pages. Write a short comment on the ticket: what it is about, what is still missing, what helps, and whether the ticket exists already."
+      },
+      "mailbox": {
+        "name": "Go through my own mailbox",
+        "hint": "First open your mailbox to your agents in your profile. New e-mails in your own mailbox start nothing; the agent looks regularly instead.",
+        "instruction": "Look at the newest e-mails in my mailbox and consider only those that came after your last round. The first time, take today’s. Name those that need an answer or a decision, with the sender and one sentence. Draft an answer for simple cases. Leave out newsletters and advertising. If there is nothing new, stay silent."
+      },
+      "weekly": {
+        "name": "Write a weekly report",
+        "hint": "Every Friday at 14:00. You can change day and time.",
+        "instruction": "Write a short report on the last seven days. Look for the tickets and pages that changed since then: which tickets were finished, which are stuck, which pages are new or changed in an important way? Also name the events of the next seven days. Half a page at most, with links."
+      },
+      "wiki": {
+        "name": "Look after the wiki",
+        "hint": "Every Monday at 07:00. From level 3 the agent changes pages itself where the space allows it; otherwise it proposes changes.",
+        "instruction": "Go through the pages that changed since your last round, the first time those of the last seven days. Look for outdated facts, contradictions, duplicate pages and missing links. Fix what is clear, and at the end sum up what you changed and what a person has to decide."
+      }
     }
   },
   "errors": {

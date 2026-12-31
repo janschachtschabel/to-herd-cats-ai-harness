@@ -125,11 +125,14 @@ E-Mails heraussuchen. Er sieht nicht mehr als du und fragt, bevor er etwas ände
 Wenn deine Organisation KI eingerichtet hat, arbeiten **Agenten** wie Kolleginnen mit:
 Du schreibst ihnen eine Direktnachricht oder erwähnst sie in einem Kanal, und sie
 antworten mit Quellen. Ein Agent liest nie mehr, als du darfst, und je nach seiner
-Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach außen geht
-(eine E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**.
+Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Soll er nicht jedes Mal fragen, lass
+ihn [selbstständig arbeiten](AGENTEN.md#agenten-die-selbstständig-arbeiten). Was nach außen geht (eine
+E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**; nur für E-Mails kannst du
+nach einer Warnung erlauben, dass aus einem Postfach ohne Nachfrage gesendet wird.
 Mit **automatischen Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
-Seite, ein Termin im Kalender eines Bereichs, eine E-Mail im Teampostfach. Du legst sie auf
-der Seite des Agenten oder unter **Automatische Aufgaben** an; in deiner Direktnachricht mit dem
+Seite, eine Nachricht in einem Kanal, ein Termin im Kalender eines Bereichs, eine E-Mail im
+Teampostfach. Beginne mit einer Vorlage auf der Seite des Agenten oder unter **Automatische
+Aufgaben**, oder sag dem Agenten in Worten, worauf er achten soll; in deiner Direktnachricht mit dem
 Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr in
 [AGENTEN.md](AGENTEN.md#bedienung).
 

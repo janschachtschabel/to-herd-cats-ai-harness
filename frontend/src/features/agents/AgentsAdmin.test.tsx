@@ -37,6 +37,7 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
     name: 'Hilda',
     intro: 'Hilft beim Handbuch.',
     kind: 'internal',
+    autonomous: false,
     instructions: 'Antworte kurz.',
     connection_id: CONNECTION.id,
     model: 'gpt-6-luna',

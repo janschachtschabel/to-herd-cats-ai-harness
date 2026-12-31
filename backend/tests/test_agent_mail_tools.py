@@ -176,3 +176,13 @@ async def test_the_switch_belongs_to_her_alone(mail_bench: MailBench) -> None:
         f"/api/mailboxes/{m.id}", json={"ai_access": False, "version": m.box["version"]}
     )
     assert r.status_code == 404
+
+
+async def test_without_a_query_the_newest_mails_are_listed(mail_bench: MailBench) -> None:
+    m = mail_bench
+    m.put(stranger_mail("Zweite Mail", mid="<fremd-2@example.org>"))
+    before, ctx = m.searches, await m.ctx()
+    found = await use(ctx, "search_mail")
+    assert not found.failed and m.searches == before
+    assert found.text.index("Zweite Mail") < found.text.index(SUBJECT)
+    assert ctx.reads.personal and ctx.reads.outside

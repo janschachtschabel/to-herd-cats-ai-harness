@@ -46,7 +46,9 @@ export function WatchField({
             {...props}
             value={chosen}
             disabled={values.agent === null}
-            onChange={(e) => onChange({ watchSpaceId: e.target.value, tagId: '' })}
+            onChange={(e) =>
+              onChange({ watchSpaceId: e.target.value, watchChannelId: '', tagId: '' })
+            }
           >
             <option value="">{t('automations.form.watchNone')}</option>
             {other && <option value={chosen}>{name}</option>}

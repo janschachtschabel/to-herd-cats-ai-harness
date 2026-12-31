@@ -83,6 +83,8 @@ async def emit_change(
     ticket: WorkItem,
     changes: Changes,
     by: Authorship | None = None,
+    *,
+    automatic: bool = False,
 ) -> None:
     """The change's one event, naming the ticket's thread; `by`: written for an agent
     (its run), which the event names as its actor."""
@@ -96,6 +98,7 @@ async def emit_change(
         conversation_id=thread.id,
         changes=changes,
         run_id=by.run_id if by else None,
+        automatic=automatic,
     )
 
 

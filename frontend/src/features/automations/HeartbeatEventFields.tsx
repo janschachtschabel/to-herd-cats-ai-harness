@@ -11,6 +11,7 @@ import { collects, eventTypePatch, QUIET_MINUTES } from './eventForm'
 import { INTERVAL_MINUTES, type AutomationValues, type FieldErrors } from './form'
 import { WEEKDAYS } from './schedule'
 import { ZoneField } from './ScheduleFields'
+import { WatchChannelField } from './WatchChannelField'
 import { WatchField } from './WatchField'
 
 type Change = (patch: Partial<AutomationValues>) => void
@@ -19,6 +20,7 @@ const EVENT_TYPES: readonly Schemas['EventType'][] = [
   'page.changed',
   'page.published',
   'calendar.changed',
+  'message.posted',
   'mail.received',
   'ticket.created',
   'attachment.uploaded',
@@ -131,6 +133,8 @@ export function EventFields({
   onChange,
   spaceId,
   watched,
+  channel,
+  atTicket = false,
 }: {
   values: AutomationValues
   errors: FieldErrors
@@ -138,11 +142,16 @@ export function EventFields({
   spaceId: string | null
   /** The space stored, which the reader's list may lack by now. */
   watched?: Schemas['NamedOut'] | null
+  /** The one channel stored that a rule about messages listens to. */
+  channel?: Schemas['NamedOut'] | null
+  /** A stored rule at a ticket: it cannot listen to messages. */
+  atTicket?: boolean
 }) {
   const { t } = useTranslation()
   const filters = values.eventType === 'ticket.created'
   const tags = useQuery({ ...spaceTagsQuery(spaceId ?? ''), enabled: filters && spaceId !== null })
   const dm = values.placeType === 'dm'
+  const types = atTicket ? EVENT_TYPES.filter((type) => type !== 'message.posted') : EVENT_TYPES
   return (
     <div className="flex flex-col gap-3">
       {dm ? (
@@ -168,7 +177,7 @@ export function EventFields({
               onChange(eventTypePatch(values, e.target.value as Schemas['EventType']))
             }
           >
-            {EVENT_TYPES.map((type) => (
+            {types.map((type) => (
               <option key={type} value={type}>
                 {t(`automations.events.${type.replace('.', '_')}`)}
               </option>
@@ -176,6 +185,9 @@ export function EventFields({
           </NativeSelect>
         )}
       </Field>
+      {dm && values.eventType === 'message.posted' && (
+        <WatchChannelField values={values} onChange={onChange} channel={channel} />
+      )}
       {filters && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('automations.form.tag')}>

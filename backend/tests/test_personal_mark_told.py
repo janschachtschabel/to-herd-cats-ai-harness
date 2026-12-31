@@ -8,7 +8,7 @@ from app.modules.agents.run_models import StopReason
 from app.modules.agents.toolbox.catalog import CATALOG
 from tests.factories_agents import Bench
 
-TOLD_BY = ("read_conversation", "search_past_runs")
+TOLD_BY = ("read_conversation", "read_channel", "search_past_runs")
 
 
 def test_the_note_names_the_line_and_the_release() -> None:
