@@ -113,6 +113,17 @@ const SESSION_PATHS = [
   '/api/auth/logout',
 ]
 
+// Why no write may go out of this tab any more, or null (`lib/signedIn.ts`).
+let refusal: (() => ApiError | null) | null = null
+
+export function refuseWrites(why: () => ApiError | null): void {
+  refusal = why
+}
+
+const READS = ['GET', 'HEAD']
+// Whoever signs in here does so in their own name.
+const SIGN_IN = ['/api/auth/login', '/api/auth/login/second-factor']
+
 // Who to tell when the installation is in maintenance (503 `maintenance.active`).
 let maintenanceHandler: (() => void) | null = null
 
@@ -132,6 +143,10 @@ async function inMaintenance(response: Response): Promise<boolean> {
 const sessionGuard: Middleware = {
   // Requests nobody's input caused do not keep the session alive (`attention.ts`).
   onRequest({ request }) {
+    if (!READS.includes(request.method) && !SIGN_IN.includes(new URL(request.url).pathname)) {
+      const why = refusal?.()
+      if (why) throw why
+    }
     return markRequest(request)
   },
   async onResponse({ response, request }) {

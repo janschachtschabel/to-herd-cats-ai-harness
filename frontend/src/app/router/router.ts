@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRouter, type RouterHistory } from '@tanstack/react-router'
 import { createElement } from 'react'
 import { meQuery } from '@/features/auth/queries'
-import { watchSignedIn } from '@/features/auth/watch'
+import { followSignIn, watchSignedIn } from '@/features/auth/watch'
 import { showMaintenance } from '@/features/shared/maintenance'
 import { LoadingState } from '@/features/shared/states'
 import { onMaintenance, onUnauthorized } from '@/lib/api'
@@ -23,12 +23,18 @@ export function createAppRouter(queryClient: QueryClient, history?: RouterHistor
   })
   watchSignedIn(queryClient)
   // A request answered 401 means the session is gone: back to the login, and back here after.
+  const toLogin = async (ignoreBlocker: boolean) => {
+    const here = router.state.location
+    if (here.pathname === '/login') return
+    await router.navigate({ to: '/login', search: { redirect: here.href }, ignoreBlocker })
+  }
   onUnauthorized(() => {
     queryClient.setQueryData(meQuery.queryKey, null)
-    const here = router.state.location
-    if (here.pathname !== '/login') {
-      void router.navigate({ to: '/login', search: { redirect: here.href } })
-    }
+    void toLogin(false)
+  })
+  followSignIn(queryClient, {
+    leave: (asking) => toLogin(!asking),
+    enter: () => router.invalidate(),
   })
   // A request answered 503 `maintenance.active`: the maintenance page until it ends.
   onMaintenance(showMaintenance)
