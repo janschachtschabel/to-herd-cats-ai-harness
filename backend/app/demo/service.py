@@ -8,7 +8,7 @@ admin too, is answered like an unknown backup (404 `backup.not_found`, S3).
   one made before it, the row still at `backup`), whether the installation is
   fresh, whether a backup can be made, and the demo people that exist.
 - `load`: refused while one runs (409 `demo.running`) or once the demo is there (409
-  `demo.exists`: a row `done`, or one of the three addresses taken; after `failed` or
+  `demo.exists`: a row `done`, or one of the six addresses taken; after `failed` or
   `interrupted` only once the backup before it was restored); then the password by the
   app's rules (422 `demo.password_invalid`, the rule in `details.reason`); an
   installation that is not fresh needs the typed word (422 `demo.confirm_required`) and
@@ -35,9 +35,9 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.password_check import context_words, refuse_guessable
 from app.core.password_rule import PASSWORD_MIN_LENGTH
 from app.demo.api import Locale
-from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
 from app.demo.repository import DemoRepository
+from app.demo.roster import EVERYONE
 from app.demo.runner import DemoBusy, DemoRunner
 from app.demo.schemas import ShownState
 from app.demo.standing import standing
@@ -53,7 +53,7 @@ from app.modules.users.service import UserService
 CLOCK: Clock = SYSTEM_CLOCK  # tests set one of their own
 STALE = timedelta(minutes=60)  # beyond the backup's wait and the build (review RW2-3)
 CONFIRM = "demo.example"
-EMAILS = tuple(email for _name, email, _role in PEOPLE.values())
+EMAILS = tuple(email for _name, email, _role in EVERYONE.values())
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +181,7 @@ class DemoService:
         org = await OrganizationRepository(self.session).get(actor.org_id)
         words = [
             word
-            for name, email, _role in PEOPLE.values()
+            for name, email, _role in EVERYONE.values()
             for word in context_words(org_name=org.name, email=email, name=name)
         ]
         try:

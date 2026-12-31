@@ -13,10 +13,10 @@ import {
 import { ConnectDialog } from '../obsidian/connect/ConnectDialog'
 import { useWiki } from '../WikiContext'
 import { ImportDialog } from './ImportDialog'
-import { spaceExportUrl, vaultExportUrl } from './queries'
+import { okfExportUrl, spaceExportUrl, vaultExportUrl } from './queries'
 
-/** What one seldom needs of a space: export it as a ZIP of Markdown or for Obsidian (everyone who reads it);
- *  import (space.manage); a vault connected to it (`obsidian.connect`); its trash (page.moderate). */
+/** What one seldom needs of a space: export it as a ZIP of Markdown, for Obsidian or in the
+ *  Open Knowledge Format (everyone who reads it); import (space.manage); a vault connected to it (`obsidian.connect`); its trash (page.moderate). */
 export function SpaceMenu() {
   const { t } = useTranslation()
   const { space, abilities, me } = useWiki()
@@ -42,6 +42,12 @@ export function SpaceMenu() {
             <a href={vaultExportUrl(space.id)} download>
               <Download aria-hidden />
               {t('wiki.transfer.exportObsidian')}
+            </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={okfExportUrl(space.id)} download>
+              <Download aria-hidden />
+              {t('wiki.transfer.exportOkf')}
             </a>
           </DropdownMenuItem>
           {connects && (

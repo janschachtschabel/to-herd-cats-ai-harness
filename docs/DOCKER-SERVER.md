@@ -45,8 +45,9 @@ The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the rel
 1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
 `HERD_IMAGE_TAG` (default `latest`) takes the newest release. What it contains is in
 [`RELEASE-1.4.0.md`](RELEASE-1.4.0.md) (German). The search by meaning is installed with a button in
-the app ("The search by meaning", below); the text from PDF and Office files needs a
-service of its own and more memory, which this stack does not run.
+the app ("The search by meaning", below); the text of PDF and Office files is read
+without any setting. Only scans need a service of its own and more memory, which this stack
+does not run.
 
 ## Step by step
 
@@ -560,9 +561,10 @@ More: [AI.md](AI.md#the-semantic-index).
   a value in the `.env`, and the service `backup` has no way out. For that, take the
   reference under `deploy/compose/` (`compose.s3.yml`) or the chart.
 - **The search goes by words** (full text over pages, tickets, messages and files) until
-  you install the model for the search by meaning (above). Text, Markdown, CSV and HTML
-  attachments are turned into text here, and the search finds their words. PDF and Office
-  attachments stay files to download, without text; for those take `deploy/compose/` with
+  you install the model for the search by meaning (above). PDF, Word, Excel,
+  PowerPoint, text, Markdown, CSV and HTML attachments are turned into text here, and the
+  search finds their words. Scans stay files to download, without text, and a PDF's table is
+  read as lines; for those take `deploy/compose/` with
   `compose.convert.yml` or the chart: about 5 GiB of memory more, an image of about 2 GB
   and 365 MiB of models.
 - This stack does not offer changing the key `HERD_SECRET_KEY`: the tool for it
@@ -589,9 +591,10 @@ More: [AI.md](AI.md#the-semantic-index).
 
 ## Trying it out with demo data
 
-If you want to see the app with content first, load the demo data after step 4: three
-people and the space "Team Nord" with pages, channels, messages, tickets, sprints, a
-whiteboard and a calendar. Only the owner can do this (the first person, from the setup or from
+If you want to see the app with content first, load the demo data after step 4: a small
+company with six people and two teams, "Team Nord" and "Kundenservice" (in English "Team
+North" and "Customer Service"), with pages, channels, conversations, tickets, sprints, a
+whiteboard and calendars. Only the owner can do this (the first person, from the setup or from
 `ADMIN_EMAIL`), in the app, without a command line. The way is the same for both, also for
 an owner from `ADMIN_EMAIL` who never saw the setup wizard; a shortcut is the card
 "Demo data" of "First steps", which **Spaces** shows at the top as long as the
@@ -601,8 +604,8 @@ installation is empty:
 2. In the section "Demo data", click **"Load demo data …"**.
 3. Choose the language of the demo data, German or English (preset to the language of
    your profile; it cannot be changed afterwards).
-4. Type a password for the three demo people (at least 10 characters; it holds for all
-   three and is stored nowhere except as a hash on the accounts) and click
+4. Type a password for the six demo people (at least 10 characters; it holds for all
+   of them and is stored nowhere except as a hash on the accounts) and click
    **"Load demo data"**.
 
 On a fresh installation (no ticket yet, no message, no further space, no further
@@ -614,21 +617,24 @@ there.
 `<project>_backups` (this stack has one; the archive also appears under
 `docker compose exec backup python -m app.ops backup list`). Then it creates people and
 content; the page shows the step (Backup, People, Pages, Messages, Tickets, Sprints,
-Whiteboard, Calendar, Agents). This takes a few minutes. The work is done by the service `app`
+Whiteboard, Calendar, Second team and everyday work, Agents). This takes a few minutes. The work is done by the service `app`
 itself (role `all`: API and worker in one container); nothing needs to be started in
 addition.
 
 **Afterwards sign in** with the password you just typed:
 
-| Person | Sign-in | Role in "Team Nord" |
-|---|---|---|
-| Anna Nord | `anna.nord@demo.example` | Moderator |
-| Ben Berg | `ben.berg@demo.example` | Author |
-| Clara Klein | `clara.klein@demo.example` | Reader |
+| Person | Sign-in | Role in "Team Nord" | Role in "Kundenservice" |
+|---|---|---|---|
+| Anna Nord | `anna.nord@demo.example` | Moderator | Reader |
+| Ben Berg | `ben.berg@demo.example` | Author | none, does not see it |
+| Clara Klein | `clara.klein@demo.example` | Reader | none, does not see it |
+| David Demir | `david.demir@demo.example` | Reader | Moderator |
+| Eva Engel | `eva.engel@demo.example` | Author | Author |
+| Farid Faris | `farid.faris@demo.example` | Author | none, does not see it |
 
-The addresses under `demo.example` receive no mail; that is on purpose. Two agents
-(Hilda and Otto, without a run, with two skills from the bundled library) are created
-only when an AI model was assigned to everyone beforehand (Administration → AI settings →
+The addresses under `demo.example` receive no mail; that is on purpose. Three agents
+(Hilda and Otto in "Team Nord", Selma in "Kundenservice", without a run, each with skills
+from the bundled library that suit its work) are created only when an AI model was assigned to everyone beforehand (Administration → AI settings →
 Assignments, "Organisation standard"); otherwise the page says "Agents skipped". There
 are no agent runs, connections to the outside or switches turned.
 
@@ -637,7 +643,7 @@ page offers two ways:
 
 - **"Restore the state before the demo data …"** restores the backup from before;
   everything that happened in the installation since is lost.
-- **"Lock demo people"** locks Anna, Ben and Clara (their content stays; they can be
+- **"Lock demo people"** locks the six demo people (their content stays; they can be
   unlocked again under Administration → People).
 
 **When it gets stuck:**

@@ -4,9 +4,13 @@ from itertools import chain
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
+from app.core.principal import SystemRole
+from app.modules.agents.models import Agent
 from app.modules.agents.toolbox.base import Grant
 from app.modules.agents.toolbox.catalog import CATALOG
+from app.modules.agents.toolbox.policy import NOT_ASSISTANT
 from app.modules.assistant.areas import (
     ALWAYS,
     AREAS,
@@ -18,14 +22,18 @@ from app.modules.assistant.areas import (
     tools_of,
     with_modes,
 )
+from app.modules.audit.models import AuditLog
+from tests.factories import MakeUser
 from tests.factories_agents import Bench
 from tests.factories_assistant import SETTINGS, set_up
+
+MODES = {area.value: mode.value for area, mode in DEFAULTS.items()}
 
 
 def test_every_tool_of_the_catalog_stands_in_exactly_one_place() -> None:
     placed = [*chain.from_iterable(tools_of(area) for area in Area), *ALWAYS]
     assert len(placed) == len(set(placed))
-    assert set(placed) == set(CATALOG)
+    assert set(placed) | NOT_ASSISTANT == set(CATALOG) and not set(placed) & NOT_ASSISTANT
 
 
 def test_every_mode_reads_back_as_itself() -> None:
@@ -45,20 +53,57 @@ def test_a_single_tool_set_by_hand_reads_as_no_mode_and_stays_until_the_area_is_
     assert "update_page" not in anew and anew["mcp__crm__find"] == "allow"
 
 
-async def test_it_is_off_until_an_administrator_switches_it_on(bench: Bench) -> None:
+async def test_it_is_on_from_the_start_and_the_first_chat_makes_it(
+    bench: Bench, make_user: MakeUser
+) -> None:
+    """Jan, 30 Dec 2026: on by default for everyone with AI, nothing to set up first."""
     people = bench.people
-    assert (await people.alice.get("/api/assistant")).json()["available"] is False
+    owner = await make_user(SystemRole.OWNER)
+    now = (await people.alice.get("/api/assistant")).json()
+    assert now["available"] is True and now["agent_id"] is None
+    assert {a["area"]: a["mode"] for a in now["areas"]} == MODES
+    before = (await people.admin.get(SETTINGS)).json()
+    assert before["enabled"] is True and before["version"] == 0
+
+    assert (await people.alice.post("/api/assistant/chats")).status_code == 201
+    made = (await people.admin.get(SETTINGS)).json()
+    assert (made["enabled"], made["version"], made["name"]) == (True, 1, "KI-Chat")
+    assert {a["area"]: a["mode"] for a in made["areas"]} == MODES
+    agent = await bench.session.scalar(select(Agent).where(Agent.assistant))
+    assert agent is not None and agent.responsible_user_id == owner.id
+    logged = await bench.session.scalar(select(AuditLog).where(AuditLog.target_id == agent.id))
+    assert logged is not None and (logged.action, logged.actor_type) == ("assistant.set", "system")
+
+    assert (await people.alice.post("/api/assistant/chats")).status_code == 201
+    assert (await people.admin.get(SETTINGS)).json()["version"] == 1
+
+
+async def test_switched_off_before_anybody_chatted_it_stays_off(bench: Bench) -> None:
+    people = bench.people
+    set_ = await set_up(bench, enabled=False)
+    assert set_["enabled"] is False and set_["version"] == 1
+    now = (await people.alice.get("/api/assistant")).json()
+    assert now["available"] is False and now["agent_id"] is not None
     r = await people.alice.post("/api/assistant/chats")
     assert (r.status_code, r.json()["error"]["code"]) == (409, "assistant.off")
-    before = (await people.admin.get(SETTINGS)).json()
-    assert before["enabled"] is False and before["version"] == 0
+    assert (await set_up(bench))["enabled"] is True
+    assert (await people.alice.post("/api/assistant/chats")).status_code == 201
 
-    set_ = await set_up(bench)
-    assert set_["enabled"] and set_["version"] == 1
-    assert {a["area"]: a["mode"] for a in set_["areas"]} == {
-        area.value: mode.value for area, mode in DEFAULTS.items()
-    }
-    assert (await people.alice.get("/api/assistant")).json()["available"] is True
+
+async def test_a_first_saving_after_somebody_s_first_chat_is_a_conflict(bench: Bench) -> None:
+    """The form was opened before the first chat made the row: it reloads, nothing is lost."""
+    people = bench.people
+    await people.alice.post("/api/assistant/chats")
+    body = {"enabled": False, "name": "X", "instructions": "", "version": 0}
+    r = await people.admin.put(SETTINGS, json=body)
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "assistant.version_conflict")
+    assert r.json()["error"]["details"]["current_version"] == 1
+
+
+async def test_without_ai_it_is_not_there(bench: Bench) -> None:
+    for path in ("/api/assistant", "/api/assistant/chats"):
+        r = await bench.people.clients["gast"].get(path)
+        assert (r.status_code, r.json()["error"]["code"]) == (404, "assistant.not_found")
 
 
 async def test_one_area_changes_alone_and_at_its_version(bench: Bench) -> None:

@@ -230,9 +230,9 @@ Mit jedem Token (lesend):
 | `read_page` | eine Seite (Markdown) nach ID |
 | `read_attachment` | den Text einer umgewandelten Datei an einer Seite nach ID, in Teilen (seit M5 Rest; wie `read_page`: nie an einem Entwurf, nie gesperrt, nur in den Bereichen des Tokens) |
 | `read_ticket` | ein Ticket nach Schlüssel (`HC-12`) |
-| `list_tree` | ohne `space_id` die lesbaren Bereiche, mit `space_id` dessen Seitenbaum |
+| `list_tree` | ohne `space_id` die lesbaren Bereiche, mit `space_id` dessen Seitenbaum, wahlweise nur seit einem Zeitpunkt geänderte Seiten |
 | `list_versions` | die Versionen einer Seite (ohne Inhalt; braucht wie für Personen `page.edit`, also ein `write`-Token) |
-| `search_tickets` | Tickets nach Text und Filtern |
+| `search_tickets` | Tickets nach Text und Filtern, auch seit einem Zeitpunkt geänderte |
 | `list_calendars` | die Kalender der Bereiche des Tokens (seit M10, [Kalender](#kalender-nur-lesend)) |
 | `list_events` | die Termine eines Zeitraums (höchstens 62 Tage, Seiten zu 50), optional eines Kalenders, in einer Zeitzone (ohne Angabe die der Person, sonst UTC) |
 | `read_event` | einen Termin nach ID: Version, Zeit, Regel, Ort, Status, Eingeladene (nie eine Adresse), Text |

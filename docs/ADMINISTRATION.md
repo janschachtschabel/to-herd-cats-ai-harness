@@ -228,14 +228,14 @@ titles of personal calendars, no file names, no mail.
 
 ## 7. Files: PDF, Office and search by meaning
 
-Two parts are off at first. Whoever runs the installation switches on the first; the
-second you usually install in the interface:
+The text of attached PDF, Word, Excel and PowerPoint files is read and searchable without
+any setting. Two parts are off at first. Whoever runs the installation switches on the
+first; the second you usually install in the interface:
 
-- **PDF, Word, Excel and PowerPoint** attachments become searchable text (with text
-  recognition for scans) in an extra container, the role `convert`
-  ([PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert)). Without it,
-  text, Markdown, CSV and HTML files are still converted, and PDF and Office files stay
-  plain downloads.
+- **Scans and the tables of PDFs** need text recognition and more memory, in an extra
+  container, the role `convert`
+  ([PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert)). Without it a
+  scanned PDF stays a plain download, and a PDF's table is read as lines of text.
 - **Search by meaning** needs a local model (about 330 MB). Install it under
   **Administration → AI settings → Semantic index** with "Install model": the page says before what
   is fetched from huggingface.co and whether the server has the memory (about 1 GB
@@ -265,8 +265,8 @@ Neither sends your content to an outside service: both run on your own server.
 - **"Upload archive"** and restoring replace everything in the installation with the
   archive's state; the app makes a backup of the current state first
   ([In the administration](BACKUP.md#in-the-administration)).
-- **Demo data** fills a test installation with three people and the space "Team North".
-  Leave it out on an installation with real data ([Demo data](BACKUP.md#demo-data)).
+- **Demo data** fills a test installation with a small company: six people and the
+  teams "Team North" and "Customer Service". Leave it out on an installation with real data ([Demo data](BACKUP.md#demo-data)).
 
 ## 9. Keeping an eye on things
 
@@ -299,6 +299,6 @@ Neither sends your content to an outside service: both run on your own server.
 | Calendar sync and feeds | Administration → Calendar settings | administrators |
 | Drive, mail and Obsidian | Administration → Integrations | administrators |
 | Search by meaning | Administration → AI settings → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
-| PDF/Office conversion | the installation's settings | operations |
+| Scans and PDF tables (role `convert`) | the installation's settings | operations |
 | Backups, restore, demo data | Administration → Backup | owners |
 | Audit log, system | Administration → Audit log, System | administrators |

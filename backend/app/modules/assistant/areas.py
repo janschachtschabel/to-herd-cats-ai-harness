@@ -17,6 +17,7 @@ belong to no area and always stay.
 
 `agents` (asking AI members) is off or on: `write`. `ALWAYS` belongs to no area: reading
 the chat itself, earlier runs of the person, skills, asking her back, handing in a result.
+`NOT_ASSISTANT` (setting up automatic tasks) is never the chat's: it owns none.
 Every tool of the catalog stands in exactly one place (`tests/test_assistant_areas.py`)."""
 
 from collections.abc import Mapping
@@ -58,7 +59,7 @@ AREAS: dict[Area, Tools] = {
     Area.WIKI: Tools(
         read=("search", "read_page", "read_attachment", "list_tree", "list_versions"),
         propose=("propose_page_change", "propose_new_page", "propose_skill"),
-        write=("update_page",),
+        write=("update_page", "create_page"),
     ),
     Area.TICKETS: Tools(
         read=("read_ticket", "search_tickets"),
@@ -82,7 +83,7 @@ AREAS: dict[Area, Tools] = {
         read=("list_drive_links", "search_drive", "read_drive_file"),
         modes=(Mode.OFF, Mode.READ),
     ),
-    Area.CHANNELS: Tools(write=("post_message",), modes=(Mode.OFF, Mode.ASK, Mode.WRITE)),
+    Area.CHANNELS: Tools(read=("read_channel",), write=("post_message",)),
     Area.BOARDS: Tools(
         read=("list_boards", "read_board"),
         propose=("suggest_board_notes",),

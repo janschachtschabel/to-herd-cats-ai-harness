@@ -35,14 +35,14 @@ from app.modules.conversion.docling_bounded import (
     convert_docling,
     spool,
 )
-from app.modules.conversion.lanes import DOCLING_TYPES
+from app.modules.conversion.lanes import DOCUMENT_TYPES
 from app.modules.conversion.texts import Markdown
 from app.worker.conversion import docling_limits
 from scripts.convert_samples import EXPECTED, HEAD, ROWS, SCRIPTED
 
 _ENDINGS = {"document": ".docx", "sheet": ".xlsx", "presentation": ".pptx", "pdf": ".pdf"}
 MIMES = {
-    ending: next(mime for mime in DOCLING_TYPES if mime.endswith(word))
+    ending: next(mime for mime in DOCUMENT_TYPES if mime.endswith(word))
     for word, ending in _ENDINGS.items()
 }
 OFFICE = ("brief.docx", "zahlen.xlsx", "folien.pptx")

@@ -26,6 +26,7 @@ PAIRS = {
     "docs/SECURITY.md": "docs/de/SICHERHEIT.md",
     "docs/WIKI.md": "docs/de/WIKI.md",
     "docs/OBSIDIAN.md": "docs/de/OBSIDIAN.md",
+    "docs/OKF.md": "docs/de/OKF.md",
     "docs/MESSAGING.md": "docs/de/NACHRICHTEN.md",
     "docs/TICKETS.md": "docs/de/TICKETS.md",
     "docs/WHITEBOARDS.md": "docs/de/WHITEBOARDS.md",

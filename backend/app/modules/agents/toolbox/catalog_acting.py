@@ -15,6 +15,7 @@ from app.modules.agents.toolbox import (
     questions,
     skill_tools,
     ticket_tools,
+    wiki_creating,
     wiki_tools,
 )
 from app.modules.agents.toolbox.base import Effect, Grant, OutsideTool, ToolSpec
@@ -185,6 +186,17 @@ ACTING: tuple[ToolSpec, ...] = (
         Action.PAGE_EDIT,
     ),
     ToolSpec(
+        "create_page",
+        "Write a new wiki page in a space (under parent_id, or at the top) and publish it "
+        "at once (only where the space allows it): title and Markdown.",
+        wiki_creating.CreatePageArgs,
+        wiki_creating.create_page,
+        3,
+        WRITE,
+        wiki_creating.create_subjects,
+        Action.PAGE_CREATE,
+    ),
+    ToolSpec(
         "assign_ticket",
         "Assign a ticket (by its key) to a person or an agent (type and id), with the "
         "reason for the handover, which is posted in the ticket's thread.",
@@ -248,8 +260,8 @@ ACTING: tuple[ToolSpec, ...] = (
     ToolSpec(
         "send_mail",
         "Send a draft mail (by its id, as draft_mail returned it) from its mailbox. "
-        "Always waits for the person's release of exactly that draft; changed since, "
-        "it is not sent.",
+        "Waits for the person's release of exactly that draft (changed since, it is not "
+        "sent), unless the mailbox is open to you for sending without asking.",
         mail_send_tool.SendMailArgs,
         outside_only,
         4,
@@ -265,6 +277,7 @@ ACTING: tuple[ToolSpec, ...] = (
             family=mail_send_tool.FAMILY,
             limit=mail_send_tool.sends_limit,
             begin=mail_send_tool.begin_send,
+            unasked=mail_send_tool.may_go_unasked,
             unknown=mail_send_tool.UNKNOWN,
             exhausted=mail_send_tool.EXHAUSTED,
             settle=mail_send_tool.settle_send,

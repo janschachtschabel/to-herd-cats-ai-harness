@@ -148,26 +148,26 @@
       },
       "HERD_CONVERT_MAX_BYTES": {
         "label": "Größter umgewandelter Anhang",
-        "help": "Größere Textanhänge wandelt der Hintergrunddienst nicht in Markdown um; sie bleiben ohne Text, auch für die kommende Suche in Anhängen."
+        "help": "Größere Textdateien (Text, Markdown, CSV, HTML) wandelt der Hintergrunddienst nicht in Markdown um; sie bleiben ohne Text, auch für die Suche. PDF- und Office-Dateien haben eine eigene feste Grenze von 25 MiB."
       },
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "Rechenzeit je Umwandlung",
         "help": "So viele Sekunden Rechenzeit darf die Umwandlung eines Anhangs brauchen; danach gilt sie als zu aufwendig."
       },
       "HERD_CONVERT_DOCLING": {
-        "label": "PDF und Office umwandeln",
-        "help": "Reiht auch PDF-, DOCX-, XLSX- und PPTX-Anhänge zum Umwandeln ein. Dafür muss der Dienst „convert“ laufen, der ein eigenes Image hat; ohne ihn warten die Dateien nur."
+        "label": "PDF und Office gründlich lesen",
+        "help": "PDF-, Word-, Excel- und PowerPoint-Dateien liest die App auch ohne diesen Schalter. Eingeschaltet übernimmt das der Zusatzdienst „convert“ mit eigenem Image: er erkennt auch Tabellen in PDFs und Text in Scans. Läuft er nicht, warten die Dateien."
       },
       "HERD_CONVERT_DOCLING_SECONDS": {
-        "label": "Zeit je PDF- oder Office-Datei",
+        "label": "Zeit je PDF- oder Office-Datei im Zusatzdienst",
         "help": "So viele Sekunden darf das Umwandeln einer Datei dauern; danach gilt sie als zu aufwendig. Lange oder gescannte PDFs brauchen mehr."
       },
       "HERD_CONVERT_DOCLING_MEMORY_MB": {
-        "label": "Speicher je PDF- oder Office-Datei",
+        "label": "Speicher je PDF- oder Office-Datei im Zusatzdienst",
         "help": "So viele MiB Adressraum darf das Umwandeln einer Datei belegen. Der Dienst braucht mindestens so viel Arbeitsspeicher."
       },
       "HERD_CONVERT_DOCLING_MAX_BYTES": {
-        "label": "Größte PDF- oder Office-Datei",
+        "label": "Größte PDF- oder Office-Datei im Zusatzdienst",
         "help": "Größere Dateien werden nicht umgewandelt und bleiben ohne Text."
       },
       "HERD_CONVERT_OCR": {
@@ -324,7 +324,7 @@
       },
       "HERD_MAIL_MAX_SENDS_PER_RUN": {
         "label": "Gesendete Mails je Agentenlauf",
-        "help": "Höchstens so viele Mails sendet ein Agentenlauf (jede nach Freigabe)."
+        "help": "Höchstens so viele Mails sendet ein Agentenlauf, mit oder ohne Freigabe."
       },
       "HERD_DRIVE_READ_MAX_BYTES": {
         "label": "Größte gelesene Drive-Datei",

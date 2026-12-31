@@ -1292,6 +1292,11 @@
         "additionalProperties": false,
         "description": "`connection_id`/`model`: a chat connection of the organisation and one of its\nmodels. `responsible_user_id`: an active person (no guest) who answers for it.\nBoth are needed for the organisation's agents (`agent.manage`). `personal`: the\ncaller's own agent (`agent.create_personal`), which takes the caller's connection\nand model and has the caller as responsible person (given, they must be those).\n`kind: external` (plan M8 decision 11, `agent.manage`): an agent that works from\noutside through `/mcp`; no connection, no model, not personal, level at most 2\n(else 422 `agent.external_invalid`), a responsible person required.",
         "properties": {
+          "autonomous": {
+            "default": false,
+            "title": "Autonomous",
+            "type": "boolean"
+          },
           "connection_id": {
             "anyOf": [
               {
@@ -1446,8 +1451,12 @@
         "type": "string"
       },
       "AgentOut": {
-        "description": "An agent as those who manage it see it (`agent.manage`; a personal agent's\nowner); `responsible_name`: the responsible person's name; `owner_user_id`: a\npersonal agent's owner (null: the organisation's). `kind`: `external` for an\nagent that works from outside through `/mcp` (plan M8): no connection or model\n(both null). `reads_open_spaces`: it reads every open space; false: only the\nspaces it is a member of.",
+        "description": "An agent as those who manage it see it (`agent.manage`; a personal agent's\nowner); `responsible_name`: the responsible person's name; `owner_user_id`: a\npersonal agent's owner (null: the organisation's). `kind`: `external` for an\nagent that works from outside through `/mcp` (plan M8): no connection or model\n(both null). `reads_open_spaces`: it reads every open space; false: only the\nspaces it is a member of. `autonomous`: inside the app it asks for no release because\nan event woke it or because it read an e-mail (`toolbox/policy.watched`).",
         "properties": {
+          "autonomous": {
+            "title": "Autonomous",
+            "type": "boolean"
+          },
           "connection_id": {
             "anyOf": [
               {
@@ -1569,6 +1578,7 @@
           "max_runtime_seconds",
           "level",
           "reads_open_spaces",
+          "autonomous",
           "version",
           "created_at",
           "updated_at"
@@ -1790,8 +1800,11 @@
         "type": "object"
       },
       "AgentSpaceOut": {
-        "description": "A space the agent is a member of, with its `role` there.",
+        "description": "A space the agent is a member of, with its `role` there and whether agents write\nin that space themselves or only propose (`agent_write_policy`, the space's rule).",
         "properties": {
+          "agent_write_policy": {
+            "$ref": "#/components/schemas/AgentWritePolicy"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1812,7 +1825,8 @@
           "id",
           "name",
           "kind",
-          "role"
+          "role",
+          "agent_write_policy"
         ],
         "title": "AgentSpaceOut",
         "type": "object"
@@ -1967,8 +1981,19 @@
       },
       "AgentUpdate": {
         "additionalProperties": false,
-        "description": "Fields left out stay as they are; `connection_id` and `model` go together. A\npersonal agent takes its owner's connection and model anew with every change. The\nkind stays; an external agent takes no connection or model and no level above 2\n(422 `agent.external_invalid`).",
+        "description": "Fields left out stay as they are; `connection_id` and `model` go together. A\npersonal agent takes its owner's connection and model anew with every change. The\nkind stays; an external agent takes no connection or model, no level above 2 and is\nnever `autonomous` (422 `agent.external_invalid`).",
         "properties": {
+          "autonomous": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autonomous"
+          },
           "connection_id": {
             "anyOf": [
               {
@@ -2864,7 +2889,7 @@
         "type": "object"
       },
       "AssistantOut": {
-        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
+        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on and\noff; `agent_id` null: nobody chatted yet, the first chat makes it;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
         "properties": {
           "agent_id": {
             "anyOf": [
@@ -2965,7 +2990,7 @@
         "type": "object"
       },
       "AssistantSettingsOut": {
-        "description": "`version` 0: never set up; the areas are then what a first saving gives.",
+        "description": "`version` 0: nobody chatted or saved yet; it is on, at the areas shown.",
         "properties": {
           "agent_id": {
             "anyOf": [
@@ -3660,6 +3685,16 @@
             "title": "Agent Lost Space",
             "type": "boolean"
           },
+          "channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NamedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "cron": {
             "anyOf": [
               {
@@ -3852,6 +3887,7 @@
           "filter_tag_id",
           "filter_ticket_kind",
           "watch_space",
+          "channel",
           "last_run",
           "upcoming",
           "abilities"
@@ -6761,7 +6797,7 @@
         "type": "object"
       },
       "ConversionOut": {
-        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it\nwas done or failed; `switched_off`: queued, but PDF and Office files are not converted\nnow (HERD_CONVERT_DOCLING). `version` guards \"Neu umwandeln\".",
+        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|protected|unavailable|error`);\n`converted_at`: when it was done or failed. `version` guards \"Neu umwandeln\".",
         "properties": {
           "converted_at": {
             "anyOf": [
@@ -6789,10 +6825,6 @@
           "state": {
             "$ref": "#/components/schemas/ConversionState"
           },
-          "switched_off": {
-            "title": "Switched Off",
-            "type": "boolean"
-          },
           "truncated": {
             "title": "Truncated",
             "type": "boolean"
@@ -6807,7 +6839,6 @@
           "error_code",
           "truncated",
           "converted_at",
-          "switched_off",
           "version"
         ],
         "title": "ConversionOut",
@@ -7376,7 +7407,7 @@
       },
       "DemoLoadIn": {
         "additionalProperties": false,
-        "description": "`people_password`: the three demo people's password (the app's password rules;\n422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the\ntyped word `demo.example`, needed where the installation is not fresh. `language`: the\nlanguage of the content made; without it, that of the owner's profile.",
+        "description": "`people_password`: the demo people's password (the app's password rules;\n422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the\ntyped word `demo.example`, needed where the installation is not fresh. `language`: the\nlanguage of the content made; without it, that of the owner's profile.",
         "properties": {
           "confirm": {
             "anyOf": [
@@ -9536,6 +9567,18 @@
       "EventIn": {
         "additionalProperties": false,
         "properties": {
+          "channel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
           "event_type": {
             "$ref": "#/components/schemas/EventType"
           },
@@ -10111,7 +10154,8 @@
           "page.review_due",
           "page.changed",
           "calendar.changed",
-          "mail.received"
+          "mail.received",
+          "message.posted"
         ],
         "title": "EventType",
         "type": "string"
@@ -12323,8 +12367,17 @@
       },
       "LibraryAdoptIn": {
         "additionalProperties": false,
-        "description": "`space_id`: the space to adopt into; none: organisation-wide.",
+        "description": "`space_id`: the space to adopt into; none: organisation-wide. `language`: the\nskills' texts.",
         "properties": {
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "names": {
             "items": {
               "maxLength": 64,
@@ -12399,7 +12452,7 @@
         "type": "object"
       },
       "LibraryEntryDetailOut": {
-        "description": "With the skill's instructions (`content`, Markdown, English) and its source.",
+        "description": "With the skill's instructions (`content`, Markdown) in `language` and its source.",
         "properties": {
           "category": {
             "enum": [
@@ -12427,6 +12480,14 @@
             "title": "Description",
             "type": "string"
           },
+          "language": {
+            "enum": [
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -12442,6 +12503,21 @@
               }
             ],
             "title": "Skill Id"
+          },
+          "skill_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Language"
           },
           "skill_version": {
             "anyOf": [
@@ -12476,6 +12552,8 @@
           "state",
           "skill_id",
           "skill_version",
+          "skill_language",
+          "language",
           "content",
           "source"
         ],
@@ -12483,7 +12561,7 @@
         "type": "object"
       },
       "LibraryEntryOut": {
-        "description": "`state` against the target's skills: `available` (none of the name), `adopted`\n(an active one with the library's texts), `differs` (an active one with other\ntexts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.",
+        "description": "`state` against the target's skills: `available` (none of the name), `adopted`\n(an active one with the library's texts), `differs` (an active one with other\ntexts), `archived` (an archived one); `skill_id`/`skill_version` name that skill,\n`skill_language` the language whose library texts it holds unchanged.",
         "properties": {
           "category": {
             "enum": [
@@ -12523,6 +12601,21 @@
             ],
             "title": "Skill Id"
           },
+          "skill_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Language"
+          },
           "skill_version": {
             "anyOf": [
               {
@@ -12552,7 +12645,8 @@
           "description",
           "state",
           "skill_id",
-          "skill_version"
+          "skill_version",
+          "skill_language"
         ],
         "title": "LibraryEntryOut",
         "type": "object"
@@ -12560,6 +12654,21 @@
       "LibraryRefreshIn": {
         "additionalProperties": false,
         "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "de"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
           "skill_id": {
             "format": "uuid",
             "title": "Skill Id",
@@ -13364,8 +13473,19 @@
       },
       "MailboxChangeIn": {
         "additionalProperties": false,
-        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:\nits incoming mail becomes tickets every reader of the space reads, task 15b) and\n`ai_access` (a person's own mailbox only: her agents may read it, task 18).",
+        "description": "What changes, at `version`. A new host, port or security of either server needs\n`password` again (422 `mailbox.secret_required`); a new route (those, the user name,\nthe password) is checked at the servers first and raises `route_version`. IMAP\nmailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:\nits incoming mail becomes tickets every reader of the space reads, task 15b) and\n`ai_access` (a person's own mailbox only: her agents may read it, task 18) and\n`agents_send` (agents that work on their own send from it without asking).",
         "properties": {
+          "agents_send": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agents Send"
+          },
           "ai_access": {
             "anyOf": [
               {
@@ -13709,7 +13829,7 @@
         "type": "object"
       },
       "MailboxOut": {
-        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).\n`intake`: a space's mailbox turns its incoming mail into tickets, since\n`intake_since`; `last_polled_at`: when the last poll that read everything began.\n`ai_access`: her agents may read her personal mailbox (task 18).",
+        "description": "`ownership`: `person` (`space_id` null) or `space`. `state`: `active`, `failing`,\n`needs_reconnect` (waiting for a consent or a new password: `last_code`, a code) or\n`paused` (`pause_code`: `switch_off`, `user_deactivated`, `failures`).\n`route_version` rises with every new route (a release of a send binds it).\n`intake`: a space's mailbox turns its incoming mail into tickets, since\n`intake_since`; `last_polled_at`: when the last poll that read everything began.\n`ai_access`: her agents may read her personal mailbox (task 18).\n`agents_send`: agents that work on their own send from it without asking.",
         "properties": {
           "address": {
             "anyOf": [
@@ -13721,6 +13841,10 @@
               }
             ],
             "title": "Address"
+          },
+          "agents_send": {
+            "title": "Agents Send",
+            "type": "boolean"
           },
           "ai_access": {
             "title": "Ai Access",
@@ -13922,6 +14046,7 @@
           "intake_since",
           "last_polled_at",
           "ai_access",
+          "agents_send",
           "version"
         ],
         "title": "MailboxOut",
@@ -22851,7 +22976,7 @@
         "type": "string"
       },
       "SkippedOut": {
-        "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page, or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
+        "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,\nof a bundle in the Open Knowledge Format also reserved (its index and log) and\noutside_bundle, links_left (the page is made, its links stay as written), or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
         "properties": {
           "path": {
             "title": "Path",
@@ -35342,7 +35467,7 @@
     },
     "/api/attachments/{attachment_id}/conversion": {
       "post": {
-        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version, 409\n`attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is\noff).",
+        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version).",
         "operationId": "retry_attachment_conversion_api_attachments__attachment_id__conversion_post",
         "parameters": [
           {
@@ -47230,6 +47355,22 @@
               "description": "only this category",
               "title": "Category"
             }
+          },
+          {
+            "description": "the language of a skill's own texts",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "the language of a skill's own texts",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "title": "Language",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -47333,6 +47474,22 @@
               ],
               "description": "the target space; none: organisation",
               "title": "Space Id"
+            }
+          },
+          {
+            "description": "the language of a skill's own texts",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "description": "the language of a skill's own texts",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "title": "Language",
+              "type": "string"
             }
           }
         ],
@@ -49801,7 +49958,7 @@
     },
     "/api/spaces/{space_id}/export": {
       "get": {
-        "description": "The pages the caller may read (drafts with `page.edit`) and their attachments, as\nMarkdown files by page path or as an Obsidian vault.",
+        "description": "The pages the caller may read (drafts with `page.edit`) and their attachments, as\nMarkdown files by page path, as an Obsidian vault or as a bundle in the Open\nKnowledge Format.",
         "operationId": "export_space_api_spaces__space_id__export_get",
         "parameters": [
           {
@@ -49822,7 +49979,8 @@
               "default": "markdown",
               "enum": [
                 "markdown",
-                "obsidian"
+                "obsidian",
+                "okf"
               ],
               "title": "Format",
               "type": "string"
@@ -49982,7 +50140,7 @@
     },
     "/api/spaces/{space_id}/import": {
       "post": {
-        "description": "Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413\n`import.too_large` over 2,000 entries or 200 MB unpacked, 422\n`import.invalid_zip` for anything else.",
+        "description": "Pages from a Markdown ZIP, an Obsidian vault or a bundle in the Open\nKnowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or\n200 MB unpacked, 422 `import.invalid_zip` for anything else.",
         "operationId": "import_space_api_spaces__space_id__import_post",
         "parameters": [
           {

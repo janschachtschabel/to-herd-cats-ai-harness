@@ -28,10 +28,16 @@ const PEOPLE = [
   ['Anna Nord', 'anna.nord@demo.example'],
   ['Ben Berg', 'ben.berg@demo.example'],
   ['Clara Klein', 'clara.klein@demo.example'],
+  ['David Demir', 'david.demir@demo.example'],
+  ['Eva Engel', 'eva.engel@demo.example'],
+  ['Farid Faris', 'farid.faris@demo.example'],
 ] as const
 
-/** The space the demo makes, as each language names it (`app/demo`). */
-const TEAM: Record<Locale, string> = { de: 'Team Nord', en: 'Team North' }
+/** The teams' spaces the demo makes, as each language names them (`app/demo`). */
+const TEAMS: Record<Locale, { north: string; service: string }> = {
+  de: { north: 'Team Nord', service: 'Kundenservice' },
+  en: { north: 'Team North', service: 'Customer Service' },
+}
 
 type FocusEvent = Parameters<
   NonNullable<ComponentProps<typeof DialogContent>['onCloseAutoFocus']>
@@ -123,7 +129,7 @@ export function DemoLoadDialog({
                     ))}
                   </ul>
                 </li>
-                <li>{t('backup.demo.dialog.space', { team: TEAM[language] })}</li>
+                <li>{t('backup.demo.dialog.space', TEAMS[language])}</li>
                 <li>{t('backup.demo.dialog.agents')}</li>
               </ul>
               <p className="mt-1">{t('backup.demo.dialog.notMade')}</p>

@@ -46,9 +46,9 @@ Das Image `ghcr.io/janschachtschabel/to-herd-cats-ai` ist seit der Freigabe 1.1.
 veröffentlicht (Tag `v1.1.0`, 24.12.2026; siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates));
 `HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was sie enthält, steht in
 [`RELEASE-1.4.0.md`](../RELEASE-1.4.0.md). Die Suche nach Bedeutung
-installiert ein Knopf in der App („Die Suche nach Bedeutung“, unten); der Text aus PDF-
-und Office-Dateien braucht einen eigenen Dienst und mehr Speicher, den dieser Stack nicht
-betreibt.
+installiert ein Knopf in der App („Die Suche nach Bedeutung“, unten); den Text von
+PDF- und Office-Dateien liest die App ohne jede Einstellung. Nur Scans brauchen einen eigenen
+Dienst und mehr Speicher; den betreibt dieser Stack nicht.
 
 ## Schritt für Schritt
 
@@ -575,10 +575,10 @@ nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
   draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
   Chart nehmen.
 - **Gesucht wird nach Wörtern** (Volltext über Seiten, Tickets, Nachrichten und Dateien),
-  bis Sie das Modell für die Suche nach Bedeutung installieren (oben). Text-, Markdown-,
-  CSV- und HTML-Anhänge werden hier in Text umgewandelt, und die Suche findet ihre
-  Wörter. PDF- und Office-Anhänge bleiben Dateien zum Herunterladen, ohne Text; dafür
-  nehmen Sie `deploy/compose/` mit `compose.convert.yml` oder das Chart: etwa 5 GiB
+  bis Sie das Modell für die Suche nach Bedeutung installieren (oben). PDF-, Word-,
+  Excel-, PowerPoint-, Text-, Markdown-, CSV- und HTML-Anhänge werden hier in Text
+  umgewandelt, und die Suche findet ihre Wörter. Scans bleiben Dateien zum Herunterladen,
+  ohne Text, und eine Tabelle in einem PDF wird als Zeilen gelesen; dafür nehmen Sie `deploy/compose/` mit `compose.convert.yml` oder das Chart: etwa 5 GiB
   Speicher mehr, ein Abbild von etwa 2 GB und 365 MiB Modelle.
 - Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
   Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im
@@ -606,8 +606,8 @@ nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
 ## Ausprobieren mit Demo-Daten
 
 Wer die App erst einmal mit Inhalt sehen will, lädt nach Schritt 4 die Demo-Daten:
-drei Personen und den Bereich „Team Nord“ mit Seiten, Kanälen, Nachrichten, Aufgaben,
-Sprints, einem Whiteboard und einem Kalender. Das geht nur für die Inhaberin (die erste Person, aus der
+eine kleine Firma mit sechs Personen und zwei Teams, „Team Nord“ und „Kundenservice“, mit
+Seiten, Kanälen, Gesprächen, Aufgaben, Sprints, einem Whiteboard und Kalendern. Das geht nur für die Inhaberin (die erste Person, aus der
 Einrichtung oder aus `ADMIN_EMAIL`), in der App, ohne Kommandozeile. Der Weg ist für beide
 derselbe, auch für eine Inhaberin aus `ADMIN_EMAIL`, die den Einrichtungsdialog nie
 gesehen hat; kürzer geht es über die Karte „Demo-Daten“ der „Ersten Schritte“, die in den
@@ -617,8 +617,8 @@ gesehen hat; kürzer geht es über die Karte „Demo-Daten“ der „Ersten Schr
 2. Im Abschnitt „Demo-Daten“ auf **„Demo-Daten laden …“** klicken.
 3. Die Sprache der Demo-Daten wählen, Deutsch oder Englisch (voreingestellt ist die
    Sprache deines Profils; umstellen lässt sie sich danach nicht mehr).
-4. Ein Passwort für die drei Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
-   für alle drei und wird nirgends gespeichert außer als Hash an den Konten) und
+4. Ein Passwort für die sechs Demo-Personen eintippen (mindestens 10 Zeichen; es gilt
+   für alle sechs und wird nirgends gespeichert außer als Hash an den Konten) und
    **„Demo-Daten laden“** klicken.
 
 Auf einer frischen Installation (noch keine Aufgabe, keine Nachricht, kein weiterer
@@ -630,21 +630,24 @@ dann zu den vorhandenen dazu.
 `<projekt>_backups` (dieser Stack hat eines; das Archiv erscheint auch unter
 `docker compose exec backup python -m app.ops backup list`). Danach legt sie Personen und
 Inhalte an; die Seite zeigt den Schritt (Sicherung, Personen, Seiten, Nachrichten,
-Aufgaben, Sprints, Whiteboard, Kalender, Agenten). Das dauert einige Minuten. Die Arbeit macht der
+Aufgaben, Sprints, Whiteboard, Kalender, Zweites Team und Alltag der Firma, Agenten). Das dauert einige Minuten. Die Arbeit macht der
 Dienst `app` selbst (Rolle `all`: API und Worker in einem Container); es muss nichts
 zusätzlich gestartet werden.
 
 **Danach anmelden** mit dem eben getippten Passwort:
 
-| Person | Anmeldung | Rolle in „Team Nord“ |
-|---|---|---|
-| Anna Nord | `anna.nord@demo.example` | Moderator |
-| Ben Berg | `ben.berg@demo.example` | Autor |
-| Clara Klein | `clara.klein@demo.example` | Leser |
+| Person | Anmeldung | Rolle in „Team Nord“ | Rolle in „Kundenservice“ |
+|---|---|---|---|
+| Anna Nord | `anna.nord@demo.example` | Moderator | Leser |
+| Ben Berg | `ben.berg@demo.example` | Autor | keine, sieht ihn nicht |
+| Clara Klein | `clara.klein@demo.example` | Leser | keine, sieht ihn nicht |
+| David Demir | `david.demir@demo.example` | Leser | Moderator |
+| Eva Engel | `eva.engel@demo.example` | Autor | Autor |
+| Farid Faris | `farid.faris@demo.example` | Autor | keine, sieht ihn nicht |
 
-Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Zwei Agenten
-(Hilda und Otto, ohne Lauf, mit zwei Skills aus der mitgelieferten Bibliothek) entstehen
-nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI-Einstellungen → Zuordnung,
+Die Adressen unter `demo.example` empfangen keine Post; das ist Absicht. Drei Agenten
+(Hilda und Otto in „Team Nord“, Selma im „Kundenservice“, ohne Lauf, jeder mit Skills aus
+der mitgelieferten Bibliothek, die zu seiner Arbeit passen) entstehen nur, wenn vorher ein KI-Modell allen zugewiesen wurde (Verwaltung → KI-Einstellungen → Zuordnung,
 „Standard der Organisation“); sonst sagt die
 Seite „Agenten übersprungen“. Agentenläufe, Verbindungen nach außen oder umgelegte
 Schalter gibt es nicht.
@@ -654,7 +657,7 @@ Seite stehen zwei Wege:
 
 - **„Stand vor den Demo-Daten einspielen …“** spielt die Sicherung von eben ein; alles,
   was seither in der Installation geschah, geht dabei verloren.
-- **„Demo-Personen sperren“** sperrt Anna, Ben und Clara (ihre Inhalte bleiben; in
+- **„Demo-Personen sperren“** sperrt die sechs Demo-Personen (ihre Inhalte bleiben; in
   Verwaltung → Personen wieder entsperrbar).
 
 **Wenn es hakt:**

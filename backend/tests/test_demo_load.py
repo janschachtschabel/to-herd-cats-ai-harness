@@ -9,7 +9,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.demo.idle_agents import REVIEW_SKILLS
+from app.demo.idle_agents import agents
 from app.demo.models import DemoLoad, DemoState
 from app.demo.runner import DEVICE
 from app.demo.service import EMAILS
@@ -90,11 +90,11 @@ async def test_the_owner_loads_the_demo(demo_bench: DemoBench, worker: None) -> 
     team = next(s for s in spaces if s["name"] == "Team Nord")
     space = team["id"]
     assert (await anna.get(f"/api/spaces/{space}/pages/tree")).json()["items"]
-    assert len((await anna.get(f"/api/spaces/{space}/channels")).json()["items"]) == 2
+    assert len((await anna.get(f"/api/spaces/{space}/channels")).json()["items"]) == 3
     assert (await anna.get("/api/tickets", params={"space_id": space})).json()["items"]
     assert (await anna.get(f"/api/spaces/{space}/sprints")).json()["items"]
     assert (await anna.get(f"/api/spaces/{space}/calendars")).json()["items"]
-    for key in ("ben.berg", "clara.klein"):
+    for key in ("ben.berg", "clara.klein", "david.demir", "eva.engel", "farid.faris"):
         await login(await bench.make(), f"{key}@demo.example", PEOPLE_PASSWORD)
 
     assert (await bench.owner.get("/api/ai/mcp")).json()["enabled"] is False
@@ -106,14 +106,17 @@ async def test_the_owner_loads_the_demo(demo_bench: DemoBench, worker: None) -> 
     assert await _count(bench, "user_session", f"device = '{DEVICE}' AND expires_at > now()") == 0
 
 
-async def test_with_a_model_two_idle_agents_carry_library_skills(
+async def test_with_a_model_idle_agents_carry_library_skills(
     demo_bench: DemoBench, worker: None
 ) -> None:
     """Plan Task 6 Step 5, review RW2-4: with a model assigned to everyone the load
-    adopts `REVIEW_SKILLS` from the library organisation-wide and makes two agents in
-    „Team Nord“ that carry them; never a run, never a model call."""
+    adopts the agents' skills from the library organisation-wide, in the demo's
+    language, and makes each agent in its team's space with the skills of its work;
+    never a run, never a model call."""
+    team = agents("de")
+    names = {name for one in team for name in one.skills}
     library = {entry.name for entry in library_of().entries()}
-    assert len(REVIEW_SKILLS) == 2 and set(REVIEW_SKILLS) <= library
+    assert names <= library
     bench = demo_bench
     body: dict[str, object] = {"name": "Modell", "kind": "local", "models": ["m"]}
     body["base_url"] = "http://127.0.0.1:1/v1"
@@ -124,7 +127,7 @@ async def test_with_a_model_two_idle_agents_carry_library_skills(
         "/api/ai/assignments/default", json={"target": target, "version": 1}, headers=CSRF
     )
     assert assigned.status_code == 200, assigned.text
-    first = REVIEW_SKILLS[0]  # one the organisation holds already is taken as it is
+    first = team[0].skills[0]  # one the organisation holds already is taken as it is
     before = await bench.owner.post(
         "/api/skill-library/adopt", json={"names": [first]}, headers=CSRF
     )
@@ -136,13 +139,18 @@ async def test_with_a_model_two_idle_agents_carry_library_skills(
     assert (load["state"], load["agents"]) == ("done", "made"), load
 
     skills = (await bench.owner.get("/api/skills")).json()["items"]
-    adopted = {s["name"]: s["id"] for s in skills if s["name"] in REVIEW_SKILLS}
-    assert set(adopted) == set(REVIEW_SKILLS)
+    adopted = {s["name"]: s["id"] for s in skills if s["name"] in names}
+    assert set(adopted) == names
     assert adopted[first] == held_before
-    agents = (await bench.owner.get("/api/agents")).json()["items"]
-    assert sorted(a["name"] for a in agents) == ["Hilda", "Otto"]
-    for agent in agents:
+    other = team[1].skills[0]
+    german = (await bench.owner.get(f"/api/skills/{adopted[other]}")).json()
+    entry = library_of().get(other)
+    assert entry is not None and german["description"] == entry.texts["de"].description
+    made_agents = (await bench.owner.get("/api/agents")).json()["items"]
+    assert sorted(a["name"] for a in made_agents) == sorted(one.name for one in team)
+    carries = {one.name: {adopted[name] for name in one.skills} for one in team}
+    for agent in made_agents:
         held = (await bench.owner.get(f"/api/agents/{agent['id']}/skills")).json()["skills"]
-        assert {s["id"] for s in held} == set(adopted.values()), agent["name"]
+        assert {s["id"] for s in held} == carries[agent["name"]], agent["name"]
     assert await _count(bench, "run") == 0
     assert await _count(bench, "usage_record") == 0

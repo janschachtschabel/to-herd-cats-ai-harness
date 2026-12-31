@@ -36,7 +36,7 @@ What changes compared with 1.0.0: [`RELEASE-1.1.0.md`](RELEASE-1.1.0.md) (German
 
 ![Backup: back up, check, keep a good archive and copy it offsite, load demo data only afterwards; when restoring, first a safety archive, then maintenance, afterwards back in service or rolled back](architecture/backup.svg)
 
-![Administration → Backup after loading the demo data: the backup made before it and the three demo people](images/tour/en/05-demo-loaded.webp)
+![Administration → Backup after loading the demo data: the backup made before it and the demo people](images/tour/en/05-demo-loaded.webp)
 
 ## What is backed up
 
@@ -309,19 +309,31 @@ always under **Administration**.
 **In which language:** the dialog asks for it, German or English, preset to the language of the
 owner's profile (`language` `de` or `en` in the request; without it the profile's). It
 applies to everything the demo writes and cannot be changed afterwards. In English the
-space is called "Team North".
+spaces are called "Team North" and "Customer Service".
 
-**What is made:** three people with addresses under `demo.example` (Anna, Ben and
-Clara; the owner types their password in the dialog, the app's password rules apply),
-the team space "Team Nord" with pages, channels, a direct message, a page discussion,
-two attachments on the page "Leave" (a table and a text file, which the worker converts to
-Markdown), tickets, sprints, a whiteboard with ideas and a calendar with a series, answers
-and a reminder. If an AI model
-is assigned to everyone (the default assignment), two agents (Hilda and Otto) are added
-as members of "Team Nord", **without a run**, and both carry two skills from the shipped
-library ("documentation" and "meeting-briefing", adopted organisation-wide; if a skill
-of that name exists already, it is taken as it is, never overwritten); otherwise the
-result shows "Agents skipped". **What is not made:** no agent runs, no MCP token, no
+**What is made:** a small company with six people with addresses under `demo.example`
+(Anna, Ben, Clara, David, Eva and Farid; the owner types their password in the dialog, the
+app's password rules apply) and two teams:
+
+- **"Team Nord"** runs projects for customers. Its space holds a handbook with sub-pages
+  (leave, meetings, expenses, information security and more), the pages of a project,
+  minutes and decisions, three channels, a page discussion, an epic with tickets in every
+  status, sprints, a whiteboard with ideas and a calendar with a weekly series, answers and a reminder. Two files
+  hang on the page "Leave" (a table and a text file, which the worker converts to
+  Markdown), one on a project page.
+- **"Kundenservice"** answers customers. Only David, Eva and Anna see its space, so that
+  the difference between roles shows: sign in as Clara and it is not there. It holds its own
+  pages, a channel, tickets and a duty calendar.
+
+Everyone has a profile with position and introduction. In the pages, tickets and messages
+people mention one another and name tickets, so that activity, search and links have
+something to show. If an AI model is assigned to everyone (the default assignment), three
+agents are added, **without a run**: Hilda (answers from the handbook) and Otto (writes
+minutes) in "Team Nord", Selma (sorts requests) in "Kundenservice". Each has instructions of
+its own and two or three skills from the shipped library that suit its work, adopted
+organisation-wide in the language of the demo data; if a skill of that name exists already,
+it is taken as it is, never overwritten. Without a model the result shows "Agents skipped".
+**What is not made:** no agent runs, no MCP token, no
 connection to the outside (OIDC, TOTP, Drive, mail, CalDAV), no switch is turned.
 
 **Try the search with it** (demo data in English; in German the words are in
@@ -376,14 +388,14 @@ task then writes nothing more into its row, even if it is still working.
 the public API of the same app (the same rights, checks, audits and events as in the
 browser), at most one per process. It acts with a session of the owner's own (device
 "Demo-Daten"), which is ended at the end. The demo people's password lives only in the
-memory of this task and as a hash on the three accounts, never in a row, a log, an audit
+memory of this task and as a hash on the six accounts, never in a row, a log, an audit
 or an answer. The page shows the step (People, Pages, Messages, Tickets, Sprints,
 Whiteboard, Calendar, Agents). States:
 
 | State | Meaning |
 |---|---|
 | `running` | loading right now |
-| `done` | finished; the three people sign in with the password |
+| `done` | finished; the demo people sign in with the password |
 | `failed` | stopped with code and step: `demo.worker_missing` (no worker took up the backup before it within 60 s, or it did not write the entries of the page discussion or task within 60 s: is it running?), `demo.backup_failed`, `demo.step_failed`, `demo.exists` |
 | `interrupted` (`demo.interrupted`) | the process ended in the middle of the load (restart; visible 60 minutes after the start), or since then an archive was restored that was made during the load |
 | `restored` | the backup from before was restored (its row still stands at the step "Backup"): nothing of the demo data is left; the page says "State before the demo data restored" |

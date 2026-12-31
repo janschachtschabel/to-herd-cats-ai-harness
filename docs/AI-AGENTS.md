@@ -20,7 +20,7 @@ usage, AI policy per space and the AI lock) is described in
 agents on tickets: [`TICKETS.md`](TICKETS.md#assignment), mentions in channels:
 [`MESSAGING.md`](MESSAGING.md).
 
-![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
+![The agents Hilda, Otto and Selma in the administration, with level, model and state](images/tour/en/31-agents.webp)
 
 ![The agent Hilda: her autonomy level and, below, each tool with what it may do](images/tour/en/32-agent.webp)
 
@@ -51,7 +51,7 @@ An agent has a name, a short introduction, instructions (including its
 | 1: read only | read pages, tickets, version lists, its own conversation and its own earlier runs, load skills, ask back, answer |
 | 2: propose | in addition **propose** changes to pages and new pages, propose skills, comment on tickets, create them, link them to pages and set them up to "In review", keep its memory, **propose** events |
 | 3: write internally | in addition write pages and events directly (only in spaces that allow it; into the person's own calendar only after her release), hand tickets on, write in conversations it is a member of |
-| 4: act outside | in addition writing tools of external MCP servers and inviting addresses to an event, always after a release |
+| 4: act outside | in addition writing tools of external MCP servers and inviting addresses to an event, always after a release; send mail, after a release unless a mailbox [allows it without one](#agents-that-work-on-their-own) |
 
 An agent never reads more than the person currently asking it may, and never more than
 it may itself as a member, and of that only what everyone who will read the answer may
@@ -144,6 +144,36 @@ before its next step, a waiting or not yet started one at once, and it writes no
 after that. Links to a run (on answers, proposals, ticket notices) appear only for people
 who may see it.
 
+### Agents that work on their own
+
+The level says **what** an agent may do; the switch **Works on its own** on its page
+(section "Working on its own", off at first) says **whether it asks first** when
+something came from outside its own conversation:
+
+| | switch off | switch on |
+|---|---|---|
+| in a conversation with you | does what its level allows | the same |
+| woken by an event, or after reading an e-mail from outside | asks you before each direct change | does what its level allows without asking |
+
+It writes pages itself (`create_page`, `update_page`, level 3) only in spaces whose rule for
+agents is "Write directly". The agent's page says so for every space, and whoever manages
+the space can change it there. In all other spaces it proposes.
+
+**It keeps asking**, also with the switch on: before every call of an external tool that
+writes, before inviting people from outside, for every tool set to "Only after approval",
+and before anything from your own mailbox, calendar or access leaves your conversation with
+it (the one exception: mail from a mailbox set to send [without asking](MAIL.md)). Rights, AI locks, daily budgets and the depth of chains hold as before.
+
+**The risk:** whoever writes a message, a ticket or an e-mail the agent reads can influence
+what it does. Switch it on only for agents whose level and spaces fit that.
+
+**E-mails without a question.** Whoever owns a mailbox (for a team mailbox: whoever
+moderates it) can allow agents to send from it without a release; the app warns first and
+wants a confirmation. Then an agent of level 4 that works on its own sends without a card.
+It still asks when it did not write the draft itself, when the draft was changed afterwards,
+and once agents have sent the same address three mails within 24 hours. The limits per run
+and day hold. More in [`MAIL.md`](MAIL.md#for-people).
+
 ### Proposals
 
 At level 2 an agent does not write pages itself but **proposes** changes or new pages.
@@ -168,8 +198,9 @@ maintain its skills, admins the organisation-wide ones. Versions, restoring, imp
 A **skill library** with about 40 skills for typical tasks (product, customer service,
 marketing, data, people, operations, engineering, design, finance, legal) is shipped.
 Whoever maintains the skills of a space or of the organisation opens it there with
-**From library …**, reads each skill beforehand (the instructions are in English, title
-and short text in German) and adopts the ones chosen. Adopted skills are ordinary skills
+**From library …**, reads each skill beforehand (title, short text and
+instructions are there in English and in German; the language of the interface is preset,
+and the dialog switches it) and adopts the ones chosen in that language. Adopted skills are ordinary skills
 of the space or the organisation and **not assigned to any agent**; that remains a step
 of its own in the agent's view. Nothing from the library comes into being by itself.
 Details: [Skill library](#skill-library-apiskill-library).
@@ -188,8 +219,8 @@ most 4,000 characters together).
 ### Personal agents
 
 Under **My agents** you create your own agents (if the organisation allows it, at most
-`HERD_AI_PERSONAL_AGENTS_MAX`, default 5). A personal agent uses your own model, works at
-most at level 2, is a member only of your own personal space and reachable only for its
+`HERD_AI_PERSONAL_AGENTS_MAX`, default 5). A personal agent uses your own model, starts at level 2 (you alone can raise it up to level 4 and let it
+work on its own; admins can only lower it), is a member only of your own personal space and reachable only for its
 owner (direct message, mention, assignment); everybody else does not see it. It is set up
 on a page of its own like every agent ([Setting an agent up](#setting-an-agent-up));
 under **Knowledge areas** you choose whether it also reads the organisation's open
@@ -229,7 +260,7 @@ There are four kinds:
 | Once | once at a point in time |
 | Recurring | on a schedule (cron) in a time zone, such as weekdays at 9 o'clock; at most every 15 minutes |
 | Regular check | every 15 to 1,440 minutes within active hours (weekdays, from–to, time zone) it goes through a checklist |
-| On changes (event rule) | when something happens in a space: a page changed or published, mail received in the team mailbox, an event in the space's calendar created or changed, a ticket created (optionally only with a tag or a kind), an attachment uploaded, a page's review due |
+| On changes (event rule) | when something happens in a space: a page changed or published, mail received in the team mailbox, an event in the space's calendar created or changed, a ticket created (optionally only with a tag or a kind), a new message in a channel, an attachment uploaded, a page's review due |
 
 **Automatic tasks** (sidebar) lists one's own with the next term and the last run; a
 space's **AI → Automatic tasks** shows those at its channels and tickets, as far as one sees
@@ -238,6 +269,13 @@ automatic task" right there. The view of an automatic task names the next
 terms (in its time zone) and the **log** of every term: started (with a link to the
 run), silent (`HEARTBEAT_OK`) or skipped with a reason.
 
+- **Three ways to set one up.** With a **template** in the form (summarise new pages, answer
+  questions in a channel, sort new tickets, go through your own mailbox, weekly report, look
+  after the wiki); by filling in the form yourself; or **in words**: write to the agent in your
+  direct message "tell me every morning what is new in the wiki", or put it into its
+  instructions and press **Set up from the instructions** on its page. The agent then
+  suggests each task on a release card, and only your release creates it. What merely stands in
+  the instructions wakes nobody.
 - **Every automatic task belongs to a person**, the owner. Its run runs on her behalf: her
   rights ∩ those of the agent ∩ the audience of the place apply (as for every run, see
   [The audience rule](#the-audience-rule-who-reads-along)); the usage is booked to her,
@@ -261,11 +299,17 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   learns nothing. **Collecting:** a page or an event is often saved several
   times in a row. Rules for changed pages and calendar events therefore wait first: the
   run starts one quiet time after the first change (the form suggests 30 minutes) and
-  gets everything that happened until then. **What starts nothing:** drafts, imports, the
+  gets everything that happened until then. **Messages:** a rule at a channel hears that
+  channel and answers in the message's thread; in your own direct message it hears the
+  channels of a space, or one of them. Only messages of people count, and none that
+  mentions the agent anyway. If there is nothing to say, the agent stays silent
+  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports, the
   memory pages of agents, private events and deleted events. **Mail:** only the
   [intake of a team mailbox](MAIL.md) counts, once it has made a ticket or a reply from a
   mail; the agent reads the ticket, and because its text comes from outside, everything
-  it writes waits for your release. A **personal mailbox** never triggers anything, so
+  it writes waits for your release, unless the agent [works on its own](#agents-that-work-on-their-own).
+  Automatic answers (out of office, delivery failures) start nothing, so that two mailboxes
+  never answer each other in a circle. A **personal mailbox** never triggers anything, so
   that its content does not leave it unnoticed; for that, make a recurring automatic task in
   your own direct message with the agent. **Quiet time** (default 5 minutes, at least 1): after a run the rule
   starts again at the earliest after the quiet time; what happens in between the next
@@ -274,12 +318,13 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   place is locked), nothing is lost: what happened waits for the next run, for at most
   7 days and at most the newest 1,000 events. The log names the reason once, not at every
   new attempt. **Depth:** if agents trigger further rules with
-  their runs, the chain ends at depth 3 (handovers count too); a rule never reacts to
-  what its own run did to its object. **Release:** what another person writes into the
+  their runs, the chain ends at depth 3 (handovers count too); a rule never reacts to what its own
+  runs did, whatever the object. **Release:** what another person writes into the
   object (the title of a ticket, a page) is read by the model in the owner's run.
   Therefore every directly writing tool of level 3 (`update_page`, `assign_ticket`,
   `post_message`) that would otherwise run without asking (`allow`) asks the owner for a
-  release there (like `confirm`, a card at the place and an activity). Tools of level 2
+  release there (like `confirm`, a card at the place and an activity), unless the agent
+  [works on its own](#agents-that-work-on-their-own). Tools of level 2
   (creating tickets, commenting, status, proposals, memory) stay as they are granted to
   the agent, so that chains of rules carry on without a release; the run's answer in its
   thread needs none. An **external tool** always asks there, even a reading one of
@@ -333,8 +378,8 @@ activity and search, the inspection of direct messages.
   whose audience may not see it;
 - send no content to a connection or an external MCP server whose data location the AI
   policy of a space read does not admit (an external tool then answers `policy_blocked`
-  and is not called), act outside without the asking person's release (writing external
-  tools), and write nothing into a space with the AI policy `none` (no message, no
+  and is not called), act outside without the asking person's release (writing external tools; e-mails only from a mailbox
+  whose owner allowed it), and write nothing into a space with the AI policy `none` (no message, no
   memory, no ticket, no proposal: every tool answers "not found" there);
 - run code (there is no such tool), mention other agents or give themselves a level, a
   tool or a release: what stands in pages, tickets, skills, descriptions and results of
@@ -361,8 +406,8 @@ after; each section is saved by itself:
    changes). A draft cannot have any; activate the agent first. Without an automatic task it
    works when someone writes to it, mentions it or gives it a ticket.
 6. **Autonomy level and tools**. The tools are folded; one line says how many the agent can
-   use. Unfolded, each can be tightened by itself. What a personal agent never gets (from
-   level 3 on) is not listed.
+   use. Unfolded, each can be tightened by itself. Above it, **Working on
+   its own** has the switch for [agents that work on their own](#agents-that-work-on-their-own).
 7. **Model and limits**.
 
 ### Creating agents (`agent.manage`)
@@ -420,14 +465,14 @@ so that selection lists (mention, assignment) mark an external agent.
 
 ### Levels and tool grants
 
-New agents have level 2; agents from M5 became level 1 in the migration. A level above 2
-is given only by an admin (else 403 `agent.level_denied`): the organisation's agents
-are changed only by whoever has `agent.manage` anyway, and personal agents stay at 2;
-`max_level` in `GET /api/agents/{id}/tools` names the highest level one may give
+New agents have level 2; agents from M5 became level 1 in the migration. The
+organisation's agents are changed only by whoever has `agent.manage`; a personal agent is raised
+above 2 by its owner alone, up to 4 (anyone else, an admin too, 403 `agent.level_denied`), and the
+same holds for switching on `autonomous`; `max_level` in `GET /api/agents/{id}/tools` names the highest level one may give
 oneself. Level 4 (act outside, since M8) opens the writing tools of external MCP servers
 (see "External tools"), since M10 `invite_external` (see "Writing calendars") and since
-M11 `send_mail` (see "Drafting and sending mail"), always only with a release. Personal
-agents stay at level 2 and are offered none of these.
+M11 `send_mail` (see "Drafting and sending mail"), with a release each time, but
+for mail from a mailbox with `agents_send`.
 
 The level is a **preset**: every tool from its minimum level on is set to `allow`, below
 it to `block`. Per tool an entry (`allow`, `confirm`, `block`) can only **tighten**; the
@@ -443,9 +488,13 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `read_page`, `read_ticket` | 1 | read | a page, a ticket |
 | `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
 | `list_boards`, `read_board` | 1 | read | whiteboards the agent may read and that are not locked for AI; what stands on one, by frame, with its connections (see [WHITEBOARDS.md](WHITEBOARDS.md#ai-members)) |
-| `list_tree` | 1 | read | readable spaces; pages of a space by path (without content) |
+| `list_tree` | 1 | read | readable spaces; pages of a space by path (without content), with `changed_since` only those changed since then |
 | `list_versions` | 1 | read | versions of a page (without content; only with `page.edit`) |
-| `search_tickets` | 1 | read | tickets by text and filters |
+| `search_tickets` | 1 | read | tickets by text and filters, also `changed_since` |
+| `read_channel` | 1 | read | a channel or one of its threads that the person and the agent may both read |
+| `list_automations` | 1 | read | the asking person's automatic tasks with this agent, only in her direct message alone with it |
+| `create_automation` | 2 | write | suggests an automatic task; always after a release, only there, never from the run of an automatic task |
+| `create_page` | 3 | write | creates and publishes a page, only in spaces with "Write directly" |
 | `list_calendars`, `list_events`, `read_event` | 1 | read | calendars, events of a period (at most 62 days), an event (since M10, see "Reading calendars") |
 | `find_free_time` | 1 | read | free times and busy times per person, never titles (since M10) |
 | `list_drive_links`, `search_drive`, `read_drive_file` | 1 | read | Drive links of a ticket, a page or a space; search in linked folders; text of a linked file (since M11, see "Reading Drive") |
@@ -646,8 +695,8 @@ it reads, `agents/toolbox/drive_tools.py`, `drive_search_tool.py`,
 - **`read_drive_file`** (`link_id`, optionally `file_id` of a file below a linked
   folder, `part` 1 to 34): the text of the file by the take-over's register (Google
   documents, spreadsheets, presentations, text, Markdown, CSV, HTML; a PDF or an Office
-  file is `drive.conversion_unavailable`: attached to a page, the role `convert` turns it
-  into text ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), which agents then
+  file is `drive.conversion_unavailable`: attached to a page, it becomes text
+  ([WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest)), which agents then
   read with `read_attachment`), at most 200,000
   characters in parts of about 7,000 (the run cuts a tool result at 8,000), each part
   read anew from Google. A file below a folder counts only if the folder now lies in its
@@ -742,8 +791,8 @@ kind `mail` or a result of `search_mail`/`read_mail` comes into its context: thr
 from outside"), the take-up in the thread of such a ticket, `search_past_runs` and the
 answers of marked runs. If the intake of a team mailbox is on, such tickets come into
 the space by themselves: every run that reads them is then marked
-([`MAIL.md`](MAIL.md)). From then on **every writing tool, whatever its level**, waits
-for the release: what writes (effect `WRITE`, also of level 2 such as `create_ticket`,
+([`MAIL.md`](MAIL.md)). From then on **every writing tool, whatever its level**,
+waits for the release (unless the agent is `autonomous`): what writes (effect `WRITE`, also of level 2 such as `create_ticket`,
 `comment_ticket`, `set_ticket_status`, `update_memory`, `post_message`) or goes outside
 (level 4, external tools) and is `allow` becomes `confirm` (the asking person, in an
 automatic task its owner, releases every call; `toolbox/policy.watched(..., outside=True)`).
@@ -812,8 +861,13 @@ Two tools (plan M11 Task 19, decisions 19, 20 and 22;
   counts, also one the mailbox then refuses. The audit `mail.sent` carries the system as
   the actor and names run and agent (`run_id`, `agent_id`, IDs only). Draft and sending
   in the person's own mailbox report `mail.changed` live to the view, only to her and
-  only with IDs. `send_mail` is offered only to an agent of the organisation at level 4
-  that has been granted it; personal agents end at level 2 and never get it.
+  only with IDs. `send_mail` is offered only to an agent at level 4.
+  **Without a release** it goes only when all of this holds: the
+  agent is `autonomous`, the mailbox has `agents_send` (her own one also `ai_access`), the agent
+  itself wrote the draft for the same person and nobody changed it since, and each recipient has had
+  fewer than three mails of agents within 24 hours. Otherwise the card comes as ever; a permission taken back meanwhile
+  stops the mail even as sending begins. Such a mail
+  carries `Auto-Submitted`, so other systems do not answer it by themselves.
 
 Both send words of the model outside: only if the policy of everything read admits the
 data location `external` (else `policy_blocked: …`; decision 22). Under the "from
@@ -827,7 +881,7 @@ Approved tools of external MCP servers ([`MCP.md`](MCP.md#external-mcp-servers))
 in the same list, after the catalog, with `external` (server ID and name, tool ID and
 name, `usable`, `left_out`). The list has no pages but a fixed upper bound: it is a
 document with the agent's version that `PUT` replaces as a whole, and pages would split
-that. Shown are the 43 tools of the catalog, the approved external tools (at most 200
+that. Shown are the 47 tools of the catalog, the approved external tools (at most 200
 per organisation, see [`MCP.md`](MCP.md#external-mcp-servers)) and tools with an entry (at
 most 100 per `PUT`); only these are read in SQL. Their name in the run and in the
 entries is `ext_<tool ID, all 32 hex characters>_<name>` (at most 64 characters, the ID
@@ -1137,8 +1191,10 @@ A personal agent belongs to a person (`owner_user_id`).
   `ai.use` 404 `agent.not_found`; with `ai.use` but switched off, 403
   `agent.personal_disabled`. Connection and model are the person's (her assignment); if
   given, they must be these (422 `ai.connection_not_found`, `ai.model_unknown`). The
-  owner herself is responsible (another person: 422 `agent.responsible_invalid`). At most
-  level 2 (403 `agent.level_denied`, also for admins). At most
+  owner herself is responsible (another person: 422 `agent.responsible_invalid`). It starts at level 2; only its
+  owner gives it level 3 or 4 or sets `autonomous` (anyone else 403 `agent.level_denied`), an
+  admin may only lower the one and switch off the other. Nor may an admin loosen a tool setting
+  of hers, or change the instructions or skills of such an agent, before taking that back. At most
   `HERD_AI_PERSONAL_AGENTS_MAX` (default 5, 0 to 100) per person (409
   `agent.personal_limit`; counted under a lock per person, two simultaneous creations do
   not exceed the limit).
@@ -1288,10 +1344,11 @@ with `load_skill`.
 
 #### Skill library (`/api/skill-library`)
 
-The library is in the image (`backend/app/skill_library/`: `manifest.yaml`, one
-`SKILL.md` per skill, `LICENSE`, `NOTICE`). Its texts are selected and adapted skills
+The library is in the image (`backend/app/skill_library/`: `manifest.yaml`, per
+skill an English `SKILL.md` and its German translation `SKILL.de.md`, `LICENSE`, `NOTICE`). Its texts are selected and adapted skills
 from `anthropics/knowledge-work-plugins` (Apache-2.0, a fixed commit; every file names at
-its end source, commit, path and that it was modified). The library is read once per
+its end source, commit, path and that it was modified, a German one also that it was
+translated). The library is read once per
 process and never written.
 
 - **Reading** `GET /api/skill-library?space_id=&category=` (by name, paged) and
@@ -1300,15 +1357,18 @@ process and never written.
   with AI). Per entry its state against the target's skills, compared when read, stored
   nowhere: `available` (no skill of this name), `adopted` (an active one with the
   library's description and text), `differs` (an active one with another text),
-  `archived` (an archived one). An unknown name is 404 `skill_library.not_found`.
-- **Adopting** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` or none): each
+  `archived` (an archived one). `language` (`en` or `de`, English unless named) picks
+  description and text; an adopted skill counts as unchanged in either language, and
+  `skill_language` names the one it holds. An unknown name is 404 `skill_library.not_found`.
+- **Adopting** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` or none, `language`): each
   skill an ordinary creation by the person (author her, version 1, audit
   `skill.created`), one savepoint per skill; a name the target already has is **never
   overwritten** (`skipped` with `exists` or `archived`), an unknown one with `unknown`.
   In addition one audit `skill.library_adopted` (target, names, number skipped). Nothing
   is assigned.
 - **Bringing up to the library's state** `POST /api/skill-library/{name}/refresh`
-  (`skill_id`, `version`): description and text of the skill become the library's, as a
+  (`skill_id`, `version`, `language`): description and text of the skill become the
+  library's in that language, also to change the language, as a
   new version (409 `skill.version_conflict` for an old version, 422
   `skill_library.name_mismatch` for a skill of another name; audit `skill.updated`).
 - Without `ai.use` and `skill.manage` all four routes answer 404 `skill.not_found` like
@@ -1650,14 +1710,15 @@ the run does, when it has something to deliver (answer, card, the notice of its 
 **Event rule.** An outbox handler (`automation_events`) passes every event of the kinds
 `page.published`, `page.changed` (a new version, a restored one or a publication of a
 published page; a draft, an import and a save folded into the version before send none),
-`ticket.created`, `mail.received` (the intake made a ticket or a reply; the payload holds
-only the ticket's id), `calendar_event.created` and `.updated` (as `calendar.changed`),
+`ticket.created`, `message.created` of a person in a channel (as
+`message.posted`), `mail.received` (the intake made a ticket or a reply; the payload holds only
+the ticket's id; none for an automatic answer), `calendar_event.created` and `.updated` (as `calendar.changed`),
 `attachment.uploaded` (an upload through the route; an import sends none) and
 `page.review_due` to the active rules of its kind that listen to the event's space (the
 space of the place, or `watch_space_id` of a rule in a direct message), each rule locked
 in a fixed order:
 
-1. An event that its own run caused on an object that run was about starts nothing.
+1. An event that a run of this very rule caused starts nothing, whatever the object.
 2. The filters (`ticket.created`: tag, kind) are read on the ticket as it is at
    delivery (a tag set shortly after creation may not count; a deleted tag matches
    nothing).

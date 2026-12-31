@@ -17,6 +17,9 @@ there. The same rules hold when its owner changes it (`service.update`).
   `space.not_found`), and so does the agent (422 as above; `watchable.py` lists them).
 - A tag filter names a system tag or one of the space listened to (422
   `automation.invalid_filter`).
+- A rule about messages stands in the channel it listens to, or in the DM; not in a
+  ticket's thread (422 `automation.invalid_place`). In the DM it may name one channel of
+  the watched space that the person sees (else 422 `automation.invalid_filter`).
 """
 
 import uuid
@@ -28,7 +31,7 @@ from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.modules.agents.models import Agent
 from app.modules.agents.repository import AgentRepository
 from app.modules.automations.manage_repository import ManageRepository
-from app.modules.automations.models import AutomationKind
+from app.modules.automations.models import AutomationKind, EventType
 from app.modules.automations.schedule import Planned
 from app.modules.automations.schemas import ChannelPlaceIn, DmPlaceIn, TicketPlaceIn
 from app.modules.automations.standing import may_own, person_reads
@@ -87,9 +90,32 @@ async def check(
         raise Forbidden(code="automation.not_allowed")
     if planned.kind != AutomationKind.EVENT:
         return
+    if planned.columns["event_type"] == EventType.MESSAGE_POSTED:
+        await _check_channel(session, actor, place, watched, planned)
     listens_to = watched or place.space_id
     assert listens_to is not None
     tag_id: uuid.UUID | None = planned.columns["filter_tag_id"]
     repo = ManageRepository(session, actor.org_id)
     if tag_id is not None and not await repo.tag_fits(tag_id, listens_to):
         raise ValidationFailed(code="automation.invalid_filter")
+
+
+async def _check_channel(
+    session: AsyncSession,
+    actor: Actor,
+    place: Conversation,
+    watched: uuid.UUID | None,
+    planned: Planned,
+) -> None:
+    if place.kind not in (ConversationKind.DM, ConversationKind.CHANNEL):
+        raise ValidationFailed(code="automation.invalid_place")
+    channel_id: uuid.UUID | None = planned.columns["filter_conversation_id"]
+    if channel_id is None:
+        return
+    invalid = ValidationFailed(code="automation.invalid_filter")
+    try:
+        channel = await ConversationReader(session).readable(actor, channel_id)
+    except NotFound:
+        raise invalid from None
+    if channel.kind != ConversationKind.CHANNEL or channel.space_id != watched:
+        raise invalid

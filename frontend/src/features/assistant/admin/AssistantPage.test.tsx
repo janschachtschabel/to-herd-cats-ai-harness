@@ -7,7 +7,7 @@ import type { AssistantSettings } from './queries'
 const FOUR = ['off', 'read', 'ask', 'write'] as const
 const settings = (overrides: Partial<AssistantSettings> = {}): AssistantSettings => ({
   agent_id: null,
-  enabled: false,
+  enabled: true,
   name: null,
   instructions: '',
   areas: [
@@ -43,13 +43,13 @@ describe('setting the AI chat up', () => {
     expect(await screen.findByText(/Dein eigenes KI-Modell kann keine Werkzeuge/)).toBeVisible()
   })
 
-  test('the first saving sends every area as shown', async () => {
+  test('it is on from the start; the first saving sends every area as shown', async () => {
     const api = routes({
       'GET /api/admin/assistant': settings(),
       'PUT /api/admin/assistant': settings({ enabled: true, name: 'KI-Chat', version: 1 }),
     })
     const { user } = await renderApp('/admin/assistant')
-    await user.click(await screen.findByRole('checkbox', { name: 'KI-Chat einschalten' }))
+    expect(await screen.findByRole('checkbox', { name: 'KI-Chat einschalten' })).toBeChecked()
     await user.selectOptions(screen.getByLabelText('E-Mail'), 'Aus')
     await user.click(screen.getByRole('button', { name: 'Speichern' }))
     await waitFor(() =>
@@ -127,7 +127,7 @@ describe('setting the AI chat up', () => {
     await user.click(await screen.findByText(/2 von 2 Werkzeugen nutzbar/))
     const table = screen.getByRole('table', { name: 'Werkzeuge des Chats' })
     const choice = within(table).getByRole('combobox', { name: 'Freigabe für E-Mail senden' })
-    expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('Standard (nach Freigabe)')
+    expect(within(choice).getAllByRole('option')[0]).toHaveTextContent('Standard (Freigabe)')
     expect(screen.queryByText(/Stufe/)).toBeNull()
   })
 })

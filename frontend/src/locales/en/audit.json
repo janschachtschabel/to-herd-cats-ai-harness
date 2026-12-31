@@ -450,6 +450,7 @@
       "topic": "Topic",
       "category": "Category",
       "label": "Label",
+      "language": "Language",
       "file_sent": "File sent mail",
       "intake": "Tickets from e-mail",
       "ai_access": "Reading by agents",
@@ -475,7 +476,9 @@
       "message_id": "Message",
       "page_id": "Page",
       "subject_id": "Concerns",
-      "ticket_id": "Ticket"
+      "ticket_id": "Ticket",
+      "agents_send": "Sending without asking by agents",
+      "autonomous": "Works on its own"
     },
     "targets": {
       "access_token": "Access token",
@@ -649,6 +652,7 @@
         "too_large": "Too large",
         "gone": "Deleted at the provider"
       },
+      "language": { "de": "German", "en": "English" },
       "step": {
         "backup": "Backup",
         "people": "People",
@@ -658,6 +662,7 @@
         "sprints": "Sprints",
         "boards": "Whiteboard",
         "calendar": "Calendar",
+        "company": "Extras (more people, pages, tickets)",
         "agents": "Agents"
       },
       "outcome": {

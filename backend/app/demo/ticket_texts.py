@@ -13,6 +13,7 @@ class TicketTexts:
     in_work: str
     done: str
     review: str
+    discarded: str
     blocked: str  # the status the demo adds after `in_work`
     crane: str  # the project's tag
     finance: str
@@ -40,6 +41,7 @@ TEXTS: dict[Locale, TicketTexts] = {
         in_work="In Arbeit",
         done="Erledigt",
         review="Zur Prüfung",
+        discarded="Verworfen",
         blocked="Blockiert",
         crane="kranich",
         finance="finanzen",
@@ -71,6 +73,7 @@ TEXTS: dict[Locale, TicketTexts] = {
         in_work="In progress",
         done="Done",
         review="In review",
+        discarded="Discarded",
         blocked="Blocked",
         crane="crane",
         finance="finance",

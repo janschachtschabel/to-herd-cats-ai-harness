@@ -22,11 +22,12 @@ backup, load demo data. More: [Installation](INSTALLATION.md),
 Every space has its pages in a tree, with versions, tags, attachments and a trash.
 Pages are written in a visual editor, without Markdown, by several people at the same
 time; tables, links, formulas, images and files come from its toolbar. Each page can have
-its own discussion. Attached CSV, HTML and text files become readable text; with the
-optional conversion, PDF, Word, Excel and PowerPoint files and scans (by OCR) do too, so
-the search finds them and a file can become a page. An **Obsidian** vault comes in whole, a
-space leaves as a vault, and a plugin keeps a folder and a space in step. More:
-[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md).
+its own discussion. Attached PDF, Word, Excel, PowerPoint, CSV, HTML and text files
+become readable text, so the search and the AI chat find them and a file can become a page;
+scans do too with the optional conversion (by OCR). An **Obsidian** vault comes in whole, a
+space leaves as a vault, and a plugin keeps a folder and a space in step. In the
+**Open Knowledge Format** (OKF), knowledge goes to other AI tools and comes from them. More:
+[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 
@@ -110,7 +111,8 @@ connection the app works fully, just without agents. More: [AI](AI.md),
 ## Work that runs on its own
 
 Automatic tasks give an agent work once, on a schedule or when something changes in a
-space (pages, calendar, team mailbox, tickets), within a daily budget. Over MCP, AI clients such as Claude Code or Codex work
+space (pages, messages in a channel, calendar, team mailbox, tickets), within a daily budget.
+With a switch, an agent does this work without asking each time. Over MCP, AI clients such as Claude Code or Codex work
 with an access token, never with more rights than their person; if the administration
 allows it, they also give the app's own AI members work and fetch the answer. More:
 [Agents](AI-AGENTS.md), [MCP](MCP.md).

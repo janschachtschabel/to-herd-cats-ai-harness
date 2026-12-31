@@ -64,11 +64,12 @@ unter „Weitere Aktionen“ → „Als Markdown bearbeiten“. Eine
 neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.
 Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen kannst;
 Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite.
-Hängst du eine Text-, Markdown-, CSV- oder HTML-Datei an, wird sie in Markdown
-umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
+Hängst du eine PDF-, Word-, Excel-, PowerPoint-, Text-, Markdown-, CSV- oder HTML-Datei an,
+wird ihr Text in Markdown umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
 anlegen**, und die Suche findet Wörter aus der Datei. Notizen aus **Obsidian** kommen an,
 wie sie sind, und ein Ordner deines Vaults kann mit einem Bereich gleich bleiben:
-[Obsidian](OBSIDIAN.md). Mehr in
+[Obsidian](OBSIDIAN.md). Wissen aus anderen KI-Werkzeugen kommt im
+[Open Knowledge Format](OKF.md). Mehr in
 [WIKI.md](WIKI.md#bedienung), zu den Dateien unter
 [„Anhänge als Markdown“](WIKI.md#anhänge-als-markdown-seit-m5-rest).
 
@@ -132,15 +133,18 @@ E-Mails heraussuchen. Er sieht nicht mehr als du und fragt, bevor er etwas ände
 Wenn deine Organisation KI eingerichtet hat, arbeiten **Agenten** wie Kolleginnen mit:
 Du schreibst ihnen eine Direktnachricht oder erwähnst sie in einem Kanal, und sie
 antworten mit Quellen. Ein Agent liest nie mehr, als du darfst, und je nach seiner
-Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Was nach außen geht
-(eine E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**.
+Stufe liest er nur, schlägt Änderungen vor oder schreibt selbst. Soll er nicht jedes Mal fragen, lass
+ihn [selbstständig arbeiten](AGENTEN.md#agenten-die-selbstständig-arbeiten). Was nach außen geht (eine
+E-Mail, ein Aufruf eines fremden Dienstes), wartet auf deine **Freigabe**; nur für E-Mails kannst du
+nach einer Warnung erlauben, dass aus einem Postfach ohne Nachfrage gesendet wird.
 Mit **automatischen Aufgaben** arbeiten Agenten zu festen Zeiten oder wenn sich etwas ändert: eine
-Seite, ein Termin im Kalender eines Bereichs, eine E-Mail im Teampostfach. Du legst sie auf
-der Seite des Agenten oder unter **Automatische Aufgaben** an; in deiner Direktnachricht mit dem
+Seite, eine Nachricht in einem Kanal, ein Termin im Kalender eines Bereichs, eine E-Mail im
+Teampostfach. Beginne mit einer Vorlage auf der Seite des Agenten oder unter **Automatische
+Aufgaben**, oder sag dem Agenten in Worten, worauf er achten soll; in deiner Direktnachricht mit dem
 Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr in
 [AGENTEN.md](AGENTEN.md#bedienung).
 
-![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+![Die Agenten Hilda, Otto und Selma in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
 ## Postfach
 

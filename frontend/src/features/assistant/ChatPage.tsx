@@ -86,7 +86,7 @@ export function ChatPage({
             {available ? (
               <ChatStart areas={areas} withoutTools={withoutTools} field={field} />
             ) : (
-              <ChatOff canSetUp={canSetUp} />
+              <ChatOff canSetUp={canSetUp} noRow={assistant.data.agent_id === null} />
             )}
           </div>
         )}

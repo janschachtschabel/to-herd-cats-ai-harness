@@ -1,5 +1,5 @@
 """The SQL of the demo's load (plan Schlusspaket Task 3): its `demo_load` row, the demo
-people by their three addresses, what makes an installation not fresh (`standing.py`:
+people by their addresses, what makes an installation not fresh (`standing.py`:
 content, people besides the first owner, agents)
 and whether a restore came after a load began. Every statement is the organisation's
 but `demo_archives` (backups are the installation's)."""

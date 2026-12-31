@@ -90,8 +90,9 @@ für den Worker). Mit `networkPolicy.enabled` erreichen API und Worker keinen An
 bis `networkPolicy.aiEgress` Regeln nennt (zum Anbieter oder zum Proxy). Drei Alarme
 kommen dazu: `HerdRunsStuck`, `HerdRunsQueued` und `HerdRunsFailing`, mit M7 zwei
 weitere: `HerdAutomationsLagging` und `HerdAutomationsFailing` (alle Warnung).
-Mit `convert.docling.enabled` (standardmäßig aus; seit M5-Rest) werden PDF-, DOCX-, XLSX-
-und PPTX-Anhänge zu Text: ein Deployment `<release>-convert` mit einem eigenen Abbild
+Mit `convert.docling.enabled` (standardmäßig aus; seit M5-Rest) liest die Rolle `convert`
+PDF-, DOCX-, XLSX- und PPTX-Anhänge anstelle des Workers, auch Scans und Tabellen in PDFs: ein
+Deployment `<release>-convert` mit einem eigenen Abbild
 (`<image.repository>-convert` oder `convert.docling.image`), ein Pod mit 5Gi Speicherlimit,
 ohne Geheimnis außer denen der Datenbank und der Ablage, Dateien und Modelle nur lesbar.
 Seine Modelle (etwa 365 MiB) holt ein eigener Job von huggingface.co in den Claim

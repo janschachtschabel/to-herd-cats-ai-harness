@@ -12,8 +12,8 @@ import { agentKeys } from '../keys'
 import { AgentSetup } from '../setup/AgentSetup'
 import { EditBasics } from '../setup/EditBasics'
 
-/** One of my agents: everything it is made of (`setup/AgentSetup`), its level capped by
- *  the API (personal agents at most 2), and its runs. */
+/** One of my agents: everything it is made of (`setup/AgentSetup`), its level (its
+ *  owner sets every one) and its runs. */
 export function PersonalAgentPage({ agentId }: { agentId: string }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -35,7 +35,6 @@ export function PersonalAgentPage({ agentId }: { agentId: string }) {
         maxLevel={tools.data.max_level}
         version={tools.data.version}
         onReload={reload}
-        withheldNote={t('agents.personal.levelCap')}
       />
       <AgentToolsForm shown={tools.data} reach={tools.data.max_level} onReload={reload} />
     </>

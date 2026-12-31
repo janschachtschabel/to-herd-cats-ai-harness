@@ -7,7 +7,8 @@ SPACE: dict[Locale, str] = {"de": "Team Nord", "en": "Team North"}
 
 # The parts in the order they are built; each needs the parts `NEEDS` names (built
 # before it): messages hang on a page, tickets link a page and a channel, the agents
-# read pages, the automations post into channels, Drive links the epic.
+# read pages, the automations post into channels, Drive links the epic, and the company goes on with
+# what the pages, messages, tickets, sprints and the calendar began.
 PARTS = (
     "pages",
     "messaging",
@@ -21,6 +22,7 @@ PARTS = (
     "calendar",
     "drive",
     "mail",
+    "company",
     "totp",
 )
 ALL_PARTS = frozenset(PARTS)
@@ -31,6 +33,7 @@ NEEDS: dict[str, frozenset[str]] = {
     "ai": frozenset({"pages"}),
     "automations": frozenset({"ai", "messaging", "tickets"}),
     "drive": frozenset({"tickets"}),
+    "company": frozenset({"pages", "messaging", "tickets", "sprints", "calendar"}),
 }
 
 

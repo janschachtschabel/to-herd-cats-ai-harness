@@ -148,26 +148,26 @@
       },
       "HERD_CONVERT_MAX_BYTES": {
         "label": "Largest attachment converted",
-        "help": "Larger text attachments are not converted to Markdown by the background service; they stay without text, also for the coming search in attachments."
+        "help": "Larger text files (text, Markdown, CSV, HTML) are not converted to Markdown by the background service; they stay without text, also for the search. PDF and Office files have a fixed limit of their own, 25 MiB."
       },
       "HERD_CONVERT_CPU_SECONDS": {
         "label": "CPU time per conversion",
         "help": "How many seconds of CPU time converting one attachment may take; beyond that it counts as too costly."
       },
       "HERD_CONVERT_DOCLING": {
-        "label": "Convert PDF and Office",
-        "help": "Also queues PDF, DOCX, XLSX and PPTX attachments for conversion. This needs the service “convert”, which has an image of its own; without it the files only wait."
+        "label": "Read PDF and Office thoroughly",
+        "help": "The app reads PDF, Word, Excel and PowerPoint files without this switch too. Switched on, the add-on service “convert” with an image of its own does it: it also recognises tables in PDFs and text in scans. While it is not running, the files wait."
       },
       "HERD_CONVERT_DOCLING_SECONDS": {
-        "label": "Time per PDF or Office file",
+        "label": "Time per PDF or Office file in the add-on service",
         "help": "How many seconds converting one file may take; beyond that it counts as too costly. Long or scanned PDFs need more."
       },
       "HERD_CONVERT_DOCLING_MEMORY_MB": {
-        "label": "Memory per PDF or Office file",
+        "label": "Memory per PDF or Office file in the add-on service",
         "help": "How many MiB of address space converting one file may use. The service needs at least that much memory."
       },
       "HERD_CONVERT_DOCLING_MAX_BYTES": {
-        "label": "Largest PDF or Office file",
+        "label": "Largest PDF or Office file in the add-on service",
         "help": "Larger files are not converted and stay without text."
       },
       "HERD_CONVERT_OCR": {
@@ -324,7 +324,7 @@
       },
       "HERD_MAIL_MAX_SENDS_PER_RUN": {
         "label": "Mails sent per agent run",
-        "help": "At most this many mails one agent run sends (each after release)."
+        "help": "At most this many mails one agent run sends, with or without a release."
       },
       "HERD_DRIVE_READ_MAX_BYTES": {
         "label": "Largest Drive file read",

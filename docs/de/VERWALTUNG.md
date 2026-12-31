@@ -241,14 +241,15 @@ persönlicher Termine, keine Dateinamen, keine E-Mails.
 
 ## 7. Dateien: PDF, Office und Suche nach Bedeutung
 
-Zwei Teile sind zunächst aus. Den ersten schaltet ein, wer die Installation betreibt;
-den zweiten installieren Sie in der Regel in der Oberfläche:
+Den Text angehängter PDF-, Word-, Excel- und PowerPoint-Dateien liest die App ohne jede
+Einstellung, und er ist durchsuchbar. Zwei Teile sind zunächst aus. Den ersten schaltet ein,
+wer die Installation betreibt; den zweiten installieren Sie in der Regel in der Oberfläche:
 
-- Anhänge aus **PDF, Word, Excel und PowerPoint** werden zu durchsuchbarem Text (mit
-  Texterkennung für Scans), in einem zusätzlichen Container, der Rolle `convert`
-  ([PDF- und Office-Dateien](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Ohne
-  ihn werden Text, Markdown, CSV und HTML trotzdem umgewandelt, PDF- und Office-Dateien
-  bleiben einfache Downloads.
+- **Scans und Tabellen in PDFs** brauchen Texterkennung und mehr Speicher, in einem
+  zusätzlichen Container, der Rolle `convert`
+  ([PDF- und Office-Dateien](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Ohne ihn
+  bleibt ein gescanntes PDF ein einfacher Download, und eine Tabelle in einem PDF wird als
+  Textzeilen gelesen.
 - Die **Suche nach Bedeutung** braucht ein lokales Modell (etwa 330 MB). Installieren
   Sie es unter **Verwaltung → KI-Einstellungen → Semantischer Index** mit „Modell installieren“: Die
   Seite sagt vorher, was von huggingface.co geladen wird und ob der Server den Speicher
@@ -282,8 +283,8 @@ Server.
 - **„Archiv hochladen“** und das Wiederherstellen ersetzen alles in der Installation durch
   den Stand des Archivs; die App sichert vorher den jetzigen Stand
   ([In der Verwaltung](SICHERUNG.md#in-der-verwaltung)).
-- **Demo-Daten** füllen eine Testinstallation mit drei Personen und dem Bereich „Team
-  Nord“. Lassen Sie sie auf einer Installation mit echten Daten weg
+- **Demo-Daten** füllen eine Testinstallation mit einer kleinen Firma: sechs
+  Personen und die Teams „Team Nord“ und „Kundenservice“. Lassen Sie sie auf einer Installation mit echten Daten weg
   ([Demo-Daten](SICHERUNG.md#demo-daten)).
 
 ## 9. Den Überblick behalten
@@ -318,6 +319,6 @@ Server.
 | Kalenderabgleich und Feeds | Verwaltung → Kalender-Einstellungen | Administratoren |
 | Drive, E-Mail und Obsidian | Verwaltung → Integrationen | Administratoren |
 | Suche nach Bedeutung | Verwaltung → KI-Einstellungen → Semantischer Index (mit gesetztem `HERD_MODEL_DIR`: Einstellungen der Installation) | Administratoren |
-| Umwandlung von PDF/Office | Einstellungen der Installation | Betrieb |
+| Scans und PDF-Tabellen (Rolle `convert`) | Einstellungen der Installation | Betrieb |
 | Sicherungen, Wiederherstellen, Demo-Daten | Verwaltung → Sicherung | Eigentümer |
 | Protokoll, System | Verwaltung → Protokoll, System | Administratoren |

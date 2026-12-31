@@ -147,8 +147,11 @@ def _subject(message: EmailMessage, subject: str) -> None:
         message["Subject"] = subject
 
 
-def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime) -> bytes:
-    """The bytes of `draft` as one `text/plain` mail from `sender`."""
+def compose(
+    draft: Outgoing, *, sender: Address, message_id: str, now: datetime, unasked: bool = False
+) -> bytes:
+    """The bytes of `draft` as one `text/plain` mail from `sender`; `unasked`: no person
+    released it, so it says that a machine sent it (RFC 3834), and none answers it."""
     if not draft.to and not draft.cc:
         raise InvalidOutgoing(problems.HEADER_INVALID)
     message = EmailMessage(policy=_POLICY)
@@ -166,6 +169,8 @@ def compose(draft: Outgoing, *, sender: Address, message_id: str, now: datetime)
     references = _replied(draft.references)[-MAX_REFERENCES:]
     if references:
         message["References"] = " ".join(references)
+    if unasked:
+        message["Auto-Submitted"] = "auto-replied" if replied else "auto-generated"
     body = _encodable(draft.text).replace("\r\n", "\n").replace("\r", "\n")
     message.set_content(body, subtype="plain", charset="utf-8", cte="quoted-printable")
     return message.as_bytes()

@@ -199,6 +199,8 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 - **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
   (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
   ([OBSIDIAN.md](OBSIDIAN.md)).
+- **Open Knowledge Format:** a space leaves as a bundle other AI tools can read, and such a
+  bundle arrives as pages ([OKF.md](OKF.md)).
 - **Properties:** a page can carry properties like a note's (`status: active`). They
   come with a note from Obsidian, stand above the text and are changed under "More
   actions" → "Properties …"; a page without properties does not offer the entry.
@@ -219,18 +221,36 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
 
 ### Attachments as Markdown (since M5 rest)
 
-The worker converts text, Markdown, CSV and HTML attachments to Markdown, so that the
-search and agents can read their text. PDF, DOCX, XLSX and PPTX files become Markdown too
-where operations run the optional role `convert`
-([below](#pdf-and-office-files-the-role-convert)). Without it they get no state, like
-images and ZIP files: attachments without text.
+The worker converts text, Markdown, CSV, HTML, PDF, DOCX, XLSX and PPTX attachments to
+Markdown, so that the search, the AI chat and agents can read their text. Scanned pages
+and the tables of a PDF need the optional role `convert`
+([below](#pdf-and-office-files-the-role-convert)); where operations run it, it reads all
+PDF and Office files in the worker's place. Images, ZIP files and the old formats `.doc`,
+`.xls` and `.ppt` get no state: attachments without text.
+
+**What the worker reads by itself:**
+
+- **PDF:** the text page by page, and the filled-in fields of a form. A table arrives as
+  lines of text. A page without text (a scan) is left out.
+- **Word:** headings, lists with their numbers and tables; not text that tracked changes
+  deleted.
+- **Excel:** every visible sheet under its name as a table, with the values as last saved
+  and dates and amounts readable: at most 2,000 rows and 50 columns a sheet. The app
+  calculates no formula itself.
+- **PowerPoint:** every visible slide under its title, with tables and speaker notes.
+- **What is missing is said:** where a page is a scan, a chart or an uncomputed formula has
+  no text or the file holds more text than the app stores, the text is marked as incomplete. Pictures are
+  never described; macros and links in a file are never followed.
 
 - **State:** Every such attachment gets a state when it is uploaded (also in a wiki
   import): `queued` (waiting), `done` (text stored, at most 200,000 characters; longer:
   cut, `truncated`) or `failed` with a code: `conversion.too_large` (larger than
-  `HERD_CONVERT_MAX_BYTES`, 5 MiB), `conversion.too_costly` (the conversion needed more
-  than `HERD_CONVERT_CPU_SECONDS` of CPU time, twice that in run time or 1 GiB of
-  address space, or its process ended otherwise), `conversion.empty` (no text),
+  `HERD_CONVERT_MAX_BYTES`, 5 MiB; a PDF or Office file: larger than 25 MiB, or an Office
+  file of more than 200 MiB unpacked or 5,000 entries), `conversion.too_costly` (the
+  conversion needed more than `HERD_CONVERT_CPU_SECONDS` of CPU time, twice that in run
+  time or 1 GiB of address space, 256 MiB for a PDF or Office file, or its process ended
+  otherwise, as with a broken file), `conversion.protected` (the file asks for a password),
+  `conversion.empty` (no text; with a PDF mostly a scan),
   `conversion.unavailable` (the storage could not be read five times) or
   `conversion.error` (an unexpected error five times). Lists of attachments name the
   state (`conversion`), never the text. Attachments from before the update are queued
@@ -273,9 +293,7 @@ images and ZIP files: attachments without text.
   once converted, the text (a file without conversion: 404
   `attachment.not_convertible`). With the page's edit right `POST
   /api/attachments/{id}/conversion` (`version`) starts a failed conversion again (else
-  409 `attachment.conversion_state` or `attachment.conversion_version_conflict`, or
-  `attachment.conversion_off` for a PDF or Office file while `HERD_CONVERT_DOCLING` is
-  off: nothing would take it up). `POST /api/attachments/{id}/page` (`space_id`, optional `parent_id`, `title`) makes a draft
+  409 `attachment.conversion_state` or `attachment.conversion_version_conflict`). `POST /api/attachments/{id}/page` (`space_id`, optional `parent_id`, `title`) makes a draft
   from the converted text where she may create pages (an unseen space: 404
   `space.not_found`; not converted yet: 409 `attachment.not_converted`): the title is
   `title` or the file name without its last extension (direction marks removed,
@@ -310,7 +328,8 @@ images and ZIP files: attachments without text.
 - **Operation:** The settings are in
   [CONFIGURATION.md](CONFIGURATION.md#files-and-attachments), together with the rule
   for the worker's memory (worker plus one child process at `HERD_CONVERT_MAX_BYTES`:
-  measured 151 MiB at 5 MiB, 701 MiB at 25 MiB). During the conversion the file is
+  measured 151 MiB at 5 MiB, 701 MiB at 25 MiB; for a PDF or Office file never more than
+  256 MiB). During the conversion the file is
   copied to `HERD_DATA_DIR/tmp`; in the chart the worker has an `emptyDir` under `/data`
   for it when there is no shared file storage. With local storage on a
   `ReadWriteOncePod` volume the worker cannot read the files: their conversions end as
@@ -328,8 +347,11 @@ images and ZIP files: attachments without text.
 
 #### PDF and Office files: the role `convert`
 
-With `HERD_CONVERT_DOCLING` the app queues PDF, DOCX, XLSX and PPTX attachments in a lane
-of their own, which only the role `convert` takes: a process in an image of its own
+The ordinary worker reads the text of PDF and Office files
+([above](#attachments-as-markdown-since-m5-rest)). For scans, for the tables of PDFs and for
+a layout in columns there is a more thorough way: with `HERD_CONVERT_DOCLING` the app queues
+PDF, DOCX, XLSX and PPTX attachments in a lane of their own, which only the role `convert`
+takes, never the worker: a process in an image of its own
 (`Dockerfile.convert`, about 2 GB) with [Docling](https://github.com/docling-project/docling)
 from IBM. Everything runs on your machine; no file goes to a service outside.
 
@@ -386,13 +408,14 @@ from IBM. Everything runs on your machine; no file goes to a service outside.
   fetch the two pinned models (about 365 MiB) from huggingface.co once, each file checked
   by its hash; without internet access fetch them elsewhere with
   `deploy/scripts/fetch-docling-models.sh`. Without the models the role ends with
-  `convert.models_missing` (exit 5) and converts nothing. Files attached earlier are
-  queued by the worker's cleanup round. Not in the Docker server stack: the role needs about
+  `convert.models_missing` (exit 5) and converts nothing. The worker's cleanup round
+  (every ten minutes, 200 files at a time) hands the role what still waits, what the worker
+  could not read, such as scans, and what it read incompletely; a text it read whole stays
+  as it is. Not in the Docker server stack: the role needs about
   5 GiB of memory beside the app.
-- **Switching it off:** Files already converted keep their text; files still waiting keep
-  waiting, and the list says that the conversion is switched off; new ones get no state,
-  and "Convert again" is refused with the reason. The lag below reads 0 meanwhile, so no
-  alert fires; the backlog still counts what waits.
+- **Switching it off:** Files already converted keep their text; files still waiting go
+  to the ordinary worker with its next cleanup round, which reads new ones too. The lag
+  below reads 0 meanwhile, so no alert fires.
 - **Watching it:** `herd_conversion_docling_backlog` and
   `herd_conversion_docling_lag_seconds`, read by the ordinary worker, so that they show
   a missing role too; the alert `HerdDoclingLagging` fires above an hour of waiting, for

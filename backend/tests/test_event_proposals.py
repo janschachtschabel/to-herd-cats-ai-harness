@@ -39,8 +39,11 @@ async def _activity(client: AsyncClient) -> list[dict[str, Any]]:
 def test_a_level_two_agent_can_only_propose() -> None:
     """Level 2 offers `propose_event` and no calendar write; level 3 the direct writes;
     `invite_external` only at level 4 and never looser than `confirm`."""
-    specs = {s.name: s for s in offered()}
-    at = {level: {s.name for s in allowed(level, offered(), {})} for level in (1, 2, 3, 4)}
+    specs = {s.name: s for s in offered(assistant=False)}
+    at = {
+        level: {s.name for s in allowed(level, offered(assistant=False), {})}
+        for level in (1, 2, 3, 4)
+    }
     assert "propose_event" not in at[1] and "propose_event" in at[2]
     assert not at[2] & set(WRITES)
     assert at[3] & set(WRITES) == {"create_event", "update_event"}

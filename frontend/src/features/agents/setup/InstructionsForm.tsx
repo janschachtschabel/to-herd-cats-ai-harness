@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useEffect, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -14,11 +14,22 @@ const LABELS = { instructions: 'agents.fields.instructions' }
 
 const stored = ({ instructions, version }: Agent) => ({ value: { instructions }, version })
 
-/** What the agent is told: its task, its tone, its limits. Saves by itself. */
-export function InstructionsForm({ agent, onReload }: { agent: Agent; onReload: () => void }) {
+/** What the agent is told: its task, its tone, its limits. Saves by itself, and
+ *  says whether something typed is not saved yet (`onUnsaved`). */
+export function InstructionsForm({
+  agent,
+  onReload,
+  onUnsaved,
+}: {
+  agent: Agent
+  onReload: () => void
+  onUnsaved: (unsaved: boolean) => void
+}) {
   const { t } = useTranslation()
   const save = useUpdateAgent(agent.id)
   const draft = useSectionDraft(stored(agent), save.error)
+  const { changed } = draft
+  useEffect(() => onUnsaved(changed), [changed, onUnsaved])
   const text = draft.value.instructions
   const problem = bodySchema('AgentUpdate').safeParse({ version: 0, instructions: text }).error
   const submit = (event: FormEvent) => {

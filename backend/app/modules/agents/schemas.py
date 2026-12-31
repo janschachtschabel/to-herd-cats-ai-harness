@@ -68,13 +68,14 @@ class AgentCreate(BaseModel):
     max_runtime_seconds: Runtime = MAX_RUNTIME_SECONDS
     level: Level = DEFAULT_LEVEL
     reads_open_spaces: bool = True
+    autonomous: bool = False
 
 
 class AgentUpdate(BaseModel):
     """Fields left out stay as they are; `connection_id` and `model` go together. A
     personal agent takes its owner's connection and model anew with every change. The
-    kind stays; an external agent takes no connection or model and no level above 2
-    (422 `agent.external_invalid`)."""
+    kind stays; an external agent takes no connection or model, no level above 2 and is
+    never `autonomous` (422 `agent.external_invalid`)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -89,6 +90,7 @@ class AgentUpdate(BaseModel):
     max_runtime_seconds: Runtime | None = None
     level: Level | None = None
     reads_open_spaces: bool | None = None
+    autonomous: bool | None = None
     version: int
 
 
@@ -98,7 +100,8 @@ class AgentOut(BaseModel):
     personal agent's owner (null: the organisation's). `kind`: `external` for an
     agent that works from outside through `/mcp` (plan M8): no connection or model
     (both null). `reads_open_spaces`: it reads every open space; false: only the
-    spaces it is a member of."""
+    spaces it is a member of. `autonomous`: inside the app it asks for no release because
+    an event woke it or because it read an e-mail (`toolbox/policy.watched`)."""
 
     id: uuid.UUID
     name: str
@@ -115,6 +118,7 @@ class AgentOut(BaseModel):
     max_runtime_seconds: int
     level: int
     reads_open_spaces: bool
+    autonomous: bool
     version: int
     created_at: datetime
     updated_at: datetime
@@ -137,6 +141,7 @@ class AgentOut(BaseModel):
             max_runtime_seconds=agent.max_runtime_seconds,
             level=agent.level,
             reads_open_spaces=agent.reads_open_spaces,
+            autonomous=agent.autonomous,
             version=agent.version,
             created_at=agent.created_at,
             updated_at=agent.updated_at,

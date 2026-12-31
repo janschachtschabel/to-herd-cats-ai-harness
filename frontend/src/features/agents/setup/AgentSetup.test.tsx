@@ -21,6 +21,7 @@ function makeAgent(overrides: Partial<Agent> = {}): Agent {
     name: 'Hilda',
     intro: 'Hilft beim Handbuch.',
     kind: 'internal',
+    autonomous: false,
     instructions: 'Antworte kurz.',
     connection_id: CONNECTION,
     model: 'gpt-6-luna',
@@ -55,7 +56,13 @@ function setUp(agent: Agent | (() => Agent), extra: Record<string, unknown> = {}
     'GET /api/agents/:id': agent,
     'GET /api/agents/:id/tools': { agent_id: ID, level: 2, max_level: 3, version: 4, tools: [] },
     'GET /api/agents/:id/spaces': page([
-      { id: 'space-1', name: 'Handbuch', kind: 'team', role: 'viewer' },
+      {
+        id: 'space-1',
+        name: 'Handbuch',
+        kind: 'team',
+        role: 'viewer',
+        agent_write_policy: 'propose',
+      },
     ]),
     'GET /api/agents/:id/skills': { version: 4, skills: [] },
     'GET /api/agents/:id/automations': page([]),
@@ -188,6 +195,7 @@ describe("an agent's page sets everything up", () => {
           state: 'available',
           skill_id: null,
           skill_version: null,
+          skill_language: null,
         },
       ]),
       'POST /api/skill-library/adopt': {

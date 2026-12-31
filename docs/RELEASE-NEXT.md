@@ -26,6 +26,50 @@ React Flow (`@xyflow/react`, MIT), nur im Browser und erst geladen, wenn jemand 
   übernommen werden sie von Menschen, und Bestehendes ändert die KI nie.
 - Noch nicht dabei: Suche über Whiteboards, Export, Bilder, Zeichnen von Hand.
 
+## KI-Chat von Anfang an, Dokumente im Chat
+
+- Der KI-Chat ist nach der Installation an, für alle, denen ein Modell zugeordnet ist.
+  Verwaltung → KI-Chat schaltet ihn ab und wieder ein ([KI-Chat](de/CHAT.md)).
+- **Beim Update von 1.4.0:** Hat dort niemand den KI-Chat eingestellt, ist er danach an, und
+  was Menschen fragen und was der Chat dafür liest, geht an den angebundenen KI-Anbieter. Wer
+  das nicht will, schaltet ihn nach dem Update ab. Eine früher gespeicherte Wahl bleibt.
+- PDF-, Word-, Excel- und PowerPoint-Dateien bis 25 MiB liest die App jetzt selbst, ohne den
+  Zusatzdienst: im Chat, in der Suche, für Agenten und als Vorschau. Was gelesen wird und was
+  nicht, steht im [Wiki](de/WIKI.md#anhänge-als-markdown-seit-m5-rest). Scans und Tabellen in
+  PDFs bleiben Sache der Rolle `convert`; wo sie läuft, liest sie diese Dateien weiterhin.
+- Schon vorhandene PDF- und Office-Anhänge liest der Worker nach dem Update nach und nach
+  (200 Dateien alle zehn Minuten).
+- Eine Datei mit Kennwort und ein Scan sagen jetzt, warum kein Text da ist.
+- Bei mehreren App-Prozessen nebeneinander: Ein Worker mit 1.4.0 kennt die neuen Leser nicht.
+  Trifft er während des Updates auf eine PDF- oder Office-Datei, kann sie als fehlgeschlagen
+  enden; „Neu umwandeln“ holt sie nach, sobald alle Prozesse die neue Version haben.
+- `HERD_CONVERT_DOCLING` wählt nur noch, wer PDF- und Office-Dateien liest. Der Fehlercode
+  `attachment.conversion_off` und das Feld `switched_off` entfallen; neu ist
+  `conversion.protected`. Neue Abhängigkeit: `pypdf` (BSD-3-Clause). Keine Revision, keine neue
+  Einstellung.
+
+## Agenten arbeiten selbstständig
+
+([Entwurf](superpowers/specs/2026-12-30-agenten-selbststaendig-design.md); Revisionen
+`b2e6d4f8a1c7`, `c9e3f7a1d5b2`; keine neue Einstellung.)
+
+- Neuer Schalter „Arbeitet selbstständig“ je Agent, anfangs aus: Er erledigt dann, was seine
+  Stufe erlaubt, ohne jedes Mal zu fragen, auch wenn ein Ereignis ihn geweckt hat. Die
+  Seite sagt, welches Risiko das hat und wo er weiter fragt.
+- Persönliche Agenten kann ihre Person selbst bis Stufe 4 anheben.
+- Agenten ab Stufe 3 legen Wiki-Seiten selbst an, wo der Bereich „Direkt schreiben“ erlaubt;
+  die Seite des Agenten zeigt das je Bereich.
+- Neuer Auslöser: neue Nachrichten in einem Kanal.
+- Automatische Aufgaben beginnen mit einer von sechs Vorlagen, oder man sagt dem Agenten in
+  Worten, was er tun soll; er schlägt die Aufgabe vor, und eine Freigabe legt sie an.
+- Ein Postfach kann Agenten das Senden ohne Nachfrage erlauben, nach einer Warnung. Höchstens
+  drei E-Mails in 24 Stunden an dieselbe Adresse; automatische Antworten wecken keinen Agenten.
+- Eine Regel reagiert nie mehr auf das, was ihre eigenen Läufe geschrieben haben, gleich an
+  welchem Objekt.
+
+Beim Einspielen: Läuft noch ein Prozess von 1.4.0, kennt er den neuen Auslöser nicht. Lege
+Kanal-Regeln erst an, wenn alle Prozesse die neue Fassung haben.
+
 ## Bedienoberfläche
 
 Durchgesehen anhand der Gestaltungsregeln von Metas offenem Designsystem Astryx
@@ -65,3 +109,39 @@ als Bibliothek erprobt und nicht übernommen.
 - Ein Agentenlauf nennt Stopgrund, Versuche und Übergaben nur, wenn sie etwas sagen; ein
   Pfad führt zurück zu „Meine Läufe“.
 - Anhänge nennen erst den Namen, darunter Größe, Datum und ob ihr Text lesbar ist.
+
+## Beispieldaten
+
+Die Demo-Daten zeigen jetzt eine kleine Firma statt eines kleinen Teams. Es gibt sie wie
+bisher auf Deutsch und auf Englisch; keine neue Einstellung, keine Revision.
+
+- Sechs Personen mit Profil statt drei, und zwei Teams: „Team Nord“ führt Projekte bei
+  Kunden durch, der „Kundenservice“ beantwortet Anfragen. Seinen Bereich sehen nur drei der
+  sechs, damit man Rollen und Sichtbarkeit ausprobieren kann.
+- Ein Handbuch mit Unterseiten, Projektseiten, Protokolle, Entscheidungen und häufige
+  Fragen; mehr Tickets, Gespräche in Kanälen und Threads, Kommentare und Termine. Personen
+  und Tickets sind darin verlinkt.
+- Ist ein KI-Modell allen zugewiesen, entstehen drei Agenten (Hilda, Otto, Selma) mit eigenen
+  Anweisungen und den Skills, die zu ihrer Arbeit passen. Gelaufen ist keiner.
+- Schon geladene Demo-Daten bleiben, wie sie sind.
+
+## Skill-Vorlagen auf Deutsch
+
+- Alle 40 Skills der mitgelieferten Bibliothek gibt es jetzt auch auf Deutsch. Der Dialog
+  „Aus Bibliothek …“ stellt die Sprache der Oberfläche ein und lässt sie umschalten; Vorschau
+  und Übernahme folgen ihr.
+- Schon übernommene englische Skills bleiben englisch und gelten weiter als unverändert; mit
+  „Auf Bibliotheksstand bringen“ lassen sie sich auf Deutsch umstellen.
+- Quelle und Lizenz (Apache-2.0) stehen in jeder Datei, die deutsche nennt auch, dass sie
+  eine Übersetzung ist.
+
+## Open Knowledge Format
+
+Bereiche gehen als Paket im Open Knowledge Format (OKF 0.3) hinaus und fremde Pakete kommen
+als Seiten an ([`OKF.md`](de/OKF.md); [Entwurf](superpowers/specs/2026-12-30-okf-und-ki-wikis-design.md)).
+Keine neue Einstellung, keine Revision, keine neue Abhängigkeit.
+
+- Export über „Aktionen für diesen Bereich“; der Import erkennt ein solches Paket selbst.
+  Eigenschaften, Tags, Entwürfe, Links, Dateien und KI-Sperren gehen mit.
+- Ein Link auf eine Seite über ihre Kennung (`/go/page/…`) öffnet im Wiki die Seite selbst,
+  auch an einer Überschrift, statt ihrer Diskussion.

@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
-import type { useLibrary } from './queries'
+import type { LibraryLanguage, useLibrary } from './queries'
+import { StateBadge } from './StateBadge'
 import { adoptable, byCategory, textIn } from './state'
 
 /** The library by category: each entry's German (or English) title and summary, its
@@ -10,11 +10,13 @@ import { adoptable, byCategory, textIn } from './state'
  *  its name) and a button to read it. */
 export function LibraryList({
   library,
+  language,
   selected,
   onToggle,
   onPreview,
 }: {
   library: ReturnType<typeof useLibrary>
+  language: LibraryLanguage
   selected: ReadonlySet<string>
   onToggle: (name: string) => void
   onPreview: (name: string) => void
@@ -49,9 +51,7 @@ export function LibraryList({
                     <label htmlFor={box} className="font-medium">
                       {title}
                     </label>{' '}
-                    {entry.state !== 'available' && (
-                      <Badge variant="outline">{t(`skills.library.state.${entry.state}`)}</Badge>
-                    )}
+                    <StateBadge entry={entry} language={language} />
                     <p className="text-muted-foreground">{textIn(entry.summary, i18n.language)}</p>
                   </div>
                   <Button

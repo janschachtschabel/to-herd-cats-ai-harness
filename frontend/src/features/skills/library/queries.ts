@@ -6,13 +6,15 @@ import { skillKeys } from '../queries'
 export type LibraryEntry = Schemas['LibraryEntryOut']
 export type LibraryEntryDetail = Schemas['LibraryEntryDetailOut']
 export type LibraryAdoption = Schemas['LibraryAdoptOut']
+/** The languages every shipped skill comes in. */
+export type LibraryLanguage = LibraryEntryDetail['language']
 
 /** The library against a target: a space's id, or null for the organisation. Its
  *  states change with the target's skills, so the keys live under `skills`. */
 export const libraryKeys = {
   list: (spaceId: string | null) => [...skillKeys.all, 'library', spaceId ?? 'org'] as const,
-  entry: (name: string, spaceId: string | null) =>
-    [...skillKeys.all, 'library', spaceId ?? 'org', name] as const,
+  entry: (name: string, spaceId: string | null, language: LibraryLanguage) =>
+    [...skillKeys.all, 'library', spaceId ?? 'org', name, language] as const,
 }
 
 export function useLibrary(spaceId: string | null, enabled = true) {
@@ -28,16 +30,15 @@ export function useLibrary(spaceId: string | null, enabled = true) {
   })
 }
 
-export function useLibraryEntry(name: string | null, spaceId: string | null) {
+export function useLibraryEntry(name: string, spaceId: string | null, language: LibraryLanguage) {
   return useQuery({
-    queryKey: libraryKeys.entry(name ?? '', spaceId),
+    queryKey: libraryKeys.entry(name, spaceId, language),
     queryFn: async () =>
       unwrap(
         await api.GET('/api/skill-library/{name}', {
-          params: { path: { name: name ?? '' }, query: { space_id: spaceId ?? undefined } },
+          params: { path: { name }, query: { space_id: spaceId ?? undefined, language } },
         }),
       ),
-    enabled: name !== null,
   })
 }
 
@@ -54,8 +55,12 @@ function useRefreshAfter() {
 export function useAdoptSkills(spaceId: string | null) {
   const refresh = useRefreshAfter()
   return useMutation({
-    mutationFn: async (names: string[]) =>
-      unwrap(await api.POST('/api/skill-library/adopt', { body: { names, space_id: spaceId } })),
+    mutationFn: async ({ names, language }: { names: string[]; language: LibraryLanguage }) =>
+      unwrap(
+        await api.POST('/api/skill-library/adopt', {
+          body: { names, space_id: spaceId, language },
+        }),
+      ),
     onSuccess: refresh,
   })
 }
@@ -63,11 +68,19 @@ export function useAdoptSkills(spaceId: string | null) {
 export function useRefreshFromLibrary(name: string) {
   const refresh = useRefreshAfter()
   return useMutation({
-    mutationFn: async ({ skillId, version }: { skillId: string; version: number }) =>
+    mutationFn: async ({
+      skillId,
+      version,
+      language,
+    }: {
+      skillId: string
+      version: number
+      language: LibraryLanguage
+    }) =>
       unwrap(
         await api.POST('/api/skill-library/{name}/refresh', {
           params: { path: { name } },
-          body: { skill_id: skillId, version },
+          body: { skill_id: skillId, version, language },
         }),
       ),
     onSettled: refresh,

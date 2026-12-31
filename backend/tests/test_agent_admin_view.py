@@ -8,7 +8,7 @@ from typing import Any
 from app.core.permissions import SpaceRole
 from app.core.principal import SystemRole
 from app.modules.agents.grants import GrantService
-from app.modules.spaces.models import SpaceKind
+from app.modules.spaces.models import AgentWritePolicy, SpaceKind
 from tests.factories_agents import Bench
 from tests.factories_spaces import MakeSpace
 from tests.test_access import actor_of
@@ -44,6 +44,8 @@ async def test_the_spaces_of_an_agent(bench: Bench, make_space: MakeSpace) -> No
     await make_space(SpaceKind.TEAM, name="Mitte")  # not the agent's
     await bench.join(zebra, SpaceRole.EDITOR)
     await bench.join(apfel)
+    zebra.agent_write_policy = AgentWritePolicy.DIRECT
+    await bench.session.flush()
     url = f"{AGENTS}/{bench.agent.id}/spaces"
     first = await bench.people.admin.get(url, params={"limit": 1})
     assert first.status_code == 200, first.text
@@ -52,8 +54,10 @@ async def test_the_spaces_of_an_agent(bench: Bench, make_space: MakeSpace) -> No
         ("Apfel", "open", "viewer")
     ]
     assert body["items"][0]["id"] == str(apfel.id)
+    assert body["items"][0]["agent_write_policy"] == "propose"
     rest = await bench.people.admin.get(url, params={"limit": 1, "cursor": body["next_cursor"]})
     assert [(s["name"], s["role"]) for s in rest.json()["items"]] == [("Zebra", "editor")]
+    assert rest.json()["items"][0]["agent_write_policy"] == "direct"
     assert rest.json()["next_cursor"] is None
 
 

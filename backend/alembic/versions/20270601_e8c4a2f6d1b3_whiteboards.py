@@ -2,7 +2,7 @@
 and the organisation's switch (on where no row says otherwise). New tables only.
 
 Revision ID: e8c4a2f6d1b3
-Revises: a7c1e5d9f3b8
+Revises: c9e3f7a1d5b2
 Create Date: 2027-06-01 09:00:00.000000
 """
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "e8c4a2f6d1b3"
-down_revision: str | None = "a7c1e5d9f3b8"
+down_revision: str | None = "c9e3f7a1d5b2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

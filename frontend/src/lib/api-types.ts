@@ -2325,9 +2325,7 @@ export interface paths {
          * Retry Attachment Conversion
          * @description „Neu umwandeln“: a failed conversion queued again (`page.edit` on its page; 409
          *     `attachment.conversion_state` with `details.state` unless failed, 409
-         *     `attachment.conversion_version_conflict` at another version, 409
-         *     `attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is
-         *     off).
+         *     `attachment.conversion_version_conflict` at another version).
          */
         post: operations["retry_attachment_conversion_api_attachments__attachment_id__conversion_post"];
         delete?: never;
@@ -6498,7 +6496,8 @@ export interface paths {
         /**
          * Export Space
          * @description The pages the caller may read (drafts with `page.edit`) and their attachments, as
-         *     Markdown files by page path or as an Obsidian vault.
+         *     Markdown files by page path, as an Obsidian vault or as a bundle in the Open
+         *     Knowledge Format.
          */
         get: operations["export_space_api_spaces__space_id__export_get"];
         put?: never;
@@ -6560,9 +6559,9 @@ export interface paths {
         put?: never;
         /**
          * Import Space
-         * @description Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413
-         *     `import.too_large` over 2,000 entries or 200 MB unpacked, 422
-         *     `import.invalid_zip` for anything else.
+         * @description Pages from a Markdown ZIP, an Obsidian vault or a bundle in the Open
+         *     Knowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or
+         *     200 MB unpacked, 422 `import.invalid_zip` for anything else.
          */
         post: operations["import_space_api_spaces__space_id__import_post"];
         delete?: never;
@@ -7805,6 +7804,11 @@ export interface components {
          *     (else 422 `agent.external_invalid`), a responsible person required.
          */
         AgentCreate: {
+            /**
+             * Autonomous
+             * @default false
+             */
+            autonomous?: boolean;
             /** Connection Id */
             connection_id?: string | null;
             /**
@@ -7898,9 +7902,12 @@ export interface components {
          *     personal agent's owner (null: the organisation's). `kind`: `external` for an
          *     agent that works from outside through `/mcp` (plan M8): no connection or model
          *     (both null). `reads_open_spaces`: it reads every open space; false: only the
-         *     spaces it is a member of.
+         *     spaces it is a member of. `autonomous`: inside the app it asks for no release because
+         *     an event woke it or because it read an e-mail (`toolbox/policy.watched`).
          */
         AgentOut: {
+            /** Autonomous */
+            autonomous: boolean;
             /** Connection Id */
             connection_id: string | null;
             /**
@@ -8049,9 +8056,11 @@ export interface components {
         };
         /**
          * AgentSpaceOut
-         * @description A space the agent is a member of, with its `role` there.
+         * @description A space the agent is a member of, with its `role` there and whether agents write
+         *     in that space themselves or only propose (`agent_write_policy`, the space's rule).
          */
         AgentSpaceOut: {
+            agent_write_policy: components["schemas"]["AgentWritePolicy"];
             /**
              * Id
              * Format: uuid
@@ -8139,10 +8148,12 @@ export interface components {
          * AgentUpdate
          * @description Fields left out stay as they are; `connection_id` and `model` go together. A
          *     personal agent takes its owner's connection and model anew with every change. The
-         *     kind stays; an external agent takes no connection or model and no level above 2
-         *     (422 `agent.external_invalid`).
+         *     kind stays; an external agent takes no connection or model, no level above 2 and is
+         *     never `autonomous` (422 `agent.external_invalid`).
          */
         AgentUpdate: {
+            /** Autonomous */
+            autonomous?: boolean | null;
             /** Connection Id */
             connection_id?: string | null;
             /** Instructions */
@@ -8501,7 +8512,8 @@ export interface components {
         };
         /**
          * AssistantOut
-         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on;
+         * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on and
+         *     off; `agent_id` null: nobody chatted yet, the first chat makes it;
          *     `without_tools`: her model takes no tools, so the chat can use none of the areas.
          */
         AssistantOut: {
@@ -8538,7 +8550,7 @@ export interface components {
         };
         /**
          * AssistantSettingsOut
-         * @description `version` 0: never set up; the areas are then what a first saving gives.
+         * @description `version` 0: nobody chatted or saved yet; it is on, at the areas shown.
          */
         AssistantSettingsOut: {
             /** Agent Id */
@@ -8805,6 +8817,7 @@ export interface components {
             agent: components["schemas"]["NamedOut"];
             /** Agent Lost Space */
             agent_lost_space: boolean;
+            channel: components["schemas"]["NamedOut"] | null;
             /** Cron */
             cron: string | null;
             event_type: components["schemas"]["EventType"] | null;
@@ -9915,9 +9928,8 @@ export interface components {
          * ConversionOut
          * @description A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
          *     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
-         *     `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
-         *     was done or failed; `switched_off`: queued, but PDF and Office files are not converted
-         *     now (HERD_CONVERT_DOCLING). `version` guards "Neu umwandeln".
+         *     `conversion.too_large|too_costly|empty|protected|unavailable|error`);
+         *     `converted_at`: when it was done or failed. `version` guards "Neu umwandeln".
          */
         ConversionOut: {
             /** Converted At */
@@ -9925,8 +9937,6 @@ export interface components {
             /** Error Code */
             error_code: string | null;
             state: components["schemas"]["ConversionState"];
-            /** Switched Off */
-            switched_off: boolean;
             /** Truncated */
             truncated: boolean;
             /** Version */
@@ -10160,7 +10170,7 @@ export interface components {
         DemoAgents: "made" | "skipped";
         /**
          * DemoLoadIn
-         * @description `people_password`: the three demo people's password (the app's password rules;
+         * @description `people_password`: the demo people's password (the app's password rules;
          *     422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the
          *     typed word `demo.example`, needed where the installation is not fresh. `language`: the
          *     language of the content made; without it, that of the owner's profile.
@@ -11027,6 +11037,8 @@ export interface components {
         };
         /** EventIn */
         EventIn: {
+            /** Channel Id */
+            channel_id?: string | null;
             event_type: components["schemas"]["EventType"];
             /** Filter Tag Id */
             filter_tag_id?: string | null;
@@ -11255,7 +11267,7 @@ export interface components {
          * @description What an event rule listens to (decision 8).
          * @enum {string}
          */
-        EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due" | "page.changed" | "calendar.changed" | "mail.received";
+        EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due" | "page.changed" | "calendar.changed" | "mail.received" | "message.posted";
         /**
          * EventUpdate
          * @description A change: `version` (the one read) and only the fields that change, named as
@@ -12161,9 +12173,16 @@ export interface components {
         };
         /**
          * LibraryAdoptIn
-         * @description `space_id`: the space to adopt into; none: organisation-wide.
+         * @description `space_id`: the space to adopt into; none: organisation-wide. `language`: the
+         *     skills' texts.
          */
         LibraryAdoptIn: {
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "de";
             /** Names */
             names: string[];
             /** Space Id */
@@ -12188,7 +12207,7 @@ export interface components {
         };
         /**
          * LibraryEntryDetailOut
-         * @description With the skill's instructions (`content`, Markdown, English) and its source.
+         * @description With the skill's instructions (`content`, Markdown) in `language` and its source.
          */
         LibraryEntryDetailOut: {
             /**
@@ -12200,10 +12219,17 @@ export interface components {
             content: string;
             /** Description */
             description: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "de";
             /** Name */
             name: string;
             /** Skill Id */
             skill_id: string | null;
+            /** Skill Language */
+            skill_language: ("en" | "de") | null;
             /** Skill Version */
             skill_version: number | null;
             source: components["schemas"]["LibrarySourceOut"];
@@ -12215,7 +12241,8 @@ export interface components {
          * LibraryEntryOut
          * @description `state` against the target's skills: `available` (none of the name), `adopted`
          *     (an active one with the library's texts), `differs` (an active one with other
-         *     texts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.
+         *     texts), `archived` (an archived one); `skill_id`/`skill_version` name that skill,
+         *     `skill_language` the language whose library texts it holds unchanged.
          */
         LibraryEntryOut: {
             /**
@@ -12229,6 +12256,8 @@ export interface components {
             name: string;
             /** Skill Id */
             skill_id: string | null;
+            /** Skill Language */
+            skill_language: ("en" | "de") | null;
             /** Skill Version */
             skill_version: number | null;
             state: components["schemas"]["LibraryState"];
@@ -12237,6 +12266,8 @@ export interface components {
         };
         /** LibraryRefreshIn */
         LibraryRefreshIn: {
+            /** Language */
+            language?: ("en" | "de") | null;
             /**
              * Skill Id
              * Format: uuid
@@ -12584,9 +12615,12 @@ export interface components {
          *     the password) is checked at the servers first and raises `route_version`. IMAP
          *     mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
          *     its incoming mail becomes tickets every reader of the space reads, task 15b) and
-         *     `ai_access` (a person's own mailbox only: her agents may read it, task 18).
+         *     `ai_access` (a person's own mailbox only: her agents may read it, task 18) and
+         *     `agents_send` (agents that work on their own send from it without asking).
          */
         MailboxChangeIn: {
+            /** Agents Send */
+            agents_send?: boolean | null;
             /** Ai Access */
             ai_access?: boolean | null;
             /** File Sent */
@@ -12695,10 +12729,13 @@ export interface components {
          *     `intake`: a space's mailbox turns its incoming mail into tickets, since
          *     `intake_since`; `last_polled_at`: when the last poll that read everything began.
          *     `ai_access`: her agents may read her personal mailbox (task 18).
+         *     `agents_send`: agents that work on their own send from it without asking.
          */
         MailboxOut: {
             /** Address */
             address: string | null;
+            /** Agents Send */
+            agents_send: boolean;
             /** Ai Access */
             ai_access: boolean;
             /** File Sent */
@@ -15917,7 +15954,9 @@ export interface components {
         /**
          * SkippedOut
          * @description `path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,
-         *     exists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page, or why an
+         *     exists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,
+         *     of a bundle in the Open Knowledge Format also reserved (its index and log) and
+         *     outside_bundle, links_left (the page is made, its links stay as written), or why an
          *     attachment was refused (type_not_allowed, type_mismatch, filename_invalid).
          */
         SkippedOut: {
@@ -30193,6 +30232,8 @@ export interface operations {
                 space_id?: string | null;
                 /** @description only this category */
                 category?: ("product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity") | null;
+                /** @description the language of a skill's own texts */
+                language?: "en" | "de";
             };
             header?: never;
             path?: never;
@@ -30258,6 +30299,8 @@ export interface operations {
             query?: {
                 /** @description the target space; none: organisation */
                 space_id?: string | null;
+                /** @description the language of a skill's own texts */
+                language?: "en" | "de";
             };
             header?: never;
             path: {
@@ -31548,7 +31591,7 @@ export interface operations {
     export_space_api_spaces__space_id__export_get: {
         parameters: {
             query?: {
-                format?: "markdown" | "obsidian";
+                format?: "markdown" | "obsidian" | "okf";
             };
             header?: never;
             path: {

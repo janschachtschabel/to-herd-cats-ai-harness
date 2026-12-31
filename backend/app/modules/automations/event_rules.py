@@ -4,9 +4,11 @@ transaction), and what the due loop does at a quiet time's end (`fire_waiting`).
 
 For each rule (its row locked, in a fixed order):
 
-1. An event its own run caused on an object that run was about starts nothing (a
-   rule never reacts to its own effect on the same object).
-2. Its filters (`ticket.created`: a tag, a kind) are read on the ticket as it is now.
+1. An event one of its own runs caused starts nothing: a rule never reacts to its own
+   effects, whatever object they are about (an agent keeping a wiki would wake itself).
+2. Its filters (`ticket.created`: a tag, a kind) are read on the ticket as it is now; a
+   rule about messages (`message.posted`) hears its own channel, one in a DM those of the
+   space it watches or the one it names.
 3. An event about an object the rule's run could not read at its place is not taken
    in (`event_sight.py`): nothing of it reaches the place or the log.
 4. The event is taken in once (`automation_event`, keyed by rule and event): an event
@@ -51,11 +53,13 @@ from app.modules.automations.repository import AutomationRepository
 from app.modules.automations.term import Fired, fire
 from app.modules.calendars import event_writes as calendar_events
 
+_OF_OTHER_NAMES = frozenset({EventType.CALENDAR_CHANGED, EventType.MESSAGE_POSTED})
 # The outbox events the rules listen to, and the kind of rule each concerns.
 SOURCES: dict[str, EventType] = {
-    **{kind.value: kind for kind in EventType if kind != EventType.CALENDAR_CHANGED},
+    **{kind.value: kind for kind in EventType if kind not in _OF_OTHER_NAMES},
     calendar_events.CREATED: EventType.CALENDAR_CHANGED,
     calendar_events.UPDATED: EventType.CALENDAR_CHANGED,
+    "message.created": EventType.MESSAGE_POSTED,
 }
 COLLECTED = frozenset({EventType.PAGE_CHANGED, EventType.CALENDAR_CHANGED})
 # Ids of a payload that are no object a run is told of.
@@ -88,7 +92,7 @@ async def _take(
     now: datetime,
 ) -> str | None:
     """The outcome of the term the event fired now; None: it fired none."""
-    if cause is not None and cause.automation_id == rule.id and event.subject_id in cause.subjects:
+    if cause is not None and cause.automation_id == rule.id:
         return None
     if not await _matches(repo, rule, event) or not await event_sight.may_tell(
         session, rule, event
@@ -170,13 +174,20 @@ async def _fire(
 
 def _says_nothing(event: Event) -> bool:
     """An update of a calendar's event that names no field and no occurrence (a linked
-    calendar was brought in step) changed nothing."""
+    calendar was brought in step) changed nothing; a timeline's entry is no message; a ticket
+    made of a machine's answer by mail wakes nobody."""
+    if event.payload.get("system") or event.payload.get("automatic"):
+        return True
     if event.type != calendar_events.UPDATED:
         return False
     return not event.payload.get("fields") and not event.payload.get("overrides")
 
 
 async def _matches(repo: EventRuleRepository, rule: Automation, event: Event) -> bool:
+    if rule.event_type == EventType.MESSAGE_POSTED:
+        said_in = str(event.payload["conversation_id"])
+        listens = rule.filter_conversation_id if rule.watch_space_id else rule.conversation_id
+        return listens is None or said_in == str(listens)
     if rule.event_type != EventType.TICKET_CREATED:
         return True
     if rule.filter_ticket_kind is not None:
@@ -189,9 +200,17 @@ async def _matches(repo: EventRuleRepository, rule: Automation, event: Event) ->
 
 def _ids(event: Event) -> dict[str, Any]:
     """The ids of the event's payload a run may be told (never anything else); a
-    calendar's event by its own id, as `read_event` takes it."""
+    calendar's event by its own id, as `read_event` takes it; a message with its channel
+    and its thread's first message, as `read_channel` takes them."""
     if event.subject_type == "calendar_event":
         return {"event_id": str(event.subject_id), "calendar_id": event.payload["calendar_id"]}
+    if event.type == "message.created":
+        said = event.payload
+        return {
+            "channel_id": said["conversation_id"],
+            "message_id": said["message_id"],
+            "thread_id": said.get("parent_id") or said["message_id"],
+        }
     return {
         key: value
         for key, value in event.payload.items()

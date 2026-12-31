@@ -181,7 +181,7 @@ class Executor:
             tools: list[ToolSpec] = []
             dropped = 0
             if target.supports_tools:  # the catalog's, then the external ones it is granted
-                specs = offered() + await offered_external(session, org)
+                specs = offered(assistant=agent.assistant) + await offered_external(session, org)
                 tools, dropped = external_bound.bounded(allowed(agent.level, specs, grants))
             if tools:  # some models take them only without reasoning
                 target = replace(target, extra_body=for_tools(target.model, target.extra_body))
@@ -212,14 +212,14 @@ class Executor:
             count_left_out(dropped)
         told = personal_mark.sections([spec.name for spec in tools], present)
         told_first = briefing.of_assistant(agent, tools=bool(tools))
-        sections = [*told_first, *briefed.sections, *told]
+        sections = [*told_first, *briefed.sections, *told, *([found.time] if found.time else [])]
         instructions = context.instructions(
             agent.name,
             agent.instructions,
             sections,
             found.asker,
             found.automation_of,
-            found.automation_kind,
+            found.frame,
         )
         history = context.history(found.turns, instructions)
         return run, target, history, instructions, journal.steps

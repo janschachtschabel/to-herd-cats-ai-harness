@@ -1,5 +1,5 @@
 """A file's conversion to Markdown (plan M5 rest, decision 4): one row per attachment
-whose type converts (`conversion/lanes.types_of`), made
+whose type converts (`conversion/lanes.CONVERTIBLE`), made
 with the attachment (`conversions.ConversionService.enqueue`) or by the due loop's
 backfill for older ones, and worked off by the worker's conversion loop
 (`worker/conversion.py`).

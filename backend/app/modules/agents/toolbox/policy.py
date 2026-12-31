@@ -23,9 +23,16 @@
   external tool asks there whatever its level: even a read sends its arguments out of
   the system (module review M8 1, finding 5). Under the outside mark (plan M11
   decision 20) every `WRITE` tool asks, level 2 too (review R18-1); proposals stay free.
-- A level above 2 is given only by an admin. (Spec 8.2 also names whoever manages every
+- An agent that works on its own (`agent.autonomous`, Jan, 30 Dec 2026) is asked about
+  neither: `watched` leaves its catalog tools as granted. What still asks: external
+  tools and `invite_external` (their floor), `send_mail` unless its mailbox is open to
+  that (`outside_sending.on_its_own`), every entry `confirm`, and
+  whatever the personal mark holds (`personal_mark.py`). Its rights, the space's write
+  policy, AI locks, the audience rule, budgets and the chain's depth bound it as ever.
+- A level above 2 is given only by an admin, but a personal agent's by its owner, up to
+  PERSONAL_MAX_LEVEL. (Spec 8.2 also names whoever manages every
   space of the agent; but changing an organisation's agent at all needs
-  `agent.manage`, which only admins hold, and a personal agent stays at 2, so that
+  `agent.manage`, which only admins hold, so that
   rule has no caller here.)
 """
 
@@ -37,6 +44,8 @@ from app.modules.agents.toolbox.base import Effect, Grant, ToolSpec
 __all__ = [
     "ASSISTANT_ONLY",
     "FREE_LEVEL",
+    "NOT_ASSISTANT",
+    "PERSONAL_MAX_LEVEL",
     "Effect",
     "Grant",
     "allowed",
@@ -48,7 +57,11 @@ __all__ = [
 
 # The assistant's own tools (`toolbox/asking_agents.py`): no other agent has them.
 ASSISTANT_ONLY = frozenset({"list_agents", "ask_agent"})
+# Setting up automatic tasks (`toolbox/automation_tools.py`): never the assistant, which
+# owns no automations.
+NOT_ASSISTANT = frozenset({"list_automations", "create_automation"})
 FREE_LEVEL = 2  # up to this level anyone who may change the agent sets it
+PERSONAL_MAX_LEVEL = 4  # it works for its owner alone; what leaves still asks her
 UNWATCHED_LEVEL = 3  # from this level a tool writes directly (spec 8.2)
 
 
@@ -69,14 +82,24 @@ def effective(level: int, spec: ToolSpec, entry: Grant | None) -> Grant:
     return entry if entry.strictness > grant.strictness else grant
 
 
-def watched(grant: Grant, spec: ToolSpec, *, event_rule: bool, outside: bool = False) -> Grant:
+def watched(
+    grant: Grant,
+    spec: ToolSpec,
+    *,
+    event_rule: bool,
+    outside: bool = False,
+    autonomous: bool = False,
+) -> Grant:
     """The grant in a run: in an event rule's run a direct write (level 3 up) or an
     external tool that is `allow` asks the owner (`confirm`). Under the outside mark
     (`agents/outside_mark.py`, plan M11 decision 20, review R18-1) every tool whose
     effect is `WRITE`, whatever its level (a ticket made, a comment, a status, a memory
     page: each would carry the stranger's words on without the mark), and every
     external tool asks the asking person or the owner; proposals (`PROPOSE`: a person
-    decides anyway) and reads stay as granted."""
+    decides anyway) and reads stay as granted. An `autonomous` agent's catalog tools stay
+    as granted throughout."""
+    if autonomous and spec.remote is None:
+        return grant
     outward = spec.level >= UNWATCHED_LEVEL or spec.remote is not None
     if outside:
         outward = outward or spec.effect == Effect.WRITE

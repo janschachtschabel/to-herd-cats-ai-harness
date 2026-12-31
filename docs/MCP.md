@@ -225,9 +225,9 @@ With every token (reading):
 | `read_page` | a page (Markdown) by ID |
 | `read_attachment` | the text of a converted file on a page by ID, in parts (since M5 rest; like `read_page`: never on a draft, never locked, only in the token's spaces) |
 | `read_ticket` | a ticket by key (`HC-12`) |
-| `list_tree` | without `space_id` the readable spaces, with `space_id` its page tree |
+| `list_tree` | without `space_id` the readable spaces, with `space_id` its page tree, optionally only pages changed since a time |
 | `list_versions` | a page's versions (without content; like for people it needs `page.edit`, so a `write` token) |
-| `search_tickets` | tickets by text and filters |
+| `search_tickets` | tickets by text and filters, also changed since a time |
 | `list_calendars` | the calendars of the token's spaces (since M10, [Calendars](#calendars-read-only)) |
 | `list_events` | the events of a period (at most 62 days, pages of 50), optionally of one calendar, in a time zone (without one the person's, otherwise UTC) |
 | `read_event` | an event by ID: version, time, rule, location, status, invitees (never an address), text |

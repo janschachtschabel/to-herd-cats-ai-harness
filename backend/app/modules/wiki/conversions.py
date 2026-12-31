@@ -1,14 +1,12 @@
-"""Queueing attachments for conversion (plan M5 rest, decisions 2, 5 and 8): a file of a
-type that converts (`converted_types`: plain text, Markdown, CSV and HTML in the lane
-`text`; PDF, DOCX, XLSX and PPTX in the lane `docling` while HERD_CONVERT_DOCLING is on,
-task 8) gets a row `queued` in the transaction that adds it (the upload and the wiki
-import alike); any other type gets none, so it shows no state at all. Switching off
-leaves the rows that wait as they are.
+"""Queueing attachments for conversion (plan M5 rest, decisions 2, 5 and 8; spec
+2026-12-30): a file of a type that converts (`lanes.CONVERTIBLE`: plain text, Markdown,
+CSV, HTML, PDF, DOCX, XLSX and PPTX) gets a row `queued` in the transaction that adds it
+(the upload and the wiki import alike), in the lane HERD_CONVERT_DOCLING gives its type;
+any other type gets none, so it shows no state at all.
 
 `markdown` gives the row with its text (the preview, task 4) to whoever reads the
 attachment's page. `retry` puts a failed one back into the queue ("Neu umwandeln"):
-`page.edit` on the attachment's page, at the row's `version`, and only while its type
-converts (409 `attachment.conversion_off`, review M5 RA8-13); the row due at once and
+`page.edit` on the attachment's page, at the row's `version`; the row due at once and
 its lease let go, so a worker still working an old lease writes nothing. Routes in
 `conversion_router.py`."""
 
@@ -21,7 +19,7 @@ from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.config import get_settings
 from app.core.errors import Conflict, NotFound
 from app.modules.audit.recorder import record
-from app.modules.conversion.lanes import Lane, lane_of, types_of
+from app.modules.conversion.lanes import Lane, lane_of
 from app.modules.wiki.attachments_repository import AttachmentRepository
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
 from app.modules.wiki.conversion_repository import ConversionRepository
@@ -31,16 +29,8 @@ from app.modules.wiki.visibility import PageReader
 RETRIED = "attachment.conversion_retried"
 
 
-def converted_types() -> frozenset[str]:
-    """The types that get a row now (HERD_CONVERT_DOCLING adds PDF and Office)."""
-    return types_of(docling=get_settings().convert_docling)
-
-
-def is_switched_off(row: AttachmentConversion) -> bool:
-    """Whether the row waits for a role that is switched off (review M5 MB5-2): queued
-    before HERD_CONVERT_DOCLING went off, or brought by a restore."""
-    queued = row.state == ConversionState.QUEUED
-    return queued and row.lane == Lane.DOCLING and not get_settings().convert_docling
+def _lane(attachment: Attachment) -> Lane | None:
+    return lane_of(attachment.mime, docling=get_settings().convert_docling)
 
 
 class ConversionService:
@@ -51,8 +41,8 @@ class ConversionService:
 
     async def enqueue(self, attachment: Attachment) -> None:
         """A row `queued` and due now for a convertible attachment; nothing else."""
-        lane = lane_of(attachment.mime)
-        if lane is None or attachment.mime not in converted_types():
+        lane = _lane(attachment)
+        if lane is None:
             return
         await self.rows.add(
             AttachmentConversion(
@@ -69,7 +59,7 @@ class ConversionService:
         row = await self.rows.get(attachment.id, lock=True)
         if row is None:
             return await self.enqueue(attachment)
-        lane = lane_of(attachment.mime)
+        lane = _lane(attachment)
         if lane is None:
             await self.session.delete(row)
         else:
@@ -118,8 +108,7 @@ class ConversionService:
             )
         if row.state != ConversionState.FAILED:
             raise Conflict(code="attachment.conversion_state", details={"state": row.state})
-        if attachment.mime not in converted_types():  # nobody would take it (RA8-13)
-            raise Conflict(code="attachment.conversion_off")
+        row.lane = _lane(attachment) or Lane.TEXT  # the switch may have changed since
         self._queue(row)
         await self.session.flush()
         details = {"page_id": str(page.id)}

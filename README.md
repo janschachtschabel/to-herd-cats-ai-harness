@@ -17,12 +17,13 @@ desktop and on the phone.
 
 - A **wiki** in every space: pages in a tree, written in Markdown or edited together
   live, with versions, a trash, tags and a discussion per page.
-- **Attachments become searchable text**: text, Markdown, CSV and HTML always; PDF,
-  Word, Excel and PowerPoint, scans included, with the optional conversion service on
-  your own server. A converted file can become a page of its own.
+- **Attachments become searchable text**: PDF, Word, Excel, PowerPoint, text,
+  Markdown, CSV and HTML; scans too with the optional conversion service on your own
+  server. A converted file can become a page of its own.
 - **Works with Obsidian**: bring a whole vault in, take a space along as a vault, or keep a
   folder of your vault and a space in step, both ways, with the plugin that comes with it.
-- **Import and export** of whole spaces as Markdown; review reminders for pages that
+- **Import and export** of whole spaces as Markdown or in the Open Knowledge Format (OKF),
+  which other AI tools read; review reminders for pages that
   should stay up to date.
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](docs/images/tour/en/08-page.webp)
@@ -189,8 +190,8 @@ own computer, step by step: [Connecting a language model](docs/AI.md#connecting-
 
 ### Demo data
 
-To try everything out, **Administration → Backup → Demo data** makes three example people
-and the space "Team North" with pages, tickets, messages and a calendar
+To try everything out, **Administration → Backup → Demo data** makes a small
+example company: six people and two teams with pages, tickets, messages and a calendar
 ([Demo data](docs/BACKUP.md#demo-data)).
 
 The whole setup for a team, area by area with pictures: [Setting up for a team](docs/ADMINISTRATION.md).
@@ -201,6 +202,7 @@ The documents are also a website:
 [janschachtschabel.github.io/to-herd-cats-ai-harness](https://janschachtschabel.github.io/to-herd-cats-ai-harness/).
 
 - **Using it:** [using the app](docs/USAGE.md), [wiki](docs/WIKI.md), [Obsidian](docs/OBSIDIAN.md),
+  [Open Knowledge Format](docs/OKF.md),
   [messaging](docs/MESSAGING.md), [tickets](docs/TICKETS.md),
   [whiteboards](docs/WHITEBOARDS.md), [calendar](docs/CALENDAR.md),
   [Google Drive](docs/DRIVE.md), [mail](docs/MAIL.md), [AI connections](docs/AI.md),

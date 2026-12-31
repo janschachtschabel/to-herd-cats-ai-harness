@@ -145,7 +145,7 @@
       "addPerson": "Assign",
       "personal": {
         "title": "Personal agents",
-        "hint": "Whoever uses AI may make their own agents: only in their personal space, at most level 2, on their own account. Switched off, nobody makes new ones and the existing ones no longer answer (they are kept).",
+        "hint": "Whoever uses AI may make their own agents: only in their personal space, on their own account. Switched off, nobody makes new ones and the existing ones no longer answer (they are kept).",
         "label": "Allow personal agents",
         "on": "Allowed.",
         "off": "Switched off: personal agents do not answer."

@@ -64,6 +64,8 @@ class EventIn(_In):
     # The space it listens to: required where it reports into the owner's DM with the
     # agent, refused elsewhere (422 `automation.invalid_place`; there its place's).
     watch_space_id: uuid.UUID | None = None
+    # `message.posted` in the DM only: one channel of the watched space (none: all).
+    channel_id: uuid.UUID | None = None
 
 
 ScheduleIn = Annotated[OnceIn | RecurringIn | HeartbeatIn | EventIn, Field(discriminator="kind")]
@@ -184,6 +186,7 @@ class AutomationOut(BaseModel):
     filter_tag_id: uuid.UUID | None
     filter_ticket_kind: TicketKind | None
     watch_space: NamedOut | None  # an event rule's in a DM: the space it listens to
+    channel: NamedOut | None  # a message rule's in a DM: the one channel it listens to
     last_run: LastRunOut | None
     upcoming: list[datetime]
     abilities: AbilitiesOut

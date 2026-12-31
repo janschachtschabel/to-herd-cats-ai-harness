@@ -145,13 +145,14 @@ Drive (M11 Task 17): `list_drive_links`, `search_drive`, `read_drive_file` (leve
 agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
-rest Task 5): `read_attachment` (level 1, also over `/mcp`); whiteboards (`list_boards`, `read_board`, `suggest_board_notes`)
-make the catalog 43 tools.
+rest Task 5): `read_attachment` (level 1, also over `/mcp`); whiteboards
+(`list_boards`, `read_board`, `suggest_board_notes`) make the catalog 47 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
 a ready index it is full text as before. PDF, DOCX, XLSX and PPTX attachments become
-Markdown in the optional role `convert` (M5 rest Task 8: Docling and Tesseract, an image
+Markdown in the worker, more thoroughly (scans, tables of PDFs) in the optional role
+`convert` (M5 rest Task 8: Docling and Tesseract, an image
 of its own, off by default).
 Documents in two languages (plan `2026-12-18-zweisprachige-doku.md`): English is the
 default (`README.md`, `docs/*.md` with English names, the chart's `README.md`), each with
@@ -462,6 +463,20 @@ both languages. The interface review against unslop (CC BY 4.0) is
   one's own DM may watch: `automations/watchable.py`. `activity_repository.ActivityEntry` is
   built positionally: new fields go last. On the agent's page `useSectionDraft.sent()` keeps
   what was typed during a save: never clear a draft unconditionally on success.
+- Agents on their own (design `2026-12-30-agenten-selbststaendig-design.md`; migrations
+  `b2e6d4f8a1c7`, `c9e3f7a1d5b2`): `agent.autonomous` (off) lifts only what
+  `toolbox/policy.watched` adds (event rule, outside mark); external tools, a floor or entry
+  `confirm`, the personal mark, rights, policy, budgets and depth stay. A personal agent goes
+  above level 2 or autonomous by its owner alone; an admin then loosens no tool entry and
+  changes no instructions or skills (`personal.check_*`). `create_page`
+  (level 3) only where the space is `direct`. `message.posted` (from `message.created`, people
+  in channels only, never one that mentions the rule's agent) and `read_channel`; a rule never
+  hears what its own runs wrote. `create_automation` (always released) and `list_automations`
+  only alone with the person, never in an automation's run. `automations/times.py` tells a run
+  the time and its last pass (`Asked.time`). Mail without a card: `mailbox.agents_send`
+  (`outside_sending.on_its_own`), only the agent's own untouched draft for the same person and <
+  `SAME_RECIPIENT` mails of agents a day and address; `ReadMail.automatic` wakes no rule (two
+  machines never answer each other). The templates are the frontend's `automations/presets.ts`.
 - Automations (`modules/automations`): terms and schedules (`term.py`, `terms.py`,
   `schedule.py`, `heartbeat_terms.py`), firing one term (`firing.py`, `runs.py`),
   heartbeats, event rules (`event_rules.py`, handler in `handlers.py`), pausing and
@@ -2970,8 +2985,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `teams/queries.invalidateTeams`. e2e `teams.spec.mjs`.
 - AI chat (spec and plan `2026-12-25-ki-chat*.md`, documents `CHAT.md`; migration
   `e5a9c3f7b1d4`, no setting; `modules/assistant`, frontend `features/assistant`):
-  - One built-in agent per organisation (`agent.assistant`) on the ordinary run loop, off until
-    an admin turns it on (`/admin/assistant`). It runs on the asker's own
+  - One built-in agent per organisation (`agent.assistant`) on the ordinary run loop, on
+    without anybody setting it up (Jan, 30 Dec 2026: `assistant/setup.py` makes it with the
+    defaults when first needed) until an admin switches it off (`/admin/assistant`); a stored
+    choice stays. It runs on the asker's own
     `effective_assignment` and reads with her roles; it is in no directory, mention, agent
     list, membership, automation, token or `/mcp` (409 `agent.built_in` where one tries). A
     chat is a DM with `conversation.chat` (place `ALONE`, never in `GET /api/dms`), really
@@ -3058,6 +3075,22 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation
     as text (`collab/callout.mjs`). e2e `obsidian.spec.mjs`; private path
     `test_private_path_obsidian.py`.
+- Open Knowledge Format (OKF 0.3; spec `2026-12-30-okf-und-ki-wikis-design.md`, part A;
+  document `OKF.md`; no migration, no setting; `modules/wiki/okf/`): export
+  `GET /api/spaces/{id}/export?format=okf`, import through the wiki's one import route
+  (`transfer.py` asks `bundle_of`, then `is_vault`, else Markdown). `concept.py` page ↔ front
+  matter: what the app leads (`_LED`) is read on its own, as text, line by line
+  (`vault/front_yaml.load(texts=True)`), every other property keeps its bytes, properties no
+  YAML reader takes travel in `x-to-herd-cats-ai-properties`; `links.py`, `paths.py` (paths in
+  NFC, compared by `paths.key`), `index.py` (`index.md`, `log.md`, and
+  `_attachments/to-herd-cats-ai.json`, which says of every file whether it is locked, never
+  the front matter: that has a limit), `bundle.py`. An import only locks, in doubt too:
+  `Bundle.locks`, `no_ai` as well as our own key. Front matters are read once, before the
+  transaction. People and agents by id alone (`generated`). Any YAML above a wiki text goes
+  through `front_yaml.load`. `tests/support/okf_check.py` holds an export to the format;
+  `test_okf_hardening.py` and
+  `test_okf_damaged.py` the two reviews. Nesting is judged by what the YAML parser meets
+  (`front_yaml._check`), never by counting brackets: libyaml composes on the C stack.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,
@@ -3344,25 +3377,35 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `id` a synonym of `attachment_id` for `lease_repository.claim`, `due_order` by
     `next_attempt_at` then `attachment_id` (`claim` takes a tuple); retention `Keep`).
     `AttachmentService.add` calls `ConversionService.enqueue` in its transaction for a
-    type of `conversions.converted_types()` (`IN_A_CHILD`; with `HERD_CONVERT_DOCLING`
-    also PDF and Office, bullet „Lanes“), the wiki
+    type of `lanes.CONVERTIBLE` (`IN_A_CHILD`, PDF and Office; bullet „Lanes“), the wiki
     import too; `AttachmentOut.conversion` (`ConversionOut`: state, code, truncated,
     converted_at, version; null without a row), read for a page's list in one
     statement (`AttachmentService.conversions`). `ConversionService.retry(actor, id,
     version)` (only from `failed`, `page.edit`, 404 `attachment.not_found` like an
     unseen attachment, 404 `attachment.not_convertible`, 409
-    `attachment.conversion_version_conflict`/`attachment.conversion_state`; a type
-    nobody takes up while `HERD_CONVERT_DOCLING` is off `attachment.conversion_off`,
-    review RA8-13) is Task 4's route.
+    `attachment.conversion_version_conflict`/`attachment.conversion_state`) is Task 4's route.
   - PDF and Office files (Task 8, decisions 12, 13; migration `e9a1c3b5d7f2` on
     `d7f9b1c3e5a8`, expand only; `docs/WIKI.md` „PDF and Office files: the role
     `convert`“). Lanes: `attachment_conversion.lane` `text`|`docling`
-    (`conversion/lanes.py`, pure: `Lane`, `DOCLING_TYPES`, `types_of(docling=)`,
-    `lane_of`; index `ix_attachment_conversion_lane_due`). `HERD_CONVERT_DOCLING`
-    (`false`; API at the upload, the worker's cleanup) queues PDF, DOCX, XLSX and PPTX in
-    the lane `docling`; off, they get no row, and rows already there wait:
-    `ConversionOut.switched_off` (`conversions.is_switched_off`, review M5 MB5-2), which
-    the interface words without a spinner and does not poll.
+    (`conversion/lanes.py`, pure: `Lane`, `DOCUMENT_TYPES`, `CONVERTIBLE`,
+    `lane_of(mime, docling=)`; index `ix_attachment_conversion_lane_due`).
+    `HERD_CONVERT_DOCLING` (`false`; API at the upload, the worker's cleanup) only chooses
+    who reads PDF, DOCX, XLSX and PPTX: off the worker (lane `text`, next bullet), on the
+    role `convert`. After a change of the switch `ConversionRepository.follow_the_switch`
+    (the cleanup's backfill) moves them: on, those waiting, failed or read in part go to
+    the role; off, those waiting go to the worker; never a leased row.
+    - The worker's own readers (spec `2026-12-30-chat-und-dokumente-design.md`; no setting):
+      `documents.DOCUMENTS` (type → reader), run by `child.py` alone, never in the register:
+      `pdf_text` (`pypdf`, imported nowhere else), `docx_text` with `docx_numbering`,
+      `xlsx_text` with `number_formats`, `pptx_text`, over `office_package` (ZIP under
+      `office_limits`) and `office_xml` (the only other module with expat,
+      `tests/test_caldav_xml.py`: a DTD refused, events only, never a whole tree).
+      `document_text` gathers up to 200,000 characters. 25 MiB a file whatever
+      `HERD_CONVERT_MAX_BYTES` says, `bounded.DOCUMENT_MEMORY_BYTES` 256 MiB: it must fit
+      beside the worker in the chart's 512 MiB. What is not read (a scanned page, a chart,
+      an uncomputed formula, a cut) marks the text `truncated`, never silently; a password is
+      `conversion.protected`. A new shape of file joins `tests/support/document_hostile.py`
+      (counted by `test_document_hostile.py`).
     - Role `convert` (`HERD_ROLE=convert`, `app/convert/main.py`; only in the convert
       image): one `ConversionLoop(lane=Lane.DOCLING, docling=…)` beside the internal
       port, no migration, no session or key. Without its interpreter or models it ends
@@ -4127,7 +4170,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   path (RW1-4), a LICENSE whose whitespace-collapsed text is not `LICENSE_SHA256`
   (RW1-2), a file without its origin comment, a NOTICE line missing and a source path outside the allowed plugin
   folders (never `partner-built/`). Ruff never formats `app/skill_library/skills`
-  (`extend-exclude`: the hashes are the source's text).
+  (`extend-exclude`: the hashes are the source's text). Every skill also has a German
+  `SKILL.de.md` beside it (spec `2026-12-30-beispieldaten-und-deutsche-skills-design.md`),
+  translated by hand, heading for heading, for a German company (law, examples):
+  `scripts/skill_library_german.py --structure` compares the outlines, `--seal NAME` writes
+  head and closing comment and notes `german.sha256` and `german.translated_from` (the
+  English file's hash) in the manifest; a changed English text makes the check ask for its
+  translation anew.
 - Help and the system page (final package Task 8, A2; review
   `docs/superpowers/reviews/2026-12-17-konfiguration-und-hilfe.md`, its rows ticked):
   - `GET /api/admin/system` (`modules/system_info`, `audit.read`, else 404
@@ -4186,7 +4235,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `skill_proposal.not_found`; review RM-11, `tests/test_skill_gate_first.py`); rights
   `base.require_manage`):
   `GET /api/skill-library` (`space_id`, `category`, paged by name), `GET …/{name}`
-  (content, source repository, commit, path, licence; unknown 404
+  (content, source repository, commit, path, licence; `language` `en`|`de`, English unless
+  named, on every route; `adopted` holds in either language, `skill_language` names it; unknown 404
   `skill_library.not_found`), `POST …/adopt` (`names` 1–40, `space_id`): each an
   ordinary skill through `SkillService` in a savepoint of its own, never over an
   existing one (`skipped` with `exists`, `archived` or `unknown`), not assigned to any
@@ -4194,11 +4244,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   …/{name}/refresh` (`skill_id`, `version`) writes the library's text as a new version
   (409 `skill.version_conflict`, 422 `skill_library.name_mismatch`). Frontend
   `features/skills/library/` („Aus Bibliothek …“ beside the import in a space's skills
-  and the admin page: grouped by category, a preview of the English text with source
-  and licence, adopt several, refresh one that differs). Tests
+  and the admin page: grouped by category, a preview with source and
+  licence, adopt several, refresh one that differs; the language is the interface's until
+  another is chosen). Tests
   `test_skill_library.py`, `test_skill_library_sight.py`, `Library.test.tsx`,
-  `library/errors.test.ts`, e2e in `proposals-skills.spec.mjs`. The demo agents'
-  adoption of review skills (Task 6 Step 5) waits for Task 3.
+  `library/errors.test.ts`, e2e in `proposals-skills.spec.mjs`. The demo's
+  agents adopt theirs in the demo's language (`app/demo/idle_agents.py`).
 - Collab (`collab/`, Node 22, ESM): Hocuspocus server, talks only to the API's
   `/internal/collab/*` (internal token plus, per connection, a grant `herd_cg_…` bound
   to one page and generation, `wiki/collab_grants.py`; the session cookie never leaves
@@ -4879,6 +4930,12 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   finds the text file, and `PageTexts.question`, which only the search by meaning answers
   (M5 rest Task 13; neither stands on a page; the real model must find both,
   `test_embedder_model.py`, in the workflow Models); `tests/test_demo_files.py`),
+  `roster.py` (`PEOPLE` always, `COLLEAGUES` with the part `company`), the package
+  `company/` (part `company`, spec `2026-12-30-beispieldaten-und-deutsche-skills-design.md`:
+  the second team „Kundenservice“ (David, Eva, Anna reads; nobody else sees it), pages as
+  `pages/<locale>/<key>.md`, tickets, conversations, events; texts carry the marks
+  `{d+2}`, `{@anna}`, `{#plans}` of `words.py`, both languages alike,
+  `tests/test_demo_company.py`; the other parts never need it),
   shared API helpers in
   `api.py`) goes through the public API only; extend it and its test with each
   milestone. Tests import the builders as `from app.demo import tickets as
@@ -4932,9 +4989,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
   `test_demo_imports.test_only_repositories_of_the_demo_speak_sql`, RM-10), calls `build.seed(...,
   admin=, parts=UI_PARTS, on_part=)` (no stub, model, TOTP file or `from_env`:
   `tests/test_demo_load_reach.py`, review RW1-10) through `httpx.ASGITransport` on the same app
-  (`https://demo-data`), then `idle_agents.build` (two agents without a run when a
-  default model is assigned, else `agents=skipped`; each carries the library skills
-  `idle_agents.REVIEW_SKILLS`, adopted org-wide through `/api/skill-library/adopt`,
+  (`https://demo-data`), then `idle_agents.build` (`agents(locale)`: Hilda, Otto and Selma, without a run, when a
+  default model is assigned, else `agents=skipped`; each carries the library skills of its
+  work, adopted org-wide in the demo's language through `/api/skill-library/adopt`,
   one of that name already there taken as it is; RW2-4); codes `demo.worker_missing`
   (`api.WorkerMissing`, the timelines not written in 60 s), `demo.step_failed`,
   `demo.exists`; audits `demo.load_requested`, `demo.loaded`/`demo.load_failed`

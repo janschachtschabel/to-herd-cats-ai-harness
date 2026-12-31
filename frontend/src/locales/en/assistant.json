@@ -4,7 +4,7 @@
   },
   "adminHome": {
     "cards": {
-      "assistant": "Switch on the AI chat for everyone and set what it may do: knowledge, tickets, calendar, mail and more."
+      "assistant": "Set what the AI chat may do, or switch it off for everyone: knowledge, tickets, calendar, mail and more."
     }
   },
   "assistant": {
@@ -15,8 +15,9 @@
     "composer": "Message to the AI chat",
     "off": {
       "person": "The AI chat is not available at the moment. Your administrators can switch it on.",
-      "manager": "The AI chat is switched off, or no model is assigned to you. You can switch it on in the administration and set what it may do.",
-      "setUp": "Set up the AI chat",
+      "manager": "The AI chat was switched off, or no AI model is assigned to you. You change both in the administration.",
+      "noModel": "No AI model is assigned to you yet. As soon as you have one, you can chat here.",
+      "setUp": "AI chat settings",
       "chat": "The AI chat is not available at the moment. You can read this chat, but no answer will come."
     },
     "chats": {
@@ -104,7 +105,7 @@
       },
       "channels": {
         "label": "Messages into channels",
-        "help": "Write in the chat’s name into channels where the person may write."
+        "help": "Read in channels the person reads, and write in the chat’s name where the person may write."
       },
       "boards": {
         "label": "Whiteboards",
@@ -138,7 +139,7 @@
       "general": "General",
       "generalHint": "Whether there is a chat, what it is called and what it should keep in mind.",
       "enabled": "Switch on the AI chat",
-      "enabledHelp": "Everyone with an assigned model then sees “AI chat” in the sidebar. Switching it off deletes nothing; existing chats stay readable.",
+      "enabledHelp": "It is on from the start: everyone with an assigned model sees “AI chat” in the sidebar. Switching it off deletes nothing; existing chats stay readable.",
       "name": "Name",
       "nameHelp": "The chat answers under this name.",
       "instructions": "Notes for the chat",

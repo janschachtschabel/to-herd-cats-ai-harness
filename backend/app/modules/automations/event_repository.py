@@ -20,7 +20,7 @@ from app.modules.automations.models import (
 )
 from app.modules.calendars.event_models import CalendarEvent, EventVisibility
 from app.modules.calendars.models import Calendar
-from app.modules.messaging.models import Conversation
+from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.tags.models import SubjectType, Tagging
 from app.modules.tickets.models import WorkItem
 
@@ -29,12 +29,10 @@ TICK = timedelta(microseconds=1)
 
 @dataclass(frozen=True, slots=True)
 class Cause:
-    """The run whose step caused an event: its chain's depth, its automation, and the
-    objects its term was about (for an event rule's run)."""
+    """The run whose step caused an event: its chain's depth and its automation."""
 
     depth: int
     automation_id: uuid.UUID | None
-    subjects: frozenset[uuid.UUID]
 
 
 class EventRuleRepository:
@@ -69,13 +67,7 @@ class EventRuleRepository:
         )
         if run is None:
             return None
-        subjects = (
-            select(AutomationEvent.subject_id)
-            .join(AutomationFiring, AutomationFiring.id == AutomationEvent.firing_id)
-            .where(AutomationFiring.org_id == self.org_id, AutomationFiring.run_id == run_id)
-        )
-        found = frozenset((await self.session.scalars(subjects)).all())
-        return Cause(run.chain_depth, run.automation_id, found)
+        return Cause(run.chain_depth, run.automation_id)
 
     async def tagged(self, ticket_id: uuid.UUID, tag_id: uuid.UUID) -> bool:
         stmt = select(
@@ -162,6 +154,38 @@ class EventRuleRepository:
                 Calendar.archived_at.is_(None),
                 CalendarEvent.space_id.in_(spaces),
                 CalendarEvent.space_id.in_(among),
+            )
+        )
+        return await self.session.scalar(stmt) is not None
+
+    async def tells_message(
+        self,
+        message_id: uuid.UUID,
+        agent_id: uuid.UUID,
+        spaces: Select[uuid.UUID],
+        among: Select[uuid.UUID],
+    ) -> bool:
+        """Whether a message may be told: a person's, still there, in a channel not
+        archived of a space in both `spaces` and `among`, and none that started a run of
+        `agent_id` by itself (it mentioned the agent)."""
+        asked = exists().where(
+            Run.org_id == self.org_id,
+            Run.trigger_message_id == Message.id,
+            Run.agent_id == agent_id,
+        )
+        stmt = (
+            select(Message.id)
+            .join(Conversation, Conversation.id == Message.conversation_id)
+            .where(
+                Message.org_id == self.org_id,
+                Message.id == message_id,
+                Message.kind == MessageKind.HUMAN,
+                Message.deleted_at.is_(None),
+                Conversation.kind == ConversationKind.CHANNEL,
+                Conversation.archived_at.is_(None),
+                Conversation.space_id.in_(spaces),
+                Conversation.space_id.in_(among),
+                ~asked,
             )
         )
         return await self.session.scalar(stmt) is not None

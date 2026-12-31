@@ -12,6 +12,11 @@ export function vaultExportUrl(spaceId: string): string {
   return `${spaceExportUrl(spaceId)}?format=obsidian`
 }
 
+/** The space as a bundle in the Open Knowledge Format, for other AI tools and catalogues. */
+export function okfExportUrl(spaceId: string): string {
+  return `${spaceExportUrl(spaceId)}?format=okf`
+}
+
 export function pageExportUrl(pageId: string): string {
   return `/api/pages/${encodeURIComponent(pageId)}/export`
 }

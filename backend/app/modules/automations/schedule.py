@@ -6,8 +6,8 @@ rule's filter is the service's to check), "now" from the caller.
 - `recurring`: cron and IANA zone, no two of the next five terms closer than 15
   minutes (`terms.check_recurring`).
 - `heartbeat`: interval and active hours (`heartbeat_terms.check`).
-- `event`: no terms; filters only with `ticket.created` (422
-  `automation.invalid_filter`).
+- `event`: no terms; a tag or kind only with `ticket.created`, a channel only with
+  `message.posted` (422 `automation.invalid_filter`).
 
 Refusals are 422 with the term check's code. The preview is the next five terms (a
 `once`: its instant; an event rule: none); `upcoming` gives them for a stored row.
@@ -38,6 +38,7 @@ COLUMNS = (
     "quiet_seconds",
     "filter_tag_id",
     "filter_ticket_kind",
+    "filter_conversation_id",
     "watch_space_id",
 )
 
@@ -91,11 +92,14 @@ def _plan(schedule: Schedule, now: datetime) -> Planned:
     filters = schedule.filter_tag_id is not None or schedule.filter_ticket_kind is not None
     if filters and schedule.event_type != EventType.TICKET_CREATED:
         raise TermError("automation.invalid_filter")
+    if schedule.channel_id is not None and schedule.event_type != EventType.MESSAGE_POSTED:
+        raise TermError("automation.invalid_filter")
     columns |= {
         "event_type": schedule.event_type,
         "quiet_seconds": schedule.quiet_seconds,
         "filter_tag_id": schedule.filter_tag_id,
         "filter_ticket_kind": schedule.filter_ticket_kind,
+        "filter_conversation_id": schedule.channel_id,
         "watch_space_id": schedule.watch_space_id,
     }
     return Planned(AutomationKind.EVENT, columns, [])

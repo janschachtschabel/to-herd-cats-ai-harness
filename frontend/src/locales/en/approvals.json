@@ -35,7 +35,13 @@
       "words": {
         "title": "Title: {{value}}",
         "space": "Space: {{value}}",
-        "status": "New status: {{value}}"
+        "status": "New status: {{value}}",
+        "instruction": "Task: {{value}}",
+        "when": "When: {{value}}",
+        "watches": "Watches channel: {{value}}",
+        "reports": "Answers in channel: {{value}}",
+        "listens": "Listens and answers in channel: {{value}}",
+        "zone": "Time zone: {{value}}"
       }
     },
     "state": {

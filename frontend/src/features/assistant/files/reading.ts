@@ -22,7 +22,7 @@ export function readingOf(file: ChatFile, asked?: Asked): Reading {
   if (!file.attachment) return 'uploading'
   if (file.locked || file.attachment.no_ai) return 'locked'
   const conversion = file.attachment.conversion
-  if (!conversion || conversion.switched_off) return 'unreadable'
+  if (!conversion) return 'unreadable'
   const state = asked?.state ?? conversion.state
   if (state === 'done') return 'readable'
   return state === 'failed' ? 'unreadable' : 'converting'

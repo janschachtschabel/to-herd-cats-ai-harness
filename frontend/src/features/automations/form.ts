@@ -39,6 +39,8 @@ export interface AutomationValues {
   quietMinutes: string
   /** The space an event rule in the DM listens to ('' : none chosen). */
   watchSpaceId: string
+  /** The one channel of it a rule about messages listens to ('' : all). */
+  watchChannelId: string
 }
 
 export type Field =
@@ -91,6 +93,7 @@ export function newValues({
     ticketKind: '',
     quietMinutes: defaultQuiet('page.changed'),
     watchSpaceId,
+    watchChannelId: '',
   }
 }
 
@@ -123,6 +126,7 @@ export function valuesOf(automation: Automation, readerZone: string): Automation
     ticketKind: automation.filter_ticket_kind ?? '',
     quietMinutes: String((automation.quiet_seconds ?? QUIET.default) / 60),
     watchSpaceId: automation.watch_space?.id ?? '',
+    watchChannelId: automation.channel?.id ?? '',
   }
 }
 

@@ -89,24 +89,24 @@ def next_monday(today: date) -> date:
     return today + timedelta(days=7 - today.weekday())
 
 
-def _at(day: date, clock: str) -> str:
+def at(day: date, clock: str) -> str:
     """A wall time in Berlin as an instant with its offset (the API takes instants)."""
     hour, minute = (int(part) for part in clock.split(":"))
     return datetime(day.year, day.month, day.day, hour, minute, tzinfo=ZoneInfo(ZONE)).isoformat()
 
 
-async def _event(
+async def event(
     client: httpx.AsyncClient, calendar_id: str, body: dict[str, object]
 ) -> dict[str, Any]:
     made: dict[str, Any] = await call(client, "POST", f"/api/calendars/{calendar_id}/events", body)
     return made
 
 
-async def _timed(
+async def timed(
     client: httpx.AsyncClient, calendar_id: str, day: date, span: tuple[str, str], **more: object
 ) -> dict[str, Any]:
-    body = {"starts_at": _at(day, span[0]), "ends_at": _at(day, span[1]), "time_zone": ZONE}
-    return await _event(client, calendar_id, body | more)
+    body = {"starts_at": at(day, span[0]), "ends_at": at(day, span[1]), "time_zone": ZONE}
+    return await event(client, calendar_id, body | more)
 
 
 async def _personal_calendar(client: httpx.AsyncClient) -> str:
@@ -129,7 +129,7 @@ async def _series(
     texts: CalendarTexts,
 ) -> str:
     anna, ben, clara = people["anna"], people["ben"], people["clara"]
-    series = await _timed(
+    series = await timed(
         anna, calendar_id, monday, ("09:30", "10:00"), title=texts.weekly, rrule="FREQ=WEEKLY"
     )
     outside = {"type": "email", "email": OUTSIDE_EMAIL, "name": texts.outside}
@@ -208,7 +208,7 @@ async def build(
     )
     seeded.series_id = await _series(people, seeded.calendar_id, monday, ids, texts)
     wednesday, thursday, friday = (monday + timedelta(days=n) for n in (2, 3, 4))
-    kick_off = await _timed(
+    kick_off = await timed(
         anna,
         seeded.calendar_id,
         wednesday,
@@ -221,8 +221,8 @@ async def build(
     reminders = {"minutes": [24 * 60], "version": kick_off["version"]}
     await call(clara, "PUT", f"/api/events/{seeded.kick_off_id}/reminders", reminders)
     day_out = {"all_day": True, "first_day": friday.isoformat(), "last_day": friday.isoformat()}
-    await _event(anna, seeded.calendar_id, {"title": texts.day_out} | day_out)
-    await _timed(
+    await event(anna, seeded.calendar_id, {"title": texts.day_out} | day_out)
+    await timed(
         ben,
         seeded.calendar_id,
         thursday,
@@ -231,7 +231,7 @@ async def build(
         visibility="private",
     )
     own = await _personal_calendar(ben)
-    await _timed(ben, own, thursday, ("16:00", "17:00"), title=texts.dentist)
+    await timed(ben, own, thursday, ("16:00", "17:00"), title=texts.dentist)
     if calendar_stub is not None:
         await _connect_stub(admin, anna, calendar_stub, seeded)
     return seeded

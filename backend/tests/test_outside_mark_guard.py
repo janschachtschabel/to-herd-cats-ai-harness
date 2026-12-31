@@ -14,13 +14,17 @@ MARKS = {  # their results show tickets, messages or mail
     "read_ticket",
     "search_tickets",
     "read_conversation",
+    "read_channel",
     "search_past_runs",
     "search_mail",
     "read_mail",
     "ask_agent",  # another agent's answer, which may rest on them
 }
-IN_A_HELPER = {"ask_agent"}  # asked where the answer is given, beside the tool
+# Asked where the answer is given, or the messages are shown, beside the tool.
+IN_A_HELPER = {"ask_agent", "read_channel", "read_conversation"}
 CARRIES_NONE = {  # why their results show no ticket's or message's words
+    "list_automations": "the asking person's own tasks, names of spaces and channels",
+    "create_automation": "a confirmation of the task it set up",
     "read_page": "a page's text; it names no ticket (no tickets of a page are shown)",
     "read_attachment": "a file's converted text (as a page's)",
     "list_boards": "whiteboards' titles",
@@ -49,6 +53,7 @@ CARRIES_NONE = {  # why their results show no ticket's or message's words
     "suggest_board_notes": "a confirmation of its own notes",
     "link_ticket_page": "a confirmation of its own link",
     "update_page": "a confirmation of its own change",
+    "create_page": "a confirmation of its own page",
     "assign_ticket": "a confirmation of its own change",
     "post_message": "a confirmation of its own message",
     "create_event": "its own event",

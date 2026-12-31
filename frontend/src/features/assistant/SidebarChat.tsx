@@ -5,8 +5,8 @@ import { navLinkActive, navLinkClass } from '@/app/shell/navStyles'
 import { useAssistant, useChats } from './queries'
 
 /** The way to the AI chat, for whoever may chat now, and while it is switched off for
- *  whoever has chats: to read or delete them. An administrator who has not set it up yet
- *  finds it in the administration. */
+ *  whoever has chats: to read or delete them. It is on until an administrator switches
+ *  it off in the administration. */
 export function SidebarChat() {
   const { t } = useTranslation()
   const assistant = useAssistant()

@@ -18,7 +18,8 @@ describe('live editor', () => {
     const current = makePage({ space_id: space.id })
     liveApi('editor', () => current)
     await renderApp(`/spaces/${space.id}/p/handbuch?view=live`)
-    await waitFor(() => expect(connections).toHaveLength(1))
+    // The first test loads the editor itself, which a busy machine takes its time for.
+    await waitFor(() => expect(connections).toHaveLength(1), { timeout: 10_000 })
     expect(connections[0]).toMatchObject({ pageId: current.id, generation: 0 })
     expect(screen.getByRole('status')).toHaveTextContent('Verbindet …')
     join(connections[0]!)

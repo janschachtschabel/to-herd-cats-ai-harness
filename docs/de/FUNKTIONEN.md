@@ -22,12 +22,13 @@ Anmeldung und KI anbinden, eine Sicherung machen, Demo-Daten laden. Mehr:
 Jeder Bereich hat seine Seiten in einem Baum, mit Versionen, Tags, Anhängen und
 Papierkorb. Geschrieben wird in einem visuellen Editor, ohne Markdown und auch zu mehreren
 gleichzeitig; Tabellen, Links, Formeln, Bilder und Dateien kommen aus seiner Werkzeugleiste. Jede
-Seite kann ihre eigene Diskussion haben. Angehängte CSV-, HTML- und Textdateien werden zu
-lesbarem Text; mit der optionalen Umwandlung auch PDF-, Word-, Excel- und
-PowerPoint-Dateien und Scans (per OCR), so dass die Suche sie findet und eine Datei zur
-Seite werden kann. Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
-hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Mehr: [Wiki](WIKI.md),
-[Obsidian](OBSIDIAN.md).
+Seite kann ihre eigene Diskussion haben. Angehängte PDF-, Word-, Excel-,
+PowerPoint-, CSV-, HTML- und Textdateien werden zu lesbarem Text, so dass die Suche und der
+KI-Chat sie finden und eine Datei zur Seite werden kann; Scans ebenso mit der optionalen
+Umwandlung (per OCR). Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
+hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Im **Open
+Knowledge Format** (OKF) geht Wissen an andere KI-Werkzeuge und kommt von ihnen. Mehr:
+[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md).
 
 ![Eine Seite im Wiki von „Team Nord“ mit Seitenbaum, verknüpftem Ticket, Drive-Dateien und Anhängen](../images/tour/de/08-page.webp)
 
@@ -112,7 +113,8 @@ Agenten. Mehr: [KI](KI.md), [Agenten](AGENTEN.md).
 ## Arbeit, die von selbst läuft
 
 Automatische Aufgaben geben einem Agenten Arbeit einmal, nach Zeitplan oder wenn sich in einem
-Bereich etwas ändert (Seiten, Kalender, Teampostfach, Tickets), im Rahmen eines Tagesbudgets. Über MCP arbeiten KI-Clients wie
+Bereich etwas ändert (Seiten, Nachrichten im Kanal, Kalender, Teampostfach, Tickets), im Rahmen eines
+Tagesbudgets. Mit einem Schalter erledigt ein Agent das, ohne jedes Mal zu fragen. Über MCP arbeiten KI-Clients wie
 Claude Code oder Codex mit einem Zugangstoken, nie mit mehr Rechten als ihre Person;
 erlaubt es die Verwaltung, beauftragen sie auch die KI-Mitarbeiter der App und holen
 deren Antwort ab.

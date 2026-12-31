@@ -32,6 +32,7 @@ export const AUDIT_VALUES: Readonly<Record<string, readonly string[]>> = {
     'google',
     'generic',
   ],
+  language: ['de', 'en'],
   mode: ['two_way', 'read_only', 'busy_only', 'read', 'write'],
   move_open_to: ['next', 'backlog'],
   outcome: [
@@ -107,6 +108,7 @@ export const AUDIT_VALUES: Readonly<Record<string, readonly string[]>> = {
     'sprints',
     'boards',
     'calendar',
+    'company',
     'agents',
   ],
   token_auth: ['client_secret_post', 'client_secret_basic'],

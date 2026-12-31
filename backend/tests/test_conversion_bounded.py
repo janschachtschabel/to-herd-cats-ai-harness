@@ -12,8 +12,9 @@ from weakref import WeakKeyDictionary
 
 import pytest
 
-from app.modules.conversion import bounded, transport
+from app.modules.conversion import bounded, office_limits, transport
 from app.modules.conversion.registry import CONVERTERS, Markdown
+from tests.support import documents
 
 SAMPLES = {
     "text/plain": b"Erste Zeile\n- kein Punkt\n\nZweiter Absatz",
@@ -50,7 +51,7 @@ async def test_a_type_without_a_converter_is_refused_before_a_child_starts(
     tmp_path: Path,
 ) -> None:
     with pytest.raises(ValueError):
-        await bounded.convert_bounded(_file(tmp_path, b"x"), "application/pdf", cpu_seconds=20)
+        await bounded.convert_bounded(_file(tmp_path, b"x"), "image/png", cpu_seconds=20)
 
 
 async def test_a_child_beyond_its_cpu_time_is_too_costly(
@@ -114,3 +115,21 @@ def test_the_transport_takes_back_only_what_it_writes() -> None:
     ):
         with pytest.raises(transport.TransportError):
             transport.load(answer, max_chars=10)
+
+
+async def test_a_document_is_read_in_the_child_and_says_why_it_was_not(tmp_path: Path) -> None:
+    async def read(data: bytes, kind: str) -> str:
+        found = await bounded.convert_bounded(_file(tmp_path, data), kind, cpu_seconds=20)
+        return found.text
+
+    pdf = "application/pdf"
+    word = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    assert await read(documents.pdf([["Grüße"]]), pdf) == "Grüße"
+    assert await read(documents.docx(documents.para("Grüße")), word) == "Grüße"
+    with pytest.raises(bounded.PasswordNeeded):
+        await read(documents.protected_pdf("sesam"), pdf)
+    parts = {f"word/{n}.xml": "" for n in range(office_limits.MAX_ENTRIES)}
+    with pytest.raises(office_limits.TooLarge):
+        await read(documents.package("word/document.xml", parts), word)
+    with pytest.raises(bounded.TooCostly):
+        await read(b"%PDF-1.7 nichts", pdf)

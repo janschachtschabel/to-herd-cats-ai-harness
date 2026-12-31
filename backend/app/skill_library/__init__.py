@@ -7,8 +7,13 @@ The texts are Apache-2.0 (`LICENSE`), adapted for this app (`NOTICE`). Nothing h
 created, assigned or overwritten on its own: a person adopts a skill (Task 6), and
 what she adopts is an ordinary skill, as untrusted to a run as any other.
 
+Each skill comes in two languages: `SKILL.md`, the source's English text adapted, and
+`SKILL.de.md`, translated by hand from it (the manifest's `german` notes its hash and
+the hash of the English file it was translated from).
+
 `scripts/check_skill_library.py` checks the files; `scripts/skill_library_adapt.py`
-derives them from a clone of the source.
+derives the English ones from a clone of the source, `scripts/skill_library_german.py`
+seals the German ones.
 """
 
 from pathlib import Path
@@ -17,3 +22,4 @@ from typing import Final
 ROOT: Final = Path(__file__).resolve().parent
 MANIFEST: Final = ROOT / "manifest.yaml"
 SKILLS: Final = ROOT / "skills"
+GERMAN: Final = "SKILL.de.md"  # beside each SKILL.md
