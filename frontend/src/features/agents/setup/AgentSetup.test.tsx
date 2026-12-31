@@ -278,17 +278,14 @@ describe("an agent's page sets everything up", () => {
   })
 
   test('a personal agent answers its owner alone, in the space called "Mein Bereich"', async () => {
-    const mine = makeSpace({
-      id: 'space-9',
-      name: 'Mia',
-      kind: 'personal',
-      owner_user_id: me.user.id,
-    })
-    const held = { id: mine.id, name: 'Mia', kind: 'personal', role: 'editor' }
+    const held = { id: 'space-9', name: 'Mia', kind: 'personal' as const }
+    const mine = makeSpace({ ...held, owner_user_id: me.user.id })
     setUp(makeAgent({ owner_user_id: me.user.id }), {
       'GET /api/spaces': page([mine]),
       'GET /api/automations': page([]),
-      'GET /api/agents/:id/spaces': page([{ ...held, agent_write_policy: 'propose' }]),
+      'GET /api/agents/:id/spaces': page([
+        { ...held, role: 'editor', agent_write_policy: 'propose' },
+      ]),
     })
     await renderApp(`/my-agents/${ID}`)
     const tasks = await region('Wann der Agent aktiv wird')
