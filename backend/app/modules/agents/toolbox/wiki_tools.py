@@ -135,7 +135,7 @@ async def propose_new_page(ctx: WriteContext, args: ProposeNewPageArgs) -> ToolR
     author = by(ctx).principal
     if author.type == PrincipalType.AGENT and await ProposalService(ctx.session).repo(
         ctx.actor
-    ).open_page_of(author, args.space_id, args.title):
+    ).open_page_of(author, args.space_id, args.parent_id, args.title):
         return refusal("wiki", PROPOSED_ALREADY, attrs)
     # A proposal is read only with `page.edit` in its space: a draft of it may go in.
     if why := await leaks_into(ctx, args.space_id, editors_only=True):

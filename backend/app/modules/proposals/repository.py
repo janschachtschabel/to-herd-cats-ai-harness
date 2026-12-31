@@ -79,8 +79,11 @@ class ProposalRepository:
             stmt = stmt.with_for_update(of=PageProposal)
         return await self.session.scalar(stmt)
 
-    async def open_page_of(self, author: Principal, space_id: uuid.UUID, title: str) -> bool:
-        """Whether the author has a new page of that title proposed there, not decided yet."""
+    async def open_page_of(
+        self, author: Principal, space_id: uuid.UUID, parent_id: uuid.UUID | None, title: str
+    ) -> bool:
+        """Whether the author has a new page of that title proposed at that very place, not
+        decided yet."""
         stmt = select(PageProposal.id).where(
             PageProposal.org_id == self.scope.org_id,
             PageProposal.space_id == space_id,
@@ -88,6 +91,7 @@ class ProposalRepository:
             PageProposal.state == ProposalState.OPEN,
             PageProposal.author_type == author.type,
             PageProposal.author_id == author.id,
+            PageProposal.parent_id == parent_id,
             func.lower(PageProposal.title) == title.lower(),
         )
         return await self.session.scalar(stmt.limit(1)) is not None
