@@ -21,9 +21,8 @@ this page. You can rename a chat and delete it; deleting removes its messages fo
 
 What the chat can do for you is listed on the start page, with a few questions to begin with.
 It names only what is there for you now: mail, for example, only once you opened a mailbox of
-yours for AI, Google Drive only where files are linked. A click
-writes one of the questions into the field, where you can finish it before you send it. Useful
-to know:
+yours for AI, Google Drive only where files are linked. A click writes one of the questions
+into the field, where you can finish it before you send it. Useful to know:
 
 - **It never sees more than you do.** It reads with your memberships. Spaces, pages and
   files locked for AI stay hidden from it, for you as for everyone.

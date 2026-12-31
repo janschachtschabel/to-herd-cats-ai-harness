@@ -201,7 +201,7 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   ([OBSIDIAN.md](OBSIDIAN.md)).
 - **Open Knowledge Format:** a space leaves as a bundle other AI tools can read, and such a
   bundle arrives as pages ([OKF.md](OKF.md)).
-- **AI care**: an AI member can keep a space's wiki from its sources
+- **AI care**: an agent can keep a space's wiki from its sources
   ([WIKI-CARE.md](WIKI-CARE.md)).
 - **Properties:** a page can carry properties like a note's (`status: active`). They
   come with a note from Obsidian, stand above the text and are changed under "More

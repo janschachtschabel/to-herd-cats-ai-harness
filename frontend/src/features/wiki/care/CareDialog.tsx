@@ -17,7 +17,7 @@ import { ErrorState, LoadingState } from '@/features/shared/states'
 import { useWiki } from '../WikiContext'
 import { useCare, useSetUpCare, type Care, type CareMode } from './queries'
 
-/** „Von KI pflegen lassen“: what happens, how much the AI member may do by itself, and
+/** „Von KI pflegen lassen“: what happens, how much the agent may do by itself, and
  *  then who keeps the wiki. */
 export function CareDialog({
   open,
@@ -49,16 +49,18 @@ function CareBody({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-4 text-sm">
       {carer && <Carer care={care.data} onDone={onDone} />}
-      {!carer?.active && (obstacle ? <Obstacle obstacle={obstacle} /> : <SetUp care={care.data} />)}
+      {!carer?.active &&
+        (obstacle ? <Obstacle obstacle={obstacle} onDone={onDone} /> : <SetUp care={care.data} />)}
     </div>
   )
 }
 
 function Carer({ care, onDone }: { care: Care; onDone: () => void }) {
   const { t } = useTranslation()
-  const { carer, personal } = care
+  const { carer, personal, sources, rules } = care
   if (!carer) return null
   const { active } = carer
+  const pages = [sources, rules].filter((page) => page !== null)
   return (
     <div role="status" className="flex flex-col gap-2">
       <p className="font-medium">
@@ -68,8 +70,26 @@ function Carer({ care, onDone }: { care: Care; onDone: () => void }) {
       {active && (
         <p className="text-muted-foreground">
           {t('wiki.care.next')}{' '}
+          {sources ? t('wiki.care.putOn', { title: sources.title }) : t('wiki.care.put')}{' '}
+          {rules ? t('wiki.care.rulesOn', { title: rules.title }) : t('wiki.care.rules')}{' '}
           {t(carer.yours ? 'wiki.care.reports' : 'wiki.care.reportsElsewhere')}
         </p>
+      )}
+      {active && pages.length > 0 && (
+        <ul aria-label={t('wiki.care.pages')} className="flex flex-wrap gap-x-4 gap-y-1">
+          {pages.map((page) => (
+            <li key={page.id}>
+              <Link
+                to="/go/page/$pageId"
+                params={{ pageId: page.id }}
+                className="break-words underline underline-offset-4"
+                onClick={onDone}
+              >
+                {page.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       {carer.manageable && (
         <Button asChild variant="outline" className="self-start" onClick={onDone}>
@@ -85,9 +105,27 @@ function Carer({ care, onDone }: { care: Care; onDone: () => void }) {
   )
 }
 
-function Obstacle({ obstacle }: { obstacle: NonNullable<Care['obstacle']> }) {
+function Obstacle({
+  obstacle,
+  onDone,
+}: {
+  obstacle: NonNullable<Care['obstacle']>
+  onDone: () => void
+}) {
   const { t } = useTranslation()
-  return <p role="status">{t(`errors.wiki_care.${obstacle}`)}</p>
+  const { space } = useWiki()
+  return (
+    <>
+      <p role="status">{t(`errors.wiki_care.${obstacle}`)}</p>
+      {obstacle === 'not_member' && (
+        <Button asChild variant="outline" className="self-start" onClick={onDone}>
+          <Link to="/spaces/$spaceId/settings" params={{ spaceId: space.id }}>
+            {t('wiki.care.toMembers')}
+          </Link>
+        </Button>
+      )}
+    </>
+  )
 }
 
 const MODES: CareMode[] = ['write', 'propose']
@@ -107,7 +145,11 @@ function SetUp({ care }: { care: Care }) {
       }}
     >
       <ul className="list-disc space-y-1 pl-5">
-        <li>{t('wiki.care.what.sources')}</li>
+        <li>
+          {care.sources
+            ? t('wiki.care.what.sourcesOn', { title: care.sources.title })
+            : t('wiki.care.what.sources')}
+        </li>
         <li>{t('wiki.care.what.wiki')}</li>
         <li>{t('wiki.care.what.check')}</li>
       </ul>
@@ -126,6 +168,7 @@ function SetUp({ care }: { care: Care }) {
         ))}
       </fieldset>
       {opens && <p>{t(care.personal ? 'wiki.care.opensOwn' : 'wiki.care.opensSpace')}</p>}
+      <p>{t('wiki.care.trust')}</p>
       <p className="text-muted-foreground">
         {t('wiki.care.existing')} {t('wiki.care.cost')}{' '}
         <HelpLink doc="wikiCare">{t('wiki.care.help')}</HelpLink>

@@ -29,7 +29,7 @@
       "create": "Create",
       "edit": "Change whiteboard",
       "noAi": "Lock for AI",
-      "noAiHelp": "AI members and the AI chat then cannot see this whiteboard and cannot suggest anything on it."
+      "noAiHelp": "Agents and the AI chat then cannot see this whiteboard and cannot suggest anything on it."
     },
     "admin": {
       "description": "On whiteboards, teams collect ideas on notes together and connect them. Every space can have its own.",
@@ -37,7 +37,7 @@
       "enabled": "Offer whiteboards",
       "enabledHelp": "Everyone who may read a space sees its whiteboards. Editors and above may create and change them.",
       "offTitle": "Switch whiteboards off?",
-      "offText": "Nobody can open the whiteboards then, AI members included. Nothing is lost: once you switch them on again, everything is back.",
+      "offText": "Nobody can open the whiteboards then, agents included. Nothing is lost: once you switch them on again, everything is back.",
       "off": "Switch off"
     },
     "canvas": {

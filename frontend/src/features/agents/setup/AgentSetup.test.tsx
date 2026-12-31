@@ -276,4 +276,26 @@ describe("an agent's page sets everything up", () => {
       }),
     )
   })
+
+  test('a personal agent answers its owner alone, in the space called "Mein Bereich"', async () => {
+    const mine = makeSpace({
+      id: 'space-9',
+      name: 'Mia',
+      kind: 'personal',
+      owner_user_id: me.user.id,
+    })
+    const held = { id: mine.id, name: 'Mia', kind: 'personal', role: 'editor' }
+    setUp(makeAgent({ owner_user_id: me.user.id }), {
+      'GET /api/spaces': page([mine]),
+      'GET /api/automations': page([]),
+      'GET /api/agents/:id/spaces': page([{ ...held, agent_write_policy: 'propose' }]),
+    })
+    await renderApp(`/my-agents/${ID}`)
+    const tasks = await region('Wann der Agent aktiv wird')
+    expect(within(tasks).getByText(/^Er antwortet nur dir/)).toBeInTheDocument()
+    expect(within(tasks).queryByText(/wenn ihn jemand anschreibt/)).not.toBeInTheDocument()
+    const main = screen.getByRole('main')
+    expect(await within(main).findByRole('link', { name: 'Mein Bereich' })).toBeInTheDocument()
+    expect(within(main).queryByRole('link', { name: 'Mia' })).not.toBeInTheDocument()
+  })
 })

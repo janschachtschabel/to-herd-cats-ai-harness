@@ -489,7 +489,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `search` | 1 | read | pages, tickets and converted files (files since M5 rest) by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
 | `read_page`, `read_ticket` | 1 | read | a page (long ones in parts, with the files on it), a ticket |
 | `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
-| `list_boards`, `read_board` | 1 | read | whiteboards the agent may read and that are not locked for AI; what stands on one, by frame, with its connections (see [WHITEBOARDS.md](WHITEBOARDS.md#ai-members)) |
+| `list_boards`, `read_board` | 1 | read | whiteboards the agent may read and that are not locked for AI; what stands on one, by frame, with its connections (see [WHITEBOARDS.md](WHITEBOARDS.md#agents)) |
 | `list_tree` | 1 | read | readable spaces; pages of a space by path (without content), with `changed_since` only those changed since then |
 | `list_versions` | 1 | read | versions of a page (without content; only with `page.edit`) |
 | `search_tickets` | 1 | read | tickets by text and filters, also `changed_since` |
@@ -1796,8 +1796,8 @@ names, never with the task text (`automation.created`, `automation.updated`,
   creating.
 - `GET /api/automations`: one's own. `GET /api/agents/{agent_id}/automations`: those of
   an agent (only `agent.manage`, else 404 `agent.not_found`).
-  `GET /api/spaces/{space_id}/automations`: those with a place in the space that one
-  sees (whoever may not read the space: 404 `space.not_found`). Without `ai.use` and
+  `GET /api/spaces/{space_id}/automations`: those with a place in the space, and
+  the rules in a direct message that watch it, as far as one sees them (whoever may not read the space: 404 `space.not_found`). Without `ai.use` and
   without `agent.manage`: 404 `ai.not_found`.
 - `GET /api/automations/{id}`: the automatic task with agent, owner, place (`type`,
   `conversation_id`, `space_id`, `name`, `ticket_number`), schedule fields,

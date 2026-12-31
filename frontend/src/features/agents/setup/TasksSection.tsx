@@ -22,7 +22,9 @@ export function TasksSection({ agent, unsaved }: { agent: Agent; unsaved: boolea
     <SetupSection
       id="agent-tasks"
       title={t('automations.agent.title')}
-      hint={t('automations.agent.description')}
+      hint={t(
+        agent.owner_user_id ? 'automations.agent.descriptionOwn' : 'automations.agent.description',
+      )}
       actions={
         hasPermission(me, 'ai.use') && (
           <Button size="sm" disabled={draft} onClick={() => setCreating(true)}>

@@ -20,7 +20,7 @@ works with files, or kept in a Git repository. The same ZIP can be imported here
 ### Bringing a bundle in
 
 1. Pack the bundle's folder into a ZIP.
-2. In the app, open the space: "Actions for this space" → "Import Markdown …". Only the
+2. In the app, open the space: "Actions for this space" → "Import …". Only the
    space's managers may import. Try it in a space of its own first when you are not sure.
 3. The app sees by itself that the ZIP is a bundle. At the end it says how many pages and
    files arrived and what it left out, with the reason.
@@ -53,7 +53,7 @@ Pages that are there already stay as they are; links lead to them.
   The `description` is the page's property of that name; the listings use its first words
   when there is none.
 - **`generated`** names who wrote the version shown and when: `human:<id>` for a person,
-  `process:<id>` for an AI member. Ids only, never a name or an address.
+  `process:<id>` for an agent. Ids only, never a name or an address.
 - **`log.md`** lists the newest published changes by day.
 - **The AI lock travels with the bundle:** a locked page says
   `x-to-herd-cats-ai-locked: true`, and where a file is locked,

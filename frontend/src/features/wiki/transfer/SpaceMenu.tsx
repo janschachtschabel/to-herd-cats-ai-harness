@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { caresFor } from '../care/access'
 import { CareDialog } from '../care/CareDialog'
 import { ConnectDialog } from '../obsidian/connect/ConnectDialog'
 import { useWiki } from '../WikiContext'
@@ -17,21 +18,17 @@ import { ImportDialog } from './ImportDialog'
 import { okfExportUrl, spaceExportUrl, vaultExportUrl } from './queries'
 
 /** What one seldom needs of a space: export it as a ZIP of Markdown, for Obsidian or in the
- *  Open Knowledge Format (everyone who reads it); import (space.manage); an AI member that keeps its wiki (who may make one here);
- *  a vault connected to it (`obsidian.connect`); its trash (page.moderate). */
+ *  Open Knowledge Format (everyone who reads it); import (space.manage); an agent
+ *  that keeps its wiki (`caresFor`); a vault connected to it (`obsidian.connect`); its trash (page.moderate). */
 export function SpaceMenu() {
   const { t } = useTranslation()
-  const { space, abilities, me } = useWiki()
+  const wiki = useWiki()
+  const { space, abilities, me } = wiki
   const [importing, setImporting] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [caring, setCaring] = useState(false)
   const connects = me?.permissions.includes('obsidian.connect') ?? false
-  const cares =
-    abilities.manage &&
-    (me?.permissions.includes(
-      space.kind === 'personal' ? 'agent.create_personal' : 'agent.manage',
-    ) ??
-      false)
+  const cares = caresFor(wiki)
   return (
     <>
       <DropdownMenu>

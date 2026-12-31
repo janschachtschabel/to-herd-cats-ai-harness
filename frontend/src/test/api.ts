@@ -181,6 +181,7 @@ export function makeSpace(overrides: Partial<Space> = {}): Space {
     agent_write_policy: 'propose',
     review_interval_days: null,
     team: null,
+    kept_by_ai: false,
     ...overrides,
   }
 }

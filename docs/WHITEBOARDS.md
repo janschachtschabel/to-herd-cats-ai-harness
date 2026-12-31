@@ -4,7 +4,7 @@
 
 On a whiteboard a team collects ideas together: sticky notes on endless paper, sorted into
 frames and joined with arrows if you like. Everybody who has it open sees the others' changes
-within a second or two. AI members and the AI chat can read a whiteboard and suggest notes.
+within a second or two. Agents and the AI chat can read a whiteboard and suggest notes.
 
 ![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
 
@@ -59,9 +59,9 @@ words are shown for copying.
 - The search does not find words on whiteboards yet, and there is no export, no pictures and
   no drawing by hand.
 
-## AI members
+## Agents
 
-Your [AI members](AI-AGENTS.md) and the [AI chat](CHAT.md) read whiteboards as people with the
+Your [agents](AI-AGENTS.md) and the [AI chat](CHAT.md) read whiteboards as people with the
 same rights do: "What is on the board for the kick-off? Sum it up." They read it in order,
 frame by frame, with the connections.
 
@@ -70,7 +70,7 @@ it. "Accept" makes it an ordinary note, "Decline" takes it away. The AI never ch
 deletes what people wrote.
 
 **Keeping a board from AI:** moderators tick "Lock for AI" in the board's menu under "Title and
-AI lock". Then neither AI members nor the chat nor [connected programs](MCP.md) see it. In a
+AI lock". Then neither agents nor the chat nor [connected programs](MCP.md) see it. In a
 space that is locked for AI every whiteboard is locked
 ([Keeping knowledge from AI](CHAT.md#keeping-knowledge-from-ai)).
 
@@ -79,8 +79,8 @@ autonomy may do is in [Tools](AI-AGENTS.md#levels-and-tool-grants).
 
 ## For the administration
 
-"Administration → Whiteboards" holds one switch. Switched off, nobody can open a whiteboard, AI
-members neither; nothing is deleted, and switched on again everything is there as before. The
+"Administration → Whiteboards" holds one switch. Switched off, nobody can open a whiteboard, agents
+neither; nothing is deleted, and switched on again everything is there as before. The
 change is in the audit log.
 
 In the AI chat the area "Whiteboards" decides what the chat may do: nothing, only read, or

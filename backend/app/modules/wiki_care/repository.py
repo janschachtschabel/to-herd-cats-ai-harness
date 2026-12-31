@@ -1,11 +1,14 @@
 import uuid
+from collections.abc import Collection
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.agents.models import Agent
+from app.core.principal import PrincipalType
+from app.modules.agents.models import Agent, AgentStatus
 from app.modules.automations.models import Automation, AutomationState
+from app.modules.spaces.models import SpaceMember
 from app.modules.users.models import User
 from app.modules.wiki_care.models import WikiCare
 
@@ -33,6 +36,40 @@ class CareRepository:
                 Automation.watch_space_id == space_id,
                 User.is_active,
             )
+        )
+        return set(rows)
+
+    async def kept(self, space_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+        """Those of the spaces whose wiki an agent keeps now, as `CareService._owners` judges
+        one: the agent is active and a member, and a task of a person still acting has it
+        watch the space. Only that it is so, for whoever reads the space: never by whom."""
+        rows = await self.session.scalars(
+            select(WikiCare.space_id)
+            .join(Agent, Agent.id == WikiCare.agent_id)
+            .join(
+                SpaceMember,
+                and_(
+                    SpaceMember.space_id == WikiCare.space_id,
+                    SpaceMember.member_type == PrincipalType.AGENT,
+                    SpaceMember.member_id == Agent.id,
+                ),
+            )
+            .join(
+                Automation,
+                and_(
+                    Automation.agent_id == Agent.id,
+                    Automation.watch_space_id == WikiCare.space_id,
+                    Automation.state == AutomationState.ACTIVE,
+                ),
+            )
+            .join(User, User.id == Automation.owner_user_id)
+            .where(
+                WikiCare.org_id == self.org_id,
+                WikiCare.space_id.in_(space_ids),
+                Agent.status == AgentStatus.ACTIVE,
+                User.is_active,
+            )
+            .distinct()
         )
         return set(rows)
 

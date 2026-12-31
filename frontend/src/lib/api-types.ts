@@ -9413,13 +9413,27 @@ export interface components {
         /**
          * CareOut
          * @description `obstacle`: why the caller cannot set it up (null: she can, unless an active agent
-         *     keeps the wiki already). `personal`: it becomes the caller's own agent.
+         *     keeps the wiki already). `personal`: it becomes the caller's own agent. `sources`,
+         *     `rules`: those pages as they stand in the space, by their titles in either language
+         *     (null: none is called so, not yet or no longer).
          */
         CareOut: {
             carer: components["schemas"]["CarerOut"] | null;
             obstacle: components["schemas"]["Obstacle"] | null;
             /** Personal */
             personal: boolean;
+            rules: components["schemas"]["CarePageOut"] | null;
+            sources: components["schemas"]["CarePageOut"] | null;
+        };
+        /** CarePageOut */
+        CarePageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
         };
         /**
          * CarerOut
@@ -13472,7 +13486,7 @@ export interface components {
          * @description Why the caller cannot set it up now.
          * @enum {string}
          */
-        Obstacle: "not_allowed" | "space_closed" | "no_tools";
+        Obstacle: "not_allowed" | "not_member" | "space_closed" | "no_tools";
         /**
          * OccurrenceOut
          * @description One occurrence in the window. `recurrence_id`: for an occurrence of a series,
@@ -16162,6 +16176,8 @@ export interface components {
          *     pages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not
          *     reviewed for that many days are due for review (null: off; plan M7 decision 11).
          *     `team`: the team the space belongs to, a member of it too (null: none).
+         *     `kept_by_ai`: an agent keeps the wiki. Everyone who reads the space is told so, people
+         *     without `ai.use` too, but never which agent.
          */
         SpaceOut: {
             agent_write_policy: components["schemas"]["AgentWritePolicy"];
@@ -16177,6 +16193,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Kept By Ai */
+            kept_by_ai: boolean;
             kind: components["schemas"]["SpaceKind"];
             my_role: components["schemas"]["SpaceRole"] | null;
             /** Name */

@@ -15,6 +15,7 @@ class Obstacle(StrEnum):
     """Why the caller cannot set it up now."""
 
     NOT_ALLOWED = "not_allowed"
+    NOT_MEMBER = "not_member"  # may manage it all, but reads the space by admin power alone
     SPACE_CLOSED = "space_closed"  # the space's AI policy keeps it from the caller's model
     NO_TOOLS = "no_tools"  # the caller's model takes no tools
 
@@ -39,10 +40,19 @@ class CarerOut(BaseModel):
     yours: bool
 
 
+class CarePageOut(BaseModel):
+    id: uuid.UUID
+    title: str
+
+
 class CareOut(BaseModel):
     """`obstacle`: why the caller cannot set it up (null: she can, unless an active agent
-    keeps the wiki already). `personal`: it becomes the caller's own agent."""
+    keeps the wiki already). `personal`: it becomes the caller's own agent. `sources`,
+    `rules`: those pages as they stand in the space, by their titles in either language
+    (null: none is called so, not yet or no longer)."""
 
     carer: CarerOut | None
     obstacle: Obstacle | None
     personal: bool
+    sources: CarePageOut | None
+    rules: CarePageOut | None
