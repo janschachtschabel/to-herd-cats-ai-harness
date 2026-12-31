@@ -10,7 +10,11 @@ export function useBoardFocus(
   const held = useRef<string>(undefined)
   const focus = useCallback(
     (id?: string) => {
+      const before = document.activeElement
       requestAnimationFrame(() => {
+        const now = document.activeElement
+        // She went somewhere else meanwhile.
+        if (now !== before && now !== document.body && board.current?.contains(now)) return
         const thing =
           id && board.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
         if (thing) thing.focus({ preventScroll: true })

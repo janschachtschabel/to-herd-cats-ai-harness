@@ -120,6 +120,7 @@ test("the keyboard alone moves, connects, names, deletes and brings back", async
   await dialog.getByLabel("Zu").selectOption({ label: "Eis für alle" });
   await dialog.getByRole("button", { name: "Verbinden" }).press("Enter");
   await expect(page.locator(".react-flow__edge")).toHaveCount(2);
+  await expect(page.locator(".react-flow__edge:focus")).toHaveCount(1); // the new one
 
   await slide.focus();
   await page.keyboard.press("Delete");
