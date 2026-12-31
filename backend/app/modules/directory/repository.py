@@ -94,17 +94,22 @@ class DirectoryRepository:
         agents: Collection[uuid.UUID],
         *,
         viewer: uuid.UUID,
+        assistant: bool = False,
     ) -> dict[tuple[str, uuid.UUID], str]:
         """The names the people `users` and the agents `agents` go by, keyed by
         (principal type, id), for lists that show who was named before (an invitee);
         an agent only as `viewer` may name it (`nameable`: a personal agent only its
-        owner's, no draft; review RC19-2); an id that is no person of the organisation
-        or no agent she may name is left out."""
+        owner's, no draft; review RC19-2) and, with `assistant`, the AI chat, which wrote
+        something others see though nobody can address it; an id that is no person of
+        the organisation or no agent she may name is left out."""
         people = select(literal(PrincipalType.USER.value), User.id, User.name).where(
             User.org_id == org_id, User.id.in_(users)
         )
+        may_name = nameable(org_id, viewer)
+        if assistant:
+            may_name = or_(may_name, Agent.assistant)
         named = select(literal(PrincipalType.AGENT.value), Agent.id, Agent.name).where(
-            nameable(org_id, viewer), Agent.id.in_(agents)
+            Agent.org_id == org_id, may_name, Agent.id.in_(agents)
         )
         rows = await self.session.execute(union_all(people, named))
         return {(kind, id_): name for kind, id_, name in rows}

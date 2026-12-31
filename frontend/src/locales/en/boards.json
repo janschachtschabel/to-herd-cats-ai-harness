@@ -66,6 +66,7 @@
       "fromTo": "from “{{from}}” to “{{to}}”",
       "by": "by {{name}}",
       "you": "you",
+      "anAgent": "an AI member",
       "suggestedBy": "Suggested by {{name}}",
       "accept": "Accept",
       "decline": "Decline",
