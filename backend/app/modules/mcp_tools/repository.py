@@ -8,6 +8,7 @@ from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.repository import locked_batch
+from app.modules.agents.listed import LISTS
 from app.modules.agents.run_models import EventKind, Run, RunEvent
 from app.modules.mcp_tools.models import McpCall
 from app.modules.messaging.models import Conversation, Message
@@ -56,11 +57,9 @@ class TokenRunRepository:
         return set(await self.session.scalars(stmt))
 
     async def calls(self, run_ids: Collection[uuid.UUID]) -> list[tuple[uuid.UUID, str, str]]:
-        """The tool calls of the runs: run, tool and, of a `list_tree`, the result."""
+        """The tool calls of the runs: run, tool and, of a list (`LISTS`), the result."""
         name = RunEvent.content["name"].astext
-        text = case(
-            (name.in_(("list_tree", "list_boards")), RunEvent.content["text"].astext), else_=""
-        )
+        text = case((name.in_(LISTS), RunEvent.content["text"].astext), else_="")
         stmt = select(RunEvent.run_id, func.coalesce(name, ""), func.coalesce(text, "")).where(
             RunEvent.org_id == self.org_id,
             RunEvent.run_id.in_(run_ids),

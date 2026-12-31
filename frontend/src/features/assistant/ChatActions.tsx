@@ -18,20 +18,30 @@ import type { Conversation } from '@/lib/api'
 import { useDeleteChat, useRenameChat } from './queries'
 
 /** Rename and delete, for the open chat. */
-export function ChatActions({ chat, onDeleted }: { chat: Conversation; onDeleted: () => void }) {
+export function ChatActions({
+  chat,
+  canRename,
+  onDeleted,
+}: {
+  chat: Conversation
+  canRename: boolean
+  onDeleted: () => void
+}) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<'rename' | 'delete' | null>(null)
   const remove = useDeleteChat()
   return (
     <>
-      <Button
-        size="icon"
-        variant="ghost"
-        aria-label={t('assistant.rename.action')}
-        onClick={() => setOpen('rename')}
-      >
-        <Pencil aria-hidden />
-      </Button>
+      {canRename && (
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={t('assistant.rename.action')}
+          onClick={() => setOpen('rename')}
+        >
+          <Pencil aria-hidden />
+        </Button>
+      )}
       <Button
         size="icon"
         variant="ghost"

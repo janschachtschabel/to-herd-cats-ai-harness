@@ -12,6 +12,7 @@ import { useSpace } from '@/features/spaces/queries'
 import { SpaceIcon } from '@/features/spaces/SpaceIcon'
 import type { Space } from '@/lib/api'
 import { wikiAbilities } from './abilities'
+import { KeptByAi } from './care/KeptByAi'
 import { NewPageDialog } from './NewPageDialog'
 import { useTree } from './queries'
 import { type SpaceView, SpaceTabs } from './SpaceTabs'
@@ -120,6 +121,7 @@ function WikiFrame({ space }: { space: Space }) {
         </div>
       </header>
       <SpaceTabs space={space} me={me} current={view} />
+      {view === 'wiki' && <KeptByAi />}
       {view === 'wiki' ? (
         <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] print:block">
           <WikiTreePanel />

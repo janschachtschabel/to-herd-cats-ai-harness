@@ -108,7 +108,8 @@ class PageExport:
         except BaseException:
             file.close()
             raise
-        return Export(f"{slugify(space.name)}.zip", file, size)
+        kind = "" if form == "markdown" else f"-{form}"  # told apart among the downloads
+        return Export(f"{slugify(space.name)}{kind}.zip", file, size)
 
     async def _write(
         self,

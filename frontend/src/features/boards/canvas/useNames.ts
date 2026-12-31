@@ -5,10 +5,12 @@ import type { Item } from './items'
 
 const LONGEST = 60
 
-/** Who made a thing: oneself while it is not stored yet; somebody who is gone has no name. */
+/** Who made a thing: oneself while it is not stored yet; somebody who is gone has no name,
+ *  nor has another person's personal agent. */
 export function authorName(t: TFunction, author: Item['author']): string {
   if (!author) return t('boards.canvas.you')
-  return author.name ?? t('messaging.system.someone')
+  if (author.name) return author.name
+  return t(author.type === 'agent' ? 'boards.canvas.anAgent' : 'messaging.system.someone')
 }
 
 /** The words by which a thing on the board is known elsewhere: in a list, read out. */

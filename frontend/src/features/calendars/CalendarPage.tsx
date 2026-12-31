@@ -27,7 +27,7 @@ import { useLinkedSubscription } from './linked'
 import { useOpening } from './opening'
 import { ProposalStrip } from './proposals/ProposalStrip'
 import { SubscriptionDialog } from './subscriptions/SubscriptionDialog'
-import { useCalendarZone } from './zone'
+import { useViewerZone } from './zone'
 import { ZoneNote } from './ZoneNote'
 
 /** The calendar (`/calendar`, plan M10 decision 17): the calendars of one's spaces, or
@@ -43,7 +43,7 @@ export function CalendarPage({
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language
-  const zone = useCalendarZone()
+  const zone = useViewerZone()
   const today = todayIn(zone)
   const view = search.view ?? 'month'
   const anchor = search.date ?? today

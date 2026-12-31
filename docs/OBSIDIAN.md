@@ -12,7 +12,7 @@ the app.
 ### Bringing a vault in
 
 1. Pack the vault's folder into a ZIP on your computer.
-2. In the app, open the space and choose "Actions for this space" (the three dots) → "Import Markdown …". Only the
+2. In the app, open the space and choose "Actions for this space" (the three dots) → "Import …". Only the
    space's managers may import. Try it in a space of its own first when you are not sure.
 3. The app sees by itself that the ZIP is a vault. At the end it says how many pages and
    files arrived and what it left out, with the reason.

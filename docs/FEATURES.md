@@ -5,7 +5,7 @@
 To Herd Cats is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
-[full tour](TOUR.md) has 54 pictures, the [guide for people](USAGE.md) says how each
+[full tour](TOUR.md) has 56 pictures, the [guide for people](USAGE.md) says how each
 part is used.
 
 ## Set up in the browser
@@ -27,7 +27,7 @@ become readable text, so the search and the AI chat find them and a file can bec
 scans do too with the optional conversion (by OCR). An **Obsidian** vault comes in whole, a
 space leaves as a vault, and a plugin keeps a folder and a space in step. In the
 **Open Knowledge Format** (OKF), knowledge goes to other AI tools and comes from them. On request an
-AI member keeps a space's wiki from its sources. More:
+agent keeps a space's wiki from its sources. More:
 [Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md),
 [AI care](WIKI-CARE.md).
 
@@ -61,7 +61,7 @@ day, sprints keep a tally. More: [Tickets](TICKETS.md).
 ## Whiteboards for ideas
 
 Sticky notes on endless paper, sorted into frames and joined with arrows, by several people at
-once. AI members read a board and suggest notes; a board can be locked for AI. More:
+once. Agents read a board and suggest notes; a board can be locked for AI. More:
 [Whiteboards](WHITEBOARDS.md).
 
 ![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
@@ -116,7 +116,7 @@ Automatic tasks give an agent work once, on a schedule or when something changes
 space (pages, messages in a channel, calendar, team mailbox, tickets), within a daily budget.
 With a switch, an agent does this work without asking each time. Over MCP, AI clients such as Claude Code or Codex work
 with an access token, never with more rights than their person; if the administration
-allows it, they also give the app's own AI members work and fetch the answer. More:
+allows it, they also give the app's own agents work and fetch the answer. More:
 [Agents](AI-AGENTS.md), [MCP](MCP.md).
 
 ![The automatic tasks of a space: a weekly reminder paused by hand and a daily summary](images/tour/en/28-automations.webp)

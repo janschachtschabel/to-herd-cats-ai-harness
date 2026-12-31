@@ -183,8 +183,8 @@ in [`docs/SICHERHEIT.md`](SICHERHEIT.md).
   Version hat vorab migriert). Nicht bereit ist er ohne Revision oder bei einer
   bekannten älteren. Deshalb müssen Migrationen mit der vorherigen Version verträglich
   sein: erst erweitern, frühestens eine Version später zurückbauen.
-  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (mit 1.4.0
-  `a7c1e5d9f3b8`, mit 1.2.0 und 1.3.0 `a4c6e8b0d2f7`; beim Taggen auf den Head setzen,
+  `backend/alembic/RELEASED` nennt die Revision der letzten Freigabe (mit 1.5.0
+  `d4b8f2a6c1e3`, mit 1.4.0 `a7c1e5d9f3b8`, mit 1.2.0 und 1.3.0 `a4c6e8b0d2f7`; beim Taggen auf den Head setzen,
   `release.yml` prüft es). `scripts/check_migrations.py` (CI-Job
   `backend`) lehnt in jeder späteren Revision Löschen, Umbenennen und Typwechsel ab
   (`drop_*`, `rename_table`, `alter_column(type_=…/new_column_name=…)`, `op.execute`
@@ -560,8 +560,10 @@ ganze App fertig ist. Die erste veröffentlichte Freigabe ist darum **1.1.0**
 `v1.1.0` steht seit dem 24.12.2026 auf dem Commit `f1d3b02`. Der von **1.2.0**
 ([`docs/RELEASE-1.2.0.md`](../RELEASE-1.2.0.md)) steht seit dem 25.12.2026 auf `4495eff`.
 Der von **1.3.0** ([`docs/RELEASE-1.3.0.md`](../RELEASE-1.3.0.md)) steht seit demselben Tag
-auf `6fc2d11`. Die nächste ist **1.4.0** ([`docs/RELEASE-1.4.0.md`](../RELEASE-1.4.0.md)):
-Versionen und Chart stehen darauf, `RELEASED` nennt `a7c1e5d9f3b8`; den Tag `v1.4.0` setzt
+auf `6fc2d11`, der von **1.4.0** ([`docs/RELEASE-1.4.0.md`](../RELEASE-1.4.0.md)) seit dem
+26.12.2026 auf `ee5948a`. Die nächste ist **1.5.0**
+([`docs/RELEASE-1.5.0.md`](../RELEASE-1.5.0.md)):
+Versionen und Chart stehen darauf, `RELEASED` nennt `d4b8f2a6c1e3`; den Tag `v1.5.0` setzt
 Jan auf den Commit von `main`, der sie trägt. Was danach dazukommt, sammelt
 [`docs/RELEASE-NEXT.md`](../RELEASE-NEXT.md).
 
@@ -624,8 +626,8 @@ Update entstanden ist, enthält diese Sicherung nicht.
    (`backup.schema_ahead`).
 2. App und Sicherung anhalten: `docker compose stop app backup`.
 3. Die vorige Version einstellen, ohne sie zu starten. Docker-Server-Stack: ihre Nummer in
-   der `.env` eintragen (etwa `HERD_IMAGE_TAG=1.3.0`). Compose-Referenz: `git checkout
-   v1.3.0`, dann in `deploy/compose` `docker compose build`.
+   der `.env` eintragen (etwa `HERD_IMAGE_TAG=1.4.0`). Compose-Referenz: `git checkout
+   v1.4.0`, dann in `deploy/compose` `docker compose build`.
 4. Die Datenbank leeren, das Archiv von vor dem Update prüfen und einspielen, wie in
    [`SICHERUNG.md`](SICHERUNG.md#ablauf-in-compose) ab „Datenbank leeren“ bzw. in
    [`DOCKER-SERVER.md`](DOCKER-SERVER.md#wiederherstellen) in Schritt 5 beschrieben. Dessen

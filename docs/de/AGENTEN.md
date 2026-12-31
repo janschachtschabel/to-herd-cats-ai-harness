@@ -71,7 +71,7 @@ abgeschaltet, Lauf wartet noch auf eine Antwort, Antwort in einem Thread).
 
 Erlaubt es die Verwaltung, kann eine Person einem Agenten auch aus ihrem eigenen
 KI-Client, etwa Claude Code, einen Auftrag geben; er kommt hier als ihre Nachricht an,
-mit dem Namen des Tokens gekennzeichnet ([`MCP.md`](MCP.md#ki-mitarbeiter-beauftragen)).
+mit dem Namen des Tokens gekennzeichnet ([`MCP.md`](MCP.md#agenten-beauftragen)).
 
 ### Erwähnen in Kanal und Thread
 
@@ -165,6 +165,9 @@ Seiten schreibt er selbst (`create_page`, `update_page`, Stufe 3) nur in Bereich
 für Agenten „Direkt schreiben“ gilt. Die Seite des Agenten sagt es für jeden Bereich, und
 wer den Bereich verwaltet, stellt es dort um. In allen anderen macht er Vorschläge.
 
+Will der [KI-Chat](CHAT.md#ki-agenten-fragen) einen solchen Agenten für dich fragen, gibst du
+die Frage erst frei; die Karte sagt, dass der Agent selbstständig arbeitet.
+
 **Weiter gefragt wird**, auch bei eingeschaltetem Schalter: vor jedem Aufruf eines
 schreibenden externen Werkzeugs, vor Einladungen an Leute von außen, bei jedem Werkzeug mit
 „Nur nach Freigabe“ und bevor etwas aus deinem eigenen Postfach, Kalender oder Zugang euer
@@ -172,8 +175,9 @@ Gespräch verlässt (einzige Ausnahme: E-Mails aus einem Postfach mit [„Senden
 Nachfrage“](MAIL.md)). Rechte, KI-Sperren, Tagesbudgets und die Tiefe von Ketten gelten wie
 bisher.
 
-**Das Risiko:** Wer eine Nachricht, ein Ticket oder eine E-Mail schreibt, die der Agent
-liest, kann beeinflussen, was er tut. Schalte es nur für Agenten ein, deren Stufe und
+**Das Risiko:** Wer etwas schreibt, das der Agent liest, kann beeinflussen, was er tut: eine
+Nachricht, ein Ticket, eine E-Mail, eine Seite, eine Datei, ein importiertes Wiki, eine Notiz
+auf einem Whiteboard. Schalte es nur für Agenten ein, deren Stufe und
 Bereiche dazu passen.
 
 **E-Mails ohne Nachfrage.** Wem ein Postfach gehört (beim Teampostfach: wer es moderiert),
@@ -290,7 +294,9 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   Worten**: Schreib dem Agenten in deiner Direktnachricht „Sag mir jeden Morgen, was im Wiki
   neu ist“, oder schreib es in seine Anweisungen und drück auf seiner Seite **Aus den
   Anweisungen einrichten**. Der Agent schlägt dann jede Aufgabe auf einer Freigabekarte vor,
-  und erst deine Freigabe legt sie an. Was nur in den Anweisungen steht, weckt niemanden.
+  und erst deine Freigabe legt sie an. Bei einer wiederkehrenden Aufgabe und einer
+  regelmäßigen Kontrolle nennt die Karte die Zeitzone, in der sie laufen: die genannte, sonst
+  die aus deinem Profil, sonst UTC. Was nur in den Anweisungen steht, weckt niemanden.
 - **Jede Aufgabe gehört einer Person**, der Eigentümerin. Ihr Lauf läuft in ihrem
   Auftrag: Es gelten ihre Rechte ∩ die des Agenten ∩ das Publikum des Ortes (wie bei
   jedem Lauf, siehe [Die Publikumsregel](#die-publikumsregel-wer-liest-mit)); ihr wird
@@ -316,12 +322,15 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   hintereinander gespeichert, Dateien kommen zusammen und werden erst umgewandelt. Regeln für
   geänderte Seiten, Termine und neue Dateien warten deshalb
   zuerst: Der Lauf beginnt eine Ruhezeit nach der ersten Änderung (das Formular schlägt
-  30 Minuten vor) und bekommt alles, was bis dahin geschah. **Nachrichten:** Eine Regel an einem Kanal hört auf
+  30 Minuten vor) und bekommt, was bis dahin geschah, das Älteste zuerst: höchstens 20 Seiten
+  oder Termine oder 4 Dateien. Wartet mehr, folgt der nächste Lauf eine Ruhezeit später.
+  **Nachrichten:** Eine Regel an einem Kanal hört auf
   diesen Kanal und antwortet im Faden der Nachricht; in der eigenen Direktnachricht hört sie
   auf die Kanäle eines Bereichs oder auf einen davon. Es zählen nur Nachrichten von Menschen,
   und keine, die den Agenten ohnehin erwähnt. Gibt es nichts zu sagen, bleibt der Agent still
   (`HEARTBEAT_OK`). **Was nichts auslöst:** Entwürfe,
-  Importe, eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte Seiten),
+  Importe (nur ein Agent, der [das Wiki des Bereichs pflegt](WIKI-PFLEGE.md), sieht bald danach
+  nach), eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte Seiten),
   die Gedächtnisseiten von Agenten, private und gelöschte Termine.
   **E-Mail:** Es zählt nur der [Eingang eines Teampostfachs](MAIL.md), sobald er aus einer
   Mail ein Ticket oder eine Antwort gemacht hat; der Agent liest das Ticket, und weil
@@ -519,7 +528,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `search` | 1 | lesen | Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) nach Wörtern und, mit dem semantischen Index, nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)) |
 | `read_page`, `read_ticket` | 1 | lesen | eine Seite (lange in Teilen, mit den Dateien darauf), ein Ticket |
 | `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
-| `list_boards`, `read_board` | 1 | lesen | Whiteboards, die der Agent lesen darf und die nicht für KI gesperrt sind; was auf einem steht, nach Rahmen, mit seinen Verbindungen (siehe [WHITEBOARDS.md](WHITEBOARDS.md#ki-mitarbeiter)) |
+| `list_boards`, `read_board` | 1 | lesen | Whiteboards, die der Agent lesen darf und die nicht für KI gesperrt sind; was auf einem steht, nach Rahmen, mit seinen Verbindungen (siehe [WHITEBOARDS.md](WHITEBOARDS.md#agenten)) |
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt), mit `changed_since` nur seitdem geänderte |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern, auch `changed_since` |
@@ -544,14 +553,14 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `create_ticket` | 2 | schreiben | Ticket anlegen (meldend: der Agent) |
 | `suggest_board_notes` | 2 | schreiben | 1 bis 20 Notizen als Vorschläge auf ein Whiteboard; Menschen übernehmen oder verwerfen sie (`board.edit` nötig) |
 | `link_ticket_page` | 2 | schreiben | Ticket mit Seite verknüpfen |
-| `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct` |
+| `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct`; für einen Agenten, der [ein Wiki pflegt](WIKI-PFLEGE.md), nicht Seiten von Personen, die Quellen und seine Regeln |
 | `assign_ticket` | 3 | schreiben | Ticket übergeben, mit Begründung als Kommentar |
 | `post_message` | 3 | schreiben | Nachricht in das Gespräch des Laufs oder einen Kanal eines Bereichs, in dem der Agent Mitglied ist |
 | `propose_event` | 2 | vorschlagen | Termin der fragenden Person vorschlagen (seit M10, siehe „Kalender schreiben“) |
 | `create_event`, `update_event` | 3 | schreiben | Termin anlegen, ändern; nur bei `agent_write_policy = direct`, im eigenen Kalender der Person nur allein mit ihr und nach Freigabe (seit M10) |
 | `invite_external` | 4 | schreiben | Adressen zu ihrem Termin in einem in beide Richtungen mit Google abgeglichenen Kalender einladen; immer mit Freigabe (seit M10) |
 | `draft_mail` | 2 | vorschlagen | Entwurf einer Mail in einem Postfach, aus dem die Person senden darf; sendet nichts (seit M11, siehe „Mail entwerfen und senden“) |
-| `send_mail` | 4 | schreiben | sendet einen Entwurf, immer erst nach der Freigabe genau dieser Mail (seit M11) |
+| `send_mail` | 4 | schreiben | sendet einen Entwurf, nach der Freigabe genau dieser Mail, oder ohne, wo das Postfach es erlaubt (seit M11) |
 | `ext_…` (externes Werkzeug, `read`) | 2 | lesen | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag |
 | `ext_…` (externes Werkzeug, `write`) | 4 | schreiben | Aufruf eines externen MCP-Werkzeugs; nur mit Eintrag, immer mit Freigabe |
 
@@ -1865,9 +1874,12 @@ Reihenfolge:
    Schlüssel), nie, wer es verursacht hat. Sonst feuert der Handler den Termin sofort
    (mit allen noch wartenden). Jeder gestartete Termin beginnt eine neue Ruhezeit. Regeln für
    `page.changed`, `calendar.changed` und `attachment.uploaded` warten immer (`event_rules.COLLECTED`): fällig eine
-   Ruhezeit nach dem ersten Ereignis. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
+   Ruhezeit nach dem ersten Ereignis, und der Reihe nach: Der Lauf erfährt die Objekte, die am
+   längsten warten (20, Dateien 4, `event_rules.A_TURN`), der Termin nimmt nur deren Ereignisse,
+   und solange andere warten, ist die Regel eine Ruhezeit später wieder fällig. Für einen Agenten,
+   der [das Wiki des Bereichs pflegt](WIKI-PFLEGE.md), zählt die Seite für lose Dateien nicht. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
    verpasst, was in ihrer Pause geschieht; Ereignisse, die schon warteten, behält sie.
-   **Wartet weiter:** Nur ein gestarteter Termin nimmt die wartenden Ereignisse auf. Wird
+   **Wartet weiter:** Nur ein gestarteter Termin nimmt wartende Ereignisse auf. Wird
    er übersprungen, bleiben sie, und die Regel sieht nach einer Ruhezeit wieder nach
    (nach `skipped_budget` frühestens am nächsten UTC-Tag). Derselbe Grund in Folge steht
    einmal im Protokoll und zählt einmal in der Metrik. Es bleiben die neuesten 1.000
@@ -1918,8 +1930,8 @@ IDs, Arten und Feldnamen, nie mit dem Auftragstext (`automation.created`,
   Fehlern des Anlegens.
 - `GET /api/automations`: die eigenen. `GET /api/agents/{agent_id}/automations`: die
   eines Agenten (nur `agent.manage`, sonst 404 `agent.not_found`).
-  `GET /api/spaces/{space_id}/automations`: die mit einem Ort im Bereich, die man sieht
-  (wer den Bereich nicht lesen darf: 404 `space.not_found`). Ohne `ai.use` und ohne
+  `GET /api/spaces/{space_id}/automations`: die mit einem Ort im Bereich und die Regeln in
+  einer Direktnachricht, die auf ihn achten, soweit man sie sieht (wer den Bereich nicht lesen darf: 404 `space.not_found`). Ohne `ai.use` und ohne
   `agent.manage`: 404 `ai.not_found`.
 - `GET /api/automations/{id}`: die Aufgabe mit Agent, Eigentümerin, Ort (`type`,
   `conversation_id`, `space_id`, `name`, `ticket_number`), Zeitplanfeldern,
@@ -2557,9 +2569,9 @@ Zeilen eines anderen Workers übersprungen):
   Ereignisse); nie ein Ereignis, das eine jetzt fällige Regel
   gleich noch auslöst (etwa nach einem Ausfall);
 - wartende Ereignisse einer gelöschten Regel, und die, die vor mehr als 7 Tagen
-  aufgenommen wurden (`automation_event.taken_at`), wenn die Regel angehalten ist oder
-  ihre Termine so lange keinen Lauf starten. Ein Termin zählt die
-  wartenden Ereignisse in SQL und liest nur die Kennungen der neuesten 20; dem Lauf
+  aufgenommen wurden (`automation_event.taken_at`), wenn die Regel angehalten ist,
+  ihre Termine so lange keinen Lauf starten oder mehr wartet, als sie der Reihe nach aufnimmt. Ein Termin zählt die
+  wartenden Ereignisse in SQL und liest nur die Kennungen, die er nennt (höchstens 20); dem Lauf
   werden Art, Anzahl und diese Kennungen beim Feuern in die Zeile des Termins kopiert,
   jede Wiederaufnahme liest diese Kopie, nie die Regel;
 - die Aufrufzeilen von `/mcp` (`mcp_call`, siehe [`MCP.md`](MCP.md#nutzung-je-token))

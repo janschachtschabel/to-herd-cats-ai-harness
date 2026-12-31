@@ -6,7 +6,7 @@ export type CareMode = Schemas['CareMode']
 
 const careKey = (spaceId: string) => ['wiki', 'care', spaceId] as const
 
-/** Which AI member keeps the space's wiki, and whether I may set one up. */
+/** Which agent keeps the space's wiki, and whether I may set one up. */
 export function useCare(spaceId: string) {
   return useQuery({
     queryKey: careKey(spaceId),
@@ -17,7 +17,7 @@ export function useCare(spaceId: string) {
   })
 }
 
-/** The AI member, its pages and its tasks in one step: nearly every list may show them. */
+/** The agent, its pages and its tasks in one step: nearly every list may show them. */
 export function useSetUpCare(spaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({

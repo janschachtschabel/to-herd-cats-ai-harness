@@ -3,6 +3,7 @@ import { useSpace } from '@/features/spaces/queries'
 import { useSpaceName } from '@/features/spaces/useSpaceName'
 import { AutomationWords, SETS_UP } from './AutomationWords'
 import { wordsOf } from './display'
+import { ASKS, QuestionToAgentWords } from './QuestionToAgentWords'
 import type { Approval } from './queries'
 
 /** The space a call names, by its name. Nothing for one the reader cannot open. */
@@ -18,12 +19,14 @@ function SpaceWord({ spaceId }: { spaceId: string }) {
  *  ticket are linked and every argument stands in full below (`ApprovalSubject`). */
 export function ApprovalWords({ approval }: { approval: Approval }) {
   const { t } = useTranslation()
-  const { title, spaceId, status } = wordsOf(approval)
+  const { title, spaceId, status, zone, onItsOwn } = wordsOf(approval)
   const task = approval.tool === SETS_UP ? approval.args : null
-  if (!title && !spaceId && !status && !task) return null
+  const question = approval.tool === ASKS ? approval.args : null
+  if (!title && !spaceId && !status && !task && !question) return null
   return (
     <ul className="flex flex-col gap-0.5 text-sm break-words">
-      {task && <AutomationWords args={task} />}
+      {task && <AutomationWords args={task} zone={zone} />}
+      {question && <QuestionToAgentWords args={question} onItsOwn={onItsOwn} />}
       {title && <li>{t('approvals.card.words.title', { value: title })}</li>}
       {spaceId && <SpaceWord spaceId={spaceId} />}
       {status && <li>{t('approvals.card.words.status', { value: status })}</li>}

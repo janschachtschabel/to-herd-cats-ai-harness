@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { LocaleError } from '@/features/profile/LocaleError'
 import { useUserLocale } from '@/features/profile/queries'
+import { useOfferZone } from '@/features/profile/zoneOffer'
 import { SearchProvider } from '@/features/search/SearchProvider'
 import { cn } from '@/lib/utils'
 import { LiveHint } from './LiveStatus'
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const { open, narrow, toggle, close, onSidebarClick } = useSidebar()
   useUserLocale()
+  useOfferZone()
   useShellLive()
   return (
     <SearchProvider>

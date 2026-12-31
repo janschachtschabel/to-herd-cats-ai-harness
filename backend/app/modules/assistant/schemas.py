@@ -39,14 +39,19 @@ def _areas(modes: dict[Area, Mode | None]) -> list[AreaOut]:
 
 class AssistantOut(BaseModel):
     """`available`: the caller may chat now; `can_set_up`: she may switch the chat on and
-    off; `agent_id` null: nobody chatted yet, the first chat makes it;
+    off; `has_model` false: no model is assigned to her, she reads and deletes the chats she
+    has (`has_chats`), if any; `agent_id` null: nobody chatted yet, the first chat
+    makes it; `areas`: what the chat can use for her now, with the
+    installation's switches, her rights and what is there;
     `without_tools`: her model takes no tools, so the chat can use none of the areas."""
 
     available: bool
     can_set_up: bool
+    has_model: bool
+    has_chats: bool
     agent_id: uuid.UUID | None
     name: str | None
-    areas: list[AreaOut]
+    areas: list[Area]
     without_tools: bool
 
     @classmethod
@@ -55,9 +60,11 @@ class AssistantOut(BaseModel):
         return cls(
             available=found.available,
             can_set_up=found.can_set_up,
+            has_model=found.has_model,
+            has_chats=found.has_chats,
             agent_id=agent.id if agent is not None else None,
             name=agent.name if agent is not None else None,
-            areas=_areas(found.modes),
+            areas=found.areas,
             without_tools=found.without_tools,
         )
 

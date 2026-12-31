@@ -112,20 +112,28 @@ class EventRuleRepository:
         )
         return await self.session.scalar(stmt) is not None
 
-    async def waiting(self, automation_id: uuid.UUID) -> tuple[int, int]:
-        """How many events wait with the rule, and the deepest chain among them (0, 0:
-        none), counted in SQL."""
+    async def waiting(
+        self, automation_id: uuid.UUID, about: list[dict[str, str]] | None = None
+    ) -> tuple[int, int]:
+        """How many events wait with the rule (of the objects `about` alone, if named), and
+        the deepest chain among them (0, 0: none), counted in SQL."""
         stmt = select(func.count(), func.coalesce(func.max(AutomationEvent.depth), 0)).where(
             AutomationEvent.org_id == self.org_id,
             AutomationEvent.automation_id == automation_id,
             AutomationEvent.firing_id.is_(None),
         )
+        if about is not None:
+            stmt = stmt.where(AutomationEvent.ids.in_(about))
         count, depth = (await self.session.execute(stmt)).one()
         return int(count), int(depth)
 
-    async def newest_objects(self, automation_id: uuid.UUID, limit: int) -> list[dict[str, str]]:
-        """The ids of the objects of up to `limit` waiting events, each once, newest
-        first (event ids are uuid7: their text sorts as they were made)."""
+    async def objects(
+        self, automation_id: uuid.UUID, limit: int, *, oldest: bool
+    ) -> list[dict[str, str]]:
+        """The ids of up to `limit` objects of the waiting events, each once: the newest
+        first, or those that wait longest (event ids are uuid7: their text sorts as they
+        were made)."""
+        made = cast(AutomationEvent.event_id, Text)
         stmt = (
             select(AutomationEvent.ids)
             .where(
@@ -134,7 +142,7 @@ class EventRuleRepository:
                 AutomationEvent.firing_id.is_(None),
             )
             .group_by(AutomationEvent.ids)
-            .order_by(func.max(cast(AutomationEvent.event_id, Text)).desc())
+            .order_by(func.min(made).asc() if oldest else func.max(made).desc())
             .limit(limit)
         )
         return [dict(ids) for ids in await self.session.scalars(stmt)]
@@ -222,9 +230,15 @@ class EventRuleRepository:
         )
 
     async def assign(
-        self, automation_id: uuid.UUID, firing_id: uuid.UUID, only: uuid.UUID | None = None
+        self,
+        automation_id: uuid.UUID,
+        firing_id: uuid.UUID,
+        *,
+        only: uuid.UUID | None = None,
+        about: list[dict[str, str]] | None = None,
     ) -> None:
-        """The waiting events (or only the event `only`) were taken by the term."""
+        """The waiting events (or only the event `only`, those of the objects `about`) were
+        taken by the term."""
         stmt = update(AutomationEvent).where(
             AutomationEvent.org_id == self.org_id,
             AutomationEvent.automation_id == automation_id,
@@ -232,6 +246,8 @@ class EventRuleRepository:
         )
         if only is not None:
             stmt = stmt.where(AutomationEvent.event_id == only)
+        if about is not None:
+            stmt = stmt.where(AutomationEvent.ids.in_(about))
         await self.session.execute(stmt.values(firing_id=firing_id))
 
     async def free_term(self, automation_id: uuid.UUID, at: datetime) -> datetime:

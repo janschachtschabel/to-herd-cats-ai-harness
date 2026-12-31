@@ -10,14 +10,22 @@ import { renderApp } from '@/test/render'
  *  belongs to that person: signing out and in again does not load the page anew. */
 const CHANNEL = makeConversation({ id: 'c-1' })
 
-afterEach(() => noteSignedIn('somebody-else'))
+afterEach(() => {
+  noteSignedIn(null)
+  noteSignedIn('somebody-else')
+})
 
 function app(id: string, path: string) {
   const space = makeSpace({ id: 'space-1', name: 'Handbuch', my_role: 'editor' })
   const shell = shellRoutes(makeMe(['ai.use'], { id }), [space])
   mockApi({
     ...shell,
-    'GET /api/assistant': { ...shell['GET /api/assistant'], available: true, agent_id: 'a-1' },
+    'GET /api/assistant': {
+      ...shell['GET /api/assistant'],
+      available: true,
+      has_model: true,
+      agent_id: 'a-1',
+    },
     'GET /api/assistant/chats': page([]),
     'GET /api/spaces/:id': space,
     'GET /api/conversations/:id': CHANNEL,

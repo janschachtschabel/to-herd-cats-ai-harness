@@ -12,6 +12,7 @@ import uuid
 from pydantic import BaseModel, ConfigDict
 
 from app.core.access import Action, can
+from app.core.principal import PrincipalType
 from app.modules.agents.memory import is_memory
 from app.modules.agents.toolbox.base import NOT_FOUND, Subject, ToolContext, WriteContext
 from app.modules.agents.toolbox.wiki_tools import (
@@ -25,9 +26,14 @@ from app.modules.agents.toolbox.writing import by, closed_to_ai, effect, leaks_i
 from app.modules.proposals.service import ProposalService
 from app.modules.wiki.models import Page, PageStatus
 from app.modules.wiki.service import PageService
+from app.modules.wiki_care.guard import makes_by_proposal
 from app.runtime.loop import ToolResult
 
 PROPOSE_INSTEAD = "This space takes pages from agents only as proposals: use propose_new_page."
+NOT_AMONG_SOURCES = (
+    "You keep this wiki: below its sources, and as its page of rules, you make no page. "
+    "Put it elsewhere, or use propose_new_page."
+)
 
 
 class CreatePageArgs(BaseModel):
@@ -58,6 +64,11 @@ async def _checked(
         if await is_memory(ctx.session, parent):  # its rules: `memory_tools`
             return refusal("wiki", USE_UPDATE_MEMORY, attrs)
         draft = parent.status == PageStatus.DRAFT  # only the space's editors read it
+    writer = by(ctx).principal
+    if writer.type == PrincipalType.AGENT and await makes_by_proposal(
+        ctx.session, ctx.actor.org_id, writer.id, parent, args.title
+    ):
+        return refusal("wiki", NOT_AMONG_SOURCES, attrs)
     if why := await leaks_into(ctx, args.space_id, editors_only=draft):
         return refusal("wiki", why, attrs)
     return parent, draft

@@ -542,7 +542,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("POST", "/api/approvals/{approval_id}/decide", "approval"),
     ("GET", "/api/questions/{question_id}", "question"),
     ("POST", "/api/questions/{question_id}/answer", "question"),
-    ("GET", "/api/assistant", "assistant"),
+    ("GET", "/api/assistant", "session"),
     ("GET", "/api/assistant/chats", "assistant"),
     ("POST", "/api/assistant/chats", "assistant"),
     ("PATCH", "/api/assistant/chats/{chat_id}", "assistant"),

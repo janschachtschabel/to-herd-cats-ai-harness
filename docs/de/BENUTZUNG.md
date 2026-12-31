@@ -104,7 +104,7 @@ Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 
 Jeder Bereich hat **Whiteboards**, um gemeinsam Ideen zu sammeln: Doppelklick auf eine leere
 Stelle und eine Notiz schreiben, Notizen in Rahmen ordnen, mit Pfeilen verbinden. Alle sehen die
-Änderungen der anderen sofort. KI-Mitarbeiter können ein Whiteboard lesen und Notizen
+Änderungen der anderen sofort. Agenten können ein Whiteboard lesen und Notizen
 vorschlagen, die du übernimmst oder ablehnst. Mehr in
 [WHITEBOARDS.md](WHITEBOARDS.md#für-personen).
 
@@ -123,7 +123,7 @@ verbinden. Mehr in [KALENDER.md](KALENDER.md#für-personen-den-kalender-benutzen
 
 ## KI-Chat
 
-Hat eure Verwaltung ihn eingeschaltet, ist **KI-Chat** in der Seitenleiste der kürzeste Weg
+Hast du ein KI-Modell, ist **KI-Chat** in der Seitenleiste der kürzeste Weg
 zur KI: Frag nach allem, was in der App steht, füg Dokumente an oder lass Tickets, Termine und
 E-Mails heraussuchen. Er sieht nicht mehr als du und fragt, bevor er etwas ändert. Mehr in
 [CHAT.md](CHAT.md#für-personen).

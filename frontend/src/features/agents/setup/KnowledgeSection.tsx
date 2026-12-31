@@ -11,6 +11,7 @@ import { HelpSwitch } from '@/features/shared/help/HelpSwitch'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
 import { canEditMembers } from '@/features/spaces/display'
 import { useSpaces } from '@/features/spaces/queries'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
 import type { Schemas, Space, SpaceRole } from '@/lib/api'
 import { useAgentSpaces } from '../adminQueries'
 import { useUpdateAgent, type Agent } from '../queries'
@@ -130,6 +131,7 @@ function MembershipRow({
 }) {
   const { t } = useTranslation()
   const label = useRoleLabel()
+  const nameOf = useSpaceName()
   const roles = OFFERED.includes(space.role) ? OFFERED : [...OFFERED, space.role]
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -139,14 +141,14 @@ function MembershipRow({
           params={{ spaceId: space.id }}
           className="font-medium break-words underline-offset-4 hover:underline"
         >
-          {space.name}
+          {nameOf(space)}
         </Link>
         <Badge variant="outline">{t(`spaces.kinds.${space.kind}.label`)}</Badge>
       </span>
       {editable ? (
         <span className="flex items-center gap-1">
           <NativeSelect
-            aria-label={t('agents.spaces.roleFor', { name: space.name })}
+            aria-label={t('agents.spaces.roleFor', { name: nameOf(space) })}
             value={space.role}
             disabled={pending}
             onChange={(e) => onRole(e.target.value as SpaceRole)}
@@ -160,7 +162,7 @@ function MembershipRow({
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={t('agents.spaces.removeNamed', { name: space.name })}
+            aria-label={t('agents.spaces.removeNamed', { name: nameOf(space) })}
             disabled={pending}
             onClick={() => onRole(null)}
           >
@@ -186,6 +188,7 @@ function AddSpace({
 }) {
   const { t } = useTranslation()
   const label = useRoleLabel()
+  const nameOf = useSpaceName()
   const [spaceId, setSpaceId] = useState('')
   const [role, setRole] = useState<SpaceRole>('viewer')
   // The one picked may have been taken in elsewhere meanwhile.
@@ -210,7 +213,7 @@ function AddSpace({
           <option value="">{t('agents.spaces.pick')}</option>
           {offered.map((space) => (
             <option key={space.id} value={space.id}>
-              {space.name}
+              {nameOf(space)}
             </option>
           ))}
         </NativeSelect>

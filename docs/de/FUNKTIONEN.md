@@ -5,7 +5,7 @@
 To Herd Cats ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
 Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
 Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
-aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 54 Bilder, die
+aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 56 Bilder, die
 [Anleitung](BENUTZUNG.md) sagt, wie jeder Teil benutzt wird.
 
 ## Im Browser einrichten
@@ -28,7 +28,7 @@ KI-Chat sie finden und eine Datei zur Seite werden kann; Scans ebenso mit der op
 Umwandlung (per OCR). Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
 hinaus, und ein Plugin hält einen Ordner und einen Bereich gleich. Im **Open
 Knowledge Format** (OKF) geht Wissen an andere KI-Werkzeuge und kommt von ihnen. Auf Wunsch pflegt
-ein KI-Mitarbeiter das Wiki eines Bereichs aus seinen Quellen. Mehr:
+ein Agent das Wiki eines Bereichs aus seinen Quellen. Mehr:
 [Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md),
 [KI-Pflege](WIKI-PFLEGE.md).
 
@@ -62,7 +62,7 @@ geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
 ## Whiteboards für Ideen
 
 Notizzettel auf einer Fläche ohne Rand, in Rahmen geordnet und mit Pfeilen verbunden, von
-mehreren zugleich. KI-Mitarbeiter lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
+mehreren zugleich. Agenten lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
 für KI sperren. Mehr: [Whiteboards](WHITEBOARDS.md).
 
 ![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)
@@ -118,7 +118,7 @@ Automatische Aufgaben geben einem Agenten Arbeit einmal, nach Zeitplan oder wenn
 Bereich etwas ändert (Seiten, Nachrichten im Kanal, Kalender, Teampostfach, Tickets), im Rahmen eines
 Tagesbudgets. Mit einem Schalter erledigt ein Agent das, ohne jedes Mal zu fragen. Über MCP arbeiten KI-Clients wie
 Claude Code oder Codex mit einem Zugangstoken, nie mit mehr Rechten als ihre Person;
-erlaubt es die Verwaltung, beauftragen sie auch die KI-Mitarbeiter der App und holen
+erlaubt es die Verwaltung, beauftragen sie auch die Agenten der App und holen
 deren Antwort ab.
 Mehr: [Agenten](AGENTEN.md), [MCP](MCP.md).
 

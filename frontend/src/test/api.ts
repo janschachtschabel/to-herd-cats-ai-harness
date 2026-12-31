@@ -138,7 +138,8 @@ export function makeUser(overrides: Partial<User> = {}): User {
     system_role: 'member',
     is_active: true,
     locale: 'de',
-    time_zone: null,
+    // This machine's, as the app stores it for whoever has none (`profile/zoneOffer.ts`).
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     last_login_at: null,
     awaiting_approval_since: null,
     version: 1,
@@ -181,6 +182,7 @@ export function makeSpace(overrides: Partial<Space> = {}): Space {
     agent_write_policy: 'propose',
     review_interval_days: null,
     team: null,
+    kept_by_ai: false,
     ...overrides,
   }
 }

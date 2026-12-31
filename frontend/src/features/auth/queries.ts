@@ -1,4 +1,5 @@
 import {
+  hashKey,
   queryOptions,
   useMutation,
   useQuery,
@@ -7,6 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { api, unwrap, type Me, type Permission, type Schemas } from '@/lib/api'
 import { isLogoutHeld, runBeforeLogout } from '@/lib/beforeLogout'
+import { noteSignedOut } from '@/lib/signedIn'
 
 export const meQuery = queryOptions({
   queryKey: ['auth', 'me'],
@@ -36,8 +38,14 @@ export function usePermission(permission: Permission): boolean {
  *  factor (a person with TOTP; no session yet). */
 export type LoginResult = { signedIn: true } | { signedIn: false; expiresAt: string }
 
+/** Everything read for the person who leaves; who is signed in (`me`) stays the caller's. */
+export function forgetRead(queryClient: QueryClient): void {
+  const kept = [meQuery.queryKey, providersQuery.queryKey].map((key) => hashKey(key))
+  queryClient.removeQueries({ predicate: (q) => !kept.includes(q.queryHash) })
+}
+
 function signedIn(queryClient: QueryClient, me: Me) {
-  queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
+  forgetRead(queryClient)
   queryClient.setQueryData(meQuery.queryKey, me)
 }
 
@@ -75,8 +83,9 @@ export function useLogout() {
     },
     onSettled: (left) => {
       if (left === false) return
+      if (left) noteSignedOut()
       queryClient.setQueryData(meQuery.queryKey, null)
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
+      forgetRead(queryClient)
     },
   })
 }

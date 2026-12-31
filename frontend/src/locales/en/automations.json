@@ -21,12 +21,13 @@
         "message": "Read your instructions and set up the automatic tasks they speak of: when you should work by yourself and what you should watch. First check which tasks exist already and do not make any twice. If something is unclear, ask me. If your instructions say nothing about this, tell me so.",
         "unsaved": "Save the instructions first. The agent reads only what is saved.",
         "notActive": "This works only once the agent is active."
-      }
+      },
+      "descriptionOwn": "It answers only you: always when you write to it, mention it or give it a ticket. With automatic tasks it also works by itself: once, on a schedule, as a regular look at what matters, or when pages, events or tickets change or new e-mails or messages in channels arrive. You can also simply give it a task in a conversation or write it into its instructions."
     },
     "space": {
       "tab": "Automatic tasks",
       "title": "Automatic tasks in this space",
-      "description": "Automatic tasks and event rules at channels and tickets of the space, as far as you see them.",
+      "description": "Automatic tasks at channels and tickets of the space and rules that watch it, as far as you see them. All of yours are under “Automatic tasks” in the sidebar.",
       "empty": "There is no automatic task here that you see."
     },
     "create": "New automatic task",

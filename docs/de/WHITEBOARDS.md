@@ -4,7 +4,7 @@
 
 Auf einem Whiteboard sammelt ein Team gemeinsam Ideen: Notizzettel auf einer Fläche ohne Rand,
 wenn ihr mögt in Rahmen geordnet und mit Pfeilen verbunden. Wer es offen hat, sieht die
-Änderungen der anderen nach ein, zwei Sekunden. KI-Mitarbeiter und der KI-Chat können ein
+Änderungen der anderen nach ein, zwei Sekunden. Agenten und der KI-Chat können ein
 Whiteboard lesen und Notizen vorschlagen.
 
 ![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)
@@ -63,18 +63,20 @@ du schreibst, wird dir dein Text zum Kopieren gezeigt.
 - Die Suche findet Text auf Whiteboards noch nicht, und es gibt keinen Export, keine Bilder
   und kein Zeichnen von Hand.
 
-## KI-Mitarbeiter
+## Agenten
 
-Eure [KI-Mitarbeiter](AGENTEN.md) und der [KI-Chat](CHAT.md) lesen Whiteboards wie Menschen mit
+Eure [Agenten](AGENTEN.md) und der [KI-Chat](CHAT.md) lesen Whiteboards wie Menschen mit
 denselben Rechten: „Was steht auf dem Whiteboard zum Kick-off? Fass es zusammen.“ Sie lesen es
 geordnet, Rahmen für Rahmen, mit den Verbindungen.
 
 Nach Ideen gefragt, **schlagen** sie Notizen **vor**. Ein Vorschlag hat einen gestrichelten Rand
 und den Namen dessen, der ihn gemacht hat. „Übernehmen“ macht daraus eine gewöhnliche Notiz,
-„Ablehnen“ nimmt ihn weg. Was Menschen geschrieben haben, ändert oder löscht die KI nie.
+„Ablehnen“ nimmt ihn weg. Liegen Vorschläge außerhalb der Ansicht, sagt eine Zeile oben auf
+dem Whiteboard, wie viele es sind, und bringt dich hin. Was Menschen geschrieben haben, ändert
+oder löscht die KI nie.
 
 **Ein Whiteboard vor KI schützen:** Moderatoren setzen im Menü des Whiteboards unter „Titel und
-KI-Sperre“ den Haken „Für KI sperren“. Dann sehen es weder KI-Mitarbeiter noch der Chat noch
+KI-Sperre“ den Haken „Für KI sperren“. Dann sehen es weder Agenten noch der Chat noch
 [verbundene Programme](MCP.md). In einem Bereich, der für KI gesperrt ist, ist jedes Whiteboard
 gesperrt ([Wissen vor KI schützen](CHAT.md#wissen-vor-ki-schützen)).
 
@@ -85,8 +87,8 @@ Autonomiestufe darf, steht unter
 ## Für die Verwaltung
 
 „Verwaltung → Whiteboards“ hat einen Schalter. Ausgeschaltet kann niemand ein Whiteboard öffnen,
-auch KI-Mitarbeiter nicht; gelöscht wird nichts, und nach dem Einschalten ist alles wieder da.
-Die Änderung steht im Audit-Log.
+auch Agenten nicht; gelöscht wird nichts, und nach dem Einschalten ist alles wieder da.
+Die Änderung steht im Protokoll.
 
 Im KI-Chat legt der Bereich „Whiteboards“ fest, was der Chat darf: nichts, nur lesen oder
 auch Notizen vorschlagen. Vorschläge erscheinen sofort, denn übernehmen können sie nur Menschen

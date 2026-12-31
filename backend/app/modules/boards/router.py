@@ -110,6 +110,7 @@ async def _shown(session: AsyncSession, actor: Actor, found: Contents) -> BoardI
         [id_ for kind, id_ in authors if kind == PrincipalType.USER],
         [id_ for kind, id_ in authors if kind == PrincipalType.AGENT],
         viewer=actor.principal.id,
+        assistant=True,
     )
     items = [
         BoardItemOut.of(item, names.get((item.author_type, item.author_id))) for item in found.items

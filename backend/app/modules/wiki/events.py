@@ -25,12 +25,14 @@ made published. Drafts and imports emit none.
 No other content change emits anything: the versions show them. Payloads hold ids and
 numbers, never titles, paths or content. Subject: the page; space: its space.
 
-An import emits no events (only its audit entry `space.imported`): thousands of pages
-stay one transaction of a bounded number of statements per page (review M2 R19), and
-their threads start empty when first opened. (An import event nobody read was dropped
-in M4: imported pages get no timeline entries.)
+An import emits nothing about its pages and files: thousands of pages stay one
+transaction of a bounded number of statements per page (review M2 R19), and their threads
+start empty when first opened. One event says that it was, if it brought anything:
+`space.imported` (subject: the space; payload `space_id`), for the agent that keeps the
+space's wiki (`wiki_care/handlers.py`), on no timeline and for no event rule.
 """
 
+import uuid
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,6 +50,7 @@ PAGE_VERSION_RESTORED = "page.version_restored"
 PAGE_REVIEW_DUE = "page.review_due"
 PAGE_CHANGED = "page.changed"
 ATTACHMENT_UPLOADED = "attachment.uploaded"
+SPACE_IMPORTED = "space.imported"
 
 PAGE_EVENTS = (
     PAGE_CREATED,
@@ -71,4 +74,16 @@ async def page_event(
         subject_type="page",
         subject_id=page.id,
         payload={"page_id": str(page.id), **extra},
+    )
+
+
+async def space_imported(session: AsyncSession, actor: Actor, space_id: uuid.UUID) -> None:
+    await emit(
+        session,
+        type=SPACE_IMPORTED,
+        actor=actor,
+        space_id=space_id,
+        subject_type="space",
+        subject_id=space_id,
+        payload={"space_id": str(space_id)},
     )

@@ -13,7 +13,7 @@
       "audit": "Wer wann was in der Verwaltung und an Rechten geändert hat.",
       "dm-inspect": "In begründeten Fällen Direktnachrichten einsehen; jede Einsicht wird protokolliert und den Beteiligten gezeigt.",
       "ai": "KI-Anbieter verbinden, Modelle zuordnen, Verbrauch und Budgets, MCP-Zugang und fremde Werkzeuge.",
-      "agents": "KI-Kollegen anlegen, ihre Stufe, Werkzeuge und Skills festlegen.",
+      "agents": "Agenten anlegen, ihre Stufe, Werkzeuge und Skills festlegen.",
       "skills": "Anleitungen für Agenten anlegen, importieren und aus der Bibliothek übernehmen.",
       "calendar": "Ob Personen eigene Kalender verbinden und Feeds anlegen dürfen; Google-Apps und verbundene Konten.",
       "integrations": "Google Drive und E-Mail-Postfächer ein- oder ausschalten, ihre Google-Apps und alle Verbindungen.",

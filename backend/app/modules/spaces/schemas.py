@@ -27,7 +27,9 @@ class SpaceOut(BaseModel):
     `agent_write_policy`: whether agents propose page changes (`propose`) or may write
     pages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not
     reviewed for that many days are due for review (null: off; plan M7 decision 11).
-    `team`: the team the space belongs to, a member of it too (null: none)."""
+    `team`: the team the space belongs to, a member of it too (null: none).
+    `kept_by_ai`: an agent keeps the wiki. Everyone who reads the space is told so, people
+    without `ai.use` too, but never which agent."""
 
     id: uuid.UUID
     kind: SpaceKind
@@ -42,9 +44,12 @@ class SpaceOut(BaseModel):
     agent_write_policy: AgentWritePolicy
     review_interval_days: int | None
     team: TeamRef | None
+    kept_by_ai: bool
 
     @classmethod
-    def of(cls, space: Space, my_role: SpaceRole | None, team: TeamRef | None) -> "SpaceOut":
+    def of(
+        cls, space: Space, my_role: SpaceRole | None, team: TeamRef | None, *, kept_by_ai: bool
+    ) -> "SpaceOut":
         return cls(
             id=space.id,
             kind=space.kind,
@@ -59,6 +64,7 @@ class SpaceOut(BaseModel):
             agent_write_policy=space.agent_write_policy,
             review_interval_days=space.review_interval_days,
             team=team,
+            kept_by_ai=kept_by_ai,
         )
 
 

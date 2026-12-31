@@ -51,8 +51,8 @@ the exact rules with interfaces, codes and limits that the other documents refer
 ### Your own time zone
 
 - The calendar shows all times in your time zone. It is set in your profile.
-- If you have not chosen one yet, the calendar takes your browser's the first time
-  you open it and saves it for you.
+- If you have none yet, the app takes your browser's when you sign in and saves it for
+  you.
 - Below the page's title it says in which time zone the times are shown. If your
   browser is set to another one (on a journey, say), the page says so and offers
   "Change in your profile".
@@ -1408,14 +1408,15 @@ availability, and the calendar page shows its days and times in it (if none is g
 the browser's zone); the page names the zone ("Times in Europe/Berlin."), and if the
 browser is set to another one, it says so with a link "Change in your profile" (so
 whoever travels keeps seeing the times of their own zone until they change it in the
-profile). On the first call of the calendar without a time zone, the page stores the
-browser's for the person; this happens once per browser: if the calendar in this browser
-has already seen a stored zone or stored one itself (even if you left the page before the
-answer), a zone cleared in the profile is not set again here. Another browser in which
-the calendar was never open sets it again on the first calendar call; this is intended
-(the reminder lives in the browser). If the server refuses the browser's zone (422), the
-page does not try again in this browser; a conflict, a limit or an outage tries again on
-the next call.
+profile). Automatic tasks set up in words run in it too. When a person without a time
+zone is signed in, the app itself stores the browser's for her, on whatever page she is;
+this happens once per browser: if the app in this browser has already seen a stored zone
+or stored one itself (even if she left before the answer), a zone cleared in the profile
+is not set again here. Another browser sets it again the first time she is signed in
+there; this is intended (the reminder lives in the browser). If the server refuses the
+browser's zone (422), the app does not try again in this browser; a conflict, a limit or
+an outage tries again the next time the app is opened. A tab nobody is using stores
+nothing.
 
 ## The calendar page
 

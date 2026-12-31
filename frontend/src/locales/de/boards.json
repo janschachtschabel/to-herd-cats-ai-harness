@@ -29,7 +29,7 @@
       "create": "Anlegen",
       "edit": "Whiteboard ändern",
       "noAi": "Für KI sperren",
-      "noAiHelp": "KI-Mitarbeiter und der KI-Chat sehen dieses Whiteboard dann nicht und können nichts vorschlagen."
+      "noAiHelp": "Agenten und der KI-Chat sehen dieses Whiteboard dann nicht und können nichts vorschlagen."
     },
     "admin": {
       "description": "Auf Whiteboards sammeln Teams gemeinsam Ideen auf Notizzetteln und verbinden sie. Jeder Bereich kann eigene haben.",
@@ -37,7 +37,7 @@
       "enabled": "Whiteboards anbieten",
       "enabledHelp": "Alle, die einen Bereich lesen dürfen, sehen dessen Whiteboards. Anlegen und ändern dürfen Autoren aufwärts.",
       "offTitle": "Whiteboards ausschalten?",
-      "offText": "Niemand kann die Whiteboards dann öffnen, auch KI-Mitarbeiter nicht. Es geht nichts verloren: Schaltest du sie wieder ein, ist alles wieder da.",
+      "offText": "Niemand kann die Whiteboards dann öffnen, auch Agenten nicht. Es geht nichts verloren: Schaltest du sie wieder ein, ist alles wieder da.",
       "off": "Ausschalten"
     },
     "canvas": {
@@ -66,6 +66,7 @@
       "fromTo": "von „{{from}}“ zu „{{to}}“",
       "by": "von {{name}}",
       "you": "dir",
+      "anAgent": "einem Agenten",
       "suggestedBy": "Vorschlag von {{name}}",
       "accept": "Übernehmen",
       "decline": "Ablehnen",
@@ -139,7 +140,12 @@
       },
       "selected": "ausgewählt",
       "chosen_one": "{{count}} Element ausgewählt",
-      "chosen_other": "{{count}} Elemente ausgewählt"
+      "chosen_other": "{{count}} Elemente ausgewählt",
+      "unseen": {
+        "where": "Außerhalb der Ansicht:",
+        "show_one": "{{count}} Vorschlag ansehen",
+        "show_other": "{{count}} Vorschläge ansehen"
+      }
     },
     "open": "Whiteboard öffnen",
     "stuck": "Deine letzten Änderungen am Whiteboard „{{title}}“ sind nicht gespeichert.",

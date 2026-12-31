@@ -35,7 +35,7 @@ desktop and on the phone.
 - A **board** to move cards on, **sprints** with a backlog, a **daily view** of what
   changed since the last working day and **my board** across all spaces.
 - **Whiteboards** for collecting ideas together: sticky notes, frames and arrows, changed
-  live by several people at once; AI members read them and suggest notes
+  live by several people at once; agents read them and suggest notes
   ([Whiteboards](docs/WHITEBOARDS.md)).
 
 ### Communication
@@ -81,13 +81,16 @@ desktop and on the phone.
   a ticket or hand a conversation over. They read and write pages, tickets, messages,
   calendar events and mail drafts, each step within the rights of the person who asked.
 - **You keep control**: each agent has a level (read, propose, write) and an allowed
-  list of tools; sending a mail, inviting outsiders and calling outside tools always
-  wait for your release. Each space decides which data may go to which kind of provider,
+  list of tools; inviting outsiders and calling outside tools that change something always
+  wait for your release, and so does sending a mail, unless you allow it for your mailbox. Each space decides which data may go to which kind of provider,
   and single pages and files can be locked for AI.
 - **Skills and memory**: instructions in the SKILL.md format, a library of 40 ready
   skills, memory pages per agent and space, and a personal agent for each person.
 - **Automatic tasks**: one-off and recurring tasks for agents, rules on events, with budgets
-  per organisation, person and agent.
+  per organisation, person and agent. With a switch of its own, an agent
+  [works by itself](docs/AI-AGENTS.md#agents-that-work-on-their-own) and does not ask each time.
+- **A wiki that AI keeps**: put sources into a space, and an agent writes linked pages from
+  them or suggests them, and checks the wiki every week ([AI care](docs/WIKI-CARE.md)).
 - **MCP** both ways: Claude Code, Codex and other clients use the app with an access
   token, and agents use the tools of outside MCP servers such as GitHub or GitLab.
 
@@ -116,7 +119,7 @@ desktop and on the phone.
 
 ![The administration's overview: a card for each area a person may open](docs/images/tour/en/34-administration.webp)
 
-Every view in 54 pictures: [the tour](docs/TOUR.md); the app at a glance:
+Every view in 56 pictures: [the tour](docs/TOUR.md); the app at a glance:
 [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Installation

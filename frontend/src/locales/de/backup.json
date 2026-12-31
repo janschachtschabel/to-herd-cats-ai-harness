@@ -205,7 +205,7 @@
         "made": "Das bekommst du:",
         "people": "sechs Personen, die sich mit dem Passwort unten anmelden können:",
         "space": "zwei Teams mit eigenem Bereich, „{{north}}“ und „{{service}}“, mit Seiten, Kanälen, Gesprächen, Tickets, Sprints, einem Whiteboard und Kalendern",
-        "agents": "drei KI-Agenten, falls schon ein KI-Modell für alle eingerichtet ist",
+        "agents": "drei Agenten, falls schon ein KI-Modell für alle eingerichtet ist",
         "notMade": "Es wird nichts nach außen gesendet, kein Agent beginnt zu arbeiten, und deine Einstellungen bleiben, wie sie sind.",
         "fresh": "Die Installation ist noch leer.",
         "notFresh": "Diese Installation hat schon Inhalte; die Demo-Daten kommen dazu.",

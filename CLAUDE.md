@@ -38,12 +38,17 @@ wide layout, the search model installed by a button and the review of it all mak
 **1.3.0**, released on 25 December 2026 (tag `v1.3.0` on `6fc2d11`, no migration, `V1_3_0`). Obsidian, AI members over MCP, the
 agent page with new triggers, teams, backup copies in Google Drive, the sidebar, the AI chat
 with its locks and the review of it all (`docs/superpowers/reviews/2026-12-26-seit-1.3.0.md`)
-make **1.4.0**, prepared up to the tag: version 1.4.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+make **1.4.0**, released on 26 December 2026 (tag `v1.4.0` on `ee5948a`, head `a7c1e5d9f3b8`,
+`V1_4_0`). Whiteboards, the AI chat on from the start with PDF and Office files, agents that
+work on their own, wikis AI keeps, the Open Knowledge Format, the demo company with German
+skills, the calmer interface and the review of it all
+(`docs/superpowers/reviews/2026-12-31-seit-1.4.0.md`) make **1.5.0**, prepared up to the tag:
+version 1.5.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` `a7c1e5d9f3b8` (`V1_4_0`), release note
-`docs/RELEASE-1.4.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
-collects what comes after 1.4.0. Tests that judge a migration of M9b to M11 against
+`backend/alembic/RELEASED` `d4b8f2a6c1e3` (`V1_5_0`), release note
+`docs/RELEASE-1.5.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.5.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -234,7 +239,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.4.0.md` the newest;
+the final package and the setup wizard; `docs/RELEASE-1.5.0.md` the newest;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
@@ -311,6 +316,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   by itself (waiting or queued uploads) ends with the person who began it: it takes
   `lib/signedIn.whileSignedIn()` at its start; `lib/rateLimit.onceAdmitted` does, and asks
   the server who is signed in before it sends again.
+  The tabs of a browser share one session: a sign-out or another person is announced to them
+  (`lib/otherTabs`), each follows as if it had happened there (`auth/watch.followSignIn`), and
+  until it did `lib/api` sends no write but a sign-in (`auth.person_changed`). The same person
+  back after her session ended keeps her page and its text (`back`); a tab where somebody chose
+  to stay is left without asking once another person comes. A session that
+  ended by itself is not announced. e2e `other-tab.spec.mjs`.
 - Sidebar (`frontend/src/app/shell`, spec `2026-12-25-seitenleiste-und-bedienbarkeit-design.md`):
   search and activity fixed at the top, then groups that fold (`groups/NavGroup`, its
   entries in `parts`, an optional subheading each); the memory (`groups/memory.ts`, ids
@@ -327,7 +338,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   objects as "name: value" lists, never JSON (`tests/test_audit_value_names.py`: a new enum
   member needs its word); a way that is switched off is told only to who can switch it on.
   `/team` is named „Personen“/“People”, a space of kind `team` „Nur für Mitglieder“ (a „Team“
-  is only a `user_group` with `is_team`). `components/ui/dropdown-menu.tsx` alone sets a
+  is only a `user_group` with `is_team`). An AI that works here is an „Agent“/“agent”
+  everywhere, never „KI-Mitarbeiter“/“AI member”; the product term „KI-Chat“ stays. `components/ui/dropdown-menu.tsx` alone sets a
   menu's width. `MessageList` scrolls within its own list, never the window. The page menu
   offers „Eigenschaften“ only where a page has properties. What a module keeps in the tab's
   memory of a person's writing registers `lib/signedIn.forgetWithPerson`. A space's name in a
@@ -351,7 +363,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `outline`, `ghost` only for cancelling and for icons.
   - A message's author is `messaging/conversation/AuthorPicture` (`author.photo_tag`, only
     for who may read `directory.read`, and one's own). Text cut from a page or message is
-    `search/snippet.plainSnippet`. A release names what it is about in words
+    `search/snippet.plainSnippet`, which also mends what the cut left of a mention or link (on the
+    server `messaging/snippets.start_of` never cuts within one). A release names what it is about in words
     (`approvals/ApprovalWords`), never the call's arguments.
 - Calm views (review `2026-12-26-oberflaeche-eigene-bauteile.md`; Jan, 26 Dec 2026: our own
   components, improved by methods like unslop, no Astryx):
@@ -453,7 +466,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `calendar_event.created|updated`; never private ones) and `mail.received` (the intake,
   the ticket's id only; a personal mailbox never triggers anything, J3). A rule stands in
   its owner's DM only with `watch_space_id`, elsewhere only without. `COLLECTED` kinds
-  always wait a quiet time. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
+  always wait a quiet time and come in turns: a run is told of the objects waiting longest
+  (`MAX_OBJECTS`, files 4: `A_TURN`; pages 4 too for the agent that keeps the watched wiki), takes their events alone, the rule is due again while others
+  wait. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
   `event_repository` and the form's `eventForm.ts`. Only a STARTED term takes a rule's waiting
   events (`Fired.again`); a skipped one leaves them and looks again after a quiet time (budget:
   the next UTC day), the same skip in a row logged once; at most `event_models.MAX_WAITING`
@@ -472,7 +487,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (level 3) only where the space is `direct`. `message.posted` (from `message.created`, people
   in channels only, never one that mentions the rule's agent) and `read_channel`; a rule never
   hears what its own runs wrote. `create_automation` (always released) and `list_automations`
-  only alone with the person, never in an automation's run. `automations/times.py` tells a run
+  only alone with the person, never in an automation's run; the card names the zone that will
+  apply (`automation_tools.zone_of`, a subject of the release). `automations/times.py` tells a run
   the time and its last pass (`Asked.time`). Mail without a card: `mailbox.agents_send`
   (`outside_sending.on_its_own`), only the agent's own untouched draft for the same person and <
   `SAME_RECIPIENT` mails of agents a day and address; `ReadMail.automatic` wakes no rule (two
@@ -1635,9 +1651,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `time_zone` (`zone.ts`, `useCalendarZone`; the browser's while it has none or one
   the browser does not know; decision 9 as changed in Task 12a), named on the page
   with a link to the profile when the browser's differs (`ZoneNote.tsx`); the first
-  visit without one PATCHes the browser's zone once per browser and person
-  (localStorage `herd.calendar.zoneOffered:<id>`, marked by the mutation's own
-  `onSettled` on success or 422, and whenever the calendar sees a stored zone).
+  sign-in without one PATCHes the browser's zone from the app shell, once per browser and
+  person, never from an unattended tab (`profile/zoneOffer.useOfferZone`; localStorage
+  `herd.calendar.zoneOffered:<id>`, marked on success or 422, and whenever a stored zone is
+  seen).
   `queries.ts`: `useCalendars`, `useSpaceCalendars`,
   `useWindow` (pages of 100; grid views fetch page after page, the agenda on request;
   the last answer stays while the next window loads, so a view stays mounted and the
@@ -2992,14 +3009,18 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `effective_assignment` and reads with her roles; it is in no directory, mention, agent
     list, membership, automation, token or `/mcp` (409 `agent.built_in` where one tries). A
     chat is a DM with `conversation.chat` (place `ALONE`, never in `GET /api/dms`), really
-    deleted, 409 while a run is open.
+    deleted, 409 while a run is open. Whoever has no `ai.use` (any more) reads and deletes the
+    chats she has, nothing else (`AssistantOut.has_model`/`has_chats`; posting there 403
+    `assistant.no_model`). `AssistantOut.areas` names only what she can use now
+    (`assistant/reach.py`): a new area that needs a switch or something to be there asks there.
   - What it may do is stored as `agent_tool` rows alone; `assistant/areas` maps areas and modes
     (off, read, ask, write) to tools: a new catalog tool goes into an area there, or is named
     as left out.
   - `ask_agent` (`agents/toolbox/asking_agents.py`, SQL `ask_repository.py`): the question is a
     message of hers in her DM with the agent; the chat's run waits (`run_ask`,
     `asks.settle_due`) and the call runs again when the answer is there
-    (`ToolSpec.under_way`: a call that went out is never asked for a release again). The
+    (`ToolSpec.under_way`: a call that went out is never asked for a release again). An
+    `autonomous` agent is asked only after her release, whose card says so (`ask_subjects`). The
     answer brings everything the asked run read into `ctx.reads` (spaces, pages, marks), so
     the leak rule, policy and marks hold as if the chat had read it. `closing.close` deletes
     a run's rows. `control_repository.due_waiting` leaves out runs with an unanswered `run_ask`.
@@ -3075,6 +3096,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation
     as text (`collab/callout.mjs`). e2e `obsidian.spec.mjs`; private path
     `test_private_path_obsidian.py`.
+- A space's three exports have names of their own: `<slug>.zip`, `-obsidian.zip`, `-okf.zip`.
 - Open Knowledge Format (OKF 0.3; spec `2026-12-30-okf-und-ki-wikis-design.md`, part A;
   document `OKF.md`; no migration, no setting; `modules/wiki/okf/`): export
   `GET /api/spaces/{id}/export?format=okf`, import through the wiki's one import route
@@ -3100,10 +3122,20 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `agent.manage` and `space.manage` as a member. All words are in `texts.py` (de, en): how the
   agent works stands in its instructions and the page of rules, never in code. It gets only
   the writing tools for pages (`WRITES`). Who keeps a space is `_owners` (active agent, member,
-  a task of a person still acting). Frontend `features/wiki/care`. For it: a run an automation
+  a task of a person still acting); `SpaceOut.kept_by_ai` (`CareRepository.kept`, the same
+  meaning) tells every reader that it is so, also without `ai.use`, never by whom. Obstacle
+  `not_member`: an admin who reads the space by admin power alone. Frontend
+  `features/wiki/care` (`access.caresFor` decides who is offered it). For it: a run an automation
   started sees no drafts when its agent is `autonomous` (`allowed_actor(by_itself=)`), a page
   the rule's own agent changed starts no `page.changed` rule, `attachment.uploaded` is
-  `COLLECTED`, `read_page` comes in parts and names the page's files.
+  `COLLECTED`, `read_page` comes in parts and names the page's files. Whatever its
+  instructions: `guard.only_by_proposal` lets the carer's `update_page` write only the index and
+  the log named in its instructions (`CareRepository.kept_page`) and pages it, or an agent that
+  kept the wiki before it, wrote alone (`keepers_alone`); `makes_by_proposal` keeps `create_page`
+  out of the sources and from a second page of rules;
+  `CareRepository.lies_loose` keeps its rules from `space_files_page`; `space.imported` (outbox,
+  `space_id` only) brings its weekly check forward (`handlers.py`). The care's own tasks are the
+  agent's first `TASKS`, never told by their words.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,
@@ -5237,6 +5269,7 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     judged at every call), `ask_agent` only without a limit to spaces (`everywhere`: its
     run has all her rights). `ask_agent` holds the DM's row, refuses while a run is open
     there (nothing sent) and posts her message (`MessageService.post(..., asks=True)`).
+    An autonomous agent asked so acts without a release: her token is the order (`MCP.md`).
     `get_agent_run` knows only runs of this very token; an answer leaves only by
     `run_answer.may_leave`: everything behind it readable by the token's actor now, no
     draft, nothing of Drive, no personal mark, else `IN_THE_APP`. Behind it
@@ -5246,7 +5279,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     that wrote there before (`TokenRunRepository.earlier`); more than `MAX_RUNS` or a run
     gone: kept in. Judged closed: a run that called a tool outside `run_answer.JUDGED`
     keeps its answer in. A new catalog tool goes into `JUDGED` (only when its `Reads`
-    note all it brings) or `KEPT_IN` (`tests/test_run_answer_tools.py`); a new kind of
+    note all it brings) or `KEPT_IN` (`tests/test_run_answer_tools.py`); what
+    a list named (ids, not `Reads`) is judged through `agents/listed.py`, shared with the past
+    runs; a new kind of
     read (`Reads`) is judged there too. Questions and releases stay in the app. Tests
     `tests/factories_commissioning.py`, `test_mcp_agent_{tools,tickets}.py`,
     `test_private_path_mcp_agents.py`.

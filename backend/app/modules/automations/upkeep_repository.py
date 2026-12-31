@@ -5,9 +5,10 @@ Nothing of it is shown to anyone.
 The log's retention (`DueLoop.cleanup`): the events a term took go EVENT_RETENTION after
 that term, terms older than FIRING_RETENTION go with their events; never a term whose
 run is still open. Events waiting with a deleted rule go, and those taken in more than
-EVENT_RETENTION ago by a rule that is paused, or whose terms start no run (far beyond the
-longest quiet time); never those a rule overdue now is about to fire (after an outage). The
-periods are the retention catalogue's (`core/retention.py`).
+EVENT_RETENTION ago by a rule that is paused, whose terms start no run or that has more
+waiting than its turns take (far beyond the longest quiet time); never those a rule
+overdue now is about to fire (after an outage). The periods are the retention catalogue's
+(`core/retention.py`).
 """
 
 from datetime import datetime

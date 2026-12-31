@@ -8,7 +8,7 @@ import { ApprovalWords } from './ApprovalWords'
 
 const SPACE = '00000000-0000-7000-8000-000000000001'
 
-async function show(args: Record<string, unknown>) {
+async function show(args: Record<string, unknown>, summary = 'create_automation: kind=event') {
   mockApi({
     'GET /api/auth/me': makeMe(['ai.use']),
     'GET /api/spaces/:id': makeSpace({ id: SPACE, name: 'Support' }),
@@ -16,7 +16,7 @@ async function show(args: Record<string, unknown>) {
   })
   const approval = makeApproval({
     tool: 'create_automation',
-    summary: 'create_automation: kind=event',
+    summary,
     args: { instruction: 'Beantworte Fragen.', ...args },
   })
   await renderWithRouter(<ApprovalWords approval={approval} />)
@@ -37,7 +37,11 @@ describe('the release of an automatic task in words', () => {
   })
 
   test('a schedule reads as in "Meine Aufgaben"', async () => {
-    await show({ kind: 'recurring', cron: '0 9 * * 1-5', time_zone: 'Europe/Berlin' })
+    // The call names no zone: the server says which one applies.
+    await show(
+      { kind: 'recurring', cron: '0 9 * * 1-5', time_zone: null },
+      'create_automation: time_zone=Europe/Berlin',
+    )
     expect(await screen.findByText(/^Wann: .*09:00/)).toBeInTheDocument()
     expect(screen.getByText('Zeitzone: Europe/Berlin')).toBeInTheDocument()
   })

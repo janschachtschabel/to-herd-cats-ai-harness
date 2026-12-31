@@ -69,7 +69,7 @@ answer, answer in a thread).
 
 If the administration allows it, a person can also give an agent a task from her own AI
 client, such as Claude Code; it arrives here as her message, marked with the token's name
-([`MCP.md`](MCP.md#giving-ai-members-work)).
+([`MCP.md`](MCP.md#giving-agents-work)).
 
 ### Mentioning in channel and thread
 
@@ -159,13 +159,16 @@ It writes pages itself (`create_page`, `update_page`, level 3) only in spaces wh
 agents is "Write directly". The agent's page says so for every space, and whoever manages
 the space can change it there. In all other spaces it proposes.
 
+If the [AI chat](CHAT.md#asking-ai-agents) wants to ask such an agent for you, you release the
+question first; the card says that the agent works on its own.
+
 **It keeps asking**, also with the switch on: before every call of an external tool that
 writes, before inviting people from outside, for every tool set to "Only after approval",
 and before anything from your own mailbox, calendar or access leaves your conversation with
 it (the one exception: mail from a mailbox set to send [without asking](MAIL.md)). Rights, AI locks, daily budgets and the depth of chains hold as before.
 
-**The risk:** whoever writes a message, a ticket or an e-mail the agent reads can influence
-what it does. Switch it on only for agents whose level and spaces fit that.
+**The risk:** whoever writes something the agent reads can influence what it does: a message, a
+ticket, an e-mail, a page, a file, an imported wiki, a note on a whiteboard. Switch it on only for agents whose level and spaces fit that.
 
 **E-mails without a question.** Whoever owns a mailbox (for a team mailbox: whoever
 moderates it) can allow agents to send from it without a release; the app warns first and
@@ -274,7 +277,9 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   after the wiki); by filling in the form yourself; or **in words**: write to the agent in your
   direct message "tell me every morning what is new in the wiki", or put it into its
   instructions and press **Set up from the instructions** on its page. The agent then
-  suggests each task on a release card, and only your release creates it. What merely stands in
+  suggests each task on a release card, and only your release creates it. For a recurring task
+  and a regular check the card names the time zone they will run in: the one you asked for, else
+  the one in your profile, else UTC. What merely stands in
   the instructions wakes nobody.
 - **Every automatic task belongs to a person**, the owner. Its run runs on her behalf: her
   rights ∩ those of the agent ∩ the audience of the place apply (as for every run, see
@@ -300,11 +305,13 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   times in a row, and files come together and are converted first. Rules for changed pages,
   calendar events and new files therefore wait first: the
   run starts one quiet time after the first change (the form suggests 30 minutes) and
-  gets everything that happened until then. **Messages:** a rule at a channel hears that
+  gets what happened until then, the oldest first: at most 20 pages or events, or 4 files. If
+  more waits, the next run follows one quiet time later. **Messages:** a rule at a channel hears that
   channel and answers in the message's thread; in your own direct message it hears the
   channels of a space, or one of them. Only messages of people count, and none that
   mentions the agent anyway. If there is nothing to say, the agent stays silent
-  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports, a page the
+  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports (only an agent that
+  [keeps the space's wiki](WIKI-CARE.md) looks soon after one), a page the
   same agent changed (for rules about changed pages), the
   memory pages of agents, private events and deleted events. **Mail:** only the
   [intake of a team mailbox](MAIL.md) counts, once it has made a ticket or a reply from a
@@ -489,7 +496,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `search` | 1 | read | pages, tickets and converted files (files since M5 rest) by words and, with the semantic index, by meaning ([AI.md](AI.md#searching-by-words-and-by-meaning)) |
 | `read_page`, `read_ticket` | 1 | read | a page (long ones in parts, with the files on it), a ticket |
 | `read_attachment` | 1 | read | text of a converted file on a page, in parts (since M5 rest, see "Reading files") |
-| `list_boards`, `read_board` | 1 | read | whiteboards the agent may read and that are not locked for AI; what stands on one, by frame, with its connections (see [WHITEBOARDS.md](WHITEBOARDS.md#ai-members)) |
+| `list_boards`, `read_board` | 1 | read | whiteboards the agent may read and that are not locked for AI; what stands on one, by frame, with its connections (see [WHITEBOARDS.md](WHITEBOARDS.md#agents)) |
 | `list_tree` | 1 | read | readable spaces; pages of a space by path (without content), with `changed_since` only those changed since then |
 | `list_versions` | 1 | read | versions of a page (without content; only with `page.edit`) |
 | `search_tickets` | 1 | read | tickets by text and filters, also `changed_since` |
@@ -514,14 +521,14 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `create_ticket` | 2 | write | create a ticket (reporter: the agent) |
 | `suggest_board_notes` | 2 | write | 1 to 20 notes on a whiteboard as suggestions; people take them over or dismiss them (`board.edit` required) |
 | `link_ticket_page` | 2 | write | link a ticket to a page |
-| `update_page` | 3 | write | write a page, in two steps (diff, then write); only with `agent_write_policy = direct` |
+| `update_page` | 3 | write | write a page, in two steps (diff, then write); only with `agent_write_policy = direct`; for an agent that [keeps a wiki](WIKI-CARE.md) not pages of people, the sources and its rules |
 | `assign_ticket` | 3 | write | hand a ticket on, with the reason as a comment |
 | `post_message` | 3 | write | message into the run's conversation or a channel of a space the agent is a member of |
 | `propose_event` | 2 | propose | propose an event to the asking person (since M10, see "Writing calendars") |
 | `create_event`, `update_event` | 3 | write | create, change an event; only with `agent_write_policy = direct`, in the person's own calendar only alone with her and after a release (since M10) |
 | `invite_external` | 4 | write | invite addresses to her event in a calendar synced both ways with Google; always with a release (since M10) |
 | `draft_mail` | 2 | propose | draft of a mail in a mailbox the person may send from; sends nothing (since M11, see "Drafting and sending mail") |
-| `send_mail` | 4 | write | sends a draft, always only after the release of exactly this mail (since M11) |
+| `send_mail` | 4 | write | sends a draft, after the release of exactly this mail, or without one where the mailbox allows it (since M11) |
 | `ext_…` (external tool, `read`) | 2 | read | call of an external MCP tool; only with an entry |
 | `ext_…` (external tool, `write`) | 4 | write | call of an external MCP tool; only with an entry, always with a release |
 
@@ -1743,10 +1750,13 @@ in a fixed order:
    Otherwise the handler fires the term at once (with all still waiting). Every
    started term begins a new quiet time. Rules for
    `page.changed`, `calendar.changed` and `attachment.uploaded` always wait
-   (`event_rules.COLLECTED`): due one quiet time after the first event. Without waiting events a rule has no term and is never done.
+   (`event_rules.COLLECTED`): due one quiet time after the first event, and in turns: the run
+   learns of the objects that wait longest (20, files 4, `event_rules.A_TURN`), the term takes
+   their events alone, and the rule is due again one quiet time later while others wait. For an
+   agent that [keeps the space's wiki](WIKI-CARE.md) the page for loose files counts for nothing. Without waiting events a rule has no term and is never done.
    A paused rule misses what happens during its pause; events that were already waiting
    it keeps.
-   **Goes on waiting:** only a started term takes the waiting events. If it is skipped,
+   **Goes on waiting:** only a started term takes waiting events. If it is skipped,
    they stay, and the rule looks again after a quiet time (after `skipped_budget` on the
    next UTC day at the earliest). The same reason in a row stands in the log once and
    counts once in the metric. The newest 1,000 stay (`event_models.MAX_WAITING`), none
@@ -1796,8 +1806,8 @@ names, never with the task text (`automation.created`, `automation.updated`,
   creating.
 - `GET /api/automations`: one's own. `GET /api/agents/{agent_id}/automations`: those of
   an agent (only `agent.manage`, else 404 `agent.not_found`).
-  `GET /api/spaces/{space_id}/automations`: those with a place in the space that one
-  sees (whoever may not read the space: 404 `space.not_found`). Without `ai.use` and
+  `GET /api/spaces/{space_id}/automations`: those with a place in the space, and
+  the rules in a direct message that watch it, as far as one sees them (whoever may not read the space: 404 `space.not_found`). Without `ai.use` and
   without `agent.manage`: 404 `ai.not_found`.
 - `GET /api/automations/{id}`: the automatic task with agent, owner, place (`type`,
   `conversation_id`, `space_id`, `name`, `ticket_number`), schedule fields,
@@ -2396,9 +2406,9 @@ of at most 1,000 rows (one transaction each, rows of another worker skipped):
   from the term, the rule "not on its own effect" its events); never an event that a
   rule overdue now is about to fire (after an outage, say);
 - waiting events of a deleted rule, and those taken up more than 7 days ago
-  (`automation_event.taken_at`) while the rule is paused or its terms start no run for
-  that long. A term counts the waiting events in SQL and reads only the
-  identifiers of the newest 20; kind, count and these identifiers are copied for the run
+  (`automation_event.taken_at`) while the rule is paused, its terms start no run for
+  that long or more waits than its turns take. A term counts the waiting events in SQL and reads only the
+  identifiers it tells (at most 20); kind, count and these identifiers are copied for the run
   into the term's row on firing, every resumption reads this copy, never the rule;
 - the call rows of `/mcp` (`mcp_call`, see [`MCP.md`](MCP.md#usage-per-token)) after
   90 days (`MCP_CALL_RETENTION`; index on `mcp_call.created_at`, migration

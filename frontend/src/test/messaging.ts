@@ -90,6 +90,8 @@ export function shellRoutes(me: Me, spaces: Space[] = []) {
     'GET /api/assistant': {
       available: false,
       can_set_up: false,
+      has_model: false,
+      has_chats: false,
       agent_id: null,
       name: 'KI-Chat',
       areas: [],

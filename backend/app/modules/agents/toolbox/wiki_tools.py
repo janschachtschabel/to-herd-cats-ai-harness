@@ -17,7 +17,8 @@
   write (every save is a version), the write is a new version with source `agent`,
   the agent as author and the run, and a new generation ends live sessions. Never an
   agent's memory page: memory changes only through `update_memory`, which holds its
-  rules (review M6 2, finding 3).
+  rules (review M6 2, finding 3). The agent that keeps a wiki changes pages of people,
+  the sources and its rules by a proposal alone (`wiki_care/guard.py`).
 
 Nothing is deleted or put into the trash: no tool offers it. Every write goes through
 `writing.effect` (one savepoint; the audience check of `writing.leaks_into` first).
@@ -60,6 +61,7 @@ from app.modules.wiki.models import (
 )
 from app.modules.wiki.service import PageService
 from app.modules.wiki.visibility import PageReader
+from app.modules.wiki_care.guard import only_by_proposal
 from app.runtime.loop import ToolResult
 
 Content = Annotated[str, StringConstraints(min_length=1, max_length=MAX_CONTENT_CHARS)]
@@ -70,6 +72,10 @@ DIFF_LINES = 400  # shown to the model at most; the token binds the whole conten
 PROPOSE_INSTEAD = "This space takes changes from agents only as proposals: use propose_page_change."
 PROPOSED_ALREADY = "You proposed a page of this title here already; nobody has decided yet."
 USE_UPDATE_MEMORY = "This is an agent's memory page: change your memory with update_memory."
+A_PERSONS_PAGE = (
+    "You keep a wiki, and this page is not yours alone: a person wrote or changed it, or it "
+    "holds sources or your rules. Change it by a proposal: use propose_page_change."
+)
 PageTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TITLE_CHARS)
 ]
@@ -169,6 +175,8 @@ async def update_page(ctx: WriteContext, args: UpdatePageArgs) -> ToolResult:
         return refusal("wiki", PROPOSE_INSTEAD, attrs)
     if not await can(ctx.session, ctx.actor, Action.PAGE_EDIT, page.space_id):
         return refusal("wiki", "Not allowed here.", attrs)
+    if await _kept_from(ctx, page):
+        return refusal("wiki", A_PERSONS_PAGE, attrs)
     draft = page.status == PageStatus.DRAFT  # only the space's editors read it
     if why := await leaks_into(ctx, page.space_id, editors_only=draft):
         return refusal("wiki", why, attrs)
@@ -226,7 +234,14 @@ async def update_subjects(ctx: ToolContext, args: UpdatePageArgs) -> list[Subjec
     page = await readable_page(ctx, args.page_id)
     if page is None or args.token != _token(ctx, page, args.content_md):
         return None
-    return [page_subject(page)]
+    return None if await _kept_from(ctx, page) else [page_subject(page)]
+
+
+async def _kept_from(ctx: WriteContext, page: Page) -> bool:
+    writer = by(ctx).principal
+    return writer.type == PrincipalType.AGENT and await only_by_proposal(
+        ctx.session, writer.id, page
+    )
 
 
 def page_subject(page: Page) -> Subject:

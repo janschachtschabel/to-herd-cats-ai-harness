@@ -9,7 +9,9 @@ For each rule (its row locked, in a fixed order):
    A changed page starts nothing either when any run of the rule's own agent changed it.
 2. Its filters (`ticket.created`: a tag, a kind) are read on the ticket as it is now; a
    rule about messages (`message.posted`) hears its own channel, one in a DM those of the
-   space it watches or the one it names.
+   space it watches or the one it names. An agent that keeps a space's wiki hears
+   nothing of the space's page for loose files (what one attaches to the AI chat or
+   puts down among the files): those are no sources.
 3. An event about an object the rule's run could not read at its place is not taken
    in (`event_sight.py`): nothing of it reaches the place or the log.
 4. The event is taken in once (`automation_event`, keyed by rule and event): an event
@@ -27,7 +29,10 @@ For each rule (its row locked, in a fixed order):
    (`term.fire`); a run is told the kind, the count and the ids of the newest
    MAX_OBJECTS objects, counted in SQL and copied to the term's row as it fires
    (`runs.assignment` reads the copy). A new quiet time starts with every term.
-7. Only a term that starts a run takes the waiting events. Skipped (the previous run
+   A kind of `COLLECTED` comes in turns, as each object is work of its own: a run is told
+   of those that wait longest, MAX_OBJECTS or as many as `_a_turn` says, and takes their
+   events alone; the others go on waiting and the rule is due again a quiet time later.
+7. Only a term that starts a run takes waiting events. Skipped (the previous run
    still open, a budget reached, the agent paused, the place closed), they go on
    waiting and the rule looks again a quiet time later, after a budget not before the
    next UTC day; the same skip is logged once (`term.fire`). What waits stays bounded:
@@ -38,6 +43,7 @@ For each rule (its row locked, in a fixed order):
 Times come from the caller ("now"): the handler's clock, the due loop's.
 """
 
+import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -54,6 +60,7 @@ from app.modules.automations.models import Automation, EventType, FiringOutcome
 from app.modules.automations.repository import AutomationRepository
 from app.modules.automations.term import Fired, fire
 from app.modules.calendars import event_writes as calendar_events
+from app.modules.wiki_care.repository import CareRepository
 
 _OF_OTHER_NAMES = frozenset({EventType.CALENDAR_CHANGED, EventType.MESSAGE_POSTED})
 # The outbox events the rules listen to, and the kind of rule each concerns.
@@ -66,6 +73,10 @@ SOURCES: dict[str, EventType] = {
 COLLECTED = frozenset(
     {EventType.PAGE_CHANGED, EventType.CALENDAR_CHANGED, EventType.ATTACHMENT_UPLOADED}
 )
+# How many objects a run takes at once, where that is less than MAX_OBJECTS: files are read
+# to the end, one by one. A page may be a source for the agent that keeps the space's wiki.
+A_TURN = {EventType.ATTACHMENT_UPLOADED: 4}
+SOURCES_A_TURN = 4
 # Ids of a payload that are no object a run is told of.
 NOT_OBJECTS = frozenset({"conversation_id", "run_id"})
 
@@ -154,10 +165,13 @@ async def _fire(
     due_at: datetime,
     now: datetime,
 ) -> Fired:
-    count, depth = await repo.waiting(rule.id)
     assert rule.event_type is not None  # an event rule
-    objects = await repo.newest_objects(rule.id, MAX_OBJECTS)
-    note = EventNote(rule.event_type, count, objects)
+    kind = EventType(rule.event_type)
+    in_turns = kind in COLLECTED
+    objects = await repo.objects(rule.id, await _a_turn(session, rule, kind), oldest=in_turns)
+    turn = objects if in_turns else None  # None: every waiting event
+    count, depth = await repo.waiting(rule.id, turn)
+    note = EventNote(kind, count, objects)
     fired = await fire(session, rule, due_at, now, chain_depth=depth, event=note)
     if fired.outcome is None:  # paused: the events wait for it to run again
         rule.next_due_at = due_at
@@ -167,8 +181,10 @@ async def _fire(
     rule.quiet_until = now + timedelta(seconds=rule.quiet_seconds)
     if fired.outcome == FiringOutcome.STARTED:
         assert fired.firing_id is not None
-        await repo.assign(rule.id, fired.firing_id)
-        rule.next_due_at = None
+        await repo.assign(rule.id, fired.firing_id, about=turn)
+        await repo.keep_newest_waiting(rule.id, MAX_WAITING)
+        left, _ = await repo.waiting(rule.id)
+        rule.next_due_at = rule.quiet_until if left else None
     else:
         await repo.keep_newest_waiting(rule.id, MAX_WAITING)
         rule.next_due_at = rule.quiet_until
@@ -177,6 +193,13 @@ async def _fire(
             rule.next_due_at = max(rule.next_due_at, next_day)
     await session.flush()
     return fired
+
+
+async def _a_turn(session: AsyncSession, rule: Automation, kind: EventType) -> int:
+    if kind == EventType.PAGE_CHANGED:
+        kept = await CareRepository(session, rule.org_id).spaces_of(rule.agent_id)
+        return SOURCES_A_TURN if rule.watch_space_id in kept else MAX_OBJECTS
+    return A_TURN.get(kind, MAX_OBJECTS)
 
 
 def _says_nothing(event: Event) -> bool:
@@ -195,6 +218,11 @@ async def _matches(repo: EventRuleRepository, rule: Automation, event: Event) ->
         said_in = str(event.payload["conversation_id"])
         listens = rule.filter_conversation_id if rule.watch_space_id else rule.conversation_id
         return listens is None or said_in == str(listens)
+    if rule.event_type in (EventType.ATTACHMENT_UPLOADED, EventType.PAGE_CHANGED):
+        assert event.space_id is not None  # `on_event`
+        page_id = uuid.UUID(event.payload["page_id"])
+        care = CareRepository(repo.session, rule.org_id)
+        return not await care.lies_loose(rule.agent_id, event.space_id, page_id)
     if rule.event_type != EventType.TICKET_CREATED:
         return True
     if rule.filter_ticket_kind is not None:

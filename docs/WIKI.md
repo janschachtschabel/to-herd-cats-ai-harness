@@ -195,13 +195,14 @@ The Markdown editor stays for whoever prefers it: "More actions" → **Edit as M
   can also be downloaded on its own as `.md`. While an export reads files or an import
   stores them, no database connection is held; the pages of an import then appear all
   at once or not at all. A file the archive cannot give is skipped as `unreadable`; if
-  the storage cannot write (a full disk, say), the import fails.
+  the storage cannot write (a full disk, say), the import fails. The file is named after the
+  space; `-obsidian` or `-okf` at its end tells the other two forms of export.
 - **Obsidian:** a ZIP of an Obsidian vault is imported as it is, "Export for Obsidian
   (ZIP)" gives a space as a vault, and a plugin keeps a folder and a space in step
   ([OBSIDIAN.md](OBSIDIAN.md)).
 - **Open Knowledge Format:** a space leaves as a bundle other AI tools can read, and such a
   bundle arrives as pages ([OKF.md](OKF.md)).
-- **AI care**: an AI member can keep a space's wiki from its sources
+- **AI care**: an agent can keep a space's wiki from its sources
   ([WIKI-CARE.md](WIKI-CARE.md)).
 - **Properties:** a page can carry properties like a note's (`status: active`). They
   come with a note from Obsidian, stand above the text and are changed under "More

@@ -51,9 +51,10 @@ function ChannelWord({ id, words }: { id: string; words: 'watches' | 'reports' |
 }
 
 /** An automatic task an agent wants to set up, in words: what it would do, when, and
- *  the channels it listens to and answers in. The space stands beside it
- *  (`ApprovalWords`), and every argument in full below. */
-export function AutomationWords({ args }: { args: Args }) {
+ *  the channels it listens to and answers in. `zone` is the one the server says will apply,
+ *  also when the call names none. The space stands beside it (`ApprovalWords`), and every
+ *  argument in full below. */
+export function AutomationWords({ args, zone }: { args: Args; zone: string | null }) {
   const { t, i18n } = useTranslation()
   const instruction = text(args, 'instruction')
   const at = text(args, 'at')
@@ -70,7 +71,6 @@ export function AutomationWords({ args }: { args: Args }) {
   const reports = text(args, 'report_to_channel_id')
   // A rule about messages that answers in a channel listens in that very one.
   const listens = event === 'message.posted'
-  const zone = text(args, 'time_zone')
   return (
     <>
       {instruction && (

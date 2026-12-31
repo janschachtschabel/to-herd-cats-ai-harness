@@ -4,9 +4,11 @@ import { afterEach, vi } from 'vitest'
 import i18n from '@/lib/i18n'
 import { clearNotices } from '@/lib/notify'
 import '@/lib/schemas'
+import { noteSignedIn } from '@/lib/signedIn'
 
 afterEach(() => {
   cleanup()
+  noteSignedIn(null) // the next test may sign somebody else in
   clearNotices()
   vi.restoreAllMocks()
   localStorage.clear()

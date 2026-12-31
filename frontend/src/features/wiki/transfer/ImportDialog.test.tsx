@@ -20,8 +20,10 @@ async function imported(result: object) {
   })
   const { user } = await renderApp('/spaces/space-1')
   await user.click(await screen.findByRole('button', { name: 'Aktionen für diesen Bereich' }))
-  await user.click(await screen.findByRole('menuitem', { name: 'Markdown importieren …' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Markdown importieren' })
+  await user.click(await screen.findByRole('menuitem', { name: 'Importieren …' }))
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Markdown, Obsidian oder OKF importieren',
+  })
   // jsdom's File is not a body the test's fetch accepts: a Blob with a name stands in.
   const file = Object.assign(await new Response('zip').blob(), { name: 'wiki.zip' })
   const input = within(dialog).getByLabelText('ZIP-Datei')

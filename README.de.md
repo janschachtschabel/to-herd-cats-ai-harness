@@ -39,7 +39,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
   **Tagesansicht** mit dem, was sich seit dem letzten Arbeitstag geändert hat, und
   **mein Board** über alle Bereiche.
 - **Whiteboards**, um gemeinsam Ideen zu sammeln: Notizzettel, Rahmen und Pfeile, von
-  mehreren zugleich live bearbeitet; KI-Mitarbeiter lesen sie und schlagen Notizen vor
+  mehreren zugleich live bearbeitet; Agenten lesen sie und schlagen Notizen vor
   ([Whiteboards](docs/de/WHITEBOARDS.md)).
 
 ### Kommunikation
@@ -86,15 +86,21 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
   Seiten, Tickets, Nachrichten, Termine und Mail-Entwürfe, jeder Schritt in den Rechten
   der Person, die gefragt hat.
 - **Sie behalten die Kontrolle**: Jeder Agent hat eine Stufe (lesen, vorschlagen,
-  schreiben) und eine Liste erlaubter Werkzeuge; eine Mail senden, Außenstehende
-  einladen und fremde Werkzeuge aufrufen wartet immer auf Ihre Freigabe. Jeder Bereich
+  schreiben) und eine Liste erlaubter Werkzeuge; Außenstehende einladen
+  und fremde Werkzeuge aufrufen, die etwas ändern, wartet immer auf Ihre Freigabe, eine Mail
+  senden auch, wenn Sie es für Ihr Postfach nicht anders erlauben. Jeder Bereich
   legt fest, welche Daten zu welcher Art von Anbieter dürfen, und einzelne Seiten und
   Dateien lassen sich für KI sperren.
 - **Skills und Gedächtnis**: Anleitungen im SKILL.md-Format, eine Bibliothek mit 40
   fertigen Skills, Gedächtnisseiten je Agent und Bereich und ein persönlicher Agent für
   jede Person.
 - **Automatische Aufgaben**: einmalige und wiederkehrende Aufgaben für Agenten, Regeln auf
-  Ereignisse, mit Budgets je Organisation, Person und Agent.
+  Ereignisse, mit Budgets je Organisation, Person und Agent. Mit einem eigenen Schalter
+  [arbeitet ein Agent selbstständig](docs/de/AGENTEN.md#agenten-die-selbstständig-arbeiten)
+  und fragt nicht jedes Mal.
+- **Ein Wiki, das KI pflegt**: Sie legen Quellen in einen Bereich, und ein Agent schreibt
+  daraus verknüpfte Seiten oder schlägt sie vor und prüft das Wiki jede Woche
+  ([KI-Pflege](docs/de/WIKI-PFLEGE.md)).
 - **MCP** in beide Richtungen: Claude Code, Codex und andere Programme nutzen die App mit
   einem Zugangstoken, und Agenten nutzen die Werkzeuge fremder MCP-Server wie GitHub oder
   GitLab.
@@ -124,7 +130,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](docs/images/tour/de/34-administration.webp)
 
-Jede Ansicht in 54 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
+Jede Ansicht in 56 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
 [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md).
 
 ## Installation

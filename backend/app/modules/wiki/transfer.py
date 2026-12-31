@@ -38,6 +38,7 @@ from app.modules.audit.recorder import record
 from app.modules.wiki import archive
 from app.modules.wiki.attachment_links import Manifest, rewrite_links
 from app.modules.wiki.attachments import AttachmentService
+from app.modules.wiki.events import space_imported
 from app.modules.wiki.import_files import ImportFile, store_files
 from app.modules.wiki.import_layout import ArchiveFile, layout, page_title, title_of
 from app.modules.wiki.import_page import read_page
@@ -92,6 +93,8 @@ class PageImport:
             "skipped": len(self.result.skipped),
         }
         await record(self.session, actor, "space.imported", "space", space_id, details)
+        if self.result.created or self.result.attachments:
+            await space_imported(self.session, actor, space_id)
         return self.result
 
     async def _import(self, zipped: zipfile.ZipFile) -> None:

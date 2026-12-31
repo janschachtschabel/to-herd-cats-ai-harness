@@ -15,8 +15,10 @@
     "composer": "Message to the AI chat",
     "off": {
       "person": "The AI chat is not available at the moment. Your administrators can switch it on.",
-      "manager": "The AI chat was switched off, or no AI model is assigned to you. You change both in the administration.",
-      "noModel": "No AI model is assigned to you yet. As soon as you have one, you can chat here.",
+      "manager": "The AI chat is switched off. You switch it on again in the administration.",
+      "noModel": "No AI model is assigned to you. As soon as you have one, you can chat here.",
+      "noModelPerson": "No AI model is assigned to you. You can read and delete the chats you have. For new ones, please ask your administrators.",
+      "chatNoModel": "No AI model is assigned to you. You can read and delete this chat, but not go on writing.",
       "setUp": "AI chat settings",
       "chat": "The AI chat is not available at the moment. You can read this chat, but no answer will come."
     },
@@ -54,9 +56,9 @@
         "calendar": "Look at events, find free times, propose events",
         "mail": "Read mail and draft replies",
         "drive": "Read linked files from Google Drive",
-        "channels": "Write messages into channels",
+        "channels": "Read channels and write messages there",
         "boards": "Read whiteboards and suggest notes",
-        "agents": "Ask AI agents and sum up their answers",
+        "agents": "Ask agents and sum up their answers",
         "memory": "Remember what you tell it to"
       }
     },
@@ -65,7 +67,7 @@
       "tickets": "Which tickets are assigned to me, and which is the most urgent?",
       "calendar": "Which events do I have this week?",
       "mail": "Sum up my latest mail and tell me where I should reply.",
-      "agents": "Which AI agents do we have, and what can they help with?",
+      "agents": "Which agents do we have, and what can they help with?",
       "text": "Help me word a text: "
     },
     "files": {
@@ -104,7 +106,7 @@
         "help": "Read files that are linked to pages, tickets or spaces."
       },
       "channels": {
-        "label": "Messages into channels",
+        "label": "Channels",
         "help": "Read in channels the person reads, and write in the chat’s name where the person may write."
       },
       "boards": {
@@ -112,7 +114,7 @@
         "help": "Read what stands on whiteboards that are not locked for AI. With “Asks before every change” it also suggests notes; these appear at once, and only people take them over."
       },
       "agents": {
-        "label": "Asking AI agents",
+        "label": "Asking agents",
         "help": "Ask your agents for advice. The question and the answer stand in the person’s direct message with the agent."
       },
       "memory": {
@@ -177,6 +179,7 @@
       "version_conflict": "The settings of the AI chat were changed meanwhile. Please reload.",
       "mode_invalid": "This setting does not exist for the area.",
       "off": "The AI chat is switched off at the moment, or no model is assigned to you.",
+      "no_model": "No AI model is assigned to you. You can read and delete your chats, but not go on writing.",
       "chat_not_found": "This chat does not exist (any more).",
       "chat_busy": "The AI is still working in this chat. Wait for its answer or cancel it, then you can delete it.",
       "chat_version_conflict": "The chat was renamed meanwhile. Please reload."
