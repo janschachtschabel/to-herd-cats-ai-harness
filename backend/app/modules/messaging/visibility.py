@@ -13,7 +13,8 @@ Rights (spec 5.3) come only from `core/access.py`:
 - A ticket thread lives in its ticket's space and is seen by whoever may read tickets
   there; writing in it needs `channel.post` there, as in a page thread.
 - A direct message belongs to no space: its participants see it and write in it
-  (guests too), nobody else. It has nothing to manage.
+  (guests too), nobody else. It has nothing to manage. A chat with the assistant is
+  written in only with `ai.use` (403 `assistant.no_model`): without a model she reads it.
 """
 
 import uuid
@@ -29,7 +30,8 @@ from app.core.access import (
     space_ids_with,
     visible_space_ids,
 )
-from app.core.errors import Conflict, NotFound
+from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.principal import PrincipalType
 from app.modules.messaging.models import Conversation, ConversationKind
 from app.modules.messaging.repository import ConversationRepository, ConversationScope
 
@@ -95,7 +97,7 @@ class ConversationReader:
         if conversation.archived_at is not None:
             return False
         if conversation.kind == ConversationKind.DM:
-            return True
+            return await self._answers(actor, conversation)
         if conversation.space_id is None:
             return False
         return await can(self.session, actor, Action.CHANNEL_POST, conversation.space_id)
@@ -105,5 +107,13 @@ class ConversationReader:
         (403 without it, 409 archived)."""
         if conversation.kind != ConversationKind.DM:
             await self.require_in_space(actor, Action.CHANNEL_POST, conversation)
+        elif not await self._answers(actor, conversation):
+            raise Forbidden(code="assistant.no_model")
         if conversation.archived_at is not None:
             raise Conflict(code="conversation.archived")
+
+    async def _answers(self, actor: Actor, conversation: Conversation) -> bool:
+        """Whether a person may write here for an answer: a chat needs `ai.use`."""
+        if not conversation.chat or actor.principal.type != PrincipalType.USER:
+            return True
+        return await can(self.session, actor, Action.AI_USE)

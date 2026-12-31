@@ -13,6 +13,6 @@ test.each(['/chat', `/chat/${ID}`])(
     await renderApp(path)
     expect(await screen.findByRole('heading', { level: 1, name: 'KI-Chat' })).toBeVisible()
     expect(screen.getByText(/Für dich ist keine KI freigeschaltet/)).toBeVisible()
-    expect(api.find('GET', '/api/assistant')).toHaveLength(0)
+    expect(api.find('GET', '/api/assistant/chats')).toHaveLength(0)
   },
 )

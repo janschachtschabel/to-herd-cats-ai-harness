@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/features/shared/states'
 import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
-import { ApiError } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ChatList } from './ChatList'
 import { ChatOff } from './ChatOff'
@@ -29,10 +28,13 @@ export function ChatPage({
   const assistant = useAssistant()
   const field = useRef<HTMLTextAreaElement>(null)
 
-  if (assistant.isPending && assistant.fetchStatus !== 'idle') return <LoadingState />
-  if (assistant.isError && !(assistant.error instanceof ApiError && assistant.error.status === 404))
+  if (assistant.isPending) return <LoadingState />
+  if (assistant.isError)
     return <ErrorState error={assistant.error} onRetry={() => void assistant.refetch()} />
-  if (!assistant.data) {
+  const { available, can_set_up: canSetUp, without_tools: withoutTools, areas } = assistant.data
+  const hasModel = assistant.data.has_model
+  // Nothing to begin, to set up or to read.
+  if (!hasModel && !canSetUp && !assistant.data.has_chats) {
     return (
       <>
         <PageHeader title={t('assistant.title')} />
@@ -40,13 +42,11 @@ export function ChatPage({
       </>
     )
   }
-  const { available, can_set_up: canSetUp, without_tools: withoutTools } = assistant.data
-  const areas = withoutTools ? [] : assistant.data.areas
   const begin = () => {
     if (chatId) void navigate({ to: '/chat', state: { chatFocus: 'field' } })
     else field.current?.focus()
   }
-  // Chats already held stay readable while the chat is switched off.
+  // Chats already held stay readable while the chat is switched off or one has no model.
   return (
     <div
       className={cn(
@@ -79,6 +79,7 @@ export function ChatPage({
             message={message}
             areas={areas}
             available={available}
+            hasModel={hasModel}
           />
         ) : (
           <div className="lg:h-full lg:overflow-y-auto">
@@ -86,7 +87,7 @@ export function ChatPage({
             {available ? (
               <ChatStart areas={areas} withoutTools={withoutTools} field={field} />
             ) : (
-              <ChatOff canSetUp={canSetUp} noRow={assistant.data.agent_id === null} />
+              <ChatOff canSetUp={canSetUp} hasModel={hasModel} />
             )}
           </div>
         )}

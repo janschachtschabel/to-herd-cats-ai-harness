@@ -32,6 +32,8 @@ describe('setting the AI chat up', () => {
       'GET /api/assistant': {
         available: true,
         can_set_up: true,
+        has_model: true,
+        has_chats: false,
         agent_id: 'agent-chat',
         name: 'KI-Chat',
         areas: [],

@@ -14,14 +14,16 @@ import { ChatActions } from './ChatActions'
 import { fileDrop } from './files/drop'
 import { useComposerFiles } from './files/useComposerFiles'
 import { useChatFocus } from './focus'
-import type { AreaState } from './queries'
+import type { Area } from './queries'
 
 interface Shown {
   chatId: string
   thread?: string
   message?: string
-  areas: readonly AreaState[]
+  areas: readonly Area[]
   available: boolean
+  /** Without a model one reads and deletes one's chats, and writes nothing. */
+  hasModel: boolean
 }
 
 /** One chat: its title, the messages and the field to write in. */
@@ -53,6 +55,7 @@ function OpenChat({
   message,
   areas,
   available,
+  hasModel,
   conversation,
 }: Shown & { conversation: Conversation }) {
   const { t } = useTranslation()
@@ -83,17 +86,18 @@ function OpenChat({
           <h1 tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-semibold">
             {title}
           </h1>
-          <ChatActions chat={conversation} onDeleted={deleted} />
+          <ChatActions chat={conversation} canRename={hasModel} onDeleted={deleted} />
         </div>
         <InspectionNotes conversation={conversation} />
-        {!available && (
+        {!available && hasModel && (
           <p role="status" className="mt-2 text-sm text-amber-800 dark:text-amber-300">
             {t('assistant.off.chat')}
           </p>
         )}
       </header>
       <ConversationPane
-        conversation={conversation}
+        conversation={hasModel ? conversation : { ...conversation, can_post: false }}
+        cannotPost={hasModel ? undefined : t('assistant.off.chatNoModel')}
         spaceRole={undefined}
         thread={thread ?? null}
         onThread={(id) =>

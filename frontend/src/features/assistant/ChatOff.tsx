@@ -3,17 +3,18 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/features/shared/states'
 
-/** No chat now: switched off, or no model assigned; whoever may change it gets the way
- *  there. As long as nobody ever chatted or saved (`noRow`) the chat is on, so the model is
- *  what is missing. */
-export function ChatOff({ canSetUp, noRow }: { canSetUp: boolean; noRow: boolean }) {
+/** No chat now: no model assigned, or switched off; whoever may change it gets the way
+ *  there. */
+export function ChatOff({ canSetUp, hasModel }: { canSetUp: boolean; hasModel: boolean }) {
   const { t } = useTranslation()
-  if (canSetUp && noRow) {
+  if (!hasModel) {
     return (
-      <EmptyState text={t('assistant.off.noModel')}>
-        <Button asChild variant="outline">
-          <Link to="/admin/ai/assignments">{t('assistant.admin.modelLink')}</Link>
-        </Button>
+      <EmptyState text={t(canSetUp ? 'assistant.off.noModel' : 'assistant.off.noModelPerson')}>
+        {canSetUp && (
+          <Button asChild variant="outline">
+            <Link to="/admin/ai/assignments">{t('assistant.admin.modelLink')}</Link>
+          </Button>
+        )}
       </EmptyState>
     )
   }

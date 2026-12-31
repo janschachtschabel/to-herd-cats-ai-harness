@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import exists, select
+from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Actor
@@ -16,20 +16,26 @@ class ChatRepository:
     def __init__(self, session: AsyncSession, actor: Actor) -> None:
         self.session, self.actor = session, actor
 
-    async def own(self, chat_id: uuid.UUID) -> Conversation | None:
-        """The chat, locked, if it is the actor's."""
-        hers = exists().where(
+    def _hers(self) -> tuple[ColumnElement[bool], ...]:
+        """The actor's chats."""
+        takes_part = exists().where(
             ConversationParticipant.conversation_id == Conversation.id,
             ConversationParticipant.principal_type == self.actor.principal.type,
             ConversationParticipant.principal_id == self.actor.principal.id,
         )
+        return (Conversation.org_id == self.actor.org_id, Conversation.chat.is_(True), takes_part)
+
+    async def any(self) -> bool:
+        stmt = select(exists(select(Conversation.id).where(*self._hers())))
+        return bool(await self.session.scalar(stmt))
+
+    async def own(self, chat_id: uuid.UUID) -> Conversation | None:
+        """The chat, locked, if it is the actor's."""
         stmt = (
             select(Conversation)
             .where(
-                Conversation.org_id == self.actor.org_id,
+                *self._hers(),
                 Conversation.id == chat_id,
-                Conversation.chat,
-                hers,
             )
             .with_for_update()
             .execution_options(populate_existing=True)

@@ -2992,7 +2992,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `effective_assignment` and reads with her roles; it is in no directory, mention, agent
     list, membership, automation, token or `/mcp` (409 `agent.built_in` where one tries). A
     chat is a DM with `conversation.chat` (place `ALONE`, never in `GET /api/dms`), really
-    deleted, 409 while a run is open.
+    deleted, 409 while a run is open. Whoever has no `ai.use` (any more) reads and deletes the
+    chats she has, nothing else (`AssistantOut.has_model`/`has_chats`; posting there 403
+    `assistant.no_model`). `AssistantOut.areas` names only what she can use now
+    (`assistant/reach.py`): a new area that needs a switch or something to be there asks there.
   - What it may do is stored as `agent_tool` rows alone; `assistant/areas` maps areas and modes
     (off, read, ask, write) to tools: a new catalog tool goes into an area there, or is named
     as left out.

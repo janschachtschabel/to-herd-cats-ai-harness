@@ -20,9 +20,10 @@ anfügen, senden. Mit dieser ersten Nachricht entsteht der Chat, und aus ihr kom
 „Neuer Chat“ führt wieder auf diese Seite. Du kannst einen Chat umbenennen und löschen;
 gelöscht sind seine Nachrichten endgültig.
 
-Was der Chat bei euch kann, steht auf der Startseite, mit ein paar Fragen zum Einstieg: Ein
-Klick schreibt eine davon in das Feld, dort kannst du sie vor dem Senden ergänzen. Gut zu
-wissen:
+Was der Chat für dich kann, steht auf der Startseite, mit ein paar Fragen zum Einstieg. Dort
+steht nur, was es für dich gerade gibt: E-Mail zum Beispiel erst, wenn du ein eigenes Postfach
+für KI geöffnet hast, Google Drive nur, wo Dateien verknüpft sind. Ein Klick schreibt eine der
+Fragen in das Feld, dort kannst du sie vor dem Senden ergänzen. Gut zu wissen:
 
 - **Er sieht nie mehr als du.** Er liest mit deinen Mitgliedschaften. Für KI gesperrte
   Bereiche, Seiten und Dateien bleiben ihm verborgen, bei dir wie bei allen.
@@ -36,7 +37,8 @@ wissen:
   Startseite: Der Chat antwortet dann nur aus dem, was das Modell selbst weiß und was du
   schreibst.
 - **Ist der Chat ausgeschaltet**, bleibt der Eintrag in der Seitenleiste, solange du Chats hast:
-  Lesen und löschen kannst du sie weiterhin.
+  Lesen und löschen kannst du sie weiterhin. Dasselbe gilt, wenn dir kein KI-Modell mehr
+  zugeordnet ist; weiterschreiben kannst du dann nicht.
 
 ### Dokumente
 
@@ -94,9 +96,9 @@ Gebiet, was der Chat darf:
 | Kalender | Termine, freie Zeiten | vorschlagen, anlegen, ändern, einladen |
 | E-Mail | eigene Postfächer, die die Person für KI geöffnet hat | Entwurf, senden (immer mit Freigabe) |
 | Google Drive | verknüpfte Dateien | – |
-| Nachrichten in Kanäle | – | schreiben |
+| Kanäle | Kanäle, die die Person liest | Nachrichten schreiben |
 | Whiteboards | was darauf steht | Notizen vorschlagen, die Menschen übernehmen |
-| KI-Agenten fragen | – | fragen |
+| Agenten fragen | – | fragen |
 | Gedächtnis | – | Notizen im eigenen Bereich der Person |
 
 Die Einstellungen bedeuten:
@@ -114,7 +116,8 @@ freigeben. Setzt du ein einzelnes Werkzeug, zeigt sein Gebiet „Einzeln eingest
 für das Gebiet wieder eine Einstellung wählst.
 
 Ausschalten löscht nichts: Die Chats bleiben lesbar und löschbar, Antworten kommen keine mehr.
-Änderungen stehen im Protokoll („KI-Chat eingestellt“).
+Dasselbe gilt für eine Person, der kein KI-Modell (mehr) zugeordnet ist: Sie liest und löscht
+ihre Chats, schreibt aber nicht weiter, und der Chat sagt, warum. Änderungen stehen im Protokoll („KI-Chat eingestellt“).
 
 Wer von 1.3.0 aktualisiert und mehrere App-Prozesse nebeneinander betreibt, lässt den Chat
 erst nutzen, wenn alle die neue Version haben: Ein Prozess mit 1.3.0 zeigt die KI-Chats unter den

@@ -5,9 +5,11 @@ direct messages. A chat's title is its first message's first line until she name
 An organisation's first chat makes the assistant (`setup.first_use`): it is on until an
 administrator switches it off (409 `assistant.off`).
 Deleting one deletes its messages and runs for good (foreign keys), while a run is open
-409 `assistant.chat_busy`. Whoever has no AI has no chats (404 `assistant.not_found`);
-another person's answers like an unknown id (404 `assistant.chat_not_found`), an admin's
-look into it goes the way of every DM (`messaging/inspect.py`)."""
+409 `assistant.chat_busy`. Whoever has no AI (any more) reads and deletes the chats she
+has, and nothing else (writing there: `messaging/visibility.py`); without a chat there is
+nothing for her (404 `assistant.not_found`), and `standing` says only that. Another
+person's answers like an unknown id (404 `assistant.chat_not_found`), an admin's look into it
+goes the way of every DM (`messaging/inspect.py`)."""
 
 import hashlib
 import uuid
@@ -22,7 +24,8 @@ from app.core.principal import PrincipalType, SystemRole
 from app.modules.agents.models import Agent, AgentStatus
 from app.modules.agents.repository import AgentRepository
 from app.modules.ai.effective import effective_assignment
-from app.modules.assistant.areas import DEFAULTS, Area, Mode, modes_of
+from app.modules.assistant.areas import DEFAULTS, Area, modes_of
+from app.modules.assistant.reach import reachable
 from app.modules.assistant.repository import ChatRepository
 from app.modules.assistant.setup import first_use, not_found
 from app.modules.messaging.dms import DmEntry, DmService, Opened
@@ -33,8 +36,10 @@ from app.modules.messaging.models import Conversation
 class Standing:
     available: bool
     can_set_up: bool
-    agent: Agent | None  # None: nobody chatted yet
-    modes: dict[Area, Mode | None]
+    has_model: bool  # else she only reads and deletes the chats she has
+    has_chats: bool
+    agent: Agent | None  # None: nobody chatted yet, or it is not hers to know
+    areas: list[Area]  # what the chat can use for her now (`reach.py`)
     without_tools: bool  # her model can use none of the areas
 
 
@@ -44,24 +49,28 @@ class ChatService:
         self.dms = DmService(session)
 
     async def standing(self, actor: Actor) -> Standing:
-        """Whether she may chat now, or set the chat up, and what it may do."""
+        """Whether she may chat now, or set the chat up, and what it may use for
+        her. Whoever has no AI hears no more than that."""
+        chats = await ChatRepository(self.session, actor).any()
         manages = await can(self.session, actor, Action.AGENT_MANAGE)
         uses = await _uses(self.session, actor)
         if not (uses or manages):
-            raise not_found()
-        own = await effective_assignment(self.session, actor.org_id, actor.principal.id)
-        bare = own is not None and not own.supports_tools
+            return Standing(False, False, False, chats, None, [], False)
         repo = AgentRepository(self.session, actor.org_id)
         agent = await repo.assistant()
-        if agent is None:
-            return Standing(uses, manages, None, dict(DEFAULTS), bare)
-        modes = modes_of(await repo.tool_entries(agent.id))
-        available = uses and agent.status == AgentStatus.ACTIVE
-        return Standing(available, manages, agent, modes, bare)
+        own = await effective_assignment(self.session, actor.org_id, actor.principal.id)
+        if not uses or own is None:
+            return Standing(False, manages, False, chats, agent, [], False)
+        entries = await repo.tool_entries(agent.id) if agent is not None else None
+        modes = modes_of(entries) if entries is not None else dict(DEFAULTS)
+        on = agent is None or agent.status == AgentStatus.ACTIVE
+        areas = await reachable(self.session, actor, own.location, modes)
+        bare = not own.supports_tools
+        return Standing(on, manages, True, chats, agent, [] if bare else areas, bare)
 
     async def list(self, actor: Actor, params: PageParams) -> Page[DmEntry]:
-        """Her chats, the most recently active first; also while the chat is off."""
-        await self._gate(actor)
+        """Her chats, the most recently active first; also while it is off or without AI."""
+        await self._gate(actor, holding=True)
         return await self.dms.list(actor, params, chats=True)
 
     async def open(self, actor: Actor) -> Opened:
@@ -91,22 +100,27 @@ class ChatService:
         return chat
 
     async def delete(self, actor: Actor, chat_id: uuid.UUID) -> None:
-        chat = await self._own(actor, chat_id)
+        chat = await self._own(actor, chat_id, holding=True)
         repo = ChatRepository(self.session, actor)
         if await repo.busy(chat.id):
             raise Conflict(code="assistant.chat_busy")
         await repo.delete(chat)
 
-    async def _own(self, actor: Actor, chat_id: uuid.UUID) -> Conversation:
+    async def _own(
+        self, actor: Actor, chat_id: uuid.UUID, *, holding: bool = False
+    ) -> Conversation:
         """Her chat, its row held (as a message of hers holds it)."""
-        await self._gate(actor)
+        await self._gate(actor, holding=holding)
         chat = await ChatRepository(self.session, actor).own(chat_id)
         if chat is None:
             raise NotFound(code="assistant.chat_not_found")
         return chat
 
-    async def _gate(self, actor: Actor) -> None:
-        if not await _uses(self.session, actor):
+    async def _gate(self, actor: Actor, *, holding: bool = False) -> None:
+        """Only whoever has AI; with `holding`, also whoever still has chats."""
+        if await _uses(self.session, actor):
+            return
+        if not (holding and await ChatRepository(self.session, actor).any()):
             raise not_found()
 
 

@@ -17,7 +17,12 @@ function app(id: string, path: string) {
   const shell = shellRoutes(makeMe(['ai.use'], { id }), [space])
   mockApi({
     ...shell,
-    'GET /api/assistant': { ...shell['GET /api/assistant'], available: true, agent_id: 'a-1' },
+    'GET /api/assistant': {
+      ...shell['GET /api/assistant'],
+      available: true,
+      has_model: true,
+      agent_id: 'a-1',
+    },
     'GET /api/assistant/chats': page([]),
     'GET /api/spaces/:id': space,
     'GET /api/conversations/:id': CHANNEL,

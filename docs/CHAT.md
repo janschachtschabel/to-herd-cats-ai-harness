@@ -19,9 +19,11 @@ start page with a text field: write your question, attach files if you like, and
 chat is made with this first message and takes its title from it. "New chat" leads back to
 this page. You can rename a chat and delete it; deleting removes its messages for good.
 
-What the chat can do in your installation is listed on the start page, with a few questions
-to begin with: a click writes one into the field, where you can finish it before you send it.
-Useful to know:
+What the chat can do for you is listed on the start page, with a few questions to begin with.
+It names only what is there for you now: mail, for example, only once you opened a mailbox of
+yours for AI, Google Drive only where files are linked. A click
+writes one of the questions into the field, where you can finish it before you send it. Useful
+to know:
 
 - **It never sees more than you do.** It reads with your memberships. Spaces, pages and
   files locked for AI stay hidden from it, for you as for everyone.
@@ -33,7 +35,8 @@ Useful to know:
 - **Not every model can look things up.** If yours cannot use tools, the start page says so:
   the chat then answers only from what the model knows itself and what you write.
 - **When the chat is switched off**, the entry in the sidebar stays as long as you have chats:
-  you can still read and delete them.
+  you can still read and delete them. The same holds when no AI model is assigned to you any
+  more; you cannot go on writing then.
 
 ### Documents
 
@@ -86,9 +89,9 @@ chat may do:
 | Calendar | events, free times | propose, create, change events, invite |
 | Mail | the person's own mailboxes she opened for AI | draft, send (always released) |
 | Google Drive | linked files | – |
-| Messages into channels | – | write |
+| Channels | read the channels the person reads | write messages |
 | Whiteboards | what stands on them | suggest notes, which people take over |
-| Asking AI agents | – | ask |
+| Asking agents | – | ask |
 | Memory | – | keep notes in the person's own space |
 
 The settings mean:
@@ -105,7 +108,8 @@ or release tools of connected [MCP servers](MCP.md). If you set a single tool, i
 "Set one by one" until you choose a setting for the area again.
 
 Switching the chat off deletes nothing: people can still read and delete their chats, but
-get no answers. Changes to the settings are in the audit log ("AI chat set").
+get no answers. The same holds for a person who has no AI model (any more): they read and delete
+their chats but cannot go on writing, and the chat says why. Changes to the settings are in the audit log ("AI chat set").
 
 When you update from 1.3.0 with several app processes side by side, let people use the chat only
 once every one of them runs the new release: a process of 1.3.0 shows the AI chats among the

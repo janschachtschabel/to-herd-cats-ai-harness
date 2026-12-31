@@ -8537,18 +8537,25 @@ export interface components {
         /**
          * AssistantOut
          * @description `available`: the caller may chat now; `can_set_up`: she may switch the chat on and
-         *     off; `agent_id` null: nobody chatted yet, the first chat makes it;
+         *     off; `has_model` false: no model is assigned to her, she reads and deletes the chats she
+         *     has (`has_chats`), if any; `agent_id` null: nobody chatted yet, the first chat
+         *     makes it; `areas`: what the chat can use for her now, with the
+         *     installation's switches, her rights and what is there;
          *     `without_tools`: her model takes no tools, so the chat can use none of the areas.
          */
         AssistantOut: {
             /** Agent Id */
             agent_id: string | null;
             /** Areas */
-            areas: components["schemas"]["AreaOut"][];
+            areas: components["schemas"]["Area"][];
             /** Available */
             available: boolean;
             /** Can Set Up */
             can_set_up: boolean;
+            /** Has Chats */
+            has_chats: boolean;
+            /** Has Model */
+            has_model: boolean;
             /** Name */
             name: string | null;
             /** Without Tools */
