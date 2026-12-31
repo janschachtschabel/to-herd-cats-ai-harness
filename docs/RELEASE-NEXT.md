@@ -145,3 +145,11 @@ Keine neue Einstellung, keine Revision, keine neue Abhängigkeit.
   Eigenschaften, Tags, Entwürfe, Links, Dateien und KI-Sperren gehen mit.
 - Ein Link auf eine Seite über ihre Kennung (`/go/page/…`) öffnet im Wiki die Seite selbst,
   auch an einer Überschrift, statt ihrer Diskussion.
+
+## Ein Wiki, das KI pflegt
+
+„Von KI pflegen lassen …“ im Menü eines Bereichs richtet nach Andrej Karpathys Muster einen
+KI-Mitarbeiter ein, der aus Quellen verknüpfte Seiten schreibt oder vorschlägt und das Wiki
+wöchentlich prüft: im eigenen Bereich für jede Person mit KI, in gemeinsamen Bereichen durch die
+Verwaltung ([`WIKI-PFLEGE.md`](de/WIKI-PFLEGE.md)). Revision `f1b5d9a3c7e6` (eine neue Tabelle),
+keine neue Einstellung. Baut auf dem selbstständigen Arbeiten der KI-Mitarbeiter auf.

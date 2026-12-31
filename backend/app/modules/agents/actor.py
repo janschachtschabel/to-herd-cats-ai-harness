@@ -12,7 +12,7 @@ the run too.
 """
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -82,10 +82,12 @@ async def run_actor(
     user_id: uuid.UUID,
     agent_id: uuid.UUID,
     conversation_id: uuid.UUID | None = None,
+    *,
+    drafts: bool = True,
 ) -> Actor | None:
     """The run's actor as of now, for its conversation's place (without one: as in a
     DM alone with the agent); None once the person no longer acts or the conversation
-    is gone."""
+    is gone. Without `drafts` it sees none, whatever the place allows."""
     user = await UserRepository(session).get_current(org_id, user_id)
     if user is None or not user.is_active:
         return None
@@ -98,7 +100,8 @@ async def run_actor(
     if place is None:
         return None
     found = await scopes(session, org_id, place, roles)
-    return Actor(org_id, principal, user.system_role, groups, found.read, found.write)
+    read = found.read if drafts else replace(found.read, drafts=False)
+    return Actor(org_id, principal, user.system_role, groups, read, found.write)
 
 
 async def allowed_actor(
@@ -108,12 +111,17 @@ async def allowed_actor(
     agent: Agent,
     reads: Reads,
     conversation_id: uuid.UUID,
+    *,
+    by_itself: bool = False,
 ) -> Actor | None:
     """The run's actor if the run may go on (None: `rights_revoked`): the person acts
     and has `ai.use` (and owns the agent, if it is a personal one), the agent may run
     (`standing.agent_refusal`), and every space read so far, where it was read and
-    where it is now, is still visible to the person and the agent together."""
-    actor = await run_actor(session, org_id, user_id, agent.id, conversation_id)
+    where it is now, is still visible to the person and the agent together. `by_itself`: an
+    automation started it; an agent that works on its own then sees no drafts, as a reader
+    does: they are unfinished, and having read one it could write nothing others read."""
+    drafts = not (by_itself and agent.autonomous)
+    actor = await run_actor(session, org_id, user_id, agent.id, conversation_id, drafts=drafts)
     if actor is None or not owned_by(agent, actor) or not await can(session, actor, Action.AI_USE):
         return None
     if await agent_refusal(session, org_id, agent, user_id) is not None:

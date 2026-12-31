@@ -11,7 +11,7 @@ export const QUIET_MINUTES = { min: QUIET.minimum / 60, max: QUIET.maximum / 60 
 export const DEFAULT_QUIET_MINUTES = QUIET.default / 60
 /** Kinds of event the API collects: the run comes a quiet time after the first change,
  *  so the form starts with a longer one. */
-const COLLECTED: readonly EventType[] = ['page.changed', 'calendar.changed']
+const COLLECTED: readonly EventType[] = ['page.changed', 'calendar.changed', 'attachment.uploaded']
 export const COLLECTED_QUIET_MINUTES = 30
 export const collects = (type: EventType) => COLLECTED.includes(type)
 /** Who writes in a channel waits for the answer. */

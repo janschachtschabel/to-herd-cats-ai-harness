@@ -199,6 +199,7 @@ export const AUDIT_ACTIONS = [
   'user.totp_recovery_codes_renewed',
   'user.totp_reset',
   'user.updated',
+  'wiki_care.set_up',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -229,6 +230,7 @@ export const AUDIT_AREAS: { key: string; prefixes: string[] }[] = [
       'ai_connection',
       'agent',
       'assistant',
+      'wiki_care',
       'automation',
       'embedding_index',
       'embedding_model',

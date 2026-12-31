@@ -96,6 +96,7 @@ from app.modules.wiki.conversion_router import conversions as attachment_convers
 from app.modules.wiki.space_files_router import space_files
 from app.modules.wiki.transfer_router import page_export, space_transfer
 from app.modules.wiki.versions_router import page_versions
+from app.modules.wiki_care.router import router as wiki_care_router
 
 
 def api_router() -> APIRouter:
@@ -124,6 +125,7 @@ def api_router() -> APIRouter:
     api.include_router(proposals.proposals, dependencies=COUNTED)
     api.include_router(page_attachments, dependencies=COUNTED)
     api.include_router(space_files, dependencies=COUNTED)
+    api.include_router(wiki_care_router)
     api.include_router(attachments, dependencies=COUNTED)
     api.include_router(attachment_conversions, dependencies=COUNTED)
     api.include_router(space_transfer, dependencies=COUNTED)

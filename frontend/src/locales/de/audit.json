@@ -250,6 +250,9 @@
         "totp_locked": "Zweiter Faktor gesperrt",
         "totp_recovery_codes_renewed": "Wiederherstellungscodes erneuert",
         "totp_reset": "Zweiter Faktor zurückgesetzt"
+      },
+      "wiki_care": {
+        "set_up": "Wiki-Pflege eingerichtet"
       }
     },
     "areas": {
@@ -623,7 +626,8 @@
         "read_only": "Nur lesen",
         "busy_only": "Nur belegt oder frei",
         "read": "Nur lesen",
-        "write": "Lesen und schreiben"
+        "write": "Lesen und schreiben",
+        "propose": "Vorschläge machen"
       },
       "spaces": {
         "all": "alle"

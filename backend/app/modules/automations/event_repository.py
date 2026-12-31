@@ -29,10 +29,11 @@ TICK = timedelta(microseconds=1)
 
 @dataclass(frozen=True, slots=True)
 class Cause:
-    """The run whose step caused an event: its chain's depth and its automation."""
+    """The run whose step caused an event: its chain's depth, its automation and agent."""
 
     depth: int
     automation_id: uuid.UUID | None
+    agent_id: uuid.UUID
 
 
 class EventRuleRepository:
@@ -67,7 +68,7 @@ class EventRuleRepository:
         )
         if run is None:
             return None
-        return Cause(run.chain_depth, run.automation_id)
+        return Cause(run.chain_depth, run.automation_id, run.agent_id)
 
     async def tagged(self, ticket_id: uuid.UUID, tag_id: uuid.UUID) -> bool:
         stmt = select(

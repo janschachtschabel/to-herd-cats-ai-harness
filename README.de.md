@@ -216,6 +216,7 @@ Die Dokumente gibt es auch als Website:
 
 - **Benutzen:** [die App benutzen](docs/de/BENUTZUNG.md), [Wiki](docs/de/WIKI.md),
   [Obsidian](docs/de/OBSIDIAN.md), [Open Knowledge Format](docs/de/OKF.md),
+  [ein Wiki, das KI pflegt](docs/de/WIKI-PFLEGE.md),
   [Nachrichten](docs/de/NACHRICHTEN.md), [Tickets](docs/de/TICKETS.md),
   [Whiteboards](docs/de/WHITEBOARDS.md), [Kalender](docs/de/KALENDER.md), [Google Drive](docs/de/DRIVE.md), [E-Mail](docs/de/MAIL.md),
   [KI-Verbindungen](docs/de/KI.md), [KI-Chat](docs/de/CHAT.md),

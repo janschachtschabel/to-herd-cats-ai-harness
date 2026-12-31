@@ -141,7 +141,10 @@ class Executor:
             if where.page_id is not None:  # a page's thread: its `no_ai` counts too
                 journal.reads.pages.add(where.page_id)
             conversation = claimed.conversation_id
-            actor = await allowed_actor(session, org, user, agent, journal.reads, conversation)
+            alone = claimed.automation_id is not None  # nobody asked: by itself
+            actor = await allowed_actor(
+                session, org, user, agent, journal.reads, conversation, by_itself=alone
+            )
             if actor is None:
                 return Outcome("rights_revoked")
             uses = await run_target(session, org, agent, user)  # may be a person's, as now

@@ -313,13 +313,16 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   selbst, mit den Rechten der Eigentümerin am Ort: Wer das Ereignis ausgelöst hat,
   gewinnt nichts, und über ein Objekt, das der Lauf nicht lesen dürfte (ein Entwurf,
   eine für KI gesperrte Seite), erfährt er nichts. **Sammeln:** Eine Seite oder ein Termin wird oft mehrmals
-  hintereinander gespeichert. Regeln für geänderte Seiten und Termine warten deshalb
+  hintereinander gespeichert, Dateien kommen zusammen und werden erst umgewandelt. Regeln für
+  geänderte Seiten, Termine und neue Dateien warten deshalb
   zuerst: Der Lauf beginnt eine Ruhezeit nach der ersten Änderung (das Formular schlägt
   30 Minuten vor) und bekommt alles, was bis dahin geschah. **Nachrichten:** Eine Regel an einem Kanal hört auf
   diesen Kanal und antwortet im Faden der Nachricht; in der eigenen Direktnachricht hört sie
   auf die Kanäle eines Bereichs oder auf einen davon. Es zählen nur Nachrichten von Menschen,
   und keine, die den Agenten ohnehin erwähnt. Gibt es nichts zu sagen, bleibt der Agent still
-  (`HEARTBEAT_OK`). **Was nichts auslöst:** Entwürfe, Importe, die Gedächtnisseiten von Agenten, private und gelöschte Termine.
+  (`HEARTBEAT_OK`). **Was nichts auslöst:** Entwürfe,
+  Importe, eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte Seiten),
+  die Gedächtnisseiten von Agenten, private und gelöschte Termine.
   **E-Mail:** Es zählt nur der [Eingang eines Teampostfachs](MAIL.md), sobald er aus einer
   Mail ein Ticket oder eine Antwort gemacht hat; der Agent liest das Ticket, und weil
   dessen Text von außen kommt, wartet alles, was er schreibt, auf deine Freigabe, außer der
@@ -514,7 +517,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | Werkzeug | Stufe | Wirkung | Was es tut |
 |---|---|---|---|
 | `search` | 1 | lesen | Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) nach Wörtern und, mit dem semantischen Index, nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)) |
-| `read_page`, `read_ticket` | 1 | lesen | eine Seite, ein Ticket |
+| `read_page`, `read_ticket` | 1 | lesen | eine Seite (lange in Teilen, mit den Dateien darauf), ein Ticket |
 | `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
 | `list_boards`, `read_board` | 1 | lesen | Whiteboards, die der Agent lesen darf und die nicht für KI gesperrt sind; was auf einem steht, nach Rahmen, mit seinen Verbindungen (siehe [WHITEBOARDS.md](WHITEBOARDS.md#ki-mitarbeiter)) |
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt), mit `changed_since` nur seitdem geänderte |
@@ -1032,7 +1035,10 @@ oder Thread lesen alle Mitglieder des Bereichs, Entwürfe aber nur, wer `page.ed
 Das gilt für `read_page`, `search`, `list_tree`, `list_versions` und den Diff von
 `update_page` (Inhalt, Titel und Ausschnitte): Ein Entwurf antwortet dort wie eine
 unbekannte Seite. Technisch ist das `ReadScope.drafts` am Akteur des Laufs, das
-`core/access.sees_drafts` und `draft_space_ids` auswerten.
+`core/access.sees_drafts` und `draft_space_ids` auswerten. Auch ein Agent, der
+**selbstständig arbeitet**, sieht in einem Lauf, den eine automatische Aufgabe gestartet hat,
+keine Entwürfe, auch nicht in der Direktnachricht: Sonst hielte ihn ein einziger Entwurf in
+einer Liste davon ab, etwas zu schreiben, das andere lesen.
 
 **Ein gelesener Entwurf bleibt bei den Bearbeitenden.** Hat ein Lauf einen Entwurf aus
 Bereich X gelesen (allein mit der Person: `read_page`, ein Treffer von `search`, ein
@@ -1858,7 +1864,7 @@ Reihenfolge:
    IDs der neuesten 20 Objekte (`<untrusted source="event">`, ein Ticket mit
    Schlüssel), nie, wer es verursacht hat. Sonst feuert der Handler den Termin sofort
    (mit allen noch wartenden). Jeder gestartete Termin beginnt eine neue Ruhezeit. Regeln für
-   `page.changed` und `calendar.changed` warten immer (`event_rules.COLLECTED`): fällig eine
+   `page.changed`, `calendar.changed` und `attachment.uploaded` warten immer (`event_rules.COLLECTED`): fällig eine
    Ruhezeit nach dem ersten Ereignis. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
    verpasst, was in ihrer Pause geschieht; Ereignisse, die schon warteten, behält sie.
    **Wartet weiter:** Nur ein gestarteter Termin nimmt die wartenden Ereignisse auf. Wird
