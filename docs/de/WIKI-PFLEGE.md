@@ -30,8 +30,9 @@ ganze Wiki auf Widersprüche, Veraltetes, Seiten ohne Verweis und Lücken.
   danach an, einmal. Er nimmt die ersten Seiten oder Quellen auf und sagt dir, wie viele noch
   fehlen. Mit „Jetzt ausführen“ an der Aufgabe „Prüfe das Wiki …“ unter „Automatische Aufgaben“ geht es
   gleich weiter, sonst bei der nächsten wöchentlichen Prüfung.
-- Was er an einem Tag nicht schafft, weil das KI-Budget aufgebraucht ist, wartet auf den nächsten
-  Tag, längstens eine Woche.
+- Dateien und geänderte Seiten, die er nicht aufnehmen kann, weil das KI-Budget des Tages
+  aufgebraucht ist, warten auf den nächsten Tag, längstens eine Woche. Ein Import wartet dann auf
+  „Jetzt ausführen“ oder die nächste wöchentliche Prüfung.
 
 ### Nebenbei abgelegte Dateien
 

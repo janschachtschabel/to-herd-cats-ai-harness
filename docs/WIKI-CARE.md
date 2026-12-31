@@ -28,8 +28,9 @@ outdated statements, pages nothing links to and gaps.
   later, once. It takes in the first few pages or sources and tells you how many are left. "Run now"
   at the task "Check the wiki …" under "Automatic tasks" goes on at once; otherwise the next weekly
   check does.
-- What it cannot do on a day because the AI budget is used up waits for the next day, for at most a
-  week.
+- Files and changed pages it cannot take in because the AI budget of the day is used up wait for the
+  next day, for at most a week. An import that meets a used-up budget waits for "Run now" or the
+  next weekly check.
 
 ### Files put down in passing
 
