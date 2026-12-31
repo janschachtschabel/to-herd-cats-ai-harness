@@ -10,7 +10,10 @@ import { renderApp } from '@/test/render'
  *  belongs to that person: signing out and in again does not load the page anew. */
 const CHANNEL = makeConversation({ id: 'c-1' })
 
-afterEach(() => noteSignedIn('somebody-else'))
+afterEach(() => {
+  noteSignedIn(null)
+  noteSignedIn('somebody-else')
+})
 
 function app(id: string, path: string) {
   const space = makeSpace({ id: 'space-1', name: 'Handbuch', my_role: 'editor' })

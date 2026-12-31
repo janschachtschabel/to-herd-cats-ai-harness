@@ -176,6 +176,7 @@ describe('the sidebar in unusual states', () => {
     mockApi(shellRoutes(me))
     const { queryClient } = await renderApp('/spaces')
     expect(heading('Arbeit')).toHaveAttribute('aria-expanded', 'false')
+    mockApi(shellRoutes(other)) // the app asks once more who that is
     act(() => {
       queryClient.setQueryData(meQuery.queryKey, other)
     })
