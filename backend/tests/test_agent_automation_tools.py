@@ -69,6 +69,44 @@ async def test_a_run_sets_one_up_only_after_her_release(work: Work) -> None:
     assert str(made.conversation_id) == bench.dm_id
 
 
+@pytest.mark.parametrize(
+    ("profile", "named", "applies"),
+    [
+        ("Europe/Berlin", None, "Europe/Berlin"),
+        (None, None, "UTC"),
+        (None, "Asia/Tokyo", "Asia/Tokyo"),
+    ],
+)
+async def test_the_card_names_the_zone_that_will_apply(
+    work: Work, profile: str | None, named: str | None, applies: str
+) -> None:
+    await _alice_in(work)
+    work.bench.people.users["alice"].time_zone = profile
+    await work.bench.session.flush()
+    await work.bench.say("Mach mir jeden Montag um 8 einen Wochenbericht.")
+    zone = {"time_zone": named} if named else {}
+    work.bench.stub.state.replies.append(call("create_automation", **WEEKLY, **zone))
+    assert await work.bench.run_next() is None
+    [asked] = await pending(work.bench.people.alice)
+    assert asked["summary"] == f"create_automation: time_zone={applies}"
+
+
+async def test_another_zone_since_the_card_makes_the_release_stale(work: Work) -> None:
+    bench, alice = work.bench, work.bench.people.alice
+    await _alice_in(work)
+    await bench.session.flush()
+    await bench.say("Mach mir jeden Montag um 8 einen Wochenbericht.")
+    bench.stub.state.replies.append(call("create_automation", **WEEKLY))
+    assert await bench.run_next() is None
+    [asked] = await pending(alice)
+    bench.people.users["alice"].time_zone = "Asia/Tokyo"
+    await bench.session.flush()
+    await decide(alice, asked, "approve")
+    bench.stub.state.replies.append({"content": "Nicht eingerichtet."})
+    assert await bench.run_next() == StopReason.COMPLETED
+    assert await _rows(work) == []
+
+
 async def test_a_refused_one_asks_for_no_release(work: Work) -> None:
     await _alice_in(work, SpaceRole.VIEWER)
     ctx = await tool_context(work.bench)

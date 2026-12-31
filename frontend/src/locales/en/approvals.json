@@ -41,7 +41,10 @@
         "watches": "Watches channel: {{value}}",
         "reports": "Answers in channel: {{value}}",
         "listens": "Listens and answers in channel: {{value}}",
-        "zone": "Time zone: {{value}}"
+        "zone": "Time zone: {{value}}",
+        "agent": "AI agent: {{value}}",
+        "question": "Question: {{value}}",
+        "onItsOwn": "This agent works on its own: what it then does in the app, it does without asking you for a release again."
       }
     },
     "state": {

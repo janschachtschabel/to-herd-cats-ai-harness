@@ -16,7 +16,7 @@ ending one stays in "Meine Aufgaben"."""
 
 import uuid
 from datetime import datetime, time
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -68,6 +68,8 @@ LISTENS_WHERE_IT_REPORTS = (
 )
 UNRELEASED = "The person has not released this call; nothing was set up."
 ZONE_FALLBACK = "UTC"
+CREATES = "create_automation"
+IN_A_ZONE = ("recurring", "heartbeat")
 
 
 class ListAutomationsArgs(BaseModel):
@@ -161,6 +163,14 @@ async def _alone(ctx: ToolContext) -> bool:
 async def _zone(ctx: ToolContext) -> str:
     user = await UserRepository(ctx.session).get(ctx.run.org_id, ctx.run.user_id)
     return (user.time_zone if user is not None else None) or ZONE_FALLBACK
+
+
+async def zone_of(ctx: ToolContext, args: dict[str, Any]) -> str | None:
+    """The zone a task with these (checked) arguments would run in; None for a kind that
+    has none (`once` names an instant, an event comes when it comes)."""
+    if args.get("kind") not in IN_A_ZONE:
+        return None
+    return str(args.get("time_zone") or await _zone(ctx))
 
 
 def _when(view: AutomationView) -> str:
@@ -283,5 +293,11 @@ async def create_automation(ctx: ToolContext, args: CreateAutomationArgs) -> Too
 
 
 async def automation_subjects(ctx: ToolContext, args: CreateAutomationArgs) -> list[Subject] | None:
-    """No release is asked for a call that is refused anyway."""
-    return None if isinstance(await _checked(ctx, args), ToolResult) else []
+    """No release is asked for a call that is refused anyway. The release is bound to the
+    zone its card names: another one in her profile since makes it stale."""
+    if isinstance(await _checked(ctx, args), ToolResult):
+        return None
+    zone = await zone_of(ctx, args.model_dump())
+    if zone is None:
+        return []
+    return [Subject("time_zone", uuid.uuid5(uuid.NAMESPACE_OID, zone), 0, None)]
