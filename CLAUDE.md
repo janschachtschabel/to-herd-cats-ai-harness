@@ -428,7 +428,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   place (`scope.py`), triggers and places (`triggers.py`, `place.py`), runs (`runs.py`,
   `executor.py`, `step_host.py`, journal `journal.py`, cancel and waiting
   `control.py`), the tool catalog (`toolbox/catalog.py` joins `catalog_reading.py` and
-  `catalog_acting.py`, in the order offered) and tools (`toolbox/`, grants `grants.py`), approvals
+  `catalog_acting.py`, `catalog_boards.py`, `catalog_automating.py`, in the order offered) and tools (`toolbox/`, grants `grants.py`), approvals
   and questions (`approvals/`), memory (`memory.py`), run view (`run_view.py`), gauges
   (`gauge_repository.py`); a step's checks (`step_checks.py`), a provider-reading
   tool's call in two transactions around the provider (`outside_step.py`, M11 Task 17;
