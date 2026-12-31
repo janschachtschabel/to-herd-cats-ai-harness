@@ -328,8 +328,14 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       oauth_client_id: app.id,
       label: `${WORDS.space} Drive`,
     });
+    // Anna's first page of the app stores her browser's time zone: left before the answer,
+    // the next page would send it again at the old version (409, then once more).
+    const zone = anna.page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && new URL(r.url()).pathname === "/api/auth/me",
+    );
     await anna.page.goto(started.authorization_url);
     await expect(anna.page).toHaveURL(/\/drive\/connected/);
+    await zone;
     await call(anna.context, "POST", `/api/tickets/${figures.number}/drive-links`, {
       account_id: started.account.id,
       file_id: WORDS.folder.id,
