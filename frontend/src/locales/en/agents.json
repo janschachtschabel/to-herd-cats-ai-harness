@@ -15,9 +15,9 @@
       },
       "explain": {
         "1": "Reads pages, tickets and the conversation, and answers. Changes nothing.",
-        "2": "Reads like level 1, proposes changes to pages, proposes events, drafts e-mails, comments and creates tickets. A person accepts proposals; a draft is not sent.",
-        "3": "Like level 2, writes pages and events directly (only in spaces that allow it), hands tickets on and writes messages in conversations it is a member of.",
-        "4": "Like level 3, and may also use writing tools of external servers, invite outside addresses to events in a calendar linked with Google and send e-mail drafts. Every such call waits for the asking person to release exactly these arguments or exactly this e-mail."
+        "2": "Reads like level 1, proposes changes to pages, proposes events, drafts e-mails, comments and creates tickets, and sets up automatic tasks once you release them. A person accepts proposals; a draft is not sent.",
+        "3": "Like level 2, creates and changes pages and events itself (only in spaces that allow it), hands tickets on and writes messages in conversations it is a member of.",
+        "4": "Like level 3, and may also use writing tools of external servers, invite outside addresses to events in a calendar linked with Google and send e-mail drafts. Every such call waits for the asking person to release exactly these arguments or exactly this e-mail. Only e-mails are sent without asking by an agent that works on its own, where the mailbox allows it."
       },
       "withheld": "Only an admin gives higher levels.",
       "save": "Save level"
@@ -46,7 +46,10 @@
         "block": "Blocked"
       },
       "choices": {
-        "default": { "allow": "Default (allowed)", "confirm": "Default (after approval)" },
+        "default": {
+          "allow": "Default (allowed)",
+          "confirm": "Default (approval)"
+        },
         "confirm": "Only after approval",
         "block": "Blocked"
       },
@@ -91,7 +94,11 @@
         "draft_mail": "Draft an e-mail",
         "send_mail": "Send an e-mail",
         "list_agents": "List AI agents",
-        "ask_agent": "Ask an AI agent"
+        "ask_agent": "Ask an AI agent",
+        "create_page": "Create a page",
+        "read_channel": "Read a channel",
+        "list_automations": "View automatic tasks",
+        "create_automation": "Set up an automatic task"
       },
       "external": {
         "group": "External tools · {{server}}",
@@ -127,7 +134,23 @@
       "pick": "Choose a space …",
       "role": "May",
       "addSubmit": "Assign",
-      "noneOffered": "No further spaces whose members you manage."
+      "noneOffered": "No further spaces whose members you manage.",
+      "policy": {
+        "label": "Agents in this space:",
+        "labelFor": "Agents in {{name}}",
+        "values": {
+          "propose": "only propose",
+          "direct": "write themselves"
+        },
+        "fixed": {
+          "propose": "Whoever manages the space can change this.",
+          "direct": "From level 3; set by whoever manages the space."
+        },
+        "all": "Applies to all agents in this space.",
+        "confirmTitle": "Let agents in {{name}} write themselves?",
+        "confirmText": "All agents that may write in this space and are at level 3 or higher then change pages and events themselves instead of proposing. This applies not only to this agent. Earlier versions of pages are kept.",
+        "confirm": "Let them write"
+      }
     },
     "skills": {
       "title": "Skills",
@@ -148,7 +171,7 @@
     },
     "personal": {
       "title": "My agents",
-      "description": "Your own agents: they work only in your personal space, at most at level 2, with your model and on your account.",
+      "description": "Your own agents: they work in your personal space, with your model and on your account.",
       "create": "New agent",
       "createTitle": "New personal agent",
       "createHint": "It uses your model and works in your personal space. You set instructions, knowledge areas, tools, skills and automatic tasks on its page afterwards.",
@@ -158,7 +181,6 @@
       "talk": "Open conversation",
       "settings": "Set up",
       "back": "Back to my agents",
-      "levelCap": "Personal agents work at most at level 2.",
       "owned": "Personal: {{name}}",
       "unknownOwner": "unknown"
     },
@@ -191,11 +213,21 @@
     "tasksHint": {
       "text": "Agents answer when someone writes to them, mentions them or gives them a ticket. They become active by themselves through automatic tasks: once, on a schedule or when something happens. You create automatic tasks on the agent’s page (“Set up”).",
       "link": "Go to “Automatic tasks”"
+    },
+    "autonomy": {
+      "title": "Working on its own",
+      "hint": "Whether the agent does its work inside the app without asking you each time.",
+      "label": "Works on its own",
+      "help": "Switched on, it writes pages, events in the calendars of spaces, tickets and messages without a release, also when an event woke it or it read an e-mail from outside. Its level, its tools and the rules of the spaces still apply.",
+      "warning": "Whoever writes to the agent, or writes texts it reads, can influence what it does. It still asks: for tools of external servers, for invitations to outside addresses, for events in your own calendar, for new automatic tasks, for anything it passes on inside the app from personal accounts, and for tools set to “Only after approval”. It also asks before every e-mail, unless the mailbox allows sending without asking. Then it can also send content from your own mailbox to others without asking.",
+      "levelLow": "At level {{level}} the agent only proposes changes to pages and events. Set level 3 or higher for it to write them itself.",
+      "levelReads": "At level {{level}} the agent only reads. To propose something it needs level 2, to write by itself level 3 or higher.",
+      "ownerOnly": "This is a personal agent. Only the person it belongs to can let it work on its own; you can switch it off."
     }
   },
   "errors": {
     "agent": {
-      "level_denied": "Only an admin gives levels 3 and 4.",
+      "level_denied": "Only an admin sets levels 3 and 4, for a personal agent only the person it belongs to.",
       "tool_unknown": "This tool does not exist (any more). Please reload.",
       "skill_not_assignable": "At least one skill cannot be given to this agent (unknown, or outside its spaces).",
       "skill_names_clash": "Two of the skills have the same name; an agent can have only one of them.",

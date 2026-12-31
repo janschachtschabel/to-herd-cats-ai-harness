@@ -155,7 +155,8 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   Einschalten. Ein Agent kann
   loslegen, sobald der Eingang eine Mail übernommen hat (Aufgabe „Bei Änderungen“,
   Ereignis `mail.received` nur mit der ID des Tickets, [`AGENTEN.md`](AGENTEN.md)); ein
-  persönliches Postfach löst nie etwas aus.
+  persönliches Postfach löst nie etwas aus, eine automatische Antwort (Abwesenheit,
+  unzustellbar) auch nicht.
   Eine Mail, die sich dreimal nicht lesen oder schreiben lässt, wird übersprungen;
   ist der Server gestört, zählt das nicht gegen die Mail.
 - **Grenzen beim Senden**: höchstens 10 Mails je Postfach in zehn Minuten und 200
@@ -214,14 +215,15 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   und Nachrichten, die jemand oder der Eingang übernommen hat. Was ein Agent von außen
   liest (eine Mail, ein Ticket aus einer Mail, eine Mail-Nachricht), markiert seinen
   Lauf „von außen“: jedes Werkzeug, das schreibt (gleich welcher Stufe), und jedes, das
-  nach außen geht, wartet danach auf eine Bestätigung; nur Vorschläge bleiben frei
+  nach außen geht, wartet danach auf eine Bestätigung (außer der Agent [arbeitet
+  selbstständig](AGENTEN.md#agenten-die-selbstständig-arbeiten)); nur Vorschläge bleiben frei
   ([`AGENTEN.md`](AGENTEN.md#mail-lesen-und-die-marke-von-außen-seit-m11)).
 - **Agenten entwerfen, Menschen geben frei**: Ein Agent kann einen Entwurf in ein
   Postfach schreiben, aus dem die fragende Person senden darf (ihr eigenes, für ihre
   Agenten geöffnetes, oder ein Team-Postfach, in dem sie Autorin ist), auch als Antwort
   auf eine Aufgabe aus einer Mail. Der Entwurf erscheint unter „Entwürfe“ wie ein
-  eigener und wird dadurch nicht gesendet. Senden kann nur ein Agent der Organisation
-  auf Stufe 4, und jedes Senden wartet auf eine Freigabe: Die Karte zeigt der gefragten
+  eigener und wird dadurch nicht gesendet. Senden kann nur ein Agent auf Stufe 4,
+  und jedes Senden wartet auf eine Freigabe (eine Ausnahme steht darunter): Die Karte zeigt der gefragten
   Person genau die Mail, die hinausginge (Absender, Empfänger, Betreff, Text). Ändert
   sich danach der Entwurf oder der Server, das Passwort oder der Zugang des Postfachs,
   sendet die Freigabe nichts. Freigeben darf beim eigenen Postfach nur die Person
@@ -229,6 +231,16 @@ eigene Postfach (Task 18), entwerfen Mails und senden sie nach einer Freigabe (T
   hinausging, sendet der Agent sie nie ein zweites Mal; der Entwurf steht dann auf
   „unbekannt“ und kann von Hand erneut gesendet werden
   ([`AGENTEN.md`](AGENTEN.md#mail-entwerfen-und-senden-seit-m11)).
+
+- **Senden ohne Nachfrage**: Wem ein Postfach gehört (beim Team-Postfach: wer es moderiert),
+  der kann dort „Senden ohne Nachfrage erlauben …“ drücken. Die App warnt zuerst: Dann gehen
+  E-Mails hinaus, die vorher kein Mensch gelesen hat, sie lassen sich nicht zurückholen, und
+  Fremde können den Agenten mit einer geschickt geschriebenen E-Mail verleiten. Danach senden
+  Agenten, die [selbstständig arbeiten](AGENTEN.md#agenten-die-selbstständig-arbeiten) und auf
+  Stufe 4 stehen, daraus ohne Karte, aber nur Entwürfe, die sie selbst geschrieben haben und
+  niemand geändert hat, und höchstens drei E-Mails in 24 Stunden an dieselbe Adresse; darüber
+  hinaus fragen sie. Das eigene Postfach muss dafür zuerst für Agenten geöffnet sein; wird es
+  geschlossen, endet auch das Senden. „Wieder nachfragen lassen“ nimmt es sofort zurück.
 
 ## Für die Verwaltung
 
@@ -273,7 +285,7 @@ Wie man die Google-App für Gmail bei Google anlegt, Schritt für Schritt:
 - **Eingang eines Team-Postfachs:** Ist er an, liest jede Person, die den Bereich
   lesen darf, die eingehenden Mails als Aufgaben und Antworten. Und jeder Lauf eines
   Agenten, der eine solche Aufgabe liest, gilt als „von außen“: Seine schreibenden
-  Werkzeuge warten auf eine Freigabe (Entscheidung 20, [`AGENTEN.md`](AGENTEN.md)).
+  Werkzeuge warten auf eine Freigabe, außer der Agent arbeitet selbstständig (Entscheidung 20, [`AGENTEN.md`](AGENTEN.md)).
 - Ändert die Verwaltung die Endpunkte einer Mail-App, gehen deren Zugänge verloren:
   Die Postfächer bleiben und stehen auf *neu verbinden*. Neu verbinden geht dann über
   eine Mail-App.

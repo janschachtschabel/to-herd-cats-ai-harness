@@ -137,48 +137,66 @@ test("on its page an agent is told to watch a space; changes there are collected
 });
 
 test("a chain of rules stops at depth 3", async () => {
+  // A rule never hears what its own runs wrote, so two of them wake each other: one makes
+  // a bug of every task, the other a task of every bug. Their quiet times are chosen so
+  // that each event waits, and a run starts only once the stub holds its answers.
   const kette = await channel(anna, space.id, "kette");
-  const rule = await makeAutomation(anna, {
-    agent_id: kai.id,
-    place: { type: "channel", conversation_id: kette.id },
-    instruction: "Lege zu jedem neuen Ticket ein Folgeticket an.",
-    schedule: onEvent("ticket.created"),
-  });
-  made.push(rule.id);
-  await call(anna, "POST", `/api/spaces/${space.id}/tickets`, { title: "Anfang" }); // depth 0
-  for (let step = 1; step <= 4; step += 1) {
-    await scriptStub(anna.request, {
+  const rule = async (instruction, kind, quiet_seconds) => {
+    const rule_ = await makeAutomation(anna, {
+      agent_id: kai.id,
+      place: { type: "channel", conversation_id: kette.id },
+      instruction,
+      schedule: onEvent("ticket.created", { filter_ticket_kind: kind, quiet_seconds }),
+    });
+    made.push(rule_.id);
+    return rule_;
+  };
+  const ofTasks = await rule("Lege zu jeder neuen Aufgabe einen Fehler an.", "task", 900);
+  const ofBugs = await rule("Lege zu jedem neuen Fehler eine Aufgabe an.", "bug", 600);
+  const follow = (title, kind) =>
+    scriptStub(anna.request, {
       replies: [
         {
-          tool_calls: [
-            { name: "create_ticket", arguments: { space_id: space.id, title: `Folge ${step}` } },
-          ],
+          tool_calls: [{ name: "create_ticket", arguments: { space_id: space.id, title, kind } }],
         },
-        { content: `Folge ${step} angelegt.` },
+        { content: `${title} angelegt.` },
       ],
     });
-    if (step > 1) {
-      await waitingEvents(rule.id, 1); // the ticket of the step before, in the quiet time
-      await dueNow(anna, rule.id);
-    }
-    // The last run's own ticket is logged at once (too deep), so wait for at least.
-    const terms = await loggedTerms(anna, rule.id, step, { atLeast: step === 4 });
-    await doneRun(anna, terms[step - 1].run_id);
+  const ticket = (title, kind) =>
+    call(anna, "POST", `/api/spaces/${space.id}/tickets`, { title, kind });
+  const depthOf = async (id, count) => {
+    const terms = await loggedTerms(anna, id, count);
+    return (await doneRun(anna, terms[count - 1].run_id)).chain_depth;
+  };
+
+  // The second rule's quiet time begins with a ticket that leads to nothing.
+  await scriptStub(anna.request, { replies: [{ content: "Nichts zu tun." }] });
+  await ticket("Vorlauf", "bug");
+  expect(await depthOf(ofBugs.id, 1)).toBe(0);
+
+  await follow("Folge 1", "bug");
+  await ticket("Anfang", "task");
+  expect(await depthOf(ofTasks.id, 1)).toBe(0);
+  const steps = [
+    [ofBugs, "task", 2],
+    [ofTasks, "bug", 2],
+    [ofBugs, "task", 3],
+  ];
+  for (const [depth, [next, kind, count]] of steps.entries()) {
+    await waitingEvents(next.id, 1); // the ticket of the step before, in the quiet time
+    await follow(`Folge ${depth + 2}`, kind);
+    await dueNow(anna, next.id);
+    expect(await depthOf(next.id, count)).toBe(depth + 1);
   }
   // The fourth run's ticket would start a run at depth 4: logged, nothing runs.
-  const terms = await loggedTerms(anna, rule.id, 5);
-  expect(terms.map((f) => f.outcome)).toEqual([...Array(4).fill("started"), "skipped_depth"]);
-  expect(terms[4].run_id).toBeNull();
-  const depths = [];
-  for (const term of terms.slice(0, 4)) {
-    depths.push((await call(anna, "GET", `/api/runs/${term.run_id}`)).chain_depth);
-  }
-  expect(depths).toEqual([0, 1, 2, 3]);
+  const terms = await loggedTerms(anna, ofTasks.id, 3);
+  expect(terms.map((f) => f.outcome)).toEqual(["started", "started", "skipped_depth"]);
+  expect(terms[2].run_id).toBeNull();
   const tickets = await call(anna, "GET", `/api/tickets?space_id=${space.id}&limit=100`);
   expect(tickets.items.map((t) => t.title).sort()).toEqual(
-    ["Anfang", "Folge 1", "Folge 2", "Folge 3", "Folge 4"].sort(),
+    ["Anfang", "Folge 1", "Folge 2", "Folge 3", "Folge 4", "Vorlauf"].sort(),
   );
-  const page = await openLive(anna, `/automations/${rule.id}`);
+  const page = await openLive(anna, `/automations/${ofTasks.id}`);
   const newest = page
     .getByRole("list", { name: "Protokoll der Termine" })
     .getByTestId("firing-row")

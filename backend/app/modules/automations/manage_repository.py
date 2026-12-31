@@ -44,6 +44,7 @@ class Row:
     last: AutomationFiring | None
     run: Run | None
     watch_name: str | None  # the space an event rule in a DM listens to
+    channel_name: str | None  # the one channel of it a message rule listens to
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,9 +165,11 @@ class ManageRepository:
             .lateral("last_firing")
         )
         last_firing = aliased(AutomationFiring, last)
-        owner = aliased(User)
+        owner, channel = aliased(User), aliased(Conversation)
         full = (
-            stmt.add_columns(owner.name, WorkItem.number, last_firing, Run, Space.name)
+            stmt.add_columns(
+                owner.name, WorkItem.number, last_firing, Run, Space.name, channel.name
+            )
             .outerjoin(owner, owner.id == Automation.owner_user_id)
             .outerjoin(
                 WorkItem,
@@ -174,6 +177,13 @@ class ManageRepository:
             )
             .outerjoin(
                 Space, and_(Space.org_id == self.org_id, Space.id == Automation.watch_space_id)
+            )
+            .outerjoin(
+                channel,
+                and_(
+                    channel.org_id == self.org_id,
+                    channel.id == Automation.filter_conversation_id,
+                ),
             )
             .outerjoin(last, true())
             .outerjoin(Run, and_(Run.org_id == self.org_id, Run.id == last_firing.run_id))
@@ -191,6 +201,7 @@ class ManageRepository:
                 last=row[5],
                 run=row[6],
                 watch_name=row[7],
+                channel_name=row[8],
             )
             for row in (await self.session.execute(full)).all()
         ]

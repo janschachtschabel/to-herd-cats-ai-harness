@@ -36,9 +36,8 @@ from app.modules.connectors import reach
 from app.modules.connectors.credentials import password_ref
 from app.modules.connectors.models import Purpose
 from app.modules.connectors.repository import delete_connectors
-from app.modules.mail import access, checking, draft_reach, endpoints, intake_switch
+from app.modules.mail import access, ai_switch, checking, draft_reach, endpoints, intake_switch
 from app.modules.mail import live as mail_live
-from app.modules.mail.ai_switch import switch_ai
 from app.modules.mail.mailbox_check import reach_moderated, settle
 from app.modules.mail.mailbox_rules import (
     Between,
@@ -154,8 +153,7 @@ class MailboxChanges:
             setattr(box, name, values[name])
         if data.intake is not None and intake_switch.switch(box, data.intake):
             changed.append("intake")
-        if data.ai_access is not None and switch_ai(box, data.ai_access):
-            changed.append("ai_access")
+        changed += ai_switch.switch(box, data.ai_access, data.agents_send)
         if data.password is not None:
             changed.append("password")
         if not changed:

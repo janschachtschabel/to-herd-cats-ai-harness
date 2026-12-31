@@ -39,8 +39,22 @@ export function placeText(t: TFunction, automation: Automation): string {
     : t('automations.place.unnamed')
 }
 
+/** What says when an automation runs. */
+export type Scheduled = Pick<
+  Automation,
+  | 'kind'
+  | 'next_due_at'
+  | 'last_run'
+  | 'cron'
+  | 'interval_minutes'
+  | 'active_days'
+  | 'active_from'
+  | 'active_until'
+  | 'event_type'
+>
+
 /** "Täglich um 09:00", "Alle 30 Minuten, Mo–Fr, 09:00–17:00", "Bei: Ticket angelegt". */
-export function scheduleText(t: TFunction, automation: Automation, locale: string): string {
+export function scheduleText(t: TFunction, automation: Scheduled, locale: string): string {
   switch (automation.kind) {
     case 'once': {
       const at = automation.next_due_at ?? automation.last_run?.due_at

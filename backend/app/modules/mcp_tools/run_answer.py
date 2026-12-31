@@ -41,7 +41,7 @@ JUDGED = frozenset(
         *("search_tickets", CONVERSATION, "load_skill", "ask_user", "submit_result"),
         *("propose_page_change", "propose_new_page", "propose_skill", "propose_event"),
         *("update_memory", "comment_ticket", "set_ticket_status", "create_ticket"),
-        *("link_ticket_page", "update_page", "assign_ticket", "post_message"),
+        *("link_ticket_page", "update_page", "create_page", "assign_ticket", "post_message"),
         *("create_event", "update_event"),
     }
 )
@@ -50,9 +50,10 @@ KEPT_IN = frozenset(
     {
         # no event's id is noted, so it cannot be judged again once it turned private
         *("list_calendars", "list_events", "read_event", "find_free_time"),
-        *("search_past_runs", "invite_external"),
+        *("search_past_runs", "invite_external", "read_channel"),
         *("list_drive_links", "search_drive", "read_drive_file"),
         *("search_mail", "read_mail", "draft_mail", "send_mail"),
+        *("list_automations", "create_automation"),  # only alone in her DM
         *("list_agents", "ask_agent"),  # the AI chat's alone, which no token reaches
     }
 )

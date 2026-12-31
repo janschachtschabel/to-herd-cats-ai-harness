@@ -1,7 +1,8 @@
 """The mail tools of a run (plan M11 decisions 19 and 20, J6, J7; task 18):
-`search_mail(mailbox_id, query)` and `read_mail(mailbox_id, remote_id, part)`, level 1,
-reading, through the host's two transactions (`ToolSpec.outside`,
-`agents/outside_step.py`): the provider is asked with no transaction open.
+`search_mail(mailbox_id, query)` (without a query the newest mails) and
+`read_mail(mailbox_id, remote_id, part)`, level 1, reading, through the
+host's two transactions (`ToolSpec.outside`, `agents/outside_step.py`):
+the provider is asked with no transaction open.
 
 Which mailboxes exist for a run is `mail/agent_access.py`'s one rule: the asking
 person's own personal mailboxes she opened to her agents, only alone with her or in her
@@ -64,7 +65,8 @@ class SearchMailArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mailbox_id: uuid.UUID | None = None
-    query: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    # None: the newest mails of the inbox.
+    query: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
 
 
 class ReadMailArgs(BaseModel):
@@ -81,7 +83,7 @@ class MailPrepared(Prepared):
     access: Access
     person_id: uuid.UUID
     began: datetime  # the moment the backoff was asked (`backoff.after_call(began=)`)
-    asked: str  # the search text, or the mail's remote id
+    asked: str  # the search text ("": the newest mails), or the mail's remote id
     part: int = 1
 
 
@@ -121,7 +123,7 @@ async def _open(
 async def prepare_search(ctx: ToolContext, args: SearchMailArgs) -> MailPrepared | ToolResult:
     mail = await _mail(ctx)
     try:
-        text = remote_ids.search_text(args.query)
+        text = remote_ids.search_text(args.query) if args.query is not None else ""
     except AppError as refused:
         return _refused(refused.code)
     mailbox_id = args.mailbox_id
@@ -163,8 +165,12 @@ async def call_search(prepared: MailPrepared) -> Listing | Failed:
         return await inbox.asking(
             prepared.ref,
             prepared.person_id,
-            "search",
-            lambda: provider.search(prepared.access, prepared.asked, None, HITS),
+            "search" if prepared.asked else "list",
+            lambda: (
+                provider.search(prepared.access, prepared.asked, None, HITS)
+                if prepared.asked
+                else provider.list_inbox(prepared.access, None, HITS)
+            ),
         )
     except MailFailed as failed:
         return Failed(failed.code, failed)

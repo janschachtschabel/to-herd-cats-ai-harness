@@ -145,7 +145,7 @@
       "addPerson": "Zuordnen",
       "personal": {
         "title": "Persönliche Agenten",
-        "hint": "Wer KI nutzt, darf eigene Agenten anlegen: nur im eigenen persönlichen Bereich, höchstens Stufe 2, auf das eigene Konto. Ausgeschaltet legt niemand neue an, und die vorhandenen antworten nicht mehr (sie bleiben erhalten).",
+        "hint": "Wer KI nutzt, darf eigene Agenten anlegen: nur im eigenen persönlichen Bereich, auf das eigene Konto. Ausgeschaltet legt niemand neue an, und die vorhandenen antworten nicht mehr (sie bleiben erhalten).",
         "label": "Persönliche Agenten erlauben",
         "on": "Erlaubt.",
         "off": "Ausgeschaltet: Persönliche Agenten antworten nicht."

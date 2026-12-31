@@ -124,6 +124,12 @@ class Agent(UuidPk, OrgScoped, Timestamps, Base):
     reads_open_spaces: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
+    # Whether its tools inside the app act without a release where a run was woken by an
+    # event or read an e-mail (Jan, 30 Dec 2026; `toolbox/policy.watched`). Never an
+    # external agent's: it has no runs.
+    autonomous: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # The organisation's one built-in assistant, behind the AI chat everyone with AI has
     # (`modules/assistant`): it runs on the asking person's assignment and reads with her
     # roles; it is no colleague (no directory, mention, ticket, automation or `/mcp`).

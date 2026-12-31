@@ -7685,6 +7685,11 @@ export interface components {
          *     (else 422 `agent.external_invalid`), a responsible person required.
          */
         AgentCreate: {
+            /**
+             * Autonomous
+             * @default false
+             */
+            autonomous?: boolean;
             /** Connection Id */
             connection_id?: string | null;
             /**
@@ -7778,9 +7783,12 @@ export interface components {
          *     personal agent's owner (null: the organisation's). `kind`: `external` for an
          *     agent that works from outside through `/mcp` (plan M8): no connection or model
          *     (both null). `reads_open_spaces`: it reads every open space; false: only the
-         *     spaces it is a member of.
+         *     spaces it is a member of. `autonomous`: inside the app it asks for no release because
+         *     an event woke it or because it read an e-mail (`toolbox/policy.watched`).
          */
         AgentOut: {
+            /** Autonomous */
+            autonomous: boolean;
             /** Connection Id */
             connection_id: string | null;
             /**
@@ -7929,9 +7937,11 @@ export interface components {
         };
         /**
          * AgentSpaceOut
-         * @description A space the agent is a member of, with its `role` there.
+         * @description A space the agent is a member of, with its `role` there and whether agents write
+         *     in that space themselves or only propose (`agent_write_policy`, the space's rule).
          */
         AgentSpaceOut: {
+            agent_write_policy: components["schemas"]["AgentWritePolicy"];
             /**
              * Id
              * Format: uuid
@@ -8019,10 +8029,12 @@ export interface components {
          * AgentUpdate
          * @description Fields left out stay as they are; `connection_id` and `model` go together. A
          *     personal agent takes its owner's connection and model anew with every change. The
-         *     kind stays; an external agent takes no connection or model and no level above 2
-         *     (422 `agent.external_invalid`).
+         *     kind stays; an external agent takes no connection or model, no level above 2 and is
+         *     never `autonomous` (422 `agent.external_invalid`).
          */
         AgentUpdate: {
+            /** Autonomous */
+            autonomous?: boolean | null;
             /** Connection Id */
             connection_id?: string | null;
             /** Instructions */
@@ -8685,6 +8697,7 @@ export interface components {
             agent: components["schemas"]["NamedOut"];
             /** Agent Lost Space */
             agent_lost_space: boolean;
+            channel: components["schemas"]["NamedOut"] | null;
             /** Cron */
             cron: string | null;
             event_type: components["schemas"]["EventType"] | null;
@@ -10757,6 +10770,8 @@ export interface components {
         };
         /** EventIn */
         EventIn: {
+            /** Channel Id */
+            channel_id?: string | null;
             event_type: components["schemas"]["EventType"];
             /** Filter Tag Id */
             filter_tag_id?: string | null;
@@ -10985,7 +11000,7 @@ export interface components {
          * @description What an event rule listens to (decision 8).
          * @enum {string}
          */
-        EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due" | "page.changed" | "calendar.changed" | "mail.received";
+        EventType: "page.published" | "ticket.created" | "attachment.uploaded" | "page.review_due" | "page.changed" | "calendar.changed" | "mail.received" | "message.posted";
         /**
          * EventUpdate
          * @description A change: `version` (the one read) and only the fields that change, named as
@@ -12220,9 +12235,12 @@ export interface components {
          *     the password) is checked at the servers first and raises `route_version`. IMAP
          *     mailboxes only, but for `label`, `file_sent` and `intake` (a space's mailbox only:
          *     its incoming mail becomes tickets every reader of the space reads, task 15b) and
-         *     `ai_access` (a person's own mailbox only: her agents may read it, task 18).
+         *     `ai_access` (a person's own mailbox only: her agents may read it, task 18) and
+         *     `agents_send` (agents that work on their own send from it without asking).
          */
         MailboxChangeIn: {
+            /** Agents Send */
+            agents_send?: boolean | null;
             /** Ai Access */
             ai_access?: boolean | null;
             /** File Sent */
@@ -12331,10 +12349,13 @@ export interface components {
          *     `intake`: a space's mailbox turns its incoming mail into tickets, since
          *     `intake_since`; `last_polled_at`: when the last poll that read everything began.
          *     `ai_access`: her agents may read her personal mailbox (task 18).
+         *     `agents_send`: agents that work on their own send from it without asking.
          */
         MailboxOut: {
             /** Address */
             address: string | null;
+            /** Agents Send */
+            agents_send: boolean;
             /** Ai Access */
             ai_access: boolean;
             /** File Sent */
