@@ -136,7 +136,7 @@ Aufgaben**, oder sag dem Agenten in Worten, worauf er achten soll; in deiner Dir
 Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr in
 [AGENTEN.md](AGENTEN.md#bedienung).
 
-![Die Agenten Hilda und Otto in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
+![Die Agenten Hilda, Otto und Selma in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
 ## Postfach
 

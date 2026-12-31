@@ -175,6 +175,9 @@ a slash command, a local settings file, another assistant, a skill not shipped h
 web search or something done automatically reworded; a closing comment naming the
 source, this licence and this notice added. The text is otherwise the source's.
 
+Every SKILL.de.md is a German translation of the shipped SKILL.md beside it, made for
+to-herd-cats-ai, with a head and a closing comment that say so.
+
 Files (shipped path, source path at the commit above):
 """
 
@@ -239,6 +242,9 @@ def notice(manifest: dict[str, Any]) -> str:
     lines = [head]
     for entry in manifest["skills"]:
         lines.append(f"  skills/{entry['name']}/SKILL.md <- {entry['path']} (modified)\n")
+        if "german" in entry:
+            german = f"skills/{entry['name']}/SKILL.de.md"
+            lines.append(f"  {german} <- {entry['path']} (translated, modified)\n")
     return "".join(lines)
 
 

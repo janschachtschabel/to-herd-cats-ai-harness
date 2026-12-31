@@ -14,8 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.principal import SystemRole
-from app.demo.build import PEOPLE
 from app.demo.models import DemoLoad, DemoState
+from app.demo.roster import PEOPLE
 from app.demo.standing import standing
 from app.modules.agents.models import Agent, AgentKind, AgentStatus
 from app.modules.audit.models import AuditLog

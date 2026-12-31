@@ -187,8 +187,8 @@ own computer, step by step: [Connecting a language model](docs/AI.md#connecting-
 
 ### Demo data
 
-To try everything out, **Administration → Backup → Demo data** makes three example people
-and the space "Team North" with pages, tickets, messages and a calendar
+To try everything out, **Administration → Backup → Demo data** makes a small
+example company: six people and two teams with pages, tickets, messages and a calendar
 ([Demo data](docs/BACKUP.md#demo-data)).
 
 The whole setup for a team, area by area with pictures: [Setting up for a team](docs/ADMINISTRATION.md).

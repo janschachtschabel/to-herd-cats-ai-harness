@@ -60,7 +60,7 @@ async def test_the_detail_names_its_source_and_licence(lab: Lab) -> None:
     body = response.json()
     entry = library().get(NAME)
     assert entry is not None
-    assert body["content"] == entry.content and body["state"] == "available"
+    assert body["content"] == entry.texts["en"].content and body["state"] == "available"
     assert body["source"]["license"] == "Apache-2.0"
     assert body["source"]["repository"] == "https://github.com/anthropics/knowledge-work-plugins"
     assert body["source"]["path"] == entry.source_path and len(body["source"]["commit"]) == 40
@@ -83,7 +83,10 @@ async def test_adopting_makes_ordinary_skills_by_the_adopter(
     admin = lab.bench.people.users["admin"]
     assert skill["author"]["id"] == str(admin.id) and skill["version"] == 1
     assert skill["space_id"] == lab.space_id and skill["state"] == "active"
-    assert (skill["content"], skill["description"]) == (entry.content, entry.description)
+    assert (skill["content"], skill["description"]) == (
+        entry.texts["en"].content,
+        entry.texts["en"].description,
+    )
     assigned = await lab.admin.get(f"/api/agents/{lab.bench.agent.id}/skills")
     assert assigned.json()["skills"] == []
     [entry_log] = await _audit(session, "skill.library_adopted")
@@ -91,6 +94,7 @@ async def test_adopting_makes_ordinary_skills_by_the_adopter(
         "space_id": lab.space_id,
         "adopted": [NAME, "write-spec"],
         "skipped": 0,
+        "language": "en",
     }
     assert len(await _audit(session, "skill.created")) == 2
 
@@ -129,7 +133,7 @@ async def test_refresh_writes_a_new_version_at_the_given_version(
     assert fresh.status_code == 200, fresh.text
     entry = library().get(NAME)
     assert entry is not None
-    assert fresh.json()["content"] == entry.content and fresh.json()["version"] == 2
+    assert fresh.json()["content"] == entry.texts["en"].content and fresh.json()["version"] == 2
     versions = (await lab.admin.get(f"{SKILLS}/{own['id']}/versions")).json()["items"]
     assert [v["number"] for v in versions] == [2, 1]
     shown = (await lab.admin.get(f"{LIBRARY}/{NAME}")).json()
@@ -166,3 +170,57 @@ async def test_adopting_into_a_space_needs_its_rights(lab: Lab) -> None:
     assert alice.status_code == 200 and alice.json()["adopted"][0]["name"] == NAME
     org_wide = await lab.alice.post(f"{LIBRARY}/adopt", json={"names": [NAME]})
     assert org_wide.status_code == 403
+
+
+async def test_the_language_picks_the_texts_that_are_shown_and_adopted(lab: Lab) -> None:
+    entry = library().get(NAME)
+    assert entry is not None
+    german, english = entry.texts["de"], entry.texts["en"]
+    assert german.content != english.content and german.description != english.description
+    shown = (await lab.admin.get(f"{LIBRARY}/{NAME}", params={"language": "de"})).json()
+    assert (shown["language"], shown["content"]) == ("de", german.content)
+    listed = (await lab.admin.get(LIBRARY, params={"language": "de", "limit": 100})).json()
+    row = next(e for e in listed["items"] if e["name"] == NAME)
+    assert (row["description"], row["skill_language"]) == (german.description, None)
+
+    body = {"names": [NAME], "language": "de"}
+    adopted = (await lab.admin.post(f"{LIBRARY}/adopt", json=body)).json()["adopted"]
+    skill = (await lab.admin.get(f"{SKILLS}/{adopted[0]['skill_id']}")).json()
+    assert (skill["content"], skill["description"]) == (german.content, german.description)
+    # The library knows its own text in either language, whichever one asks in.
+    for language in ("de", "en"):
+        now = (await lab.admin.get(f"{LIBRARY}/{NAME}", params={"language": language})).json()
+        assert (now["state"], now["skill_language"], now["language"]) == (
+            "adopted",
+            "de",
+            language,
+        )
+
+
+async def test_refresh_changes_an_adopted_skill_to_the_other_language(lab: Lab) -> None:
+    entry = library().get(NAME)
+    assert entry is not None
+    skill_id = (await _adopt(lab, NAME))["adopted"][0]["skill_id"]
+    body = {"skill_id": skill_id, "version": 1, "language": "de"}
+    changed = await lab.admin.post(f"{LIBRARY}/{NAME}/refresh", json=body)
+    assert changed.status_code == 200, changed.text
+    assert (changed.json()["content"], changed.json()["version"]) == (entry.texts["de"].content, 2)
+    shown = (await lab.admin.get(f"{LIBRARY}/{NAME}")).json()
+    assert (shown["state"], shown["skill_language"]) == ("adopted", "de")
+    # A client that names no language keeps the one the skill holds.
+    again = {"skill_id": skill_id, "version": 2}
+    kept = await lab.admin.post(f"{LIBRARY}/{NAME}/refresh", json=again)
+    assert kept.json()["content"] == entry.texts["de"].content
+    # An archived one is archived, whatever language it was adopted in.
+    row = await lab.admin.get(f"/api/skills/{skill_id}")
+    archive = {"version": row.json()["version"]}
+    assert (await lab.admin.post(f"{SKILLS}/{skill_id}/archive", json=archive)).status_code == 200
+    gone = (await lab.admin.get(f"{LIBRARY}/{NAME}")).json()
+    assert (gone["state"], gone["skill_language"]) == ("archived", None)
+
+
+async def test_a_language_the_library_lacks_is_refused(lab: Lab) -> None:
+    asked = await lab.admin.get(f"{LIBRARY}/{NAME}", params={"language": "fr"})
+    assert asked.status_code == 422
+    body = {"names": [NAME], "language": "fr"}
+    assert (await lab.admin.post(f"{LIBRARY}/adopt", json=body)).status_code == 422

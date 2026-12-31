@@ -462,8 +462,8 @@ done
 [[ "$(json 'd["load"]["agents"]' "$demo")" == skipped ]] \
   || fail "the demo made agents without a model assigned: $demo"
 [[ "$(json 'sorted((p["email"], p["active"]) for p in d["people"])' "$demo")" \
-  == "[('anna.nord@demo.example', True), ('ben.berg@demo.example', True), ('clara.klein@demo.example', True)]" ]] \
-  || fail "the demo people are not the three active ones: $demo"
+  == "[('anna.nord@demo.example', True), ('ben.berg@demo.example', True), ('clara.klein@demo.example', True), ('david.demir@demo.example', True), ('eva.engel@demo.example', True), ('farid.faris@demo.example', True)]" ]] \
+  || fail "the demo people are not the six active ones: $demo"
 archive="$(json 'd["load"]["archive"]' "$demo")"
 [[ $archive == herd-*.tar ]] || fail "the demo load names no backup before it: $archive"
 "${compose[@]}" exec -T backup test -s "/backups/$archive" \

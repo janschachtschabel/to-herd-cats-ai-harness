@@ -9,6 +9,7 @@ from app.demo import mail as demo_mail
 from app.demo import mcp as demo_mcp
 from app.demo import oidc as demo_oidc
 from app.demo import pages as demo_pages
+from app.demo.company.team import TEXTS as TEAMS
 from app.demo.parts import SPACE
 
 if TYPE_CHECKING:
@@ -26,6 +27,11 @@ def line(seeded: "Seeded", *, calendar_stub: str | None, totp_file: Path | None)
         + (_files(seeded) if seeded.files else "")
         + (f", agents Hilda and Otto (ticket HC-{seeded.ai.ticket_number})" if seeded.ai else "")
         + (f", {len(seeded.automations.ids)} automations" if seeded.automations else "")
+        + (
+            f", second team {TEAMS[seeded.locale].service} ({seeded.service_space_id})"
+            if seeded.service_space_id
+            else ""
+        )
         + ", MCP on with Anna's read token"
         + (
             f", external agent Pipeline (ticket HC-{seeded.mcp.ticket_number} waiting for pick-up)"

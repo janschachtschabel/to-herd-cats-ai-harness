@@ -50,12 +50,15 @@ test("the owner loads the demo data, Anna works in it, and locking ends her sign
     await tickets.goto(`/calendar?space=${space.id}&view=agenda`);
     await expect(tickets.getByText("Wochenrunde").first()).toBeVisible();
     await expect(tickets.getByText(DEMO_SPACE).first()).toBeVisible();
+    // The second team's space: Anna reads it.
+    await tickets.goto("/spaces");
+    await expect(tickets.getByRole("link", { name: /Kundenservice/ }).first()).toBeVisible();
   } finally {
     await anna.close();
   }
 
   await section.getByRole("button", { name: "Demo-Personen sperren" }).click();
-  await expect(section.getByText("gesperrt")).toHaveCount(3);
+  await expect(section.getByText("gesperrt")).toHaveCount(6);
   await expect(section.getByRole("button", { name: "Demo-Personen sperren" })).toBeHidden();
 
   const again = await browser.newContext();

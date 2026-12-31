@@ -46,7 +46,7 @@ and that a backup comes first, so you can go back.
 
 ![The dialog "Load demo data": what is made, what counts as a fresh installation and the password of the demo people](images/tour/en/04-demo-dialog.webp)
 
-Once loaded, the section names the backup made before and the three demo people.
+Once loaded, the section names the backup made before and the six demo people.
 
 ![The backup page after loading: the backup before it, the archive list and the section "Demo data"](images/tour/en/05-demo-loaded.webp)
 
@@ -56,9 +56,9 @@ Spaces hold pages, tickets, channels and calendars. Open spaces are readable by
 everyone, team spaces only by their members, and everyone has a personal space
 ([Wiki](WIKI.md)).
 
-![The list of spaces: Allgemein as an open space, Team North as a team space and the personal space](images/tour/en/06-spaces.webp)
+![The list of spaces by team: Customer Service, Team North, Allgemein as an open space and the personal space](images/tour/en/06-spaces.webp)
 
-![The wiki of Team North with its page tree: the handbook and its page "Leave"](images/tour/en/07-space-wiki.webp)
+![The wiki of Team North with its page tree: the handbook and the project, each with its pages below](images/tour/en/07-space-wiki.webp)
 
 A page shows its text, the tickets linked to it, Drive files and attachments.
 
@@ -127,7 +127,7 @@ last working day.
 
 ![The sprints of Team North: one active, one planned and one closed with its tally](images/tour/en/17-sprints.webp)
 
-![The epic "Project Crane" with its progress bar](images/tour/en/18-epics.webp)
+![The epics of Team North, each with its progress bar](images/tour/en/18-epics.webp)
 
 A ticket has its fields on the right and its thread below. Here a Drive folder is
 attached.
@@ -211,7 +211,7 @@ behalf, never with more rights than you have ([MCP](MCP.md)).
 Agents are team members: they answer in direct messages and act within their level and
 tools.
 
-![The agents Hilda and Otto with their level, model and state](images/tour/en/31-agents.webp)
+![The agents Hilda, Otto and Selma with their level, model and state](images/tour/en/31-agents.webp)
 
 ![The agent Hilda: her autonomy level and, per tool, whether it is allowed](images/tour/en/32-agent.webp)
 
@@ -244,7 +244,7 @@ they are set ([Configuration](CONFIGURATION.md)).
 The administration has a page for each area. How to set the app up for a team, step by
 step, is in [Setting up for a team](ADMINISTRATION.md).
 
-![People: the owner and the three demo people with role, state and last sign-in](images/tour/en/41-people.webp)
+![People: the owner and the demo people with role, state and last sign-in](images/tour/en/41-people.webp)
 
 ![The members and settings of Team North: roles, tags, ticket statuses, the space's Drive and its team mailbox with the intake](images/tour/en/42-space-settings.webp)
 

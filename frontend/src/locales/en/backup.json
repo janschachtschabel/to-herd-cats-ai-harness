@@ -162,11 +162,11 @@
     },
     "demo": {
       "title": "Demo data",
-      "description": "Fills the installation with sample content to try it out: three people and a space they work in together.",
+      "description": "Fills the installation with sample content to try it out: a small company with six people and two teams.",
       "more": "Learn more",
       "open": "Load demo data …",
       "lock": "Lock demo people",
-      "lockHint": "Afterwards Anna, Ben and Clara can no longer sign in; their content stays.",
+      "lockHint": "Afterwards the six demo people can no longer sign in; their content stays.",
       "replace": "Restore the state before the demo data …",
       "wayBack": "A backup was made before loading: {{name}}. Restoring it replaces everything in the installation with that state.",
       "done": "This installation holds demo data (done on {{at}}).",
@@ -174,7 +174,7 @@
       "interrupted": "Loading was interrupted (at the step “{{step}}”): the process ended, or an archive was restored since. What was made until then stays.",
       "restored": "State before the demo data restored: the backup made before the load was restored, nothing of the demo data is left.",
       "agents": {
-        "made": "Two agents (Hilda and Otto) are members of the demo space, without a run.",
+        "made": "Three agents are members of the demo spaces: Hilda and Otto in the first team, Selma in customer service. They have not worked yet.",
         "skipped": "Agents skipped: no AI model is assigned to everyone."
       },
       "people": {
@@ -195,15 +195,16 @@
         "tickets": "Tickets",
         "sprints": "Sprints",
         "calendar": "Calendar",
+        "company": "Second team and everyday work",
         "agents": "Agents"
       },
       "dialog": {
         "title": "Load demo data",
         "text": "Sample content for trying the app out. Loading takes a few minutes; you see what is being made meanwhile.",
         "made": "What you get:",
-        "people": "three people who can sign in with the password below:",
-        "space": "the space “{{team}}” with pages, channels, messages, tickets, sprints and a calendar",
-        "agents": "two AI agents, if an AI model is already set up for everyone",
+        "people": "six people who can sign in with the password below:",
+        "space": "two teams with a space of their own, “{{north}}” and “{{service}}”, with pages, channels, conversations, tickets, sprints and calendars",
+        "agents": "three AI agents, if an AI model is already set up for everyone",
         "notMade": "Nothing is sent outside, no agent starts working, and your settings stay as they are.",
         "fresh": "The installation is still empty.",
         "notFresh": "This installation already holds content; the demo data are added to it.",
@@ -211,7 +212,7 @@
         "backupFirst": "The installation is backed up first; with that backup you get back to the state before the demo data.",
         "backupMissing": "No backup can be made here right now, and without one there would be no way back. Demo data cannot then be loaded into an installation with content. Whoever runs the server sets up the directory for backups (HERD_BACKUP_DIR).",
         "password": "Password of the demo people",
-        "passwordHelp": "At least 10 characters. It applies to all three people and follows the password rules of the sign-in.",
+        "passwordHelp": "At least 10 characters. It applies to all six people and follows the password rules of the sign-in.",
         "confirm": "Type {{word}} to confirm",
         "confirmHelp": "Needed because the installation already holds content: the demo data mix in with it.",
         "submit": "Load demo data",

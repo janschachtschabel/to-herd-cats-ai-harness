@@ -1,5 +1,5 @@
 """Demo data for a fresh test installation (M1 to M4b), through the public API as the
-browser uses it: three people, the team space "Team Nord" with two pages, two channels
+browser uses it: people, the team space "Team Nord" with pages, channels
 with messages, thread replies, mentions and reactions, a direct message, a page
 discussion that starts with the worker's system entries, and tickets (an epic with
 stories, tasks and a bug in several statuses, assignments, tags, a linked page,
@@ -21,10 +21,11 @@ with `--drive-stub URL` only, Drive switched on, a Drive app on the OAuth stub a
 „Team Nord“ connected, a folder at the space and a document at the epic; mail (M11,
 app/demo/mail.py): with `--mail-stub URL` only, the team mailbox „Team Nord Post“ on
 the mail stub whose control routes answer at URL, its intake on, a customer's mail
-arriving and a draft. `--locale en` builds it in English („Team North“, „Handbook“,
-„Leave“, #team-north; the people's names stay), German by default. The content is
-built by app/demo/build.py (`seed`), in the image since the final package's Task 2;
-this file is only the command.
+arriving and a draft; and the rest of a small company (app/demo/company/): three more
+people, the second team „Kundenservice“, more pages, tickets, conversations and events.
+`--locale en` builds it in English („Team North“, „Handbook“, „Leave“, #team-north; the
+people's names stay), German by default. The content is built by app/demo/build.py
+(`seed`), in the image since the final package's Task 2; this file is only the command.
 
     cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \\
         uv run python -m scripts.demo_seed --base http://127.0.0.1:8080 --admin admin@example.com \\

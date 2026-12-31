@@ -79,8 +79,8 @@ the image and its build.
    in the menu at the top right, **Profile and settings**: language, time zone and, if
    you like, a second factor.
 
-4. **Load the demo data** under **Administration → Backup → Demo data**: three people,
-   the space "Team North" with pages, tickets, messages and a calendar
+4. **Load the demo data** under **Administration → Backup → Demo data**: a small
+   company with six people and two teams, with pages, tickets, conversations and calendars
    ([BACKUP.md](BACKUP.md#demo-data)).
 
 5. **Connect a language model** under **Administration → AI settings**: an OpenAI key, or a model

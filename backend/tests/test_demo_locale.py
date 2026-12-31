@@ -23,7 +23,8 @@ from app.demo import (
     ticket_texts,
 )
 from app.demo.api import LOCALES, locale_of
-from app.demo.build import PEOPLE, SPACE, seed
+from app.demo.build import ALL_PARTS, SPACE, seed
+from app.demo.roster import PEOPLE
 from app.modules.users.models import User
 from scripts.demo_seed import main
 from tests.factories import CSRF, PASSWORD, login
@@ -85,6 +86,7 @@ async def english(
         people_password=DEMO_PASSWORD,
         settle=lambda: _handle(session),
         wait_seconds=0,
+        parts=ALL_PARTS - {"company"},  # the company has tests of its own
         locale="en",
     )
     await _handle(session)
@@ -158,15 +160,16 @@ async def test_the_load_builds_in_the_owners_language(demo_bench: DemoBench, wor
     assert load["state"] == "done", load
 
     spaces = (await bench.owner.get("/api/spaces?limit=100")).json()["items"]
-    team = next(s for s in spaces if s["kind"] == "team")
-    assert team["name"] == "Team North"
+    teams = {s["name"]: s for s in spaces if s["kind"] == "team"}
+    assert set(teams) == {"Team North", "Customer Service"}
+    team = teams["Team North"]
     channels = (await bench.owner.get(f"/api/spaces/{team['id']}/channels")).json()["items"]
-    assert sorted(c["name"] for c in channels) == ["project-crane", "team-north"]
+    assert sorted(c["name"] for c in channels) == ["it-help", "project-crane", "team-north"]
     anna = await bench.make()
     await login(anna, PEOPLE["anna"][1], PEOPLE_PASSWORD)
     assert (await anna.get("/api/auth/me")).json()["user"]["locale"] == "en"
     tree = (await anna.get(f"/api/spaces/{team['id']}/pages/tree?limit=100")).json()["items"]
-    assert {p["title"] for p in tree} == {"Handbook", "Leave"}
+    assert {"Handbook", "Leave", "Project Crane"} <= {p["title"] for p in tree}
 
 
 async def test_the_load_builds_in_the_language_chosen(demo_bench: DemoBench, worker: None) -> None:
@@ -180,4 +183,4 @@ async def test_the_load_builds_in_the_language_chosen(demo_bench: DemoBench, wor
     load = await bench.wait()
     assert load["state"] == "done", load
     spaces = (await bench.owner.get("/api/spaces?limit=100")).json()["items"]
-    assert next(s for s in spaces if s["kind"] == "team")["name"] == "Team North"
+    assert {s["name"] for s in spaces if s["kind"] == "team"} == {"Team North", "Customer Service"}

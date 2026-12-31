@@ -9900,7 +9900,7 @@ export interface components {
         DemoAgents: "made" | "skipped";
         /**
          * DemoLoadIn
-         * @description `people_password`: the three demo people's password (the app's password rules;
+         * @description `people_password`: the demo people's password (the app's password rules;
          *     422 `demo.password_invalid` with the rule in `details.reason`). `confirm`: the
          *     typed word `demo.example`, needed where the installation is not fresh. `language`: the
          *     language of the content made; without it, that of the owner's profile.
@@ -11790,9 +11790,16 @@ export interface components {
         };
         /**
          * LibraryAdoptIn
-         * @description `space_id`: the space to adopt into; none: organisation-wide.
+         * @description `space_id`: the space to adopt into; none: organisation-wide. `language`: the
+         *     skills' texts.
          */
         LibraryAdoptIn: {
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "de";
             /** Names */
             names: string[];
             /** Space Id */
@@ -11817,7 +11824,7 @@ export interface components {
         };
         /**
          * LibraryEntryDetailOut
-         * @description With the skill's instructions (`content`, Markdown, English) and its source.
+         * @description With the skill's instructions (`content`, Markdown) in `language` and its source.
          */
         LibraryEntryDetailOut: {
             /**
@@ -11829,10 +11836,17 @@ export interface components {
             content: string;
             /** Description */
             description: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "de";
             /** Name */
             name: string;
             /** Skill Id */
             skill_id: string | null;
+            /** Skill Language */
+            skill_language: ("en" | "de") | null;
             /** Skill Version */
             skill_version: number | null;
             source: components["schemas"]["LibrarySourceOut"];
@@ -11844,7 +11858,8 @@ export interface components {
          * LibraryEntryOut
          * @description `state` against the target's skills: `available` (none of the name), `adopted`
          *     (an active one with the library's texts), `differs` (an active one with other
-         *     texts), `archived` (an archived one); `skill_id`/`skill_version` name that skill.
+         *     texts), `archived` (an archived one); `skill_id`/`skill_version` name that skill,
+         *     `skill_language` the language whose library texts it holds unchanged.
          */
         LibraryEntryOut: {
             /**
@@ -11858,6 +11873,8 @@ export interface components {
             name: string;
             /** Skill Id */
             skill_id: string | null;
+            /** Skill Language */
+            skill_language: ("en" | "de") | null;
             /** Skill Version */
             skill_version: number | null;
             state: components["schemas"]["LibraryState"];
@@ -11866,6 +11883,8 @@ export interface components {
         };
         /** LibraryRefreshIn */
         LibraryRefreshIn: {
+            /** Language */
+            language?: ("en" | "de") | null;
             /**
              * Skill Id
              * Format: uuid
@@ -29537,6 +29556,8 @@ export interface operations {
                 space_id?: string | null;
                 /** @description only this category */
                 category?: ("product" | "support" | "marketing" | "sales" | "data" | "people" | "operations" | "engineering" | "design" | "finance" | "legal" | "productivity") | null;
+                /** @description the language of a skill's own texts */
+                language?: "en" | "de";
             };
             header?: never;
             path?: never;
@@ -29602,6 +29623,8 @@ export interface operations {
             query?: {
                 /** @description the target space; none: organisation */
                 space_id?: string | null;
+                /** @description the language of a skill's own texts */
+                language?: "en" | "de";
             };
             header?: never;
             path: {

@@ -10,8 +10,11 @@ head and manifest name alike, its hash right, no placeholder, connector note, co
 argument, link to a side file, connected-tools banner or web search left, its head's
 `metadata` the manifest's source, commit and path, a closing comment naming where it
 comes from, that it was modified and the library's LICENSE and NOTICE by their place,
-named in `NOTICE`; beside them the Apache License 2.0 of the source's plugin folders,
-word for word (`LICENSE_SHA256`); titles and summaries in German and English.
+named in `NOTICE`; beside each its German translation (`SKILL.de.md`) under the same
+rules, `language: de` in its head, with the English file's outline and translated from
+that very file (`german.translated_from`); beside them the Apache License 2.0 of the
+source's plugin folders, word for word (`LICENSE_SHA256`);
+titles and summaries in German and English.
 """
 
 import hashlib
@@ -24,7 +27,8 @@ from typing import Any
 import yaml
 
 from app.modules.skills.format import FILENAME, SkillFormatError, parse_skill_md
-from app.skill_library import ROOT
+from app.skill_library import GERMAN, ROOT
+from scripts.skill_library_german import differences
 
 MAX_SKILLS = 40
 MAX_PER_CATEGORY = 6
@@ -67,6 +71,7 @@ REPOSITORY = "https://github.com/anthropics/knowledge-work-plugins"
 LICENSE_ID = "Apache-2.0"
 HEAD_KEPT = frozenset({"license", "metadata"})
 MODIFIED = "modified for to-herd-cats-ai"
+TRANSLATED = "translated into German"
 HOME = "backend/app/skill_library"
 # SHA-256 of the plugin folders' LICENSE (product-management/LICENSE at the pinned
 # commit) with its whitespace collapsed to single spaces: the Apache License 2.0 with
@@ -136,7 +141,9 @@ def _head(text: str) -> dict[str, Any]:
     return loaded if isinstance(loaded, dict) else {}
 
 
-def _file(where: str, path: Path, entry: dict[str, Any], commit: str) -> list[str]:
+def _file(
+    where: str, path: Path, entry: dict[str, Any], commit: str, language: str = "en"
+) -> list[str]:
     text = path.read_text(encoding="utf-8")
     try:
         parsed = parse_skill_md(text)
@@ -151,6 +158,8 @@ def _file(where: str, path: Path, entry: dict[str, Any], commit: str) -> list[st
     if head.get("license") != LICENSE_ID:
         found.append(f"{where}: head license is not {LICENSE_ID}")
     source = {"source": REPOSITORY, "commit": commit, "path": entry.get("path")}
+    if language == "de":
+        source["language"] = "de"
     if head.get("metadata") != source:
         found.append(f"{where}: head metadata is not the manifest's source, commit and path")
     for what, pattern in _LEFT.items():
@@ -164,12 +173,33 @@ def _file(where: str, path: Path, entry: dict[str, Any], commit: str) -> list[st
         MODIFIED,
         f"{HOME}/LICENSE",
         f"{HOME}/NOTICE",
+        *([TRANSLATED] if language == "de" else []),
     )
     if comment is None or not all(word in comment.group(1) for word in words):
         found.append(f"{where}: no origin comment naming source, commit, path, change")
-    if entry.get("sha256") != sha256_of(path):
+    hashes = entry.get("german") if language == "de" else entry
+    if not isinstance(hashes, dict) or hashes.get("sha256") != sha256_of(path):
         found.append(f"{where}: sha256 differs from the manifest")
     return found
+
+
+def _german(where: str, path: Path, entry: dict[str, Any], commit: str) -> list[str]:
+    """The translation beside the English file at `path`."""
+    german = path.with_name(GERMAN)
+    where = f"{where}/{GERMAN}"
+    if not german.is_file():
+        return [f"{where}: no German version"]
+    found = _file(where, german, entry, commit, "de")
+    noted = entry.get("german")
+    if not isinstance(noted, dict) or noted.get("translated_from") != entry.get("sha256"):
+        found.append(f"{where}: not translated from today's English file")
+    try:
+        english, translated = (
+            parse_skill_md(file.read_text(encoding="utf-8")) for file in (path, german)
+        )
+    except SkillFormatError:
+        return found  # said by _file
+    return found + [f"{where}: {line}" for line in differences(english.content, translated.content)]
 
 
 def _entry(entry: Any, commit: str, root: Path, notice: str) -> list[str]:
@@ -188,10 +218,12 @@ def _entry(entry: Any, commit: str, root: Path, notice: str) -> list[str]:
         found.append(f"{where}: upstream_sha256 invalid")
     if path_text not in notice or f"skills/{name}/{FILENAME}" not in notice:
         found.append(f"NOTICE does not name {path_text} for {where}")
+    if f"skills/{name}/{GERMAN}" not in notice:
+        found.append(f"NOTICE does not name {where}/{GERMAN}")
     path = root / "skills" / name / FILENAME
     if not path.is_file():
         return [*found, f"{where}: listed but missing"]
-    return found + _file(where, path, entry, commit)
+    return found + _file(where, path, entry, commit) + _german(where, path, entry, commit)
 
 
 def _folders(root: Path, names: set[str]) -> list[str]:
@@ -204,7 +236,7 @@ def _folders(root: Path, names: set[str]) -> list[str]:
             found.append(f"skills/{child.name}: not in the manifest")
             continue
         for item in sorted(child.rglob("*")):
-            if item.name != FILENAME:
+            if item.name not in (FILENAME, GERMAN):
                 found.append(f"{item.relative_to(root).as_posix()}: a side file")
     return found
 

@@ -50,7 +50,7 @@ export function useLoadDemo() {
   })
 }
 
-/** Deactivate the three demo people (they can no longer sign in). */
+/** Deactivate the demo people (they can no longer sign in). */
 export function useLockDemoPeople() {
   const queryClient = useQueryClient()
   return useMutation({

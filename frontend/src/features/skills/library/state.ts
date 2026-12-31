@@ -1,4 +1,4 @@
-import type { LibraryEntry } from './queries'
+import type { LibraryEntry, LibraryLanguage } from './queries'
 
 export type Category = LibraryEntry['category']
 
@@ -36,6 +36,11 @@ export function byCategory(
 /** An entry only the library has may be adopted; a name the target holds never is. */
 export function adoptable(entry: LibraryEntry): boolean {
   return entry.state === 'available'
+}
+
+/** The language the instructions are offered in first: the interface's. */
+export function languageOf(interfaceLanguage: string): LibraryLanguage {
+  return interfaceLanguage.startsWith('en') ? 'en' : 'de'
 }
 
 /** The title or summary in the interface's language (German unless English). */

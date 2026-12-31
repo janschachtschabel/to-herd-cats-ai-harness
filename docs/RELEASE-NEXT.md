@@ -92,6 +92,31 @@ als Bibliothek erprobt und nicht übernommen.
   Pfad führt zurück zu „Meine Läufe“.
 - Anhänge nennen erst den Namen, darunter Größe, Datum und ob ihr Text lesbar ist.
 
+## Beispieldaten
+
+Die Demo-Daten zeigen jetzt eine kleine Firma statt eines kleinen Teams. Es gibt sie wie
+bisher auf Deutsch und auf Englisch; keine neue Einstellung, keine Revision.
+
+- Sechs Personen mit Profil statt drei, und zwei Teams: „Team Nord“ führt Projekte bei
+  Kunden durch, der „Kundenservice“ beantwortet Anfragen. Seinen Bereich sehen nur drei der
+  sechs, damit man Rollen und Sichtbarkeit ausprobieren kann.
+- Ein Handbuch mit Unterseiten, Projektseiten, Protokolle, Entscheidungen und häufige
+  Fragen; mehr Tickets, Gespräche in Kanälen und Threads, Kommentare und Termine. Personen
+  und Tickets sind darin verlinkt.
+- Ist ein KI-Modell allen zugewiesen, entstehen drei Agenten (Hilda, Otto, Selma) mit eigenen
+  Anweisungen und den Skills, die zu ihrer Arbeit passen. Gelaufen ist keiner.
+- Schon geladene Demo-Daten bleiben, wie sie sind.
+
+## Skill-Vorlagen auf Deutsch
+
+- Alle 40 Skills der mitgelieferten Bibliothek gibt es jetzt auch auf Deutsch. Der Dialog
+  „Aus Bibliothek …“ stellt die Sprache der Oberfläche ein und lässt sie umschalten; Vorschau
+  und Übernahme folgen ihr.
+- Schon übernommene englische Skills bleiben englisch und gelten weiter als unverändert; mit
+  „Auf Bibliotheksstand bringen“ lassen sie sich auf Deutsch umstellen.
+- Quelle und Lizenz (Apache-2.0) stehen in jeder Datei, die deutsche nennt auch, dass sie
+  eine Übersetzung ist.
+
 ## Open Knowledge Format
 
 Bereiche gehen als Paket im Open Knowledge Format (OKF 0.3) hinaus und fremde Pakete kommen

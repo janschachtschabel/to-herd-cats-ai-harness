@@ -199,8 +199,8 @@ LM Studio auf dem eigenen Rechner, Schritt für Schritt:
 
 ### Demo-Daten
 
-Zum Ausprobieren legt **Verwaltung → Sicherung → Demo-Daten** drei Beispielpersonen und
-den Bereich „Team Nord“ mit Seiten, Tickets, Nachrichten und Kalender an
+Zum Ausprobieren legt **Verwaltung → Sicherung → Demo-Daten** eine kleine Beispielfirma
+an: sechs Personen und zwei Teams mit Seiten, Tickets, Nachrichten und Kalender
 ([Demo-Daten](docs/de/SICHERUNG.md#demo-daten)).
 
 Die ganze Einrichtung für ein Team, Bereich für Bereich mit Bildern:

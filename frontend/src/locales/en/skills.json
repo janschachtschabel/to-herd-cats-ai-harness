@@ -141,7 +141,16 @@
       "preview": "View",
       "previewOf": "View {{title}}",
       "back": "Back to the list",
-      "english": "The instructions are in English: they address the language model.",
+      "language": "Language of the instructions",
+      "languageHelp": "Every skill comes in German and English. It is adopted in the language you choose.",
+      "languages": { "de": "German", "en": "English" },
+      "adoptedIn": { "de": "adopted in German", "en": "adopted in English" },
+      "otherLanguage": {
+        "de": "This skill was adopted here in English.",
+        "en": "This skill was adopted here in German."
+      },
+      "switchTo": { "de": "Change to German …", "en": "Change to English …" },
+      "switchConfirm": { "de": "Yes, change to German", "en": "Yes, change to English" },
       "source": "Licence {{license}}, adapted from {{path}} (as of {{commit}}).",
       "sourceLink": "Source",
       "adopt_one": "Adopt {{count}} skill",

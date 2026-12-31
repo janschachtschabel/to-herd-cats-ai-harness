@@ -20,7 +20,7 @@ usage, AI policy per space and the AI lock) is described in
 agents on tickets: [`TICKETS.md`](TICKETS.md#assignment), mentions in channels:
 [`MESSAGING.md`](MESSAGING.md).
 
-![The agents Hilda and Otto in the administration, with level, model and state](images/tour/en/31-agents.webp)
+![The agents Hilda, Otto and Selma in the administration, with level, model and state](images/tour/en/31-agents.webp)
 
 ![The agent Hilda: her autonomy level and, below, each tool with what it may do](images/tour/en/32-agent.webp)
 
@@ -198,8 +198,9 @@ maintain its skills, admins the organisation-wide ones. Versions, restoring, imp
 A **skill library** with about 40 skills for typical tasks (product, customer service,
 marketing, data, people, operations, engineering, design, finance, legal) is shipped.
 Whoever maintains the skills of a space or of the organisation opens it there with
-**From library …**, reads each skill beforehand (the instructions are in English, title
-and short text in German) and adopts the ones chosen. Adopted skills are ordinary skills
+**From library …**, reads each skill beforehand (title, short text and
+instructions are there in English and in German; the language of the interface is preset,
+and the dialog switches it) and adopts the ones chosen in that language. Adopted skills are ordinary skills
 of the space or the organisation and **not assigned to any agent**; that remains a step
 of its own in the agent's view. Nothing from the library comes into being by itself.
 Details: [Skill library](#skill-library-apiskill-library).
@@ -1341,10 +1342,11 @@ with `load_skill`.
 
 #### Skill library (`/api/skill-library`)
 
-The library is in the image (`backend/app/skill_library/`: `manifest.yaml`, one
-`SKILL.md` per skill, `LICENSE`, `NOTICE`). Its texts are selected and adapted skills
+The library is in the image (`backend/app/skill_library/`: `manifest.yaml`, per
+skill an English `SKILL.md` and its German translation `SKILL.de.md`, `LICENSE`, `NOTICE`). Its texts are selected and adapted skills
 from `anthropics/knowledge-work-plugins` (Apache-2.0, a fixed commit; every file names at
-its end source, commit, path and that it was modified). The library is read once per
+its end source, commit, path and that it was modified, a German one also that it was
+translated). The library is read once per
 process and never written.
 
 - **Reading** `GET /api/skill-library?space_id=&category=` (by name, paged) and
@@ -1353,15 +1355,18 @@ process and never written.
   with AI). Per entry its state against the target's skills, compared when read, stored
   nowhere: `available` (no skill of this name), `adopted` (an active one with the
   library's description and text), `differs` (an active one with another text),
-  `archived` (an archived one). An unknown name is 404 `skill_library.not_found`.
-- **Adopting** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` or none): each
+  `archived` (an archived one). `language` (`en` or `de`, English unless named) picks
+  description and text; an adopted skill counts as unchanged in either language, and
+  `skill_language` names the one it holds. An unknown name is 404 `skill_library.not_found`.
+- **Adopting** `POST /api/skill-library/adopt` (`names` 1–40, `space_id` or none, `language`): each
   skill an ordinary creation by the person (author her, version 1, audit
   `skill.created`), one savepoint per skill; a name the target already has is **never
   overwritten** (`skipped` with `exists` or `archived`), an unknown one with `unknown`.
   In addition one audit `skill.library_adopted` (target, names, number skipped). Nothing
   is assigned.
 - **Bringing up to the library's state** `POST /api/skill-library/{name}/refresh`
-  (`skill_id`, `version`): description and text of the skill become the library's, as a
+  (`skill_id`, `version`, `language`): description and text of the skill become the
+  library's in that language, also to change the language, as a
   new version (409 `skill.version_conflict` for an old version, 422
   `skill_library.name_mismatch` for a skill of another name; audit `skill.updated`).
 - Without `ai.use` and `skill.manage` all four routes answer 404 `skill.not_found` like
