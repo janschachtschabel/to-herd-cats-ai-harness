@@ -316,12 +316,15 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   hintereinander gespeichert, Dateien kommen zusammen und werden erst umgewandelt. Regeln für
   geänderte Seiten, Termine und neue Dateien warten deshalb
   zuerst: Der Lauf beginnt eine Ruhezeit nach der ersten Änderung (das Formular schlägt
-  30 Minuten vor) und bekommt alles, was bis dahin geschah. **Nachrichten:** Eine Regel an einem Kanal hört auf
+  30 Minuten vor) und bekommt, was bis dahin geschah, das Älteste zuerst: höchstens 20 Seiten
+  oder Termine oder 4 Dateien. Wartet mehr, folgt der nächste Lauf eine Ruhezeit später.
+  **Nachrichten:** Eine Regel an einem Kanal hört auf
   diesen Kanal und antwortet im Faden der Nachricht; in der eigenen Direktnachricht hört sie
   auf die Kanäle eines Bereichs oder auf einen davon. Es zählen nur Nachrichten von Menschen,
   und keine, die den Agenten ohnehin erwähnt. Gibt es nichts zu sagen, bleibt der Agent still
   (`HEARTBEAT_OK`). **Was nichts auslöst:** Entwürfe,
-  Importe, eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte Seiten),
+  Importe (nur ein Agent, der [das Wiki des Bereichs pflegt](WIKI-PFLEGE.md), sieht bald danach
+  nach), eine Seite, die derselbe Agent geändert hat (bei Regeln für geänderte Seiten),
   die Gedächtnisseiten von Agenten, private und gelöschte Termine.
   **E-Mail:** Es zählt nur der [Eingang eines Teampostfachs](MAIL.md), sobald er aus einer
   Mail ein Ticket oder eine Antwort gemacht hat; der Agent liest das Ticket, und weil
@@ -544,7 +547,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `create_ticket` | 2 | schreiben | Ticket anlegen (meldend: der Agent) |
 | `suggest_board_notes` | 2 | schreiben | 1 bis 20 Notizen als Vorschläge auf ein Whiteboard; Menschen übernehmen oder verwerfen sie (`board.edit` nötig) |
 | `link_ticket_page` | 2 | schreiben | Ticket mit Seite verknüpfen |
-| `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct` |
+| `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct`; für einen Agenten, der [ein Wiki pflegt](WIKI-PFLEGE.md), nicht Seiten von Personen, die Quellen und seine Regeln |
 | `assign_ticket` | 3 | schreiben | Ticket übergeben, mit Begründung als Kommentar |
 | `post_message` | 3 | schreiben | Nachricht in das Gespräch des Laufs oder einen Kanal eines Bereichs, in dem der Agent Mitglied ist |
 | `propose_event` | 2 | vorschlagen | Termin der fragenden Person vorschlagen (seit M10, siehe „Kalender schreiben“) |
@@ -1865,9 +1868,12 @@ Reihenfolge:
    Schlüssel), nie, wer es verursacht hat. Sonst feuert der Handler den Termin sofort
    (mit allen noch wartenden). Jeder gestartete Termin beginnt eine neue Ruhezeit. Regeln für
    `page.changed`, `calendar.changed` und `attachment.uploaded` warten immer (`event_rules.COLLECTED`): fällig eine
-   Ruhezeit nach dem ersten Ereignis. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
+   Ruhezeit nach dem ersten Ereignis, und der Reihe nach: Der Lauf erfährt die Objekte, die am
+   längsten warten (20, Dateien 4, `event_rules.A_TURN`), der Termin nimmt nur deren Ereignisse,
+   und solange andere warten, ist die Regel eine Ruhezeit später wieder fällig. Für einen Agenten,
+   der [das Wiki des Bereichs pflegt](WIKI-PFLEGE.md), zählt die Seite für lose Dateien nicht. Ohne wartende Ereignisse hat eine Regel keinen Termin und ist nie erledigt. Eine angehaltene Regel
    verpasst, was in ihrer Pause geschieht; Ereignisse, die schon warteten, behält sie.
-   **Wartet weiter:** Nur ein gestarteter Termin nimmt die wartenden Ereignisse auf. Wird
+   **Wartet weiter:** Nur ein gestarteter Termin nimmt wartende Ereignisse auf. Wird
    er übersprungen, bleiben sie, und die Regel sieht nach einer Ruhezeit wieder nach
    (nach `skipped_budget` frühestens am nächsten UTC-Tag). Derselbe Grund in Folge steht
    einmal im Protokoll und zählt einmal in der Metrik. Es bleiben die neuesten 1.000
@@ -2557,9 +2563,9 @@ Zeilen eines anderen Workers übersprungen):
   Ereignisse); nie ein Ereignis, das eine jetzt fällige Regel
   gleich noch auslöst (etwa nach einem Ausfall);
 - wartende Ereignisse einer gelöschten Regel, und die, die vor mehr als 7 Tagen
-  aufgenommen wurden (`automation_event.taken_at`), wenn die Regel angehalten ist oder
-  ihre Termine so lange keinen Lauf starten. Ein Termin zählt die
-  wartenden Ereignisse in SQL und liest nur die Kennungen der neuesten 20; dem Lauf
+  aufgenommen wurden (`automation_event.taken_at`), wenn die Regel angehalten ist,
+  ihre Termine so lange keinen Lauf starten oder mehr wartet, als sie der Reihe nach aufnimmt. Ein Termin zählt die
+  wartenden Ereignisse in SQL und liest nur die Kennungen, die er nennt (höchstens 20); dem Lauf
   werden Art, Anzahl und diese Kennungen beim Feuern in die Zeile des Termins kopiert,
   jede Wiederaufnahme liest diese Kopie, nie die Regel;
 - die Aufrufzeilen von `/mcp` (`mcp_call`, siehe [`MCP.md`](MCP.md#nutzung-je-token))

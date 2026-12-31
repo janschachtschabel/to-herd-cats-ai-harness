@@ -529,7 +529,7 @@
       "title": "Have AI keep this wiki",
       "description": "An AI member gathers what your sources say and keeps the pages of this space up to date.",
       "what": {
-        "sources": "You put files and notes on the page “Sources”. They stay as they are.",
+        "sources": "You put files and notes on the page “Sources”. The AI member does not change them or pages of people by itself; there it makes proposals.",
         "wiki": "The AI member reads them, writes linked pages from them and keeps an index and a log.",
         "check": "Once a week it looks for contradictions, outdated statements and gaps."
       },
@@ -551,7 +551,7 @@
         "write": "It writes itself.",
         "propose": "It makes proposals that somebody accepts."
       },
-      "next": "It begins about a quarter of an hour after it is set up and after every change. Put what it should take in on the page “Sources”. How it works is on the page of rules, which you can change.",
+      "next": "It begins about a quarter of an hour after it is set up and after every change. Put what it should take in on the page “Sources”. Of many files it takes in four in a run and then goes on by itself; after an import it takes in the first few and tells you how many are left. How it works is on the page of rules, which you can change.",
       "open": "Open the AI member",
       "reports": "It tells you in a direct message what it did.",
       "reportsElsewhere": "It tells the person who set it up what it did.",

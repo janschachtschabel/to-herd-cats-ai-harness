@@ -55,7 +55,8 @@ der du chattest, sie lesen kann:
   kann er nicht lesen; speichere sie vorher ohne.
 
 Nimmst du eine Datei aus der Nachricht, bleibt sie in deinem Bereich. Löschen kannst du sie
-dort unter „Dateien“.
+dort unter „Dateien“. [Pflegt ein KI-Mitarbeiter ein Wiki](WIKI-PFLEGE.md) in deinem Bereich,
+nimmt er diese Dateien nicht auf; lege eine Datei dafür auf die Seite „Quellen“.
 
 ### KI-Agenten fragen
 
@@ -74,7 +75,8 @@ fertig ist.
 
 Der Chat ist an, ohne dass ihn jemand einrichtet; unter „Verwaltung → KI-Chat“ (Recht
 `agent.manage`) stellst du ein, was er darf, und schaltest ihn aus oder wieder ein. Deine Wahl
-bleibt bei jedem Update. Du brauchst eine KI-Verbindung und ein Modell
+bleibt bei jedem Update. Ein Gebiet, das mit einem Update neu dazukommt, steht wie die anderen am
+Anfang; hattest du ein Gebiet ausgeschaltet, ist auch das neue zuerst aus. Du brauchst eine KI-Verbindung und ein Modell
 für die Personen, die chatten sollen:
 [Ein Sprachmodell verbinden](KI.md#ein-sprachmodell-anbinden). Jede Person chattet mit dem
 Modell, das **ihr** zugeordnet ist; Verbrauch und

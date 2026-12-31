@@ -453,7 +453,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `calendar_event.created|updated`; never private ones) and `mail.received` (the intake,
   the ticket's id only; a personal mailbox never triggers anything, J3). A rule stands in
   its owner's DM only with `watch_space_id`, elsewhere only without. `COLLECTED` kinds
-  always wait a quiet time. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
+  always wait a quiet time and come in turns: a run is told of the objects waiting longest
+  (`MAX_OBJECTS`, files 4: `A_TURN`), takes their events alone, the rule is due again while others
+  wait. A new kind goes into `EventType`, `SOURCES`, `event_sight`,
   `event_repository` and the form's `eventForm.ts`. Only a STARTED term takes a rule's waiting
   events (`Fired.again`); a skipped one leaves them and looks again after a quiet time (budget:
   the next UTC day), the same skip in a row logged once; at most `event_models.MAX_WAITING`
@@ -3103,7 +3105,12 @@ both languages. The interface review against unslop (CC BY 4.0) is
   a task of a person still acting). Frontend `features/wiki/care`. For it: a run an automation
   started sees no drafts when its agent is `autonomous` (`allowed_actor(by_itself=)`), a page
   the rule's own agent changed starts no `page.changed` rule, `attachment.uploaded` is
-  `COLLECTED`, `read_page` comes in parts and names the page's files.
+  `COLLECTED`, `read_page` comes in parts and names the page's files. Whatever its
+  instructions: `guard.only_by_proposal` keeps the carer's `update_page` from pages of people
+  (imported, corrected or renamed ones too), the sources and the rules, found by title and place;
+  `CareRepository.lies_loose` keeps its rules from `space_files_page`; `space.imported` (outbox,
+  `space_id` only) brings its weekly check forward (`handlers.py`). The care's own tasks are the
+  agent's first `TASKS`, never told by their words.
 - Setup wizard (plan `2026-12-18-einrichtungsassistent.md`, Tasks 1–2; migration
   `f9d5b3a7c1e4` on `e7c3a1f5b9d2`, expand only; setting `HERD_SETUP_ENABLED`, `true`,
   API; `modules/setup/{models,repository,state,code,schemas,service,router,notice,

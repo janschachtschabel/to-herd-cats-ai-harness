@@ -300,11 +300,13 @@ run), silent (`HEARTBEAT_OK`) or skipped with a reason.
   times in a row, and files come together and are converted first. Rules for changed pages,
   calendar events and new files therefore wait first: the
   run starts one quiet time after the first change (the form suggests 30 minutes) and
-  gets everything that happened until then. **Messages:** a rule at a channel hears that
+  gets what happened until then, the oldest first: at most 20 pages or events, or 4 files. If
+  more waits, the next run follows one quiet time later. **Messages:** a rule at a channel hears that
   channel and answers in the message's thread; in your own direct message it hears the
   channels of a space, or one of them. Only messages of people count, and none that
   mentions the agent anyway. If there is nothing to say, the agent stays silent
-  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports, a page the
+  (`HEARTBEAT_OK`). **What starts nothing:** drafts, imports (only an agent that
+  [keeps the space's wiki](WIKI-CARE.md) looks soon after one), a page the
   same agent changed (for rules about changed pages), the
   memory pages of agents, private events and deleted events. **Mail:** only the
   [intake of a team mailbox](MAIL.md) counts, once it has made a ticket or a reply from a
@@ -514,7 +516,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `create_ticket` | 2 | write | create a ticket (reporter: the agent) |
 | `suggest_board_notes` | 2 | write | 1 to 20 notes on a whiteboard as suggestions; people take them over or dismiss them (`board.edit` required) |
 | `link_ticket_page` | 2 | write | link a ticket to a page |
-| `update_page` | 3 | write | write a page, in two steps (diff, then write); only with `agent_write_policy = direct` |
+| `update_page` | 3 | write | write a page, in two steps (diff, then write); only with `agent_write_policy = direct`; for an agent that [keeps a wiki](WIKI-CARE.md) not pages of people, the sources and its rules |
 | `assign_ticket` | 3 | write | hand a ticket on, with the reason as a comment |
 | `post_message` | 3 | write | message into the run's conversation or a channel of a space the agent is a member of |
 | `propose_event` | 2 | propose | propose an event to the asking person (since M10, see "Writing calendars") |
@@ -1743,10 +1745,13 @@ in a fixed order:
    Otherwise the handler fires the term at once (with all still waiting). Every
    started term begins a new quiet time. Rules for
    `page.changed`, `calendar.changed` and `attachment.uploaded` always wait
-   (`event_rules.COLLECTED`): due one quiet time after the first event. Without waiting events a rule has no term and is never done.
+   (`event_rules.COLLECTED`): due one quiet time after the first event, and in turns: the run
+   learns of the objects that wait longest (20, files 4, `event_rules.A_TURN`), the term takes
+   their events alone, and the rule is due again one quiet time later while others wait. For an
+   agent that [keeps the space's wiki](WIKI-CARE.md) the page for loose files counts for nothing. Without waiting events a rule has no term and is never done.
    A paused rule misses what happens during its pause; events that were already waiting
    it keeps.
-   **Goes on waiting:** only a started term takes the waiting events. If it is skipped,
+   **Goes on waiting:** only a started term takes waiting events. If it is skipped,
    they stay, and the rule looks again after a quiet time (after `skipped_budget` on the
    next UTC day at the earliest). The same reason in a row stands in the log once and
    counts once in the metric. The newest 1,000 stay (`event_models.MAX_WAITING`), none
@@ -2396,9 +2401,9 @@ of at most 1,000 rows (one transaction each, rows of another worker skipped):
   from the term, the rule "not on its own effect" its events); never an event that a
   rule overdue now is about to fire (after an outage, say);
 - waiting events of a deleted rule, and those taken up more than 7 days ago
-  (`automation_event.taken_at`) while the rule is paused or its terms start no run for
-  that long. A term counts the waiting events in SQL and reads only the
-  identifiers of the newest 20; kind, count and these identifiers are copied for the run
+  (`automation_event.taken_at`) while the rule is paused, its terms start no run for
+  that long or more waits than its turns take. A term counts the waiting events in SQL and reads only the
+  identifiers it tells (at most 20); kind, count and these identifiers are copied for the run
   into the term's row on firing, every resumption reads this copy, never the rule;
 - the call rows of `/mcp` (`mcp_call`, see [`MCP.md`](MCP.md#usage-per-token)) after
   90 days (`MCP_CALL_RETENTION`; index on `mcp_call.created_at`, migration

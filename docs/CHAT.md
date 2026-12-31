@@ -50,6 +50,8 @@ each file says whether the AI you chat with can read it:
   file with a password cannot be read; save it without one first.
 
 Taking a file out of a message leaves it in your space. You delete it there, under "Files".
+If [an AI member keeps a wiki](WIKI-CARE.md) in your space, it does not take these files in; put a
+file on the page "Sources" for that.
 
 ### Asking AI agents
 
@@ -67,7 +69,8 @@ While the chat waits, a further message of yours there is taken up once it is do
 
 The chat is on without anybody setting it up; "Administration → AI chat" (right
 `agent.manage`) changes what it may do and switches it off or on again. Your choice stays
-through every update. You need an AI connection and a model for
+through every update. An area that is new with an update is set as the others are at first; if
+you had switched an area off, the new one starts switched off too. You need an AI connection and a model for
 the people who are to chat: [Connecting a language model](AI.md#connecting-a-language-model).
 Everyone chats with the model assigned to **them**; usage and
 [budgets](AI.md#budgets-apiaibudgets-aimanage) count for them as always.

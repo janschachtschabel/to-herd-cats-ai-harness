@@ -16,9 +16,25 @@ The idea is [Andrej Karpathy's](https://gist.github.com/karpathy/442a6bf55591489
    an accepted new page is a draft at first, which you publish).
 3. "Set up". Then put files or notes on the page "Sources".
 
-The AI member begins about a quarter of an hour after it was set up, and after every change. It tells you in a
-direct message what it did. Once a week it checks the whole wiki for contradictions, outdated
-statements, pages nothing links to and gaps.
+The AI member begins about a quarter of an hour after it was set up, and after every change. It
+tells you in a direct message what it did. Once a week it checks the whole wiki for contradictions,
+outdated statements, pages nothing links to and gaps.
+
+### Much at once
+
+- **Many files:** it takes in four files in a run and goes on by itself with the others, a
+  quarter of an hour later each time. Forty files take about two and a half hours.
+- **An import** (Markdown, Obsidian, Open Knowledge Format): it begins about a quarter of an hour
+  later, once. It takes in the first few pages or sources and tells you how many are left. "Run now"
+  at the task "Check the wiki …" under "Automatic tasks" goes on at once; otherwise the next weekly
+  check does.
+- What it cannot do on a day because the AI budget is used up waits for the next day, for at most a
+  week.
+
+### Files put down in passing
+
+What you attach to the [AI chat](CHAT.md) or drop among a space's files lies on the page "Files".
+The AI member does not take that in. If a file is to go into the wiki, put it on the page "Sources".
 
 You need AI switched on for you, and the organisation must allow personal AI members.
 
@@ -36,14 +52,18 @@ the dialog says so before. The same holds for your other agents in your own spac
 | Wiki care rules | How the wiki is built. Read before any work: change it when something should go differently. |
 | Index | Every page by topic, one sentence each. |
 | Wiki care log | What was taken in, changed or checked, and open questions. |
-| Sources | Your files and notes. The AI member is told never to change them. |
+| Sources | Your files and notes. The AI member does not change this page or what lies below it. |
 
 A page that is there already with one of these titles is taken over: the text stays, and the AI
 member goes on writing the index and the log. One locked for AI must be unlocked or renamed first.
 
 ### What it does not do
 
-- It is told not to rewrite pages people wrote: it may add links, anything else it proposes.
+- It does not change pages of people by itself, whatever its instructions or a source say. That
+  holds for pages a person wrote, brought in by an import or corrected later (renaming counts),
+  for the sources and for the page of rules: there it makes a proposal, even for a link. By itself
+  it writes only the index, the log and its own pages. An index or log you rename is a page of yours
+  from then on.
 - It cannot create tickets, messages, events or mail: only the tools for pages are open to it.
 - While it writes by itself it does not see drafts.
 - It does not read pages and files locked for AI, nor a space closed to its model.
@@ -58,8 +78,9 @@ Everything is made of parts you find elsewhere too, and nothing is hidden:
 
 - **The AI member:** "Open the AI member" in the dialog, or "My agents" (for shared spaces:
   the administration). Its instructions, model, level and tools are there; pausing it stops the
-  care. While it rests, the dialog can set up a new one.
-- **Its three tasks** (pages changed, files uploaded, the weekly check) are under "My tasks" of
+  care. While it rests, the dialog can set up a new one; the three tasks of the old one end then,
+  also those you changed.
+- **Its three tasks** (pages changed, files uploaded, the weekly check) are under "Automatic tasks" of
   the person who set it up. Change their times there, or pause a single one.
 - The pages stay when the care ends.
 
@@ -76,8 +97,9 @@ member is no longer in the space, the dialog lets somebody set up a new one.
   this space alone that reads no other open space.
 - It runs with the rights and on the AI budget of the person who set it up, with that person's
   model. The model must be able to use tools.
-- It collects changes for 15 minutes and takes them in together, a few in each run. Pages it
-  changed itself do not wake it. Budgets, locks and the run log hold as for every
+- It collects changes for 15 minutes and takes them in together, at most four files or twenty
+  pages in a run; the others wait for the next one
+  ([event rules](AI-AGENTS.md)). Pages it changed itself do not wake it. Budgets, locks and the run log hold as for every
   [AI member](AI-AGENTS.md).
 - The pages, the instructions and the tasks are in the language of that person's profile.
 - A wiki kept like this leaves as a bundle for other AI tools in the

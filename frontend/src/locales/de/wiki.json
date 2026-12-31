@@ -529,7 +529,7 @@
       "title": "Wiki von KI pflegen lassen",
       "description": "Ein KI-Mitarbeiter trägt Wissen aus deinen Quellen zusammen und hält die Seiten dieses Bereichs aktuell.",
       "what": {
-        "sources": "Du legst Dateien und Notizen auf der Seite „Quellen“ ab. Sie bleiben unverändert.",
+        "sources": "Du legst Dateien und Notizen auf der Seite „Quellen“ ab. Sie und Seiten von Personen ändert er nicht selbst; dort macht er Vorschläge.",
         "wiki": "Der KI-Mitarbeiter liest sie, schreibt daraus verknüpfte Seiten und führt ein Verzeichnis und ein Protokoll.",
         "check": "Einmal in der Woche sucht er Widersprüche, Veraltetes und Lücken."
       },
@@ -551,7 +551,7 @@
         "write": "Er schreibt selbst.",
         "propose": "Er macht Vorschläge, die jemand annimmt."
       },
-      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Lege auf der Seite „Quellen“ ab, was er aufnehmen soll. Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
+      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Lege auf der Seite „Quellen“ ab, was er aufnehmen soll. Von vielen Dateien nimmt er vier je Lauf auf und macht dann von selbst weiter; nach einem Import nimmt er die ersten auf und sagt dir, wie viele noch fehlen. Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
       "open": "KI-Mitarbeiter öffnen",
       "reports": "Was er getan hat, schreibt er dir als Direktnachricht.",
       "reportsElsewhere": "Was er getan hat, schreibt er der Person, die ihn eingerichtet hat.",
