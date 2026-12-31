@@ -22268,7 +22268,7 @@
         "type": "string"
       },
       "SkippedOut": {
-        "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page, or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
+        "description": "`path`: the entry's name in the archive. `reason`: unsafe_path, not_markdown,\nexists, duplicate, too_deep, too_large, invalid_text, unreadable, no_page,\nof a bundle in the Open Knowledge Format also reserved (its index and log) and\noutside_bundle, links_left (the page is made, its links stay as written), or why an\nattachment was refused (type_not_allowed, type_mismatch, filename_invalid).",
         "properties": {
           "path": {
             "title": "Path",
@@ -48665,7 +48665,7 @@
     },
     "/api/spaces/{space_id}/export": {
       "get": {
-        "description": "The pages the caller may read (drafts with `page.edit`) and their attachments, as\nMarkdown files by page path or as an Obsidian vault.",
+        "description": "The pages the caller may read (drafts with `page.edit`) and their attachments, as\nMarkdown files by page path, as an Obsidian vault or as a bundle in the Open\nKnowledge Format.",
         "operationId": "export_space_api_spaces__space_id__export_get",
         "parameters": [
           {
@@ -48686,7 +48686,8 @@
               "default": "markdown",
               "enum": [
                 "markdown",
-                "obsidian"
+                "obsidian",
+                "okf"
               ],
               "title": "Format",
               "type": "string"
@@ -48846,7 +48847,7 @@
     },
     "/api/spaces/{space_id}/import": {
       "post": {
-        "description": "Pages from a Markdown ZIP or an Obsidian vault (`space.manage`); 413\n`import.too_large` over 2,000 entries or 200 MB unpacked, 422\n`import.invalid_zip` for anything else.",
+        "description": "Pages from a Markdown ZIP, an Obsidian vault or a bundle in the Open\nKnowledge Format (`space.manage`); 413 `import.too_large` over 2,000 entries or\n200 MB unpacked, 422 `import.invalid_zip` for anything else.",
         "operationId": "import_space_api_spaces__space_id__import_post",
         "parameters": [
           {

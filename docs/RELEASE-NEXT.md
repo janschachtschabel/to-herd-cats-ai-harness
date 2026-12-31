@@ -69,3 +69,14 @@ als Bibliothek erprobt und nicht übernommen.
 - Ein Agentenlauf nennt Stopgrund, Versuche und Übergaben nur, wenn sie etwas sagen; ein
   Pfad führt zurück zu „Meine Läufe“.
 - Anhänge nennen erst den Namen, darunter Größe, Datum und ob ihr Text lesbar ist.
+
+## Open Knowledge Format
+
+Bereiche gehen als Paket im Open Knowledge Format (OKF 0.3) hinaus und fremde Pakete kommen
+als Seiten an ([`OKF.md`](de/OKF.md); [Entwurf](superpowers/specs/2026-12-30-okf-und-ki-wikis-design.md)).
+Keine neue Einstellung, keine Revision, keine neue Abhängigkeit.
+
+- Export über „Aktionen für diesen Bereich“; der Import erkennt ein solches Paket selbst.
+  Eigenschaften, Tags, Entwürfe, Links, Dateien und KI-Sperren gehen mit.
+- Ein Link auf eine Seite über ihre Kennung (`/go/page/…`) öffnet im Wiki die Seite selbst,
+  auch an einer Überschrift, statt ihrer Diskussion.

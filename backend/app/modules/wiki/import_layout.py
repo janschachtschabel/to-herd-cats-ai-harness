@@ -18,7 +18,9 @@ from app.modules.wiki.models import MAX_DEPTH, MAX_TITLE_CHARS
 
 ATTACHMENTS = "_attachments"
 NO_AI = "no_ai"  # the front matter key of a page locked for AI
-LED = frozenset({"title", "status", "tags", NO_AI})  # the keys read here; the rest is kept
+OKF_LOCK = "x-to-herd-cats-ai-locked"  # the same in an OKF bundle (`okf/concept.py`)
+LOCKS = (NO_AI, OKF_LOCK)
+LED = frozenset({"title", "status", "tags", *LOCKS})  # the keys read here; the rest is kept
 SLUG_CHARS = 74
 _INDEX_NAMES = {"index", "readme"}
 _MARKDOWN = (".md", ".markdown")
@@ -52,8 +54,8 @@ def strings(value: str | list[str]) -> list[str]:
 def locked(meta: frontmatter.Meta) -> bool:
     """Whether the front matter locks the page for AI: `no_ai` with anything but a plain
     `false`, so in doubt yes (audit AU2-1). Without the key the archive says nothing."""
-    value = meta.get(NO_AI)
-    return value is not None and str(value).lower() != "false"
+    values = [meta[name] for name in LOCKS if name in meta]
+    return any(str(value).lower() != "false" for value in values)
 
 
 def page_title(meta: frontmatter.Meta, body: str, stem: str) -> str:
