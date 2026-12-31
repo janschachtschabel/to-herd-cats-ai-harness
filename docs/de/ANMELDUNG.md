@@ -137,6 +137,10 @@ eigenes Passwort im Profil (mit dem alten).
   beenden alle Sitzungen einer Person. Eine Anmeldung, die in diesem Moment läuft
   (Passwort, zweiter Faktor oder Anbieter), hinterlässt keine Sitzung, die das
   überdauert: Sie wartet die Änderung ab und wird nach ihr beurteilt.
+- **Mehrere Tabs:** Die Tabs eines Browsers teilen sich eine Sitzung. Meldest du dich in einem
+  ab, zeigen die anderen sofort die Anmeldung; meldet sich dort jemand anderes an, gehören sie
+  dieser Person. Was in ihnen getippt und noch nicht gespeichert war, ist dann weg: Nichts von
+  dir wird im Namen der nächsten Person gespeichert.
 - **Eigene Sitzungen:** Im Profil unter „Angemeldete Geräte“ sieht jede Person ihre
   laufenden Sitzungen (Browser und System ohne Version, etwa „Firefox · Linux“,
   Anmeldezeit, letzte Nutzung; „Dieses Gerät“ markiert die eigene) und meldet eine

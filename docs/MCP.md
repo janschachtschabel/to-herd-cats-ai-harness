@@ -273,6 +273,9 @@ conversation also stands in the app.
   there for an answer, `ask_agent` refuses and sends nothing.
 - **Questions and releases are answered in the app alone.** `get_agent_run` says that
   the agent waits; a client can neither answer nor release anything.
+- **An agent that [works on its own](AI-AGENTS.md#agents-that-work-on-their-own) then acts
+  without asking.** The person's own token gives the task, so nobody releases it first, as the
+  AI chat would have her do. Give a client a token that may write only if that is fine.
 - **Budget.** Every run counts for the person, as if she had asked in the app: against
   her budget, the agent's and the organisation's ([`AI-AGENTS.md`](AI-AGENTS.md)).
 - **Not every answer goes out.** The agent works with the person's rights and may read

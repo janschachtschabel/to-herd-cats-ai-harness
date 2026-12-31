@@ -279,6 +279,10 @@ sie da ist.“ Der Client ruft `list_agents`, `ask_agent` und nach einer Weile
   arbeitet oder dort auf eine Antwort wartet, lehnt `ask_agent` ab und schickt nichts.
 - **Rückfragen und Freigaben beantwortet nur die App.** `get_agent_run` sagt, dass der
   Agent wartet; ein Client kann weder antworten noch etwas freigeben.
+- **Ein Agent, der [selbstständig arbeitet](AGENTEN.md#agenten-die-selbstständig-arbeiten),
+  handelt dann ohne Nachfrage.** Den Auftrag gibt das eigene Token der Person; niemand gibt
+  ihn vorher frei, wie es im KI-Chat nötig wäre. Gib einem Client ein Token, das schreiben
+  darf, nur, wenn dir das recht ist.
 - **Budget.** Jeder Lauf zählt für die Person, als hätte sie in der App gefragt: gegen
   ihr Budget, das des Agenten und das der Organisation ([`AGENTEN.md`](AGENTEN.md)).
 - **Nicht jede Antwort geht hinaus.** Der Agent arbeitet mit den Rechten der Person und

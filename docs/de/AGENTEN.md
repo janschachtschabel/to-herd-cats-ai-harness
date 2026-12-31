@@ -165,6 +165,9 @@ Seiten schreibt er selbst (`create_page`, `update_page`, Stufe 3) nur in Bereich
 für Agenten „Direkt schreiben“ gilt. Die Seite des Agenten sagt es für jeden Bereich, und
 wer den Bereich verwaltet, stellt es dort um. In allen anderen macht er Vorschläge.
 
+Will der [KI-Chat](CHAT.md#ki-agenten-fragen) einen solchen Agenten für dich fragen, gibst du
+die Frage erst frei; die Karte sagt, dass der Agent selbstständig arbeitet.
+
 **Weiter gefragt wird**, auch bei eingeschaltetem Schalter: vor jedem Aufruf eines
 schreibenden externen Werkzeugs, vor Einladungen an Leute von außen, bei jedem Werkzeug mit
 „Nur nach Freigabe“ und bevor etwas aus deinem eigenen Postfach, Kalender oder Zugang euer
@@ -290,7 +293,9 @@ die nächsten Termine (in ihrer Zeitzone) und das **Protokoll** jedes Termins: g
   Worten**: Schreib dem Agenten in deiner Direktnachricht „Sag mir jeden Morgen, was im Wiki
   neu ist“, oder schreib es in seine Anweisungen und drück auf seiner Seite **Aus den
   Anweisungen einrichten**. Der Agent schlägt dann jede Aufgabe auf einer Freigabekarte vor,
-  und erst deine Freigabe legt sie an. Was nur in den Anweisungen steht, weckt niemanden.
+  und erst deine Freigabe legt sie an. Bei einer wiederkehrenden Aufgabe und einer
+  regelmäßigen Kontrolle nennt die Karte die Zeitzone, in der sie laufen: die genannte, sonst
+  die aus deinem Profil, sonst UTC. Was nur in den Anweisungen steht, weckt niemanden.
 - **Jede Aufgabe gehört einer Person**, der Eigentümerin. Ihr Lauf läuft in ihrem
   Auftrag: Es gelten ihre Rechte ∩ die des Agenten ∩ das Publikum des Ortes (wie bei
   jedem Lauf, siehe [Die Publikumsregel](#die-publikumsregel-wer-liest-mit)); ihr wird

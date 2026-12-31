@@ -215,7 +215,8 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   ein Import sie ablegt, ist keine Datenbankverbindung belegt; die Seiten eines Imports
   erscheinen danach alle auf einmal oder gar nicht. Eine Datei, die das Archiv nicht
   hergibt, wird als `unreadable` übersprungen; kann die Ablage nicht schreiben (etwa bei
-  voller Platte), schlägt der Import fehl.
+  voller Platte), schlägt der Import fehl. Die Datei heißt wie der Bereich; `-obsidian` oder
+  `-okf` am Ende nennt die beiden anderen Formen des Exports.
 - **Obsidian:** Das ZIP eines Obsidian-Vaults wird importiert, wie es ist, „Für Obsidian
   exportieren (ZIP)“ gibt einen Bereich als Vault heraus, und ein Plugin hält einen Ordner
   und einen Bereich gleich ([OBSIDIAN.md](OBSIDIAN.md)).

@@ -311,6 +311,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   by itself (waiting or queued uploads) ends with the person who began it: it takes
   `lib/signedIn.whileSignedIn()` at its start; `lib/rateLimit.onceAdmitted` does, and asks
   the server who is signed in before it sends again.
+  The tabs of a browser share one session: a sign-out or another person is announced to them
+  (`lib/otherTabs`), each follows as if it had happened there (`auth/watch.followSignIn`), and
+  until it did `lib/api` sends no write but a sign-in (`auth.person_changed`). A session that
+  ended by itself is not announced. e2e `other-tab.spec.mjs`.
 - Sidebar (`frontend/src/app/shell`, spec `2026-12-25-seitenleiste-und-bedienbarkeit-design.md`):
   search and activity fixed at the top, then groups that fold (`groups/NavGroup`, its
   entries in `parts`, an optional subheading each); the memory (`groups/memory.ts`, ids
@@ -351,7 +355,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `outline`, `ghost` only for cancelling and for icons.
   - A message's author is `messaging/conversation/AuthorPicture` (`author.photo_tag`, only
     for who may read `directory.read`, and one's own). Text cut from a page or message is
-    `search/snippet.plainSnippet`. A release names what it is about in words
+    `search/snippet.plainSnippet`, which also mends what the cut left of a mention or link (on the
+    server `messaging/snippets.start_of` never cuts within one). A release names what it is about in words
     (`approvals/ApprovalWords`), never the call's arguments.
 - Calm views (review `2026-12-26-oberflaeche-eigene-bauteile.md`; Jan, 26 Dec 2026: our own
   components, improved by methods like unslop, no Astryx):
@@ -472,7 +477,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   (level 3) only where the space is `direct`. `message.posted` (from `message.created`, people
   in channels only, never one that mentions the rule's agent) and `read_channel`; a rule never
   hears what its own runs wrote. `create_automation` (always released) and `list_automations`
-  only alone with the person, never in an automation's run. `automations/times.py` tells a run
+  only alone with the person, never in an automation's run; the card names the zone that will
+  apply (`automation_tools.zone_of`, a subject of the release). `automations/times.py` tells a run
   the time and its last pass (`Asked.time`). Mail without a card: `mailbox.agents_send`
   (`outside_sending.on_its_own`), only the agent's own untouched draft for the same person and <
   `SAME_RECIPIENT` mails of agents a day and address; `ReadMail.automatic` wakes no rule (two
@@ -1635,9 +1641,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `time_zone` (`zone.ts`, `useCalendarZone`; the browser's while it has none or one
   the browser does not know; decision 9 as changed in Task 12a), named on the page
   with a link to the profile when the browser's differs (`ZoneNote.tsx`); the first
-  visit without one PATCHes the browser's zone once per browser and person
-  (localStorage `herd.calendar.zoneOffered:<id>`, marked by the mutation's own
-  `onSettled` on success or 422, and whenever the calendar sees a stored zone).
+  sign-in without one PATCHes the browser's zone from the app shell, once per browser and
+  person, never from an unattended tab (`profile/zoneOffer.useOfferZone`; localStorage
+  `herd.calendar.zoneOffered:<id>`, marked on success or 422, and whenever a stored zone is
+  seen).
   `queries.ts`: `useCalendars`, `useSpaceCalendars`,
   `useWindow` (pages of 100; grid views fetch page after page, the agenda on request;
   the last answer stays while the next window loads, so a view stays mounted and the
@@ -2999,7 +3006,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - `ask_agent` (`agents/toolbox/asking_agents.py`, SQL `ask_repository.py`): the question is a
     message of hers in her DM with the agent; the chat's run waits (`run_ask`,
     `asks.settle_due`) and the call runs again when the answer is there
-    (`ToolSpec.under_way`: a call that went out is never asked for a release again). The
+    (`ToolSpec.under_way`: a call that went out is never asked for a release again). An
+    `autonomous` agent is asked only after her release, whose card says so (`ask_subjects`). The
     answer brings everything the asked run read into `ctx.reads` (spaces, pages, marks), so
     the leak rule, policy and marks hold as if the chat had read it. `closing.close` deletes
     a run's rows. `control_repository.due_waiting` leaves out runs with an unanswered `run_ask`.
@@ -3075,6 +3083,7 @@ both languages. The interface review against unslop (CC BY 4.0) is
   - The page's view `features/wiki/obsidian/remarkObsidian.ts`; the editor keeps the notation
     as text (`collab/callout.mjs`). e2e `obsidian.spec.mjs`; private path
     `test_private_path_obsidian.py`.
+- A space's three exports have names of their own: `<slug>.zip`, `-obsidian.zip`, `-okf.zip`.
 - Open Knowledge Format (OKF 0.3; spec `2026-12-30-okf-und-ki-wikis-design.md`, part A;
   document `OKF.md`; no migration, no setting; `modules/wiki/okf/`): export
   `GET /api/spaces/{id}/export?format=okf`, import through the wiki's one import route
@@ -5237,6 +5246,7 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     judged at every call), `ask_agent` only without a limit to spaces (`everywhere`: its
     run has all her rights). `ask_agent` holds the DM's row, refuses while a run is open
     there (nothing sent) and posts her message (`MessageService.post(..., asks=True)`).
+    An autonomous agent asked so acts without a release: her token is the order (`MCP.md`).
     `get_agent_run` knows only runs of this very token; an answer leaves only by
     `run_answer.may_leave`: everything behind it readable by the token's actor now, no
     draft, nothing of Drive, no personal mark, else `IN_THE_APP`. Behind it
@@ -5246,7 +5256,9 @@ cd backend && HERD_DEMO_ADMIN_PASSWORD=… HERD_DEMO_PASSWORD=… \
     that wrote there before (`TokenRunRepository.earlier`); more than `MAX_RUNS` or a run
     gone: kept in. Judged closed: a run that called a tool outside `run_answer.JUDGED`
     keeps its answer in. A new catalog tool goes into `JUDGED` (only when its `Reads`
-    note all it brings) or `KEPT_IN` (`tests/test_run_answer_tools.py`); a new kind of
+    note all it brings) or `KEPT_IN` (`tests/test_run_answer_tools.py`); what
+    a list named (ids, not `Reads`) is judged through `agents/listed.py`, shared with the past
+    runs; a new kind of
     read (`Reads`) is judged there too. Questions and releases stay in the app. Tests
     `tests/factories_commissioning.py`, `test_mcp_agent_{tools,tickets}.py`,
     `test_private_path_mcp_agents.py`.

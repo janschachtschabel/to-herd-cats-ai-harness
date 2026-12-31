@@ -136,6 +136,10 @@ own password in the profile (with the old one).
   password change, a deactivation and **Administration → People → "Sign out everywhere"** (audit)
   end all of a person's sessions. A sign-in under way at that moment (password, second
   factor or provider) leaves no session that outlives it: it waits for the change and is judged by it.
+- **Several tabs:** the tabs of a browser share one session. If you sign out in one, the others
+  show the sign-in at once; if somebody else signs in there, they become that person's. What
+  was typed in them and not yet saved is then gone: nothing of yours is stored in the next
+  person's name.
 - **One's own sessions:** in the profile under "Signed-in devices" every person sees her
   running sessions (browser and system without version, such as "Firefox · Linux",
   sign-in time, last use; "This device" marks her own) and signs out a
