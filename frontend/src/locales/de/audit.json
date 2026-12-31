@@ -656,6 +656,7 @@
         "messaging": "Nachrichten",
         "tickets": "Tickets",
         "sprints": "Sprints",
+        "boards": "Whiteboard",
         "calendar": "Kalender",
         "agents": "Agenten"
       },
