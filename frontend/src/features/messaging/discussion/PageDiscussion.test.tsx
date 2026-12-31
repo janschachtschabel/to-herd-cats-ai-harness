@@ -84,4 +84,12 @@ describe('page discussion', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${space.id}/p/urlaub`))
     expect(await screen.findByRole('complementary', { name: 'Diskussion' })).toBeInTheDocument()
   })
+
+  test('with `file` it opens the page alone, at the heading the address names', async () => {
+    discussionApi()
+    const { router } = await renderApp(`/go/page/${urlaub.id}?file=true#fristen`)
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${space.id}/p/urlaub`))
+    expect(router.state.location.hash).toBe('fristen')
+    expect(screen.queryByRole('complementary', { name: 'Diskussion' })).not.toBeInTheDocument()
+  })
 })

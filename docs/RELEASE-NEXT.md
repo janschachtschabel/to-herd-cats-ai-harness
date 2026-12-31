@@ -94,3 +94,14 @@ bisher auf Deutsch und auf Englisch; keine neue Einstellung, keine Revision.
   „Auf Bibliotheksstand bringen“ lassen sie sich auf Deutsch umstellen.
 - Quelle und Lizenz (Apache-2.0) stehen in jeder Datei, die deutsche nennt auch, dass sie
   eine Übersetzung ist.
+
+## Open Knowledge Format
+
+Bereiche gehen als Paket im Open Knowledge Format (OKF 0.3) hinaus und fremde Pakete kommen
+als Seiten an ([`OKF.md`](de/OKF.md); [Entwurf](superpowers/specs/2026-12-30-okf-und-ki-wikis-design.md)).
+Keine neue Einstellung, keine Revision, keine neue Abhängigkeit.
+
+- Export über „Aktionen für diesen Bereich“; der Import erkennt ein solches Paket selbst.
+  Eigenschaften, Tags, Entwürfe, Links, Dateien und KI-Sperren gehen mit.
+- Ein Link auf eine Seite über ihre Kennung (`/go/page/…`) öffnet im Wiki die Seite selbst,
+  auch an einer Überschrift, statt ihrer Diskussion.

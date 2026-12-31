@@ -25,8 +25,9 @@ time; tables, links, formulas, images and files come from its toolbar. Each page
 its own discussion. Attached CSV, HTML and text files become readable text; with the
 optional conversion, PDF, Word, Excel and PowerPoint files and scans (by OCR) do too, so
 the search finds them and a file can become a page. An **Obsidian** vault comes in whole, a
-space leaves as a vault, and a plugin keeps a folder and a space in step. More:
-[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md).
+space leaves as a vault, and a plugin keeps a folder and a space in step. In the
+**Open Knowledge Format** (OKF), knowledge goes to other AI tools and comes from them. More:
+[Wiki](WIKI.md), [Obsidian](OBSIDIAN.md), [OKF](OKF.md).
 
 ![A page in the wiki of "Team North" with the page tree, a linked ticket, Drive files and attachments](images/tour/en/08-page.webp)
 

@@ -14,6 +14,7 @@ MAX_STEM_BYTES = 200
 FALLBACK = "Seite"
 
 _FORBIDDEN = re.compile(r'[\x00-\x1f\x7f-\x9f\ufeff\\/:*?"<>|#^\[\]\s]+')
+_DIGITS = re.compile(r"(\d+)")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\\]")
 _REFUSED = re.compile(r'[:*?"<>|]+')  # by Windows and Android, in any name
 _RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?")
@@ -73,6 +74,16 @@ def key(path: str) -> str:
     reckons it too (`frontend/obsidian/paths.ts`): lower case, never `casefold`, which
     JavaScript does not have and for which `Maße` is `Masse`."""
     return unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).lower())
+
+
+def natural(folded: str) -> list[tuple[bool, int, str, str]]:
+    """What sorts `kapitel 2` before `kapitel 10`, however many digits a number has."""
+    return [
+        (False, len(part.lstrip("0")), part.lstrip("0"), part)
+        if part.isdecimal()
+        else (True, 0, part, "")
+        for part in _DIGITS.split(folded)
+    ]
 
 
 def join(folder: str, name: str) -> str:
