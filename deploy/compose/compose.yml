@@ -183,8 +183,8 @@ services:
       # converted (bytes, 5 MiB, 64 KiB to 25 MiB); CPU seconds of one conversion's child.
       HERD_CONVERT_MAX_BYTES: ${HERD_CONVERT_MAX_BYTES:-5242880}
       HERD_CONVERT_CPU_SECONDS: ${HERD_CONVERT_CPU_SECONDS:-20}
-      # Queue PDF, DOCX, XLSX and PPTX files too. compose.convert.yml sets it and starts
-      # the role convert that converts them; without that role they would only wait.
+      # Hand PDF, DOCX, XLSX and PPTX files to the role convert instead of the worker.
+      # compose.convert.yml sets it and starts that role; without it they would only wait.
       HERD_CONVERT_DOCLING: ${HERD_CONVERT_DOCLING:-false}
       # The semantic index (docs/AI.md): empty = the model is installed with a button in
       # the administration (AI, Semantic index), into the data directory. To fetch it by

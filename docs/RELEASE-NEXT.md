@@ -8,6 +8,28 @@ Jede Revision nach `a7c1e5d9f3b8` ist nur erweiternd (`scripts/check_migrations.
 Zurückbau braucht `contract_of` einer freigegebenen Revision
 ([`BETRIEB.md`](de/BETRIEB.md#freigaben-und-updates)).
 
+## KI-Chat von Anfang an, Dokumente im Chat
+
+- Der KI-Chat ist nach der Installation an, für alle, denen ein Modell zugeordnet ist.
+  Verwaltung → KI-Chat schaltet ihn ab und wieder ein ([KI-Chat](de/CHAT.md)).
+- **Beim Update von 1.4.0:** Hat dort niemand den KI-Chat eingestellt, ist er danach an, und
+  was Menschen fragen und was der Chat dafür liest, geht an den angebundenen KI-Anbieter. Wer
+  das nicht will, schaltet ihn nach dem Update ab. Eine früher gespeicherte Wahl bleibt.
+- PDF-, Word-, Excel- und PowerPoint-Dateien bis 25 MiB liest die App jetzt selbst, ohne den
+  Zusatzdienst: im Chat, in der Suche, für Agenten und als Vorschau. Was gelesen wird und was
+  nicht, steht im [Wiki](de/WIKI.md#anhänge-als-markdown-seit-m5-rest). Scans und Tabellen in
+  PDFs bleiben Sache der Rolle `convert`; wo sie läuft, liest sie diese Dateien weiterhin.
+- Schon vorhandene PDF- und Office-Anhänge liest der Worker nach dem Update nach und nach
+  (200 Dateien alle zehn Minuten).
+- Eine Datei mit Kennwort und ein Scan sagen jetzt, warum kein Text da ist.
+- Bei mehreren App-Prozessen nebeneinander: Ein Worker mit 1.4.0 kennt die neuen Leser nicht.
+  Trifft er während des Updates auf eine PDF- oder Office-Datei, kann sie als fehlgeschlagen
+  enden; „Neu umwandeln“ holt sie nach, sobald alle Prozesse die neue Version haben.
+- `HERD_CONVERT_DOCLING` wählt nur noch, wer PDF- und Office-Dateien liest. Der Fehlercode
+  `attachment.conversion_off` und das Feld `switched_off` entfallen; neu ist
+  `conversion.protected`. Neue Abhängigkeit: `pypdf` (BSD-3-Clause). Keine Revision, keine neue
+  Einstellung.
+
 ## Agenten arbeiten selbstständig
 
 ([Entwurf](superpowers/specs/2026-12-30-agenten-selbststaendig-design.md); Revisionen

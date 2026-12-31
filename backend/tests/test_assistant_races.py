@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 import app.modules.agents.router
 import app.worker.handlers  # noqa: F401 -- both register their handlers
+from app.modules.assistant import chats
 from app.modules.messaging import dating
 from app.worker.dispatcher import Dispatcher
 from tests.factories import PASSWORD, login
@@ -113,3 +114,32 @@ async def test_events_of_a_deleted_chat_are_worked_off(
     async with real_db.database.session_factory() as session:
         rows = await session.execute(text("SELECT handler, attempts FROM event_lane"))
         assert [tuple(r) for r in rows] == []
+
+
+async def test_two_first_chats_at_once_make_one_assistant(
+    real_db: RealDb,
+    make_real_client: MakeRealClient,
+    openai_stub: OpenAIStub,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Nobody set the chat up; both requests find no row, one of them makes it."""
+    owner = await make_real_client()
+    await login(owner, real_db.owner_email, PASSWORD)
+    await assign_default(owner, await make_connection(owner, openai_stub))
+    both, inside = asyncio.Event(), 0
+    real = chats.first_use
+
+    async def first_use(*args, **kwargs):  # type: ignore[no-untyped-def]
+        nonlocal inside
+        inside += 1
+        if inside == 2:
+            both.set()
+        await asyncio.wait_for(both.wait(), 10)
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(chats, "first_use", first_use)
+    answers = await asyncio.gather(*(owner.post("/api/assistant/chats") for _ in range(2)))
+    assert [a.status_code for a in answers] == [201, 201]
+    settings = (await owner.get("/api/admin/assistant")).json()
+    assert (settings["enabled"], settings["version"]) == (True, 1)
+    assert len((await owner.get("/api/assistant/chats")).json()["items"]) == 2

@@ -21,7 +21,9 @@ event loop nor its GIL, and a crash ends only that child.
   pipe left; review M5 RA1-8). Task 3 records each as `conversion.too_costly`. Only
   the outcome is logged (`conversion.child_failed` with the exit status), never a byte
   of the file (U1).
-- A type the child's register does not hold (`registry.IN_A_CHILD`: Drive's Google
+- A child that says the file asks for a password (`PROTECTED`) is `PasswordNeeded`, one that
+  says it holds too much (`TOO_LARGE`) `office_limits.TooLarge`.
+- A type the child does not convert (`lanes.CONVERTIBLE` holds what it does: Drive's Google
   types are registered in process only) is `ValueError` before a child starts."""
 
 import asyncio
@@ -32,13 +34,19 @@ from pathlib import Path
 from weakref import WeakKeyDictionary
 
 from app.core.slot_gate import SlotGate
-from app.modules.conversion import texts, transport
-from app.modules.conversion.registry import IN_A_CHILD, Markdown
+from app.modules.conversion import office_limits, texts, transport
+from app.modules.conversion.lanes import CONVERTIBLE, DOCUMENT_TYPES
+from app.modules.conversion.registry import Markdown
 
 logger = logging.getLogger(__name__)
 
 CHILD = "app.modules.conversion.child"
+# The child's exit statuses for a file that asks for a password, or beyond `office_limits`.
+PROTECTED, TOO_LARGE = 4, 5
 MEMORY_BYTES = 1024 * 1024 * 1024  # the child's address space
+# For a PDF or Office file, which is read piece by piece: with the worker itself (at most
+# 250 MiB) this stays within the 512 MiB the chart gives it, whatever the file does.
+DOCUMENT_MEMORY_BYTES = 256 * 1024 * 1024
 SLOTS = 1  # one child per process: the worker's memory holds one (review M5 RA3-4)
 QUEUE = 8
 WAIT_SECONDS = 10.0
@@ -50,6 +58,10 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class TooCostly(Exception):
     """The file takes more than its converter may spend, or the child failed."""
+
+
+class PasswordNeeded(Exception):  # noqa: N818 (an outcome)
+    """The file asks for a password."""
 
 
 class Busy(Exception):
@@ -133,6 +145,10 @@ async def _run(args: list[str], cpu_seconds: int, limit: int) -> bytes:
         except BaseException:  # the caller went away: the child is never left running
             await _end(child)
             raise
+    if child.returncode == PROTECTED:
+        raise PasswordNeeded
+    if child.returncode == TOO_LARGE:
+        raise office_limits.TooLarge
     if child.returncode != 0:
         raise child_failed(child.returncode)
     return answer
@@ -143,9 +159,10 @@ async def convert_bounded(
 ) -> Markdown:
     """The file at `path` (spooled, at most `HERD_CONVERT_MAX_BYTES`) as Markdown of at
     most `max_chars` characters, converted in a child under the limits."""
-    if mime not in IN_A_CHILD:  # also a type only registered in process (Drive's)
+    if mime not in CONVERTIBLE:  # also a type only registered in process (Drive's)
         raise ValueError("no converter for this type in a child")
-    args = [str(cpu_seconds), str(MEMORY_BYTES), str(max_chars), mime, str(path)]
+    memory = DOCUMENT_MEMORY_BYTES if mime in DOCUMENT_TYPES else MEMORY_BYTES
+    args = [str(cpu_seconds), str(memory), str(max_chars), mime, str(path)]
     answer = await _run(args, cpu_seconds, answer_bytes(max_chars))
     try:
         return transport.load(answer, max_chars=max_chars)

@@ -72,9 +72,9 @@ einen Entwurf ([Wiki](WIKI.md#anhänge-als-markdown-seit-m5-rest)).
 
 ![Die Vorschau der angehängten Datei urlaubsplan.csv: ihre Zeilen als Tabelle](../images/tour/de/40-attachment-preview.webp)
 
-Auch PDF-, Word-, Excel- und PowerPoint-Dateien werden zu Text, Scans eingeschlossen,
-wo der Betrieb die optionale Umwandlung laufen lässt; die Suche findet sie dann nach
-ihren Wörtern ([Wiki](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
+Auch PDF-, Word-, Excel- und PowerPoint-Dateien werden zu Text, und die Suche findet sie
+nach ihren Wörtern; Scans brauchen die optionale Umwandlung mit Texterkennung
+([Wiki](WIKI.md#pdf--und-office-dateien-die-rolle-convert)).
 
 „Bearbeiten“ öffnet den visuellen Editor, ganz ohne Markdown. Alle, die die Seite bearbeiten, sehen
 die Änderungen sofort und wer gerade wo schreibt; gespeichert wird von selbst.

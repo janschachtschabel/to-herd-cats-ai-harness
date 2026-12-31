@@ -137,8 +137,8 @@ Entwürfe auf Stufe 2 und Senden nur mit Freigabe auf Stufe 4; die Marke „von 
 direkte Schreibzugriffe eines Laufs an, der Post von außen gelesen hat; nichts davon über
 `/mcp`. Metriken und fünf Alarme. Drive und Gmail sind nur gegen Stubs geprüft ([Nicht
 gemessen](#nicht-gemessen-hier-nicht-möglich-oder-nicht-gemacht)). **Vorhanden (M5-Rest,
-nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML im Worker; PDF und Office,
-auch gescannte, in der wahlfreien Rolle `convert`) und die Suche nach Bedeutung mit einem
+nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML und, nach 1.4.0, PDF und Office
+im Worker; Scans und Tabellen in PDFs in der wahlfreien Rolle `convert`) und die Suche nach Bedeutung mit einem
 lokalen Modell, aus, bis es geladen ist ([Messung](#gemessen-hybride-suche-m5-rest)).
 
 | | |
@@ -1058,7 +1058,7 @@ Vorschau und „Als Seite anlegen“ in der Anhangsliste. Keine neue Laufzeit-Ab
 |---|---|---|
 | PostgreSQL ≥ 16 | ja | Zustandsablage (Daten, Sitzungen, Ratenlimits, Sperren, Volltextindex, Yjs-Stände der Live-Bearbeitung). Compose und Chart nutzen `pgvector/pgvector:pg17` per Digest. Seit M5-Rest mit der Erweiterung `vector` im Schema `herd_vector` (auch ohne Modell, sonst bricht die Migration ab; 0.8 oder neuer empfohlen) |
 | Embedding-Modell (seit M5-Rest) | nein | `Snowflake/snowflake-arctic-embed-m-v2.0` in fester Fassung mit 8-Bit-Gewichten (Apache-2.0, rund 330 MB), in der Rolle `all` per Knopf in der Verwaltung installiert (Datenverzeichnis), sonst per Kommando in ein Volume (`HERD_MODEL_DIR`); von huggingface.co geholt und an seinen Prüfsummen geprüft, nie im Image. Danach fragt niemand mehr nach außen. Ohne Modell sucht alles nach Wörtern |
-| Rolle `convert` (seit M5-Rest) | nein | Text aus PDF, DOCX, XLSX und PPTX, auch gescannt (Docling, Tesseract), in einem eigenen Image und Prozess; braucht zwei Modelle (rund 365 MiB) in einem Volume, etwa 5 GiB Speicher und keinen Weg ins Netz. Ohne sie bleiben diese Dateien Anhänge ohne Text |
+| Rolle `convert` (seit M5-Rest) | nein | Scans und Tabellen in PDFs, dazu DOCX, XLSX und PPTX, gründlicher als der Worker (Docling, Tesseract), in einem eigenen Image und Prozess; braucht zwei Modelle (rund 365 MiB) in einem Volume, etwa 5 GiB Speicher und keinen Weg ins Netz. Ohne sie liest der Worker den Text dieser Dateien, Scans bleiben ohne Text |
 | Volume für `/data` | ja (mit Anhängen) | Anhänge und temporäre Dateien von Upload, Import und Export. Compose: Volume `app-data`; Chart: PVC `<release>-data`, voreingestellt **ReadWriteMany** (alle API-Replikas schreiben); ohne RWX-Speicherklasse `api.replicas=1` und `persistence.accessModes={ReadWriteOnce}` |
 | Worker | für Live-Zustellung, Benachrichtigungen, Systemmeldungen | im selben Image (`HERD_ROLE=worker`, in `all` enthalten); nur Datenbank, keine eingehenden Anfragen außer 9090. Ohne Worker gehen keine Nachrichten verloren, aber nichts kommt live an, bis einer läuft |
 | Collab-Prozess | für Live-Bearbeitung | im selben Image (Node 22, Hocuspocus); spricht nur mit der API (`/internal/collab/*` auf 9090, Token `HERD_INTERNAL_TOKEN` und seit M9 je Verbindung eine kurzlebige Berechtigung `herd_cg_…` für genau eine Seite und Generation statt des Sitzungs-Cookies), speichert nie selbst in die Datenbank. Ohne Token ist die Live-Bearbeitung aus, der Markdown-Editor geht weiter |

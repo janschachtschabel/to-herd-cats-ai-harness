@@ -53,26 +53,37 @@ test.afterAll(async () => {
   await paula?.close();
 });
 
-test("the admin switches the chat on; it appears for everyone with AI, as no colleague", async () => {
+test("the chat is there from the start for everyone with AI, as no colleague; an admin switches it off", async () => {
   const before = await paula.newPage();
   await before.goto("/spaces");
   const nav = before.getByRole("navigation", { name: "Hauptnavigation" });
-  await expect(nav.getByRole("link").first()).toBeVisible();
-  await expect(nav.getByRole("link", { name: "KI-Chat" })).toHaveCount(0);
+  const link = nav.getByRole("link", { name: "KI-Chat" });
+  await expect(link).toBeVisible();
 
   const admin = await owner.newPage();
   await admin.goto("/admin/assistant");
-  await admin.getByRole("checkbox", { name: "KI-Chat einschalten" }).check();
+  const on = admin.getByRole("checkbox", { name: "KI-Chat einschalten" });
+  const save = async () => {
+    await admin.getByRole("button", { name: "Speichern" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+  };
+  await expect(on).toBeChecked();
+  await on.uncheck();
+  await save();
+  await before.reload();
+  await expect(nav.getByRole("link").first()).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await admin.reload();
+  await on.check();
   await admin.getByLabel("E-Mail", { exact: true }).selectOption({ label: "Aus" });
   await shot(admin, "admin");
-  await admin.getByRole("button", { name: "Speichern" }).click();
-  await expect(admin.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+  await save();
   await admin.goto("/admin/agents");
   await expect(admin.getByText("Hilda").first()).toBeVisible();
   await expect(admin.locator("main").getByText("KI-Chat", { exact: true })).toHaveCount(0);
 
   await before.reload();
-  await nav.getByRole("link", { name: "KI-Chat" }).click();
+  await link.click();
   await expect(before).toHaveURL(/\/chat$/);
   await expect(before.getByText("Wissen durchsuchen, Seiten und Dateien lesen")).toBeVisible();
   await expect(before.getByText("E-Mails lesen und Antworten entwerfen")).toHaveCount(0);

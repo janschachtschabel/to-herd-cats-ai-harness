@@ -41,8 +41,8 @@ Every release publishes the image `ghcr.io/janschachtschabel/to-herd-cats-ai` un
 number, for 1.4.0 as `1.4.0` and `1.4`, and the newest as `latest`. What a release
 contains is in its note: [RELEASE-1.4.0.md](RELEASE-1.4.0.md) and
 [RELEASE-1.1.0.md](RELEASE-1.1.0.md), the first one published (both German). Two things in
-1.4.0 are off until you switch them on, because they need more memory: the text from PDF
-and Office files, which has its own image `to-herd-cats-ai-convert`
+1.4.0 are off until you switch them on, because they need more memory: the text from
+scans and the tables of PDFs, which has its own image `to-herd-cats-ai-convert`
 ([WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)), and the search by meaning, whose
 model you install in the administration ([AI.md](AI.md#the-semantic-index)).
 
@@ -88,8 +88,8 @@ the image and its build.
    `http://host.docker.internal:11434/v1` ([AI.md](AI.md#connecting-a-language-model)).
 
 To stop it: `docker compose down` (the data stays in the volumes); to start again: `docker
-compose up -d --wait`; to throw everything away: `docker compose down -v`. Text from PDF
-and Office files needs `compose.convert.yml`
+compose up -d --wait`; to throw everything away: `docker compose down -v`. Text from scans
+needs `compose.convert.yml`
 ([The Compose reference variant](#the-compose-reference-variant)); the search by meaning is
 switched on in the app, under Administration → AI settings → Semantic index. This trial serves
 plain HTTP on `127.0.0.1` only; for others to use it, take one of the ways above.
@@ -500,8 +500,8 @@ restore into the running installation or onto a new server, step by step:
 
 `deploy/compose/` builds the image from the checkout and is the reference for operators:
 offsite copies of the backups with restic, attachments in S3 (`compose.s3.yml`), several
-API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) and text
-from PDF and Office attachments, scans included (`compose.convert.yml`; about 5 GiB of
+API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) and the
+role that reads scans and the tables of PDFs (`compose.convert.yml`; about 5 GiB of
 memory more, [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). The search by
 meaning is installed in the app (Administration → AI settings → Semantic index; about 1 GB of
 free memory, 330 MB of disk). With `compose.nodes.yml`, or without a way to
@@ -545,7 +545,7 @@ setup code stands in the log of every API pod (`kubectl logs`, line `setup code`
 attachments volume needs `ReadWriteMany` for more than one API pod. The semantic
 index's model comes from a claim of your own (`embedding.existingClaim`,
 [AI.md](AI.md#the-semantic-index)). `convert.docling.enabled=true` adds the pod that
-turns PDF and Office attachments into text. Everything else:
+reads scans and the tables of PDFs. Everything else:
 [the chart's README](../deploy/helm/to-herd-cats-ai/README.md).
 
 ## Troubleshooting

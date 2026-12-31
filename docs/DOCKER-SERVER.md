@@ -45,8 +45,9 @@ The image `ghcr.io/janschachtschabel/to-herd-cats-ai` is published since the rel
 1.1.0 (tag `v1.1.0`, 24 December 2026; see [OPERATIONS.md](OPERATIONS.md#releases-and-updates));
 `HERD_IMAGE_TAG` (default `latest`) takes the newest release. What it contains is in
 [`RELEASE-1.4.0.md`](RELEASE-1.4.0.md) (German). The search by meaning is installed with a button in
-the app ("The search by meaning", below); the text from PDF and Office files needs a
-service of its own and more memory, which this stack does not run.
+the app ("The search by meaning", below); the text of PDF and Office files is read
+without any setting. Only scans need a service of its own and more memory, which this stack
+does not run.
 
 ## Step by step
 
@@ -560,9 +561,10 @@ More: [AI.md](AI.md#the-semantic-index).
   a value in the `.env`, and the service `backup` has no way out. For that, take the
   reference under `deploy/compose/` (`compose.s3.yml`) or the chart.
 - **The search goes by words** (full text over pages, tickets, messages and files) until
-  you install the model for the search by meaning (above). Text, Markdown, CSV and HTML
-  attachments are turned into text here, and the search finds their words. PDF and Office
-  attachments stay files to download, without text; for those take `deploy/compose/` with
+  you install the model for the search by meaning (above). PDF, Word, Excel,
+  PowerPoint, text, Markdown, CSV and HTML attachments are turned into text here, and the
+  search finds their words. Scans stay files to download, without text, and a PDF's table is
+  read as lines; for those take `deploy/compose/` with
   `compose.convert.yml` or the chart: about 5 GiB of memory more, an image of about 2 GB
   and 365 MiB of models.
 - This stack does not offer changing the key `HERD_SECRET_KEY`: the tool for it

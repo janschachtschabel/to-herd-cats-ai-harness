@@ -43,8 +43,8 @@ Jede Freigabe veröffentlicht das Abbild `ghcr.io/janschachtschabel/to-herd-cats
 ihrer Nummer, 1.4.0 als `1.4.0` und `1.4`, und die neueste als `latest`. Was eine Freigabe
 enthält, steht in ihrer Notiz: [RELEASE-1.4.0.md](../RELEASE-1.4.0.md) und
 [RELEASE-1.1.0.md](../RELEASE-1.1.0.md), die erste veröffentlichte. Zwei Dinge in 1.4.0 sind
-aus, bis Sie sie einschalten, weil sie mehr Speicher brauchen: der Text aus PDF- und
-Office-Dateien, der ein eigenes Abbild hat, `to-herd-cats-ai-convert`
+aus, bis Sie sie einschalten, weil sie mehr Speicher brauchen: der Text aus Scans
+und die Tabellen von PDFs, wofür es ein eigenes Abbild gibt, `to-herd-cats-ai-convert`
 ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)), und die Suche nach
 Bedeutung, deren Modell Sie in der Verwaltung installieren
 ([KI.md](KI.md#der-semantische-index)).
@@ -93,8 +93,8 @@ unter Windows und macOS, Docker Engine unter Linux), git, 4 GB freien Arbeitsspe
    ([KI.md](KI.md#ein-sprachmodell-anbinden)).
 
 Anhalten: `docker compose down` (die Daten bleiben in den Volumes); wieder starten:
-`docker compose up -d --wait`; alles wegwerfen: `docker compose down -v`. Text aus PDF-
-und Office-Dateien braucht `compose.convert.yml` ([Die Compose-Referenz](#die-compose-referenz));
+`docker compose up -d --wait`; alles wegwerfen: `docker compose down -v`. Text aus
+Scans braucht `compose.convert.yml` ([Die Compose-Referenz](#die-compose-referenz));
 die Suche nach Bedeutung schalten Sie in der App ein, unter Verwaltung → KI-Einstellungen → Semantischer
 Index. Dieser Versuch bedient einfaches HTTP nur
 auf `127.0.0.1`; damit andere ihn nutzen, nehmen Sie einen der Wege oben.
@@ -517,8 +517,8 @@ auch für den eigenen Server) und [SICHERUNG.md](SICHERUNG.md).
 
 `deploy/compose/` baut das Abbild aus dem Checkout und ist die Referenz für den Betrieb:
 Kopien der Sicherungen außer Haus mit restic, Anhänge in S3 (`compose.s3.yml`), mehrere
-API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`) und Text
-aus PDF- und Office-Anhängen, auch gescannten (`compose.convert.yml`; etwa 5 GiB Speicher
+API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`) und die
+Rolle, die Scans und Tabellen in PDFs liest (`compose.convert.yml`; etwa 5 GiB Speicher
 mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Die Suche nach
 Bedeutung installieren Sie in der App (Verwaltung → KI-Einstellungen → Semantischer Index; etwa 1 GB
 freier Speicher, 330 MB Platte). Mit `compose.nodes.yml` oder ohne Weg von der App zu
@@ -564,7 +564,7 @@ Einrichtungscode schreibt jeder API-Pod in sein Protokoll (`kubectl logs`, Zeile
 `setup code`). Das Volume für Anhänge braucht `ReadWriteMany`, sobald mehr als ein
 API-Pod läuft. Das Modell des semantischen Index kommt aus einem eigenen Claim
 (`embedding.existingClaim`, [KI.md](KI.md#der-semantische-index)). `convert.docling.enabled=true` fügt den Pod hinzu,
-der aus PDF- und Office-Anhängen Text macht. Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
+der Scans und Tabellen in PDFs liest. Alles Weitere: [Chart-README](../../deploy/helm/to-herd-cats-ai/README.de.md).
 
 ## Fehlersuche
 

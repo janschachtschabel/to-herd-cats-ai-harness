@@ -70,8 +70,8 @@ shows that text as a page would, and "Create as page" makes a draft from it
 
 ![The preview of the attached file leave-plan.csv: its rows as a table](images/tour/en/40-attachment-preview.webp)
 
-A PDF, Word, Excel or PowerPoint file becomes text too, scans included, where the
-operator runs the optional conversion; the search then finds it by its words
+A PDF, Word, Excel or PowerPoint file becomes text too, and the search finds it by its
+words; scans need the optional conversion with text recognition
 ([Wiki](WIKI.md#pdf-and-office-files-the-role-convert)).
 
 "Edit" opens the visual editor, no Markdown needed. Everyone editing the page sees the

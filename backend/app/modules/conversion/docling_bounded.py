@@ -39,7 +39,7 @@ from app.modules.conversion.bounded import (
     read_answer,
 )
 from app.modules.conversion.docling_child import PDF, TOO_LARGE, TRY
-from app.modules.conversion.lanes import DOCLING_TYPES
+from app.modules.conversion.lanes import DOCUMENT_TYPES
 from app.modules.conversion.texts import Markdown
 
 CHILD = "app.modules.conversion.docling_child"
@@ -192,7 +192,7 @@ async def convert_docling(
 ) -> Markdown:
     """The file at `path` (spooled, at most `HERD_CONVERT_DOCLING_MAX_BYTES`) as Markdown
     of at most `max_chars` characters. An `OSError` of the spool is the caller's."""
-    if mime not in DOCLING_TYPES:
+    if mime not in DOCUMENT_TYPES:
         raise ValueError("no type of Docling's lane")
     if mime != PDF:
         try:

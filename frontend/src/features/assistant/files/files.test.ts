@@ -12,7 +12,7 @@ const file = (overrides: Partial<ChatFile> = {}): ChatFile => ({
   error: null,
   ...overrides,
 })
-const converted = (state: 'queued' | 'done' | 'failed', switchedOff = false) =>
+const converted = (state: 'queued' | 'done' | 'failed') =>
   file({
     attachment: makeAttachment({
       conversion: {
@@ -21,7 +21,6 @@ const converted = (state: 'queued' | 'done' | 'failed', switchedOff = false) =>
         truncated: false,
         converted_at: null,
         version: 1,
-        switched_off: switchedOff,
       },
     }),
   })
@@ -45,8 +44,6 @@ describe('files of a chat', () => {
     expect(readingOf(converted('queued'))).toBe('converting')
     expect(readingOf(converted('queued'), { state: 'done', answers: 1 })).toBe('readable')
     expect(readingOf(converted('failed'))).toBe('unreadable')
-    // A PDF where nobody converts: it would wait for ever.
-    expect(readingOf(converted('queued', true))).toBe('unreadable')
     expect(readingOf(file({ attachment: makeAttachment({ conversion: null }) }))).toBe('unreadable')
     expect(readingOf(file({ attachment: makeAttachment({ no_ai: true }) }))).toBe('locked')
     // The page for loose files, or one's whole space, is locked.

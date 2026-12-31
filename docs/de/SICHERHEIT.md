@@ -251,6 +251,7 @@ einzelne Felder hinausgehen:
 | Import (ZIP) | 100 MiB gepackt, 200 MiB entpackt, 2.000 Einträge | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md oder ZIP) | 10 MiB | – |
 | Kalender-Import (`.ics`) | 5 MiB, 5.000 Termine, gezählte Arbeit; gelesen in einem Kindprozess mit CPU- und Speichergrenze, sonst 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
+| PDF- oder Office-Anhang, den der Worker liest | 25 MiB, 20 s Rechenzeit, 256 MiB Adressraum, 5 Versuche; Einträge (5.000) und entpackte Größe (200 MiB) einer Office-Datei gezählt, bevor sie geöffnet wird, eine DTD abgelehnt; eine zugleich | `HERD_CONVERT_CPU_SECONDS`, sonst fest |
 | Umgewandelter PDF- oder Office-Anhang (Rolle `convert`) | 25 MiB, 200 PDF-Seiten, Folien oder Blätter (eine Word-Datei hat keine zählbaren Seiten), 300 s, 4 GiB Adressraum, 5 Versuche; Einträge und entpackte Größen einer Office-Datei gezählt, bevor sie geöffnet wird; eine zugleich | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
 | Kalender-Abo (Abruf im Worker) | wie der Import, die Antwort gepackt und entpackt gezählt, Daten hinter dem Ende eines gepackten Stroms abgelehnt (`subscription.encoding`); 3 Weiterleitungen, 30 s je Schritt, 90 s insgesamt; 2 Abrufe je Worker zugleich; alle 60 Minuten | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Listen | `limit` höchstens 100, Cursor | – |
@@ -306,8 +307,11 @@ Ein Virenscan ist optional (J11): mit `HERD_CLAMAV_ADDRESS` prüft ein `clamd` d
 Anhänge, Wiki- und Skill-Importe vor dem Speichern (Fund 422, Scanner nicht verfügbar 503;
 hochgeladene Sicherungsarchive nicht, siehe J11). Einzelheiten: [`WIKI.md`](WIKI.md) (Anhänge, Import),
 [`AGENTEN.md`](AGENTEN.md) (Skills).
-PDF- und Office-Anhänge werden nur in der wahlfreien Rolle `convert` zu Text (M5-Rest
-Task 8), deren Bibliotheken fremde Dateien in C++ lesen und deshalb abseits stehen: ein
+Den Text von PDF- und Office-Anhängen liest der Worker mit reinem Python (`pypdf` und eigene
+Leser über der Standardbibliothek) in einem Kindprozess ohne Einstellungen und Geheimnisse,
+mit Grenzen für Zeit und Speicher (`conversion/bounded.py`); er stellt nichts dar, führt kein
+Makro aus und folgt keinem Link. Die wahlfreie Rolle `convert` (M5-Rest Task 8) nutzt
+Bibliotheken, die fremde Dateien in C++ lesen, und steht deshalb abseits: ein
 eigenes Abbild; keine Sitzung, kein internes Token, kein `HERD_SECRET_KEY`, nur der Zugang
 zur Datenbank und zur Ablage; Anhänge und Modelle nur lesbar eingehängt; in Compose ein
 Netz ohne Weg hinaus (`internal`; eine S3-Ablage außerhalb der Dateien braucht zusätzlich
