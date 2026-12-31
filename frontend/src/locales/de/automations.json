@@ -21,12 +21,13 @@
         "message": "Lies deine Anweisungen und richte die automatischen Aufgaben ein, die darin stehen: wann du von selbst arbeiten sollst und worauf du achten sollst. Sieh zuerst nach, welche Aufgaben es schon gibt, und lege keine doppelt an. Wenn etwas unklar ist, frag mich. Wenn in den Anweisungen nichts davon steht, sag mir das.",
         "unsaved": "Speichere zuerst die Anweisungen. Der Agent liest nur, was gespeichert ist.",
         "notActive": "Das geht erst, wenn der Agent aktiv ist."
-      }
+      },
+      "descriptionOwn": "Er antwortet nur dir: immer, wenn du ihn anschreibst, erwähnst oder ihm ein Ticket gibst. Mit Aufgaben arbeitet er auch von selbst: einmal, nach Zeitplan, als regelmäßiger Blick auf das Wichtige oder wenn sich Seiten, Termine oder Tickets ändern oder neue E-Mails oder Nachrichten in Kanälen eintreffen. Du kannst ihm eine Aufgabe auch einfach im Gespräch auftragen oder in seine Anweisungen schreiben."
     },
     "space": {
       "tab": "Automatische Aufgaben",
       "title": "Automatische Aufgaben in diesem Bereich",
-      "description": "Aufgaben und Ereignis-Regeln an Kanälen und Tickets des Bereichs, soweit du sie siehst.",
+      "description": "Aufgaben an Kanälen und Tickets des Bereichs und Regeln, die auf ihn achten, soweit du sie siehst. Alle deine Aufgaben stehen unter „Automatische Aufgaben“ in der Seitenleiste.",
       "empty": "Hier gibt es keine Aufgabe, die du siehst."
     },
     "create": "Neue automatische Aufgabe",

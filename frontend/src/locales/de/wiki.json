@@ -230,8 +230,8 @@
       "export": "Bereich exportieren (ZIP)",
       "exportObsidian": "Für Obsidian exportieren (ZIP)",
       "exportOkf": "Als Open Knowledge Format exportieren (ZIP)",
-      "import": "Markdown importieren …",
-      "importTitle": "Markdown importieren",
+      "import": "Importieren …",
+      "importTitle": "Markdown, Obsidian oder OKF importieren",
       "importDescription": "Ein ZIP mit Markdown-Dateien, ein ganzer Obsidian-Vault oder ein Paket im Open Knowledge Format (OKF). Ordner werden zu Unterseiten, Bilder und andere Dateien zu Anhängen. Vorhandene Seiten bleiben unverändert.",
       "file": "ZIP-Datei",
       "importSubmit": "Importieren",
@@ -527,11 +527,12 @@
     "care": {
       "menu": "Von KI pflegen lassen …",
       "title": "Wiki von KI pflegen lassen",
-      "description": "Ein KI-Mitarbeiter trägt Wissen aus deinen Quellen zusammen und hält die Seiten dieses Bereichs aktuell.",
+      "description": "Ein Agent trägt Wissen aus deinen Quellen zusammen und hält die Seiten dieses Bereichs aktuell.",
       "what": {
         "sources": "Du legst Dateien und Notizen auf der Seite „Quellen“ ab. Sie und Seiten von Personen ändert er nicht selbst; dort macht er Vorschläge.",
-        "wiki": "Der KI-Mitarbeiter liest sie, schreibt daraus verknüpfte Seiten und führt ein Verzeichnis und ein Protokoll.",
-        "check": "Einmal in der Woche sucht er Widersprüche, Veraltetes und Lücken."
+        "wiki": "Der Agent liest sie, schreibt daraus verknüpfte Seiten und führt ein Verzeichnis und ein Protokoll.",
+        "check": "Einmal in der Woche sucht er Widersprüche, Veraltetes und Lücken.",
+        "sourcesOn": "Du legst Dateien und Notizen auf der Seite „{{title}}“ ab. Sie und Seiten von Personen ändert er nicht selbst; dort macht er Vorschläge."
       },
       "mode": {
         "label": "Wie soll er arbeiten?",
@@ -540,7 +541,7 @@
         "propose": "Er macht Vorschläge",
         "proposeHelp": "Jede neue oder geänderte Seite wartet, bis jemand sie annimmt. Eine angenommene neue Seite ist zuerst ein Entwurf, den du veröffentlichst."
       },
-      "opensSpace": "In diesem Bereich dürfen KI-Mitarbeiter dann selbst schreiben, auch andere, die hier Mitglied sind.",
+      "opensSpace": "In diesem Bereich dürfen Agenten dann selbst schreiben, auch andere, die hier Mitglied sind.",
       "cost": "Er arbeitet mit deinen Rechten und auf dein KI-Budget. Für KI gesperrte Seiten liest er nicht.",
       "help": "Mehr dazu",
       "setUp": "Einrichten",
@@ -551,12 +552,21 @@
         "write": "Er schreibt selbst.",
         "propose": "Er macht Vorschläge, die jemand annimmt."
       },
-      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Lege auf der Seite „Quellen“ ab, was er aufnehmen soll. Von vielen Dateien nimmt er vier je Lauf auf und macht dann von selbst weiter; nach einem Import nimmt er die ersten auf und sagt dir, wie viele noch fehlen. Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
-      "open": "KI-Mitarbeiter öffnen",
+      "next": "Etwa eine Viertelstunde nach dem Einrichten und nach jeder Änderung fängt er an. Von vielen Dateien nimmt er vier je Lauf auf und macht dann von selbst weiter; nach einem Import nimmt er die ersten auf und sagt dir, wie viele noch fehlen.",
+      "open": "Agenten öffnen",
       "reports": "Was er getan hat, schreibt er dir als Direktnachricht.",
       "reportsElsewhere": "Was er getan hat, schreibt er der Person, die ihn eingerichtet hat.",
       "opensOwn": "In deinem Bereich dürfen dann auch deine anderen Agenten selbst schreiben.",
-      "existing": "Gibt es schon Seiten, die „Verzeichnis“, „Quellen“ oder wie die beiden anderen heißen, übernimmt er sie; Verzeichnis und Protokoll schreibt er dann fort."
+      "existing": "Gibt es schon Seiten, die „Verzeichnis“, „Quellen“ oder wie die beiden anderen heißen, übernimmt er sie; Verzeichnis und Protokoll schreibt er dann fort.",
+      "kept": "Eine KI pflegt dieses Wiki.",
+      "keptMore": "Wer und wie",
+      "put": "Lege auf der Seite für die Quellen ab, was er aufnehmen soll.",
+      "putOn": "Lege auf der Seite „{{title}}“ ab, was er aufnehmen soll.",
+      "rules": "Wie er arbeitet, steht auf der Seite mit den Regeln; du kannst sie ändern.",
+      "rulesOn": "Wie er arbeitet, steht auf der Seite „{{title}}“; du kannst sie ändern.",
+      "pages": "Seiten der Pflege",
+      "toMembers": "Zu den Mitgliedern",
+      "trust": "Er liest Texte, die andere geschrieben haben, und kann sich von ihnen in die Irre führen lassen. Deshalb ändert er höchstens Seiten, die er selbst angelegt hat; für Seiten von Personen macht er Vorschläge. Jede Änderung lässt sich in den Versionen zurücknehmen."
     }
   },
   "errors": {
@@ -628,11 +638,12 @@
       "path_taken": "Dort gibt es schon eine Datei mit diesem Namen."
     },
     "wiki_care": {
-      "not_allowed": "Das richtet ein, wer diesen Bereich und die KI-Mitarbeiter verwaltet.",
+      "not_allowed": "Das richtet ein, wer diesen Bereich und die Agenten verwaltet.",
       "space_closed": "Dieser Bereich ist für dein KI-Modell gesperrt. Öffne ihn zuerst in den Einstellungen des Bereichs.",
       "no_tools": "Dein KI-Modell kann keine Werkzeuge benutzen und deshalb kein Wiki pflegen.",
-      "taken": "Dieses Wiki pflegt schon ein KI-Mitarbeiter.",
-      "page_locked": "Eine der Seiten, die er braucht, ist für KI gesperrt. Entsperre sie oder benenne sie um."
+      "taken": "Dieses Wiki pflegt schon ein Agent.",
+      "page_locked": "Eine der Seiten, die er braucht, ist für KI gesperrt. Entsperre sie oder benenne sie um.",
+      "not_member": "Verwalten darfst du diesen Bereich, Mitglied bist du nicht. Der Agent arbeitet mit deinen Rechten: Trage dich zuerst als Mitglied ein."
     }
   }
 }

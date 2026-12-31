@@ -61,9 +61,10 @@ async def test_it_is_on_from_the_start_and_the_first_chat_makes_it(
     owner = await make_user(SystemRole.OWNER)
     now = (await people.alice.get("/api/assistant")).json()
     assert now["available"] is True and now["agent_id"] is None
-    assert {a["area"]: a["mode"] for a in now["areas"]} == MODES
+    assert now["has_model"] is True
     before = (await people.admin.get(SETTINGS)).json()
     assert before["enabled"] is True and before["version"] == 0
+    assert {a["area"]: a["mode"] for a in before["areas"]} == MODES
 
     assert (await people.alice.post("/api/assistant/chats")).status_code == 201
     made = (await people.admin.get(SETTINGS)).json()
@@ -101,9 +102,20 @@ async def test_a_first_saving_after_somebody_s_first_chat_is_a_conflict(bench: B
 
 
 async def test_without_ai_it_is_not_there(bench: Bench) -> None:
-    for path in ("/api/assistant", "/api/assistant/chats"):
-        r = await bench.people.clients["gast"].get(path)
-        assert (r.status_code, r.json()["error"]["code"]) == (404, "assistant.not_found")
+    await set_up(bench)
+    guest = bench.people.clients["gast"]
+    r = await guest.get("/api/assistant/chats")
+    assert (r.status_code, r.json()["error"]["code"]) == (404, "assistant.not_found")
+    assert (await guest.get("/api/assistant")).json() == {
+        "available": False,
+        "can_set_up": False,
+        "has_model": False,
+        "has_chats": False,
+        "agent_id": None,
+        "name": None,
+        "areas": [],
+        "without_tools": False,
+    }
 
 
 async def test_one_area_changes_alone_and_at_its_version(bench: Bench) -> None:

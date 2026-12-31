@@ -11,7 +11,7 @@ Since M8 the system opens up in both directions (plan
   ([The endpoint `/mcp`](#the-endpoint-mcp)). [External agents](#external-agents) are
   team members that pick up tickets from outside with an agent token and take them up
   to "In review". If the administration allows it, a person also
-  [gives the system's own AI members work](#giving-ai-members-work) from her client.
+  [gives the system's own agents work](#giving-ai-members-work) from her client.
 - **Inwards, as an MCP client:** the system's own agents call tools of
   [external MCP servers](#external-mcp-servers), each approved on its own, with stored
   access ([connectors](#connectors), also [OAuth](#oauth-connectors)) and templates
@@ -86,7 +86,7 @@ People with `ai.manage` (all others: 404 `ai.not_found`):
 - `GET /api/ai/mcp`, `PUT /api/ai/mcp` (`enabled`, `data_location`, `agents_enabled`,
   `version`; `agents_enabled` left out stays as it is; 409
   `mcp.settings_version_conflict` for an outdated version). `agents_enabled` is the
-  switch for [giving AI members work](#giving-ai-members-work), off by default.
+  switch for [giving agents work](#giving-ai-members-work), off by default.
 - `GET /api/ai/mcp/tokens` (paginated): all tokens of the organisation, only metadata
   and whom they belong to.
 - `DELETE /api/ai/mcp/tokens/{id}`: revokes any token of the organisation (audit
@@ -252,7 +252,7 @@ unknown tool name is a protocol error (`-32602`).
 
 ### Giving AI members work
 
-With the switch **"Give AI members work through tokens"** (Administration → AI settings → External
+With the switch **"Give agents work through tokens"** (Administration → AI settings → External
 tools (MCP) → MCP access, off by default) a person gives the system's own agents work from her AI client.
 Only a **personal `write` token** is offered these tools, never a `read` token and never
 an external agent's:
@@ -1290,14 +1290,14 @@ It **does not see**:
   policy excludes the data location. All of these answer like an unknown ID ("Nothing
   found (or not readable)."), also in search and lists;
 - messages, channels, direct messages and threads (there is no reading tool for them),
-  agents' runs but those the token itself began ([giving AI members
+  agents' runs but those the token itself began ([giving agents
   work](#giving-ai-members-work), and of them only state and answer), their journal,
   memory and skills, releases, questions, audit, people
   and group administration, connectors, secrets and external MCP servers: `/mcp` offers
   only the tools above;
 - events the person sees only as an invitee, mirrored calendars (`external`), busy
   times (`find_free_time`); it never writes calendars;
-- tools that require a release in the system; without the switch for AI members also
+- tools that require a release in the system; without the switch for agents also
   `assign_ticket`;
 - internal details: errors come as fixed codes and words, never with a stack, SQL or
   the values of invalid arguments.

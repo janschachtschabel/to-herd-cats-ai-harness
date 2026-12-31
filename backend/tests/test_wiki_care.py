@@ -42,7 +42,8 @@ async def test_a_person_lets_an_agent_of_her_own_keep_her_space(bench: Bench) ->
     alice = bench.people.alice
     space = await own_space(alice)
     path = f"/api/spaces/{space['id']}/care"
-    assert (await alice.get(path)).json() == {"carer": None, "obstacle": None, "personal": True}
+    nothing = {"carer": None, "obstacle": None, "personal": True, "sources": None, "rules": None}
+    assert (await alice.get(path)).json() == nothing
     made = await new_page(alice, space["id"], "Quellen", content_md="Meine")
     await publish(alice, made)
 
@@ -64,6 +65,8 @@ async def test_a_person_lets_an_agent_of_her_own_keep_her_space(bench: Bench) ->
         ("recurring", None),
     }
     assert {t["watch_space"]["id"] for t in tasks if t["watch_space"]} == {space["id"]}
+    here = (await alice.get(f"/api/spaces/{space['id']}/automations")).json()["items"]
+    assert {t["event_type"] for t in here} == {"page.changed", "attachment.uploaded"}
 
     again = await alice.post(path, json={"mode": "write"})
     assert (again.status_code, again.json()["error"]["code"]) == (409, "wiki_care.taken")
@@ -93,6 +96,57 @@ async def test_only_who_manages_agents_and_the_space_sets_it_up_for_a_team(bench
     assert (care["carer"]["agent_id"], "editor") in {(m["member_id"], m["role"]) for m in members}
     seen = (await alice.get(path)).json()  # whoever reads the space sees who keeps it
     assert (seen["carer"]["name"], seen["carer"]["manageable"]) == ("Wiki-Pflege Vertrieb", False)
+
+
+async def test_the_pages_are_named_as_they_are_called(bench: Bench) -> None:
+    alice = bench.people.alice
+    space = await own_space(alice)
+    made = await new_page(alice, space["id"], "Sources", content_md="Mine")
+    await publish(alice, made)
+    care = await set_up(alice, space["id"])
+    assert care["sources"] == {"id": made["id"], "title": "Sources"}
+    assert care["rules"]["title"] == "Regeln der Wiki-Pflege"
+
+
+async def test_an_admin_joins_a_space_before_an_agent_keeps_it(bench: Bench) -> None:
+    admin = bench.people.admin
+    space = (await admin.post("/api/spaces", json={"name": "Zu", "kind": "team"})).json()
+    path = f"/api/spaces/{space['id']}"
+    me, alice = (
+        {"member_type": "user", "member_id": str(bench.people.id(name)), "role": "admin"}
+        for name in ("admin", "alice")
+    )
+    assert (await admin.put(f"{path}/members", json=alice)).is_success
+    assert (await admin.delete(f"{path}/members/user/{me['member_id']}")).is_success
+    assert (await admin.get(f"{path}/care")).json()["obstacle"] == "not_member"
+    refused = await admin.post(f"{path}/care", json={"mode": "write"})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "wiki_care.not_member")
+    assert (await admin.put(f"{path}/members", json=me)).is_success
+    await set_up(admin, space["id"])
+
+
+async def kept(client: AsyncClient, space_id: str) -> tuple[bool, bool]:
+    """What the space itself and the list of spaces say."""
+    one = (await client.get(f"/api/spaces/{space_id}")).json()
+    items = (await client.get("/api/spaces")).json()["items"]
+    return one["kept_by_ai"], next(s for s in items if s["id"] == space_id)["kept_by_ai"]
+
+
+async def test_every_reader_learns_that_ai_keeps_the_wiki_while_it_does(bench: Bench) -> None:
+    admin, alice = bench.people.admin, bench.people.alice
+    space = (await admin.post("/api/spaces", json={"name": "Offen", "kind": "open"})).json()
+    assert space["kept_by_ai"] is False
+    carer = (await set_up(admin, space["id"]))["carer"]
+    off = f"/api/ai/assignments/users/{bench.people.id('alice')}"
+    assert (await admin.put(off, json={"no_ai": True, "version": None})).is_success
+    assert await kept(alice, space["id"]) == (True, True)
+    told = (await alice.get(f"/api/spaces/{space['id']}")).text
+    assert carer["agent_id"] not in told and carer["name"] not in told
+
+    path = f"/api/agents/{carer['agent_id']}"
+    version = (await admin.get(path)).json()["version"]
+    assert (await admin.patch(path, json={"status": "paused", "version": version})).is_success
+    assert await kept(alice, space["id"]) == (False, False)
 
 
 async def test_an_agent_that_rests_is_replaced(bench: Bench) -> None:

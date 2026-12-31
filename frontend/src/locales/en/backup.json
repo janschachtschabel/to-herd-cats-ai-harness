@@ -205,7 +205,7 @@
         "made": "What you get:",
         "people": "six people who can sign in with the password below:",
         "space": "two teams with a space of their own, “{{north}}” and “{{service}}”, with pages, channels, conversations, tickets, sprints, a whiteboard and calendars",
-        "agents": "three AI agents, if an AI model is already set up for everyone",
+        "agents": "three agents, if an AI model is already set up for everyone",
         "notMade": "Nothing is sent outside, no agent starts working, and your settings stay as they are.",
         "fresh": "The installation is still empty.",
         "notFresh": "This installation already holds content; the demo data are added to it.",

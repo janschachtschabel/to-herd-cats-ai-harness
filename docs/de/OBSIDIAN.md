@@ -12,7 +12,7 @@ hinaus, und ein Ordner eines Vaults bleibt mit einem Bereich in beide Richtungen
 ### Einen Vault hereinholen
 
 1. Packen Sie den Ordner des Vaults auf Ihrem Rechner in ein ZIP.
-2. Öffnen Sie in der App den Bereich und wählen Sie „Aktionen für diesen Bereich“ (die drei Punkte) → „Markdown importieren …“.
+2. Öffnen Sie in der App den Bereich und wählen Sie „Aktionen für diesen Bereich“ (die drei Punkte) → „Importieren …“.
    Importieren dürfen nur Verwalter des Bereichs. Wenn Sie unsicher sind, probieren Sie es
    zuerst in einem eigenen Bereich.
 3. Die App erkennt selbst, dass das ZIP ein Vault ist. Am Ende sagt sie, wie viele Seiten

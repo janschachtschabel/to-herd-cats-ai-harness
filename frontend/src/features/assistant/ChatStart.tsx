@@ -10,7 +10,7 @@ import { ChatWelcome } from './ChatWelcome'
 import { fileDrop } from './files/drop'
 import { useComposerFiles } from './files/useComposerFiles'
 import { useChatFocus } from './focus'
-import { useBeginChat, type AreaState } from './queries'
+import { useBeginChat, type Area } from './queries'
 
 /** The chat that does not exist yet: what one types and attaches here waits under it. */
 const NEW = 'new-chat'
@@ -23,7 +23,7 @@ export function ChatStart({
   withoutTools,
   field,
 }: {
-  areas: readonly AreaState[]
+  areas: readonly Area[]
   withoutTools: boolean
   field: RefObject<HTMLTextAreaElement | null>
 }) {

@@ -16,6 +16,7 @@ import { hasRoom } from './store'
 import type { BoardSync } from './sync'
 import { Tools, Zoom } from './Tools'
 import { edgeTypes, FIT, nodeTypes } from './types'
+import { UnseenSuggestions } from './UnseenSuggestions'
 import { thingAt, useBoardFocus } from './useBoardFocus'
 import { useFlow } from './useFlow'
 import { useNames } from './useNames'
@@ -193,8 +194,13 @@ export function Surface({
               deselect: () => setSelected(new Set()),
             })
           }
-          className="board min-h-96 overflow-hidden rounded-lg border"
+          className="board relative min-h-96 overflow-hidden rounded-lg border"
         >
+          <UnseenSuggestions
+            items={items}
+            hidden={selection.length > 0 && !editing}
+            onShown={focus}
+          />
           <ReactFlow
             nodes={flow.nodes}
             edges={flow.edges}

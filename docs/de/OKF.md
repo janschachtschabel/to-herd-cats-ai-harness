@@ -23,7 +23,7 @@ sich hier wieder importieren.
 ### Ein Paket hereinholen
 
 1. Packe den Ordner des Pakets in ein ZIP.
-2. Öffne in der App den Bereich: „Aktionen für diesen Bereich“ → „Markdown importieren …“.
+2. Öffne in der App den Bereich: „Aktionen für diesen Bereich“ → „Importieren …“.
    Importieren dürfen nur die Verwalter des Bereichs. Probiere es im Zweifel zuerst in einem
    eigenen Bereich aus.
 3. Die App erkennt von selbst, dass das ZIP ein solches Paket ist. Am Ende sagt sie, wie
@@ -59,7 +59,7 @@ Seiten, die es schon gibt, bleiben, wie sie sind; Links führen zu ihnen.
   Die `description` ist die gleichnamige Eigenschaft; fehlt sie, nehmen die Verzeichnisse die
   ersten Wörter der Seite.
 - **`generated`** nennt, wer die gezeigte Fassung geschrieben hat und wann: `human:<ID>` für
-  eine Person, `process:<ID>` für einen KI-Mitarbeiter. Nur IDs, nie ein Name oder eine
+  eine Person, `process:<ID>` für einen Agenten. Nur IDs, nie ein Name oder eine
   Adresse.
 - **`log.md`** führt die neuesten veröffentlichten Änderungen nach Tagen auf.
 - **Die KI-Sperre geht mit dem Paket mit:** Eine gesperrte Seite sagt

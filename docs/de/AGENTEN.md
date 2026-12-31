@@ -527,7 +527,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `search` | 1 | lesen | Seiten, Tickets und umgewandelte Dateien (Dateien seit M5 Rest) nach Wörtern und, mit dem semantischen Index, nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)) |
 | `read_page`, `read_ticket` | 1 | lesen | eine Seite (lange in Teilen, mit den Dateien darauf), ein Ticket |
 | `read_attachment` | 1 | lesen | Text einer umgewandelten Datei an einer Seite, in Teilen (seit M5 Rest, siehe „Dateien lesen“) |
-| `list_boards`, `read_board` | 1 | lesen | Whiteboards, die der Agent lesen darf und die nicht für KI gesperrt sind; was auf einem steht, nach Rahmen, mit seinen Verbindungen (siehe [WHITEBOARDS.md](WHITEBOARDS.md#ki-mitarbeiter)) |
+| `list_boards`, `read_board` | 1 | lesen | Whiteboards, die der Agent lesen darf und die nicht für KI gesperrt sind; was auf einem steht, nach Rahmen, mit seinen Verbindungen (siehe [WHITEBOARDS.md](WHITEBOARDS.md#agenten)) |
 | `list_tree` | 1 | lesen | lesbare Bereiche; Seiten eines Bereichs nach Pfad (ohne Inhalt), mit `changed_since` nur seitdem geänderte |
 | `list_versions` | 1 | lesen | Versionen einer Seite (ohne Inhalt; nur mit `page.edit`) |
 | `search_tickets` | 1 | lesen | Tickets nach Text und Filtern, auch `changed_since` |
@@ -1929,8 +1929,8 @@ IDs, Arten und Feldnamen, nie mit dem Auftragstext (`automation.created`,
   Fehlern des Anlegens.
 - `GET /api/automations`: die eigenen. `GET /api/agents/{agent_id}/automations`: die
   eines Agenten (nur `agent.manage`, sonst 404 `agent.not_found`).
-  `GET /api/spaces/{space_id}/automations`: die mit einem Ort im Bereich, die man sieht
-  (wer den Bereich nicht lesen darf: 404 `space.not_found`). Ohne `ai.use` und ohne
+  `GET /api/spaces/{space_id}/automations`: die mit einem Ort im Bereich und die Regeln in
+  einer Direktnachricht, die auf ihn achten, soweit man sie sieht (wer den Bereich nicht lesen darf: 404 `space.not_found`). Ohne `ai.use` und ohne
   `agent.manage`: 404 `ai.not_found`.
 - `GET /api/automations/{id}`: die Aufgabe mit Agent, Eigentümerin, Ort (`type`,
   `conversation_id`, `space_id`, `name`, `ticket_number`), Zeitplanfeldern,

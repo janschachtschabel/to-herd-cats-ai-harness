@@ -15,8 +15,10 @@
     "composer": "Nachricht an den KI-Chat",
     "off": {
       "person": "Der KI-Chat ist zurzeit nicht verfügbar. Eure Verwaltung kann ihn einschalten.",
-      "manager": "Der KI-Chat wurde ausgeschaltet, oder dir ist kein KI-Modell zugeordnet. Beides änderst du in der Verwaltung.",
-      "noModel": "Dir ist noch kein KI-Modell zugeordnet. Sobald du eines hast, kannst du hier chatten.",
+      "manager": "Der KI-Chat ist ausgeschaltet. In der Verwaltung schaltest du ihn wieder ein.",
+      "noModel": "Dir ist kein KI-Modell zugeordnet. Sobald du eines hast, kannst du hier chatten.",
+      "noModelPerson": "Dir ist kein KI-Modell zugeordnet. Deine bisherigen Chats kannst du lesen und löschen. Für neue wende dich an eure Verwaltung.",
+      "chatNoModel": "Dir ist kein KI-Modell zugeordnet. Du kannst diesen Chat lesen und löschen, aber nicht weiterschreiben.",
       "setUp": "KI-Chat einstellen",
       "chat": "Der KI-Chat ist zurzeit nicht verfügbar. Du kannst diesen Chat lesen, aber es kommt keine Antwort."
     },
@@ -54,9 +56,9 @@
         "calendar": "Termine ansehen, freie Zeiten finden, Termine vorschlagen",
         "mail": "E-Mails lesen und Antworten entwerfen",
         "drive": "Verknüpfte Dateien aus Google Drive lesen",
-        "channels": "Nachrichten in Kanäle schreiben",
+        "channels": "In Kanälen lesen und Nachrichten schreiben",
         "boards": "Whiteboards lesen und Notizen vorschlagen",
-        "agents": "KI-Agenten fragen und ihre Antworten zusammenfassen",
+        "agents": "Agenten fragen und ihre Antworten zusammenfassen",
         "memory": "Sich Dinge merken, die du ihm aufträgst"
       }
     },
@@ -65,7 +67,7 @@
       "tickets": "Welche Tickets sind mir zugewiesen, und was ist am dringendsten?",
       "calendar": "Welche Termine habe ich diese Woche?",
       "mail": "Fass mir die letzten E-Mails zusammen und sag mir, wo ich antworten sollte.",
-      "agents": "Welche KI-Agenten gibt es bei uns, und wobei können sie helfen?",
+      "agents": "Welche Agenten gibt es bei uns, und wobei können sie helfen?",
       "text": "Hilf mir, einen Text zu formulieren: "
     },
     "files": {
@@ -104,7 +106,7 @@
         "help": "Dateien lesen, die an Seiten, Tickets oder Bereichen verknüpft sind."
       },
       "channels": {
-        "label": "Nachrichten in Kanäle",
+        "label": "Kanäle",
         "help": "In Kanälen lesen, die die Person liest, und im Namen des Chats schreiben, wo sie schreiben darf."
       },
       "boards": {
@@ -112,7 +114,7 @@
         "help": "Lesen, was auf Whiteboards steht, die nicht für KI gesperrt sind. Mit „Mit Rückfrage vor jeder Änderung“ schlägt er auch Notizen vor; sie erscheinen sofort, und übernehmen können sie nur Menschen."
       },
       "agents": {
-        "label": "KI-Agenten fragen",
+        "label": "Agenten fragen",
         "help": "Eure Agenten um Rat fragen. Die Frage und die Antwort stehen in der Direktnachricht der Person mit dem Agenten."
       },
       "memory": {
@@ -177,6 +179,7 @@
       "version_conflict": "Die Einstellungen des KI-Chats wurden inzwischen geändert. Bitte neu laden.",
       "mode_invalid": "Diese Einstellung gibt es für das Gebiet nicht.",
       "off": "Der KI-Chat ist zurzeit ausgeschaltet, oder dir ist kein Modell zugeordnet.",
+      "no_model": "Dir ist kein KI-Modell zugeordnet. Du kannst deine Chats lesen und löschen, aber nicht weiterschreiben.",
       "chat_not_found": "Diesen Chat gibt es nicht (mehr).",
       "chat_busy": "Die KI arbeitet noch in diesem Chat. Warte die Antwort ab oder brich sie ab, dann kannst du ihn löschen.",
       "chat_version_conflict": "Der Chat wurde inzwischen umbenannt. Bitte neu laden."

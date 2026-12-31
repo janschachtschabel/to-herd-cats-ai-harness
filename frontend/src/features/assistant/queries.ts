@@ -5,7 +5,6 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
-import { hasPermission, useMe } from '@/features/auth/queries'
 import { noteAgentRun } from '@/features/agents/queries'
 import { sendMessage } from '@/features/messaging/conversation/queries'
 import { messagingKeys } from '@/features/messaging/keys'
@@ -28,18 +27,14 @@ export const chatsQuery = pagedQuery(assistantKeys.chats, async (cursor) =>
   unwrap(await api.GET('/api/assistant/chats', { params: { query: { cursor } } })),
 )
 
-/** The chat as it stands for me; asked only by whom it may concern (others get 404). */
+/** The chat as it stands for me. Everyone asks: chats stay readable without a model. */
 export function useAssistant() {
-  const me = useMe()
-  return useQuery({
-    ...assistantQuery,
-    enabled: hasPermission(me, 'ai.use') || hasPermission(me, 'agent.manage'),
-  })
+  return useQuery(assistantQuery)
 }
 
 /** My chats, the most recently active first. */
-export function useChats(enabled = true) {
-  return usePaged({ ...chatsQuery, enabled } as typeof chatsQuery)
+export function useChats() {
+  return usePaged(chatsQuery)
 }
 
 function refreshChats(queryClient: QueryClient) {
@@ -94,6 +89,7 @@ export function useDeleteChat() {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: messagingKeys.unread })
+      void queryClient.invalidateQueries({ queryKey: assistantKeys.state })
       return refreshChats(queryClient)
     },
   })

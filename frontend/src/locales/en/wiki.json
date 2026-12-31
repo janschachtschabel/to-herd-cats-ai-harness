@@ -230,8 +230,8 @@
       "export": "Export space (ZIP)",
       "exportObsidian": "Export for Obsidian (ZIP)",
       "exportOkf": "Export as Open Knowledge Format (ZIP)",
-      "import": "Import Markdown …",
-      "importTitle": "Import Markdown",
+      "import": "Import …",
+      "importTitle": "Import Markdown, Obsidian or OKF",
       "importDescription": "A ZIP of Markdown files, a whole Obsidian vault or a bundle in the Open Knowledge Format (OKF). Folders become subpages, pictures and other files become attachments. Existing pages stay as they are.",
       "file": "ZIP file",
       "importSubmit": "Import",
@@ -527,11 +527,12 @@
     "care": {
       "menu": "Have AI keep it …",
       "title": "Have AI keep this wiki",
-      "description": "An AI member gathers what your sources say and keeps the pages of this space up to date.",
+      "description": "An agent gathers what your sources say and keeps the pages of this space up to date.",
       "what": {
-        "sources": "You put files and notes on the page “Sources”. The AI member does not change them or pages of people by itself; there it makes proposals.",
-        "wiki": "The AI member reads them, writes linked pages from them and keeps an index and a log.",
-        "check": "Once a week it looks for contradictions, outdated statements and gaps."
+        "sources": "You put files and notes on the page “Sources”. The agent does not change them or pages of people by itself; there it makes proposals.",
+        "wiki": "It reads them, writes linked pages from them and keeps an index and a log.",
+        "check": "Once a week it looks for contradictions, outdated statements and gaps.",
+        "sourcesOn": "You put files and notes on the page “{{title}}”. The agent does not change them or pages of people by itself; there it makes proposals."
       },
       "mode": {
         "label": "How should it work?",
@@ -540,7 +541,7 @@
         "propose": "It makes proposals",
         "proposeHelp": "Every new or changed page waits until somebody accepts it. A new page is a draft at first once accepted; you publish it."
       },
-      "opensSpace": "AI members may then write in this space themselves, others that are members here too.",
+      "opensSpace": "Agents may then write in this space themselves, others that are members here too.",
       "cost": "It works with your rights and on your AI budget. It does not read pages locked for AI.",
       "help": "More about this",
       "setUp": "Set up",
@@ -551,12 +552,21 @@
         "write": "It writes itself.",
         "propose": "It makes proposals that somebody accepts."
       },
-      "next": "It begins about a quarter of an hour after it is set up and after every change. Put what it should take in on the page “Sources”. Of many files it takes in four in a run and then goes on by itself; after an import it takes in the first few and tells you how many are left. How it works is on the page of rules, which you can change.",
-      "open": "Open the AI member",
+      "next": "It begins about a quarter of an hour after it is set up and after every change. Of many files it takes in four in a run and then goes on by itself; after an import it takes in the first few and tells you how many are left.",
+      "open": "Open the agent",
       "reports": "It tells you in a direct message what it did.",
       "reportsElsewhere": "It tells the person who set it up what it did.",
       "opensOwn": "Your other agents may then write in your space themselves too.",
-      "existing": "If there are pages called “Index”, “Sources” or like the other two already, it takes them over and goes on writing the index and the log."
+      "existing": "If there are pages called “Index”, “Sources” or like the other two already, it takes them over and goes on writing the index and the log.",
+      "kept": "An AI keeps this wiki.",
+      "keptMore": "Who and how",
+      "put": "Put what it should take in on the page for the sources.",
+      "putOn": "Put what it should take in on the page “{{title}}”.",
+      "rules": "How it works is on the page of rules, which you can change.",
+      "rulesOn": "How it works is on the page “{{title}}”, which you can change.",
+      "pages": "Pages of the care",
+      "toMembers": "To the members",
+      "trust": "It reads what others wrote and can be misled by it. So at most it changes pages it made itself; for people's pages it makes proposals. Every change can be taken back in the versions."
     }
   },
   "errors": {
@@ -628,11 +638,12 @@
       "path_taken": "There is already a file with this name."
     },
     "wiki_care": {
-      "not_allowed": "Whoever manages this space and the AI members sets this up.",
+      "not_allowed": "Whoever manages this space and the agents sets this up.",
       "space_closed": "This space is closed to your AI model. Open it in the space's settings first.",
       "no_tools": "Your AI model cannot use tools, so it cannot keep a wiki.",
-      "taken": "An AI member keeps this wiki already.",
-      "page_locked": "One of the pages it needs is locked for AI. Unlock or rename it."
+      "taken": "An agent keeps this wiki already.",
+      "page_locked": "One of the pages it needs is locked for AI. Unlock or rename it.",
+      "not_member": "You may manage this space but are not a member of it. The agent works with your rights: add yourself as a member first."
     }
   }
 }

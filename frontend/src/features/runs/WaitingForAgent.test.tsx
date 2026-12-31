@@ -27,7 +27,7 @@ test('a run that waits for an agent it asked says for whom, and speaks of no rel
   })
   await renderApp('/runs/run-1')
   const main = await screen.findByRole('main')
-  expect(await within(main).findByText(/KI-Agenten fragen/)).toBeInTheDocument()
+  expect(await within(main).findByText(/Agenten fragen/)).toBeInTheDocument()
   expect(within(main).getByText('Wartet auf die Antwort von Recherche')).toBeInTheDocument()
   expect(within(main).getByText(/Sobald Recherche geantwortet hat/)).toBeInTheDocument()
   expect(within(main).queryByText(/Freigabe|Entscheidung/)).not.toBeInTheDocument()

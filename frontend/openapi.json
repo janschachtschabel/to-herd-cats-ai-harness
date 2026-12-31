@@ -2889,7 +2889,7 @@
         "type": "object"
       },
       "AssistantOut": {
-        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on and\noff; `agent_id` null: nobody chatted yet, the first chat makes it;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
+        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on and\noff; `has_model` false: no model is assigned to her, she reads and deletes the chats she\nhas (`has_chats`), if any; `agent_id` null: nobody chatted yet, the first chat\nmakes it; `areas`: what the chat can use for her now, with the\ninstallation's switches, her rights and what is there;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
         "properties": {
           "agent_id": {
             "anyOf": [
@@ -2905,7 +2905,7 @@
           },
           "areas": {
             "items": {
-              "$ref": "#/components/schemas/AreaOut"
+              "$ref": "#/components/schemas/Area"
             },
             "title": "Areas",
             "type": "array"
@@ -2916,6 +2916,14 @@
           },
           "can_set_up": {
             "title": "Can Set Up",
+            "type": "boolean"
+          },
+          "has_chats": {
+            "title": "Has Chats",
+            "type": "boolean"
+          },
+          "has_model": {
+            "title": "Has Model",
             "type": "boolean"
           },
           "name": {
@@ -2937,6 +2945,8 @@
         "required": [
           "available",
           "can_set_up",
+          "has_model",
+          "has_chats",
           "agent_id",
           "name",
           "areas",
@@ -5147,7 +5157,7 @@
         "type": "string"
       },
       "CareOut": {
-        "description": "`obstacle`: why the caller cannot set it up (null: she can, unless an active agent\nkeeps the wiki already). `personal`: it becomes the caller's own agent.",
+        "description": "`obstacle`: why the caller cannot set it up (null: she can, unless an active agent\nkeeps the wiki already). `personal`: it becomes the caller's own agent. `sources`,\n`rules`: those pages as they stand in the space, by their titles in either language\n(null: none is called so, not yet or no longer).",
         "properties": {
           "carer": {
             "anyOf": [
@@ -5172,14 +5182,55 @@
           "personal": {
             "title": "Personal",
             "type": "boolean"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarePageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CarePageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "carer",
           "obstacle",
-          "personal"
+          "personal",
+          "sources",
+          "rules"
         ],
         "title": "CareOut",
+        "type": "object"
+      },
+      "CarePageOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "CarePageOut",
         "type": "object"
       },
       "CarerOut": {
@@ -15695,6 +15746,7 @@
         "description": "Why the caller cannot set it up now.",
         "enum": [
           "not_allowed",
+          "not_member",
           "space_closed",
           "no_tools"
         ],
@@ -23335,7 +23387,7 @@
         "type": "object"
       },
       "SpaceOut": {
-        "description": "`my_role` is the caller's role there, for display (system admins: `admin`).\n`ai_policy`/`allowed_locations`: what AI may receive of the space (spec 7.3).\n`agent_write_policy`: whether agents propose page changes (`propose`) or may write\npages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not\nreviewed for that many days are due for review (null: off; plan M7 decision 11).\n`team`: the team the space belongs to, a member of it too (null: none).",
+        "description": "`my_role` is the caller's role there, for display (system admins: `admin`).\n`ai_policy`/`allowed_locations`: what AI may receive of the space (spec 7.3).\n`agent_write_policy`: whether agents propose page changes (`propose`) or may write\npages directly (`direct`, plan M6 decision 8). `review_interval_days`: pages not\nreviewed for that many days are due for review (null: off; plan M7 decision 11).\n`team`: the team the space belongs to, a member of it too (null: none).\n`kept_by_ai`: an agent keeps the wiki. Everyone who reads the space is told so, people\nwithout `ai.use` too, but never which agent.",
         "properties": {
           "agent_write_policy": {
             "$ref": "#/components/schemas/AgentWritePolicy"
@@ -23376,6 +23428,10 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "kept_by_ai": {
+            "title": "Kept By Ai",
+            "type": "boolean"
           },
           "kind": {
             "$ref": "#/components/schemas/SpaceKind"
@@ -23445,7 +23501,8 @@
           "allowed_locations",
           "agent_write_policy",
           "review_interval_days",
-          "team"
+          "team",
+          "kept_by_ai"
         ],
         "title": "SpaceOut",
         "type": "object"

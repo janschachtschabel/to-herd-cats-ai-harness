@@ -43,7 +43,7 @@ _DE = Words(
     },
     pages={
         Part.RULES: """\
-Nach diesen Regeln pflegt der KI-Mitarbeiter dieses Wiki. Ändere die Seite, wenn etwas \
+Nach diesen Regeln pflegt der Agent dieses Wiki. Ändere die Seite, wenn etwas \
 anders laufen soll: Er liest sie vor jeder Arbeit. Selbst schreibt er nur in seine eigenen \
 Seiten, ins Verzeichnis und ins Protokoll. Für diese Seite, für die Quellen und für alles, was ein \
 Mensch geschrieben oder verbessert hat, macht er Vorschläge.
@@ -65,11 +65,11 @@ Mensch geschrieben oder verbessert hat, macht er Vorschläge.
 
 Noch nichts festgelegt.
 """,
-        Part.INDEX: "Noch leer. Der KI-Mitarbeiter führt hier alle Seiten nach Themen auf.\n",
+        Part.INDEX: "Noch leer. Der Agent führt hier alle Seiten nach Themen auf.\n",
         Part.LOG: "Das Neueste steht oben.\n",
         Part.SOURCES: """\
 Lege hier Dateien ab oder Unterseiten an, zum Beispiel Artikel, Protokolle, Notizen. Der \
-KI-Mitarbeiter liest sie und trägt das Wissen ins Wiki ein. Die Quellen selbst ändert er nicht.
+Agent liest sie und trägt das Wissen ins Wiki ein. Die Quellen selbst ändert er nicht.
 """,
     },
     working="""\
@@ -154,8 +154,8 @@ _EN = Words(
     },
     pages={
         Part.RULES: """\
-The AI member keeps this wiki by these rules. Change this page when something should go \
-differently: it is read before any work. By itself the AI member writes only to its own pages, \
+The agent keeps this wiki by these rules. Change this page when something should go \
+differently: it is read before any work. By itself the agent writes only to its own pages, \
 the index and the log. For this page, for the sources and for whatever a person wrote or \
 corrected it makes proposals.
 
@@ -176,10 +176,10 @@ corrected it makes proposals.
 
 Nothing settled yet.
 """,
-        Part.INDEX: "Still empty. The AI member lists every page here by topic.\n",
+        Part.INDEX: "Still empty. The agent lists every page here by topic.\n",
         Part.LOG: "The newest entry comes first.\n",
         Part.SOURCES: """\
-Put files here or add subpages, such as articles, minutes or notes. The AI member reads them and \
+Put files here or add subpages, such as articles, minutes or notes. The agent reads them and \
 works what they say into the wiki. It never changes the sources themselves.
 """,
     },

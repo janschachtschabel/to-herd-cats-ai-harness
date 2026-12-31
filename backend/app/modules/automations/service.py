@@ -20,7 +20,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.access import Action, Actor, can, require
@@ -201,12 +201,14 @@ class AutomationService:
     async def of_space(
         self, actor: Actor, space_id: uuid.UUID, params: PageParams
     ) -> Page[AutomationView]:
-        """Those at a place in the space that the caller sees."""
+        """Those at a place in the space, and the rules in somebody's direct message that
+        watch the space, as far as the caller sees them."""
         await require(self.session, actor, Action.SPACE_READ, space_id)
         sight = await sight_of(self.session, actor)
         if not sight.sees:
             raise ai_not_found()
-        return await self._page(actor, sight, Conversation.space_id == space_id, params)
+        here = or_(Conversation.space_id == space_id, Automation.watch_space_id == space_id)
+        return await self._page(actor, sight, here, params)
 
     async def log(
         self, actor: Actor, automation_id: uuid.UUID, params: PageParams

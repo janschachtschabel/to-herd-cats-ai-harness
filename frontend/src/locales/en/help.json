@@ -13,7 +13,7 @@
       "audit": "Who changed what in the administration and in rights, and when.",
       "dm-inspect": "Inspect direct messages in justified cases; every inspection is logged and shown to those involved.",
       "ai": "Connect AI providers, assign models, usage and budgets, MCP access and outside tools.",
-      "agents": "Create AI colleagues and set their level, tools and skills.",
+      "agents": "Create agents and set their level, tools and skills.",
       "skills": "Create and import instructions for agents and take them over from the library.",
       "calendar": "Whether people may link their own calendars and create feeds; Google apps and linked accounts.",
       "integrations": "Switch Google Drive and mailboxes on or off, their Google apps and all connections.",

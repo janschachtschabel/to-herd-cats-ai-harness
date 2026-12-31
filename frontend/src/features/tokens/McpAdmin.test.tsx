@@ -55,7 +55,7 @@ describe('MCP administration', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(/Eingeschaltet/)
   })
 
-  test('the switch for AI members is saved on its own', async () => {
+  test('the switch for agents is saved on its own', async () => {
     let settings: Settings = {
       enabled: true,
       data_location: 'eu',
@@ -72,7 +72,7 @@ describe('MCP administration', () => {
       'GET /api/ai/mcp/tokens': page([]),
     })
     const { user } = await renderApp('/admin/ai/mcp')
-    const agents = await screen.findByRole('checkbox', { name: /KI-Mitarbeiter über Token/ })
+    const agents = await screen.findByRole('checkbox', { name: /Agenten über Token/ })
     expect(agents).not.toBeChecked()
     expect(agents).toHaveAccessibleDescription(/verbraucht das KI-Budget/)
     await user.click(agents)

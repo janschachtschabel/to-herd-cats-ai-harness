@@ -331,7 +331,8 @@ both languages. The interface review against unslop (CC BY 4.0) is
   objects as "name: value" lists, never JSON (`tests/test_audit_value_names.py`: a new enum
   member needs its word); a way that is switched off is told only to who can switch it on.
   `/team` is named „Personen“/“People”, a space of kind `team` „Nur für Mitglieder“ (a „Team“
-  is only a `user_group` with `is_team`). `components/ui/dropdown-menu.tsx` alone sets a
+  is only a `user_group` with `is_team`). An AI that works here is an „Agent“/“agent”
+  everywhere, never „KI-Mitarbeiter“/“AI member”; the product term „KI-Chat“ stays. `components/ui/dropdown-menu.tsx` alone sets a
   menu's width. `MessageList` scrolls within its own list, never the window. The page menu
   offers „Eigenschaften“ only where a page has properties. What a module keeps in the tab's
   memory of a person's writing registers `lib/signedIn.forgetWithPerson`. A space's name in a
@@ -3001,7 +3002,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `effective_assignment` and reads with her roles; it is in no directory, mention, agent
     list, membership, automation, token or `/mcp` (409 `agent.built_in` where one tries). A
     chat is a DM with `conversation.chat` (place `ALONE`, never in `GET /api/dms`), really
-    deleted, 409 while a run is open.
+    deleted, 409 while a run is open. Whoever has no `ai.use` (any more) reads and deletes the
+    chats she has, nothing else (`AssistantOut.has_model`/`has_chats`; posting there 403
+    `assistant.no_model`). `AssistantOut.areas` names only what she can use now
+    (`assistant/reach.py`): a new area that needs a switch or something to be there asks there.
   - What it may do is stored as `agent_tool` rows alone; `assistant/areas` maps areas and modes
     (off, read, ask, write) to tools: a new catalog tool goes into an area there, or is named
     as left out.
@@ -3111,7 +3115,10 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `agent.manage` and `space.manage` as a member. All words are in `texts.py` (de, en): how the
   agent works stands in its instructions and the page of rules, never in code. It gets only
   the writing tools for pages (`WRITES`). Who keeps a space is `_owners` (active agent, member,
-  a task of a person still acting). Frontend `features/wiki/care`. For it: a run an automation
+  a task of a person still acting); `SpaceOut.kept_by_ai` (`CareRepository.kept`, the same
+  meaning) tells every reader that it is so, also without `ai.use`, never by whom. Obstacle
+  `not_member`: an admin who reads the space by admin power alone. Frontend
+  `features/wiki/care` (`access.caresFor` decides who is offered it). For it: a run an automation
   started sees no drafts when its agent is `autonomous` (`allowed_actor(by_itself=)`), a page
   the rule's own agent changed starts no `page.changed` rule, `attachment.uploaded` is
   `COLLECTED`, `read_page` comes in parts and names the page's files. Whatever its
