@@ -6,6 +6,7 @@ import uuid
 from typing import Any
 
 import pytest
+import yaml
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -138,15 +139,30 @@ async def test_a_name_of_many_digits_is_no_500(wiki: Wiki) -> None:
     assert r.status_code == 200
 
 
-async def test_front_matter_costs_little(wiki: Wiki) -> None:
+async def test_front_matter_costs_little(wiki: Wiki, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Counted, never timed: each front matter goes through the YAML reader once (and once
+    through its check of the nesting), and through libyaml, which is ten times as fast."""
     front = "type: X\n" + "".join(f"k{i}: [a, b, {{c: d}}]\n" for i in range(900))
     files: dict[str, bytes | str] = {f"p{i}.md": f"---\n{front}---\n" for i in range(40)}
-    data = pack(files)
-    began = time.perf_counter()
-    r = await wiki.admin.post(f"/api/spaces/{wiki.space.id}/import", content=data)
-    took = time.perf_counter() - began
+    read = {"load": 0, "parse": 0}
+
+    def counting(name: str) -> None:
+        real = getattr(yaml, name)
+
+        def count(text: str, Loader: Any = None) -> Any:  # noqa: N803 -- yaml's own name
+            read[name] += len(text)
+            assert issubclass(Loader, yaml.CSafeLoader)
+            return real(text, Loader)
+
+        monkeypatch.setattr(yaml, name, count)
+
+    counting("load")
+    counting("parse")
+    r = await wiki.admin.post(f"/api/spaces/{wiki.space.id}/import", content=pack(files))
     assert r.status_code == 200
-    assert took < 4, f"{took:.1f} s for 40 of 2,000 entries, {len(data)} bytes"
+    whole = len(front) * len(files)
+    assert 0 < read["load"] <= whole
+    assert 0 < read["parse"] <= whole
 
 
 # --- data loss
@@ -248,9 +264,9 @@ def test_many_files_of_one_name_cost_little() -> None:
     page = PageRow(uuid.uuid4(), None, "a", "A", 0)
     files = [FileRow(uuid.uuid4(), page.id, "x.png") for _ in range(20_000)]
     files.insert(1, FileRow(uuid.uuid4(), page.id, "X (3).png"))
-    began = time.perf_counter()
+    began = time.process_time()
     paths = list(Paths.of([page], files).file.values())
-    assert time.perf_counter() - began < 5
+    assert time.process_time() - began < 5
     assert len({path.lower() for path in paths}) == len(files)
     assert paths[:4] == [f"_attachments/a/{n}.png" for n in ("x", "X (3)", "x (2)", "x (4)")]
 
