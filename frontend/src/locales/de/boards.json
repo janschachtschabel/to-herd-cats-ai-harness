@@ -1,5 +1,7 @@
 {
-  "nav": { "boards": "Whiteboards" },
+  "nav": {
+    "boards": "Whiteboards"
+  },
   "adminHome": {
     "cards": {
       "whiteboards": "Ob es in den Bereichen Whiteboards gibt, auf denen Teams gemeinsam Ideen sammeln."
@@ -36,6 +38,103 @@
       "offTitle": "Whiteboards ausschalten?",
       "offText": "Niemand kann die Whiteboards dann öffnen, auch KI-Mitarbeiter nicht. Es geht nichts verloren: Schaltest du sie wieder ein, ist alles wieder da.",
       "off": "Ausschalten"
+    },
+    "canvas": {
+      "label": "Whiteboard „{{title}}“",
+      "help": "Mit der Tabulatortaste von Element zu Element. Pfeiltasten verschieben es, mit Umschalt weiter. Eingabe ändert den Text, Leertaste wählt aus oder ab, Entf löscht, Alt+F10 öffnet weitere Aktionen, Escape hebt die Auswahl auf.",
+      "helpReader": "Mit der Tabulatortaste von Element zu Element. Leertaste wählt aus oder ab.",
+      "start": "Doppelklick auf die Fläche legt eine Notiz an.",
+      "startReader": "Auf diesem Whiteboard liegt noch nichts.",
+      "kinds": {
+        "note": "Notiz",
+        "text": "Text",
+        "frame": "Rahmen",
+        "connection": "Verbindung"
+      },
+      "empty": {
+        "note": "Leere Notiz",
+        "text": "Leerer Text",
+        "frame": "Rahmen ohne Namen"
+      },
+      "words": {
+        "note": "Text der Notiz",
+        "text": "Text",
+        "frame": "Name des Rahmens",
+        "connection": "Text der Verbindung"
+      },
+      "fromTo": "von „{{from}}“ zu „{{to}}“",
+      "by": "von {{name}}",
+      "you": "dir",
+      "suggestedBy": "Vorschlag von {{name}}",
+      "accept": "Übernehmen",
+      "decline": "Ablehnen",
+      "tools": {
+        "label": "Neues auf dem Whiteboard",
+        "note": "Notiz",
+        "text": "Text",
+        "frame": "Rahmen",
+        "connect": "Verbinden"
+      },
+      "zoom": {
+        "label": "Ansicht",
+        "out": "Verkleinern",
+        "in": "Vergrößern",
+        "fit": "Alles zeigen"
+      },
+      "bar": {
+        "label": "Auswahl",
+        "edit": "Text ändern",
+        "connect": "Verbinden …",
+        "front": "Nach vorne",
+        "back": "Nach hinten",
+        "delete": "Löschen"
+      },
+      "colors": {
+        "yellow": "Gelb",
+        "green": "Grün",
+        "blue": "Blau",
+        "pink": "Rosa",
+        "orange": "Orange",
+        "grey": "Grau"
+      },
+      "removed_one": "Gelöscht.",
+      "removed_other": "{{count}} Elemente gelöscht.",
+      "back_one": "Ist wieder da.",
+      "back_other": "{{count}} Elemente sind wieder da.",
+      "connect": {
+        "title": "Zwei Elemente verbinden",
+        "text": "Ein Pfeil führt vom ersten zum zweiten. Du kannst ihn auch vom Rand eines Elements zum anderen ziehen.",
+        "from": "Von",
+        "to": "Zu",
+        "choose": "Bitte wählen"
+      },
+      "conflict": {
+        "mine": "Dein Text",
+        "theirs": "Der andere Text",
+        "nothing": "(kein Text)",
+        "keepBoth": "Beides behalten",
+        "both": {
+          "title": "Jemand hat denselben Text geändert",
+          "text": "Während du geschrieben hast, hat jemand anderes diesen Text auch geändert. Welcher soll bleiben?",
+          "keep": "Meinen behalten",
+          "drop": "Den anderen behalten"
+        },
+        "gone": {
+          "title": "Jemand hat das Element gelöscht",
+          "text": "Während du geschrieben hast, wurde das Element gelöscht. Dein Text ist noch da.",
+          "keep": "Als neue Notiz anlegen",
+          "drop": "Verwerfen"
+        }
+      },
+      "problem": {
+        "waiting": "Keine Verbindung. Deine Änderungen werden gespeichert, sobald sie wieder da ist. Lass die Seite so lange offen.",
+        "stopped": "Deine letzten Änderungen sind nicht gespeichert. {{why}}",
+        "discard": "Änderungen verwerfen"
+      },
+      "said": {
+        "connectionGone": "Eine Verbindung fehlt jetzt: Jemand hat eines ihrer Enden gelöscht.",
+        "kept": "Nicht gelöscht: Jemand hat den Text inzwischen geändert."
+      }
     }
   },
   "errors": {

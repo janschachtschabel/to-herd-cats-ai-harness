@@ -1,7 +1,7 @@
 import type { Board, ListedBoard } from '@/features/boards/queries'
 import type { Me, Schemas } from '@/lib/api'
 import { makeMe, makeSpace, mockApi, page } from './api'
-import { shellRoutes, uid } from './messaging'
+import { shellRoutes } from './messaging'
 
 export type Item = Schemas['BoardItemOut']
 
@@ -42,4 +42,25 @@ export function boardApi(
   })
 }
 
-export const itemId = uid
+export function makeItem(overrides: Partial<Item> = {}): Item {
+  return {
+    id: 'item-1',
+    kind: 'note',
+    text: '',
+    color: 'yellow',
+    x: 0,
+    y: 0,
+    w: 200,
+    h: 200,
+    z: 0,
+    source_id: null,
+    target_id: null,
+    author: { type: 'user', id: 'someone', name: 'Anna' },
+    suggested: false,
+    deleted: false,
+    version: 1,
+    revision: 1,
+    updated_at: '2026-12-30T10:00:00Z',
+    ...overrides,
+  }
+}

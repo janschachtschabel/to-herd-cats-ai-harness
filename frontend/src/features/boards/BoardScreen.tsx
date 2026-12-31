@@ -1,5 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Lock } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMe } from '@/features/auth/queries'
 import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
@@ -9,6 +10,9 @@ import { ApiError } from '@/lib/api'
 import { boardAbilities } from './abilities'
 import { BoardMenu } from './BoardMenu'
 import { useBoard } from './queries'
+
+// The canvas weighs more than the rest of the page: only who opens a board loads it.
+const BoardCanvas = lazy(() => import('./canvas/BoardCanvas'))
 
 const isGone = (error: unknown) => error instanceof ApiError && error.status === 404
 
@@ -48,6 +52,9 @@ export function BoardScreen({ boardId }: { boardId: string }) {
           onDeleted={() => void navigate({ to: '/spaces/$spaceId/whiteboards', params })}
         />
       </div>
+      <Suspense fallback={<LoadingState />}>
+        <BoardCanvas key={boardId} boardId={boardId} title={title} canEdit={abilities.edit} />
+      </Suspense>
     </section>
   )
 }
