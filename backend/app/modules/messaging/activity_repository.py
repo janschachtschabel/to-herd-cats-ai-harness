@@ -73,11 +73,11 @@ from app.modules.messaging.activity_sync import AccountEntry
 from app.modules.messaging.models import Conversation, ConversationKind, Message, MessageKind
 from app.modules.messaging.notification_models import Notification
 from app.modules.messaging.repository import ConversationScope
+from app.modules.messaging.snippets import LOADED_CHARS, start_of
 from app.modules.messaging.ticket_hooks import ticket_hooks
 from app.modules.skills.sight import SkillProposalSight
 from app.modules.users.models import User
 
-SNIPPET_CHARS = 140
 __all__ = ["KNOWN", "ActivityEntry", "ActivityRepository"]
 
 
@@ -170,7 +170,7 @@ class ActivityRepository:
         )
         snippet = case(
             (or_(unbound, system), literal("")),
-            else_=func.left(Message.body_md, SNIPPET_CHARS),
+            else_=func.left(Message.body_md, LOADED_CHARS),
         )
         stmt = (
             select(
@@ -232,6 +232,7 @@ class ActivityRepository:
         return [
             replace(
                 ActivityEntry(*row[:13]),
+                snippet=start_of(row[9]),
                 calendar_event=activity_calendar.entry(row[13:22]),
                 calendar_subscription=activity_subscriptions.entry(row[22:27]),
                 calendar_account=activity_sync.entry(row[27:34]),
