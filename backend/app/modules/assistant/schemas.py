@@ -38,7 +38,8 @@ def _areas(modes: dict[Area, Mode | None]) -> list[AreaOut]:
 
 
 class AssistantOut(BaseModel):
-    """`available`: the caller may chat now; `can_set_up`: she may switch the chat on;
+    """`available`: the caller may chat now; `can_set_up`: she may switch the chat on and
+    off; `agent_id` null: nobody chatted yet, the first chat makes it;
     `without_tools`: her model takes no tools, so the chat can use none of the areas."""
 
     available: bool
@@ -93,7 +94,7 @@ class ChatRename(BaseModel):
 
 
 class AssistantSettingsOut(BaseModel):
-    """`version` 0: never set up; the areas are then what a first saving gives."""
+    """`version` 0: nobody chatted or saved yet; it is on, at the areas shown."""
 
     agent_id: uuid.UUID | None
     enabled: bool
@@ -107,7 +108,7 @@ class AssistantSettingsOut(BaseModel):
         agent = found.agent
         return cls(
             agent_id=agent.id if agent is not None else None,
-            enabled=agent is not None and agent.status == AgentStatus.ACTIVE,
+            enabled=agent is None or agent.status == AgentStatus.ACTIVE,
             name=agent.name if agent is not None else None,
             instructions=agent.instructions if agent is not None else "",
             areas=_areas(found.modes),

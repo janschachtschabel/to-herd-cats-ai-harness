@@ -194,7 +194,7 @@ def _from_text_whole(data: bytes) -> Markdown:
     text = clean(texts.decoded(data).replace("\r\n", "\n").replace("\r", "\n"))
     paragraphs = [p for p in re.split(r"\n[ \t]*\n", text) if p.strip()]
     written = "\n\n".join(
-        "\\\n".join(texts._plain_line(line) for line in p.strip("\n").split("\n"))
+        "\\\n".join(texts.plain_line(line) for line in p.strip("\n").split("\n"))
         for p in paragraphs
     )
     return texts.cut(written)

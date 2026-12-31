@@ -4,7 +4,7 @@
   },
   "adminHome": {
     "cards": {
-      "assistant": "Den KI-Chat für alle einschalten und festlegen, was er darf: Wissen, Tickets, Kalender, E-Mail und mehr."
+      "assistant": "Festlegen, was der KI-Chat darf, oder ihn für alle ausschalten: Wissen, Tickets, Kalender, E-Mail und mehr."
     }
   },
   "assistant": {
@@ -15,8 +15,9 @@
     "composer": "Nachricht an den KI-Chat",
     "off": {
       "person": "Der KI-Chat ist zurzeit nicht verfügbar. Eure Verwaltung kann ihn einschalten.",
-      "manager": "Der KI-Chat ist ausgeschaltet, oder dir ist kein Modell zugeordnet. Du kannst ihn in der Verwaltung einschalten und festlegen, was er darf.",
-      "setUp": "KI-Chat einrichten",
+      "manager": "Der KI-Chat wurde ausgeschaltet, oder dir ist kein KI-Modell zugeordnet. Beides änderst du in der Verwaltung.",
+      "noModel": "Dir ist noch kein KI-Modell zugeordnet. Sobald du eines hast, kannst du hier chatten.",
+      "setUp": "KI-Chat einstellen",
       "chat": "Der KI-Chat ist zurzeit nicht verfügbar. Du kannst diesen Chat lesen, aber es kommt keine Antwort."
     },
     "chats": {
@@ -133,7 +134,7 @@
       "general": "Allgemein",
       "generalHint": "Ob es den Chat gibt, wie er heißt und was er beachten soll.",
       "enabled": "KI-Chat einschalten",
-      "enabledHelp": "Alle mit zugeordnetem Modell sehen dann „KI-Chat“ in der Seitenleiste. Ausschalten löscht nichts; vorhandene Chats bleiben lesbar.",
+      "enabledHelp": "Er ist von Anfang an eingeschaltet: Alle mit zugeordnetem Modell sehen „KI-Chat“ in der Seitenleiste. Ausschalten löscht nichts; vorhandene Chats bleiben lesbar.",
       "name": "Name",
       "nameHelp": "Unter diesem Namen antwortet der Chat.",
       "instructions": "Hinweise für den Chat",

@@ -90,8 +90,9 @@ worker, never to the migration job. The limits are under `ai.*`
 `networkPolicy.aiEgress` names rules (to the provider or to the proxy). Three alerts are
 added: `HerdRunsStuck`, `HerdRunsQueued` and `HerdRunsFailing`, with M7 two more:
 `HerdAutomationsLagging` and `HerdAutomationsFailing` (all warnings).
-With `convert.docling.enabled` (off by default; since M5 rest) PDF, DOCX, XLSX and PPTX
-attachments become text: a Deployment `<release>-convert` of an image of its own
+With `convert.docling.enabled` (off by default; since M5 rest) the role
+`convert` reads PDF, DOCX, XLSX and PPTX attachments in the worker's place, scans and the
+tables of PDFs included: a Deployment `<release>-convert` of an image of its own
 (`<image.repository>-convert`, or `convert.docling.image`), one pod with a memory limit of
 5Gi, no secret but the database's and the store's, files and models read-only. Its models
 (about 365 MiB) are fetched from huggingface.co by a Job of its own into the claim

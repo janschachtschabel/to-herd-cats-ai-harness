@@ -251,6 +251,7 @@ single fields:
 | Import (ZIP) | 100 MiB packed, 200 MiB unpacked, 2,000 entries | `HERD_IMPORT_MAX_BYTES` |
 | Skill (SKILL.md or ZIP) | 10 MiB | – |
 | Calendar import (`.ics`) | 5 MiB, 5,000 events, counted work; read in a child process with a CPU and memory limit, else 422 `calendar.import_too_costly` | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS` |
+| PDF and Office attachment read by the worker | 25 MiB, 20 s of CPU time, 256 MiB of address space, 5 attempts; an Office file's entries (5,000) and unpacked size (200 MiB) counted before it is opened, a DTD refused; one at a time | `HERD_CONVERT_CPU_SECONDS`, else fixed |
 | PDF and Office attachment converted (role `convert`) | 25 MiB, 200 PDF pages, slides or sheets (a Word file has no pages to count), 300 s, 4 GiB of address space, 5 attempts; the entries and unpacked sizes of an Office file counted before it is opened; one at a time | `HERD_CONVERT_DOCLING_MAX_BYTES`, `HERD_CONVERT_DOCLING_SECONDS`, `HERD_CONVERT_DOCLING_MEMORY_MB` |
 | Calendar subscription (fetched in the worker) | like the import, the answer counted packed and unpacked, data after the end of a packed stream refused (`subscription.encoding`); 3 redirects, 30 s a step, 90 s in all; 2 fetches per worker at a time; every 60 minutes | `HERD_CALENDAR_IMPORT_MAX_BYTES`, `HERD_CALENDAR_PARSE_CPU_SECONDS`, `HERD_CALENDAR_SUBSCRIPTION_MINUTES` |
 | Lists | `limit` at most 100, cursor | – |
@@ -305,8 +306,11 @@ A virus scan is optional (J11): with `HERD_CLAMAV_ADDRESS` a `clamd` run by oper
 attachments, wiki and skill imports before they are stored (find 422, scanner unavailable 503;
 uploaded backup archives not, see J11). Details: [`WIKI.md`](WIKI.md) (attachments, import),
 [`AI-AGENTS.md`](AI-AGENTS.md) (skills).
-PDF and Office attachments become text only in the optional role `convert` (M5 rest
-Task 8), whose libraries read hostile files in C++ and so stand apart: an image of its
+The worker reads the text of PDF and Office attachments with code that is Python alone
+(`pypdf`, and readers of our own over the standard library), in a child process without
+settings or secrets and with limits on time and memory (`conversion/bounded.py`); it
+renders nothing, runs no macro and follows no link. The optional role `convert` (M5 rest
+Task 8) uses libraries that read hostile files in C++ and so stands apart: an image of its
 own; no session, internal token or `HERD_SECRET_KEY`, only the database's access and the
 store's; attachments and models mounted read-only; in Compose a network without a way
 out (`internal`; an S3 store outside the file set needs the ordinary one as well), in the

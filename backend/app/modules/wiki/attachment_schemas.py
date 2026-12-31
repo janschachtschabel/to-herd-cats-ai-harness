@@ -4,7 +4,6 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.modules.wiki.conversion_models import AttachmentConversion, ConversionState
-from app.modules.wiki.conversions import is_switched_off
 from app.modules.wiki.models import Attachment
 from app.modules.wiki.schemas import PrincipalRef
 
@@ -12,15 +11,13 @@ from app.modules.wiki.schemas import PrincipalRef
 class ConversionOut(BaseModel):
     """A file's conversion to Markdown (plan M5 rest, decision 8), never its text:
     `queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:
-    `conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it
-    was done or failed; `switched_off`: queued, but PDF and Office files are not converted
-    now (HERD_CONVERT_DOCLING). `version` guards "Neu umwandeln"."""
+    `conversion.too_large|too_costly|empty|protected|unavailable|error`);
+    `converted_at`: when it was done or failed. `version` guards "Neu umwandeln"."""
 
     state: ConversionState
     error_code: str | None
     truncated: bool
     converted_at: datetime | None
-    switched_off: bool
     version: int
 
     @classmethod
@@ -30,7 +27,6 @@ class ConversionOut(BaseModel):
             error_code=row.error_code,
             truncated=row.truncated,
             converted_at=row.converted_at,
-            switched_off=is_switched_off(row),
             version=row.version,
         )
 

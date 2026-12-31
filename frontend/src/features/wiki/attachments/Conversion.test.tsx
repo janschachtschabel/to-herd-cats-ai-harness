@@ -15,7 +15,6 @@ const queued: Conversion = {
   error_code: null,
   truncated: false,
   converted_at: null,
-  switched_off: false,
   version: 1,
 }
 const done: Conversion = { ...queued, state: 'done', converted_at: at, version: 2 }
@@ -83,32 +82,17 @@ describe('the conversion of an attached file', () => {
     ).toBeInTheDocument()
   })
 
-  test('a file that waits while the conversion is off says so, without a spinner', async () => {
-    setup([
-      makeAttachment({ filename: 'a.csv', mime: 'text/csv', conversion: queued }),
-      makeAttachment({
-        filename: 'b.pdf',
-        mime: 'application/pdf',
-        conversion: { ...queued, switched_off: true },
-      }),
-    ])
-    const waiting = await row('b.pdf')
-    expect(
-      within(waiting).getByText(
-        'Wartet: Die Umwandlung von PDF- und Office-Dateien ist ausgeschaltet.',
-      ),
-    ).toBeInTheDocument()
-    expect(waiting.querySelector('[class*="animate-spin"]')).toBeNull()
-    expect((await row('a.csv')).querySelector('[class*="animate-spin"]')).not.toBeNull()
-  })
-
   test.each([
     ['conversion.too_large', 'Die Datei ist zu groß oder hat zu viele Seiten, um sie umzuwandeln.'],
     [
       'conversion.too_costly',
-      'Die Umwandlung war zu aufwendig und wurde abgebrochen, oder die Datei ist beschädigt oder geschützt.',
+      'Die Umwandlung war zu aufwendig und wurde abgebrochen, oder die Datei ist beschädigt.',
     ],
-    ['conversion.empty', 'Die Datei enthält keinen lesbaren Text.'],
+    [
+      'conversion.empty',
+      'Die Datei enthält keinen lesbaren Text, vielleicht nur Bilder (etwa ein Scan).',
+    ],
+    ['conversion.protected', 'Die Datei ist mit einem Passwort geschützt.'],
     ['conversion.unavailable', 'Die Ablage der Dateien war nicht erreichbar.'],
   ])('a failure %s is worded by its code', async (code, words) => {
     setup([makeAttachment({ filename: 'x.html', mime: 'text/html', conversion: failed(code) })])

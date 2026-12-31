@@ -1,6 +1,6 @@
-# PDF, DOCX, XLSX and PPTX attachments converted to text (docs/WIKI.md, "Text of
-# attachments"): the role `convert` with Docling in an image of its own, on top of
-# compose.yml:
+# PDF, DOCX, XLSX and PPTX attachments read more thoroughly than by the worker, scans and
+# the tables of PDFs included (docs/WIKI.md, "PDF and Office files"): the role `convert`
+# with Docling in an image of its own, on top of compose.yml:
 #
 #   docker compose -f compose.yml -f compose.convert.yml up -d --build --wait
 #

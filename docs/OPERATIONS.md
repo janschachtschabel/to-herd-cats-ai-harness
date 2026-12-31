@@ -360,10 +360,10 @@ at the ingress, a hostname of its own, protecting the logs) and the open gaps ar
   and ZIP, recognised by their content; SVG is refused, HTML is served only as a
   download (`application/octet-stream`, never shown; the rule in
   [WIKI.md](WIKI.md#versions-trash-tags-attachments-search)). The worker converts text,
-  Markdown, CSV and HTML attachments to Markdown and writes them briefly to
+  Markdown, CSV, HTML, PDF and Office attachments to Markdown and writes them briefly to
   `HERD_DATA_DIR/tmp` for it; in the chart it has an `emptyDir` of its own there when
   there is no shared file storage ([WIKI.md](WIKI.md#attachments-as-markdown-since-m5-rest)).
-  PDF and Office attachments are converted by the optional role `convert`, a container of
+  Scans and the tables of PDFs are read by the optional role `convert`, a container of
   its own with about 5 GiB of memory (settings, models, alert:
   [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)).
   A file is deleted only after

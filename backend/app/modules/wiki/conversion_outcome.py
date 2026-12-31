@@ -46,9 +46,10 @@ from app.modules.wiki.conversion_repository import ConversionRepository, ToConve
 TOO_LARGE = "conversion.too_large"
 TOO_COSTLY = "conversion.too_costly"
 EMPTY = "conversion.empty"
+PROTECTED = "conversion.protected"
 UNAVAILABLE = "conversion.unavailable"
 ERROR = "conversion.error"
-CODES = frozenset({TOO_LARGE, TOO_COSTLY, EMPTY, UNAVAILABLE, ERROR})
+CODES = frozenset({TOO_LARGE, TOO_COSTLY, EMPTY, PROTECTED, UNAVAILABLE, ERROR})
 
 BACKOFF = timedelta(minutes=1)
 LONGEST = timedelta(hours=1)

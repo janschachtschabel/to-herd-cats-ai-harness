@@ -2883,7 +2883,7 @@
         "type": "object"
       },
       "AssistantOut": {
-        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
+        "description": "`available`: the caller may chat now; `can_set_up`: she may switch the chat on and\noff; `agent_id` null: nobody chatted yet, the first chat makes it;\n`without_tools`: her model takes no tools, so the chat can use none of the areas.",
         "properties": {
           "agent_id": {
             "anyOf": [
@@ -2984,7 +2984,7 @@
         "type": "object"
       },
       "AssistantSettingsOut": {
-        "description": "`version` 0: never set up; the areas are then what a first saving gives.",
+        "description": "`version` 0: nobody chatted or saved yet; it is on, at the areas shown.",
         "properties": {
           "agent_id": {
             "anyOf": [
@@ -6555,7 +6555,7 @@
         "type": "object"
       },
       "ConversionOut": {
-        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|unavailable|error`); `converted_at`: when it\nwas done or failed; `switched_off`: queued, but PDF and Office files are not converted\nnow (HERD_CONVERT_DOCLING). `version` guards \"Neu umwandeln\".",
+        "description": "A file's conversion to Markdown (plan M5 rest, decision 8), never its text:\n`queued`, `done` (`truncated`: cut at the page's length) or `failed` (`error_code`:\n`conversion.too_large|too_costly|empty|protected|unavailable|error`);\n`converted_at`: when it was done or failed. `version` guards \"Neu umwandeln\".",
         "properties": {
           "converted_at": {
             "anyOf": [
@@ -6583,10 +6583,6 @@
           "state": {
             "$ref": "#/components/schemas/ConversionState"
           },
-          "switched_off": {
-            "title": "Switched Off",
-            "type": "boolean"
-          },
           "truncated": {
             "title": "Truncated",
             "type": "boolean"
@@ -6601,7 +6597,6 @@
           "error_code",
           "truncated",
           "converted_at",
-          "switched_off",
           "version"
         ],
         "title": "ConversionOut",
@@ -34748,7 +34743,7 @@
     },
     "/api/attachments/{attachment_id}/conversion": {
       "post": {
-        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version, 409\n`attachment.conversion_off` for a PDF or Office file while HERD_CONVERT_DOCLING is\noff).",
+        "description": "\u201eNeu umwandeln\u201c: a failed conversion queued again (`page.edit` on its page; 409\n`attachment.conversion_state` with `details.state` unless failed, 409\n`attachment.conversion_version_conflict` at another version).",
         "operationId": "retry_attachment_conversion_api_attachments__attachment_id__conversion_post",
         "parameters": [
           {

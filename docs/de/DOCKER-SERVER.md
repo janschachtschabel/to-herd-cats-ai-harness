@@ -46,9 +46,9 @@ Das Image `ghcr.io/janschachtschabel/to-herd-cats-ai` ist seit der Freigabe 1.1.
 veröffentlicht (Tag `v1.1.0`, 24.12.2026; siehe [BETRIEB.md](BETRIEB.md#freigaben-und-updates));
 `HERD_IMAGE_TAG` (Standard `latest`) nimmt die neueste Freigabe. Was sie enthält, steht in
 [`RELEASE-1.4.0.md`](../RELEASE-1.4.0.md). Die Suche nach Bedeutung
-installiert ein Knopf in der App („Die Suche nach Bedeutung“, unten); der Text aus PDF-
-und Office-Dateien braucht einen eigenen Dienst und mehr Speicher, den dieser Stack nicht
-betreibt.
+installiert ein Knopf in der App („Die Suche nach Bedeutung“, unten); den Text von
+PDF- und Office-Dateien liest die App ohne jede Einstellung. Nur Scans brauchen einen eigenen
+Dienst und mehr Speicher; den betreibt dieser Stack nicht.
 
 ## Schritt für Schritt
 
@@ -575,10 +575,10 @@ nimmt es wieder weg. Mehr: [KI.md](KI.md#der-semantische-index).
   draußen. Dafür die Referenz unter `deploy/compose/` (`compose.s3.yml`) oder das
   Chart nehmen.
 - **Gesucht wird nach Wörtern** (Volltext über Seiten, Tickets, Nachrichten und Dateien),
-  bis Sie das Modell für die Suche nach Bedeutung installieren (oben). Text-, Markdown-,
-  CSV- und HTML-Anhänge werden hier in Text umgewandelt, und die Suche findet ihre
-  Wörter. PDF- und Office-Anhänge bleiben Dateien zum Herunterladen, ohne Text; dafür
-  nehmen Sie `deploy/compose/` mit `compose.convert.yml` oder das Chart: etwa 5 GiB
+  bis Sie das Modell für die Suche nach Bedeutung installieren (oben). PDF-, Word-,
+  Excel-, PowerPoint-, Text-, Markdown-, CSV- und HTML-Anhänge werden hier in Text
+  umgewandelt, und die Suche findet ihre Wörter. Scans bleiben Dateien zum Herunterladen,
+  ohne Text, und eine Tabelle in einem PDF wird als Zeilen gelesen; dafür nehmen Sie `deploy/compose/` mit `compose.convert.yml` oder das Chart: etwa 5 GiB
   Speicher mehr, ein Abbild von etwa 2 GB und 365 MiB Modelle.
 - Einen Wechsel des Schlüssels `HERD_SECRET_KEY` bietet dieser Stack nicht an: Das
   Werkzeug dafür (`scripts.rotate_secrets`, [BETRIEB.md](BETRIEB.md)) ist nicht im

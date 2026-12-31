@@ -17,9 +17,9 @@ desktop and on the phone.
 
 - A **wiki** in every space: pages in a tree, written in Markdown or edited together
   live, with versions, a trash, tags and a discussion per page.
-- **Attachments become searchable text**: text, Markdown, CSV and HTML always; PDF,
-  Word, Excel and PowerPoint, scans included, with the optional conversion service on
-  your own server. A converted file can become a page of its own.
+- **Attachments become searchable text**: PDF, Word, Excel, PowerPoint, text,
+  Markdown, CSV and HTML; scans too with the optional conversion service on your own
+  server. A converted file can become a page of its own.
 - **Works with Obsidian**: bring a whole vault in, take a space along as a vault, or keep a
   folder of your vault and a space in step, both ways, with the plugin that comes with it.
 - **Import and export** of whole spaces as Markdown or in the Open Knowledge Format (OKF),

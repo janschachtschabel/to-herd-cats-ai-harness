@@ -33,6 +33,7 @@ from contextlib import suppress
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
+from app.core.config import get_settings
 from app.core.db import Database
 from app.core.models_base import utcnow
 from app.core.retention import upkeep_after
@@ -43,7 +44,6 @@ from app.modules.calendars.reminder_upkeep import delete_reminders_before
 from app.modules.mcp_tools.repository import delete_calls_before
 from app.modules.wiki.attachment_files import blob_in_use
 from app.modules.wiki.conversion_repository import ConversionRepository
-from app.modules.wiki.conversions import converted_types
 from app.worker.upkeep import run_upkeep
 
 FIRING_RETENTION = upkeep_after("automation_firing")  # terms (with the events they took)
@@ -167,19 +167,21 @@ class DueCleanup:
         from an older archive), oldest first, due now; how many. Each pass reads on
         after the last one it queued (review M5 RA3-6); once a pass found fewer than a
         batch the walk ended, and the next pass begins a new one from the start (module
-        review MA5-1; `cleanup_if_due` asks for it only every BACKFILL_REWALK_SECONDS)."""
+        review MA5-1; `cleanup_if_due` asks for it only every BACKFILL_REWALK_SECONDS).
+        PDF and Office files in the other lane follow HERD_CONVERT_DOCLING in the same
+        pass (`follow_the_switch`)."""
         if self._backfill_done:
             self.forget_backfill()
         async with self.database.session_factory() as session, session.begin():
-            made = await ConversionRepository(session).backfill(
-                sorted(converted_types()),
-                self.clock.now(),
-                BACKFILL_BATCH,
-                after=self._backfilled_to,
+            rows, now = ConversionRepository(session), self.clock.now()
+            docling = get_settings().convert_docling
+            moved = await rows.follow_the_switch(now, BACKFILL_BATCH, docling=docling)
+            made = await rows.backfill(
+                now, BACKFILL_BATCH, docling=docling, after=self._backfilled_to
             )
         if made:
             self._backfilled_to = made[-1]
-        self._backfill_done = len(made) < BACKFILL_BATCH
+        self._backfill_done = max(len(made), moved) < BACKFILL_BATCH
         return len(made)
 
     def forget_backfill(self) -> None:

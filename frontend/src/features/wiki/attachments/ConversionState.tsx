@@ -1,4 +1,4 @@
-import { CircleAlert, CirclePause, FileCheck, FileText, Loader2, RefreshCw } from 'lucide-react'
+import { CircleAlert, FileCheck, FileText, Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -15,22 +15,15 @@ import { MarkdownPreviewDialog } from './MarkdownPreviewDialog'
 import { useRetryConversion } from './queries'
 
 /** A file's conversion in words beside a sign (never colour alone); a failure names
- *  its cause; one that waits while the conversion is switched off is not „being
- *  converted“ (review M5 MB5-2). Nothing for a file that is not converted. */
+ *  its cause. Nothing for a file that is not converted. */
 export function ConversionState({ attachment }: { attachment: Attachment }) {
   const { t } = useTranslation()
   const conversion = attachment.conversion
   const label = stateLabel(conversion)
   if (!conversion || !label) return null
   const failure = failureKey(conversion)
-  const converting = conversion.state === 'queued' && !conversion.switched_off
-  const Icon = conversion.switched_off
-    ? CirclePause
-    : converting
-      ? Loader2
-      : conversion.state === 'done'
-        ? FileCheck
-        : CircleAlert
+  const converting = conversion.state === 'queued'
+  const Icon = converting ? Loader2 : conversion.state === 'done' ? FileCheck : CircleAlert
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       <Icon

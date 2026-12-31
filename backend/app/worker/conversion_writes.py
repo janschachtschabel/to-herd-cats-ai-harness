@@ -13,11 +13,12 @@ from app.modules.wiki.conversion_models import AttachmentConversion
 
 Write = Callable[[AsyncSession, AttachmentConversion, datetime], Awaitable[str | None]]
 
-TOO_LARGE, TOO_COSTLY, EMPTY = "too_large", "too_costly", "empty"
+TOO_LARGE, TOO_COSTLY, EMPTY, PROTECTED = "too_large", "too_costly", "empty", "protected"
 _CODES = {
     TOO_LARGE: conversion_outcome.TOO_LARGE,
     TOO_COSTLY: conversion_outcome.TOO_COSTLY,
     EMPTY: conversion_outcome.EMPTY,
+    PROTECTED: conversion_outcome.PROTECTED,
 }
 
 
