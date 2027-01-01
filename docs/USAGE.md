@@ -92,7 +92,8 @@ ticket can have sub-tickets and be linked to pages. More in
 ## Whiteboards
 
 Every space has **whiteboards** for collecting ideas together: double-click an empty place and
-write a note, sort notes into frames, join them with arrows. Everybody sees the others' changes
+write a note, add pictures, sort things into frames, join them with arrows. Vote with 👍 or ⭐ and
+see the result as a list, or play the frames one after another like a presentation. Everybody sees the others' changes
 at once. Agents can read a whiteboard and suggest notes, which you accept or decline. More
 in [WHITEBOARDS.md](WHITEBOARDS.md#for-people).
 

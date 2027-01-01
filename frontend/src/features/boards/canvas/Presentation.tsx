@@ -142,13 +142,14 @@ function Slide({
   items: ReadonlyMap<string, Item>
   frame: Item
 }) {
+  const { t } = useTranslation()
   const { fitBounds } = useReactFlow()
   const flow = useFlow(sync, items, useNames(items))
   const region = useRef<HTMLDivElement>(null)
   const room = useViewportStore(({ width, height }) => (width && height ? width / height : 0))
   const { x, y, w, h } = frame
   useEffect(() => {
-    if (room) void fitBounds({ x, y, width: w, height: h }, { padding: 0.04 })
+    if (room) void fitBounds({ x, y, width: w, height: h }, { padding: 0.06 })
   }, [fitBounds, room, x, y, w, h])
   const [one] = [...flow.selected].flatMap((id) => items.get(id) ?? [])
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -160,35 +161,39 @@ function Slide({
     )
   }
   return (
-    <div ref={region} className="relative min-h-0 flex-1" onKeyDown={onKeyDown}>
-      <ReactFlow
-        nodes={flow.nodes}
-        edges={flow.edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        onNodesChange={flow.onNodesChange}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        edgesFocusable={false}
-        elementsSelectable
-        elevateNodesOnSelect={false}
-        panOnDrag={false}
-        zoomOnScroll={false}
-        zoomOnPinch={false}
-        zoomOnDoubleClick={false}
-        preventScrolling={false}
-        multiSelectionKeyCode={null}
-        deleteKeyCode={null}
-        panActivationKeyCode={null}
-        disableKeyboardA11y
-        minZoom={0.02}
-        maxZoom={6}
-      />
-      {one && mayVote(one) && (
-        <div data-bar className="absolute inset-x-0 top-2 z-10 flex justify-center">
+    <div ref={region} className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
+      <div className="min-h-0 flex-1">
+        <ReactFlow
+          nodes={flow.nodes}
+          edges={flow.edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodesChange={flow.onNodesChange}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          edgesFocusable={false}
+          elementsSelectable
+          elevateNodesOnSelect={false}
+          panOnDrag={false}
+          zoomOnScroll={false}
+          zoomOnPinch={false}
+          zoomOnDoubleClick={false}
+          preventScrolling={false}
+          multiSelectionKeyCode={null}
+          deleteKeyCode={null}
+          panActivationKeyCode={null}
+          disableKeyboardA11y
+          minZoom={0.02}
+          maxZoom={6}
+        />
+      </div>
+      <div data-bar className="flex h-11 shrink-0 items-center justify-center text-sm">
+        {one && mayVote(one) ? (
           <VoteBar item={one} />
-        </div>
-      )}
+        ) : (
+          <p className="text-muted-foreground">{t('boards.canvas.play.vote')}</p>
+        )}
+      </div>
     </div>
   )
 }

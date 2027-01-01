@@ -28,7 +28,8 @@ export function VoteChips({ item, selected }: { item: Item; selected: boolean })
           }}
           className={cn(
             'flex items-center gap-1 rounded-full border bg-popover px-2 py-0.5 text-sm leading-tight text-popover-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            mine && 'border-primary bg-primary/10 font-medium ring-1 ring-primary',
+            mine &&
+              'border-primary bg-secondary font-medium text-secondary-foreground ring-1 ring-primary',
           )}
         >
           <span aria-hidden>{signOf(symbol)}</span>

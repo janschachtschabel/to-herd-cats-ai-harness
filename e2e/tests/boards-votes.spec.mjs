@@ -38,7 +38,16 @@ test.beforeAll(async ({ browser }) => {
   await signIn(ben, MEMBER);
   await signIn(clara, CLARA);
   board = await call(anna, "POST", `/api/spaces/${space.id}/boards`, { title: "Ziele" });
-  const frame = (text, x) => ({ id: crypto.randomUUID(), kind: "frame", text, x, y: 0, w: 640, h: 420, z: -1 });
+  const frame = (text, x) => ({
+    id: crypto.randomUUID(),
+    kind: "frame",
+    text,
+    x,
+    y: 0,
+    w: 640,
+    h: 420,
+    z: -1,
+  });
   await call(anna, "POST", `/api/boards/${board.id}/changes`, {
     create: [
       frame("Wohin?", 0),
@@ -74,9 +83,15 @@ test("readers and authors vote; the result counts both and can be reset", async 
   const [hers, his] = [await openLive(clara, url), await openLive(ben, url)];
   await note(hers, "In die Berge").click();
   await hers.getByRole("button", { name: "Daumen hoch", exact: true }).click();
-  await expect(note(his, "In die Berge").getByRole("button", { name: /Daumen hoch/ })).toHaveText("👍1");
-  await note(his, "In die Berge").getByRole("button", { name: /Daumen hoch/ }).click();
-  await expect(note(hers, "In die Berge").getByRole("button", { name: /Daumen hoch/ })).toHaveText("👍2");
+  await expect(note(his, "In die Berge").getByRole("button", { name: /Daumen hoch/ })).toHaveText(
+    "👍1",
+  );
+  await note(his, "In die Berge")
+    .getByRole("button", { name: /Daumen hoch/ })
+    .click();
+  await expect(note(hers, "In die Berge").getByRole("button", { name: /Daumen hoch/ })).toHaveText(
+    "👍2",
+  );
   await note(his, "An den See").click();
   await his.getByRole("button", { name: "Daumen hoch", exact: true }).click();
   await his.getByRole("button", { name: "Weitere Reaktionen" }).click();
@@ -86,7 +101,10 @@ test("readers and authors vote; the result counts both and can be reset", async 
 
   await his.getByRole("button", { name: "Ergebnis der Abstimmung" }).click();
   const result = his.getByRole("dialog", { name: "Ergebnis" });
-  await expect(result.getByRole("listitem")).toHaveText([/In die Berge.*2 Stimmen/, /An den See.*1 Stimme/]);
+  await expect(result.getByRole("listitem")).toHaveText([
+    /In die Berge.*2 Stimmen/,
+    /An den See.*1 Stimme/,
+  ]);
   await shot(his, "a3-ergebnis");
   await his.keyboard.press("Escape");
 });
@@ -120,7 +138,9 @@ test("a sticker and a picture are put on the board; everybody sees them", async 
     data.items.add(new File([blob], "skizze.png", { type: "image/png" }));
     return data;
   });
-  await hers.locator(".react-flow__pane").dispatchEvent("drop", { dataTransfer: dropped, clientX: 500, clientY: 300 });
+  await hers
+    .locator(".react-flow__pane")
+    .dispatchEvent("drop", { dataTransfer: dropped, clientX: 500, clientY: 300 });
   await expect(picture).toHaveCount(2);
 });
 
@@ -160,7 +180,9 @@ test("a phone and the dark theme hold all tools", async () => {
   await note(page, "An den See").click();
   for (const name of ["Notiz", "Aufkleber", "Bild", "Verbinden", "Rahmen abspielen"])
     await expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Daumen hoch", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Daumen hoch", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
   await shot(page, "a8-telefon");
   await page.getByRole("button", { name: "Rahmen abspielen" }).click();
   await expect(page.getByRole("dialog")).toContainText("1 von 2");

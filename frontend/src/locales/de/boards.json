@@ -45,8 +45,8 @@
     },
     "canvas": {
       "label": "Whiteboard „{{title}}“",
-      "help": "Mit der Tabulatortaste von Element zu Element. Pfeiltasten verschieben es, mit Umschalt weiter, mit Strg machen sie es größer oder kleiner. Eingabe ändert den Text, Leertaste wählt aus oder ab, Entf löscht, Alt+F10 öffnet weitere Aktionen, Escape hebt die Auswahl auf.",
-      "helpReader": "Mit der Tabulatortaste von Element zu Element. Leertaste wählt aus oder ab.",
+      "help": "Mit der Tabulatortaste von Element zu Element. Pfeiltasten verschieben es, mit Umschalt weiter, mit Strg machen sie es größer oder kleiner. Eingabe ändert den Text, Leertaste wählt aus oder ab, Entf löscht, Alt+F10 führt zum Abstimmen und zu weiteren Aktionen, Escape hebt die Auswahl auf.",
+      "helpReader": "Mit der Tabulatortaste von Element zu Element. Leertaste wählt aus oder ab, Alt+F10 führt zum Abstimmen.",
       "start": "Doppelklick auf die Fläche legt eine Notiz an.",
       "startReader": "Auf diesem Whiteboard liegt noch nichts.",
       "kinds": {
@@ -195,7 +195,8 @@
         "back": "Zurück",
         "next": "Weiter",
         "end": "Beenden",
-        "at": "{{at}} von {{of}}"
+        "at": "{{at}} von {{of}}",
+        "vote": "Wähle ein Element aus, um darüber abzustimmen."
       }
     },
     "open": "Whiteboard öffnen",

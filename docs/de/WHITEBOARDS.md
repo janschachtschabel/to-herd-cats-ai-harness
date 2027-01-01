@@ -3,7 +3,8 @@
 [English](../WHITEBOARDS.md) · **Deutsch**
 
 Auf einem Whiteboard sammelt ein Team gemeinsam Ideen: Notizzettel auf einer Fläche ohne Rand,
-wenn ihr mögt in Rahmen geordnet und mit Pfeilen verbunden. Wer es offen hat, sieht die
+wenn ihr mögt in Rahmen geordnet, mit Pfeilen verbunden und mit Bildern daneben. Ihr stimmt mit
+Daumen oder Stern darüber ab und zeigt die Rahmen nacheinander wie eine Präsentation. Wer es offen hat, sieht die
 Änderungen der anderen nach ein, zwei Sekunden. Agenten und der KI-Chat können ein
 Whiteboard lesen und Notizen vorschlagen.
 
@@ -13,7 +14,8 @@ Nach der Installation sind Whiteboards **eingeschaltet**.
 
 ## Für Personen
 
-Jeder Bereich hat einen Reiter „Whiteboards“ mit seinen Tafeln. Wer im Bereich schreiben darf
+„Whiteboards“ in der Seitenleiste zeigt die Whiteboards aller eurer Bereiche, das zuletzt
+geänderte zuerst; dazu hat jeder Bereich einen Reiter „Whiteboards“ mit seinen eigenen. Wer im Bereich schreiben darf
 (Autoren und höher), legt mit „Neues Whiteboard“ eines an; wer den Bereich lesen darf, darf es
 ansehen.
 
@@ -26,12 +28,43 @@ ansehen.
 - **Eine Verbindung** ist ein Pfeil: auf eine Notiz zeigen und von einem der Punkte an ihrem
   Rand zu einer anderen ziehen. „Verbinden“ macht dasselbe mit zwei Listen. Ein Doppelklick
   auf den Pfeil beschriftet ihn.
+- **Ein Aufkleber** ist ein großes Zeichen, etwa 🎉, ❓ oder 💡: auf „Aufkleber“ und eines
+  aussuchen.
+- **Ein Bild**: auf „Bild“ und eine oder mehrere Dateien wählen, sie auf das Whiteboard ziehen
+  oder ein Bild mit Strg+V (Cmd am Mac) einfügen. „Beschreibung ändern“ sagt in einer Zeile,
+  was es zeigt, für alle, die es nicht sehen, und für Agenten.
 
 Ein Klick wählt etwas aus. Die Leiste darüber bietet dann Farbe, Verbinden, nach vorne oder
 hinten legen und Löschen. Ein Klick mit Strg (Cmd am Mac) nimmt Weiteres dazu, Ziehen mit der
 Umschalttaste wählt alles in einer Fläche aus. Gelöschtes kommt mit
 „Rückgängig“ in der Notiz unten am Rand zurück. Die Fläche verschiebt ihr, indem ihr an einer
 leeren Stelle zieht; größer und kleiner wird sie mit dem Mausrad oder den Knöpfen links.
+
+Um etwas Ausgewähltes größer oder kleiner zu machen, zieht ihr an einer der vier Ecken oder an
+einer Seite; die Ecke müsst ihr nicht genau treffen. Bilder und Aufkleber behalten ihr
+Seitenverhältnis.
+
+### Abstimmen
+
+Wählt eine Notiz, ein Bild oder etwas anderes aus und drückt in der Leiste darüber 👍, 👎 oder ⭐;
+hinter dem Smiley daneben liegen weitere: Herz, Lächeln, Feiern, Nachdenklich und Überrascht.
+Die Zeichen stehen dann mit ihrer Zahl am unteren Rand. Ein Klick darauf stimmt mit ab, ein
+zweiter nimmt die Stimme zurück. Abstimmen darf, wer das Whiteboard lesen darf, je Zeichen und
+Element einmal. Zu sehen ist, wie viele abgestimmt haben, nicht wer.
+
+Der Knopf „Ergebnis der Abstimmung“ links zeigt je Zeichen eine Rangliste; ein Klick auf eine
+Zeile führt zum Element. Für eine neue Runde drücken Autoren dort „Stimmen zurücksetzen …“: Das
+löscht die Stimmen aller auf diesem Whiteboard und lässt sich nicht rückgängig machen.
+
+### Rahmen wie eine Präsentation zeigen
+
+„Rahmen abspielen“ links zeigt einen Rahmen nach dem anderen auf dem ganzen Bildschirm, Reihe für
+Reihe von oben links nach unten rechts. Sollen es nur einige sein, wählt sie vorher aus; ist
+genau einer ausgewählt, beginnt es dort. Geblättert wird mit den Pfeiltasten, der Leertaste oder
+den Knöpfen unten, Escape beendet. Verschieben oder schreiben kann dabei niemand aus Versehen,
+abstimmen schon: ein Element anklicken und unten ein Zeichen wählen. Rahmen, die in einem anderen
+Rahmen liegen, erscheinen als Teil davon. Jede Person spielt auf ihrem eigenen Bildschirm ab; bei
+den anderen läuft es nicht mit.
 
 ### Mit der Tastatur
 
@@ -55,13 +88,16 @@ du schreibst, wird dir dein Text zum Kopieren gezeigt.
 
 ### Gut zu wissen
 
-- Ein Whiteboard fasst bis zu 1.000 Notizen, Texte und Rahmen und 2.000 Verbindungen, ein
-  Bereich bis zu 100 Whiteboards, eine Notiz bis zu 2.000 Zeichen.
+- Ein Whiteboard fasst bis zu 1.000 Notizen, Texte, Rahmen, Aufkleber und Bilder (davon 100
+  Bilder) und 2.000 Verbindungen, ein Bereich bis zu 100 Whiteboards, eine Notiz bis zu 2.000 Zeichen.
+- Bilder verkleinert euer Browser vor dem Senden (höchstens 1.600 Bildpunkte je Seite);
+  gespeichert werden sie ohne Angaben zu Ort und Kamera. Durchsichtiges wird weiß, bewegte
+  Bilder stehen still. Sie liegen beim Whiteboard, nicht unter „Dateien“.
 - Autoren löschen die Whiteboards, die sie selbst angelegt haben, Moderatoren jedes im
   Bereich. „Rückgängig“ gleich danach bringt es zurück; nach 30 Tagen ist es endgültig weg.
 - Auf dem Telefon könnt ihr lesen, euch umsehen, Notizen anlegen und schreiben.
-- Die Suche findet Text auf Whiteboards noch nicht, und es gibt keinen Export, keine Bilder
-  und kein Zeichnen von Hand.
+- Die Suche findet Text auf Whiteboards noch nicht, und es gibt keinen Export und kein
+  Zeichnen von Hand.
 
 ## Agenten
 

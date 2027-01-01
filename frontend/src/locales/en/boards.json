@@ -45,8 +45,8 @@
     },
     "canvas": {
       "label": "Whiteboard “{{title}}”",
-      "help": "Use Tab to go from item to item. The arrow keys move it, with Shift further, with Ctrl they make it larger or smaller. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 opens more actions, Escape clears the selection.",
-      "helpReader": "Tab goes from element to element. Space selects or deselects.",
+      "help": "Use Tab to go from item to item. The arrow keys move it, with Shift further, with Ctrl they make it larger or smaller. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 leads to voting and more actions, Escape clears the selection.",
+      "helpReader": "Tab goes from element to element. Space selects or deselects, Alt+F10 leads to voting.",
       "start": "Double-click the surface to write a note.",
       "startReader": "There is nothing on this whiteboard yet.",
       "kinds": {
@@ -195,7 +195,8 @@
         "back": "Back",
         "next": "Next",
         "end": "End",
-        "at": "{{at}} of {{of}}"
+        "at": "{{at}} of {{of}}",
+        "vote": "Select an element to vote on it."
       }
     },
     "open": "Open whiteboard",

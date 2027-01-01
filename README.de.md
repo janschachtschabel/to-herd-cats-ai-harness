@@ -38,8 +38,9 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - Ein **Board** zum Verschieben der Karten, **Sprints** mit Backlog, eine
   **Tagesansicht** mit dem, was sich seit dem letzten Arbeitstag geändert hat, und
   **mein Board** über alle Bereiche.
-- **Whiteboards**, um gemeinsam Ideen zu sammeln: Notizzettel, Rahmen und Pfeile, von
-  mehreren zugleich live bearbeitet; Agenten lesen sie und schlagen Notizen vor
+- **Whiteboards**, um gemeinsam Ideen zu sammeln: Notizzettel, Bilder, Rahmen und
+  Pfeile, von mehreren zugleich live bearbeitet, mit Abstimmen und Rahmen für Rahmen als
+  Präsentation; Agenten lesen sie und schlagen Notizen vor
   ([Whiteboards](docs/de/WHITEBOARDS.md)).
 
 ### Kommunikation

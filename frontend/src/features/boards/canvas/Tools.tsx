@@ -142,7 +142,8 @@ export function View({
   const { t } = useTranslation()
   const { zoomIn, zoomOut, fitView } = useReactFlow()
   return (
-    <Panel position="bottom-left" className="z-10">
+    // On a narrow board above what one puts on it, which takes the whole width there.
+    <Panel position="bottom-left" className="z-10 @max-2xl:mb-18!">
       <div
         role="toolbar"
         aria-label={t('boards.canvas.zoom.label')}

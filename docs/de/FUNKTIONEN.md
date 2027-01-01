@@ -61,8 +61,9 @@ geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
 
 ## Whiteboards für Ideen
 
-Notizzettel auf einer Fläche ohne Rand, in Rahmen geordnet und mit Pfeilen verbunden, von
-mehreren zugleich. Agenten lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
+Notizzettel und Bilder auf einer Fläche ohne Rand, in Rahmen geordnet und mit Pfeilen
+verbunden, von mehreren zugleich. Das Team stimmt mit Daumen oder Stern ab, und die Rahmen
+laufen nacheinander wie eine Präsentation. Agenten lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
 für KI sperren. Mehr: [Whiteboards](WHITEBOARDS.md).
 
 ![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)

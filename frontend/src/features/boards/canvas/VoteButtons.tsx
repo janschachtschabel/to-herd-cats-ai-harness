@@ -24,6 +24,7 @@ export function VoteButtons({ item }: { item: Item }) {
           size="icon-sm"
           variant={isMine(item, symbol) ? 'secondary' : 'ghost'}
           aria-pressed={isMine(item, symbol)}
+          className="aria-pressed:ring-2 aria-pressed:ring-primary"
           aria-label={t(`boards.canvas.votes.${symbol}`)}
           onClick={() => vote(item, symbol)}
         >

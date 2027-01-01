@@ -3,8 +3,9 @@
 **English** · [Deutsch](de/WHITEBOARDS.md)
 
 On a whiteboard a team collects ideas together: sticky notes on endless paper, sorted into
-frames and joined with arrows if you like. Everybody who has it open sees the others' changes
-within a second or two. Agents and the AI chat can read a whiteboard and suggest notes.
+frames and joined with arrows if you like, with pictures beside them. You vote on them with a
+thumb or a star, and show the frames one after another like a presentation. Everybody who has
+it open sees the others' changes within a second or two. Agents and the AI chat can read a whiteboard and suggest notes.
 
 ![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
 
@@ -12,7 +13,8 @@ Whiteboards are **switched on** after the installation.
 
 ## For people
 
-Every space has a tab "Whiteboards" with its boards. Whoever may write in the space (authors
+"Whiteboards" in the sidebar lists the boards of all your spaces, those changed last first, and
+every space has a tab "Whiteboards" with its own. Whoever may write in the space (authors
 and above) makes one with "New whiteboard"; whoever may read the space may look at it.
 
 ### Notes, text, frames and connections
@@ -23,11 +25,39 @@ and above) makes one with "New whiteboard"; whoever may read the space may look 
 - **A connection** is an arrow: point at a note and drag from one of the dots at its edge to
   another one. "Connect" does the same with two lists. A double click on the arrow writes
   words on it.
+- **A sticker** is a large sign, such as 🎉, ❓ or 💡: press "Sticker" and choose one.
+- **A picture**: press "Picture" and choose one or several files, drag them onto the board, or
+  paste a picture with Ctrl+V (Cmd on a Mac). "Change description" says in a line what it
+  shows, for people who do not see it and for agents.
 
 Click a thing to select it. The bar above then offers its colour, connecting, bringing it to
 the front or the back, and deleting. A click with Ctrl (Cmd on a Mac) adds another thing, and
 dragging with Shift selects all in an area. What you deleted comes back with "Undo" in the notice at the bottom. You move the board by dragging its empty
 area, and zoom with the mouse wheel or the buttons at the left.
+
+To make a selected thing larger or smaller, pull one of its four corners or a side; you need
+not hit the corner exactly. Pictures and stickers keep their proportions.
+
+### Voting
+
+Select a note, a picture or anything else and press 👍, 👎 or ⭐ in the bar above; the smiley
+next to them holds more: heart, smile, celebrate, thinking and surprised. The signs then stand
+at the lower edge with their number. Press one there to join in, and press again to take your
+vote back. Everybody who may read the board may vote, once per sign and thing. The board shows
+how many voted, not who.
+
+The button "Result of the vote" at the left shows a ranking for each sign; a click on a line
+takes you to it. For a new round authors press "Reset votes …" there: that deletes everybody's
+votes on this board and cannot be undone.
+
+### Showing frames like a presentation
+
+"Play frames" at the left shows one frame after another on the whole screen, row by row from
+top left to bottom right. To show only some of them, select those first; if you select a single
+one, it starts there. Turn the page with the arrow keys, the space bar or the buttons below, and
+end with Escape. While it runs nothing can be moved or written by mistake, but you can vote:
+click a thing and choose a sign below. Frames that lie within another frame are shown as part of
+it. Everybody plays on their own screen; the others do not follow along.
 
 ### With the keyboard
 
@@ -51,13 +81,16 @@ words are shown for copying.
 
 ### Good to know
 
-- A board holds up to 1,000 notes, texts and frames and 2,000 connections; a space up to 100
+- A board holds up to 1,000 notes, texts, frames, stickers and pictures (100 of them pictures) and 2,000 connections; a space up to 100
   boards; a note up to 2,000 characters.
+- Pictures are made smaller in your browser before they are sent (at most 1,600 pixels a side)
+  and stored without place and camera data. What is transparent becomes white, and moving
+  pictures stand still. They are stored with the board, not under "Files".
 - Authors delete the boards they made themselves, moderators every board of the space.
   "Undo" right afterwards brings it back; after 30 days it is gone for good.
 - On a phone you can read, move about, add notes and write.
-- The search does not find words on whiteboards yet, and there is no export, no pictures and
-  no drawing by hand.
+- The search does not find words on whiteboards yet, and there is no export and no
+  drawing by hand.
 
 ## Agents
 
