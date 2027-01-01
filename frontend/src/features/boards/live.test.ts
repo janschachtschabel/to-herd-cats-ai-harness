@@ -4,6 +4,7 @@ import { invalidateFor } from '@/features/messaging/live'
 import { boardKeys } from './keys'
 
 const KEYS = {
+  overview: boardKeys.overview,
   list: boardKeys.list('space'),
   otherList: boardKeys.list('other'),
   board: boardKeys.board('wb'),
@@ -26,9 +27,9 @@ function staleAfter(event: { type: 'board.changed' | 'resync'; [id: string]: str
   return stale.map(([name]) => name)
 }
 
-test('a changed whiteboard refreshes its space’s list and that board alone', () => {
+test('a changed whiteboard refreshes the overview, its space’s list and that board alone', () => {
   const event = { type: 'board.changed', spaceId: 'space', boardId: 'wb' } as const
-  expect(staleAfter(event)).toEqual(['list', 'board', 'items'])
+  expect(staleAfter(event)).toEqual(['overview', 'list', 'board', 'items'])
 })
 
 test('after a break in the connection every whiteboard is read again', () => {

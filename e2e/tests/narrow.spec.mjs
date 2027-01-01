@@ -53,16 +53,17 @@ for (const [path, shown] of [
   });
 }
 
-test("a space's whiteboards and one of them fit a phone", async () => {
+test("all whiteboards, a space's and one of them fit a phone", async () => {
   const { id } = await call(owner, "POST", "/api/spaces", { name: "Schmale Tafel", kind: "team" });
   const title = "Ein Whiteboard mit einem recht langen Titel für ein schmales Telefon";
   const board = await call(owner, "POST", `/api/spaces/${id}/boards`, { title });
   const page = await owner.newPage();
   for (const [path, shown] of [
-    ["", "main li a"],
-    [`/${board.id}`, ".react-flow"],
+    ["/whiteboards", "main li a"],
+    [`/spaces/${id}/whiteboards`, "main li a"],
+    [`/spaces/${id}/whiteboards/${board.id}`, ".react-flow"],
   ]) {
-    await page.goto(`/spaces/${id}/whiteboards${path}`);
+    await page.goto(path);
     await expect(page.locator(shown).first()).toBeVisible();
     expect(await cutOff(page)).toBeNull();
     expect(await sideways(page)).toBe(0);
@@ -89,7 +90,8 @@ test("an agent's page fits a phone: nothing cut off, no sideways scrolling", asy
         const style = getComputedStyle(select);
         pen.font = style.font;
         const words = Math.max(...[...select.options].map((o) => pen.measureText(o.text).width));
-        const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const room =
+          select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
         return select.getBoundingClientRect().right > right + 0.5 || words > room;
       })
       .map((select) => select.getAttribute("aria-label"));
@@ -169,8 +171,7 @@ for (const width of [390, 1280]) {
     await expect(field).toBeFocused();
     await expect.poll(() => badFrames(dialog)).toEqual([]);
     // The line below the bar shows the focus, and lets go with it.
-    const line = () =>
-      field.evaluate((f) => getComputedStyle(f.parentElement).borderBottomColor);
+    const line = () => field.evaluate((f) => getComputedStyle(f.parentElement).borderBottomColor);
     await field.focus();
     const focused = await line();
     await dialog.getByRole("checkbox", { name: "Nur Dateien" }).focus();

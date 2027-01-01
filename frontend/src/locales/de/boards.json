@@ -10,6 +10,8 @@
   "boards": {
     "title": "Whiteboards",
     "description": "Gemeinsam Ideen sammeln: Notizzettel anlegen, ordnen und verbinden.",
+    "allDescription": "Alle Whiteboards aus deinen Bereichen, die zuletzt geänderten zuerst.",
+    "allEmptyReader": "In deinen Bereichen gibt es noch kein Whiteboard.",
     "create": "Neues Whiteboard",
     "empty": "Noch kein Whiteboard. Leg eines an, um mit deinem Team Ideen zu sammeln.",
     "emptyReader": "In diesem Bereich gibt es noch kein Whiteboard.",
@@ -26,6 +28,7 @@
     "path": "Weg zu diesem Whiteboard",
     "form": {
       "title": "Titel",
+      "space": "Bereich",
       "create": "Anlegen",
       "edit": "Whiteboard ändern",
       "noAi": "Für KI sperren",

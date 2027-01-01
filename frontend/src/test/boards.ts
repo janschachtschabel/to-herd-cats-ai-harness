@@ -55,6 +55,7 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     z: 0,
     source_id: null,
     target_id: null,
+    votes: [],
     author: { type: 'user', id: 'someone', name: 'Anna' },
     suggested: false,
     deleted: false,

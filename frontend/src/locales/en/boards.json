@@ -10,6 +10,8 @@
   "boards": {
     "title": "Whiteboards",
     "description": "Collect ideas together: write notes, arrange and connect them.",
+    "allDescription": "All whiteboards from your spaces, the last changed first.",
+    "allEmptyReader": "Your spaces have no whiteboard yet.",
     "create": "New whiteboard",
     "empty": "No whiteboard yet. Create one to collect ideas with your team.",
     "emptyReader": "This space has no whiteboard yet.",
@@ -26,6 +28,7 @@
     "path": "Path to this whiteboard",
     "form": {
       "title": "Title",
+      "space": "Space",
       "create": "Create",
       "edit": "Change whiteboard",
       "noAi": "Lock for AI",

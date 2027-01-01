@@ -1,20 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 import { ChangedMeanwhile } from '@/features/shared/ChangedMeanwhile'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
 import { HelpCheck } from '@/features/shared/help/HelpCheck'
 import { useOpenedRow } from '@/features/shared/opened'
-import type { Schemas } from '@/lib/api'
+import { useSpaceName } from '@/features/spaces/useSpaceName'
+import type { Schemas, Space } from '@/lib/api'
 import { bodySchema } from '@/lib/schemas'
 import { boardQuery, useBoardMutations, useCreateBoard, type Board } from './queries'
 
 const createSchema = bodySchema('BoardCreate')
 const updateSchema = bodySchema('BoardUpdate')
+type SpaceRef = Pick<Space, 'id' | 'name'>
 const FIELD_LABELS = { title: 'boards.form.title', no_ai: 'boards.form.noAi' }
 
 /** What of a board its list has too. */
@@ -26,14 +30,14 @@ const bodyOf = ({ title, no_ai, version }: BoardRow): Schemas['BoardUpdate'] => 
   version,
 })
 
-/** A new whiteboard of the space: its title is all it needs. */
+/** A new whiteboard in one of `spaces`; with one there is nothing to choose. */
 export function NewBoardDialog({
-  spaceId,
+  spaces,
   open,
   onOpenChange,
   onMade,
 }: {
-  spaceId: string
+  spaces: SpaceRef[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onMade: (board: Board) => void
@@ -46,7 +50,7 @@ export function NewBoardDialog({
           <DialogTitle>{t('boards.create')}</DialogTitle>
         </DialogHeader>
         {open && (
-          <NewBoardForm spaceId={spaceId} onMade={onMade} onCancel={() => onOpenChange(false)} />
+          <NewBoardForm spaces={spaces} onMade={onMade} onCancel={() => onOpenChange(false)} />
         )}
       </DialogContent>
     </Dialog>
@@ -54,15 +58,17 @@ export function NewBoardDialog({
 }
 
 function NewBoardForm({
-  spaceId,
+  spaces,
   onMade,
   onCancel,
 }: {
-  spaceId: string
+  spaces: SpaceRef[]
   onMade: (board: Board) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const nameOf = useSpaceName()
+  const [spaceId, setSpaceId] = useState(spaces[0]!.id)
   const create = useCreateBoard(spaceId)
   const form = useForm<Schemas['BoardCreate']>({
     resolver: zodResolver(createSchema),
@@ -77,6 +83,19 @@ function NewBoardForm({
       <Field label={t('boards.form.title')} error={form.formState.errors.title?.message}>
         {(props) => <Input {...props} autoFocus {...form.register('title')} />}
       </Field>
+      {spaces.length > 1 && (
+        <Field label={t('boards.form.space')}>
+          {(props) => (
+            <NativeSelect {...props} value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
+              {spaces.map((space) => (
+                <option key={space.id} value={space.id}>
+                  {nameOf(space)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </Field>
+      )}
       <SaveError error={create.error} />
       <FormActions>
         <Button type="button" variant="outline" onClick={onCancel}>

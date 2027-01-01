@@ -116,6 +116,7 @@ function unsaved(item: NewItem): Item {
     z: 0,
     source_id: null,
     target_id: null,
+    votes: [],
     ...item,
     author: null,
     deleted: false,
