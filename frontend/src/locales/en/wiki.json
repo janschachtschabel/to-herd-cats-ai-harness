@@ -100,7 +100,9 @@
       "below": "“{{title}}” is now below “{{parent}}”.",
       "toTop": "“{{title}}” is now at the top level.",
       "reordered": "“{{title}}” is now in its new place.",
-      "back": "“{{title}}” is back in its old place."
+      "back": "“{{title}}” is back in its old place.",
+      "locked": "With its new place it is now locked for AI.",
+      "stillLocked": "The lock for AI stays."
     },
     "tags": {
       "title": "Page tags",

@@ -71,6 +71,7 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.models_base import Base, OrgScoped, UuidPk, utcnow
+from app.core.principal import PrincipalType
 from app.modules.messaging.notification_targets import TARGET
 
 
@@ -272,6 +273,9 @@ class Notification(UuidPk, OrgScoped, Base):
     page_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("page.id", ondelete="CASCADE")
     )
+    # Who last changed that page (the page itself also names who only marked or locked it).
+    author_type: Mapped[PrincipalType | None] = mapped_column(String(16))
+    author_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
     # day at 00:00 UTC, as all-day days float); NULL otherwise.
     occurs_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

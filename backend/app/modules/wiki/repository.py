@@ -85,12 +85,17 @@ class PageRepository:
             stmt = stmt.with_for_update()
         return await self.session.scalar(stmt)
 
-    async def live_in_space(self, space_id: uuid.UUID, page_id: uuid.UUID) -> Page | None:
+    async def live_in_space(
+        self, space_id: uuid.UUID, page_id: uuid.UUID, *, hold: bool = False
+    ) -> Page | None:
+        """With `hold`, nobody changes the page until the transaction ends."""
         stmt = (
             select(Page)
             .where(self._live(), Page.space_id == space_id, Page.id == page_id)
             .execution_options(populate_existing=True)
         )
+        if hold:
+            stmt = stmt.with_for_update(read=True)
         return await self.session.scalar(stmt)
 
     async def by_path(self, space_id: uuid.UUID, path: str) -> Page | None:

@@ -156,7 +156,7 @@ class ActivityRepository:
         about_event_proposal = Notification.event_proposal_id.is_not(None)
         about_page = Notification.page_id.is_not(None)
         author_id = case(
-            (about_page, activity_pages.PAGE.updated_by_id),
+            (about_page, Notification.author_id),
             (about_event_proposal, activity_proposals.PROPOSAL.c.agent_id),
             (about_account, Notification.account_id),
             (about_automation, AUTOMATION.c.agent_id),
@@ -166,7 +166,7 @@ class ActivityRepository:
             else_=Message.author_id,
         )
         author_type = case(
-            (about_page, activity_pages.PAGE.updated_by_type),
+            (about_page, Notification.author_type),
             (about_event_proposal, literal("agent", String)),
             (about_account, literal("user", String)),
             (about_automation, literal("agent", String)),
