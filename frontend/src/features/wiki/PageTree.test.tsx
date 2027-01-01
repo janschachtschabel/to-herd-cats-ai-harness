@@ -151,7 +151,7 @@ describe('the page tree', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Link kopieren' }))
     expect(await screen.findByText('Link kopiert.')).toBeInTheDocument()
     expect(await navigator.clipboard.readText()).toBe(
-      `${window.location.origin}/go/page/${holiday.id}`,
+      `${window.location.origin}/go/page/${holiday.id}?file=true`,
     )
   })
 })

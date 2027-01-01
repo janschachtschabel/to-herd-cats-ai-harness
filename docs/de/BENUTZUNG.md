@@ -7,14 +7,23 @@ Absatz vor und verweist auf das Dokument, in dem alles Weitere steht. Was du sie
 hängt von deinen Rechten ab: Was du nicht sehen darfst, gibt es für dich nicht, auch
 nicht in der Suche.
 
-Links steht die **Seitenleiste**: oben die Suche und „Aktivität“, darunter die Gruppen
+Links steht die **Seitenleiste**: oben „Aktivität“, darunter die Gruppen
 „Arbeit“ (Aufgaben, Kalender, falls eingerichtet E-Mail), „Bereiche“, „Kanäle“,
 „Direktnachrichten“ und „KI-Agenten“. Ein Klick auf die Überschrift klappt eine Gruppe zu
 oder auf, und so bleibt sie. Solange du nichts selbst wählst, sind die drei Gruppen offen,
 die du zuletzt benutzt hast. Eine zugeklappte Gruppe zeigt weiter die Seite, auf der du
 bist, und was auf dich wartet, etwa ungelesene Nachrichten. Eine lange Gruppe zeigt zuerst
 das zuletzt Benutzte; „Weitere anzeigen“ zeigt den Rest. Das merkt sich dein Browser, nur
-für dich. **Strg+K** öffnet die Suche und die Befehlspalette von überall. Hat
+für dich.
+
+Oben steht auf jeder Seite der **Schnellzugriff**: die Suche, der Knopf **„Neu“** und der
+Stern **„Merkliste“**. „Neu“ legt von überall ein Ticket, eine Seite, einen
+Termin, eine Direktnachricht oder ein Whiteboard an, je nachdem, was du darfst. Mit dem Stern
+an einer Seite oder einem Ticket merkst du dir etwas; deine Merkliste ist auf jedem deiner
+Geräte da, und niemand sonst sieht sie. Was du zuletzt geöffnet hast, weiß nur dein Browser.
+
+**Strg+K** öffnet die Suche und die Befehlspalette von überall. Solange du nichts tippst,
+zeigt sie, was du zuletzt geöffnet hast. Hat
 eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
 Aufgaben und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
 sie zu finden. Fährst du über ein

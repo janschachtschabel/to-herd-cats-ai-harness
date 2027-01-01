@@ -1,0 +1,24 @@
+{
+  "quick": {
+    "menu": "Saved and recent",
+    "favorite": "Favourite",
+    "favorites": "Favourites",
+    "noFavorites": "None yet. The star on a page or ticket keeps it here.",
+    "recent": "Opened recently",
+    "noRecent": "Nothing opened yet. Pages and tickets you open are listed here.",
+    "new": {
+      "open": "New",
+      "ticket": "Ticket",
+      "page": "Page",
+      "event": "Event",
+      "dm": "Direct message",
+      "board": "Whiteboard"
+    }
+  },
+  "errors": {
+    "favorites": {
+      "not_found": "This no longer exists, or you may not see it.",
+      "limit": "You can keep at most 100 favourites. Remove another one first."
+    }
+  }
+}

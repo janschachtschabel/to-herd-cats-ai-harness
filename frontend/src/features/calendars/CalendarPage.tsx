@@ -23,7 +23,7 @@ import { DayView } from './views/DayView'
 import { MonthView } from './views/MonthView'
 import { WeekView } from './views/WeekView'
 import { useHiddenCalendars } from './visibility'
-import { useLinkedSubscription } from './linked'
+import { useLinkedCreate, useLinkedSubscription } from './linked'
 import { useOpening } from './opening'
 import { ProposalStrip } from './proposals/ProposalStrip'
 import { SubscriptionDialog } from './subscriptions/SubscriptionDialog'
@@ -57,6 +57,7 @@ export function CalendarPage({
   const heading = useRef<HTMLHeadingElement>(null)
   const eventFocus = useReturnFocus(heading)
   const createFocus = useReturnFocus(heading)
+  const rememberCreate = createFocus.remember
   const focusHeading = useRef(false)
   const [subscribed, setSubscribed] = useState<CalendarGroup['calendars'][number] | null>(null)
 
@@ -99,10 +100,22 @@ export function CalendarPage({
     remember: eventFocus.remember,
     leave,
   })
+  const known = !sources.calendars.isPending && !sources.spaces.isPending
+  const create = useCallback(() => {
+    rememberCreate()
+    setCreating(true)
+  }, [rememberCreate])
+  useLinkedCreate({
+    asked: search.create === true,
+    possible: writable.length > 0,
+    known,
+    onOpen: create,
+    onDone: useCallback(() => leave({ create: undefined }), [leave]),
+  })
   useLinkedSubscription({
     calendarId: search.subscription,
     groups: sources.groups,
-    known: !sources.calendars.isPending && !sources.spaces.isPending,
+    known,
     onOpen: setSubscribed,
     onDone: useCallback(() => leave({ subscription: undefined }), [leave]),
   })
@@ -149,13 +162,7 @@ export function CalendarPage({
                 linked={sources.hasExternal}
               />
               {writable.length > 0 && (
-                <Button
-                  type="button"
-                  onClick={() => {
-                    createFocus.remember()
-                    setCreating(true)
-                  }}
-                >
+                <Button type="button" onClick={create}>
                   <Plus aria-hidden />
                   {t('calendar.create')}
                 </Button>

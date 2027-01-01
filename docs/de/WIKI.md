@@ -206,7 +206,7 @@ Editor. Der Markdown-Editor bleibt für alle, die ihn lieber nehmen: „Weitere 
   macht mit derselben Datei weiter: hier, bei den Anhängen einer Seite und bei Dateien im
   visuellen Editor. Meldet sich inzwischen jemand anderes an, auch in einem anderen Tab,
   geht eine wartende Datei nicht mehr hinaus.
-- **Suche:** Strg+K (oder „Suche“ in der Seitenleiste) durchsucht Titel und Inhalt
+- **Suche:** Strg+K (oder das Suchfeld oben) durchsucht Titel und Inhalt
   aller Seiten, die man lesen darf, optional nur im aktuellen Bereich; mit dem
   semantischen Index auch nach Bedeutung ([KI.md](KI.md#suchen-nach-wörtern-und-nach-bedeutung)). Entwürfe findet
   nur, wer sie sehen darf. Erfasst wird der ganze Inhalt, außer wenn PostgreSQL ihn

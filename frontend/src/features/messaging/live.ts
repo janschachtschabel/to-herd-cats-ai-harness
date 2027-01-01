@@ -19,6 +19,7 @@ import { proposalEventKeys } from '@/features/proposals/live'
 import { proposalKeys } from '@/features/proposals/queries'
 import { skillProposalKeys } from '@/features/skills/proposals/queries'
 import { skillKeys } from '@/features/skills/queries'
+import { quickKeys } from '@/features/quick/queries'
 import { ticketKeys } from '@/features/tickets/keys'
 import { sprintEventKeys, ticketEventKeys } from '@/features/tickets/live'
 import { useLive, type LiveEvent } from '@/lib/live'
@@ -77,6 +78,7 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
         mailKeys.all,
         peopleKeys.all,
         boardKeys.all,
+        quickKeys.all,
       ]
     case 'access.changed':
       // Reload whatever is shown; what is gone answers 404 and is dropped.

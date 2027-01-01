@@ -4711,6 +4711,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Favorites
+         * @description Kept last first; without what one may not read (any more).
+         */
+        get: operations["list_favorites_api_favorites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/favorites/{kind}/{target_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep Favorite */
+        put: operations["keep_favorite_api_favorites__kind___target_id__put"];
+        post?: never;
+        /** Let Favorite Go */
+        delete: operations["let_favorite_go_api_favorites__kind___target_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mail/apps": {
         parameters: {
             query?: never;
@@ -5846,6 +5884,27 @@ export interface paths {
         put?: never;
         /** Answer Question */
         post: operations["answer_question_api_questions__question_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quick-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Name Targets
+         * @description The titles of those of the pages and tickets one may read now, in no order. Nothing
+         *     of the question is kept.
+         */
+        get: operations["name_targets_api_quick_access_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14431,6 +14490,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** Page[QuickTargetOut] */
+        Page_QuickTargetOut_: {
+            /** Items */
+            items: components["schemas"]["QuickTargetOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[RemoteCalendarOut] */
         Page_RemoteCalendarOut_: {
             /** Items */
@@ -15287,6 +15353,29 @@ export interface components {
          * @enum {string}
          */
         QuestionState: "pending" | "answered" | "expired";
+        /**
+         * QuickTargetOut
+         * @description A page or a ticket with what a link to it needs.
+         */
+        QuickTargetOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["TargetKind"];
+            /** Number */
+            number: number | null;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+            /** Title */
+            title: string;
+        };
         /**
          * ReactionOut
          * @description People who reacted with `emoji`; `mine`: the caller among them.
@@ -16804,6 +16893,11 @@ export interface components {
             /** Model */
             model: string;
         };
+        /**
+         * TargetKind
+         * @enum {string}
+         */
+        TargetKind: "page" | "ticket";
         /** TargetOut */
         TargetOut: {
             /**
@@ -28017,6 +28111,98 @@ export interface operations {
             };
         };
     };
+    list_favorites_api_favorites_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_QuickTargetOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_favorite_api_favorites__kind___target_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["TargetKind"];
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    let_favorite_go_api_favorites__kind___target_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["TargetKind"];
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_mail_apps_api_mail_apps_get: {
         parameters: {
             query?: {
@@ -30428,6 +30614,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    name_targets_api_quick_access_get: {
+        parameters: {
+            query?: {
+                page?: string[];
+                ticket?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickTargetOut"][];
                 };
             };
             /** @description Validation Error */

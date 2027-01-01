@@ -45,7 +45,8 @@
     },
     "fields": {
       "title": "Title",
-      "parent": "Parent page"
+      "parent": "Parent page",
+      "space": "Space"
     },
     "parent": {
       "top": "None (top level)"

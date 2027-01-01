@@ -95,8 +95,9 @@ export function PageActions({ page }: { page: WikiPage }) {
                 </DropdownMenuItem>
               </>
             )}
-            {/* By its id: it holds when the page is renamed or moved. */}
-            <DropdownMenuItem onSelect={() => void copyLink(t, `/go/page/${page.id}`)}>
+            {/* By its id: it holds when the page is renamed or moved; `file`: the page
+                itself, without its discussion. */}
+            <DropdownMenuItem onSelect={() => void copyLink(t, `/go/page/${page.id}?file=true`)}>
               <Link2 aria-hidden />
               {t('copyLink.action')}
             </DropdownMenuItem>

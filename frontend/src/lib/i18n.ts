@@ -27,6 +27,7 @@ import deSystem from '@/locales/de/system.json'
 import deAudit from '@/locales/de/audit.json'
 import deHelp from '@/locales/de/help.json'
 import dePeople from '@/locales/de/people.json'
+import deQuick from '@/locales/de/quick.json'
 import deSetup from '@/locales/de/setup.json'
 import enAgents from '@/locales/en/agents.json'
 import enBackup from '@/locales/en/backup.json'
@@ -55,6 +56,7 @@ import enSystem from '@/locales/en/system.json'
 import enAudit from '@/locales/en/audit.json'
 import enHelp from '@/locales/en/help.json'
 import enPeople from '@/locales/en/people.json'
+import enQuick from '@/locales/en/quick.json'
 import enSetup from '@/locales/en/setup.json'
 
 export const SUPPORTED_LOCALES = ['de', 'en'] as const
@@ -79,7 +81,7 @@ type Tree = { [key: string]: string | Tree }
  *  `runs.json`, `approvals.json`, `automations.json`, `mcp.json`, `tokens.json`, `external.json`,
  *  `signin.json`, `backup.json`, `totp.json`, `security.json`, `calendars.json`,
  *  `drive.json`, `mail.json`, `system.json`, `help.json`, `audit.json`, `setup.json`,
- *  `people.json`, `boards.json`):
+ *  `people.json`, `boards.json`, `quick.json`):
  *  groups
  *  such as `errors` are merged key by key. */
 export function mergeResources(...trees: Tree[]): Tree {
@@ -126,6 +128,7 @@ void i18n.use(initReactI18next).init({
         deAudit,
         deSetup,
         dePeople,
+        deQuick,
       ),
     },
     en: {
@@ -158,6 +161,7 @@ void i18n.use(initReactI18next).init({
         enAudit,
         enSetup,
         enPeople,
+        enQuick,
       ),
     },
   },

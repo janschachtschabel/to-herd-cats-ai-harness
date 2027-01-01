@@ -35,7 +35,7 @@ describe('sidebar groups', () => {
     const order = [...nav().querySelectorAll('[data-section]')].map((s) =>
       s.getAttribute('data-section'),
     )
-    expect(order).toEqual(['search', 'activity', 'work', 'spaces', 'channels', 'direct', 'agents'])
+    expect(order).toEqual(['activity', 'work', 'spaces', 'channels', 'direct', 'agents'])
     expect(['Arbeit', 'Bereiche', 'Kanäle', 'Direktnachrichten', 'KI-Agenten'].map(open)).toEqual([
       true,
       true,

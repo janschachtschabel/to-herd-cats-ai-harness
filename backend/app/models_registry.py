@@ -42,6 +42,7 @@ from app.modules.calendars.sync.remote_deletion_models import CalendarRemoteDele
 from app.modules.connectors.models import Connector
 from app.modules.drive.link_models import DriveLink
 from app.modules.drive.models import DriveAccount
+from app.modules.favorites.models import Favorite
 from app.modules.groups.models import Group, GroupMember
 from app.modules.integrations.models import IntegrationSetting
 from app.modules.mail.attempt_models import MailSendAttempt
@@ -117,6 +118,7 @@ __all__ = [
     "CalendarSyncConflict",
     "CalendarRemoteDeletion",
     "CalendarEventProposal",
+    "Favorite",
     "IntegrationSetting",
     "MailDraft",
     "MailRef",

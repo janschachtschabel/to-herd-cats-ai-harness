@@ -3,8 +3,7 @@ import type { Me, Permission } from '@/lib/api'
 /** The milestone this build is at; sections of later milestones stay hidden. */
 export const CURRENT_MILESTONE = 6
 
-export type SectionId =
-  'activity' | 'search' | 'channels' | 'direct' | 'spaces' | 'work' | 'agents' | 'admin'
+export type SectionId = 'activity' | 'channels' | 'direct' | 'spaces' | 'work' | 'agents' | 'admin'
 
 export interface NavSection {
   id: SectionId
@@ -14,11 +13,9 @@ export interface NavSection {
   anyOf?: Permission[]
 }
 
-/** The sidebar, top to bottom (design 2026-12-25-seitenleiste): the search and what is
- *  new, the daily work, then the places and conversations, and working with agents; the
+/** The sidebar, top to bottom (design 2026-12-25-seitenleiste): what is new, the daily work, then the places and conversations, and working with agents; the
  *  administration at the foot. */
 export const NAV_SECTIONS: readonly NavSection[] = [
-  { id: 'search', milestone: 2 },
   { id: 'activity', milestone: 3 },
   { id: 'work', milestone: 4 },
   { id: 'spaces', milestone: 1 },
