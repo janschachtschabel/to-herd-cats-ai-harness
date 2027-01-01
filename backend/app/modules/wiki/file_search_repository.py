@@ -116,14 +116,16 @@ class FileSearchRepository:
         joined to it, and only the files that passed are ranked (review M5 RA5-2: no
         work, and so no time, for what she may not see). A query with no positive
         term (`-wort` alone) matches nothing here: the index could not serve it, and
-        every conversion would be read."""
+        every conversion would be read. The whole statement asks that too: a plan that
+        hashes the conversions reads them before it finds the first step empty."""
         query = _query(q)
+        positive = func.querytree(query) != "T"
         conversion = AttachmentConversion
         matched = (
             select(conversion.attachment_id.label("id"))
             .where(
                 conversion.org_id == self.scope.org_id,
-                func.querytree(query) != "T",
+                positive,
                 conversion.search_tsv.op("@@")(query),
             )
             .cte("matched")
@@ -135,7 +137,7 @@ class FileSearchRepository:
             .join(Attachment, Attachment.id == matched.c.id)
             .join(Page, Page.id == Attachment.page_id)
             .join(_RANKED, _RANKED.attachment_id == matched.c.id)
-            .where(self._sight(space_id, ai))
+            .where(positive, self._sight(space_id, ai))
         )
 
     async def ranks(
