@@ -104,6 +104,7 @@ def parse(formula: str) -> Parsed:
     """A formula that begins with "="."""
     if len(formula) > MAX_LENGTH:
         raise FormulaProblem(f"the formula is longer than {MAX_LENGTH} characters")
+    formula = formula.replace("\r\n", "\n")
     if plain(formula) != formula:
         raise FormulaProblem("it holds a sign no spreadsheet can store")
     tokens = _tokens(formula[1:])

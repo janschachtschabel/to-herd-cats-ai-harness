@@ -3,8 +3,9 @@ column's format wants it, or a `CellProblem` that says what is wrong where."""
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 
+from app.modules.office import days
 from app.modules.office.formula_text import column_letters
 from app.modules.office.formulas import CellProblem, Grid, Result, work_out
 from app.modules.office.signs import plain
@@ -15,17 +16,13 @@ MAX_ROWS = 5_000
 MAX_CELLS = 50_000
 MAX_CELL_CHARS = 32_767  # Excel's own
 MAX_NAME = 31
-SHORTENED = 10**11  # from here Excel shows a whole number as 1.2E+11: written as text
+LONGEST = 10**15  # from here a whole number would lose digits
 
 type CellIn = str | float | bool | None
 
 NUMBERS = frozenset({"number", "integer", "eur", "usd", "gbp", "chf"})
 FORMATS = (*sorted(NUMBERS), "text", "plain", "percent", "date", "datetime")
 _NUMBER = re.compile(r"[+-]?\d{1,15}(\.\d{1,15})?", re.ASCII)
-_DAY = re.compile(r"\d{4}-\d\d-\d\d", re.ASCII)
-_MOMENT = re.compile(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?", re.ASCII)
-_EPOCH = datetime(1899, 12, 30)
-_FIRST_DAY = date(1900, 3, 1)  # before it Excel counts a day that never was
 _NAME_TABOO = frozenset("[]:*?/\\")
 
 
@@ -138,9 +135,9 @@ def _value(cell: str | float | bool, shape: str) -> str | float | bool:
             raise ValueError("this is not a number a spreadsheet can hold")
         if shape in ("date", "datetime"):
             raise ValueError("a date is written as text, like 2027-01-31")
-        if isinstance(cell, int) and shape in ("text", "plain") and abs(cell) >= SHORTENED:
-            return str(cell)
-        if isinstance(cell, int) and abs(cell) >= 10**15:
+        if isinstance(cell, int) and abs(cell) >= LONGEST:
+            if shape in ("text", "plain"):
+                return str(cell)
             raise ValueError("a number keeps 15 digits; put a longer one into a text column")
         return float(cell)
     if isinstance(cell, bool) or shape in ("text", "plain"):
@@ -153,17 +150,18 @@ def _value(cell: str | float | bool, shape: str) -> str | float | bool:
 
 
 def _moment(written: str, shape: str) -> float:
-    pattern, example = (_DAY, "2027-01-31") if shape == "date" else (_MOMENT, "2027-01-31T14:30")
+    pattern, example = (
+        (days.DAY, "2027-01-31") if shape == "date" else (days.MOMENT, "2027-01-31T14:30")
+    )
     try:
         if not pattern.fullmatch(written):
             raise ValueError
         moment = datetime.fromisoformat(written)
     except ValueError:
         raise ValueError(f'"{written[:40]}" is no {shape}; write it like {example}') from None
-    if moment.date() < _FIRST_DAY:
+    if moment.date() < days.FIRST:
         raise ValueError("a spreadsheet knows no date before 1900-03-01; use a text column")
-    passed = moment - _EPOCH
-    return passed.days + passed.seconds / 86_400
+    return days.counted(moment)
 
 
 def _clean(text: str) -> str:

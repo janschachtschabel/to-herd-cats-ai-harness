@@ -35,6 +35,9 @@ class _Table:
     sides: list[str] = field(default_factory=list)
 
 
+_CONTAINERS = ("bullet_list_open", "ordered_list_open", "table_open", "list_item_close")
+
+
 class Blocks:
     def __init__(self, links: Links) -> None:
         self.links = links
@@ -50,6 +53,10 @@ class Blocks:
             self._token(token)
 
     def _token(self, token: Token) -> None:
+        if token.type in _CONTAINERS and self.lists and self.lists[-1].first:
+            # What an item begins with a list or a table is numbered above it; so is an
+            # item without any words.
+            self._paragraph("ListParagraph", "")
         match token.type:
             case "inline":
                 self._inline(token)
@@ -67,8 +74,6 @@ class Blocks:
                 self.lists.pop()
             case "list_item_open":
                 self.lists[-1].first = True
-            case "list_item_close" if self.lists[-1].first:  # an empty item counts too
-                self._paragraph("ListParagraph", "")
             case "blockquote_open":
                 self.quotes += 1
             case "blockquote_close":

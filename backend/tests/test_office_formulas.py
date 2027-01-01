@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 import pytest
 
+from app.modules.office.days import read
 from app.modules.office.formula_text import FormulaProblem, parse
 from app.modules.office.formulas import MAX_WORK, CellProblem, Grid, work_out
 
@@ -165,11 +166,23 @@ def test_odd_text_is_refused_at_once(formula: str) -> None:
         ('=COUNTIF(Daten!B2:B5,"1E999")', 0),
         ('="ä"<"b"', True),
         ('="ä"="a"', False),
+        ('=COUNTIF(Daten!A2:A5,">AA")', 1),
+        ("=999999999999999-999999999999998", 1),
+        ('=-0&""', "0"),
+        ('=COUNTIF(Daten!C2:C5,">2027-01-01")', 2),
+        ('=COUNTIF(Daten!C2:C5,"2027-01-31")', 1),
+        ('=SUMIF(Daten!C2:C5,">=2027-01-31T00:00",Daten!B2:B5)', 15),
+        ('=COUNTIF(Daten!D2:D5,"<P")', 2),
+        ('=COUNTIF(Daten!D2:D5,">P")', 1),
+        ('="a\r\nb"', "a\nb"),
     ],
 )
 def test_numbers_as_a_spreadsheet_sees_them(formula: str, value: object) -> None:
     """Review of 1 Jan 2027, findings 5 and 6; the values are LibreOffice's."""
-    assert _value(formula, ["4711", "4712", "4711", "ab"], [10.0, 20.0, 5.0, 40.0]) == value
+    days = [read(day) for day in ("2027-01-31", "2026-01-31", "2027-03-01")]
+    names = ["Özil", "Maier", "Zorn"]
+    numbers = [10.0, 20.0, 5.0, 40.0]
+    assert _value(formula, ["4711", "4712", "4711", "ab"], numbers, days, names) == value
 
 
 @pytest.mark.parametrize(

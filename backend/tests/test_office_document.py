@@ -159,3 +159,12 @@ def test_a_deep_list_keeps_its_words_or_is_refused() -> None:
 
 def test_an_empty_item_is_counted() -> None:
     assert _part(_file("1. a\n2.\n3. c"), "word/document.xml").count("<w:numPr>") == 3
+
+
+def test_an_item_that_begins_with_a_list_or_a_table_is_numbered_above_it() -> None:
+    nested = _part(_file("1. - x\n   - y\n2. z"), "word/document.xml")
+    assert nested.count("<w:numPr>") == 4
+    assert nested.index('<w:numId w:val="2"/>') < nested.index("x</w:t>")
+    table = _part(_file("1. |a|\n   |-|\n   |b|\n2. z"), "word/document.xml")
+    assert table.count("<w:numPr>") == 2
+    assert table.index("<w:numPr>") < table.index("<w:tbl>")

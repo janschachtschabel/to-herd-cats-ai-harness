@@ -10,6 +10,7 @@ from collections.abc import Callable, Sequence
 from decimal import ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import Any, NamedTuple
 
+from app.modules.office import days
 from app.modules.office.formula_text import FormulaProblem
 
 type Value = float | str | bool | None  # None: an empty cell
@@ -68,13 +69,15 @@ def _rank(value: Value, other: Value) -> tuple[int, float | tuple[str, str]]:
         return (2, 0.0) if isinstance(other, bool) else (0, 0.0)
     if isinstance(value, bool):
         return (2, float(value))
-    # An ä stands beside the a, as in a dictionary, and is still another letter.
-    return (1, (_base(value), value.casefold())) if isinstance(value, str) else (0, _seen(value))
+    return (1, _word(value)) if isinstance(value, str) else (0, _seen(value))
 
 
-def _base(value: str) -> str:
-    parts = unicodedata.normalize("NFD", value.casefold())
-    return "".join(sign for sign in parts if not unicodedata.combining(sign))
+def _word(value: str) -> tuple[str, str]:
+    """An ä stands beside the a, as in a dictionary, and is still another letter. Only a
+    text's beginning is taken apart: it is dear, and nobody orders texts by more."""
+    folded = value.casefold()
+    parts = unicodedata.normalize("NFD", folded[:255])
+    return "".join(sign for sign in parts if not unicodedata.combining(sign)), folded
 
 
 def _seen(value: float) -> float:
@@ -85,6 +88,8 @@ def _seen(value: float) -> float:
 def _sum(left: float, right: float) -> float:
     """What is only the noise of two numbers that cancel out is nothing."""
     total = left + right
+    if left.is_integer() and right.is_integer():
+        return total
     return 0.0 if abs(total) < max(abs(left), abs(right)) * 2**-48 else total
 
 
@@ -96,7 +101,7 @@ def combine(sign: str, sides: Sequence[Value]) -> float | str:
         return joined
     numbers = [number(side) for side in sides]
     if sign == "neg":
-        return -numbers[0]
+        return -numbers[0] or 0.0  # never -0
     if sign == "%":
         return numbers[0] / 100
     left, right = numbers
@@ -230,11 +235,11 @@ def _criterion(wanted: Value) -> Callable[[Value], bool]:
         return _by_number(sign, read)
     if sign == "=" and rest.upper() in ("TRUE", "FALSE"):
         return _criterion(rest.upper() == "TRUE")
-    target = rest.casefold()  # once, as it may be long
+    target = _word(rest)
 
     def fits(value: Value) -> bool:
-        if isinstance(value, str) or (value is None and not target):
-            return _ORDERS[sign]((value or "").casefold(), target)
+        if isinstance(value, str) or (value is None and not rest):
+            return _ORDERS[sign](_word(value or ""), target)
         return sign == "<>"
 
     return fits
@@ -243,7 +248,7 @@ def _criterion(wanted: Value) -> Callable[[Value], bool]:
 def _read_as_number(value: str) -> float | None:
     found = _NUMBER.fullmatch(value)
     if found is None:
-        return None
+        return days.read(value)
     return float(found[1]) / (100 if found[2] else 1)
 
 

@@ -18,6 +18,7 @@ TOTAL = {"bold": True, "top": 1}
 _CODES: dict[str, str | int] = {
     "text": "General",
     "plain": "General",
+    "whole": "0",  # as General shows 12 digits and more as 1.5E+11
     "number": "#,##0.00",
     "integer": "#,##0",
     "eur": '#,##0.00 "€"',
@@ -82,7 +83,8 @@ def _write(
             result = results.get((key, row, at))
             value = result.value if result else grid.values.get((row, at))
             long = isinstance(value, str) and (len(value) > WIDEST or "\n" in value)
-            style = styles.of(column.format, total=row == laid.total_row, wrap=long)
+            shape = "whole" if _is_long(value, column.format) else column.format
+            style = styles.of(shape, total=row == laid.total_row, wrap=long)
             if value is not None:
                 widest = max(widest, _length(value, column.format))
             if result:
@@ -106,6 +108,11 @@ def _write(
         page.set_landscape()
 
 
+def _is_long(value: str | float | bool | None, shape: str) -> bool:
+    whole = isinstance(value, float) and value.is_integer() and 1e11 <= abs(value) < 1e15
+    return whole and shape in ("text", "plain")
+
+
 def _shown(value: str | float | bool) -> str | float | bool:
     """A whole number without its ".0", which some readers would show."""
     whole = isinstance(value, float) and value.is_integer() and abs(value) < 1e15
@@ -119,7 +126,7 @@ def _length(value: str | float | bool, shape: str) -> int:
     if isinstance(value, bool) or shape in _WIDTHS:
         return _WIDTHS.get(shape, 8)
     if shape in ("text", "plain"):
-        return len(format(value, ".10g"))
+        return len(format(value, ".0f" if _is_long(value, shape) else ".10g"))
     if shape == "percent":
         return len(f"{value:.1%}")
     return len(f"{value:,.2f}") + (4 if shape in ("eur", "usd", "gbp", "chf") else 0)

@@ -8,7 +8,7 @@ import pytest
 
 from app.modules.conversion.xlsx_text import from_xlsx
 from app.modules.office.formulas import CellProblem
-from app.modules.office.sheets import Column, Sheet, SheetProblem
+from app.modules.office.sheets import CellIn, Column, Sheet, SheetProblem
 from app.modules.office.spreadsheet import xlsx
 
 
@@ -138,3 +138,13 @@ def test_signs_xml_has_no_place_for() -> None:
     with pytest.raises(SheetProblem):
         xlsx("t", [Sheet("a\uffff", [Column("A")], [])])
     assert "ab" in _part("xl/sharedStrings.xml", Sheet("S", [Column("A")], [["a\uffff\x01b"]]))
+
+
+def test_large_whole_numbers_are_still_added_up() -> None:
+    """Second review of 1 Jan 2027, N1: as texts they fell out of every total."""
+    rows: list[list[CellIn]] = [[150000000000], [250000000000], [5], ["=SUM(A2:A4)"]]
+    sheet = Sheet("S", [Column("A")], rows)
+    assert "400000000005" in _read(sheet)
+    assert 'formatCode="0"' in _part("xl/styles.xml", sheet) or 'numFmtId="1"' in _part(
+        "xl/styles.xml", sheet
+    )
