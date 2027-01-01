@@ -5,7 +5,7 @@
 To Herd Cats ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
 Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
 Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
-aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 56 Bilder, die
+aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 57 Bilder, die
 [Anleitung](BENUTZUNG.md) sagt, wie jeder Teil benutzt wird.
 
 ## Im Browser einrichten
@@ -61,8 +61,9 @@ geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
 
 ## Whiteboards für Ideen
 
-Notizzettel auf einer Fläche ohne Rand, in Rahmen geordnet und mit Pfeilen verbunden, von
-mehreren zugleich. Agenten lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
+Notizzettel und Bilder auf einer Fläche ohne Rand, in Rahmen geordnet und mit Pfeilen
+verbunden, von mehreren zugleich. Das Team stimmt mit Daumen oder Stern ab, und die Rahmen
+laufen nacheinander wie eine Präsentation. Agenten lesen ein Whiteboard und schlagen Notizen vor; es lässt sich
 für KI sperren. Mehr: [Whiteboards](WHITEBOARDS.md).
 
 ![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)

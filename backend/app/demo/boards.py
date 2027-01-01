@@ -1,5 +1,6 @@
 """The demo's whiteboard: Anna and Ben collect ideas for the kick-off, two groups in
-frames, a few arrows and a question beside them, through the public API."""
+frames, an arrow and a question beside them, and what the team voted for, through the public
+API."""
 
 import uuid
 from dataclasses import dataclass
@@ -79,5 +80,17 @@ async def build(
     ]
     question = _item("text", texts.question, x=30, y=340, w=420, h=60, z=1)
     arrow = _item("connection", texts.leads, source_id=programme[2]["id"], target_id=after[0]["id"])
-    await call(people["ben"], "POST", path, {"create": [*after, question, arrow]})
+    cheer = _item("sticker", "🎉", x=1240, y=320, w=96, h=96, z=1)
+    await call(people["ben"], "POST", path, {"create": [*after, question, arrow, cheer]})
+    votes = [
+        ("anna", programme[2], "up"),
+        ("ben", programme[2], "up"),
+        ("clara", programme[2], "up"),
+        ("ben", programme[0], "up"),
+        ("anna", after[1], "up"),
+        ("clara", programme[0], "heart"),
+    ]
+    for person, item, symbol in votes:
+        vote = f"/api/boards/{board['id']}/items/{item['id']}/votes/{symbol}"
+        await call(people[person], "PUT", vote)
     return str(board["id"])

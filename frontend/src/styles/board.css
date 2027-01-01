@@ -50,6 +50,10 @@
   border: 2px solid var(--ring);
   border-radius: 50%;
   opacity: 0;
+  z-index: 1; /* above what the thing shows */
+}
+.board .react-flow__node.selected .board-handle {
+  z-index: 11; /* and, once chosen, above its votes */
 }
 .board .react-flow__node:is(:hover, .selected) .board-handle {
   opacity: 1;
@@ -57,4 +61,42 @@
 .board .react-flow__edge:focus-visible .react-flow__edge-path {
   stroke: var(--ring);
   stroke-width: 4;
+}
+
+/* The corners one pulls: as large on the screen at any zoom (the canvas scales them), and
+   taken hold of well around them, more outwards, so that a small note can still be moved. */
+.board .react-flow__resize-control.handle {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--background);
+  border-radius: 4px;
+  background-color: var(--ring);
+  z-index: 1;
+}
+.board .react-flow__resize-control.handle::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+}
+.board .react-flow__resize-control.handle.top::after {
+  bottom: -8px;
+}
+.board .react-flow__resize-control.handle.bottom::after {
+  top: -8px;
+}
+.board .react-flow__resize-control.handle.left::after {
+  right: -8px;
+}
+.board .react-flow__resize-control.handle.right::after {
+  left: -8px;
+}
+/* The sides too, over a strip rather than a hair. */
+.board .react-flow__resize-control.line:is(.left, .right) {
+  width: 14px;
+}
+.board .react-flow__resize-control.line:is(.top, .bottom) {
+  height: 14px;
+}
+.board .react-flow__resize-control.line {
+  border-color: transparent;
 }

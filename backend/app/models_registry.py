@@ -25,8 +25,10 @@ from app.modules.automations.event_models import AutomationEvent
 from app.modules.automations.models import Automation, AutomationFiring
 from app.modules.backup_drive.models import BackupDrive
 from app.modules.backups.models import BackupRun
+from app.modules.boards.image_models import BoardImage
 from app.modules.boards.item_models import BoardItem
 from app.modules.boards.models import Board, BoardSetting
+from app.modules.boards.vote_models import BoardVote
 from app.modules.calendars.attendee_models import CalendarEventAttendee
 from app.modules.calendars.event_models import CalendarEvent
 from app.modules.calendars.feed_models import CalendarFeed
@@ -98,8 +100,10 @@ __all__ = [
     "AgentMemory",
     "AgentSkill",
     "Board",
+    "BoardImage",
     "BoardItem",
     "BoardSetting",
+    "BoardVote",
     "Calendar",
     "CalendarSetting",
     "CalendarEvent",

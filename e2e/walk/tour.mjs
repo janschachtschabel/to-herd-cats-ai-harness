@@ -44,6 +44,7 @@ const WORDS = {
     library: "From library …",
     libraryDialog: "Skill library",
     installModel: "Install model",
+    play: "Play frames",
     owner: { org: "Harbour Works", name: "Olga Owner", email: "olga@harbour.example" },
     space: "Team North",
     handbook: "Handbook",
@@ -115,6 +116,7 @@ const WORDS = {
     library: "Aus Bibliothek …",
     libraryDialog: "Skill-Bibliothek",
     installModel: "Modell installieren",
+    play: "Rahmen abspielen",
     owner: { org: "Hafenwerk eG", name: "Olga Ober", email: "olga@hafenwerk.example" },
     space: "Team Nord",
     handbook: "Handbuch",
@@ -702,6 +704,11 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     await anna.shot("whiteboard", {
       url: `${spaceUrl}/whiteboards/${boards.items[0].id}`,
       ready: (p) => expect(p.locator(".react-flow__edge")).toHaveCount(1),
+      full: false,
+    });
+    await anna.page.getByRole("button", { name: WORDS.play }).click();
+    await anna.shot("whiteboard-playing", {
+      ready: (p) => expect(p.getByRole("dialog").locator(".board-note").first()).toBeVisible(),
       full: false,
     });
   } finally {

@@ -50,6 +50,13 @@ async def test_a_query_with_only_negated_terms_finds_no_file_and_reads_none(
     scope = FileScope(viewer.org_id, visible_space_ids(viewer), draft_space_ids(viewer))
     stmt = FileSearchRepository(session, scope).ranked("-Tee", space_id=None, ai=None)
     sql = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
-    plan = (await session.execute(text(f"EXPLAIN (ANALYZE, FORMAT JSON) {sql}"))).scalar_one()
-    plan = json.loads(plan) if isinstance(plan, str) else plan
-    assert _scanned(plan[0]["Plan"]) == 0
+    # whatever joins the planner picks from the tables' statistics, which autovacuum may
+    # renew at any time: a plan that hashes the conversions reads them before it finds
+    # the first step empty
+    await session.execute(text("ANALYZE"))
+    for nestloop in ("on", "off"):
+        await session.execute(text(f"SET LOCAL enable_nestloop = {nestloop}"))
+        explained = await session.execute(text(f"EXPLAIN (ANALYZE, FORMAT JSON) {sql}"))
+        plan = explained.scalar_one()
+        plan = json.loads(plan) if isinstance(plan, str) else plan
+        assert _scanned(plan[0]["Plan"]) == 0, nestloop

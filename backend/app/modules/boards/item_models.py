@@ -29,11 +29,14 @@ from app.core.principal import PrincipalType
 
 MAX_ELEMENTS = 1_000  # notes, texts and frames of a board, deleted ones not counted
 MAX_CONNECTIONS = 2_000
+MAX_IMAGES = 100  # of the elements
 TEXT_MAX = 2_000
-LABEL_MAX = 200  # a frame's name, a connection's words
+LABEL_MAX = 200  # a frame's name, a connection's words, what a picture shows
 PLACE_MAX = 1_000_000  # x and y, either way
 SIZE_MIN, SIZE_MAX = 20, 20_000
 LAYER_MAX = 1_000_000
+# What a sticker may be; the browser's list is held to it (`test_board_stickers.py`).
+STICKERS = tuple("👍 👎 ⭐ ❤️ ✅ ❌ ❓ ❗ 💡 🔥 🎉 😀 😂 😍 🤔 😮 😢 😡 👏 🚀".split())
 
 
 class ItemKind(StrEnum):
@@ -41,6 +44,8 @@ class ItemKind(StrEnum):
     TEXT = "text"
     FRAME = "frame"
     CONNECTION = "connection"
+    STICKER = "sticker"  # one sign of `STICKERS`
+    IMAGE = "image"  # its picture: `image_models.BoardImage`
 
 
 class ItemColor(StrEnum):

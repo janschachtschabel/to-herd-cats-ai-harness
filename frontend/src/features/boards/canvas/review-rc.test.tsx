@@ -15,11 +15,11 @@ import { BoardSync } from './sync'
 import { enter, syncFor } from './syncs'
 
 const shown = (sync: BoardSync, id: string) => sync.snapshot().items.get(id)
-function Board({ sync }: { sync: BoardSync }) {
+function Board({ server, sync }: { server: BoardServer; sync: BoardSync }) {
   const snapshot = useSyncExternalStore(sync.subscribe, sync.snapshot)
   return (
     <ReactFlowProvider>
-      <Surface sync={sync} snapshot={snapshot} title="Ideen" canEdit />
+      <Surface sync={sync} extras={server} snapshot={snapshot} title="Ideen" canEdit />
       <Toaster />
     </ReactFlowProvider>
   )
@@ -28,7 +28,7 @@ async function open(items: Partial<Stored>[]) {
   const server = new BoardServer(...items)
   const sync = new BoardSync(server)
   await sync.pull()
-  render(<Board sync={sync} />)
+  render(<Board server={server} sync={sync} />)
   return { server, sync }
 }
 const thing = (id: string) =>

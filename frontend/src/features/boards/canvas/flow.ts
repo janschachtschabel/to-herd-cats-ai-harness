@@ -1,8 +1,8 @@
 import { MarkerType, type Edge, type Node } from '@xyflow/react'
 import type { Box } from './geometry'
-import { PLACE_MAX, type Item } from './items'
+import { PLACE_MAX, type Item, type ItemKind } from './items'
 
-export type BoardNode = Node<{ item: Item }, 'note' | 'text' | 'frame'>
+export type BoardNode = Node<{ item: Item }, Exclude<ItemKind, 'connection'>>
 export type BoardEdge = Edge<{ item: Item }, 'connection'>
 
 /** Frames always lie below everything else, among each other by their own `z`. */

@@ -2,7 +2,8 @@ import { ApiError } from '@/lib/api'
 import { confirmSignedIn, personChanged, samePerson, whileSignedIn } from '@/lib/signedIn'
 import type { BoardApi, Changes, Snapshot } from './api'
 import { nextBatch } from './batch'
-import { fitting, type Item } from './items'
+import { fitting, type Item, type Stored } from './items'
+import { Observed } from './observed'
 import { readLive } from './pages'
 import { bringBack, removal } from './removal'
 import { maySettle, nextChange, waitAfter } from './retries'
@@ -17,7 +18,7 @@ const MAX_REFUSALS = 5
 
 /** A board's contents in this tab: what is stored, and what she did on top of it. One batch
  *  at a time goes out; nothing from outside ever takes an unsent edit away. */
-export class BoardSync {
+export class BoardSync extends Observed {
   private base: Base = new Map()
   private revision = 0
   private pending: Edits = new Map()
@@ -39,7 +40,6 @@ export class BoardSync {
   private doubt = false
   private pulling: Promise<void> | null = null
   private pullAgain: Promise<void> | null = null
-  private readonly listeners = new Set<() => void>()
   private signedIn = whileSignedIn()
   /** Whether the person it was opened for is still the one at this tab. */
   readonly hers = samePerson()
@@ -50,12 +50,8 @@ export class BoardSync {
   private readonly api: BoardApi
 
   constructor(api: BoardApi) {
+    super()
     this.api = api
-  }
-
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => void this.listeners.delete(listener)
   }
 
   snapshot = (): Snapshot => {
@@ -71,11 +67,15 @@ export class BoardSync {
 
   private changed() {
     this.shown = null
-    for (const listener of this.listeners) listener()
+    this.told()
   }
 
-  /** How many look at it now. */
-  watchers = () => this.listeners.size
+  /** What the server answered to something done beside the edits: a vote, a picture. */
+  take = (items: Stored[]) => {
+    this.base = merge(this.base, items)
+    this.review()
+    this.changed()
+  }
 
   /** Reads what is new. Asked again while it reads, it reads once more afterwards: the
    *  first may have begun before what the second was told of. */

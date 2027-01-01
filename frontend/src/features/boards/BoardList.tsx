@@ -1,13 +1,13 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import { Lock, Plus, StickyNote } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { Plus, StickyNote } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useMe } from '@/features/auth/queries'
 import { EmptyState, ErrorState, LoadingState, LoadMore } from '@/features/shared/states'
-import { useWhen } from '@/features/shared/When'
 import { useWiki } from '@/features/wiki/WikiContext'
 import { boardAbilities } from './abilities'
+import { BoardCard } from './BoardCard'
 import { NewBoardDialog } from './BoardDialog'
 import { BoardMenu } from './BoardMenu'
 import { useBoards } from './queries'
@@ -15,13 +15,11 @@ import { useBoards } from './queries'
 /** A space's whiteboards (`/spaces/<id>/whiteboards`) as cards, newest first. */
 export function BoardList() {
   const { t } = useTranslation()
-  const when = useWhen()
   const navigate = useNavigate()
   const { space } = useWiki()
   const abilities = boardAbilities(useMe(), space.my_role)
   const boards = useBoards(space.id)
   const [creating, setCreating] = useState(false)
-  const params = { spaceId: space.id }
   return (
     <section aria-labelledby="boards-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -50,34 +48,9 @@ export function BoardList() {
       ) : (
         <ul className="card-grid gap-3">
           {boards.items.map((board) => (
-            <li
-              key={board.id}
-              className="relative flex items-start justify-between gap-2 rounded-lg border p-4 focus-within:bg-muted/50 hover:bg-muted/50"
-            >
-              <div className="min-w-0">
-                <Link
-                  to="/spaces/$spaceId/whiteboards/$boardId"
-                  params={{ ...params, boardId: board.id }}
-                  className="font-medium break-words after:absolute after:inset-0"
-                >
-                  {board.title}
-                </Link>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t('boards.elements', { count: board.elements })}
-                  {' · '}
-                  {t('boards.changed', { when: when(board.updated_at) })}
-                </p>
-                {board.no_ai && (
-                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    <Lock className="size-3" aria-hidden />
-                    {t('boards.locked')}
-                  </p>
-                )}
-              </div>
-              <div className="relative">
-                <BoardMenu board={board} abilities={abilities} />
-              </div>
-            </li>
+            <BoardCard key={board.id} board={board}>
+              <BoardMenu board={board} abilities={abilities} />
+            </BoardCard>
           ))}
         </ul>
       )}
@@ -89,13 +62,13 @@ export function BoardList() {
       />
       {abilities.edit && (
         <NewBoardDialog
-          spaceId={space.id}
+          spaces={[space]}
           open={creating}
           onOpenChange={setCreating}
           onMade={(board) =>
             void navigate({
               to: '/spaces/$spaceId/whiteboards/$boardId',
-              params: { ...params, boardId: board.id },
+              params: { spaceId: space.id, boardId: board.id },
             })
           }
         />

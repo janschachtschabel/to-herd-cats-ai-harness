@@ -3289,6 +3289,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List All Boards
+         * @description The boards of every space one belongs to, the one changed last first.
+         */
+        get: operations["list_all_boards_api_boards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{board_id}": {
         parameters: {
             query?: never;
@@ -3331,6 +3351,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{board_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Board Image
+         * @description A JPEG of at most 1 MiB and 2,000 pixels a side (415 `board.image_type`, 422
+         *     `board.image_too_large`), without its metadata, and the element that shows it.
+         */
+        post: operations["add_board_image_api_boards__board_id__images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{board_id}/images/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Board Image
+         * @description An element's picture never changes: the browser keeps it, and asks each time whether
+         *     she may still see it (304).
+         */
+        get: operations["read_board_image_api_boards__board_id__images__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{board_id}/items": {
         parameters: {
             query?: never;
@@ -3353,6 +3415,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{board_id}/items/{item_id}/votes/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Vote
+         * @description One's own vote on an element; `up` takes the place of `down` and the other way round.
+         *     Whoever reads the board may vote.
+         */
+        put: operations["vote_api_boards__board_id__items__item_id__votes__symbol__put"];
+        post?: never;
+        /** Take Vote Back */
+        delete: operations["take_vote_back_api_boards__board_id__items__item_id__votes__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{board_id}/restore": {
         parameters: {
             query?: never;
@@ -3368,6 +3452,26 @@ export interface paths {
          */
         post: operations["restore_board_api_boards__board_id__restore_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{board_id}/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Clear Votes
+         * @description Every vote of everybody goes, for a new round; there is no way back.
+         */
+        delete: operations["clear_votes_api_boards__board_id__votes_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9035,6 +9139,45 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * BoardFound
+         * @description In the list across spaces.
+         */
+        BoardFound: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            created_by: components["schemas"]["PrincipalRef"];
+            /** Elements */
+            elements: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** No Ai */
+            no_ai: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** BoardItemOut */
         BoardItemOut: {
             author: components["schemas"]["ItemAuthor"];
@@ -9066,6 +9209,8 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+            /** Votes */
+            votes: components["schemas"]["VotesOut"][];
             /** W */
             w: number;
             /** X */
@@ -12162,11 +12307,12 @@ export interface components {
          * ItemKind
          * @enum {string}
          */
-        ItemKind: "note" | "text" | "frame" | "connection";
+        ItemKind: "note" | "text" | "frame" | "connection" | "sticker" | "image";
         /**
          * ItemNew
          * @description `id` is made by the sender, so the same request sent again makes nothing twice (409
-         *     `board.item_exists`). A connection has its two ends and no place of its own.
+         *     `board.item_exists`). A connection has its two ends and no place of its own. A picture
+         *     comes with its file (`POST …/images`), never here.
          */
         ItemNew: {
             /** @default yellow */
@@ -13960,6 +14106,13 @@ export interface components {
         Page_BackupRunOut_: {
             /** Items */
             items: components["schemas"]["BackupRunOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[BoardFound] */
+        Page_BoardFound_: {
+            /** Items */
+            items: components["schemas"]["BoardFound"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -17640,6 +17793,22 @@ export interface components {
             title: string;
             /** Via Token */
             via_token?: string | null;
+        };
+        /**
+         * VoteSymbol
+         * @enum {string}
+         */
+        VoteSymbol: "up" | "down" | "star" | "heart" | "smile" | "party" | "think" | "surprised";
+        /**
+         * VotesOut
+         * @description `mine`: the reader is among them. Who else is, nobody is told.
+         */
+        VotesOut: {
+            /** Count */
+            count: number;
+            /** Mine */
+            mine: boolean;
+            symbol: components["schemas"]["VoteSymbol"];
         };
         /**
          * WhiteboardOut
@@ -24730,6 +24899,38 @@ export interface operations {
             };
         };
     };
+    list_all_boards_api_boards_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_BoardFound_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_board_api_boards__board_id__get: {
         parameters: {
             query?: never;
@@ -24862,6 +25063,80 @@ export interface operations {
             };
         };
     };
+    add_board_image_api_boards__board_id__images_post: {
+        parameters: {
+            query: {
+                id: string;
+                x?: number;
+                y?: number;
+                w?: number;
+                h?: number;
+                z?: number;
+            };
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardItemsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_board_image_api_boards__board_id__images__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_board_items_api_boards__board_id__items_get: {
         parameters: {
             query?: {
@@ -24872,6 +25147,72 @@ export interface operations {
             header?: never;
             path: {
                 board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardItemsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_api_boards__board_id__items__item_id__votes__symbol__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+                item_id: string;
+                symbol: components["schemas"]["VoteSymbol"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardItemsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_vote_back_api_boards__board_id__items__item_id__votes__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+                item_id: string;
+                symbol: components["schemas"]["VoteSymbol"];
             };
             cookie?: never;
         };
@@ -24915,6 +25256,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhiteboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_votes_api_boards__board_id__votes_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                board_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardItemsOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,7 +1,9 @@
 import { ReactFlowProvider } from '@xyflow/react'
+import { useState } from 'react'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import '@xyflow/react/dist/base.css'
 import '@/styles/board.css'
+import { extrasOf } from './extras'
 import { Surface } from './Surface'
 import { useBoardItems } from './useBoardItems'
 
@@ -15,6 +17,7 @@ export default function BoardCanvas({
   title: string
   canEdit: boolean
 }) {
+  const [extras] = useState(() => extrasOf(boardId))
   const { sync, snapshot, read } = useBoardItems(boardId, title)
   if (!snapshot.loaded)
     return read.isError ? (
@@ -24,7 +27,7 @@ export default function BoardCanvas({
     )
   return (
     <ReactFlowProvider>
-      <Surface sync={sync} snapshot={snapshot} title={title} canEdit={canEdit} />
+      <Surface sync={sync} extras={extras} snapshot={snapshot} title={title} canEdit={canEdit} />
     </ReactFlowProvider>
   )
 }

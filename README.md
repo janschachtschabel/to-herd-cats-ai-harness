@@ -34,8 +34,9 @@ desktop and on the phone.
   space, people assigned, tags, due dates and a thread per ticket.
 - A **board** to move cards on, **sprints** with a backlog, a **daily view** of what
   changed since the last working day and **my board** across all spaces.
-- **Whiteboards** for collecting ideas together: sticky notes, frames and arrows, changed
-  live by several people at once; agents read them and suggest notes
+- **Whiteboards** for collecting ideas together: sticky notes, pictures, frames and
+  arrows, changed live by several people at once, with voting and a presentation frame by
+  frame; agents read them and suggest notes
   ([Whiteboards](docs/WHITEBOARDS.md)).
 
 ### Communication
@@ -119,7 +120,7 @@ desktop and on the phone.
 
 ![The administration's overview: a card for each area a person may open](docs/images/tour/en/34-administration.webp)
 
-Every view in 56 pictures: [the tour](docs/TOUR.md); the app at a glance:
+Every view in 57 pictures: [the tour](docs/TOUR.md); the app at a glance:
 [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Installation

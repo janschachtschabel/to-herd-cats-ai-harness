@@ -5,7 +5,7 @@
 To Herd Cats is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
-[full tour](TOUR.md) has 56 pictures, the [guide for people](USAGE.md) says how each
+[full tour](TOUR.md) has 57 pictures, the [guide for people](USAGE.md) says how each
 part is used.
 
 ## Set up in the browser
@@ -60,8 +60,9 @@ day, sprints keep a tally. More: [Tickets](TICKETS.md).
 
 ## Whiteboards for ideas
 
-Sticky notes on endless paper, sorted into frames and joined with arrows, by several people at
-once. Agents read a board and suggest notes; a board can be locked for AI. More:
+Sticky notes and pictures on endless paper, sorted into frames and joined with arrows, by
+several people at once. The team votes with a thumb or a star, and the frames play one after
+another like a presentation. Agents read a board and suggest notes; a board can be locked for AI. More:
 [Whiteboards](WHITEBOARDS.md).
 
 ![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)

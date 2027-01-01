@@ -103,7 +103,9 @@ Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 ## Whiteboards
 
 Jeder Bereich hat **Whiteboards**, um gemeinsam Ideen zu sammeln: Doppelklick auf eine leere
-Stelle und eine Notiz schreiben, Notizen in Rahmen ordnen, mit Pfeilen verbinden. Alle sehen die
+Stelle und eine Notiz schreiben, Bilder einfügen, alles in
+Rahmen ordnen und mit Pfeilen verbinden. Stimmt mit 👍 oder ⭐ ab und seht das Ergebnis als Liste,
+oder spielt die Rahmen nacheinander wie eine Präsentation ab. Alle sehen die
 Änderungen der anderen sofort. Agenten können ein Whiteboard lesen und Notizen
 vorschlagen, die du übernimmst oder ablehnst. Mehr in
 [WHITEBOARDS.md](WHITEBOARDS.md#für-personen).

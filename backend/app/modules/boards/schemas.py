@@ -78,11 +78,22 @@ class WhiteboardOut(BaseModel):
 
 
 class BoardListed(WhiteboardOut):
-    elements: int  # notes, texts and frames on it
+    elements: int  # what lies on it, connections not counted
 
     @classmethod
     def seen(cls, view: BoardView) -> "BoardListed":
         return cls(**WhiteboardOut.of(view.board).model_dump(), elements=view.elements)
+
+
+class BoardFound(BoardListed):
+    """In the list across spaces."""
+
+    space_name: str
+
+    @classmethod
+    def seen(cls, view: BoardView) -> "BoardFound":
+        listed = BoardListed.seen(view).model_dump()
+        return cls(**listed, space_name=view.space_name)
 
 
 class BoardSettingsIn(BaseModel):

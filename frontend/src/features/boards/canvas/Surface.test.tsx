@@ -16,11 +16,19 @@ beforeEach(() => vi.stubGlobal('DOMMatrixReadOnly', class { m22 = 1 })) // prett
 const IDA = { type: 'agent', id: 'ida', name: 'Ida' }
 const line = { id: 'l', kind: 'connection', source_id: 'a', target_id: 's' } as const
 
-function Board({ sync, canEdit }: { sync: BoardSync; canEdit: boolean }) {
+function Board({
+  server,
+  sync,
+  canEdit,
+}: {
+  server: BoardServer
+  sync: BoardSync
+  canEdit: boolean
+}) {
   const snapshot = useSyncExternalStore(sync.subscribe, sync.snapshot)
   return (
     <ReactFlowProvider>
-      <Surface sync={sync} snapshot={snapshot} title="Ideen" canEdit={canEdit} />
+      <Surface sync={sync} extras={server} snapshot={snapshot} title="Ideen" canEdit={canEdit} />
       <Toaster />
     </ReactFlowProvider>
   )
@@ -30,7 +38,7 @@ async function open(items: Partial<Stored>[], canEdit = true) {
   const server = new BoardServer(...items)
   const sync = new BoardSync(server)
   await sync.pull()
-  render(<Board sync={sync} canEdit={canEdit} />)
+  render(<Board server={server} sync={sync} canEdit={canEdit} />)
   return { server, sync, user: userEvent.setup() }
 }
 const thing = (id: string) => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`)! // prettier-ignore

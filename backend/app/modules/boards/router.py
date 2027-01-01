@@ -4,16 +4,14 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Actor
 from app.core.pagination import Page, PageParams
-from app.core.principal import PrincipalType
 from app.modules.auth.deps import ActorDep, SessionDep
-from app.modules.boards.item_schemas import BoardChanges, BoardItemOut, BoardItemsOut
-from app.modules.boards.items import BoardItemService, Contents
+from app.modules.boards.item_schemas import BoardChanges, BoardItemsOut
+from app.modules.boards.items import BoardItemService
 from app.modules.boards.schemas import (
     BoardCreate,
+    BoardFound,
     BoardListed,
     BoardSettingsIn,
     BoardSettingsOut,
@@ -21,12 +19,23 @@ from app.modules.boards.schemas import (
     WhiteboardOut,
 )
 from app.modules.boards.service import BoardService
+from app.modules.boards.shown import shown
 from app.modules.boards.switch import BoardSwitchService
-from app.modules.directory.repository import DirectoryRepository
 
+all_boards = APIRouter(prefix="/boards", tags=["boards"])
 space_boards = APIRouter(prefix="/spaces/{space_id}/boards", tags=["boards"])
 boards = APIRouter(prefix="/boards/{board_id}", tags=["boards"])
 board_settings = APIRouter(prefix="/admin/board-settings", tags=["boards"])
+
+
+@all_boards.get("", response_model=Page[BoardFound])
+async def list_all_boards(
+    params: Annotated[PageParams, Query()], actor: ActorDep, session: SessionDep
+) -> Page[BoardFound]:
+    """The boards of every space one belongs to, the one changed last first."""
+    page = await BoardService(session).overview(actor, params)
+    items = [BoardFound.seen(view) for view in page.items]
+    return Page[BoardFound](items=items, next_cursor=page.next_cursor)
 
 
 @space_boards.get("", response_model=Page[BoardListed])
@@ -90,7 +99,7 @@ async def list_board_items(
     id. `live=true` leaves those out, for the first look at a board; whoever used it asks for
     the changes since the first answer's `revision` next."""
     found = await BoardItemService(session).since(actor, board_id, since, limit, live=live)
-    return await _shown(session, actor, found)
+    return await shown(session, actor, found)
 
 
 @boards.post("/changes", response_model=BoardItemsOut)
@@ -98,24 +107,9 @@ async def change_board(
     board_id: uuid.UUID, body: BoardChanges, actor: ActorDep, session: SessionDep
 ) -> BoardItemsOut:
     """Makes, changes, deletes and restores items, all or none of them."""
-    return await _shown(
+    return await shown(
         session, actor, await BoardItemService(session).change(actor, board_id, body)
     )
-
-
-async def _shown(session: AsyncSession, actor: Actor, found: Contents) -> BoardItemsOut:
-    authors = {(item.author_type, item.author_id) for item in found.items}
-    names = await DirectoryRepository(session).names(
-        actor.org_id,
-        [id_ for kind, id_ in authors if kind == PrincipalType.USER],
-        [id_ for kind, id_ in authors if kind == PrincipalType.AGENT],
-        viewer=actor.principal.id,
-        assistant=True,
-    )
-    items = [
-        BoardItemOut.of(item, names.get((item.author_type, item.author_id))) for item in found.items
-    ]
-    return BoardItemsOut(items=items, revision=found.revision, more=found.more)
 
 
 @board_settings.get("", response_model=BoardSettingsOut)

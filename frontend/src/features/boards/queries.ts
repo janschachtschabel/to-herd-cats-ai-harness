@@ -1,10 +1,17 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '@/lib/api'
 import { pagedQuery, usePaged } from '@/lib/paging'
 import { boardKeys } from './keys'
 
 export type Board = Schemas['WhiteboardOut']
 export type ListedBoard = Schemas['BoardListed']
+export type FoundBoard = Schemas['BoardFound']
 
 /** A space's boards, newest first. */
 export const boardsQuery = (spaceId: string) =>
@@ -18,6 +25,20 @@ export const boardsQuery = (spaceId: string) =>
 
 export function useBoards(spaceId: string) {
   return usePaged(boardsQuery(spaceId))
+}
+
+/** The boards of all one's spaces, the last changed first. */
+export const allBoardsQuery = pagedQuery(boardKeys.overview, async (cursor) =>
+  unwrap(await api.GET('/api/boards', { params: { query: { cursor, limit: 50 } } })),
+)
+
+export function useAllBoards() {
+  return usePaged(allBoardsQuery)
+}
+
+const listsStale = (queryClient: QueryClient, spaceId: string) => {
+  for (const queryKey of [boardKeys.list(spaceId), boardKeys.overview])
+    void queryClient.invalidateQueries({ queryKey })
 }
 
 export const boardQuery = (boardId: string) =>
@@ -41,7 +62,7 @@ export function useCreateBoard(spaceId: string) {
           body,
         }),
       ),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: boardKeys.list(spaceId) }),
+    onSuccess: () => listsStale(queryClient, spaceId),
   })
 }
 
@@ -49,8 +70,7 @@ export function useCreateBoard(spaceId: string) {
 export function useBoardMutations(board: Pick<Board, 'id' | 'space_id'>) {
   const queryClient = useQueryClient()
   const path = { board_id: board.id }
-  const listStale = () =>
-    void queryClient.invalidateQueries({ queryKey: boardKeys.list(board.space_id) })
+  const listStale = () => listsStale(queryClient, board.space_id)
   const update = useMutation({
     mutationFn: async (body: Schemas['BoardUpdate']) =>
       unwrap(await api.PATCH('/api/boards/{board_id}', { params: { path }, body })),

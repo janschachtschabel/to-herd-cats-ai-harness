@@ -43,6 +43,10 @@ export function useNames(items: ReadonlyMap<string, Item>) {
           : item.text || short(item)
       const parts = [`${kind}: ${what}`]
       if (item.kind === 'connection' && item.text) parts.push(item.text)
+      for (const { symbol, count } of item.votes)
+        parts.push(
+          t('boards.canvas.votes.read', { what: t(`boards.canvas.votes.${symbol}`), count }),
+        )
       if (item.suggested)
         parts.push(t('boards.canvas.suggestedBy', { name: authorName(t, item.author) }))
       if (selected) parts.push(t('boards.canvas.selected'))

@@ -69,6 +69,8 @@ RETENTION: Mapping[str, Retention] = {
     # Whiteboards
     "board": Upkeep("deleted_at", timedelta(days=30), EXPIRY),
     "board_item": Upkeep("deleted_at", timedelta(days=30), EXPIRY),
+    "board_vote": Keep("goes with what it is about, or cleared by an author"),
+    "board_image": Keep("goes with its element"),
     "board_setting": Keep(_SETTING),
     # Wiki (M2, M9)
     "page": Keep(_CONTENT),

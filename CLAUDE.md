@@ -246,7 +246,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 56 stations as
+the wizard, loads the demo in that language and takes 57 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -3058,6 +3058,17 @@ both languages. The interface review against unslop (CC BY 4.0) is
     something unsent. The words are cleaned as the server does (`items.fitting`,
     `words.samples.json` holds both). `test/boardServer.ts` stands in for the server: change
     it with `boards/items.py`.
+  - Votes, stickers, pictures and playing frames (spec `2027-01-01-whiteboard-ausbau-design.md`,
+    migration `a3e7c1f9b5d2`): who reads a board votes (people only, `board_vote`); a vote
+    raises the item's `revision`, never its `version`, and only counts leave the server, never
+    who. The browser's signs are
+    `canvas/signs.json`, held equal to the server's by `test_board_stickers.py`.
+    A picture comes beside the edits (`canvas/extras.ts`: votes and uploads answer
+    `BoardItemsOut`, taken by `sync.take`), as a JPEG the browser made (`canvas/picture.ts`);
+    the server drops its metadata and never decodes it. AI gets a picture's description alone.
+    `canvas/Presentation` shows `slides.scene` on a canvas of its own with `canEdit` off. The
+    sidebar's list is `GET /api/boards`, spaces one is a member of. e2e
+    `boards-votes.spec.mjs`.
   - `@xyflow/react` is imported in `canvas/` alone, a chunk of its own; no HTML in words. All
     that the mouse does the keyboard does too. e2e `boards.spec.mjs`, `boards-care.spec.mjs`.
 - Lock for AI down the tree: `ai_lock.AiLockService.set_branch`; whatever comes below a locked

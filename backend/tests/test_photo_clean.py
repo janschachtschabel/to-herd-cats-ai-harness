@@ -72,3 +72,8 @@ def test_a_large_picture_is_refused() -> None:
 def test_the_tag_names_the_picture() -> None:
     assert tag_of(PORTRAIT) == tag_of(PORTRAIT) != tag_of(PROGRESSIVE)
     assert len(tag_of(PORTRAIT)) == 16
+
+
+def test_a_file_of_endless_empty_tables_is_no_picture() -> None:
+    with pytest.raises(PhotoTypeRefused):
+        clean(PORTRAIT[:2] + b"\xff\xdb\x00\x02" * 1_000 + PORTRAIT[2:])

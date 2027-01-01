@@ -4,9 +4,10 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.boards.image_models import BoardImage
 from app.modules.boards.item_models import BoardItem, ItemKind
 
 
@@ -14,6 +15,7 @@ from app.modules.boards.item_models import BoardItem, ItemKind
 class Tally:
     elements: int
     connections: int
+    images: int
 
 
 class BoardItemRepository:
@@ -63,13 +65,42 @@ class BoardItemRepository:
 
     async def tally(self) -> Tally:
         connects = BoardItem.kind == ItemKind.CONNECTION
-        stmt = select(func.count().filter(~connects), func.count().filter(connects)).where(
+        stmt = select(
+            func.count().filter(~connects),
+            func.count().filter(connects),
+            func.count().filter(BoardItem.kind == ItemKind.IMAGE),
+        ).where(
             BoardItem.org_id == self.org_id,
             BoardItem.board_id == self.board_id,
             BoardItem.deleted_at.is_(None),
         )
-        elements, connections = (await self.session.execute(stmt)).one()
-        return Tally(elements, connections)
+        elements, connections, images = (await self.session.execute(stmt)).one()
+        return Tally(elements, connections, images)
+
+    async def picture(self, item_id: uuid.UUID) -> bytes | None:
+        """Of an element that is there."""
+        return await self.session.scalar(self._of(item_id, select(BoardImage.data)))
+
+    async def has_picture(self, item_id: uuid.UUID) -> bool:
+        return await self.session.scalar(self._of(item_id, select(BoardImage.item_id))) is not None
+
+    def _of[T](self, item_id: uuid.UUID, stmt: Select[T]) -> Select[T]:
+        return stmt.join(BoardItem, BoardItem.id == BoardImage.item_id).where(
+            BoardItem.org_id == self.org_id,
+            BoardItem.board_id == self.board_id,
+            BoardItem.id == item_id,
+            BoardItem.deleted_at.is_(None),
+        )
+
+    async def pictures_kept(self) -> int:
+        """Stored for the board, those of deleted elements too."""
+        stmt = (
+            select(func.count())
+            .select_from(BoardImage)
+            .join(BoardItem, BoardItem.id == BoardImage.item_id)
+            .where(BoardItem.org_id == self.org_id, BoardItem.board_id == self.board_id)
+        )
+        return await self.session.scalar(stmt) or 0
 
     async def add(self, items: list[BoardItem]) -> None:
         self.session.add_all(items)

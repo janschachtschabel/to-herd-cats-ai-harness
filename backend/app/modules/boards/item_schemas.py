@@ -2,6 +2,7 @@
 in one request and hold together or not at all."""
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
@@ -14,12 +15,15 @@ from app.modules.boards.item_models import (
     PLACE_MAX,
     SIZE_MAX,
     SIZE_MIN,
+    STICKERS,
     TEXT_MAX,
     BoardItem,
     ItemColor,
     ItemKind,
 )
+from app.modules.boards.vote_models import Counted, VoteSymbol
 
+WORDS_REFUSED = f"at most {LABEL_MAX} characters, a sticker one of the signs"
 MAX_CHANGES = 200  # in one request, all kinds together
 
 Place = Annotated[int, Field(ge=-PLACE_MAX, le=PLACE_MAX)]
@@ -29,16 +33,18 @@ Words = Annotated[str, StringConstraints(max_length=TEXT_MAX)]
 
 
 def fitting(kind: ItemKind, text: str) -> str | None:
-    """The words as stored: a frame's and a connection's are one short line. None: too long."""
-    if kind in (ItemKind.FRAME, ItemKind.CONNECTION):
+    """The words as stored: a frame's, a connection's and a picture's are one short line, a
+    sticker's one sign. None: too long, or no such sign."""
+    if kind == ItemKind.STICKER:
+        return text if text in STICKERS else None
+    if kind in (ItemKind.FRAME, ItemKind.CONNECTION, ItemKind.IMAGE):
         label = one_line(text)
         return label if len(label) <= LABEL_MAX else None
     return paragraphs(text)
 
 
-class ItemNew(BaseModel):
-    """`id` is made by the sender, so the same request sent again makes nothing twice (409
-    `board.item_exists`). A connection has its two ends and no place of its own."""
+class ItemMade(BaseModel):
+    """An item to be, of any kind."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -63,8 +69,20 @@ class ItemNew(BaseModel):
             raise ValueError("a connection joins two items")
         words = fitting(self.kind, self.text)
         if words is None:
-            raise ValueError(f"at most {LABEL_MAX} characters")
+            raise ValueError(WORDS_REFUSED)
         self.text = words
+        return self
+
+
+class ItemNew(ItemMade):
+    """`id` is made by the sender, so the same request sent again makes nothing twice (409
+    `board.item_exists`). A connection has its two ends and no place of its own. A picture
+    comes with its file (`POST …/images`), never here."""
+
+    @model_validator(mode="after")
+    def _no_picture(self) -> Self:
+        if self.kind == ItemKind.IMAGE:
+            raise ValueError("a picture is made by its upload")
         return self
 
 
@@ -123,6 +141,14 @@ class ItemAuthor(BaseModel):
     name: str | None
 
 
+class VotesOut(BaseModel):
+    """`mine`: the reader is among them. Who else is, nobody is told."""
+
+    symbol: VoteSymbol
+    count: int
+    mine: bool
+
+
 class BoardItemOut(BaseModel):
     id: uuid.UUID
     kind: ItemKind
@@ -136,6 +162,7 @@ class BoardItemOut(BaseModel):
     source_id: uuid.UUID | None
     target_id: uuid.UUID | None
     author: ItemAuthor
+    votes: list[VotesOut]  # in the order of the symbols; one without a vote is left out
     suggested: bool
     deleted: bool
     version: int
@@ -143,7 +170,7 @@ class BoardItemOut(BaseModel):
     updated_at: datetime
 
     @classmethod
-    def of(cls, item: BoardItem, name: str | None) -> "BoardItemOut":
+    def of(cls, item: BoardItem, name: str | None, votes: Sequence[Counted] = ()) -> "BoardItemOut":
         """A deleted one without its words: it is only told that it is gone."""
         gone = item.deleted_at is not None
         return cls(
@@ -159,6 +186,9 @@ class BoardItemOut(BaseModel):
             source_id=item.source_id,
             target_id=item.target_id,
             author=ItemAuthor(type=item.author_type, id=item.author_id, name=name),
+            votes=[]
+            if gone
+            else [VotesOut(symbol=v.symbol, count=v.count, mine=v.mine) for v in votes],
             suggested=item.suggested,
             deleted=gone,
             version=item.version,

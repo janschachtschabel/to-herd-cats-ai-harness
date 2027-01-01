@@ -1,4 +1,4 @@
-import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
+import { Handle, NodeResizer, Position, useViewportStore, type NodeProps } from '@xyflow/react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { LEAST } from './actions'
@@ -8,19 +8,34 @@ import type { BoardNode } from './flow'
 import { fontSize } from './geometry'
 import { SIZE, type Item } from './items'
 import { SuggestionButtons } from './SuggestionButtons'
+import { VoteChips } from './VoteChips'
 import { WordsEditor } from './WordsEditor'
 
+/** Pixels on the screen: on anything smaller the corners would leave no place to move it by. */
+const ROOM_FOR_CORNERS = 44
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left]
 
 /** What every thing on a board has: corners to pull and a point on each side to begin a
  *  connection from. */
-function Grips({ selected }: { selected: boolean }) {
+export function Grips({
+  item,
+  selected,
+  keepsShape,
+}: {
+  item: Item
+  selected: boolean
+  keepsShape?: boolean
+}) {
   const { canEdit, editing, resized } = useBoardContext()
+  const small = useViewportStore(
+    (s) => Math.min(item.w, item.h) * s.transform[2] < ROOM_FOR_CORNERS,
+  )
   return (
     <>
       {canEdit && (
         <NodeResizer
-          isVisible={selected && editing === null}
+          isVisible={selected && editing === null && !small}
+          keepAspectRatio={keepsShape}
           minWidth={LEAST}
           minHeight={LEAST}
           maxWidth={SIZE.max}
@@ -43,12 +58,22 @@ function Grips({ selected }: { selected: boolean }) {
   )
 }
 
+/** What stands below a thing: the votes on its lower edge, and that it is a suggestion. */
+export function Below({ item, selected }: { item: Item; selected: boolean }) {
+  return (
+    <>
+      <VoteChips item={item} selected={selected} />
+      <Suggested item={item} />
+    </>
+  )
+}
+
 function Suggested({ item }: { item: Item }) {
   const { t } = useTranslation()
   const { canEdit } = useBoardContext()
   if (!item.suggested) return null
   return (
-    <div className="absolute top-full left-0 z-10 mt-1 flex w-max flex-col gap-1 rounded-md border bg-popover p-1.5 text-xs text-popover-foreground">
+    <div className="absolute top-full left-0 z-10 mt-4 flex w-max flex-col gap-1 rounded-md border bg-popover p-1.5 text-xs text-popover-foreground">
       <span>{t('boards.canvas.suggestedBy', { name: authorName(t, item.author) })}</span>
       {canEdit && <SuggestionButtons ids={[item.id]} />}
     </div>
@@ -68,7 +93,7 @@ export function Words({
   const note = item.kind === 'note'
   return (
     <>
-      <Grips selected={selected} />
+      <Grips item={item} selected={selected} />
       <div
         data-color={note ? item.color : undefined}
         className={cn(
@@ -92,7 +117,7 @@ export function Words({
           </div>
         )}
       </div>
-      <Suggested item={item} />
+      <Below item={item} selected={selected} />
     </>
   )
 }
@@ -103,7 +128,7 @@ export function Frame({ id, data: { item }, selected }: NodeProps<BoardNode>) {
   const { editing } = useBoardContext()
   return (
     <>
-      <Grips selected={selected} />
+      <Grips item={item} selected={selected} />
       <div
         data-color={item.color}
         className={cn(
@@ -121,7 +146,7 @@ export function Frame({ id, data: { item }, selected }: NodeProps<BoardNode>) {
           )}
         </div>
       </div>
-      <Suggested item={item} />
+      <Below item={item} selected={selected} />
     </>
   )
 }

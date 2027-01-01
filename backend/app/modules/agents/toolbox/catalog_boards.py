@@ -20,10 +20,11 @@ BOARDS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "read_board",
-        "Read one whiteboard by its id (from list_boards), in parts: its notes and texts "
-        "with their ids, by frame, then what is connected with what. A note marked as a "
-        "suggestion came from an AI member and nobody has taken it over yet. An indented "
-        "line belongs to the note above it.",
+        "Read one whiteboard by its id (from list_boards), in parts: its notes, "
+        "texts, stickers and pictures (only what people wrote about a picture) with their ids "
+        "and how many people voted what on them, by frame, then what is connected with what. "
+        "A note marked as a suggestion came from an AI member and nobody has taken it over "
+        "yet. An indented line belongs to the note above it.",
         board_tools.ReadBoardArgs,
         board_tools.read_board,
         1,

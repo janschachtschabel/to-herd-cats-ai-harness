@@ -10,6 +10,8 @@
   "boards": {
     "title": "Whiteboards",
     "description": "Collect ideas together: write notes, arrange and connect them.",
+    "allDescription": "All whiteboards from your spaces, the last changed first.",
+    "allEmptyReader": "Your spaces have no whiteboard yet.",
     "create": "New whiteboard",
     "empty": "No whiteboard yet. Create one to collect ideas with your team.",
     "emptyReader": "This space has no whiteboard yet.",
@@ -26,6 +28,7 @@
     "path": "Path to this whiteboard",
     "form": {
       "title": "Title",
+      "space": "Space",
       "create": "Create",
       "edit": "Change whiteboard",
       "noAi": "Lock for AI",
@@ -42,26 +45,30 @@
     },
     "canvas": {
       "label": "Whiteboard “{{title}}”",
-      "help": "Use Tab to go from item to item. The arrow keys move it, with Shift further, with Ctrl they make it larger or smaller. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 opens more actions, Escape clears the selection.",
-      "helpReader": "Tab goes from element to element. Space selects or deselects.",
+      "help": "Use Tab to go from item to item. The arrow keys move it, with Shift further, with Ctrl they make it larger or smaller. Enter changes the text, Space selects or deselects, Delete deletes, Alt+F10 leads to voting and more actions, Escape clears the selection.",
+      "helpReader": "Tab goes from element to element. Space selects or deselects, Alt+F10 leads to voting.",
       "start": "Double-click the surface to write a note.",
       "startReader": "There is nothing on this whiteboard yet.",
       "kinds": {
         "note": "Note",
         "text": "Text",
         "frame": "Frame",
-        "connection": "Connection"
+        "connection": "Connection",
+        "sticker": "Sticker",
+        "image": "Picture"
       },
       "empty": {
         "note": "Empty note",
         "text": "Empty text",
-        "frame": "Frame without a name"
+        "frame": "Frame without a name",
+        "image": "Picture without a description"
       },
       "words": {
         "note": "Text of the note",
         "text": "Text",
         "frame": "Name of the frame",
-        "connection": "Text of the connection"
+        "connection": "Text of the connection",
+        "image": "Description of the picture"
       },
       "fromTo": "from “{{from}}” to “{{to}}”",
       "by": "by {{name}}",
@@ -75,7 +82,9 @@
         "note": "Note",
         "text": "Text",
         "frame": "Frame",
-        "connect": "Connect"
+        "connect": "Connect",
+        "sticker": "Sticker",
+        "image": "Picture"
       },
       "zoom": {
         "label": "View",
@@ -89,7 +98,8 @@
         "connect": "Connect …",
         "front": "Bring to front",
         "back": "Send to back",
-        "delete": "Delete"
+        "delete": "Delete",
+        "describe": "Change description"
       },
       "colors": {
         "yellow": "Yellow",
@@ -145,6 +155,48 @@
         "where": "Out of view:",
         "show_one": "Show {{count}} suggestion",
         "show_other": "Show {{count}} suggestions"
+      },
+      "votes": {
+        "label": "Vote",
+        "more": "More reactions",
+        "up": "Thumbs up",
+        "down": "Thumbs down",
+        "star": "Star",
+        "heart": "Heart",
+        "smile": "Smile",
+        "party": "Celebrate",
+        "think": "Thinking",
+        "surprised": "Surprised",
+        "read": "{{what}}: {{count}}"
+      },
+      "results": {
+        "open": "Result of the vote",
+        "title": "Result",
+        "text": "Choose a symbol: what has the most votes comes first. A click takes you to it.",
+        "none": "Nobody has voted yet.",
+        "symbols": "Symbol",
+        "votes_one": "{{count}} vote",
+        "votes_other": "{{count}} votes",
+        "clear": "Reset votes …",
+        "clearTitle": "Delete all votes?",
+        "clearText": "Everybody’s votes and reactions on this whiteboard go away, for a new round for example. This cannot be undone.",
+        "clearConfirm": "Delete votes"
+      },
+      "images": {
+        "uploading": "Adding “{{name}}” …",
+        "failed": "“{{name}}” was not added. {{why}}",
+        "unreadable": "The browser cannot read this file as a picture."
+      },
+      "play": {
+        "start": "Play frames",
+        "title": "Showing the frames one after another",
+        "help": "Arrow keys or space turn the page, Escape ends it. Enter on an element opens voting.",
+        "label": "Playing",
+        "back": "Back",
+        "next": "Next",
+        "end": "End",
+        "at": "{{at}} of {{of}}",
+        "vote": "Select an element to vote on it."
       }
     },
     "open": "Open whiteboard",
@@ -165,7 +217,13 @@
       "item_exists": "This is on the whiteboard already.",
       "connection_invalid": "This connection does not work: one end is missing, or both are the same.",
       "full": "This whiteboard is full (at most 1,000 elements and 2,000 connections).",
-      "settings_version_conflict": "Somebody else has changed the switch meanwhile."
+      "settings_version_conflict": "Somebody else has changed the switch meanwhile.",
+      "item_not_found": "That is no longer on the whiteboard.",
+      "image_type": "That is not a picture that can be stored here.",
+      "image_too_large": "This picture has too many pixels.",
+      "image_bytes": "This picture is too large.",
+      "images_full": "This whiteboard already holds 100 pictures. Delete one you no longer need.",
+      "images_kept": "Too many pictures were added to this whiteboard and deleted again. Deleted pictures still count for 30 days."
     }
   }
 }

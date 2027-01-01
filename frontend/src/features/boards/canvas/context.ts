@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Item } from './items'
+import type { VoteSymbol } from './votes'
 
 /** What the things on a board need from it. */
 export interface BoardContext {
@@ -17,6 +18,9 @@ export interface BoardContext {
   remove: (ids: string[]) => void
   /** Gives an item the box it was pulled to. */
   resized: () => void
+  /** Her own vote for an item: given, or taken back where she gave it. */
+  vote: (item: Item, symbol: VoteSymbol) => void
+  imageUrl: (id: string) => string
 }
 
 export const BoardContext = createContext<BoardContext | null>(null)

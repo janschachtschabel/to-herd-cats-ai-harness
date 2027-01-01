@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { makeItem } from '@/test/boards'
+import { board } from '@/test/boardItems'
 import { accepting, dropped, newItem, nudge, reorder } from './actions'
-import type { Item } from './items'
 
-const board = (...items: Partial<Item>[]) =>
-  new Map(items.map((i) => [i.id!, { ...makeItem(), ...i } as Item]))
 const line = (id: string, source_id: string, target_id: string) =>
   ({ id, kind: 'connection', source_id, target_id, suggested: true }) as const
 const patches = (lines: [string, unknown][]) =>

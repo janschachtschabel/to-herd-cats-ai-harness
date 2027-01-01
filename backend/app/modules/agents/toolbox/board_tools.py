@@ -75,7 +75,9 @@ async def read_board(ctx: CallContext, args: ReadBoardArgs) -> ToolResult:
     ctx.reads.spaces.add(board.space_id)
     ctx.reads.boards.add(board.id)
     spaces = frozenset({board.space_id})
-    whole = as_text(await BoardReader(ctx.session, ctx.actor).items(board))
+    reader = BoardReader(ctx.session, ctx.actor)
+    items = await reader.items(board)
+    whole = as_text(items, await reader.votes(items))
     parts = split(whole[:MAX_CHARS])
     if args.part > len(parts):
         return ToolResult(SOURCE, f"The board has {len(parts)} parts.", attrs, spaces)
