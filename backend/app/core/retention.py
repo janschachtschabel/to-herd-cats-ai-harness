@@ -66,6 +66,7 @@ RETENTION: Mapping[str, Retention] = {
         "each code is deleted by the statement that accepts it; all go with a new set or TOTP",
     ),
     "sign_in_challenge": Upkeep("expires_at", timedelta(0), EXPIRY),
+    "page_watch": Keep("the pages a person watches; ended by them, goes with them or the page"),
     "favorite": Keep("what a person keeps at hand; let go by them, goes with them or its target"),
     # Whiteboards
     "board": Upkeep("deleted_at", timedelta(days=30), EXPIRY),
@@ -137,6 +138,7 @@ RETENTION: Mapping[str, Retention] = {
     "work_item": Keep(_CONTENT),
     "ticket_status": Keep(_SETTING),
     "ticket_counter": Keep("one counter per organisation: a ticket number is never reused"),
+    "ticket_place": Keep("one row per ticket laid by hand on the board, written over"),
     "ticket_page_link": Keep("goes with its ticket or page"),
     "sprint": Keep(_CONTENT),
     # AI (M5)

@@ -17,12 +17,15 @@ def child_counts(children: dict[StatusCategory, int]) -> ChildCounts:
 class BoardColumnOut(BaseModel):
     """A status of the board: how many tickets it holds under the filters, the first
     of them in board order (priority, due date with none last, number), and the
-    cursor for more (`GET /api/spaces/{space_id}/board/{status_id}`)."""
+    cursor for more (`GET /api/spaces/{space_id}/board/{status_id}`). `ordered`: somebody
+    laid cards by hand; what came later stands on top in that order, the others below as
+    they were laid (false in the daily view, whose cells follow the same order)."""
 
     status: StatusRef
     count: int
     items: list[TicketSummaryOut]
     next_cursor: str | None
+    ordered: bool = False
 
     @classmethod
     def of(cls, column: Column) -> "BoardColumnOut":
@@ -32,6 +35,7 @@ class BoardColumnOut(BaseModel):
             count=column.count,
             items=[TicketSummaryOut.of(v) for v in column.items],
             next_cursor=column.next_cursor,
+            ordered=column.ordered,
         )
 
 

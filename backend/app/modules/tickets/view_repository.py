@@ -5,15 +5,20 @@ tickets), with the list's filters; each view is a fixed number of statements, ho
 many tickets and statuses there are (no query per column or per epic).
 
 Board order (decision 8): priority descending, due date ascending (none last),
-number ascending; a position in it is (`-rank`, due date, number), compared as one.
+number ascending; a position in it is (`-rank`, due date, number), compared as one. A
+space's board and its daily view put the places people gave by hand first (`PLACED_KEY`,
+spec 2027-01-01-ticket-neben-dem-board): cards without one stand on top in the fixed
+order, the placed ones below by their place. My board knows the fixed order alone.
 """
 
+import dataclasses
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import ColumnElement, func, literal, select, tuple_
+from sqlalchemy import ColumnElement, Double, and_, func, literal, select, tuple_
 from sqlalchemy.orm import defer, load_only
 
 from app.core.principal import PrincipalType
@@ -26,11 +31,21 @@ from app.modules.tickets.models import (
     TicketStatus,
     WorkItem,
 )
+from app.modules.tickets.place_models import TicketPlace
 from app.modules.tickets.repository import PRIORITY_RANK, TicketRepository, TicketView
 
 OPEN_CATEGORIES = (StatusCategory.OPEN, StatusCategory.ACTIVE, StatusCategory.REVIEW)
 _DUE = func.coalesce(WorkItem.due_on, LAST_DAY)
 BOARD_KEY = (-PRIORITY_RANK, _DUE, WorkItem.number)
+# The card's place in its column; 0 without one (or with one of an earlier stay there).
+PLACE: ColumnElement[float] = func.coalesce(
+    select(TicketPlace.rank)
+    .where(TicketPlace.ticket_id == WorkItem.id, TicketPlace.since == WorkItem.status_changed_at)
+    .correlate(WorkItem)
+    .scalar_subquery(),
+    0.0,
+)
+PLACED_KEY = (PLACE, *BOARD_KEY)
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,16 +55,23 @@ class BoardPosition:
     rank: int  # minus the priority's rank
     due: date
     number: int
+    place: float = 0.0
 
 
 def board_position(view: TicketView) -> BoardPosition:
     ticket = view.ticket
-    return BoardPosition(-Priority(ticket.priority).rank, ticket.due_on or LAST_DAY, ticket.number)
+    rank, due = -Priority(ticket.priority).rank, ticket.due_on or LAST_DAY
+    return BoardPosition(rank, due, ticket.number, view.place)
 
 
 class ViewRepository(TicketRepository):
     def _in_space(self, space_id: uuid.UUID) -> ColumnElement[bool]:
         return WorkItem.space_id == space_id
+
+    def _placed(self, row: Sequence[object]) -> TicketView:
+        """A row of `_views()` with `PLACE` at its end."""
+        *view, place = row
+        return dataclasses.replace(self._view(view), place=float(str(place)))
 
     async def column_counts(self, space_id: uuid.UUID, filters: Filters) -> dict[uuid.UUID, int]:
         """How many tickets each status of the space holds, under the filters."""
@@ -66,7 +88,7 @@ class ViewRepository(TicketRepository):
     ) -> dict[uuid.UUID, list[TicketView]]:
         """Up to `limit` tickets of every status of the space, in board order, in one
         statement (a rank within each status)."""
-        rank = func.row_number().over(partition_by=WorkItem.status_id, order_by=BOARD_KEY)
+        rank = func.row_number().over(partition_by=WorkItem.status_id, order_by=PLACED_KEY)
         ranked = select(WorkItem.id, rank.label("rank")).where(
             self._visible(), self._in_space(space_id)
         )
@@ -74,13 +96,14 @@ class ViewRepository(TicketRepository):
         top = select(inner.c.id).where(inner.c.rank <= limit)
         stmt = (
             self._views()
+            .add_columns(PLACE)
             .where(WorkItem.id.in_(top))
-            .order_by(*BOARD_KEY)
+            .order_by(*PLACED_KEY)
             .options(defer(WorkItem.description_md))  # a card shows no description
         )
         columns: dict[uuid.UUID, list[TicketView]] = defaultdict(list)
         for row in await self.session.execute(stmt):
-            view = self._view(row)
+            view = self._placed(row)
             columns[view.ticket.status_id].append(view)
         return columns
 
@@ -93,15 +116,41 @@ class ViewRepository(TicketRepository):
         limit: int,
     ) -> list[TicketView]:
         """A page of one status's tickets, in board order, after `after`."""
-        stmt = self._views().where(self._in_space(space_id), WorkItem.status_id == status_id)
+        stmt = self._views().add_columns(PLACE)
+        stmt = stmt.where(self._in_space(space_id), WorkItem.status_id == status_id)
         stmt = self._filtered(stmt, filters)
         if after is not None:
             stmt = stmt.where(
-                tuple_(*BOARD_KEY)
-                > tuple_(literal(after.rank), literal(after.due), literal(after.number))
+                tuple_(*PLACED_KEY)
+                > tuple_(
+                    literal(after.place, Double),
+                    literal(after.rank),
+                    literal(after.due),
+                    literal(after.number),
+                )
             )
-        rows = await self.session.execute(stmt.order_by(*BOARD_KEY).limit(limit))
-        return [self._view(row) for row in rows]
+        rows = await self.session.execute(stmt.order_by(*PLACED_KEY).limit(limit))
+        return [self._placed(row) for row in rows]
+
+    async def ordered(
+        self, space_id: uuid.UUID, status_id: uuid.UUID | None = None
+    ) -> set[uuid.UUID]:
+        """The statuses of the space (or that one) whose column somebody ordered by hand."""
+        stmt = (
+            select(WorkItem.status_id)
+            .join(
+                TicketPlace,
+                and_(
+                    TicketPlace.ticket_id == WorkItem.id,
+                    TicketPlace.since == WorkItem.status_changed_at,
+                ),
+            )
+            .where(self._visible(), self._in_space(space_id))
+            .distinct()
+        )
+        if status_id is not None:
+            stmt = stmt.where(WorkItem.status_id == status_id)
+        return set(await self.session.scalars(stmt))
 
     async def epics(
         self, space_id: uuid.UUID, before_number: int | None, limit: int

@@ -45,6 +45,29 @@ const WORDS = {
     libraryDialog: "Skill library",
     installModel: "Install model",
     play: "Play frames",
+    quickMenu: "Saved and recent",
+    recent: "Opened recently",
+    newPage: { open: "New", page: "Page", dialog: "New page", title: "Title" },
+    newPageTitle: "Meeting of 12 January",
+    template: { label: "Template", choice: "Meeting" },
+    watch: { on: "Watch: on", branch: "With all pages below it" },
+    chat: {
+      composer: "Message to the AI chat",
+      ask: "How many days of leave do we have?",
+      answer: (link) =>
+        `30 days a year, part-time pro rata. It says so on the page [Leave](${link}).`,
+      said: "30 days a year",
+      table: "Please make an Excel file to plan them in.",
+      made: (link) =>
+        `The table is done: [Leave plan.xlsx](${link}). It adds the days up; the names and dates are examples for you to change.`,
+      file: "Leave plan",
+      sheet: "Leave",
+      columns: ["Name", "From", "Days"],
+      total: "Total",
+    },
+    spaceMenu: "Actions for this space",
+    care: { menu: "Have AI keep it …", dialog: "Have AI keep this wiki" },
+    obsidian: { menu: "Connect Obsidian …", dialog: "Connect Obsidian" },
     owner: { org: "Harbour Works", name: "Olga Owner", email: "olga@harbour.example" },
     space: "Team North",
     handbook: "Handbook",
@@ -117,6 +140,29 @@ const WORDS = {
     libraryDialog: "Skill-Bibliothek",
     installModel: "Modell installieren",
     play: "Rahmen abspielen",
+    quickMenu: "Merkliste",
+    recent: "Zuletzt geöffnet",
+    newPage: { open: "Neu", page: "Seite", dialog: "Neue Seite", title: "Titel" },
+    newPageTitle: "Besprechung vom 12. Januar",
+    template: { label: "Vorlage", choice: "Besprechung" },
+    watch: { on: "Beobachten: an", branch: "Mit allen Seiten darunter" },
+    chat: {
+      composer: "Nachricht an den KI-Chat",
+      ask: "Wie viele Tage Urlaub haben wir?",
+      answer: (link) =>
+        `30 Tage im Jahr, Teilzeit anteilig. So steht es auf der Seite [Urlaub](${link}).`,
+      said: "30 Tage im Jahr",
+      table: "Mach bitte eine Excel-Datei daraus, in der wir sie planen.",
+      made: (link) =>
+        `Die Tabelle ist fertig: [Urlaubsplanung.xlsx](${link}). Sie zählt die Tage zusammen; Namen und Daten sind Beispiele, die ihr ersetzt.`,
+      file: "Urlaubsplanung",
+      sheet: "Urlaub",
+      columns: ["Name", "Ab", "Tage"],
+      total: "Summe",
+    },
+    spaceMenu: "Aktionen für diesen Bereich",
+    care: { menu: "Von KI pflegen lassen …", dialog: "Wiki von KI pflegen lassen" },
+    obsidian: { menu: "Mit Obsidian verbinden …", dialog: "Mit Obsidian verbinden" },
     owner: { org: "Hafenwerk eG", name: "Olga Ober", email: "olga@hafenwerk.example" },
     space: "Team Nord",
     handbook: "Handbuch",
@@ -711,6 +757,134 @@ test(`the tour (${LANG})`, async ({ browser }) => {
       ready: (p) => expect(p.getByRole("dialog").locator(".board-note").first()).toBeVisible(),
       full: false,
     });
+
+    // --- What the header, the board and the page tree offer since 1.6.0, the AI chat and
+    // what a space's menu connects, appended for the same reason.
+    const handbook = tree.items.find((p) => p.title === WORDS.handbook);
+    await call(anna.context, "PUT", `/api/favorites/page/${handbook.id}`);
+    await call(anna.context, "PUT", `/api/favorites/ticket/${figures.id}`);
+    await anna.page.goto(`${spaceUrl}/p/${handbook.path}`);
+    await anna.page.getByRole("button", { name: WORDS.quickMenu }).click();
+    await anna.shot("quick-access", {
+      ready: async (p) => {
+        const menu = p.getByRole("menu");
+        await expect(menu.getByText(WORDS.figures).first()).toBeVisible();
+        await expect(
+          menu.getByRole("group", { name: WORDS.recent }).getByRole("menuitem").nth(2),
+        ).toBeVisible();
+      },
+      full: false,
+    });
+    await anna.page.keyboard.press("Escape");
+
+    await anna.page.setViewportSize({ width: 1600, height: 900 });
+    await anna.shot("ticket-beside-board", {
+      url: `${spaceUrl}/board?ticket=${figures.number}`,
+      ready: async (p) => {
+        const panel = p.getByRole("complementary", { name: new RegExp(figures.key) });
+        await expect(panel.getByRole("heading", { name: WORDS.figures })).toBeVisible();
+      },
+      full: false,
+    });
+    await anna.page.setViewportSize({ width: 1440, height: 900 });
+
+    await anna.page.goto(`${spaceUrl}/p/${handbook.path}`);
+    await anna.page.getByRole("button", { name: WORDS.newPage.open, exact: true }).click();
+    await anna.page.getByRole("menuitem", { name: WORDS.newPage.page, exact: true }).click();
+    const fresh = anna.page.getByRole("dialog", { name: WORDS.newPage.dialog });
+    await fresh.getByLabel(WORDS.newPage.title, { exact: true }).fill(WORDS.newPageTitle);
+    await fresh.getByLabel(WORDS.template.label).selectOption({ label: WORDS.template.choice });
+    await anna.shot("page-template", { ready: () => expect(fresh).toBeVisible(), full: false });
+    await anna.page.keyboard.press("Escape");
+
+    await call(anna.context, "PUT", `/api/pages/${handbook.id}/watch`, { with_children: true });
+    await anna.page.reload();
+    await anna.page.getByRole("button", { name: WORDS.watch.on }).click();
+    await anna.shot("page-watch", {
+      ready: (p) =>
+        expect(p.getByRole("menuitemradio", { name: WORDS.watch.branch })).toBeChecked(),
+      full: false,
+    });
+    await anna.page.keyboard.press("Escape");
+
+    // The stub cannot know the file's address, so the file is made in a chat of its own.
+    const chat = WORDS.chat;
+    const table = {
+      name: chat.sheet,
+      columns: [
+        { title: chat.columns[0] },
+        { title: chat.columns[1], format: "date" },
+        { title: chat.columns[2], format: "integer", total: true },
+      ],
+      rows: [
+        ["Anna", "2027-02-01", 5],
+        ["Ben", "2027-03-15", 10],
+      ],
+      total_label: chat.total,
+    };
+    await scriptStub(anna.context.request, {
+      replies: [
+        {
+          tool_calls: [
+            { name: "create_spreadsheet", arguments: { title: chat.file, sheets: [table] } },
+          ],
+        },
+        { content: chat.file },
+      ],
+    });
+    const aside = await call(anna.context, "POST", "/api/assistant/chats");
+    await post(anna.context, aside.id, chat.table);
+    const sheet = await eventually(
+      async () =>
+        (
+          await call(
+            anna.context,
+            "GET",
+            `/api/spaces/${own.id}/files?q=${encodeURIComponent(chat.file)}`,
+          )
+        ).items[0],
+      "the Excel file",
+    );
+    await scriptStub(anna.context.request, {
+      replies: [
+        { tool_calls: [{ name: "search", arguments: { query: WORDS.leave } }] },
+        { content: chat.answer(leaveUrl) },
+        { content: chat.made(`/api/attachments/${sheet.id}`) },
+      ],
+    });
+    await anna.page.goto("/chat");
+    const field = anna.page.getByRole("textbox", { name: chat.composer });
+    await field.fill(chat.ask);
+    await field.press("Enter");
+    await expect(anna.page.getByRole("article").getByText(chat.said)).toBeVisible({
+      timeout: 60_000,
+    });
+    await anna.page.getByRole("textbox", { name: chat.composer }).fill(chat.table);
+    await anna.page.getByRole("textbox", { name: chat.composer }).press("Enter");
+    await anna.shot("ai-chat", {
+      ready: (p) =>
+        expect(p.getByRole("link", { name: `${chat.file}.xlsx` })).toBeVisible({ timeout: 60_000 }),
+      full: false,
+    });
+
+    const switches = await call(owner.context, "GET", "/api/admin/integration-settings");
+    await call(owner.context, "PUT", "/api/admin/integration-settings", {
+      obsidian_enabled: true,
+      version: switches.version,
+    });
+    for (const [name, words] of [
+      ["wiki-care", WORDS.care],
+      ["obsidian", WORDS.obsidian],
+    ]) {
+      await anna.page.goto(`/spaces/${own.id}`);
+      await anna.page.getByRole("button", { name: WORDS.spaceMenu }).click();
+      await anna.page.getByRole("menuitem", { name: words.menu }).click();
+      await anna.shot(name, {
+        ready: (p) => expect(p.getByRole("dialog", { name: words.dialog })).toBeVisible(),
+        full: false,
+      });
+    }
+    await owner.shot("ai-chat-settings", { url: "/admin/assistant" });
   } finally {
     const out = findings.write();
     console.log(`tour: ${out.shots.length} pictures, ${out.findings.length} findings`);

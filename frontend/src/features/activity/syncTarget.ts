@@ -33,3 +33,11 @@ export function mailTarget(
   if (!mailbox.space_id) return { to: '/profile' }
   return { to: '/spaces/$spaceId/settings', params: { spaceId: mailbox.space_id } }
 }
+
+/** Where „Öffnen“ leads for a page one watches: the page itself, wherever it is now. */
+export function pageTarget(
+  entry: ActivityEntry,
+): { to: '/go/page/$pageId'; params: { pageId: string }; search: { file: true } } | null {
+  if (!entry.page) return null
+  return { to: '/go/page/$pageId', params: { pageId: entry.page.id }, search: { file: true } }
+}

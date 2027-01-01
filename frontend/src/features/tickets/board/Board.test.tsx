@@ -5,8 +5,6 @@ import { type Call, apiError, makeMe, makeSpace, mockApi, page } from '@/test/ap
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
 import { makeSprint, makeTicket, makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
-import { dropTarget } from './dnd'
-import { moveCard } from './queries'
 
 const login = makeTicketSummary({ number: 42, version: 3 })
 const export_ = makeTicketSummary({
@@ -19,7 +17,13 @@ function makeBoard(...tickets: TicketSummary[]): Board {
   return {
     columns: STATUSES.map((status) => {
       const items = tickets.filter((ticket) => ticket.status.id === status.id)
-      return { status: statusRef(status), count: items.length, items, next_cursor: null }
+      return {
+        status: statusRef(status),
+        count: items.length,
+        items,
+        next_cursor: null,
+        ordered: false,
+      }
     }),
   }
 }
@@ -54,7 +58,7 @@ describe('board', () => {
     expect(within(column('Erledigt')).getByText('0 Tickets')).toBeInTheDocument()
     // A viewer moves nothing: neither grip nor status menu.
     expect(screen.queryByRole('button', { name: 'HC-42 verschieben' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Status von HC-42 ändern' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Weitere Aktionen für HC-42' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Neues Ticket' })).toBeNull()
   })
 
@@ -73,7 +77,7 @@ describe('board', () => {
     )
     const { user } = await renderApp('/spaces/space-1/board')
     expect(await screen.findByRole('button', { name: 'HC-42 verschieben' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Status von HC-42 ändern' }))
+    await user.click(screen.getByRole('button', { name: 'Weitere Aktionen für HC-42' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'Zur Prüfung' }))
     await waitFor(() =>
       expect(within(column('Zur Prüfung')).getByRole('link', { name: /HC-42/ })).toBeVisible(),
@@ -82,7 +86,7 @@ describe('board', () => {
     // The card moved to another column: the focus goes with it, back to its menu button.
     await waitFor(() =>
       expect(
-        within(column('Zur Prüfung')).getByRole('button', { name: 'Status von HC-42 ändern' }),
+        within(column('Zur Prüfung')).getByRole('button', { name: 'Weitere Aktionen für HC-42' }),
       ).toHaveFocus(),
     )
     const sent = api.find('PATCH', '/api/tickets/42')[0]!
@@ -98,7 +102,7 @@ describe('board', () => {
       },
     })
     const { user } = await renderApp('/spaces/space-1/board')
-    await user.click(await screen.findByRole('button', { name: 'Status von HC-42 ändern' }))
+    await user.click(await screen.findByRole('button', { name: 'Weitere Aktionen für HC-42' }))
     await user.click(await screen.findByRole('menuitemradio', { name: 'Erledigt' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Das Ticket wurde inzwischen geändert',
@@ -218,32 +222,5 @@ describe('finding and making tickets on the board', () => {
     expect(card).toHaveTextContent('Anmeldung neu')
     expect(card).toHaveTextContent('Sicherheit')
     expect(card).not.toHaveTextContent('Niemand')
-  })
-})
-
-describe('board moves', () => {
-  const active = { id: login.id, data: { current: { ticket: login } } }
-
-  test('a drop on another column is a move to its status', () => {
-    const over = { id: STATUSES[1]!.id }
-    expect(dropTarget({ active, over } as never)).toEqual({
-      ticket: login,
-      statusId: STATUSES[1]!.id,
-    })
-  })
-
-  test('a drop on its own column or on nothing is no move', () => {
-    expect(dropTarget({ active, over: { id: STATUSES[0]!.id } } as never)).toBeNull()
-    expect(dropTarget({ active, over: null } as never)).toBeNull()
-  })
-
-  test('a moved card goes on top of its new column; the counts follow', () => {
-    const board = moveCard(makeBoard(login, export_), login, STATUSES[1]!.id)
-    const [open, active_] = board.columns
-    expect(open!.items).toEqual([])
-    expect(open!.count).toBe(0)
-    expect(active_!.items.map((t) => t.number)).toEqual([42, 43])
-    expect(active_!.items[0]!.status.id).toBe(STATUSES[1]!.id)
-    expect(active_!.count).toBe(2)
   })
 })

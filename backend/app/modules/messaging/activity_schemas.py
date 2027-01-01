@@ -13,6 +13,7 @@ from app.modules.messaging.activity_subjects import (
     ActivityDriveAccount,
     ActivityEventProposal,
     ActivityMailbox,
+    ActivityPage,
 )
 from app.modules.messaging.models import ConversationKind
 from app.modules.messaging.notification_models import NotificationReason
@@ -106,6 +107,7 @@ class ActivityOut(BaseModel):
     event_proposal: ActivityEventProposal | None = None
     drive_account: ActivityDriveAccount | None = None
     mailbox: ActivityMailbox | None = None
+    page: ActivityPage | None = None
     parent_id: uuid.UUID | None
     author: ActivityAuthor | None
     snippet: str
@@ -210,6 +212,7 @@ class ActivityOut(BaseModel):
                 ActivityDriveAccount(**asdict(entry.drive_account)) if entry.drive_account else None
             ),
             mailbox=ActivityMailbox(**asdict(entry.mailbox)) if entry.mailbox else None,
+            page=ActivityPage(**asdict(entry.page)) if entry.page else None,
             message_id=n.message_id,
             parent_id=entry.parent_id,
             author=author,

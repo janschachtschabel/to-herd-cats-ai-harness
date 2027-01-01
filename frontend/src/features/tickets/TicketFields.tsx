@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { SaveError } from '@/features/shared/forms'
 import type { Ticket } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import type { TicketAbilities } from './abilities'
 import { AssigneeField } from './AssigneeField'
 import { FieldRow } from './FieldRow'
@@ -22,10 +23,12 @@ export function TicketFields({
   ticket,
   abilities,
   meId,
+  className,
 }: {
   ticket: Ticket
   abilities: TicketAbilities
   meId: string | undefined
+  className?: string
 }) {
   const { t } = useTranslation()
   const save = useTicketSave(ticket)
@@ -34,7 +37,7 @@ export function TicketFields({
   return (
     <aside
       aria-label={t('tickets.view.fields')}
-      className="flex flex-col gap-4 rounded-lg border p-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+      className={cn('flex flex-col gap-4 rounded-lg border p-3', className)}
     >
       <SaveError error={save.error} onReload={() => void save.reload()} />
       <FieldRow label={t('tickets.fields.status')} editable={edit}>

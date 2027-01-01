@@ -37,3 +37,37 @@ Migration `c2f6a9d4e8b1` (Tabelle `favorite`, nur Zuwachs), keine Einstellung (E
 - **Zuletzt geöffnet** bleibt im Browser; das Suchfenster zeigt es, solange nichts getippt ist.
 - **API:** `GET /api/favorites`, `PUT|DELETE /api/favorites/{kind}/{target_id}`,
   `GET /api/quick-access`.
+
+## Ticket neben dem Board, Karten von Hand ordnen
+
+Migration `d9b3e7f1a5c4` (Tabelle `ticket_place`, nur Zuwachs), keine Einstellung (Entwurf:
+[`2027-01-01-ticket-neben-dem-board-design.md`](superpowers/specs/2027-01-01-ticket-neben-dem-board-design.md)).
+
+- **Ein Klick auf eine Karte öffnet das Ticket neben dem Board**, mit allem, was die Seite des
+  Tickets kann. Auf schmalen Bildschirmen öffnet sich wie bisher die ganze Seite.
+- **Karten lassen sich in einer Spalte von Hand ordnen**, mit Maus, Tastatur oder Menü. Die
+  Ordnung gilt für alle; das Menü der Spalte stellt die nach Dringlichkeit wieder her.
+- **API:** `POST /api/tickets/{number}/place`,
+  `DELETE /api/spaces/{space_id}/board/{status_id}/order`, `ordered` an den Spalten des Boards,
+  Fehler 409 `ticket.place_gone`.
+
+## Seitenbaum: verschieben, Vorlagen, beobachten
+
+Migration `e4a8c2f6b1d7` (Spalte `page.is_template`, Tabelle `page_watch`, Ziel `page_id` der
+Meldungen, nur Zuwachs), keine Einstellung (Entwurf:
+[`2027-01-01-seitenbaum-design.md`](superpowers/specs/2027-01-01-seitenbaum-design.md)).
+
+- **Seiten mit der Maus verschieben:** auf eine andere Seite oder zwischen zwei, mit „Rückgängig“.
+- **Vorlagen:** „Neue Seite“ bietet vier mitgelieferte und die des Bereichs; jede Seite lässt sich
+  als Vorlage verwenden.
+- **Seiten beobachten**, allein oder mit allen darunter: Änderungen anderer stehen in der
+  „Aktivität“.
+- **API:** `GET|PUT|DELETE /api/pages/{id}/watch`, `PUT /api/pages/{id}/template`, `template_id`
+  beim Anlegen einer Seite, `is_template` an Seiten und Baum, Fehler 422
+  `page.template_not_found` und 409 `page_watch.limit`.
+
+## Dokumente
+
+README, Anleitungen und Rundgang beschreiben den Schnellzugriff, das Ticket neben dem Board,
+den Seitenbaum, den KI-Chat, die KI-Pflege und Obsidian mit Bildern; alle 65 Bilder je Sprache
+sind neu aufgenommen.

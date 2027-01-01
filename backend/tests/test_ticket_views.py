@@ -107,6 +107,7 @@ async def test_the_board_shows_every_status_in_order_with_count_and_first_page(
         "count": 0,
         "items": [],
         "next_cursor": None,
+        "ordered": False,
     }
     bad = await desk.viewer.get(
         f"/api/spaces/{desk.space_id}/board/{open_['id']}", params={"cursor": "x"}

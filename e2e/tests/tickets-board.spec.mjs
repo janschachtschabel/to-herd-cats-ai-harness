@@ -79,7 +79,7 @@ test("a card moved by keyboard and through its menu shows live on the other boar
   const told = b.getByRole("status").filter({ hasText: key });
   await grip.focus();
   await b.keyboard.press("Space");
-  await expect(told).toHaveText(`${key} über Neu.`);
+  await expect(told).toHaveText(`${key} an seinem Platz.`);
   await b.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
   await b.keyboard.press("ArrowRight");
   await expect(told).toHaveText(`${key} über In Arbeit.`);
@@ -92,14 +92,14 @@ test("a card moved by keyboard and through its menu shows live on the other boar
   await expect(card(column(a, "Neu"), key)).toHaveCount(0);
 
   // Anna through the card's menu, by keyboard too.
-  const menu = card(a, key).getByRole("button", { name: `Status von ${key} ändern` });
+  const menu = card(a, key).getByRole("button", { name: `Weitere Aktionen für ${key}` });
   await menu.focus();
   await a.keyboard.press("Enter");
   await a.getByRole("menuitemradio", { name: "Zur Prüfung" }).focus();
   await a.keyboard.press("Enter");
   await expect(card(column(a, "Zur Prüfung"), key)).toBeVisible();
   await expect(
-    card(column(a, "Zur Prüfung"), key).getByRole("button", { name: `Status von ${key} ändern` }),
+    card(column(a, "Zur Prüfung"), key).getByRole("button", { name: `Weitere Aktionen für ${key}` }),
   ).toBeFocused();
   await expect(card(column(b, "Zur Prüfung"), key)).toBeVisible(); // live at Ben's
 });
@@ -115,7 +115,7 @@ test("a stale tab's move is refused, the card returns and the board says why", a
   await change(anna, made.number, { status_id: active.id }); // elsewhere, meanwhile
 
   await card(b, made.key)
-    .getByRole("button", { name: `Status von ${made.key} ändern` })
+    .getByRole("button", { name: `Weitere Aktionen für ${made.key}` })
     .click();
   await b.getByRole("menuitemradio", { name: "Erledigt" }).click();
   await expect(b.getByRole("alert")).toContainText("inzwischen geändert");

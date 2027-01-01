@@ -45,7 +45,7 @@ function FullTree({ spaceId }: { spaceId: string }) {
   if (tree.isError) return <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />
   if (tree.data.length === 0)
     return <p className="text-sm text-muted-foreground">{t('wiki.tree.empty')}</p>
-  return <PageTree key={spaceId} spaceId={spaceId} nodes={tree.data} />
+  return <PageTree key={spaceId} spaceId={spaceId} nodes={tree.data} arrange />
 }
 
 /** The kept pages from the server's filters (`?tag=`, `?review_due=`); a page whose

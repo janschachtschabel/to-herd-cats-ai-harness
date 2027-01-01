@@ -15,9 +15,11 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ### Wissen und Dokumente
 
-- Ein **Wiki** in jedem Bereich: Seiten in einem Baum, in Markdown geschrieben oder live
-  gemeinsam bearbeitet, mit Versionen, Papierkorb, Tags und einer Diskussion je
+- Ein **Wiki** in jedem Bereich: Seiten in einem Baum, gemeinsam in einem visuellen Editor
+  oder in Markdown geschrieben, mit Versionen, Papierkorb, Tags und einer Diskussion je
   Seite.
+- **Ordnung ohne Mühe**: Seiten im Baum an ihren Platz ziehen, mit einer Vorlage beginnen,
+  jede Seite zur Vorlage machen und eine Seite beobachten, um von Änderungen zu erfahren.
 - **Anhänge werden durchsuchbarer Text**: PDF, Word, Excel, PowerPoint, Text,
   Markdown, CSV und HTML; auch Scans mit dem optionalen Umwandlungsdienst auf Ihrem
   eigenen Server. Aus einer umgewandelten Datei wird auf Wunsch eine eigene Seite.
@@ -35,13 +37,16 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - **Tickets** als Epics, Stories, Aufgaben und Fehler, mit Schlüsseln wie `HC-12`,
   Status je Bereich, zugewiesenen Personen, Tags, Fälligkeiten und einem Thread
   je Ticket.
-- Ein **Board** zum Verschieben der Karten, **Sprints** mit Backlog, eine
+- Ein **Board**, auf dem Sie Karten verschieben und von Hand ordnen; ein Ticket öffnet sich
+  daneben, so bleibt das Board im Blick. **Sprints** mit Backlog, eine
   **Tagesansicht** mit dem, was sich seit dem letzten Arbeitstag geändert hat, und
   **mein Board** über alle Bereiche.
 - **Whiteboards**, um gemeinsam Ideen zu sammeln: Notizzettel, Bilder, Rahmen und
   Pfeile, von mehreren zugleich live bearbeitet, mit Abstimmen und Rahmen für Rahmen als
   Präsentation; Agenten lesen sie und schlagen Notizen vor
   ([Whiteboards](docs/de/WHITEBOARDS.md)).
+
+![Ein Ticket neben dem Board geöffnet, mit seinen Feldern und seinem Thread; das Board bleibt sichtbar](docs/images/tour/de/59-ticket-beside-board.webp)
 
 ### Kommunikation
 
@@ -68,11 +73,13 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ![Ein Ticket, das der E-Mail-Eingang aus der Mail einer Kundin gemacht hat, mit dem Original unter „Aus E-Mail“](docs/images/tour/de/27-ticket-from-mail.webp)
 
-### Suche
+### Suche und Schnellzugriff
 
 - **Eine Suche** (Strg+K) über Seiten, Tickets, Nachrichten, umgewandelte Dateien und
   übernommene Mails, immer nur in dem, was Sie lesen dürfen. Mit dem optionalen lokalen
   Suchmodell findet eine Frage in eigenen Worten auch, was es anders sagt.
+- **Oben auf jeder Seite**: die Suche, „Neu“ für Ticket, Seite, Termin, Nachricht oder
+  Whiteboard und ein Stern mit dem, was Sie sich gemerkt und zuletzt geöffnet haben.
 
 ### KI-Agenten als Kolleginnen
 
@@ -108,6 +115,8 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ![Der Agent Hilda: seine Selbstständigkeitsstufe und darunter jedes Werkzeug mit dem, was es darf](docs/images/tour/de/32-agent.webp)
 
+![Der KI-Chat: eine Antwort, die ihre Seite nennt, und eine auf Wunsch erstellte Excel-Datei](docs/images/tour/de/62-ai-chat.webp)
+
 ### Personen und ihr eigener Bereich
 
 - **Profile**: Jede Person stellt sich dem Team mit Bild, Name, Position und ein paar
@@ -124,14 +133,16 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 - **Rollen** in der Installation (Eigentümer, Administrator, Mitglied, Gast) und in jedem
   Bereich (Leser, Autor, Moderator, Verwalter); persönliche, Team- und offene Bereiche.
+- **Teams** wie „IT“ oder „Marketing“: Personen und ihr Bereich in einem Schritt.
 - **Anmeldung** mit Kennwort, optionalem zweitem Faktor, Google oder jedem OIDC-Anbieter;
   Selbstregistrierung nur mit Freigabe durch die Verwaltung.
-- **Sicherungen** nach Zeitplan, Kopien außer Haus, Wiederherstellen aus der Verwaltung;
+- **Sicherungen** nach Zeitplan, verschlüsselte Kopien in Google Drive oder an einem
+  anderen Ort, Wiederherstellen aus der Verwaltung;
   ein **Audit-Protokoll**; **Demo-Daten** zum Ausprobieren.
 
 ![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](docs/images/tour/de/34-administration.webp)
 
-Jede Ansicht in 57 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
+Jede Ansicht in 65 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
 [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md).
 
 ## Installation

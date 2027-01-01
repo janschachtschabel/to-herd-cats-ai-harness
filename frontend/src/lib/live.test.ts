@@ -160,6 +160,14 @@ describe('live stream', () => {
     })
   })
 
+  test('a column ordered by hand carries its space alone', () => {
+    expect(parseLiveEvent('ticket.ordered', '{"space_id":"s1"}')).toMatchObject({
+      type: 'ticket.ordered',
+      spaceId: 's1',
+      ticketId: null,
+    })
+  })
+
   test('ticket events carry the ticket, its space and its thread', () => {
     expect(
       parseLiveEvent(

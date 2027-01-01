@@ -34,8 +34,11 @@ not count them.
 ### Pages and tree
 
 - The page tree is on the left. Arrow keys move, Right/Left expand and collapse,
-  Home/End jump, Enter opens. Moving and reordering go through "More actions" → "Move"
-  (target and position); there is no dragging with the mouse.
+  Home/End jump, Enter opens. Whoever may change pages drags them with the
+  mouse: onto another page, and it stands below that one, or between two pages. Stay over a
+  folded branch for a moment and it opens. The app then says where the page is now and offers
+  "Undo". Nothing can be dragged while the tree is filtered. From the keyboard and on a phone
+  use "More actions" → "Move" (target and position).
 - From eight pages on, the field above the tree filters it by title. The pages above a hit
   stay visible, so one sees where it belongs.
 - "+" on a page's row creates a page below it. What you fold away stays folded in this
@@ -49,6 +52,32 @@ not count them.
 - `[[Title]]` links another page of the space by its title. If it does not exist, the
   link is marked as missing, and whoever may create pages can create it from there.
 - At most 16 levels, 200,000 characters of Markdown per page.
+
+### Templates for new pages
+
+"New page" asks for a template. Meeting, decision, how-to and project come with the app, in the
+language of the interface. Whoever may change a page makes one of their own: open the page,
+"More actions" → "Use as a template". It stays an ordinary page one goes on editing; the tree
+marks it, and the space offers it under "New page". "Stop using as a template" takes that back.
+
+The new page gets a copy of the text and the properties; later changes to the template do not
+change it. Tags and attached files do not come along, and a picture in the text stays a file of
+the template. If the template is locked for AI, so is the new page. Templates belong to their
+space; export and import do not carry the mark.
+
+![The dialog "New page" with the template "Meeting" chosen](images/tour/en/60-page-template.webp)
+
+### Watching pages
+
+The eye beside a page's title sets whether one hears about its changes: "Only this page" or
+"With all pages below it". When somebody else changes it, "Activity" says so, with the name and
+the way to the page; a newly published page below counts, too. Until the entry is read there is
+only the one, however often the page is saved; changing the page oneself takes it away. One's own
+changes, drafts and posts in the discussion are not told. Nobody else sees what one watches. It works in spaces one is a member of
+or that are open to everybody, for at most 200 pages; whoever may no longer read a space hears
+nothing more of it.
+
+![The eye beside the page's title opened: the page is watched with all pages below it](images/tour/en/61-page-watch.webp)
 
 ### Two editors
 

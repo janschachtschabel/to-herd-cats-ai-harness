@@ -8,11 +8,14 @@ import { MoreFailed } from '@/features/shared/states'
 import { cn } from '@/lib/utils'
 import { CATEGORY_DOT } from '../display'
 import { BoardCard } from './BoardCard'
+import { ColumnMenu } from './ColumnMenu'
 import type { CardFocus, MoveCard } from './dnd'
+import type { NextTo } from './placing'
 import { type BoardFilters, useColumnMore } from './queries'
 
-/** A status as a column: its name and how many tickets it holds, its cards in the fixed
- *  order (priority, due day, number), and more on request. A drop target. */
+/** A status as a column: its name and how many tickets it holds, its cards in the order
+ *  the server gives (priority, due day, number, or as people laid them), and more on
+ *  request. A drop target; `mark` shows where beside a card the dragged one would go. */
 export function BoardColumn({
   spaceId,
   column,
@@ -20,6 +23,7 @@ export function BoardColumn({
   filters,
   movable,
   onMove,
+  mark,
   focus,
   onFocused,
   onCreate,
@@ -30,6 +34,7 @@ export function BoardColumn({
   filters: BoardFilters
   movable: boolean
   onMove: MoveCard
+  mark?: NextTo
   focus: CardFocus | null
   onFocused: () => void
   /** Starts a new ticket in this column; absent without the right. */
@@ -66,6 +71,7 @@ export function BoardColumn({
             <span className="sr-only"> {t('tickets.board.count', { count: column.count })}</span>
           </span>
         </h3>
+        {movable && column.ordered && <ColumnMenu spaceId={spaceId} status={column.status} />}
         {onCreate && (
           <Button
             size="icon-xs"
@@ -78,13 +84,24 @@ export function BoardColumn({
         )}
       </div>
       <ul className="flex min-h-16 flex-col gap-2">
-        {cards.map((ticket) => (
-          <li key={ticket.id}>
+        {cards.map((ticket, at) => (
+          <li key={ticket.id} className="relative">
+            {mark?.id === ticket.id && (
+              <span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute inset-x-0 z-20 h-0.5 rounded-full bg-primary',
+                  mark.side === 'before' ? '-top-[5px]' : '-bottom-[5px]',
+                )}
+              />
+            )}
             <BoardCard
               ticket={ticket}
               statuses={statuses}
               movable={movable}
               onMove={onMove}
+              above={cards[at - 1]}
+              below={cards[at + 1]}
               focus={
                 focus?.ticketId === ticket.id && focus.statusId === ticket.status.id
                   ? focus.on

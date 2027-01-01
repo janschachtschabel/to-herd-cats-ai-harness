@@ -124,7 +124,9 @@ Kanäle und Direktnachrichten schreibt keine Aufgabe etwas. Mehr zu Tickets:
 man beteiligt ist (als Starter oder mit einer früheren Antwort), neueste zuerst; dazu
 Zuweisungen einer Aufgabe durch jemand anderen (`assignment`, nicht wer sie selbst
 übernimmt) und Beiträge in der Diskussion einer Aufgabe, die man bearbeitet oder
-gemeldet hat (`ticket_comment`, nicht zusätzlich zu einer Erwähnung oder Antwort).
+gemeldet hat (`ticket_comment`, nicht zusätzlich zu einer Erwähnung oder Antwort), und
+Änderungen an Seiten, die man beobachtet (`page_watch`,
+[WIKI.md](WIKI.md#seiten-beobachten)).
 „Öffnen“ springt zur Nachricht, der Haken nimmt einen Eintrag aus der offenen Liste,
 „Alle als gelesen markieren“ setzt den Zähler zurück. Eine Zuweisung zeigt, wer
 zugewiesen hat, und keinen Textausschnitt (sie verweist auf die Systemmeldung im

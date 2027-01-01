@@ -117,7 +117,7 @@ const boardRoute = createRoute({
     return (
       <BoardView
         search={search}
-        onSearch={(next) => void navigate({ search: next, replace: true })}
+        onSearch={(next, step) => void navigate({ search: next, replace: !step })}
       />
     )
   },

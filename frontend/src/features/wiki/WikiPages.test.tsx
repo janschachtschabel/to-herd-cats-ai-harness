@@ -256,7 +256,6 @@ describe('wiki', () => {
     expect(api.find('POST', `/api/spaces/${space.id}/pages`)[0]?.body).toEqual({
       title: 'Neu',
       parent_id: root.id,
-      content_md: '',
     })
     // The visual editor, not a field of Markdown (Jan, 25 Dec 2026).
     expect(await screen.findByRole('toolbar', { name: 'Formatierung' })).toBeInTheDocument()

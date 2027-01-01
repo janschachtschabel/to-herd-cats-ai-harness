@@ -215,6 +215,8 @@ ohne sie. Für KI:
 
 ![Verwaltung → KI-Einstellungen: eine Verbindung mit ihrem Datenort und ihren Modellen](../images/tour/de/36-ai-connections.webp)
 
+![Verwaltung: der KI-Chat mit seinem Schalter und dem, was er je Gebiet darf](../images/tour/de/65-ai-chat-settings.webp)
+
 So sieht eine Freigabe für die Person aus, die den Agenten gefragt hat:
 
 ![Ein Agent fragt zuerst: die Freigabekarte im Gespräch mit „Freigeben“ und „Ablehnen“](../images/tour/de/46-agent-release.webp)

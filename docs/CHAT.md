@@ -12,6 +12,8 @@ the chat reads for them goes to the AI provider the administration connected; be
 is no model and no answer. The administration can [switch the chat off](#for-the-administration)
 at any time.
 
+![The AI chat: an answer that names its page, and an Excel file made on request](images/tour/en/62-ai-chat.webp)
+
 ## For people
 
 "AI chat" stands in the sidebar for everyone who has an AI model assigned. It opens on a
@@ -86,6 +88,8 @@ which agent.
 While the chat waits, a further message of yours there is taken up once it is done.
 
 ## For the administration
+
+![Administration: the AI chat with its switch and what it may do in each area](images/tour/en/65-ai-chat-settings.webp)
 
 The chat is on without anybody setting it up; "Administration → AI chat" (right
 `agent.manage`) changes what it may do and switches it off or on again. Your choice stays

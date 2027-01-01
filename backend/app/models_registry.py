@@ -63,6 +63,7 @@ from app.modules.messaging.social_models import ConversationRead, MessageMention
 from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, UserIdentity
 from app.modules.orgs.models import Organization
+from app.modules.page_watch.models import PageWatch
 from app.modules.proposals.models import PageProposal
 from app.modules.setup.models import InstallationSetup
 from app.modules.skills.models import AgentSkill, Skill, SkillVersion
@@ -76,6 +77,7 @@ from app.modules.tickets.models import (
     TicketStatus,
     WorkItem,
 )
+from app.modules.tickets.place_models import TicketPlace
 from app.modules.tokens.models import AccessToken, McpSetting
 from app.modules.totp.models import SignInChallenge, TotpRecoveryCode, UserTotp
 from app.modules.users.models import User
@@ -119,6 +121,7 @@ __all__ = [
     "CalendarRemoteDeletion",
     "CalendarEventProposal",
     "Favorite",
+    "PageWatch",
     "IntegrationSetting",
     "MailDraft",
     "MailRef",
@@ -187,6 +190,7 @@ __all__ = [
     "Tagging",
     "TicketCounter",
     "TicketPageLink",
+    "TicketPlace",
     "TicketStatus",
     "User",
     "UserIdentity",

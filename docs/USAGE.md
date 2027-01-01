@@ -21,6 +21,8 @@ or a whiteboard from anywhere, depending on what you may do. The star on a page 
 saves it for you; your saved entries are there on each of your devices, and nobody else sees
 them. What you opened last is known to your browser alone.
 
+![The star in the header opened: a saved page and ticket, and below them what was opened last](images/tour/en/58-quick-access.webp)
+
 **Ctrl+K** opens the search and the command palette from anywhere. Until you type, it shows
 what you opened last. If your installation has the
 search model, a question in your own words finds pages, tickets and files that say it
@@ -67,7 +69,9 @@ others type. Whoever prefers Markdown finds it under "More actions" → "Edit as
 A new page is a draft at first;
 once published, all readers of the space see it. Every save is a **version** that you can
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
-another page. If you attach a PDF, Word, Excel, PowerPoint, text, Markdown, CSV or
+another page. You put pages in order by dragging them in the tree. "New page" offers **templates**,
+for a meeting for instance, and any page can become one. With the eye beside the title you
+**watch** a page: when somebody changes it, your activity says so. If you attach a PDF, Word, Excel, PowerPoint, text, Markdown, CSV or
 HTML file, its text is converted to Markdown: the attachment list shows its state and offers a **Preview** and **Create as
 page**, and the search finds words from the file. Notes from **Obsidian** come in as they
 are, and a folder of your vault can stay in step with a space: [Obsidian](OBSIDIAN.md). Knowledge
@@ -82,7 +86,7 @@ files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5
 write to two to nine people. You can answer any message in a **thread**, mention someone
 with `@Name` and react with a symbol. Every page and every ticket has a discussion of its
 own. Under **Activity** you find what concerns you, day by day: mentions, replies,
-invitations and reminders. A click on a row takes you there. More in [MESSAGING.md](MESSAGING.md#use).
+invitations, reminders and changes to pages you watch. A click on a row takes you there. More in [MESSAGING.md](MESSAGING.md#use).
 
 ![A channel with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
 
@@ -92,11 +96,15 @@ invitations and reminders. A click on a row takes you there. More in [MESSAGING.
 
 Tickets have a key like `HC-42`, a status, an assignee, a priority and a due date. Under
 "Work" → "Tickets" you first see "My tickets"; every space has a **board** with the
-statuses as columns, an overview of the **epics**, **sprints** and a **backlog**. A
+statuses as columns, an overview of the **epics**, **sprints** and a **backlog**. On the
+board you drag cards to another column or into the order you want, and a click opens the
+ticket beside it. A
 ticket can have sub-tickets and be linked to pages. More in
 [TICKETS.md](TICKETS.md#use).
 
 ![A ticket with status, assignment, due date, sprint, tags and an attached Drive folder](images/tour/en/19-ticket.webp)
+
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
 
 ## Whiteboards
 
@@ -126,6 +134,8 @@ the AI: ask about anything the app knows, attach documents, let it find tickets,
 and mail, or ask for a Word or an Excel file. It sees no more than you do and asks before it
 changes something. More in
 [CHAT.md](CHAT.md#for-people).
+
+![The AI chat: an answer that names its page, and an Excel file made on request](images/tour/en/62-ai-chat.webp)
 
 ## AI colleagues
 

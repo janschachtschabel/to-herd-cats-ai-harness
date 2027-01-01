@@ -28,6 +28,7 @@ from app.modules.messaging import (
     activity_calendar,
     activity_drive,
     activity_mail,
+    activity_pages,
     activity_proposals,
     activity_subscriptions,
     activity_sync,
@@ -80,7 +81,7 @@ class Viewer:
     skills: SkillProposalSight
     automations: AutomationSight
     manages_users: bool = False
-    member_spaces: Select[uuid.UUID] | None = None  # a reminder's event: her lists' spaces
+    member_spaces: Select[uuid.UUID] | None = None  # a reminder's event, a watched page
     moderated_spaces: Select[uuid.UUID] | None = None  # a paused subscription's: she moderates
     drive_spaces: Select[uuid.UUID] | None = None  # a Drive connection's: she moderates
     mail_spaces: Select[uuid.UUID] | None = None  # a mailbox's: she moderates (task 15a)
@@ -149,6 +150,7 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
     about_sync = activity_sync.seen(viewer.scope.principal.id)
     about_proposal_event = activity_proposals.seen(viewer.scope.principal.id)
     about_drive = activity_drive.seen(viewer.scope.principal.id, viewer.drive_spaces)
+    about_page = activity_pages.seen(viewer.member_spaces)
     about_mailbox = activity_mail.seen(viewer.scope.principal.id, viewer.mail_spaces)
     return and_(
         Notification.org_id == viewer.scope.org_id,
@@ -166,5 +168,6 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
             about_proposal_event,
             about_drive,
             about_mailbox,
+            about_page,
         ),
     )

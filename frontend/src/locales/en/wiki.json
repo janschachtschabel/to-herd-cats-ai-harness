@@ -96,7 +96,11 @@
       "position": "Position",
       "first": "At the start",
       "after": "After “{{title}}”",
-      "submit": "Move"
+      "submit": "Move",
+      "below": "“{{title}}” is now below “{{parent}}”.",
+      "toTop": "“{{title}}” is now at the top level.",
+      "reordered": "“{{title}}” is now in its new place.",
+      "back": "“{{title}}” is back in its old place."
     },
     "tags": {
       "title": "Page tags",
@@ -572,6 +576,44 @@
       "pages": "Pages of the care",
       "toMembers": "To the members",
       "trust": "It reads what others wrote and can be misled by it. So by itself it changes only the index, the log and pages it made; for people's pages it makes proposals. Every change can be taken back in the versions."
+    },
+    "template": {
+      "field": "Template",
+      "none": "Empty page",
+      "ofSpace": "Templates of this space",
+      "builtIn": "Built-in templates",
+      "mark": "Template",
+      "use": "Use as a template",
+      "unmark": "Stop using as a template",
+      "marked": "“{{title}}” is now offered as a template under “New page”.",
+      "unmarked": "“{{title}}” is no longer a template.",
+      "meeting": {
+        "name": "Meeting",
+        "text": "**Date:** \n\n**Present:** \n\n## Topics\n\n- \n\n## What we discussed\n\n\n\n## Decisions\n\n- \n\n## Next steps\n\n| What | Who | By when |\n| --- | --- | --- |\n|  |  |  |\n"
+      },
+      "decision": {
+        "name": "Decision",
+        "text": "**Status:** open\n\n**Decided by:** \n\n## What is it about?\n\n\n\n## Options\n\n| Option | For | Against |\n| --- | --- | --- |\n|  |  |  |\n\n## Decision and reasons\n\n\n\n## What follows from it\n\n- \n"
+      },
+      "howto": {
+        "name": "How-to",
+        "text": "**For whom:** \n\n**What you need:** \n\n## Steps\n\n1. \n2. \n3. \n\n## If something goes wrong\n\n- \n\n## Who to ask\n\n\n"
+      },
+      "project": {
+        "name": "Project",
+        "text": "**Responsible:** \n\n**Period:** \n\n## Goal\n\n\n\n## What is not part of it\n\n- \n\n## Milestones\n\n| Milestone | Date | Status |\n| --- | --- | --- |\n|  |  |  |\n\n## Risks\n\n- \n\n## Links\n\n- \n"
+      }
+    },
+    "watch": {
+      "title": "Tell me about changes",
+      "on": "Watch: on",
+      "off": "Watch: off",
+      "choice": {
+        "off": "Don’t watch",
+        "page": "Only this page",
+        "branch": "With all pages below it"
+      },
+      "above": "You watch “{{title}}” with all pages below it, so you hear about changes here too."
     }
   },
   "errors": {
@@ -593,7 +635,8 @@
       "not_trashed": "The page is not in the trash.",
       "version_not_found": "This version does not exist.",
       "diff_too_large": "The versions are too long to compare.",
-      "not_published": "Only published pages are reviewed."
+      "not_published": "Only published pages are reviewed.",
+      "template_not_found": "This template no longer exists. Choose another one."
     },
     "tags": {
       "not_found": "This tag does not exist.",
@@ -649,6 +692,9 @@
       "taken": "An agent keeps this wiki already.",
       "page_locked": "One of the pages it needs is locked for AI. Unlock or rename it.",
       "not_member": "You may manage this space but are not a member of it. The agent works with your rights: add yourself as a member first."
+    },
+    "page_watch": {
+      "limit": "You can watch at most 200 pages. Stop watching another one first."
     }
   }
 }

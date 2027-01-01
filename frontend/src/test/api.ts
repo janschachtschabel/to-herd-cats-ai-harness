@@ -210,6 +210,7 @@ export function makePage(overrides: Partial<WikiPage> = {}): WikiPage {
     published_at: '2026-11-12T10:00:00Z',
     reviewed_at: '2026-11-12T10:00:00Z',
     review_due: false,
+    is_template: false,
     created_by: { type: 'user', id: 'author' },
     updated_by: { type: 'user', id: 'author' },
     ...overrides,
@@ -218,8 +219,9 @@ export function makePage(overrides: Partial<WikiPage> = {}): WikiPage {
 
 /** The tree entry of a page. */
 export function nodeOf(page: WikiPage): TreeNode {
-  const { id, parent_id, title, slug, path, status, sort_order, tags, review_due } = page
-  return { id, parent_id, title, slug, path, status, sort_order, tags, review_due }
+  const { id, parent_id, title, slug, path, status, sort_order, tags, review_due, is_template } =
+    page
+  return { id, parent_id, title, slug, path, status, sort_order, tags, review_due, is_template }
 }
 
 export function makeTag(overrides: Partial<Tag> = {}): Tag {

@@ -5634,6 +5634,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pages/{page_id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark As Template
+         * @description Offer the page as a template, or no longer (`page.edit`); bumps the page version.
+         */
+        put: operations["mark_as_template_api_pages__page_id__template_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pages/{page_id}/thread": {
         parameters: {
             query?: never;
@@ -5739,6 +5759,25 @@ export interface paths {
         /** Restore Version */
         post: operations["restore_version_api_pages__page_id__versions__number__restore_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pages/{page_id}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Watch */
+        get: operations["get_watch_api_pages__page_id__watch_get"];
+        /** Watch Page */
+        put: operations["watch_page_api_pages__page_id__watch_put"];
+        post?: never;
+        /** Stop Watching */
+        delete: operations["stop_watching_api_pages__page_id__watch_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6505,6 +6544,26 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/spaces/{space_id}/board/{status_id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Reset Column Order
+         * @description The column back to the fixed order: priority, due date, number (`ticket.edit`).
+         */
+        delete: operations["reset_column_order_api_spaces__space_id__board__status_id__order_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7310,6 +7369,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/{number}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place Ticket
+         * @description Lay a card beside another, for everyone who sees the board (`ticket.edit`). Within
+         *     its column the ticket itself does not change.
+         */
+        post: operations["place_ticket_api_tickets__number__place_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/{number}/tags": {
         parameters: {
             query?: never;
@@ -7873,6 +7953,7 @@ export interface components {
             mailbox?: components["schemas"]["ActivityMailbox"] | null;
             /** Message Id */
             message_id: string | null;
+            page?: components["schemas"]["ActivityPage"] | null;
             /** Parent Id */
             parent_id: string | null;
             proposal?: components["schemas"]["ActivityProposal"] | null;
@@ -7882,6 +7963,27 @@ export interface components {
             skill_proposal?: components["schemas"]["ActivitySkillProposal"] | null;
             /** Snippet */
             snippet: string;
+        };
+        /**
+         * ActivityPage
+         * @description The watched page a `page_watch` notification is about; the entry's author is who
+         *     wrote it last.
+         */
+        ActivityPage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Space Name */
+            space_name: string;
+            /** Title */
+            title: string;
         };
         /**
          * ActivityProposal
@@ -8983,7 +9085,7 @@ export interface components {
             /** Instruction */
             instruction: string;
             /** Place */
-            place: components["schemas"]["DmPlaceIn"] | components["schemas"]["ChannelPlaceIn"] | components["schemas"]["TicketPlaceIn"];
+            place: components["schemas"]["DmPlaceIn"] | components["schemas"]["ChannelPlaceIn"] | components["schemas"]["app__modules__automations__schemas__TicketPlaceIn"];
             /** Schedule */
             schedule: components["schemas"]["OnceIn"] | components["schemas"]["RecurringIn"] | components["schemas"]["HeartbeatIn"] | components["schemas"]["EventIn"];
         };
@@ -9179,7 +9281,9 @@ export interface components {
          * BoardColumnOut
          * @description A status of the board: how many tickets it holds under the filters, the first
          *     of them in board order (priority, due date with none last, number), and the
-         *     cursor for more (`GET /api/spaces/{space_id}/board/{status_id}`).
+         *     cursor for more (`GET /api/spaces/{space_id}/board/{status_id}`). `ordered`: somebody
+         *     laid cards by hand; what came later stands on top in that order, the others below as
+         *     they were laid (false in the daily view, whose cells follow the same order).
          */
         BoardColumnOut: {
             /** Count */
@@ -9188,6 +9292,11 @@ export interface components {
             items: components["schemas"]["TicketSummaryOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /**
+             * Ordered
+             * @default false
+             */
+            ordered?: boolean;
             status: components["schemas"]["StatusRef"];
         };
         /**
@@ -13589,7 +13698,7 @@ export interface components {
          * NotificationReason
          * @enum {string}
          */
-        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect" | "mail_paused" | "backup_drive";
+        NotificationReason: "mention" | "reply" | "assignment" | "ticket_comment" | "proposal" | "approval" | "question" | "run_stopped" | "skill_proposal" | "automation" | "review_due" | "signup" | "totp_locked" | "invitation" | "invite_reply" | "event_reminder" | "calendar_paused" | "calendar_sync" | "event_proposal" | "drive_reconnect" | "mail_paused" | "backup_drive" | "page_watch";
         /** OAuthSpec */
         OAuthSpec: {
             /** Authorization Endpoint */
@@ -13922,7 +14031,11 @@ export interface components {
              */
             with_children?: boolean;
         };
-        /** PageCreate */
+        /**
+         * PageCreate
+         * @description `template_id`: a template of the space whose text and properties the page takes, in
+         *     place of a text of its own.
+         */
         PageCreate: {
             /**
              * Content Md
@@ -13931,6 +14044,8 @@ export interface components {
             content_md?: string;
             /** Parent Id */
             parent_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
             /** Title */
             title: string;
         };
@@ -13987,7 +14102,7 @@ export interface components {
          *     "mark as reviewed"; null for a draft); `review_due`: the space's review interval
          *     has passed since (plan M7 decision 11). `properties`: the page's further properties
          *     as an Obsidian note has them, YAML as written; `property_list`: the same to show, null
-         *     when they do not read as YAML.
+         *     when they do not read as YAML. `is_template`: new pages may be made from it.
          */
         PageOut: {
             /** Collab Generation */
@@ -14005,6 +14120,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Template */
+            is_template: boolean;
             /** No Ai */
             no_ai: boolean;
             /** Parent Id */
@@ -14062,6 +14179,29 @@ export interface components {
             title?: string | null;
             /** Version */
             version: number;
+        };
+        /**
+         * PageWatchIn
+         * @description `with_children`: everything below the page too, also what is made there later.
+         */
+        PageWatchIn: {
+            /**
+             * With Children
+             * @default false
+             */
+            with_children?: boolean;
+        };
+        /**
+         * PageWatchOut
+         * @description Whether one watches the page oneself; `above`: the nearest page further up that one
+         *     watches with everything below it, so changes here are told as well.
+         */
+        PageWatchOut: {
+            above: components["schemas"]["WatchedAboveOut"] | null;
+            /** Watching */
+            watching: boolean;
+            /** With Children */
+            with_children: boolean;
         };
         /** Page[AccountOut] */
         Page_AccountOut_: {
@@ -15951,6 +16091,11 @@ export interface components {
             open: boolean;
         };
         /**
+         * Side
+         * @enum {string}
+         */
+        Side: "before" | "after";
+        /**
          * SignupDecisionIn
          * @description Approve or reject a waiting account: the version the client read (409).
          */
@@ -16979,6 +17124,16 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * TemplateIn
+         * @description Whether new pages may be made from the page; `version` as read (stale → 409).
+         */
+        TemplateIn: {
+            /** Is Template */
+            is_template: boolean;
+            /** Version */
+            version: number;
+        };
         /** TestOut */
         TestOut: {
             /** Duration Ms */
@@ -17128,16 +17283,6 @@ export interface components {
             version: number;
             /** Via Token */
             via_token?: string | null;
-        };
-        /** TicketPlaceIn */
-        TicketPlaceIn: {
-            /** Ticket Number */
-            ticket_number: number;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "ticket";
         };
         /**
          * TicketSprintOut
@@ -17538,6 +17683,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Template */
+            is_template: boolean;
             /** Parent Id */
             parent_id: string | null;
             /** Path */
@@ -17907,6 +18054,16 @@ export interface components {
             mine: boolean;
             symbol: components["schemas"]["VoteSymbol"];
         };
+        /** WatchedAboveOut */
+        WatchedAboveOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+        };
         /**
          * WhiteboardOut
          * @description `revision` rises with every change of what lies on it, `version` with its own.
@@ -17960,8 +18117,39 @@ export interface components {
              */
             start: string;
         };
+        /** TicketPlaceIn */
+        app__modules__automations__schemas__TicketPlaceIn: {
+            /** Ticket Number */
+            ticket_number: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ticket";
+        };
         /** ExpectedVersion */
         app__modules__messaging__schemas__ExpectedVersion: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * TicketPlaceIn
+         * @description Where the card goes: into the column `status_id`, before or after the ticket
+         *     `next_to` of it. `version`: the ticket's, as read.
+         */
+        app__modules__tickets__place_router__TicketPlaceIn: {
+            /**
+             * Next To
+             * Format: uuid
+             * @description the id of another ticket of that column
+             */
+            next_to: string;
+            side: components["schemas"]["Side"];
+            /**
+             * Status Id
+             * Format: uuid
+             */
+            status_id: string;
             /** Version */
             version: number;
         };
@@ -30125,6 +30313,41 @@ export interface operations {
             };
         };
     };
+    mark_as_template_api_pages__page_id__template_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_page_thread_api_pages__page_id__thread_get: {
         parameters: {
             query?: never;
@@ -30349,6 +30572,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PageOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_watch_api_pages__page_id__watch_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageWatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_page_api_pages__page_id__watch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageWatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_watching_api_pages__page_id__watch_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                page_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -31825,6 +32141,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Page_TicketSummaryOut_"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_column_order_api_spaces__space_id__board__status_id__order_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                status_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -33792,6 +34138,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_ticket_api_tickets__number__place_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__tickets__place_router__TicketPlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
             };
             /** @description Validation Error */
             422: {

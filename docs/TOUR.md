@@ -12,12 +12,15 @@ it links.
 The pictures in German are in the [German tour](de/RUNDGANG.md).
 
 - [Setting up](#setting-up)
+- [Getting around](#getting-around)
 - [The wiki](#the-wiki)
 - [Messages](#messages)
 - [Tickets, boards and sprints](#tickets-boards-and-sprints)
+- [Whiteboards](#whiteboards)
 - [The calendar](#the-calendar)
 - [Search and e-mail](#search-and-e-mail)
 - [Automatic tasks, profile and access tokens](#automatic-tasks-profile-and-access-tokens)
+- [The AI chat](#the-ai-chat)
 - [Agents and administration](#agents-and-administration)
 - [Dark mode and the phone](#dark-mode-and-the-phone)
 - [How the pictures are made](#how-the-pictures-are-made)
@@ -49,6 +52,13 @@ and that a backup comes first, so you can go back.
 Once loaded, the section names the backup made before and the six demo people.
 
 ![The backup page after loading: the backup before it, the archive list and the section "Demo data"](images/tour/en/05-demo-loaded.webp)
+
+## Getting around
+
+The header is there on every page: the search, "New" and the star. The star holds what you
+saved for yourself and what you opened last ([Using the app](USAGE.md)).
+
+![The star in the header opened: a saved page and ticket, and below them what was opened last](images/tour/en/58-quick-access.webp)
 
 ## The wiki
 
@@ -83,6 +93,16 @@ Each page has a discussion beside it, with the page's history as system entries.
 
 ![The page with its discussion open: system entries and Ben's question to Anna](images/tour/en/10-page-discussion.webp)
 
+A new page can start from a template, built in or made from a page of the space. In the tree
+you drag pages to their place.
+
+![The dialog "New page" with the template "Meeting" chosen](images/tour/en/60-page-template.webp)
+
+With the eye beside the title you watch a page, alone or with all pages below it; changes by
+others then stand in your activity.
+
+![The eye beside the page's title opened: the page is watched with all pages below it](images/tour/en/61-page-watch.webp)
+
 Every save is a version; two versions can be compared and an older one brought back.
 
 ![The versions of the page "Leave": version 3 brings back version 1, and the difference to version 2 in red](images/tour/en/43-page-versions.webp)
@@ -96,6 +116,16 @@ Each person has a space of their own for notes and files. Nobody else in the tea
 administrators can find and open what is there, and opening it is logged.
 
 ![Anna's own space with its hint what it is for and who can see it](images/tour/en/54-own-space.webp)
+
+An agent can keep a space's wiki from the sources you put there
+([A wiki that AI keeps](WIKI-CARE.md)).
+
+![The dialog "Have AI keep this wiki": the agent writes itself or makes proposals](images/tour/en/63-wiki-care.webp)
+
+A folder of an Obsidian vault and a space stay the same through the plugin that comes with
+the app ([Obsidian](OBSIDIAN.md)).
+
+![The dialog "Connect Obsidian" with the plugin and the steps](images/tour/en/64-obsidian.webp)
 
 ## Messages
 
@@ -120,6 +150,11 @@ tasks and bugs ([Tickets](TICKETS.md)).
 
 ![The board of Team North with the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
 
+A click on a card opens the ticket beside the board. Cards are moved between the columns and
+put in order within one by hand.
+
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
+
 The daily view groups the board by person and marks what changed status since the
 last working day.
 
@@ -140,7 +175,12 @@ attached.
 
 ## Whiteboards
 
+A whiteboard collects ideas: notes, pictures, frames and arrows, changed by several people
+at once, with voting ([Whiteboards](WHITEBOARDS.md)).
+
 ![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
+
+The frames play one after another, like a presentation.
 
 ![One frame of the whiteboard on the whole screen, with the buttons to turn the page](images/tour/en/57-whiteboard-playing.webp)
 
@@ -211,6 +251,17 @@ Access tokens let an AI client such as Claude Code or Codex work over MCP on you
 behalf, never with more rights than you have ([MCP](MCP.md)).
 
 ![The page "Access tokens" with the button to create one](images/tour/en/30-access-tokens.webp)
+
+## The AI chat
+
+The AI chat answers from what you may read and names the page. On request it makes a Word or
+an Excel file ([AI chat](CHAT.md)).
+
+![The AI chat: an answer that names its page, and an Excel file made on request](images/tour/en/62-ai-chat.webp)
+
+The administration sets what it may do in each area.
+
+![Administration: the AI chat with its switch and what it may do in each area](images/tour/en/65-ai-chat-settings.webp)
 
 ## Agents and administration
 

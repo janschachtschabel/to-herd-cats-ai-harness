@@ -12,6 +12,8 @@ Menschen fragen und was der Chat dafür liest, geht an den KI-Anbieter, den die 
 angebunden hat; vorher gibt es kein Modell und keine Antwort. Die Verwaltung kann den Chat
 jederzeit [abschalten](#für-die-verwaltung).
 
+![Der KI-Chat: eine Antwort, die ihre Seite nennt, und eine auf Wunsch erstellte Excel-Datei](../images/tour/de/62-ai-chat.webp)
+
 ## Für Personen
 
 „KI-Chat“ steht in der Seitenleiste bei allen, denen ein KI-Modell zugeordnet ist. Er öffnet
@@ -92,6 +94,8 @@ Schreibst du weiter, während der Chat wartet, geht es mit dieser Nachricht weit
 fertig ist.
 
 ## Für die Verwaltung
+
+![Verwaltung: der KI-Chat mit seinem Schalter und dem, was er je Gebiet darf](../images/tour/de/65-ai-chat-settings.webp)
 
 Der Chat ist an, ohne dass ihn jemand einrichtet; unter „Verwaltung → KI-Chat“ (Recht
 `agent.manage`) stellst du ein, was er darf, und schaltest ihn aus oder wieder ein. Deine Wahl

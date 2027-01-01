@@ -19,10 +19,12 @@ from app.modules.wiki.schemas import (
     PageOut,
     PageUpdate,
     PropertiesIn,
+    TemplateIn,
     TrashedPageOut,
     TreeNodeOut,
 )
 from app.modules.wiki.service import PageService
+from app.modules.wiki.templates import TemplateService
 
 space_pages = APIRouter(prefix="/spaces/{space_id}/pages", tags=["wiki"])
 space_trash = APIRouter(prefix="/spaces/{space_id}/trash", tags=["wiki"])
@@ -51,9 +53,14 @@ async def page_tree(
 async def create_page(
     space_id: uuid.UUID, body: PageCreate, actor: ActorDep, session: SessionDep
 ) -> PageOut:
-    page = await PageService(session).create(
-        actor, space_id, body.parent_id, body.title, body.content_md
-    )
+    if body.template_id is not None:
+        page = await TemplateService(session).create(
+            actor, space_id, body.parent_id, body.title, body.template_id
+        )
+    else:
+        page = await PageService(session).create(
+            actor, space_id, body.parent_id, body.title, body.content_md
+        )
     return await page_out(session, actor, page)
 
 
@@ -140,6 +147,17 @@ async def set_page_properties(
 ) -> PageOut:
     """Replace the page's further properties (`page.edit`); bumps the page version."""
     page = await PageService(session).set_properties(actor, page_id, body.properties, body.version)
+    return await page_out(session, actor, page)
+
+
+@pages.put("/{page_id}/template", response_model=PageOut)
+async def mark_as_template(
+    page_id: uuid.UUID, body: TemplateIn, actor: ActorDep, session: SessionDep
+) -> PageOut:
+    """Offer the page as a template, or no longer (`page.edit`); bumps the page version."""
+    page = await TemplateService(session).mark(
+        actor, page_id, is_template=body.is_template, version=body.version
+    )
     return await page_out(session, actor, page)
 
 

@@ -21,7 +21,7 @@ import { skillProposalKeys } from '@/features/skills/proposals/queries'
 import { skillKeys } from '@/features/skills/queries'
 import { quickKeys } from '@/features/quick/queries'
 import { ticketKeys } from '@/features/tickets/keys'
-import { sprintEventKeys, ticketEventKeys } from '@/features/tickets/live'
+import { orderEventKeys, sprintEventKeys, ticketEventKeys } from '@/features/tickets/live'
 import { useLive, type LiveEvent } from '@/lib/live'
 import { activityKeys, messagingKeys } from './keys'
 
@@ -138,6 +138,8 @@ export function keysFor(queryClient: QueryClient, event: LiveEvent): Key[] {
       // Its timeline entries arrive as `message.created` in the ticket's thread; a due
       // day shows in the calendar's overlays.
       return [...ticketEventKeys(queryClient, event.ticketId, event.spaceId), calendarKeys.overlays]
+    case 'ticket.ordered':
+      return orderEventKeys(event.spaceId)
     case 'sprint.changed':
       return [...sprintEventKeys(queryClient, event.spaceId), calendarKeys.overlays]
     case 'run.progress':

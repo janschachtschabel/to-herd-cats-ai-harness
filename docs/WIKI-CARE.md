@@ -6,6 +6,8 @@ Usually an AI looks through your documents anew for every question. Here it does
 an agent reads your sources, writes linked pages from them and keeps those pages current.
 The idea is [Andrej Karpathy's](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
 
+![The dialog "Have AI keep this wiki": the agent writes itself or makes proposals](images/tour/en/63-wiki-care.webp)
+
 ## For people
 
 ### In your own space

@@ -234,8 +234,17 @@ and are recorded in the audit (`ticket.tags_set`).
 
 - The columns are the space's statuses in their order, each with a count. Each column
   first loads 50 cards, "Load more" the rest.
-- Within a column a **fixed order** applies: priority (urgent first), due date
-  (earliest first, without a date last), number. Sorting by hand is not possible.
+- Within a column the cards at first stand **by urgency**: priority (urgent first), due date
+  (earliest first, without a date last), number.
+- **Ordering by hand**: whoever may edit tickets drags a card to its place, also between two
+  cards of another column. The order holds for everyone who sees the board. What comes into
+  the column afterwards stands at the top. "Order by urgency" in the column's menu brings the
+  first order back, after a question. Ordering does not change the ticket: no new version, no
+  entry in its history, no notification.
+- **A click on a card opens the ticket beside the board.** Everything the ticket's own page
+  does works there; "Full page" leads to it. The open ticket is in the address, and "Back" in
+  the browser closes it. On narrow screens (below 1,280 pixels) and with Ctrl-click the full
+  page opens. Text one has begun is not lost: closing asks first.
 - Filters: a **text** (title, description or key; every word must occur, the last one may
   still be incomplete; in the API `q`), **"Assigned to"** (me, nobody, a person), sprint,
   kind, tag, epic (the epic with its children and grandchildren). They are in the address,
@@ -247,8 +256,9 @@ and are recorded in the audit (`ticket.tags_set`).
   date, tags and the assigned person.
 - A card changes column in three equivalent ways: dragging with the mouse; by keyboard
   on the handle "Move HC-42" (Space picks it up, arrow left/right chooses the column,
-  Space drops it, Escape cancels; a screen reader hears every step); or through the
-  menu "Change status of HC-42". The focus stays on the card afterwards.
+  arrow up/down the place in it, Space drops it, Escape cancels; a screen reader hears every
+  step); or through the menu "More actions for HC-42", which also holds "Move up" and "Move
+  down". The focus stays on the card afterwards.
 - The card jumps at once; if the server refuses, it jumps back, and the board says why.
   If someone has changed the ticket meanwhile (409), the board reloads: "The ticket was
   changed in the meantime and is back in its place …".
@@ -257,6 +267,8 @@ and are recorded in the audit (`ticket.tags_set`).
   lists across all spaces, collected over 250 ms.
 - At the top, **"Sprint"** chooses which tickets the board shows: all, the backlog
   (without a sprint) or one sprint.
+
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
 
 ### Sprints (M4b)
 
@@ -305,7 +317,7 @@ state, period and goal; expanded, its tickets.
 ### Backlog (M4b)
 
 Tab **"Backlog"**: the space's unfinished tickets without a sprint, sorted by priority,
-due date, number (like the board; there is no sorting by hand). Tick them (one by one or
+due date, number (only the board can be ordered by hand). Tick them (one by one or
 "Select all", with the keyboard as with the mouse), choose the **target sprint** at the
 top (the running one first, then the planned ones) and **"Put into sprint (n)"**. Each
 ticket is put in with the version the backlog read; if someone changed it meanwhile,

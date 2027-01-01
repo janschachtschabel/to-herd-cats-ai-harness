@@ -23,6 +23,7 @@ import { PageTrail, TableOfContents } from './PageNav'
 import { PropertyList } from './properties/PropertyList'
 import { ReviewDueNotice } from './review/ReviewDueNotice'
 import { PageTags } from './tags/PageTags'
+import { WatchButton } from './watch/WatchButton'
 import { useWiki } from './WikiContext'
 
 // The discussion brings the conversation view; it loads when opened.
@@ -69,6 +70,7 @@ export function PageView({ page }: { page: WikiPage }) {
           </h2>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {page.status === 'draft' && <Badge variant="secondary">{t('wiki.page.draft')}</Badge>}
+            {page.is_template && <Badge variant="outline">{t('wiki.template.mark')}</Badge>}
             {page.no_ai && <AiLockBadge moderates={abilities.moderate} />}
             <PageTags page={page} />
             <PageProposalsHint pageId={page.id} />
@@ -78,6 +80,7 @@ export function PageView({ page }: { page: WikiPage }) {
         </div>
         <div className="flex items-start gap-2 print:hidden">
           <FavoriteButton kind="page" id={page.id} />
+          <WatchButton pageId={page.id} />
           {!discussing && (
             <Button variant="outline" onClick={() => setDiscussing(true)}>
               <MessageSquare aria-hidden />

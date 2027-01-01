@@ -7,6 +7,8 @@ einmal: Ein Agent liest deine Quellen, schreibt daraus verknüpfte Seiten und h�
 aktuell. Die Idee stammt von
 [Andrej Karpathy](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
 
+![Der Dialog „Wiki von KI pflegen lassen“: der Agent schreibt selbst oder macht Vorschläge](../images/tour/de/63-wiki-care.webp)
+
 ## Für Personen
 
 ### Im eigenen Bereich

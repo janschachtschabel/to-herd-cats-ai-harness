@@ -96,7 +96,11 @@
       "position": "Stelle",
       "first": "An den Anfang",
       "after": "Nach „{{title}}“",
-      "submit": "Verschieben"
+      "submit": "Verschieben",
+      "below": "„{{title}}“ steht jetzt unter „{{parent}}“.",
+      "toTop": "„{{title}}“ steht jetzt auf der obersten Ebene.",
+      "reordered": "„{{title}}“ steht jetzt an der neuen Stelle.",
+      "back": "„{{title}}“ steht wieder an der alten Stelle."
     },
     "tags": {
       "title": "Tags der Seite",
@@ -572,6 +576,44 @@
       "pages": "Seiten der Pflege",
       "toMembers": "Zu den Mitgliedern",
       "trust": "Er liest Texte, die andere geschrieben haben, und kann sich von ihnen in die Irre führen lassen. Deshalb ändert er selbst nur das Verzeichnis, das Protokoll und Seiten, die er angelegt hat; für Seiten von Personen macht er Vorschläge. Jede Änderung lässt sich in den Versionen zurücknehmen."
+    },
+    "template": {
+      "field": "Vorlage",
+      "none": "Leere Seite",
+      "ofSpace": "Vorlagen dieses Bereichs",
+      "builtIn": "Mitgelieferte Vorlagen",
+      "mark": "Vorlage",
+      "use": "Als Vorlage verwenden",
+      "unmark": "Nicht mehr als Vorlage verwenden",
+      "marked": "„{{title}}“ steht jetzt unter „Neue Seite“ als Vorlage zur Wahl.",
+      "unmarked": "„{{title}}“ ist keine Vorlage mehr.",
+      "meeting": {
+        "name": "Besprechung",
+        "text": "**Datum:** \n\n**Dabei:** \n\n## Themen\n\n- \n\n## Was wir besprochen haben\n\n\n\n## Entscheidungen\n\n- \n\n## Nächste Schritte\n\n| Was | Wer | Bis wann |\n| --- | --- | --- |\n|  |  |  |\n"
+      },
+      "decision": {
+        "name": "Entscheidung",
+        "text": "**Stand:** offen\n\n**Entscheidet:** \n\n## Worum geht es?\n\n\n\n## Möglichkeiten\n\n| Möglichkeit | Dafür | Dagegen |\n| --- | --- | --- |\n|  |  |  |\n\n## Entscheidung und Begründung\n\n\n\n## Was daraus folgt\n\n- \n"
+      },
+      "howto": {
+        "name": "Anleitung",
+        "text": "**Für wen:** \n\n**Was du brauchst:** \n\n## Schritte\n\n1. \n2. \n3. \n\n## Wenn etwas nicht klappt\n\n- \n\n## Ansprechperson\n\n\n"
+      },
+      "project": {
+        "name": "Projekt",
+        "text": "**Verantwortlich:** \n\n**Zeitraum:** \n\n## Ziel\n\n\n\n## Was nicht dazugehört\n\n- \n\n## Meilensteine\n\n| Meilenstein | Termin | Stand |\n| --- | --- | --- |\n|  |  |  |\n\n## Risiken\n\n- \n\n## Links\n\n- \n"
+      }
+    },
+    "watch": {
+      "title": "Bei Änderungen Bescheid geben",
+      "on": "Beobachten: an",
+      "off": "Beobachten: aus",
+      "choice": {
+        "off": "Nicht beobachten",
+        "page": "Nur diese Seite",
+        "branch": "Mit allen Seiten darunter"
+      },
+      "above": "Du beobachtest „{{title}}“ mit allen Seiten darunter und erfährst deshalb auch von Änderungen hier."
     }
   },
   "errors": {
@@ -593,7 +635,8 @@
       "not_trashed": "Die Seite ist nicht im Papierkorb.",
       "version_not_found": "Diese Version gibt es nicht.",
       "diff_too_large": "Die Versionen sind zu lang für einen Vergleich.",
-      "not_published": "Nur veröffentlichte Seiten werden geprüft."
+      "not_published": "Nur veröffentlichte Seiten werden geprüft.",
+      "template_not_found": "Diese Vorlage gibt es nicht (mehr). Wähle eine andere."
     },
     "tags": {
       "not_found": "Diesen Tag gibt es nicht.",
@@ -649,6 +692,9 @@
       "taken": "Dieses Wiki pflegt schon ein Agent.",
       "page_locked": "Eine der Seiten, die er braucht, ist für KI gesperrt. Entsperre sie oder benenne sie um.",
       "not_member": "Verwalten darfst du diesen Bereich, Mitglied bist du nicht. Der Agent arbeitet mit deinen Rechten: Trage dich zuerst als Mitglied ein."
+    },
+    "page_watch": {
+      "limit": "Du kannst höchstens 200 Seiten beobachten. Beende erst das Beobachten einer anderen."
     }
   }
 }

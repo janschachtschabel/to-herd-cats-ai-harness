@@ -74,6 +74,7 @@ async def test_tree_is_flat_sorted_by_path_and_paginated(wiki: Wiki) -> None:
             "sort_order": 0,
             "tags": [],
             "review_due": False,
+            "is_template": False,
         }
     ]
     assert first["items"][0]["id"] == a["id"]

@@ -4,6 +4,9 @@ import { makeMe, makePage, mockApi, nodeOf, page } from '@/test/api'
 import { renderApp } from '@/test/render'
 import { fake, join, liveApi, space, typeInto } from './fakeLive.test-helper'
 
+/** Every status line of the page; the page tree has an empty one of its own. */
+const statuses = () => screen.getAllByRole('status').map((line) => line.textContent?.trim())
+
 const { connections, events } = fake
 
 vi.mock('./connect', async (original) => ({
@@ -21,7 +24,7 @@ describe('live editor', () => {
     // The first test loads the editor itself, which a busy machine takes its time for.
     await waitFor(() => expect(connections).toHaveLength(1), { timeout: 10_000 })
     expect(connections[0]).toMatchObject({ pageId: current.id, generation: 0 })
-    expect(screen.getByRole('status')).toHaveTextContent('Verbindet …')
+    expect(statuses()).toContain('Verbindet …')
     join(connections[0]!)
     act(() =>
       connections[0]!.handlers.onPeers([
@@ -32,9 +35,9 @@ describe('live editor', () => {
     const present = screen.getByRole('list', { name: 'Ebenfalls in der Seite' })
     expect(present).toHaveTextContent('Lea Löwe')
     expect(present).not.toHaveTextContent('Mia Muster')
-    expect(screen.getByRole('status')).toHaveTextContent('Synchronisiert')
+    expect(statuses()).toContain('Synchronisiert')
     act(() => connections[0]!.handlers.onUnsynced(2))
-    expect(screen.getByRole('status')).toHaveTextContent('Speichert …')
+    expect(statuses()).toContain('Speichert …')
     expect(await screen.findByRole('textbox', { name: 'Inhalt von „Handbuch“' })).toHaveAttribute(
       'contenteditable',
       'true',
@@ -146,7 +149,7 @@ describe('live editor', () => {
       connections[0]!.handlers.onClose(1013)
       connections[0]!.handlers.onConnected(false)
     })
-    expect(screen.getByRole('status')).toHaveTextContent('Getrennt – neuer Versuch …')
+    expect(statuses()).toContain('Getrennt – neuer Versuch …')
     expect(connections[0]!.destroyed).toBe(false)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })

@@ -21,3 +21,9 @@ export const ticketKeys = {
   myBoard: ['tickets', 'my-board'] as const,
   myColumn: (category: string) => ['tickets', 'my-board', category] as const,
 }
+
+/** What shows the order of a space's columns: its board, the daily view, further pages. */
+export const orderKeys = (spaceId: string) => [
+  ['tickets', 'board', spaceId] as const,
+  ['tickets', 'column', spaceId] as const,
+]

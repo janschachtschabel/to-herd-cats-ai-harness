@@ -249,7 +249,7 @@ the whole app with the demo data in `docs/demo/final.md` (final package Task 12:
 findings table, the Clara read probe). The tour in pictures (`docs/TOUR.md`,
 `docs/de/RUNDGANG.md`): `e2e/walk/tour.mjs` (`npm run tour`, `HERD_WALK_LANG` en|de,
 `HERD_WALK_PASSWORD` from the environment only) sets up a fresh installation through
-the wizard, loads the demo in that language and takes 57 stations as
+the wizard, loads the demo in that language and takes 65 stations as
 `e2e/tour-screens/<lang>/NN-<name>.png` (ignored; same names in both languages, the run
 fails on any finding); `node e2e/scripts/tour-images.mjs` turns them into
 `docs/images/tour/<lang>/NN-<name>.webp` (≤ 1,440 px, Chromium's encoder), which
@@ -393,6 +393,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `/go/page/<id>`, which holds when it moves). What a browser remembers of a person's use
   (`lastSpace`, `useFolding`) is ids only, under her id. Every created ticket takes its sprint's
   lock before its parent's. Other products are never named in app, code or documents.
+- Page tree (spec `2027-01-01-seitenbaum-design.md`; migration `e4a8c2f6b1d7`, no setting):
+  dragging lives in `wiki/move/` (`treeDrop.ts` pure, the server's own move, the dialog stays the
+  way for keyboard and touch). A template is a page with `is_template`; only
+  `wiki/templates.py` copies one (its text and properties, its AI lock too). Watching is
+  `modules/page_watch` (the person's alone, no audit), told through `page.changed` with reason
+  `page_watch` and target `notification.page_id`: one unread entry a page, members only, never
+  one's own change. e2e `page-tree.spec.mjs`.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
@@ -415,6 +422,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `features/tickets` (board with `@dnd-kit/core`, no sortable; `sprints/`, `my-board/`,
   `daily/`); what to offer comes from `ticketAbilities(my_role)`. Sprint events go live
   as one SSE name, `sprint.changed` (`space_id`, `sprint_id`).
+  The board's order by hand (spec `2027-01-01-ticket-neben-dem-board-design.md`; migration
+  `d9b3e7f1a5c4`) is `ticket_place`, never the ticket's row: a place counts only while its
+  `since` equals `status_changed_at`, so no path that changes a status clears it. A card opens
+  its ticket beside the board (`board/beside.ts`, from 1,280 px; the same `TicketView`); text
+  begun in a ticket registers with `useDraftGuard`.
 - Calendars (M10, `modules/calendars`): every calendar belongs to a space (`calendar`,
   at most 20 not archived per space, 409 `calendar.limit`; archived = 404 for
   everyone and emptied at once, `archiving.archive_calendar` → `emptying.empty_calendar`,

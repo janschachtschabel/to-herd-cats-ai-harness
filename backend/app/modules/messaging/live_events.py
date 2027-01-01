@@ -27,7 +27,8 @@ ticket's space, gets them, the ticket as `w` and its space as `s` (a client refr
 that ticket and that space's lists only, review M4 P4). Sprint events
 (`sprint.created|updated|started|closed`, plan M4b) are one `sprint.changed` for the
 space `s`: whoever may read tickets there gets it, with the space's and the sprint's
-id (and nothing else). Proposal events (`proposal.created|accepted|rejected|
+id (and nothing else); `ticket.ordered` (a column of the board ordered by hand) likewise,
+with the space's id alone. Proposal events (`proposal.created|accepted|rejected|
 withdrawn`, plan M6 task 5) are one `proposal.changed` for the space `s`, for whoever
 may edit pages there (who sees proposals), with the proposal's id, and for the
 proposal's author when that is a person who may read the space (`a`, plan M6 task 6:
@@ -83,6 +84,7 @@ LIVE_TYPES: dict[str, str] = {
     "dm.inspected": "dm.inspected",
     "ticket.created": "ticket.created",
     "ticket.updated": "ticket.updated",
+    "ticket.ordered": "ticket.ordered",
     "sprint.created": "sprint.changed",
     "sprint.updated": "sprint.changed",
     "sprint.started": "sprint.changed",
@@ -112,7 +114,8 @@ TICKET_TYPES = frozenset({"ticket.created", "ticket.updated"})
 # there, proposals for whoever may edit pages there (`LiveEvent.space_action`).
 SPRINT_TYPES = frozenset({"sprint.created", "sprint.updated", "sprint.started", "sprint.closed"})
 PROPOSAL_TYPES = frozenset(t for t, name in LIVE_TYPES.items() if name == "proposal.changed")
-SPACE_TYPES = SPRINT_TYPES | PROPOSAL_TYPES
+ORDERED = "ticket.ordered"  # a column of the space's board, by hand (its id alone)
+SPACE_TYPES = SPRINT_TYPES | PROPOSAL_TYPES | {ORDERED}
 SKILL_PROPOSAL = "skill_proposal.changed"
 AUTOMATION = "automation.changed"
 # Events for one person: the payload's `user_id` is who gets them.
@@ -219,7 +222,7 @@ class LiveEvent:
             return sse_frame(
                 self.name, {"space_id": str(self.space_id), "board_id": _text(self.board_id)}
             )
-        if self.for_space and self.name == DRIVE:
+        if self.for_space and self.name in (DRIVE, ORDERED):
             return sse_frame(self.name, {"space_id": str(self.space_id)})
         if self.for_space and self.name == CALENDAR:
             return sse_frame(

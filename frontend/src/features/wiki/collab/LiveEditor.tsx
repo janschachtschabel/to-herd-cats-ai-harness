@@ -108,14 +108,16 @@ export function LiveEditor({ page, connect }: { page: WikiPage; connect?: Connec
     () =>
       leave.current.lost || ((leave.current.unsaved || filesAtStake()) && !leave.current.confirmed),
     () => t(`wiki.live.leaveConfirm.${filesAtStake() ? 'uploading' : reason.current}`),
-    async () => {
-      if (live.stopped !== null) return // nothing more reaches the server
-      setFinishing(true)
-      const files = await uploads.settled(UPLOAD_WAIT_MS)
-      leave.current.filesMissing = !files
-      const saved = await live.finish()
-      setFinishing(false)
-      if (saved && files) leave.current.confirmed = true
+    {
+      settle: async () => {
+        if (live.stopped !== null) return // nothing more reaches the server
+        setFinishing(true)
+        const files = await uploads.settled(UPLOAD_WAIT_MS)
+        leave.current.filesMissing = !files
+        const saved = await live.finish()
+        setFinishing(false)
+        if (saved && files) leave.current.confirmed = true
+      },
     },
   )
 

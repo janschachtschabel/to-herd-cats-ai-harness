@@ -8,6 +8,7 @@ import app.modules.calendars.handlers  # noqa: F401 -- calendar_live
 import app.modules.drive.handlers  # noqa: F401 -- drive_live
 import app.modules.mail.handlers  # noqa: F401 -- mail_live
 import app.modules.messaging.handlers  # noqa: F401 -- notify_on_message, publish_live, page_timeline
+import app.modules.page_watch.handlers  # noqa: F401 -- notify_on_page_watch
 import app.modules.proposals.handlers  # noqa: F401 -- proposal_timeline, notify_on_proposal
 import app.modules.skills.proposal_handlers  # noqa: F401 -- notify_on_skill_proposal
 import app.modules.tickets.handlers  # noqa: F401 -- ticket_timeline, notify_on_ticket

@@ -86,6 +86,16 @@ class ActivityMailbox(BaseModel):
     last_code: str | None
 
 
+class ActivityPage(BaseModel):
+    """The watched page a `page_watch` notification is about; the entry's author is who
+    wrote it last."""
+
+    id: uuid.UUID
+    title: str
+    space_id: uuid.UUID
+    space_name: str
+
+
 class ActivityDriveAccount(BaseModel):
     """The Drive connection a `drive_reconnect` notification is about (plan M11 task 3;
     its address: `/api/drive/accounts/{id}`); shown to its owner, or while the person

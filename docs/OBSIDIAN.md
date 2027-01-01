@@ -7,6 +7,8 @@ three ways: a whole vault arrives by import, a space leaves as a vault by export
 folder of a vault stays in step with a space, both ways, through a plugin that comes with
 the app.
 
+![The dialog "Connect Obsidian" with the plugin and the steps](images/tour/en/64-obsidian.webp)
+
 ## For people
 
 ### Bringing a vault in

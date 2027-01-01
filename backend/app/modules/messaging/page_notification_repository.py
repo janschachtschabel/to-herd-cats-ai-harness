@@ -1,0 +1,78 @@
+"""Writing notifications about watched pages, a part of `NotificationRepository`, which
+holds the session and the organisation."""
+
+import uuid
+from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.models_base import utcnow
+from app.modules.messaging.notification_models import Notification, NotificationReason
+
+
+class PageNotifications:
+    session: AsyncSession
+    org_id: uuid.UUID
+
+    async def drop_about_page(
+        self, user_id: uuid.UUID, page_id: uuid.UUID, cause_at: datetime
+    ) -> bool:
+        """Her own change at `cause_at` takes the entry about the page away; whether there
+        was one. One of a later change stays."""
+        gone = await self.session.scalars(
+            delete(Notification)
+            .where(
+                Notification.org_id == self.org_id,
+                Notification.user_id == user_id,
+                Notification.page_id == page_id,
+                Notification.reason == NotificationReason.PAGE_WATCH,
+                Notification.created_at <= cause_at,
+            )
+            .returning(Notification.id)
+        )
+        return gone.first() is not None
+
+    async def renew_about_page(
+        self, user_ids: Sequence[uuid.UUID], page_id: uuid.UUID, cause_at: datetime
+    ) -> list[Notification]:
+        """One notification per person about the page's change at `cause_at`; returned are
+        those newly written. One she has not read stays as it is; one she read goes for the
+        new one, unless it is not older than the cause (a redelivery). Dated no earlier than
+        its cause, so a node whose clock is behind still sees it as current."""
+        if not user_ids:
+            return []
+        reason = NotificationReason.PAGE_WATCH
+        await self.session.execute(
+            delete(Notification).where(
+                Notification.org_id == self.org_id,
+                Notification.user_id.in_(user_ids),
+                Notification.page_id == page_id,
+                Notification.reason == reason,
+                Notification.read_at.is_not(None),
+                Notification.created_at < cause_at,
+            )
+        )
+        made_at = max(utcnow(), cause_at)
+        rows = [
+            {
+                "org_id": self.org_id,
+                "user_id": user_id,
+                "reason": reason,
+                "page_id": page_id,
+                "created_at": made_at,
+            }
+            for user_id in user_ids
+        ]
+        stmt = (
+            insert(Notification)
+            .values(rows)
+            .on_conflict_do_nothing(
+                index_elements=["user_id", "page_id", "reason"],
+                index_where=Notification.page_id.is_not(None),
+            )
+            .returning(Notification)
+        )
+        return list(await self.session.scalars(stmt))
