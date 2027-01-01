@@ -122,3 +122,19 @@ def test_the_largest_workbook() -> None:
     ]
     file = xlsx("x", [Sheet("S", [Column(f"c{i}", "number", total=True) for i in range(10)], rows)])
     assert len(file) < 5_000_000
+
+
+def test_long_whole_numbers_keep_every_digit() -> None:
+    """Review of 1 Jan 2027, findings 4 and 7."""
+    sheet = Sheet("S", [Column("Nr.")], [[1234567890123456789], [4006381333931], [42]])
+    read = _read(sheet)
+    assert all(number in read for number in ("1234567890123456789", "4006381333931", "42"))
+    for shape, number in (("number", 10**15), ("text", 10**400), ("number", -(10**400))):
+        with pytest.raises(CellProblem):
+            xlsx("t", [Sheet("S", [Column("Nr.", shape)], [[number]])])
+
+
+def test_signs_xml_has_no_place_for() -> None:
+    with pytest.raises(SheetProblem):
+        xlsx("t", [Sheet("a\uffff", [Column("A")], [])])
+    assert "ab" in _part("xl/sharedStrings.xml", Sheet("S", [Column("A")], [["a\uffff\x01b"]]))

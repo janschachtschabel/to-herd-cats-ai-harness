@@ -3,13 +3,17 @@ names, commas between arguments, a point in numbers. What is not named here is r
 with words the writer can act on, so nothing that reaches outside the workbook
 (WEBSERVICE, HYPERLINK, DDE, another file) ever stands in a file."""
 
+import math
 import re
 from dataclasses import dataclass
 from typing import NamedTuple
 
+from app.modules.office.signs import plain
+
 MAX_LENGTH = 1_000
 MAX_DEPTH = 40
 MAX_OPERATIONS = 100
+MAX_TEXT = MAX_ARGUMENTS = 255  # Excel refuses a file with more
 # Name -> least and most arguments (None: any number).
 FUNCTIONS: dict[str, tuple[int, int | None]] = {
     "SUM": (1, None),
@@ -100,6 +104,8 @@ def parse(formula: str) -> Parsed:
     """A formula that begins with "="."""
     if len(formula) > MAX_LENGTH:
         raise FormulaProblem(f"the formula is longer than {MAX_LENGTH} characters")
+    if plain(formula) != formula:
+        raise FormulaProblem("it holds a sign no spreadsheet can store")
     tokens = _tokens(formula[1:])
     return Parsed(_Parser(tokens).whole(), "=" + "".join(token.text for token in tokens))
 
@@ -145,9 +151,14 @@ def _unread(rest: str) -> str:
 
 def _token(found: re.Match[str], named: re.Match[str] | None) -> _Token:
     if (text := found["number"]) is not None:
+        if not math.isfinite(float(text)):
+            raise FormulaProblem("it names a number too large for a spreadsheet")
         return _Token("value", text, Literal(float(text)))
     if (text := found["string"]) is not None:
-        return _Token("value", text, Literal(text[1:-1].replace('""', '"')))
+        value = text[1:-1].replace('""', '"')
+        if len(value) > MAX_TEXT:
+            raise FormulaProblem(f"a text in a formula has at most {MAX_TEXT} characters")
+        return _Token("value", text, Literal(value))
     if (text := found["ref"]) is not None:
         if named is None:
             return _Token("ref", text.upper(), _area(found, None))
@@ -270,6 +281,6 @@ class _Parser:
             if not self._takes(")"):
                 raise FormulaProblem(f"the arguments of {name} do not end with a parenthesis")
         least, most = FUNCTIONS[name]
-        if len(arguments) < least or (most is not None and len(arguments) > most):
+        if not least <= len(arguments) <= (most or MAX_ARGUMENTS):
             raise FormulaProblem(f"{name} has the wrong number of arguments")
         return Call(name, tuple(arguments))

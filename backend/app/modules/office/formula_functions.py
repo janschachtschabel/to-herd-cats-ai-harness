@@ -4,6 +4,7 @@ spreadsheet works them out; what would show an error there is a `FormulaProblem`
 import math
 import operator
 import re
+import unicodedata
 import statistics
 from collections.abc import Callable, Sequence
 from decimal import ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
@@ -32,7 +33,7 @@ _ORDERS: dict[str, Callable[[Any, Any], bool]] = {
 }
 _ROUNDS = {"ROUND": ROUND_HALF_UP, "ROUNDUP": ROUND_UP, "ROUNDDOWN": ROUND_DOWN}
 _CRITERION = re.compile(r"(<=|>=|<>|<|>|=)?(.*)", re.DOTALL)
-_NUMBER = re.compile(r"[+-]?\d+(\.\d+)?", re.ASCII)
+_NUMBER = re.compile(r" *([+-]?\d+(?:\.\d+)?(?:E[+-]?\d+)?)(%?) *", re.ASCII | re.IGNORECASE)
 
 
 def number(value: Value) -> float:
@@ -59,15 +60,32 @@ def compare(sign: str, left: Value, right: Value) -> bool:
     return _ORDERS[sign](_rank(left, right), _rank(right, left))
 
 
-def _rank(value: Value, other: Value) -> tuple[int, float | str]:
+def _rank(value: Value, other: Value) -> tuple[int, float | tuple[str, str]]:
     """Numbers before texts before truth values; an empty cell is the other's nothing."""
     if value is None:
         if isinstance(other, str):
-            return (1, "")
+            return _rank("", other)
         return (2, 0.0) if isinstance(other, bool) else (0, 0.0)
     if isinstance(value, bool):
         return (2, float(value))
-    return (1, value.casefold()) if isinstance(value, str) else (0, float(value))
+    # An ä stands beside the a, as in a dictionary, and is still another letter.
+    return (1, (_base(value), value.casefold())) if isinstance(value, str) else (0, _seen(value))
+
+
+def _base(value: str) -> str:
+    parts = unicodedata.normalize("NFD", value.casefold())
+    return "".join(sign for sign in parts if not unicodedata.combining(sign))
+
+
+def _seen(value: float) -> float:
+    """A number as a spreadsheet compares and rounds it, by 15 digits: 0.1+0.2 is 0.3."""
+    return value if value.is_integer() else float(f"{value:.15g}")
+
+
+def _sum(left: float, right: float) -> float:
+    """What is only the noise of two numbers that cancel out is nothing."""
+    total = left + right
+    return 0.0 if abs(total) < max(abs(left), abs(right)) * 2**-48 else total
 
 
 def combine(sign: str, sides: Sequence[Value]) -> float | str:
@@ -88,7 +106,7 @@ def combine(sign: str, sides: Sequence[Value]) -> float | str:
         return left / right
     if sign == "^":
         return _power(left, right)
-    return {"+": left + right, "-": left - right, "*": left * right}[sign]
+    return left * right if sign == "*" else _sum(left, right if sign == "+" else -right)
 
 
 def _power(base: float, exponent: float) -> float:
@@ -176,8 +194,8 @@ def _rounded(value: float, digits: float, how: str) -> float:
         raise FormulaProblem("it rounds to too many digits")
     if not math.isfinite(value) or abs(value) >= 1e15:
         return value
-    # repr, not the binary value: 1.005 rounds to 1.01, as a spreadsheet shows it.
-    return float(Decimal(repr(value)).quantize(Decimal(1).scaleb(-places), rounding=how))
+    # What is seen, not the binary value: 1.005 rounds to 1.01.
+    return float(Decimal(repr(_seen(value))).quantize(Decimal(1).scaleb(-places), rounding=how))
 
 
 def _conditional(name: str, arguments: Sequence[Value | Cells]) -> float:
@@ -199,20 +217,47 @@ def _conditional(name: str, arguments: Sequence[Value | Cells]) -> float:
 
 
 def _criterion(wanted: Value) -> Callable[[Value], bool]:
+    if isinstance(wanted, bool):
+        return lambda value: value is wanted
     if not isinstance(wanted, str):
-        same = 0.0 if wanted is None else wanted
-        return lambda value: value is not None and compare("=", value, same)
+        return _by_number("=", wanted or 0.0)
     found = _CRITERION.fullmatch(wanted)
     assert found is not None  # the pattern takes every text
     sign, rest = found[1] or "=", found[2]
     if any(mark in rest for mark in "*?~"):
         raise FormulaProblem("patterns with * or ? are not supported in a condition")
-    target: float | str = float(rest) if _NUMBER.fullmatch(rest) else rest
+    if (read := _read_as_number(rest)) is not None:
+        return _by_number(sign, read)
+    if sign == "=" and rest.upper() in ("TRUE", "FALSE"):
+        return _criterion(rest.upper() == "TRUE")
+    target = rest.casefold()  # once, as it may be long
 
     def fits(value: Value) -> bool:
-        alike = isinstance(value, str) == isinstance(target, str) and not isinstance(value, bool)
-        if value is None:
-            alike = target == ""
-        return compare(sign, value, target) if alike else sign == "<>"
+        if isinstance(value, str) or (value is None and not target):
+            return _ORDERS[sign]((value or "").casefold(), target)
+        return sign == "<>"
+
+    return fits
+
+
+def _read_as_number(value: str) -> float | None:
+    found = _NUMBER.fullmatch(value)
+    if found is None:
+        return None
+    return float(found[1]) / (100 if found[2] else 1)
+
+
+def _by_number(sign: str, target: float) -> Callable[[Value], bool]:
+    """Equal to it is a text that reads as the number, too (an article's number in a text
+    column); larger or smaller only numbers are."""
+    target = _seen(target)
+    equal = sign in ("=", "<>")
+
+    def fits(value: Value) -> bool:
+        if equal and isinstance(value, str) and (read := _read_as_number(value)) is not None:
+            value = read
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            return _ORDERS[sign](_seen(value), target)
+        return sign == "<>"
 
     return fits

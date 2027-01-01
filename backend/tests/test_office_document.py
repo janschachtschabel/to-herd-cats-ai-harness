@@ -128,7 +128,7 @@ def test_what_is_too_large_is_refused() -> None:
     [
         "[" * MAX_CHARS,
         "- " * (MAX_CHARS // 2),
-        "> " * (MAX_CHARS // 2),
+        ("> " * 15 + "a\n\n") * (MAX_CHARS // 33),
         "|" + "a|" * 40 + "\n|" + "-|" * 40 + "\n" + "x\n" * 49_000,
         "1. a\n\nb\n\n" * (MAX_CHARS // 9),
         "`" * MAX_CHARS,
@@ -145,3 +145,17 @@ def test_odd_texts_make_a_bounded_file(text: str) -> None:
     with zipfile.ZipFile(BytesIO(file)) as package:
         assert sum(part.file_size for part in package.infolist()) < 60_000_000
     ElementTree.fromstring(_part(file, "word/document.xml"))  # noqa: S314  our own file
+
+
+def test_a_deep_list_keeps_its_words_or_is_refused() -> None:
+    """Review of 1 Jan 2027, finding 8: what lay deeper was left out without a word."""
+    deep = "\n".join("  " * level + f"- Ebene{level}" for level in range(18))
+    assert "Ebene17" in _part(_file(deep), "word/document.xml")
+    with pytest.raises(DocumentProblem, match="nested"):
+        _file("\n".join("  " * level + f"- Ebene{level}" for level in range(25)))
+    with pytest.raises(DocumentProblem, match="nested"):
+        _file(">" * 100 + " a")
+
+
+def test_an_empty_item_is_counted() -> None:
+    assert _part(_file("1. a\n2.\n3. c"), "word/document.xml").count("<w:numPr>") == 3

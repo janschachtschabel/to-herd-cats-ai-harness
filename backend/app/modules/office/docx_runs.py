@@ -6,18 +6,13 @@ from xml.sax.saxutils import escape, quoteattr
 
 from markdown_it.token import Token
 
-from app.core.markdown_escape import clean
 from app.modules.office.docx_styles import LINK_TYPE
+from app.modules.office.signs import plain
 
-_NO_XML = {0xFFFE: None, 0xFFFF: None}  # what XML 1.0 has no place for, `clean` aside
 # Addresses a file may send its reader to; any other link keeps its words alone.
 _ADDRESS = re.compile(r"(?:https?://|mailto:)[^\s]+", re.IGNORECASE)
 _MARKS = {"strong": "<w:b/>", "em": "<w:i/>", "s": "<w:strike/>"}
 MAX_ADDRESS = 2_000
-
-
-def plain(text: str) -> str:
-    return clean(text).translate(_NO_XML)
 
 
 class Links:

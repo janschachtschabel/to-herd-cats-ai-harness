@@ -73,5 +73,7 @@ Summen, keine Formelfehler, Zahlenformate je Spalte.
 
 ## Grenzen
 
-100.000 Zeichen je Dokument; 20 Blätter, 50 Spalten, 5.000 Zeilen und 50.000 Zellen je Mappe.
+100.000 Zeichen je Dokument; 20 Blätter, 50 Spalten, 5.000 Zeilen und 50.000 Zellen je Mappe,
+deren Texte zusammen höchstens 2.000.000 Zeichen (Durchsicht vom 1. Januar 2027: aus wenigen
+Formeln wurden sonst Hunderte MB); Listen und Zitate höchstens 20 Ebenen tief.
 Bilder in Markdown werden zu ihrem Text; nichts wird aus dem Netz geladen.

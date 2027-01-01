@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from markdown_it import MarkdownIt
 
 from app.modules.office.docx_blocks import MAX_COLUMNS, Blocks, TooManyColumns
-from app.modules.office.docx_runs import Links, plain, run
+from app.modules.office.docx_runs import Links, run
 from app.modules.office.docx_styles import (
     CONTENT_TYPES,
     FOOTER,
@@ -24,9 +24,11 @@ from app.modules.office.docx_styles import (
     relations,
     styles,
 )
+from app.modules.office.signs import plain
 
 MAX_CHARS = 100_000
-_MARKDOWN = {"html": False, "linkify": False, "typographer": False, "maxNesting": 20}
+MAX_NESTING = 40  # the parser leaves out what lies deeper: such a text is refused
+_MARKDOWN = {"html": False, "linkify": False, "typographer": False, "maxNesting": MAX_NESTING}
 
 
 class DocumentProblem(ValueError):
@@ -38,6 +40,8 @@ def docx(title: str, markdown: str, *, language: Language, now: datetime) -> byt
     if len(markdown) > MAX_CHARS:
         raise DocumentProblem(f"A document holds at most {MAX_CHARS} characters.")
     tokens = MarkdownIt("js-default", _MARKDOWN).parse(markdown)
+    if any(token.level >= MAX_NESTING - 1 and token.nesting == 1 for token in tokens):
+        raise DocumentProblem("Lists and quotes are nested too deeply; flatten them.")
     title = " ".join(plain(title).split())
     if len(tokens) > 2 and tokens[0].tag == "h1" and _same(tokens[1].content, title):
         tokens = tokens[3:]  # the text begins with its title: once is enough

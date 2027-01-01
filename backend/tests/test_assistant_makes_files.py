@@ -14,10 +14,10 @@ from app.modules.agents.toolbox import file_making
 from app.modules.assistant.areas import DEFAULTS, Area, Mode
 from app.modules.spaces.models import SpaceKind
 from app.modules.wiki.models import Attachment
-from tests.factories_spaces import MakeSpace
 from tests.factories_agent_mail_writing import decide, pending
 from tests.factories_assistant import Chatting, call, chatting
 from tests.factories_files import LETTER, SHEET, files
+from tests.factories_spaces import MakeSpace
 
 __all__ = ["chatting"]
 

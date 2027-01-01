@@ -180,12 +180,12 @@ Ab Stufe 2 erstellt ein Agent Word- und Excel-Dateien: „Schreib das Angebot al
 Er braucht dort das Recht zum Bearbeiten, wie ein Mensch zum Hochladen. Was er gelesen hat, muss
 für alle bestimmt sein, die am Ziel lesen; sonst macht er dort keine Datei und sagt das. Darf
 eine KI, die dort liest, das Gelesene nicht bekommen, ist die Datei für KI gesperrt; Menschen
-öffnen sie trotzdem. Als Hochladender steht der Agent an der Datei. Programme laufen dafür nie,
-und Skills, die nach Programmen verlangen (wie die Word- und Excel-Skills anderer Assistenten),
+öffnen sie trotzdem. Welcher Agent eine Datei gemacht hat, steht in seinem Lauf. Programme
+laufen dafür nie, und Skills, die nach Programmen verlangen (wie die Word- und Excel-Skills anderer Assistenten),
 machen hier keine Dateien; das tun diese beiden Werkzeuge.
 
 Grenzen: 100.000 Zeichen je Dokument; 20 Blätter, 50 Spalten, 5.000 Zeilen und 50.000 Zellen je
-Mappe. Formeln rechnen nur innerhalb der Mappe; eine, die von außen liest oder in einem Fehler
+Mappe, deren Texte zusammen höchstens 2.000.000 Zeichen haben. Formeln rechnen nur innerhalb der Mappe; eine, die von außen liest oder in einem Fehler
 endet, wird mit ihrer Zelle abgelehnt.
 
 ### Wann er weiter fragt

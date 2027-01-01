@@ -2,8 +2,9 @@
 worked out once, after the cells it names, and its result goes into the file beside it,
 so that a preview, a search and a phone's viewer show it. A formula that would show an
 error, that names itself or a cell outside the tables is refused with its cell. Work is
-counted by cells read, never timed."""
+counted by cells read and their length, never timed, and so are the texts made."""
 
+import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -22,6 +23,7 @@ from app.modules.office.formula_text import (
 )
 
 MAX_WORK = 3_000_000
+MAX_TEXTS = 2_000_000  # characters all texts of a workbook have together
 
 type Cell = tuple[str, int, int]  # the sheet's folded name, row, column; 1-based
 
@@ -60,6 +62,9 @@ class _Workbook:
         self.parsed: dict[Cell, tuple[Node, str]] = {}
         self.done: dict[Cell, Result] = {}
         self.work = 0
+        self.texts = sum(
+            len(value) for grid in grids for value in grid.values.values() if isinstance(value, str)
+        )
         for key, grid in self.grids.items():
             for (row, column), formula in grid.formulas.items():
                 cell = (key, row, column)
@@ -142,19 +147,34 @@ class _Workbook:
             value = self._single(self.parsed[cell][0], cell[0])
         except OverflowError:
             raise FormulaProblem("the result is too large") from None
-        return 0.0 if value is None else value
+        if isinstance(value, str):
+            self.texts += len(value)
+            if self.texts > MAX_TEXTS:
+                raise FormulaProblem("the texts of the workbook are too long together")
+        return value or 0.0 if value is None or isinstance(value, float) else value  # no -0
 
     def _read(self, at: Cell) -> Value:
         if (result := self.done.get(at)) is not None:
-            return result.value
-        return self.grids[at[0]].values.get(at[1:])
+            value: Value = result.value
+        else:
+            value = self.grids[at[0]].values.get(at[1:])
+        if isinstance(value, str) and len(value) >= 32:
+            self._charge(len(value) // 32)
+        return value
 
     def _single(self, node: Node, own: str) -> Value:
+        value = self._found(node, own)
+        if isinstance(value, float) and not math.isfinite(value):
+            raise OverflowError
+        return value
+
+    def _found(self, node: Node, own: str) -> Value:
         if isinstance(node, Literal):
             return node.value
         if isinstance(node, Area):
             if not node.single:
                 raise FormulaProblem("a range stands where one cell is needed")
+            self._charge(1)
             return self._read((self._grid_of(node, own), node.top, node.left))
         if isinstance(node, Call):
             return self._call(node, own)

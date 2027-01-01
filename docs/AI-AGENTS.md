@@ -173,14 +173,15 @@ An agent from level 2 on makes Word and Excel files: "Write the offer as a Word 
 
 It needs the right to edit there, as a person does for an upload. What it read has to be for
 everybody who reads the target; if not, it makes no file there and says so. If an AI that reads
-there may not have what it read, the file is locked for AI, and people still open it. Files bear
-the agent's name as the one who uploaded them. Programs are never run for this, and skills that
+there may not have what it read, the file is locked for AI, and people still open it. Which agent
+made a file stands in its run. Programs are never run for this, and skills that
 call for programs (such as the Word and Excel skills published for other assistants) do not make
 files here; these two tools do.
 
 Limits: 100,000 characters a document; 20 sheets, 50 columns, 5,000 rows and 50,000 cells a
-workbook. Formulas are limited to calculating within the workbook; one that reads from outside,
-or that ends in an error, is refused with its cell.
+workbook. All texts of a workbook together hold at most 2,000,000 characters.
+Formulas are limited to calculating within the workbook; one that reads from outside, or that
+ends in an error, is refused with its cell.
 
 ### When it keeps asking
 

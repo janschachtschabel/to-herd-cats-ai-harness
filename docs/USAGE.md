@@ -114,7 +114,8 @@ calendar or a CalDAV calendar. More in
 
 Once you have an AI model, **AI chat** in the sidebar is the shortest way to
 the AI: ask about anything the app knows, attach documents, let it find tickets, events
-and mail, or ask for a Word or an Excel file. It sees no more than you do and asks before it changes something. More in
+and mail, or ask for a Word or an Excel file. It sees no more than you do and asks before it
+changes something. More in
 [CHAT.md](CHAT.md#for-people).
 
 ## AI colleagues

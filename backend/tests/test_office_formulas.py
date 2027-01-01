@@ -1,12 +1,14 @@
 """Formulas of a workbook: read, worked out, and refused in words (spec 2027-01-01)."""
 
+from collections.abc import Sequence
+
 import pytest
 
 from app.modules.office.formula_text import FormulaProblem, parse
 from app.modules.office.formulas import MAX_WORK, CellProblem, Grid, work_out
 
 
-def _value(formula: str, *columns: list[object]) -> object:
+def _value(formula: str, *columns: Sequence[object]) -> object:
     """`formula` beside a table whose columns are given, rows from 2."""
     rows = max((len(column) for column in columns), default=0) + 1
     grid = Grid("Daten", rows, len(columns) + 1)
@@ -140,3 +142,70 @@ def test_the_cells_read_are_counted() -> None:
 def test_odd_text_is_refused_at_once(formula: str) -> None:
     with pytest.raises(FormulaProblem):
         parse(formula)
+
+
+@pytest.mark.parametrize(
+    ("formula", "value"),
+    [
+        ("=0.1+0.2=0.3", True),
+        ("=1-0.9=0.1", True),
+        ("=(0.1+0.2)-0.3", 0),
+        ("=ROUNDUP(0.1+0.2,1)", 0.3),
+        ("=ROUNDUP(1.1*3,1)", 3.3),
+        ("=ROUNDDOWN(4.35*100,0)", 435),
+        ('=SUMIF(Daten!A2:A5,"4711",Daten!B2:B5)', 15),
+        ("=SUMIF(Daten!A2:A5,4711,Daten!B2:B5)", 15),
+        ("=SUMIF(Daten!A2:A5,Daten!A2,Daten!B2:B5)", 15),
+        ('=SUMIF(Daten!A2:A5,"<>4711",Daten!B2:B5)', 60),
+        ('=COUNTIF(Daten!B2:B5,">=10")', 3),
+        ('=COUNTIF(Daten!A2:A5,">1")', 0),  # texts are neither larger nor smaller
+        ('=COUNTIF(Daten!A2:A5,"AB")', 1),
+        ('=COUNTIF(Daten!B2:B5,"1e1")', 1),
+        ('=COUNTIF(Daten!B2:B5," 1000% ")', 1),
+        ('=COUNTIF(Daten!B2:B5,"1E999")', 0),
+        ('="ä"<"b"', True),
+        ('="ä"="a"', False),
+    ],
+)
+def test_numbers_as_a_spreadsheet_sees_them(formula: str, value: object) -> None:
+    """Review of 1 Jan 2027, findings 5 and 6; the values are LibreOffice's."""
+    assert _value(formula, ["4711", "4712", "4711", "ab"], [10.0, 20.0, 5.0, 40.0]) == value
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        "=1E999",
+        "=SUM(1E999,-1E999)",
+        "=1E300*1E300",
+        "=1/(1E300*1E300)",
+        "=10^400",
+        "=MEDIAN(1.7E308,1.7E308)",
+        '="a\x01b"',
+        '="a\uffff"',
+        '="\ud800"',
+        '="' + "x" * 256 + '"',
+        "=SUM(" + ",".join("1" for _ in range(256)) + ")",
+    ],
+)
+def test_what_no_spreadsheet_holds_is_refused_in_words(formula: str) -> None:
+    """Findings 3, 4 and 9: never another error, which would end the run."""
+    with pytest.raises(CellProblem):
+        _value(formula)
+
+
+def _doubled(others: list[str]) -> Grid:
+    """A short text doubled to 30,720 characters in row 11, then `others`."""
+    formulas = {(row, 1): f"=A{row - 1}&A{row - 1}" for row in range(2, 12)}
+    formulas |= {(row, 1): formula for row, formula in enumerate(others, start=12)}
+    return Grid("S", len(others) + 11, 1, {(1, 1): "ü" * 30}, formulas)
+
+
+def test_long_texts_are_counted_however_short_their_formulas() -> None:
+    """Findings 1 and 2: a few thousand characters filled the memory or kept a processor
+    busy for minutes."""
+    with pytest.raises(CellProblem, match="too long together"):
+        work_out([_doubled(["=A$11"] * 100)])
+    lone = ["=COUNTIF(A$11:A$70,A$11)"] * 200
+    with pytest.raises(CellProblem, match="read too many cells"):
+        work_out([_doubled(["=A$11"] * 50 + ["=1"] * 9 + lone)])

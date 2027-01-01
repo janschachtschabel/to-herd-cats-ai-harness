@@ -67,6 +67,8 @@ class Blocks:
                 self.lists.pop()
             case "list_item_open":
                 self.lists[-1].first = True
+            case "list_item_close" if self.lists[-1].first:  # an empty item counts too
+                self._paragraph("ListParagraph", "")
             case "blockquote_open":
                 self.quotes += 1
             case "blockquote_close":
