@@ -219,3 +219,22 @@ async def test_a_ticket_names_its_sprint_however_many_the_space_has(desk: Desk) 
     assert shown["sprint"] == moved["sprint"]
     listed = (await desk.viewer.get("/api/tickets", params={"sprint": sprint["id"]})).json()
     assert "sprint" not in listed["items"][0]  # rows keep the id only
+
+
+async def test_a_ticket_is_made_in_an_open_sprint_of_its_space(
+    desk: Desk, make_space: MakeSpace
+) -> None:
+    """One call, one version: the ticket is never seen in the backlog first."""
+    sprint = await new_sprint(desk.moderator, desk.space_id)
+    made = await new_ticket(desk.editor, desk.space_id, "Gleich dabei", sprint_id=sprint["id"])
+    assert (made["sprint_id"], made["version"]) == (sprint["id"], 1)
+    other = await make_space("team", "Anders", members=[(desk.users["moderator"], "moderator")])
+    foreign = await new_sprint(desk.moderator, other.id)
+    closed = await started(desk.moderator, desk.space_id, "Vorbei")
+    closed = (await close(desk.moderator, closed, "backlog")).json()
+    for target in (foreign["id"], str(uuid.uuid4()), closed["id"]):
+        r = await desk.moderator.post(
+            f"/api/spaces/{desk.space_id}/tickets", json={"title": "Nein", "sprint_id": target}
+        )
+        assert r.status_code == 422, r.text
+        assert r.json()["error"]["code"] == "ticket.sprint_invalid"

@@ -10,7 +10,7 @@
     "title": "Suche",
     "description": "Durchsucht alle Seiten, Dateien, Nachrichten und Tickets, die du lesen darfst. Pfeiltasten wählen, Eingabe öffnet.",
     "input": "Suchbegriff",
-    "placeholder": "Seiten, Dateien und Nachrichten durchsuchen …",
+    "placeholder": "Seiten, Dateien, Tickets und Nachrichten durchsuchen …",
     "hint": "Gib einen Begriff ein, um Seiten, Dateien, Nachrichten und Tickets zu finden.",
     "empty": "Keine Treffer.",
     "results": "Treffer",
@@ -29,7 +29,11 @@
       "title": "Seiten",
       "empty": "Noch keine Seiten.",
       "expand": "Aufklappen",
-      "collapse": "Zuklappen"
+      "collapse": "Zuklappen",
+      "filterHint": "Nach Titel filtern …",
+      "filter": "Seiten nach Titel filtern",
+      "noMatch": "Keine Seite hat diesen Titel.",
+      "createBelow": "Unterseite von „{{title}}“ anlegen"
     },
     "home": {
       "title": "Seiten in diesem Bereich",

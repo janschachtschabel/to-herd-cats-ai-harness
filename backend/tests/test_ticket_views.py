@@ -265,3 +265,22 @@ async def test_counts_give_my_open_tickets_in_spaces_i_still_see(
     assert (await desk.editor2.get("/api/tickets/counts")).json() == {"assigned_open": 1}
     await SpaceRepository(session).remove_member(other.id, Principal.user(desk.users["editor"].id))
     assert (await desk.editor.get("/api/tickets/counts")).json() == {"assigned_open": 2}
+
+
+async def test_the_board_finds_tickets_by_their_text(desk: Desk) -> None:
+    """A word of the title or the key narrows the board, its columns and the daily view,
+    as it narrows the list."""
+    printer = await new_ticket(desk.editor, desk.space_id, "Drucker klemmt")
+    await new_ticket(desk.editor, desk.space_id, "Kaffee ist alle")
+    open_ = await status_of(desk.viewer, desk.space_id, "open")
+    for q in ("drucker", printer["key"]):
+        board = await _board(desk.viewer, desk.space_id, q=q)
+        found = [t["id"] for column in board["columns"] for t in column["items"]]
+        assert found == [printer["id"]]
+        assert sum(column["count"] for column in board["columns"]) == 1
+        more = await _column(desk.viewer, desk.space_id, open_["id"], q=q)
+        assert [t["id"] for t in more] == [printer["id"]]
+        daily = await _board(desk.viewer, desk.space_id, q=q, group_by="assignee")
+        assert sum(cell["count"] for row in daily["rows"] for cell in row["cells"]) == 1
+    r = await desk.viewer.get(f"/api/spaces/{desk.space_id}/board", params={"q": "x" * 201})
+    assert r.status_code == 422

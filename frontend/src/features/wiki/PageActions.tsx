@@ -7,6 +7,7 @@ import {
   FilePlus,
   FolderInput,
   History,
+  Link2,
   ListTree,
   MoreHorizontal,
   Pencil,
@@ -25,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { PageAiLockDialog } from '@/features/ai/PageAiLockDialog'
+import { copyLink } from '@/features/shared/copyLink'
 import { ConfirmDialog } from '@/features/shared/ConfirmDialog'
 import type { WikiPage } from '@/lib/api'
 import { notifyWithUndo } from '@/lib/undo'
@@ -93,6 +95,11 @@ export function PageActions({ page }: { page: WikiPage }) {
                 </DropdownMenuItem>
               </>
             )}
+            {/* By its id: it holds when the page is renamed or moved. */}
+            <DropdownMenuItem onSelect={() => void copyLink(t, `/go/page/${page.id}`)}>
+              <Link2 aria-hidden />
+              {t('copyLink.action')}
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <a href={pageExportUrl(page.id)} download>
                 <Download aria-hidden />

@@ -59,7 +59,8 @@
       "chooseParent": "Change the parent ticket",
       "tags": "Tags",
       "sprint": "Sprint",
-      "noSprint": "No sprint (backlog)"
+      "noSprint": "No sprint (backlog)",
+      "me": "Me"
     },
     "filters": {
       "label": "Filter tickets",
@@ -86,7 +87,9 @@
       "open": "New ticket",
       "title": "New ticket",
       "description": "A title is enough; everything else can be added later.",
-      "submit": "Create"
+      "submit": "Create",
+      "done": "{{key}} was created.",
+      "show": "Open"
     },
     "view": {
       "gone": "This ticket does not exist, or you may not see it.",
@@ -108,7 +111,8 @@
       "take": "Take",
       "release": "Let go",
       "clear": "Unassign",
-      "choose": "Assign to someone"
+      "choose": "Assign to someone",
+      "toMe": "Assign to me"
     },
     "tags": {
       "edit": "Change tags",
@@ -184,7 +188,6 @@
       "title": "Board",
       "columns": "Board columns",
       "filters": "Filter the board",
-      "onlyMine": "Only mine",
       "epic": "Epic",
       "count_one": "{{count}} ticket",
       "count_other": "{{count}} tickets",
@@ -200,7 +203,9 @@
         "outside": "{{key}} over no column.",
         "end": "Dropped {{key}} in {{status}}.",
         "cancel": "{{key}} not moved."
-      }
+      },
+      "text": "Search tickets on the board",
+      "createHere": "Create a ticket in “{{status}}”"
     },
     "epics": {
       "title": "Epics",

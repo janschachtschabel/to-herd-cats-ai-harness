@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,10 +14,14 @@ import {
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
+import { useMe } from '@/features/auth/queries'
 import { Field, FormActions, SaveError } from '@/features/shared/forms'
 import type { Schemas, Space, Ticket } from '@/lib/api'
 import { blankToNull, bodySchema } from '@/lib/schemas'
+import { CreateTicketPlace } from './CreateTicketPlace'
 import { KINDS, PRIORITIES, type TicketKind } from './display'
+import { rememberSpace, startingSpace } from './lastSpace'
+import { NOWHERE, type Place, usePlace } from './newTicketPlace'
 import { useCreateTicket } from './queries'
 import { useSpaceName } from '@/features/spaces/useSpaceName'
 
@@ -26,20 +30,25 @@ const schema = bodySchema('TicketCreate')
 
 /** A new ticket in one of `spaces` (those where one may create tickets); with one
  *  space there is nothing to choose. `statusId` starts it in that status (a board
- *  column); without, the space's first open status. Opens the ticket afterwards
+ *  column); without, the space's first open status. It starts in `spaceId`, else where one
+ *  last made one, at `place`. Opens the ticket afterwards
  *  unless `onCreated` says otherwise. */
 export function CreateTicketDialog({
   open,
   onOpenChange,
   spaces,
+  spaceId,
   statusId,
+  place,
   kind = 'task',
   onCreated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   spaces: Space[]
+  spaceId?: string
   statusId?: string
+  place?: Partial<Place>
   /** The kind to start with (an epic from the epic overview). */
   kind?: TicketKind
   onCreated?: (ticket: Ticket) => void
@@ -55,6 +64,8 @@ export function CreateTicketDialog({
         {open && spaces[0] && (
           <CreateTicketForm
             spaces={spaces}
+            asked={spaceId}
+            start={place}
             statusId={statusId}
             kind={kind}
             onCreated={onCreated}
@@ -68,12 +79,16 @@ export function CreateTicketDialog({
 
 function CreateTicketForm({
   spaces,
+  asked,
+  start,
   statusId,
   kind,
   onCreated,
   onDone,
 }: {
   spaces: Space[]
+  asked?: string
+  start?: Partial<Place>
   statusId?: string
   kind: TicketKind
   onCreated?: (ticket: Ticket) => void
@@ -82,8 +97,11 @@ function CreateTicketForm({
   const { t } = useTranslation()
   const nameOf = useSpaceName()
   const navigate = useNavigate()
-  const [spaceId, setSpaceId] = useState(spaces[0]!.id)
-  const create = useCreateTicket(spaceId)
+  const me = useMe()
+  const [spaceId, setSpaceId] = useState(() => startingSpace(spaces, me?.user.id, asked)!.id)
+  const [placed, setPlaced] = useState<Place>({ ...NOWHERE, ...start })
+  const space = spaces.find((one) => one.id === spaceId) ?? spaces[0]!
+  const create = useCreateTicket(space.id)
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -95,12 +113,15 @@ function CreateTicketForm({
     },
   })
   const errors = form.formState.errors
+  const chosenKind = useWatch({ control: form.control, name: 'kind' }) ?? kind
+  const place = usePlace(space, chosenKind, placed)
 
   const onSubmit = form.handleSubmit((values) =>
     create.mutate(
-      { ...values, status_id: statusId ?? null },
+      { ...values, ...place.body, status_id: statusId ?? null },
       {
         onSuccess: (ticket) => {
+          if (me) rememberSpace(me.user.id, space.id)
           onDone()
           if (onCreated) onCreated(ticket)
           else void navigate({ to: '/tickets/$number', params: { number: String(ticket.number) } })
@@ -119,7 +140,15 @@ function CreateTicketForm({
       {spaces.length > 1 && (
         <Field label={t('tickets.fields.space')}>
           {(props) => (
-            <NativeSelect {...props} value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
+            <NativeSelect
+              {...props}
+              value={space.id}
+              onChange={(e) => {
+                setSpaceId(e.target.value)
+                // Neither people nor sprints nor epics are the same elsewhere.
+                setPlaced(NOWHERE)
+              }}
+            >
               {spaces.map((space) => (
                 <option key={space.id} value={space.id}>
                   {nameOf(space)}
@@ -165,6 +194,7 @@ function CreateTicketForm({
           )}
         </Field>
       </div>
+      <CreateTicketPlace space={space} me={me} value={placed} onChange={setPlaced} place={place} />
       <Field
         label={t('tickets.fields.description')}
         hint={t('tickets.fields.markdownHint')}

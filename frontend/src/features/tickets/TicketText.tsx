@@ -1,10 +1,11 @@
-import { Pencil } from 'lucide-react'
+import { Link2, Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { MessageMarkdown } from '@/features/messaging/MessageMarkdown'
+import { copyLink } from '@/features/shared/copyLink'
 import { FormActions, SaveError } from '@/features/shared/forms'
 import type { Ticket } from '@/lib/api'
 import { useTicketSave } from './useTicketSave'
@@ -29,6 +30,14 @@ export function TicketTitle({ ticket, editable }: { ticket: Ticket; editable: bo
         >
           {ticket.title}
         </h1>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t('copyLink.action')}
+          onClick={() => void copyLink(t, `/tickets/${ticket.number}`)}
+        >
+          <Link2 aria-hidden />
+        </Button>
         {editable && (
           <Button
             variant="ghost"

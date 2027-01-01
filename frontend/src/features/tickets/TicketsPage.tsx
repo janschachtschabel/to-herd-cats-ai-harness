@@ -90,7 +90,12 @@ export function TicketsPage({
         onLoad={tickets.loadMore}
       />
       {creatable.length > 0 && (
-        <CreateTicketDialog open={creating} onOpenChange={setCreating} spaces={creatable} />
+        <CreateTicketDialog
+          open={creating}
+          onOpenChange={setCreating}
+          spaces={creatable}
+          spaceId={search.space}
+        />
       )}
     </div>
   )

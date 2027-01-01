@@ -7,24 +7,29 @@ import {
   type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core'
+import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { useMe } from '@/features/auth/queries'
 import { ErrorState, LoadingState } from '@/features/shared/states'
 import { useWiki } from '@/features/wiki/WikiContext'
-import { ApiError } from '@/lib/api'
+import { ApiError, type Ticket } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
+import { notify } from '@/lib/notify'
 import { ticketAbilities } from '../abilities'
 import { CreateTicketDialog } from '../CreateTicketDialog'
 import { DailyBoard } from '../daily/DailyBoard'
-import { boardSprint, withoutFocus } from '../daily/logic'
+import { boardSprint } from '../daily/logic'
 import { useSprintChoices } from '../sprints/queries'
 import { BoardColumn } from './BoardColumn'
 import { BoardFilterBar } from './BoardFilterBar'
 import { type CardData, type CardFocus, columnCoordinates, dropTarget, type MoveCard } from './dnd'
 import { type BoardFilters, useBoard, useMoveTicket } from './queries'
-import type { BoardSearch } from './search'
+import { placeOf } from './place'
+import { type BoardSearch, isNarrowed } from './search'
+import { useBoardPeople } from './useBoardPeople'
 
 /** A space's board (`/spaces/<id>/board`): its statuses as columns in their order.
  *  Moving a card changes its status at once; a refusal puts it back and says why.
@@ -38,19 +43,21 @@ export function BoardView({
   onSearch: (next: BoardSearch) => void
 }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { space } = useWiki()
   const abilities = ticketAbilities(space.my_role)
   const { group, ...chosen } = search
   const grouped = group === 'assignee'
   const setFilters = (next: BoardFilters) => onSearch({ ...next, group })
-  const setGrouped = (next: boolean, filters: BoardFilters) =>
-    onSearch({ ...filters, group: next ? 'assignee' : undefined })
   const sprints = useSprintChoices(space.id)
   const sprint = boardSprint(chosen, grouped, sprints.data)
   const filters: BoardFilters = { ...chosen, sprint }
   const board = useBoard(space.id, filters, !grouped)
   const move = useMoveTicket(space.id, filters)
-  const [creating, setCreating] = useState(false)
+  const people = useBoardPeople(space.id, board.data)
+  const me = useMe()
+  // The status a new ticket starts in; `null`: the space's first one.
+  const [creating, setCreating] = useState<{ statusId: string | null } | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: columnCoordinates }),
@@ -91,6 +98,20 @@ export function BoardView({
       t('tickets.board.dnd.cancel', { key: keyOf(active.data.current) }),
   }
 
+  // A filter (words, a tag) may hide the new ticket: then it is named, with the way to it.
+  const onCreated = (ticket: Ticket) => {
+    if (!isNarrowed(chosen) && !grouped) return
+    notify({
+      id: 'ticket-created',
+      text: t('tickets.create.done', { key: ticket.key }),
+      action: {
+        label: t('tickets.create.show'),
+        run: () =>
+          void navigate({ to: '/tickets/$number', params: { number: String(ticket.number) } }),
+      },
+    })
+  }
+
   const conflict = move.error instanceof ApiError && move.error.isVersionConflict
   return (
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
@@ -99,7 +120,7 @@ export function BoardView({
           {t('tickets.board.title')}
         </h2>
         {abilities.create && (
-          <Button onClick={() => setCreating(true)}>
+          <Button onClick={() => setCreating({ statusId: null })}>
             <Plus aria-hidden />
             {t('tickets.create.open')}
           </Button>
@@ -111,8 +132,9 @@ export function BoardView({
         onChange={setFilters}
         sprint={sprint}
         sprints={sprints.data ?? []}
+        people={people}
         grouped={grouped}
-        onGrouped={(next) => setGrouped(next, next ? chosen : withoutFocus(chosen))}
+        onGrouped={(next) => onSearch({ ...chosen, group: next ? 'assignee' : undefined })}
       />
       {move.error ? (
         <p
@@ -160,6 +182,9 @@ export function BoardView({
                 onMove={onMove}
                 focus={focus}
                 onFocused={() => setFocus(null)}
+                onCreate={
+                  abilities.create ? () => setCreating({ statusId: column.status.id }) : undefined
+                }
               />
             ))}
           </div>
@@ -167,10 +192,13 @@ export function BoardView({
       )}
       {abilities.create && (
         <CreateTicketDialog
-          open={creating}
-          onOpenChange={setCreating}
+          open={creating !== null}
+          onOpenChange={(open) => !open && setCreating(null)}
           spaces={[space]}
-          onCreated={() => undefined}
+          statusId={creating?.statusId ?? undefined}
+          kind={filters.kind}
+          place={placeOf(filters, people, me, abilities)}
+          onCreated={onCreated}
         />
       )}
     </section>

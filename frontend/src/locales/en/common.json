@@ -543,5 +543,10 @@
     "now": "just now",
     "today": "today, {{time}}",
     "yesterday": "yesterday, {{time}}"
+  },
+  "copyLink": {
+    "action": "Copy link",
+    "done": "Link copied.",
+    "failed": "Copying did not work. The link: {{link}}"
   }
 }

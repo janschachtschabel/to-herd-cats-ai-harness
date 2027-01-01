@@ -20,18 +20,23 @@ const BETWEEN = ' … '
  *  link. What is left of one at either end reads as its name: never brackets, an id or half
  *  an address, unless the hit lies in it. */
 function mended(piece: string): string {
-  return piece
-    .replace(/^([^[\]()\n]*)\]\(([^)\n]*)\)/, (whole, text: string, address: string) =>
-      HIT.test(address) ? whole : text,
-    )
-    .replace(/^\(?(?:(?:user|agent)?:)?[\da-f-]*[\da-f]{12}\)\s*/i, '')
-    .replace(/([@!]?)\[([^\]\n]*)\]\(([^)\n]*)$/, (whole, sign: string, text: string, address) =>
-      HIT.test(address) ? whole : (sign === '@' ? sign : '') + text,
-    )
-    .replace(/@\[([^\]\n]*)\]?$/, '@$1')
-    .replace(/!?\[\[([^\]|\n]*)(?:\|([^\]\n]*))?\]?$/, (_, target: string, text?: string) =>
-      text && !HIT.test(target) ? text : target,
-    )
+  return (
+    piece
+      .replace(/^([^[\]()\n]*)\]\(([^)\n]*)\)/, (whole, text: string, address: string) =>
+        HIT.test(address) ? whole : text,
+      )
+      .replace(/^\(?(?:(?:user|agent)?:)?[\da-f-]*[\da-f]{12}\)\s*/i, '')
+      // Cut within an id's last group: letters and digits together, so that no number goes.
+      .replace(/^(?=[a-f]*\d)(?=\d*[a-f])[\da-f]{6,11}\)/i, '')
+      .replace(/^(?:[^[\]|\n]*\|)?([^[\]|\n]*)\]\]/, '$1')
+      .replace(/([@!]?)\[([^\]\n]*)\]\(([^)\n]*)$/, (whole, sign: string, text: string, address) =>
+        HIT.test(address) ? whole : (sign === '@' ? sign : '') + text,
+      )
+      .replace(/@\[([^\]\n]*)\]?$/, '@$1')
+      .replace(/!?\[\[([^\]|\n]*)(?:\|([^\]\n]*))?\]?$/, (_, target: string, text?: string) =>
+        text && !HIT.test(target) ? text : target,
+      )
+  )
 }
 
 /** A table's row: its cells with a dot between them; the line of dashes says nothing. */
@@ -48,13 +53,17 @@ function row(line: string): string {
  *  (`2**10`, `src/**\/x.ts`, `snake_case`); a bold one alone at a word's edge is what the
  *  cut left of a pair. */
 function withoutMarks(text: string): string {
-  return text
-    .replace(/(^|[^\p{L}\d/*])\*\*(?=\S)(.*?\S)\*\*(?!\/)/gu, '$1$2')
-    .replace(/(^|\s)\*\*(?=[^\s/])|(?<=[^\s/])\*\*(?=[\s.,;:!?)]|$)/g, '$1')
-    .replace(/(^|[\s(⟦])\*(?=\S)([^*\n]*\S)\*/g, '$1$2')
-    .replace(/(^|[\s(⟦])(__?)(?=[^\s_])([^\n]*?[^\s_])\2(?![\p{L}\d_])/gu, '$1$3')
-    .replace(/~~|`+/g, '')
-    .replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1')
+  return (
+    text
+      .replace(/(^|[^\p{L}\d/*])\*\*(?=\S)(.*?\S)\*\*(?!\/)/gu, '$1$2')
+      .replace(/(^|\s)\*\*(?=[^\s/])|(?<=[^\s/])\*\*(?=[\s.,;:!?)]|$)/g, '$1')
+      .replace(/(^|[\s(⟦])\*(?=\S)([^*\n]*\S)\*/g, '$1$2')
+      .replace(/(^|[\s(⟦])(__?)(?=[^\s_])([^\n]*?[^\s_])\2(?![\p{L}\d_])/gu, '$1$3')
+      .replace(/~~|`+/g, '')
+      // A line break written as a sign, but not a drive (`C:\`).
+      .replace(/(?<![:\\])\\(?=\s|$)/g, '')
+      .replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1')
+  )
 }
 
 /** A search snippet of Markdown as plain text, one line: without the signs that only
@@ -68,6 +77,8 @@ export function plainSnippet(markdown: string): string {
     .split('\n')
     .map((line) =>
       row(linkTexts(line))
+        // The kind of a callout, as Obsidian writes it.
+        .replace(/(^|>)(\s*)\[![a-z]+\][+-]?(?=\s|$)/gi, '$1')
         .replace(/^\s*(?:>\s?)*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?)?/, '')
         .replace(/^\s*(?:-{3,}|\*{3,}|`{3,}\S*)\s*$/, '')
         .split(/(`+[^`]*`+)/)

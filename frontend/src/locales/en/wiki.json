@@ -10,7 +10,7 @@
     "title": "Search",
     "description": "Searches every page, file, message and ticket you may read. Arrow keys choose, Enter opens.",
     "input": "Search term",
-    "placeholder": "Search pages, files and messages …",
+    "placeholder": "Search pages, files, tickets and messages …",
     "hint": "Type a term to find pages, files, messages and tickets.",
     "empty": "No results.",
     "results": "Results",
@@ -29,7 +29,11 @@
       "title": "Pages",
       "empty": "No pages yet.",
       "expand": "Expand",
-      "collapse": "Collapse"
+      "collapse": "Collapse",
+      "filterHint": "Filter by title …",
+      "filter": "Filter pages by title",
+      "noMatch": "No page has this title.",
+      "createBelow": "Create a page below “{{title}}”"
     },
     "home": {
       "title": "Pages in this space",

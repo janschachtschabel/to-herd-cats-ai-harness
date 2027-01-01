@@ -73,6 +73,7 @@ export function SprintItem({
           {offers.close && (
             <Button
               size="sm"
+              variant="outline"
               aria-label={t('tickets.sprints.close', { name: sprint.name })}
               onClick={() => setClosing(true)}
             >

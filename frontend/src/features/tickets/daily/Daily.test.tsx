@@ -143,7 +143,10 @@ describe('daily view', () => {
       }),
     )
     await user.click(screen.getByRole('checkbox', { name: 'Nach Person gruppieren' }))
-    await waitFor(() => expect(router.state.location.search).toEqual({ sprint: planned.id }))
+    // The board has the person filter too: the person stays chosen.
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ sprint: planned.id, assignee: LEA.id }),
+    )
   })
 
   test('opened from a link, the board starts in the daily mode it names', async () => {

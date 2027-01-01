@@ -25,6 +25,7 @@ from app.modules.audit.recorder import record
 from app.modules.messaging.models import Conversation
 from app.modules.tickets import hierarchy, listing
 from app.modules.tickets.agent_hooks import assignee_hooks
+from app.modules.tickets.applying import apply, assignee_of
 from app.modules.tickets.assignment import check_assignment
 from app.modules.tickets.base import (
     editable,
@@ -73,6 +74,7 @@ class TicketService:
         priority: Priority = Priority.NORMAL,
         due_on: date | None = None,
         parent_id: uuid.UUID | None = None,
+        sprint_id: uuid.UUID | None = None,
         assignee: Principal | None = None,
         by: Authorship | None = None,
     ) -> TicketView:
@@ -88,6 +90,9 @@ class TicketService:
             hierarchy.check_parent(kind, parent.kind)
         if assignee is not None:
             await check_assignment(self.session, actor, repo, space_id, None, assignee)
+        if sprint_id is not None:
+            held = await sprint_repository(self.session, actor).hold(space_id, {sprint_id})
+            check_sprint(held, space_id, sprint_id)
         ticket = await repo.add(
             WorkItem(
                 org_id=actor.org_id,
@@ -95,6 +100,7 @@ class TicketService:
                 number=await repo.next_number(),
                 kind=kind,
                 parent_id=parent_id,
+                sprint_id=sprint_id,
                 title=title,
                 description_md=description_md,
                 status_id=status.id,
@@ -167,7 +173,7 @@ class TicketService:
                 changes = {**changes, Field.SPRINT: (ticket.sprint_id, None)}
         if not changes:
             return await view_of(self.session, actor, repo, ticket.id)
-        _apply(ticket, values, changes)
+        apply(ticket, values, changes)
         ticket.version += 1
         await self.session.flush()
         await emit_change(self.session, actor, TICKET_UPDATED, ticket, changes, by)
@@ -229,7 +235,7 @@ class TicketService:
                 changes[field] = (getattr(ticket, name), values[name])
         if "assignee" in values:
             new = values["assignee"]
-            old = _assignee(ticket)
+            old = assignee_of(ticket)
             if new != old:
                 await check_assignment(self.session, actor, repo, ticket.space_id, old, new)
                 changes[Field.ASSIGNEE] = (old.id if old else None, new.id if new else None)
@@ -269,28 +275,3 @@ class TicketService:
     ) -> None:
         details = {"space_id": str(ticket.space_id), **details}
         await record(self.session, actor, action, "ticket", ticket.id, details)
-
-
-def _assignee(ticket: WorkItem) -> Principal | None:
-    if ticket.assignee_type is None or ticket.assignee_id is None:
-        return None
-    return Principal(ticket.assignee_type, ticket.assignee_id)
-
-
-def _apply(ticket: WorkItem, values: dict[str, Any], changes: Changes) -> None:
-    for name in (
-        "title",
-        "description_md",
-        "kind",
-        "status_id",
-        "priority",
-        "due_on",
-        "parent_id",
-        "sprint_id",
-    ):
-        if name in values:
-            setattr(ticket, name, values[name])
-    if Field.ASSIGNEE in changes:
-        new = values["assignee"]
-        ticket.assignee_type = new.type if new else None
-        ticket.assignee_id = new.id if new else None
