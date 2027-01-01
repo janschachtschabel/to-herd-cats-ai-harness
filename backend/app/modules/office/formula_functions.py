@@ -4,8 +4,8 @@ spreadsheet works them out; what would show an error there is a `FormulaProblem`
 import math
 import operator
 import re
-import unicodedata
 import statistics
+import unicodedata
 from collections.abc import Callable, Sequence
 from decimal import ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import Any, NamedTuple
