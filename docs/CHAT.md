@@ -55,6 +55,22 @@ Taking a file out of a message leaves it in your space. You delete it there, und
 If [an agent keeps a wiki](WIKI-CARE.md) in your space, it does not take these files in; put a
 file on the page "Sources" for that.
 
+### Word and Excel files
+
+Ask for a file and you get one: "Put this together as a Word file", "Make me an Excel table of
+these costs with a total". The answer holds the link to open it.
+
+- **Word files** have real headings, lists and tables, so you can go on working with them and
+  give them your own look.
+- **Excel files** calculate with formulas, not with fixed numbers: change a value, and the
+  total follows. Amounts, percentages and dates are set as such.
+- The file lies in your own space, on the page "Files", which only you see. Name another space
+  or page, and the chat asks you before it puts the file there.
+- To change a file, say what should be different: the chat makes a new one. It does not change
+  a file you already have, and it makes no charts, pictures, PDF or PowerPoint files.
+
+Check figures and statements before you pass a file on, as with every answer of an AI.
+
 ### Asking AI agents
 
 If it is allowed, the chat can ask your [AI agents](AI-AGENTS.md): "Ask Hilda how we handle
@@ -88,7 +104,7 @@ chat may do:
 
 | Area | Read | Change |
 |---|---|---|
-| Knowledge and files | search, pages, files | propose changes, change pages |
+| Knowledge and files | search, pages, files | propose changes, change pages, make Word and Excel files |
 | Tickets and tasks | search, read | create, comment, set the status, assign |
 | Calendar | events, free times | propose, create, change events, invite |
 | Mail | the person's own mailboxes she opened for AI | draft, send (always released) |
@@ -103,7 +119,8 @@ The settings mean:
 - **Off**: the chat has no tool for it, and the search shows it no hits of that kind.
 - **Read only**: it finds and reads, and changes nothing.
 - **Asks before every change**: proposals and drafts are made at once, every change waits for
-  the person's release. This is what everything is set to at first.
+  the person's release. A Word or Excel file for her own space is made at once, one for another
+  space waits. This is what everything is set to at first.
 - **Without asking**: it changes things right away when asked to, within the person's rights
   and the rules of each space.
 

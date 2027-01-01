@@ -83,7 +83,7 @@ export function subjectsOf(approval: Pick<Approval, 'args' | 'summary'>): Subjec
   }
 }
 
-/** What a card says of a call in words. The status, the time zone and whether an asked
+/** What a card says of a call in words. A space the call left out, the status, the time zone and whether an asked
  *  agent works on its own are the summary's: the server found them, where an argument may
  *  be an id or left out. */
 export function wordsOf(approval: Pick<Approval, 'args' | 'summary'>): {
@@ -95,7 +95,7 @@ export function wordsOf(approval: Pick<Approval, 'args' | 'summary'>): {
 } {
   const found = namedInSummary(approval.summary)
   const args = approval.args ? namedInArgs(approval.args) : found
-  const spaceId = args.space_id ?? null
+  const spaceId = args.space_id ?? found.space_id ?? null
   return {
     title: args.title?.trim() || null,
     spaceId: spaceId && UUID.test(spaceId) ? spaceId : null,

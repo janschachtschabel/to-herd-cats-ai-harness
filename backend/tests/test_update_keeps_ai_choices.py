@@ -17,7 +17,8 @@ from app.modules.assistant.areas import AREAS, DEFAULTS, Area, Mode, entries_of,
 from tests.factories_writing import Work
 from tests.support.releases import V1_4_0
 
-NEW = {*tools_of(Area.BOARDS), "create_page", "read_channel"}  # not in 1.4.0
+FILES = {"create_document", "create_spreadsheet"}
+NEW = {*tools_of(Area.BOARDS), *FILES, "create_page", "read_channel"}  # not in 1.4.0
 
 
 def stored_by_1_4_0(**modes: Mode) -> dict[str, str]:

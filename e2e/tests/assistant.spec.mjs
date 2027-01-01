@@ -118,6 +118,74 @@ test("a file and a question: the chat reads the file and answers", async () => {
   expect((await call(paula, "GET", "/api/dms")).items).toHaveLength(0);
 });
 
+test("the chat makes an Excel file in her own space at once, a Word file elsewhere once she released it", async () => {
+  const page = await paula.newPage();
+  await page.goto("/chat");
+  const sheet = {
+    name: "Kosten",
+    columns: [{ title: "Posten" }, { title: "Betrag", format: "eur", total: true }],
+    rows: [
+      ["Miete", 800],
+      ["Strom", 120.5],
+    ],
+    total_label: "Summe",
+  };
+  await scriptStub(owner.request, {
+    replies: [
+      {
+        tool_calls: [
+          { name: "create_spreadsheet", arguments: { title: "Kosten 2027", sheets: [sheet] } },
+        ],
+      },
+      { content: "Die Tabelle ist fertig." },
+    ],
+  });
+  await send(page, COMPOSER, "Mach daraus eine Excel-Datei");
+  await expect(answer(page, "Die Tabelle ist fertig.")).toBeVisible({ timeout: 20_000 });
+  const made = await call(paula, "GET", `/api/spaces/${await ownSpace()}/files?q=Kosten`);
+  expect(made.items.map((f) => f.filename)).toEqual(["Kosten 2027.xlsx"]);
+
+  // The link the model was given opens the file.
+  const link = `[Kosten 2027.xlsx](/api/attachments/${made.items[0].id})`;
+  expect(await stubLog(owner.request)).toContain(link);
+  await scriptStub(owner.request, { replies: [{ content: `Hier ist sie: ${link}` }] });
+  await send(page, COMPOSER, "Wo liegt sie?");
+  const given = answer(page, "Hier ist sie").getByRole("link", { name: "Kosten 2027.xlsx" });
+  await expect(given).toBeVisible({ timeout: 20_000 });
+  const file = await paula.request.get(await given.getAttribute("href"));
+  expect(file.ok()).toBeTruthy();
+  expect((await file.body()).subarray(0, 2).toString()).toBe("PK");
+  await shot(page, "made");
+
+  const space = await call(owner, "POST", "/api/spaces", { name: "Einkauf", kind: "open" });
+  const me = (await call(paula, "GET", "/api/auth/me")).user;
+  await call(owner, "PUT", `/api/spaces/${space.id}/members`, {
+    member_type: "user",
+    member_id: me.id,
+    role: "editor",
+  });
+  const args = {
+    title: "Angebot",
+    content_md: "# Angebot\n\nZehn Stühle.",
+    space_id: space.id,
+  };
+  await scriptStub(owner.request, {
+    replies: [
+      { tool_calls: [{ name: "create_document", arguments: args }] },
+      { content: "Das Angebot liegt im Einkauf." },
+    ],
+  });
+  await send(page, COMPOSER, "Und ein Angebot als Word-Datei in den Einkauf");
+  const release = page.getByRole("button", { name: "Freigeben" });
+  await expect(release).toBeVisible({ timeout: 20_000 });
+  await shot(page, "made-release");
+  const files = () => call(paula, "GET", `/api/spaces/${space.id}/files`);
+  expect((await files()).items).toHaveLength(0);
+  await release.click();
+  await expect(answer(page, "Das Angebot liegt im Einkauf.")).toBeVisible({ timeout: 20_000 });
+  expect((await files()).items.map((f) => f.filename)).toEqual(["Angebot.docx"]);
+});
+
 test("the chat asks an AI member and goes on with its answer", async () => {
   const page = await paula.newPage();
   await page.goto("/chat");

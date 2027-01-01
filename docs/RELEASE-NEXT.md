@@ -32,3 +32,22 @@ Abhängigkeit.)
   mit Aufkleber oder Bild nicht lesen. Das gibt sich, sobald alle Knoten neu sind.
 - Noch nicht dabei: eigene Reihenfolge der Rahmen, gemeinsames Abspielen auf allen Bildschirmen,
   verdeckte Abstimmung, durchsichtige und bewegte Bilder.
+
+## Word- und Excel-Dateien durch die KI
+
+([Entwurf](superpowers/specs/2027-01-01-word-und-excel-dateien-design.md), Anleitung
+[KI-Chat](de/CHAT.md#word--und-excel-dateien) und
+[KI-Agenten](de/AGENTEN.md#word--und-excel-dateien); Revision `b7d2f4a8c6e1`, nur Daten; keine
+neue Einstellung; neue Pakete `markdown-it-py`, `mdurl` (MIT) und `XlsxWriter` (BSD-2-Clause).)
+
+- Der KI-Chat erstellt Word- und Excel-Dateien auf Zuruf und verlinkt sie in der Antwort.
+  Agenten können es ab Stufe 2 auch.
+- Word-Dateien haben echte Überschriften, Listen und Tabellen; Excel-Dateien rechnen mit
+  Formeln und haben Zahlenformate, Summenzeile und fixierte Kopfzeile.
+- Im Chat liegt die Datei im eigenen Bereich der Person; an jedem anderen Ort fragt er vorher.
+- Ist nach dem Update sofort da. Wer dem Chat oder einem Agenten das Schreiben von Seiten
+  verboten hatte, hat damit auch diese Werkzeuge verboten. Agenten, die ein Wiki pflegen,
+  bekommen sie nicht.
+- Es laufen keine Programme auf dem Server. Die Word- und Excel-Skills von Anthropic
+  (Apache-2.0) setzen genau das voraus und sind deshalb nicht eingebaut.
+- Noch nicht dabei: vorhandene Dateien ändern, eigene Vorlagen, Diagramme, PowerPoint, PDF.

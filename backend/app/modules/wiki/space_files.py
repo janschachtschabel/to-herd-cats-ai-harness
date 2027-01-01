@@ -21,10 +21,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination
 from app.core.access import Action, Actor, can, require
+from app.core.authorship import Authorship
 from app.core.pagination import PageParams, decode_id_cursor, id_page
 from app.modules.ai.effective import effective_assignment
 from app.modules.users.repository import UserRepository
-from app.modules.wiki.models import Attachment, Page, PageStatus
+from app.modules.wiki.models import Attachment, Page, PageStatus, VersionSource
 from app.modules.wiki.service import PageService
 from app.modules.wiki.space_files_repository import SpaceFilesRepository
 from app.modules.wiki.visibility import PageReader
@@ -61,22 +62,25 @@ class SpaceFiles:
         repo = self.reader.repo(actor)
         return page.no_ai or await repo.closed_to_ai(page.space_id, location)
 
-    async def page(self, actor: Actor, space_id: uuid.UUID) -> Page:
+    async def page(
+        self, actor: Actor, space_id: uuid.UUID, *, by: Authorship | None = None
+    ) -> Page:
         """The space's page for loose files; if there is none, one titled so is taken, else
-        one is made now."""
+        one is made now (`by`: an agent's run asks for it)."""
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
         await self.reader.repo(actor).lock_tree(space_id)  # two at once make one page
         page = await self.files.live_page(actor.org_id, space_id)
         if page is not None and page.status == PageStatus.PUBLISHED:
             return page
         locale = await UserRepository(self.session).locale_of(actor.org_id, actor.principal.id)
+        source = VersionSource.AGENT if by is not None and by.agent else VersionSource.HUMAN
         title = TITLES.get(locale, TITLES["de"])
         page = None
         if await can(self.session, actor, Action.PAGE_EDIT, space_id):
             page = await self.files.top_page(actor.org_id, space_id, title, TITLES.values())
         if page is None:
             page = await PageService(self.session).create(
-                actor, space_id, None, title, publish=True
+                actor, space_id, None, title, source=source, publish=True, by=by
             )
         await self.files.set_page(actor.org_id, space_id, page.id)
         return page

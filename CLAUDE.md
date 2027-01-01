@@ -151,7 +151,8 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
 rest Task 5): `read_attachment` (level 1, also over `/mcp`); whiteboards
-(`list_boards`, `read_board`, `suggest_board_notes`) make the catalog 47 tools.
+(`list_boards`, `read_board`, `suggest_board_notes`) and the two that make files (`create_document`,
+`create_spreadsheet`) make the catalog 49 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
@@ -3041,6 +3042,22 @@ both languages. The interface review against unslop (CC BY 4.0) is
     first read; a row gone meanwhile is 404. A model without tools: `AssistantOut.without_tools`.
   - Files go to the person's own page for loose files; `FilesPageOut.no_ai` says when no AI
     reads there.
+- Word and Excel files by AI (spec and plan `2027-01-01-word-und-excel-dateien*.md`, documents
+  `CHAT.md`, `AI-AGENTS.md`; migration `b7d2f4a8c6e1`, data only: who forbade `create_page`
+  forbids these; no setting):
+  - `modules/office` (pure, no SQL, no network, no program): `document.docx` (Markdown through
+    `markdown-it-py` into a DOCX of our own over `zipfile`),
+    `spreadsheet.xlsx` (`XlsxWriter`; both packages are imported in this module alone); `formulas.py` admits named
+    functions only, nothing that reaches outside the workbook. Bad input is a `*Problem` worded
+    for the model.
+  - Tools `create_document`, `create_spreadsheet` (level 2, WRITE, never over `/mcp`; area
+    `wiki` of the AI chat): `file_making.py` makes and stores the file ahead
+    (`ToolSpec.ahead`, its tombstone first), `file_target.py` says where it goes (a page only
+    where agents write directly or in her own space, else the page for loose files), what may
+    go there (`leaks_into`) and whether it is locked for AI (an AI reading there may not have
+    what the run read), `file_writing.py` writes the row. The chat asks for a release anywhere
+    but her own space unless it may write pages freely. An agent that keeps a wiki gets neither.
+  - Files are made new only: nothing changes an existing one. No PowerPoint, no PDF.
 - Whiteboards (spec and plan `2026-12-30-whiteboard*.md`, documents `WHITEBOARDS.md`;
   migration `e8c4a2f6d1b3`, no setting; `modules/boards`, frontend `features/boards`):
   - Tables `board`, `board_item` (note, text, frame, connection), `board_setting` (on by

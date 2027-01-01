@@ -44,6 +44,7 @@ JUDGED = frozenset(
         *("link_ticket_page", "update_page", "create_page", "assign_ticket", "post_message"),
         *("create_event", "update_event"),
         *("list_boards", "read_board", "suggest_board_notes"),
+        *("create_document", "create_spreadsheet"),
     }
 )
 # The others of the catalog, named so that each is a decision (external ones too).

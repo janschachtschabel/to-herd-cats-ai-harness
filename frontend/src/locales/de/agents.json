@@ -15,7 +15,7 @@
       },
       "explain": {
         "1": "Liest Seiten, Tickets und das Gespräch und antwortet. Ändert nichts.",
-        "2": "Liest wie Stufe 1, schlägt Änderungen an Seiten vor, schlägt Termine vor, entwirft E-Mails, kommentiert und legt Tickets an, richtet nach deiner Freigabe automatische Aufgaben ein. Vorschläge nimmt ein Mensch an; ein Entwurf wird nicht gesendet.",
+        "2": "Liest wie Stufe 1, schlägt Änderungen an Seiten vor, erstellt Word- und Excel-Dateien, schlägt Termine vor, entwirft E-Mails, kommentiert und legt Tickets an, richtet nach deiner Freigabe automatische Aufgaben ein. Vorschläge nimmt ein Mensch an; ein Entwurf wird nicht gesendet.",
         "3": "Wie Stufe 2, legt Seiten und Termine selbst an und ändert sie (nur in Bereichen, die das erlauben), übergibt Tickets und schreibt Nachrichten in Gespräche, in denen er Mitglied ist.",
         "4": "Wie Stufe 3, darf zusätzlich schreibende Werkzeuge externer Server nutzen, Adressen außerhalb zu Terminen in einem mit Google verbundenen Kalender einladen und E-Mail-Entwürfe senden. Jeder solche Aufruf wartet auf die Freigabe der fragenden Person über genau diese Argumente bzw. genau diese E-Mail. Nur E-Mails sendet ein selbstständiger Agent ohne Nachfrage, wenn das Postfach es erlaubt."
       },
@@ -99,6 +99,8 @@
         "list_agents": "Agenten auflisten",
         "ask_agent": "Agenten fragen",
         "create_page": "Seite anlegen",
+        "create_document": "Word-Datei erstellen",
+        "create_spreadsheet": "Excel-Datei erstellen",
         "read_channel": "Kanal lesen",
         "list_automations": "Automatische Aufgaben ansehen",
         "create_automation": "Automatische Aufgabe einrichten"

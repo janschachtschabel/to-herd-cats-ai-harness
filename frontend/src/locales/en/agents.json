@@ -15,7 +15,7 @@
       },
       "explain": {
         "1": "Reads pages, tickets and the conversation, and answers. Changes nothing.",
-        "2": "Reads like level 1, proposes changes to pages, proposes events, drafts e-mails, comments and creates tickets, and sets up automatic tasks once you release them. A person accepts proposals; a draft is not sent.",
+        "2": "Reads like level 1, proposes changes to pages, makes Word and Excel files, proposes events, drafts e-mails, comments and creates tickets, and sets up automatic tasks once you release them. A person accepts proposals; a draft is not sent.",
         "3": "Like level 2, creates and changes pages and events itself (only in spaces that allow it), hands tickets on and writes messages in conversations it is a member of.",
         "4": "Like level 3, and may also use writing tools of external servers, invite outside addresses to events in a calendar linked with Google and send e-mail drafts. Every such call waits for the asking person to release exactly these arguments or exactly this e-mail. Only e-mails are sent without asking by an agent that works on its own, where the mailbox allows it."
       },
@@ -99,6 +99,8 @@
         "list_agents": "List agents",
         "ask_agent": "Ask an agent",
         "create_page": "Create a page",
+        "create_document": "Make a Word file",
+        "create_spreadsheet": "Make an Excel file",
         "read_channel": "Read a channel",
         "list_automations": "View automatic tasks",
         "create_automation": "Set up an automatic task"

@@ -12,7 +12,11 @@ describe('the AI chat', () => {
     async () => {
       const api = chatApi()
       const { user, router } = await renderApp('/chat')
-      expect(await screen.findByText('Wissen durchsuchen, Seiten und Dateien lesen')).toBeVisible()
+      expect(
+        await screen.findByText(
+          'Wissen durchsuchen, Seiten und Dateien lesen, Word- und Excel-Dateien erstellen',
+        ),
+      ).toBeVisible()
       expect(screen.queryByText('E-Mails lesen und Antworten entwerfen')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /letzten E-Mails/ })).not.toBeInTheDocument()
       const nav = screen.getByRole('navigation', { name: 'Hauptnavigation' })
@@ -82,7 +86,11 @@ describe('the AI chat', () => {
     chatApi({ withoutTools: true, areas: [] })
     await renderApp('/chat')
     expect(await screen.findByText(/kann in der App nichts nachschlagen/)).toBeVisible()
-    expect(screen.queryByText('Wissen durchsuchen, Seiten und Dateien lesen')).toBeNull()
+    expect(
+      screen.queryByText(
+        'Wissen durchsuchen, Seiten und Dateien lesen, Word- und Excel-Dateien erstellen',
+      ),
+    ).toBeNull()
     expect(screen.queryByLabelText('Dateien anfügen', { selector: 'input' })).toBeNull()
   })
 

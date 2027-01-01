@@ -54,6 +54,8 @@ CARRIES_NONE = {  # why their results show no ticket's or message's words
     "link_ticket_page": "a confirmation of its own link",
     "update_page": "a confirmation of its own change",
     "create_page": "a confirmation of its own page",
+    "create_document": "a confirmation and the link of its own file",
+    "create_spreadsheet": "a confirmation and the link of its own file",
     "assign_ticket": "a confirmation of its own change",
     "post_message": "a confirmation of its own message",
     "create_event": "its own event",

@@ -76,7 +76,7 @@ desktop and on the phone.
   model on your own computer with Ollama or LM Studio. The administration decides who
   may use which model; people without AI keep working as before.
 - **An AI chat for everyone**: ask about the knowledge, documents, tickets, calendars and
-  mail without setting anything up. What it may do is set per area; spaces, pages and files
+  mail without setting anything up, and get Word and Excel files made. What it may do is set per area; spaces, pages and files
   can be locked for AI ([AI chat](docs/CHAT.md)).
 - **Agents are members of spaces** like people: mention them in a channel, assign them
   a ticket or hand a conversation over. They read and write pages, tickets, messages,

@@ -26,6 +26,7 @@ from app.modules.spaces.models import AgentWritePolicy
 from tests import factories_calendar_writing as calendar_tools
 from tests.factories_boards import new_board
 from tests.factories_calendar import new_calendar, new_event
+from tests.factories_files import make
 from tests.factories_linked_google import google_event
 from tests.factories_tools import tool_context
 from tests.factories_wiki import new_page
@@ -144,6 +145,13 @@ async def _create_page(work: Work, ctx: ToolContext) -> str:
     return await _create_page_in(work.space.id, ctx)
 
 
+def _file_on_a_page(tool: str) -> Call:
+    async def call(work: Work, ctx: ToolContext) -> str:
+        return (await make(ctx, tool, page_id=await work.page())).text
+
+    return call
+
+
 async def _to_channel(work: Work, ctx: ToolContext) -> str:
     channel = await channel_in(work.bench, work.space)
     args = message_tools.PostMessageArgs(conversation_id=channel.id, text="t")
@@ -195,6 +203,8 @@ REFUSED: dict[str, Call] = {
     "propose_skill": _skill,
     "update_page": _update_published,
     "create_page": _create_page,
+    "create_document": _file_on_a_page("create_document"),
+    "create_spreadsheet": _file_on_a_page("create_spreadsheet"),
     "post_message": _to_channel,
     "propose_page_change": _change_elsewhere,
     "suggest_board_notes": _board_notes,
@@ -217,6 +227,11 @@ async def _create_below_draft(work: Work, ctx: ToolContext) -> str:
     return await _create_page_in(work.space.id, ctx, made["id"])
 
 
+async def _file_on_a_draft(work: Work, ctx: ToolContext) -> str:
+    made = await new_page(work.admin, work.space.id, "Mit Datei", content_md="a")
+    return (await make(ctx, page_id=made["id"])).text
+
+
 async def _to_own(work: Work, ctx: ToolContext) -> str:
     args = message_tools.PostMessageArgs(conversation_id=ctx.run.conversation_id, text="t")
     return (await message_tools.post_message(ctx, args)).text
@@ -231,6 +246,7 @@ ALLOWED: dict[str, tuple[Call, str]] = {
     "propose_new_page": (_new_page_here, "Proposal id="),
     "update_page": (_update_draft, "Diff of page"),
     "create_page": (_create_below_draft, "Page id="),
+    "create_document": (_file_on_a_draft, "The file is made"),
     "post_message": (_to_own, "Posted message"),
 }
 
