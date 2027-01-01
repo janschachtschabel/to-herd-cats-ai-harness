@@ -42,13 +42,15 @@ make **1.4.0**, released on 26 December 2026 (tag `v1.4.0` on `ee5948a`, head `a
 `V1_4_0`). Whiteboards, the AI chat on from the start with PDF and Office files, agents that
 work on their own, wikis AI keeps, the Open Knowledge Format, the demo company with German
 skills, the calmer interface and the review of it all
-(`docs/superpowers/reviews/2026-12-31-seit-1.4.0.md`) make **1.5.0**, prepared up to the tag:
-version 1.5.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+(`docs/superpowers/reviews/2026-12-31-seit-1.4.0.md`) make **1.5.0**, released on
+31 December 2026 (tag `v1.5.0` on `3a7cb11`, head `d4b8f2a6c1e3`, `V1_5_0`). Votes, stickers,
+pictures and playing frames on whiteboards, and Word and Excel files made by AI, make
+**1.6.0**, prepared up to the tag: version 1.6.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` `d4b8f2a6c1e3` (`V1_5_0`), release note
-`docs/RELEASE-1.5.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
-collects what comes after 1.5.0. Tests that judge a migration of M9b to M11 against
+`backend/alembic/RELEASED` `b7d2f4a8c6e1` (`V1_6_0`), release note
+`docs/RELEASE-1.6.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.6.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -151,7 +153,8 @@ agents read the asker's own mailbox (M11 Task 18): `search_mail`, `read_mail`
 (level 1); agents draft mail and send it after release (M11 Task 19): `draft_mail`
 (level 2), `send_mail` (level 4, always released); agents read converted files (M5
 rest Task 5): `read_attachment` (level 1, also over `/mcp`); whiteboards
-(`list_boards`, `read_board`, `suggest_board_notes`) make the catalog 47 tools.
+(`list_boards`, `read_board`, `suggest_board_notes`) and the two that make files (`create_document`,
+`create_spreadsheet`) make the catalog 49 tools.
 The semantic index (M5 rest Task 11): pages, tickets and converted files embedded with
 a local model into pgvector chunks, kept current by the worker. The search (M5 rest Task
 12) combines full text and that index, for people, agents and `/mcp`; without a model or
@@ -239,7 +242,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.5.0.md` the newest;
+the final package and the setup wizard; `docs/RELEASE-1.6.0.md` the newest;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
@@ -3041,6 +3044,22 @@ both languages. The interface review against unslop (CC BY 4.0) is
     first read; a row gone meanwhile is 404. A model without tools: `AssistantOut.without_tools`.
   - Files go to the person's own page for loose files; `FilesPageOut.no_ai` says when no AI
     reads there.
+- Word and Excel files by AI (spec and plan `2027-01-01-word-und-excel-dateien*.md`, documents
+  `CHAT.md`, `AI-AGENTS.md`; migration `b7d2f4a8c6e1`, data only: who forbade `create_page`
+  forbids these; no setting):
+  - `modules/office` (pure, no SQL, no network, no program): `document.docx` (Markdown through
+    `markdown-it-py` into a DOCX of our own over `zipfile`),
+    `spreadsheet.xlsx` (`XlsxWriter`; both packages are imported in this module alone); `formulas.py` admits named
+    functions only, nothing that reaches outside the workbook. Bad input is a `*Problem` worded
+    for the model.
+  - Tools `create_document`, `create_spreadsheet` (level 2, WRITE, never over `/mcp`; area
+    `wiki` of the AI chat): `file_making.py` makes and stores the file ahead
+    (`ToolSpec.ahead`, its tombstone first), `file_target.py` says where it goes (a page only
+    where agents write directly or in her own space, else the page for loose files), what may
+    go there (`leaks_into`) and whether it is locked for AI (an AI reading there may not have
+    what the run read), `file_writing.py` writes the row. The chat asks for a release anywhere
+    but her own space unless it may write pages freely. An agent that keeps a wiki gets neither.
+  - Files are made new only: nothing changes an existing one. No PowerPoint, no PDF.
 - Whiteboards (spec and plan `2026-12-30-whiteboard*.md`, documents `WHITEBOARDS.md`;
   migration `e8c4a2f6d1b3`, no setting; `modules/boards`, frontend `features/boards`):
   - Tables `board`, `board_item` (note, text, frame, connection), `board_setting` (on by

@@ -168,6 +168,28 @@ wer den Bereich verwaltet, stellt es dort um. In allen anderen macht er Vorschl�
 Will der [KI-Chat](CHAT.md#ki-agenten-fragen) einen solchen Agenten für dich fragen, gibst du
 die Frage erst frei; die Karte sagt, dass der Agent selbstständig arbeitet.
 
+### Word- und Excel-Dateien
+
+Ab Stufe 2 erstellt ein Agent Word- und Excel-Dateien: „Schreib das Angebot als Word-Datei“,
+„Mach eine Excel-Tabelle der offenen Tickets je Person“. Sie landen
+
+- dort, wo du sagst: an einer Seite (nur, wo Agenten „Direkt schreiben“) oder in einem Bereich;
+- sonst auf der Seite „Ablage“ des Bereichs, in dem er antwortet, und allein mit dir in deinem
+  eigenen Bereich, wenn der Agent dort Mitglied ist.
+
+Er braucht dort das Recht zum Bearbeiten, wie ein Mensch zum Hochladen. Was er gelesen hat, muss
+für alle bestimmt sein, die am Ziel lesen; sonst macht er dort keine Datei und sagt das. Darf
+eine KI, die dort liest, das Gelesene nicht bekommen, ist die Datei für KI gesperrt; Menschen
+öffnen sie trotzdem. Welcher Agent eine Datei gemacht hat, steht in seinem Lauf. Programme
+laufen dafür nie, und Skills, die nach Programmen verlangen (wie die Word- und Excel-Skills anderer Assistenten),
+machen hier keine Dateien; das tun diese beiden Werkzeuge.
+
+Grenzen: 100.000 Zeichen je Dokument; 20 Blätter, 50 Spalten, 5.000 Zeilen und 50.000 Zellen je
+Mappe, deren Texte zusammen höchstens 2.000.000 Zeichen haben. Formeln rechnen nur innerhalb der Mappe; eine, die von außen liest oder in einem Fehler
+endet, wird mit ihrer Zelle abgelehnt.
+
+### Wann er weiter fragt
+
 **Weiter gefragt wird**, auch bei eingeschaltetem Schalter: vor jedem Aufruf eines
 schreibenden externen Werkzeugs, vor Einladungen an Leute von außen, bei jedem Werkzeug mit
 „Nur nach Freigabe“ und bevor etwas aus deinem eigenen Postfach, Kalender oder Zugang euer
@@ -552,6 +574,7 @@ oder `confirm` an und prüft die Freigabe vor jedem Aufruf neu (entzogen:
 | `set_ticket_status` | 2 | schreiben | Status, höchstens Kategorie `review` |
 | `create_ticket` | 2 | schreiben | Ticket anlegen (meldend: der Agent) |
 | `suggest_board_notes` | 2 | schreiben | 1 bis 20 Notizen als Vorschläge auf ein Whiteboard; Menschen übernehmen oder verwerfen sie (`board.edit` nötig) |
+| `create_document`, `create_spreadsheet` | 2 | schreiben | eine Word- oder Excel-Datei, an einer Seite oder auf der „Ablage“ (siehe „Word- und Excel-Dateien“) |
 | `link_ticket_page` | 2 | schreiben | Ticket mit Seite verknüpfen |
 | `update_page` | 3 | schreiben | Seite schreiben, in zwei Schritten (Diff, dann Schreiben); nur bei `agent_write_policy = direct`; für einen Agenten, der [ein Wiki pflegt](WIKI-PFLEGE.md), nicht Seiten von Personen, die Quellen und seine Regeln |
 | `assign_ticket` | 3 | schreiben | Ticket übergeben, mit Begründung als Kommentar |
@@ -953,7 +976,7 @@ Freigegebene Werkzeuge externer MCP-Server ([`MCP.md`](MCP.md#externe-mcp-server
 erscheinen in derselben Liste, nach dem Katalog, mit `external` (Server-ID und -Name,
 Werkzeug-ID und -Name, `usable`, `left_out`). Die Liste hat keine Seiten, sondern eine feste
 Obergrenze: sie ist ein Dokument mit der Version des Agenten, das `PUT` als Ganzes
-ersetzt, und Seiten würden das teilen. Gezeigt werden die 47 Werkzeuge des Katalogs, die
+ersetzt, und Seiten würden das teilen. Gezeigt werden die 49 Werkzeuge des Katalogs, die
 freigegebenen externen Werkzeuge (höchstens 200 je Organisation, siehe
 [`MCP.md`](MCP.md#externe-mcp-server)) und Werkzeuge mit Eintrag (höchstens 100 je
 `PUT`); gelesen werden in SQL nur diese. Ihr Name im Lauf und in den Einträgen ist
@@ -1068,6 +1091,7 @@ das Modell sieht:
 | `propose_new_page` | eine neue Seite in X erlaubt (seit M9; einen Vorschlag lesen nur die Bearbeitenden von X), sonst abgelehnt |
 | `update_page` | an einem Entwurf von X erlaubt, sonst abgelehnt |
 | `comment_ticket`, `set_ticket_status`, `create_ticket`, `link_ticket_page`, `assign_ticket` | abgelehnt |
+| `create_document`, `create_spreadsheet` | an einem Entwurf von X oder, allein mit der fragenden Person, in ihrem eigenen Bereich erlaubt, sonst abgelehnt |
 | `propose_skill`, `update_memory` | abgelehnt |
 | `propose_event`, `create_event`, `update_event`, `invite_external` | abgelehnt |
 | `draft_mail`, `send_mail` | abgelehnt (eine Mail lesen andere; auch im eigenen Postfach) |

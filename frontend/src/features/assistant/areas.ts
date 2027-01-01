@@ -13,5 +13,6 @@ export const EXAMPLES: readonly { id: string; area: Area | null }[] = [
   { id: 'calendar', area: 'calendar' },
   { id: 'mail', area: 'mail' },
   { id: 'agents', area: 'agents' },
+  { id: 'file', area: 'wiki' },
   { id: 'text', area: null },
 ]

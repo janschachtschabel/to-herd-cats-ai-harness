@@ -26,7 +26,9 @@ _WITH_TOOLS = (
     "You find and read what that person may read. Search the organisation's knowledge with "
     "your tools before you answer questions about it, and name the pages, files or tickets "
     "you used; say so when you found nothing. A link /api/attachments/<id> in a message is "
-    "a file: read it with read_attachment and that id; if it is not converted yet, say so."
+    "a file: read it with read_attachment and that id; if it is not converted yet, say so. "
+    "When the person wants a Word or Excel file, make it with your tools and put the link "
+    "you get into your answer."
 )
 
 _WITHOUT_TOOLS = (

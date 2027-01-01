@@ -60,6 +60,22 @@ Nimmst du eine Datei aus der Nachricht, bleibt sie in deinem Bereich. Löschen k
 dort unter „Dateien“. [Pflegt ein Agent ein Wiki](WIKI-PFLEGE.md) in deinem Bereich,
 nimmt er diese Dateien nicht auf; lege eine Datei dafür auf die Seite „Quellen“.
 
+### Word- und Excel-Dateien
+
+Sag, was du brauchst, und du bekommst eine Datei: „Fass das als Word-Datei zusammen“, „Mach mir
+aus diesen Kosten eine Excel-Tabelle mit Summe“. In der Antwort steht der Link zum Öffnen.
+
+- **Word-Dateien** haben echte Überschriften, Listen und Tabellen. Du kannst damit
+  weiterarbeiten und ihnen dein eigenes Aussehen geben.
+- **Excel-Dateien** rechnen mit Formeln, nicht mit festen Zahlen: Änderst du einen Wert, ändert
+  sich die Summe mit. Beträge, Prozente und Daten sind als solche formatiert.
+- Die Datei liegt in deinem eigenen Bereich auf der Seite „Ablage“, die nur du siehst. Nennst du
+  einen anderen Bereich oder eine Seite, fragt der Chat, bevor er sie dort ablegt.
+- Soll etwas anders sein, sag es: Der Chat macht eine neue Datei. Vorhandene Dateien ändert er
+  nicht, und Diagramme, Bilder, PDF- oder PowerPoint-Dateien erstellt er nicht.
+
+Prüf Zahlen und Aussagen, bevor du eine Datei weitergibst, wie bei jeder Antwort einer KI.
+
 ### KI-Agenten fragen
 
 Ist es erlaubt, kann der Chat eure [KI-Agenten](AGENTEN.md) fragen: „Frag Hilda, wie wir
@@ -95,7 +111,7 @@ Gebiet, was der Chat darf:
 
 | Gebiet | Lesen | Ändern |
 |---|---|---|
-| Wissen und Dateien | suchen, Seiten, Dateien | Änderungen vorschlagen, Seiten ändern |
+| Wissen und Dateien | suchen, Seiten, Dateien | Änderungen vorschlagen, Seiten ändern, Word- und Excel-Dateien erstellen |
 | Tickets und Aufgaben | suchen, lesen | anlegen, kommentieren, Status setzen, zuweisen |
 | Kalender | Termine, freie Zeiten | vorschlagen, anlegen, ändern, einladen |
 | E-Mail | eigene Postfächer, die die Person für KI geöffnet hat | Entwurf, senden (immer mit Freigabe) |
@@ -110,7 +126,8 @@ Die Einstellungen bedeuten:
 - **Aus**: Der Chat hat dafür kein Werkzeug, und die Suche zeigt ihm keine Treffer dieser Art.
 - **Nur lesen**: Er findet und liest, ändert aber nichts.
 - **Mit Rückfrage vor jeder Änderung**: Vorschläge und Entwürfe macht er gleich, jede Änderung
-  wartet auf die Freigabe der Person. So steht am Anfang alles.
+  wartet auf die Freigabe der Person. Eine Word- oder Excel-Datei für ihren eigenen Bereich
+  entsteht gleich, eine für einen anderen wartet. So steht am Anfang alles.
 - **Ohne Rückfrage**: Er ändert sofort, was man ihm aufträgt, im Rahmen der Rechte der Person
   und der Regeln des Bereichs.
 

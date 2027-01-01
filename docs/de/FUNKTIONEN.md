@@ -99,7 +99,8 @@ nichts den Server. Sie öffnet sich überall mit Strg K.
 ## KI-Chat
 
 Alle mit KI können sofort fragen, ohne einen Agenten einzurichten: nach dem Wissen, nach
-angefügten Dokumenten, Tickets, Kalendern und E-Mails; auch die Agenten kann er fragen. Die
+angefügten Dokumenten, Tickets, Kalendern und E-Mails; auch die Agenten kann er fragen. Auf
+Wunsch macht er daraus eine Word- oder Excel-Datei. Die
 Verwaltung stellt je Gebiet ein, was er darf. Bereiche, Seiten und Dateien lassen sich für KI
 sperren. Mehr: [KI-Chat](CHAT.md).
 

@@ -97,7 +97,8 @@ with Ctrl K from anywhere.
 ## AI chat
 
 Everyone with AI can ask right away, without setting up an agent: about the knowledge,
-attached documents, tickets, calendars and mail, and it can ask the agents too. The
+attached documents, tickets, calendars and mail, and it can ask the agents too. On request
+it makes the answer a Word or an Excel file. The
 administration sets per area what it may do. Spaces, pages and files can be locked for AI.
 More: [AI chat](CHAT.md).
 

@@ -51,7 +51,7 @@
       "rights": "The chat never sees more than you do. Spaces, pages and files locked for AI stay hidden from it.",
       "examples": "To get started",
       "areas": {
-        "wiki": "Search the knowledge, read pages and files",
+        "wiki": "Search the knowledge, read pages and files, make Word and Excel files",
         "tickets": "Find tickets and tasks and work on them",
         "calendar": "Look at events, find free times, propose events",
         "mail": "Read mail and draft replies",
@@ -68,6 +68,7 @@
       "calendar": "Which events do I have this week?",
       "mail": "Sum up my latest mail and tell me where I should reply.",
       "agents": "Which agents do we have, and what can they help with?",
+      "file": "Make me an Excel table with totals: ",
       "text": "Help me word a text: "
     },
     "files": {
@@ -87,7 +88,7 @@
     "areas": {
       "wiki": {
         "label": "Knowledge and files",
-        "help": "Search, pages and attached files. “Asks”: it proposes at once and changes something only after a release."
+        "help": "Search, pages and attached files. “Asks”: it proposes at once, and so it makes Word and Excel files in the person's own space. It changes something, or puts a file elsewhere, only after a release."
       },
       "tickets": {
         "label": "Tickets and tasks",

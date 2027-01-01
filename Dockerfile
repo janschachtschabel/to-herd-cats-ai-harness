@@ -89,7 +89,7 @@ COPY --from=restic /restic /restic
 # --- runtime -------------------------------------------------------------------------
 FROM ${PYTHON_IMAGE}
 ARG TARGETARCH
-ARG VERSION=1.5.0
+ARG VERSION=1.6.0
 LABEL org.opencontainers.image.title="to-herd-cats-ai" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="Apache-2.0"

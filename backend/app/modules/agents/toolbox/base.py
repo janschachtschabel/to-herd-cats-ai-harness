@@ -110,7 +110,9 @@ Subjects = Callable[[ToolContext, Any], Awaitable[list[Subject] | None]]
 ActionOf = Callable[[AsyncSession, Actor, dict[str, Any]], Awaitable[Action]]
 # What a tool wants made before its transaction opens (`ToolSpec.ahead`): it gets short
 # transactions of its own, the organisation, whom it serves (a run's asking person, a
-# token's person or agent; `near.PER_PERSON` counts them) and the arguments.
+# token's person or agent; `near.PER_PERSON` counts them) and the arguments. It changes
+# nothing anybody sees: a file it stores has no row yet and goes with the worker's cleanup
+# unless the tool names it (`file_making.py`).
 Units = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 Ahead = Callable[[Units, uuid.UUID, uuid.UUID, Any], Awaitable[object | None]]
 UnderWay = Callable[[ToolContext], Awaitable[bool]]
@@ -184,11 +186,11 @@ class ToolSpec:
     `floor`: the loosest grant it can ever have (an external write tool: `confirm`).
     `explicit`: offered only to an agent with an entry for it (external tools).
     `remote`: an external tool, `outside`: one that asks a provider (`run` is never
-    called for either). `ahead`: what the call computes before its transaction opens,
-    never anything that reads for the caller or changes something (`search`: the
-    query's vector); `run` finds it in `ctx.ahead`. `under_way`: whether the call did
-    its work already and only comes back for what it waits for: no release is asked
-    again (`ask_agent`)."""
+    called for either). `ahead`: what the call makes before its transaction opens,
+    never anything that reads for the caller or that anybody sees (`search`: the query's
+    vector; `create_document`: the file, which no row names yet); `run` finds it in
+    `ctx.ahead`. `under_way`: whether the call did its work already and only comes back
+    for what it waits for: no release is asked again (`ask_agent`)."""
 
     name: str
     description: str

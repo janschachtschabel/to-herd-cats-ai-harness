@@ -162,6 +162,29 @@ the space can change it there. In all other spaces it proposes.
 If the [AI chat](CHAT.md#asking-ai-agents) wants to ask such an agent for you, you release the
 question first; the card says that the agent works on its own.
 
+### Word and Excel files
+
+An agent from level 2 on makes Word and Excel files: "Write the offer as a Word file",
+"Make an Excel table of the open tickets per person". They go
+
+- where you say: a page (only where agents "Write directly") or a space;
+- else to the page "Files" of the space it answers in, and alone with you to your own space, if
+  the agent is a member there.
+
+It needs the right to edit there, as a person does for an upload. What it read has to be for
+everybody who reads the target; if not, it makes no file there and says so. If an AI that reads
+there may not have what it read, the file is locked for AI, and people still open it. Which agent
+made a file stands in its run. Programs are never run for this, and skills that
+call for programs (such as the Word and Excel skills published for other assistants) do not make
+files here; these two tools do.
+
+Limits: 100,000 characters a document; 20 sheets, 50 columns, 5,000 rows and 50,000 cells a
+workbook. All texts of a workbook together hold at most 2,000,000 characters.
+Formulas are limited to calculating within the workbook; one that reads from outside, or that
+ends in an error, is refused with its cell.
+
+### When it keeps asking
+
 **It keeps asking**, also with the switch on: before every call of an external tool that
 writes, before inviting people from outside, for every tool set to "Only after approval",
 and before anything from your own mailbox, calendar or access leaves your conversation with
@@ -520,6 +543,7 @@ unknown tools 422 `agent.tool_unknown`, audit `agent.tools_changed`). In the int
 | `set_ticket_status` | 2 | write | status, at most category `review` |
 | `create_ticket` | 2 | write | create a ticket (reporter: the agent) |
 | `suggest_board_notes` | 2 | write | 1 to 20 notes on a whiteboard as suggestions; people take them over or dismiss them (`board.edit` required) |
+| `create_document`, `create_spreadsheet` | 2 | write | a Word or an Excel file, put on a page or on the page for loose files (see "Word and Excel files") |
 | `link_ticket_page` | 2 | write | link a ticket to a page |
 | `update_page` | 3 | write | write a page, in two steps (diff, then write); only with `agent_write_policy = direct`; for an agent that [keeps a wiki](WIKI-CARE.md) not pages of people, the sources and its rules |
 | `assign_ticket` | 3 | write | hand a ticket on, with the reason as a comment |
@@ -890,7 +914,7 @@ Approved tools of external MCP servers ([`MCP.md`](MCP.md#external-mcp-servers))
 in the same list, after the catalog, with `external` (server ID and name, tool ID and
 name, `usable`, `left_out`). The list has no pages but a fixed upper bound: it is a
 document with the agent's version that `PUT` replaces as a whole, and pages would split
-that. Shown are the 47 tools of the catalog, the approved external tools (at most 200
+that. Shown are the 49 tools of the catalog, the approved external tools (at most 200
 per organisation, see [`MCP.md`](MCP.md#external-mcp-servers)) and tools with an entry (at
 most 100 per `PUT`); only these are read in SQL. Their name in the run and in the
 entries is `ext_<tool ID, all 32 hex characters>_<name>` (at most 64 characters, the ID
@@ -995,6 +1019,7 @@ answers with a tool error ("Not allowed: you have read a draft …") that the mo
 | `propose_new_page` | a new page in X allowed (since M9; a proposal is read only by the editors of X), else refused |
 | `update_page` | allowed on a draft of X, else refused |
 | `comment_ticket`, `set_ticket_status`, `create_ticket`, `link_ticket_page`, `assign_ticket` | refused |
+| `create_document`, `create_spreadsheet` | on a draft of X, or in the asking person's own space alone with her, allowed, else refused |
 | `propose_skill`, `update_memory` | refused |
 | `propose_event`, `create_event`, `update_event`, `invite_external` | refused |
 | `draft_mail`, `send_mail` | refused (others read a mail; also in one's own mailbox) |

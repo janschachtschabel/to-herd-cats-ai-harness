@@ -80,7 +80,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
   ein Modell auf dem eigenen Rechner mit Ollama oder LM Studio. Die Verwaltung bestimmt,
   wer welches Modell nutzen darf; wer keine KI hat, arbeitet wie bisher.
 - **Ein KI-Chat für alle**: nach Wissen, Dokumenten, Tickets, Kalendern und E-Mails fragen,
-  ohne etwas einzurichten. Was er darf, ist je Gebiet einstellbar; Bereiche, Seiten und
+  ohne etwas einzurichten, und sich Word- und Excel-Dateien erstellen lassen. Was er darf, ist je Gebiet einstellbar; Bereiche, Seiten und
   Dateien lassen sich für KI sperren ([KI-Chat](docs/de/CHAT.md)).
 - **Agenten sind Mitglieder von Bereichen** wie Menschen: Sie erwähnen sie in einem
   Kanal, weisen ihnen ein Ticket zu oder übergeben ein Gespräch. Sie lesen und schreiben

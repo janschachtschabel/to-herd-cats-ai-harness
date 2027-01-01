@@ -1,6 +1,8 @@
 # Steckbrief To Herd Cats
 
-Stand: Version 1.5.0 (31.12.2026, vorbereitet bis zum Tag; Freigabehinweis
+Stand: Version 1.6.0 (01.01.2027, vorbereitet bis zum Tag; Freigabehinweis
+[`RELEASE-1.6.0.md`](RELEASE-1.6.0.md)): Word- und Excel-Dateien durch die KI und Whiteboards
+mit Abstimmung, Bildern und Abspielen auf 1.5.0 (Tag vom 31.12.2026,
 [`RELEASE-1.5.0.md`](RELEASE-1.5.0.md)): Whiteboards, der KI-Chat von Anfang an mit PDF und
 Office, Agenten, die selbstständig arbeiten, Wikis, die KI pflegt, das Open Knowledge Format
 und eine Beispielfirma auf 1.4.0 (veröffentlicht am 26.12.2026,
@@ -20,7 +22,7 @@ volles Chart, ASVS-Prüfung, Lasttest) und M9b (Einspielen im Betrieb und in der
 Verwaltung, S3, mehrere Collab-Instanzen, TOTP, die ASVS-Lücken J7–J14, Docker-Server-Stack),
 auf Meilenstein 8 (Öffnung: MCP), M7 (Automatisierung), M6 (Agenten als Mitarbeiter) und
 M5 (KI-Grundlage), 19.11.2026, Version 1.0.0 (nie veröffentlicht; die erste
-veröffentlichte ist 1.1.0, was nach 1.5.0 kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
+veröffentlichte ist 1.1.0, was nach 1.6.0 kommt: [`RELEASE-NEXT.md`](RELEASE-NEXT.md)). Der
 Steckbrief wird mit jedem Meilenstein aktualisiert (Spezifikation 12.7). Die Messwerte aus
 M2 (Image, Compose, `docker stats`) bleiben stehen. Ohne Docker, an Prozessen auf der
 Maschine, sind gemessen: die Nachrichten aus M3, die Tickets aus M4, die Sprints und
@@ -144,6 +146,8 @@ nach 1.1.0):** Text aus Anhängen (Text, Markdown, CSV, HTML und, seit 1.5.0, PD
 im Worker; Scans und Tabellen in PDFs in der wahlfreien Rolle `convert`) und die Suche nach Bedeutung mit einem
 lokalen Modell, aus, bis es geladen ist ([Messung](#gemessen-hybride-suche-m5-rest)).
 **Vorhanden (seit 1.5.0):** [Whiteboards](#whiteboards-seit-150) je Bereich.
+**Vorhanden (seit 1.6.0):** Word- und Excel-Dateien durch KI-Chat und Agenten
+([`CHAT.md`](de/CHAT.md#word--und-excel-dateien)).
 
 | | |
 |---|---|

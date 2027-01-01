@@ -38,8 +38,8 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.actor import Actor
-from app.core.outbox import emit
-from app.modules.wiki.models import Page
+from app.core.outbox import Acting, emit
+from app.modules.wiki.models import Attachment, Page
 
 PAGE_CREATED = "page.created"
 PAGE_PUBLISHED = "page.published"
@@ -86,4 +86,16 @@ async def space_imported(session: AsyncSession, actor: Actor, space_id: uuid.UUI
         subject_type="space",
         subject_id=space_id,
         payload={"space_id": str(space_id)},
+    )
+
+
+async def attachment_uploaded(session: AsyncSession, by: Acting, attachment: Attachment) -> None:
+    await emit(
+        session,
+        type=ATTACHMENT_UPLOADED,
+        actor=by,
+        space_id=attachment.space_id,
+        subject_type="attachment",
+        subject_id=attachment.id,
+        payload={"attachment_id": str(attachment.id), "page_id": str(attachment.page_id)},
     )

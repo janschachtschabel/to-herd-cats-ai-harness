@@ -207,12 +207,13 @@ async def spaces_read(ctx: CallContext) -> set[uuid.UUID]:
 
 async def _within_limit(ctx: CallContext) -> bool:
     writer = ctx.by.principal if isinstance(ctx, WriteContext) else ctx.actor.principal
-    if isinstance(ctx, ToolContext) and await _is_assistant(ctx):
+    if isinstance(ctx, ToolContext) and await is_assistant(ctx):
         writer = ctx.actor.principal  # one agent for everybody: each person her own count
     return await write_limit.admit_within(ctx.session, get_settings(), writer)
 
 
-async def _is_assistant(ctx: ToolContext) -> bool:
+async def is_assistant(ctx: ToolContext) -> bool:
+    """Whether the run is the AI chat's."""
     assistant = await AgentRepository(ctx.session, ctx.run.org_id).assistant()
     return assistant is not None and assistant.id == ctx.run.agent_id
 

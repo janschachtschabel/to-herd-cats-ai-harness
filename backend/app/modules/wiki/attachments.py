@@ -26,9 +26,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import pagination, virus_scan
 from app.core.access import Action, Actor
+from app.core.authorship import Authorship
 from app.core.config import get_settings
 from app.core.errors import NotFound, ValidationFailed
-from app.core.outbox import emit
 from app.core.pagination import PageParams, decode_id_cursor, id_page
 from app.core.storage import Storage, StoredFileMissing, get_storage
 from app.core.storage_tombstones import bury
@@ -39,7 +39,7 @@ from app.modules.wiki.attachments_repository import AttachmentRepository
 from app.modules.wiki.conversion_models import AttachmentConversion
 from app.modules.wiki.conversion_repository import ConversionRepository
 from app.modules.wiki.conversions import ConversionService
-from app.modules.wiki.events import ATTACHMENT_UPLOADED
+from app.modules.wiki.events import attachment_uploaded
 from app.modules.wiki.models import MAX_FILENAME_CHARS, Attachment, Page
 from app.modules.wiki.visibility import PageReader
 
@@ -115,15 +115,7 @@ class AttachmentService:
         await self._editable(actor, page_id)
         await self.session.commit()
         attachment = await self.add(actor, page_id, filename, stream, admission=admission)
-        await emit(
-            self.session,
-            type=ATTACHMENT_UPLOADED,
-            actor=actor,
-            space_id=attachment.space_id,
-            subject_type="attachment",
-            subject_id=attachment.id,
-            payload={"attachment_id": str(attachment.id), "page_id": str(attachment.page_id)},
-        )
+        await attachment_uploaded(self.session, actor, attachment)
         return attachment
 
     async def add(
@@ -175,14 +167,16 @@ class AttachmentService:
         no_ai: bool = False,
         vault_path: str | None = None,
         attachment_id: uuid.UUID | None = None,
+        by: Authorship | None = None,
     ) -> Attachment:
         """The row of a file stored ahead, in the caller's transaction, judged by the
         rights as they are now; `no_ai`: locked for AI from the start, as an `admission`
         may demand too. A file the worker converts to Markdown gets its conversion row
-        `queued` here (`conversions.py`)."""
+        `queued` here (`conversions.py`). `by`: an agent's run made it."""
         page = await self._editable(actor, page_id)
         if admission is not None:
             no_ai = await admission.judge(page) or no_ai
+        who = by.principal if by else actor.principal
         attachment = await self.repo(actor).add(
             Attachment(
                 id=attachment_id,
@@ -196,8 +190,8 @@ class AttachmentService:
                 storage_key=stored.key,
                 no_ai=no_ai,
                 vault_path=vault_path,
-                uploaded_by_type=actor.principal.type,
-                uploaded_by_id=actor.principal.id,
+                uploaded_by_type=who.type,
+                uploaded_by_id=who.id,
             )
         )
         await ConversionService(self.session).enqueue(attachment)

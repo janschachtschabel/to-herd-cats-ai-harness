@@ -14,9 +14,9 @@ first, in the same transaction; under the personal mark a write others could rea
 asks that release too (`_run`, `personal_mark.py`), whatever the grant. An external
 MCP server's tool (`ToolSpec.remote`) runs in two transactions around the remote call
 instead (`external_step.py`), and so does a tool that asks a provider
-(`ToolSpec.outside`: `outside_step.py`). What a tool computes for a call without
-reading or writing anything for it is made before the step's transaction opens
-(`ToolSpec.ahead`: the search's vector).
+(`ToolSpec.outside`: `outside_step.py`). What a tool makes for a call
+before the step's transaction opens (`ToolSpec.ahead`: the search's vector, a file stored
+that no row names yet) changes nothing anybody sees.
 
 Bounds (module review M6, findings 3 and 14; review 2, finding 8):
 - Every step (the checks before a model call, the record after it, a tool's step,

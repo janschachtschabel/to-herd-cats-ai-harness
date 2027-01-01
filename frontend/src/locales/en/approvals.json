@@ -35,6 +35,10 @@
       "words": {
         "title": "Title: {{value}}",
         "space": "Space: {{value}}",
+        "file": "File name: {{value}}",
+        "sheet": "Sheet “{{name}}”: {{columns}}",
+        "rows_one": "{{count}} row",
+        "rows_other": "{{count}} rows",
         "status": "New status: {{value}}",
         "instruction": "Task: {{value}}",
         "when": "When: {{value}}",

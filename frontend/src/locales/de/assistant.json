@@ -51,7 +51,7 @@
       "rights": "Der Chat sieht nie mehr als du selbst. Für KI gesperrte Bereiche, Seiten und Dateien bleiben ihm verborgen.",
       "examples": "Zum Einstieg",
       "areas": {
-        "wiki": "Wissen durchsuchen, Seiten und Dateien lesen",
+        "wiki": "Wissen durchsuchen, Seiten und Dateien lesen, Word- und Excel-Dateien erstellen",
         "tickets": "Tickets und Aufgaben finden und bearbeiten",
         "calendar": "Termine ansehen, freie Zeiten finden, Termine vorschlagen",
         "mail": "E-Mails lesen und Antworten entwerfen",
@@ -68,6 +68,7 @@
       "calendar": "Welche Termine habe ich diese Woche?",
       "mail": "Fass mir die letzten E-Mails zusammen und sag mir, wo ich antworten sollte.",
       "agents": "Welche Agenten gibt es bei uns, und wobei können sie helfen?",
+      "file": "Erstelle mir eine Excel-Tabelle mit Summen: ",
       "text": "Hilf mir, einen Text zu formulieren: "
     },
     "files": {
@@ -87,7 +88,7 @@
     "areas": {
       "wiki": {
         "label": "Wissen und Dateien",
-        "help": "Suche, Seiten und angehängte Dateien. „Mit Rückfrage“: Vorschläge macht er gleich, geändert wird erst nach Freigabe."
+        "help": "Suche, Seiten und angehängte Dateien. „Mit Rückfrage“: Vorschläge macht er gleich, auch Word- und Excel-Dateien im eigenen Bereich der Person. Geändert oder anderswo abgelegt wird erst nach Freigabe."
       },
       "tickets": {
         "label": "Tickets und Aufgaben",

@@ -40,9 +40,9 @@ Der Schlüssel `HERD_SECRET_KEY` muss dabei mit umziehen, sonst sind gespeichert
 Zugangsdaten nicht mehr lesbar.
 
 Jede Freigabe veröffentlicht das Abbild `ghcr.io/janschachtschabel/to-herd-cats-ai` unter
-ihrer Nummer, 1.5.0 als `1.5.0` und `1.5`, und die neueste als `latest`. Was eine Freigabe
-enthält, steht in ihrer Notiz: [RELEASE-1.5.0.md](../RELEASE-1.5.0.md) und
-[RELEASE-1.1.0.md](../RELEASE-1.1.0.md), die erste veröffentlichte. Zwei Dinge in 1.5.0 sind
+ihrer Nummer, 1.6.0 als `1.6.0` und `1.6`, und die neueste als `latest`. Was eine Freigabe
+enthält, steht in ihrer Notiz: [RELEASE-1.6.0.md](../RELEASE-1.6.0.md) und
+[RELEASE-1.1.0.md](../RELEASE-1.1.0.md), die erste veröffentlichte. Zwei Dinge in 1.6.0 sind
 aus, bis Sie sie einschalten, weil sie mehr Speicher brauchen: der Text aus Scans
 und die Tabellen von PDFs, wofür es ein eigenes Abbild gibt, `to-herd-cats-ai-convert`
 ([WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)), und die Suche nach
@@ -455,10 +455,10 @@ App migriert die Datenbank beim Start selbst.
 **Eine Version festhalten.** In der `.env` eintragen und neu bereitstellen:
 
 ```
-HERD_IMAGE_TAG=1.5
+HERD_IMAGE_TAG=1.6
 ```
 
-`1.5` folgt jeder `1.5.x`, `1.5.0` bleibt genau dort. Für eine neuere Version den Wert
+`1.6` folgt jeder `1.6.x`, `1.6.0` bleibt genau dort. Für eine neuere Version den Wert
 ändern und neu bereitstellen.
 
 **Zurück.** Migrationen sind von einer Freigabe zur nächsten nur erweiternd; ein

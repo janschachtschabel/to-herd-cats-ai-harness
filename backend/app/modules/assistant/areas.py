@@ -11,7 +11,8 @@ belong to no area and always stay.
 - `off`: no tool of the area.
 - `read`: its reading tools; the others blocked.
 - `ask`: its writing tools wait for the person's release, proposals go out at once (a
-  person decides on them anyway).
+  person decides on them anyway), and so do files for the person's own space (elsewhere
+  they ask as a page does: `toolbox/file_target.py`).
 - `write`: writing without asking. What the person's rights, a space's policy or a tool's
   own floor (`send_mail`, `invite_external`) demand stays demanded.
 
@@ -58,7 +59,10 @@ class Tools:
 AREAS: dict[Area, Tools] = {
     Area.WIKI: Tools(
         read=("search", "read_page", "read_attachment", "list_tree", "list_versions"),
-        propose=("propose_page_change", "propose_new_page", "propose_skill"),
+        propose=(
+            *("propose_page_change", "propose_new_page", "propose_skill"),
+            *("create_document", "create_spreadsheet"),  # `toolbox/file_target.py`
+        ),
         write=("update_page", "create_page"),
     ),
     Area.TICKETS: Tools(

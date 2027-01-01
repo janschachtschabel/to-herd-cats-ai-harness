@@ -10,6 +10,7 @@ connector).
 - an id (`page_id`, `space_id`, `parent_id`, `conversation_id`, `calendar_id`,
   `event_id`, `mailbox_id`, `draft_id`, `board_id`, `agent_id`): only of an object the
   release is bound to (`ToolSpec.subjects`, found by the system);
+- `space_id` of a file the call names no place for (`FILE_TOOLS`): the space found for it;
 - `assignee_type`: one of its fixed choices;
 - `on_its_own`: the agent the call asks works on its own (`asking_agents.ask_subjects`);
 - `time_zone`: the zone an automatic task would run in, named by the call or not
@@ -42,6 +43,7 @@ IDS = (
     "board_id",
     "agent_id",
 )
+FILE_TOOLS = frozenset({"create_document", "create_spreadsheet"})
 CHOICES = {"assignee_type": frozenset({"user", "agent"})}
 MAX_SUMMARY = 500
 
@@ -55,6 +57,8 @@ async def summary(
         named.append(f"key={ticket_key(ticket.number)}")
     bound = {str(s.id) for s in subjects}
     named += [f"{k}={args[k]}" for k in IDS if args.get(k) is not None and str(args[k]) in bound]
+    if tool in FILE_TOOLS and args.get("page_id") is None and args.get("space_id") is None:
+        named += [f"space_id={s.id}" for s in subjects if s.kind == "space"]
     if ticket is not None and (status := await _status(ctx, ticket, args.get("status"))):
         named.append(f"status={status}")
     named += [f"{k}={args[k]}" for k, allowed in CHOICES.items() if args.get(k) in allowed]
