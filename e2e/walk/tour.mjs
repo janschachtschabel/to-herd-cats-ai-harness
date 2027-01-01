@@ -510,7 +510,8 @@ test(`the tour (${LANG})`, async ({ browser }) => {
     await palette.getByRole("combobox").or(palette.getByRole("textbox")).first().fill(WORDS.search);
     await anna.shot("search", {
       ready: () =>
-        expect(palette.getByText(WORDS.epic).filter({ visible: true }).first()).toBeVisible(),
+        // The list of hits by its name: what was opened recently names the epic too.
+        expect(palette.getByRole("listbox", { name: /^(Treffer|Results)$/ })).toBeVisible(),
       full: false,
     });
     await anna.page.keyboard.press("Escape");

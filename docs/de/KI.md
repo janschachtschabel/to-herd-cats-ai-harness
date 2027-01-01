@@ -12,7 +12,7 @@ Metriken, Alarme) stehen in [`AGENTEN.md`](AGENTEN.md). Seit M8: Zugangstoken un
 Endpunkt `/mcp` für externe KI-Clients, externe MCP-Server als Werkzeugquelle,
 Konnektoren (auch OAuth) und der Katalog in [`MCP.md`](MCP.md).
 
-![Verwaltung → KI-Einstellungen: eine Verbindung zu einem Modellanbieter, mit den Reitern für Zuweisungen, Verbrauch, Budgets und MCP](../images/tour/de/36-ai-connections.webp)
+![KI-Einstellungen: eine Verbindung zu einem Modellanbieter mit ihrem Modell und den Reitern Modelle, Verbrauch und Limits und Externe Werkzeuge (MCP)](../images/tour/de/36-ai-connections.webp)
 
 ## Ein Sprachmodell anbinden
 

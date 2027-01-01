@@ -6,10 +6,10 @@
 A work system you run yourself, for a single person or a small team: a wiki, tickets and
 boards, chat, a calendar, your mailboxes and Google Drive, all in shared spaces under one
 set of rights. AI agents work in the same spaces as the people, with the same rights,
-and ask before anything leaves the house. In English and German, light and dark, on the
+and, unless you allow otherwise, ask before anything leaves the house. In English and German, light and dark, on the
 desktop and on the phone.
 
-![The board of the space "Team North" from the demo data: tickets in the columns New, In progress, Blocked and In review](docs/images/tour/en/15-board.webp)
+![The board of the space "Team North" from the demo data: tickets in the columns from New to Done and Discarded](docs/images/tour/en/15-board.webp)
 
 ## Features
 
@@ -102,7 +102,7 @@ desktop and on the phone.
 - **MCP** both ways: Claude Code, Codex and other clients use the app with an access
   token, and agents use the tools of outside MCP servers such as GitHub or GitLab.
 
-![The agent Hilda: her autonomy level and, below, each tool with what it may do](docs/images/tour/en/32-agent.webp)
+![The agent Hilda: instructions, knowledge areas, skills, autonomy level and how many tools it may use](docs/images/tour/en/32-agent.webp)
 
 ![The AI chat: an answer that names its page, and an Excel file made on request](docs/images/tour/en/62-ai-chat.webp)
 
@@ -116,7 +116,7 @@ desktop and on the phone.
 - **All files of a space in one list**, newest first, with a search by name; new files are
   added right there.
 
-![Ben's profile as the team sees it: picture, position and introduction](docs/images/tour/en/52-team-profile.webp)
+![Ben's profile as the team sees it: name, position and introduction](docs/images/tour/en/52-team-profile.webp)
 
 ### Security and operation
 
@@ -137,7 +137,7 @@ Every view in 65 pictures: [the tour](docs/TOUR.md); the app at a glance:
 
 ### Try it on your computer
 
-You need Docker with Compose, 4 GB of memory (2 GB will do) and a few GB of disk:
+You need Docker with Compose, at least 2 GB of memory, better 4 GB, and a few GB of disk:
 
 ```bash
 git clone https://github.com/janschachtschabel/to-herd-cats-ai-harness.git

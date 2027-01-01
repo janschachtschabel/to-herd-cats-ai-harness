@@ -47,8 +47,8 @@ Jede Rolle im Bereich hat alles der Rolle über ihr in dieser Tabelle:
 |---|---|
 | **Leser** | liest Seiten, Tickets und Kalender; schreibt und reagiert in den Kanälen des Bereichs; öffnet Drive-Dateien über die Verbindung des Bereichs |
 | **Autor** | schreibt und bearbeitet Seiten (auch Entwürfe) und Tickets, nimmt sich ein freies Ticket, legt Termine an und ändert sie; liest und sendet aus dem Team-Postfach |
-| **Moderator** | veröffentlicht Entwürfe anderer, leert den Papierkorb und holt daraus zurück, die Tags und Skills des Bereichs; verwaltet Kanäle und löscht Beiträge anderer; weist Tickets zu; legt Kalender an, importiert und archiviert sie; verbindet Drive und Team-Postfach des Bereichs und schaltet dessen Eingang |
-| **Verwalter** | Einstellungen und Mitglieder des Bereichs: wer mit welcher Rolle dazugehört, die KI-Richtlinie, die Schreibregel für Agenten, der Prüfabstand |
+| **Moderator** | veröffentlicht Entwürfe anderer, legt Seiten in den Papierkorb und holt sie zurück, pflegt die Tags und Skills des Bereichs; verwaltet Kanäle und löscht Beiträge anderer; weist Tickets zu; legt Kalender an, importiert und archiviert sie; verbindet Drive und Team-Postfach des Bereichs und schaltet dessen Eingang |
+| **Verwalter** | Einstellungen und Mitglieder des Bereichs: wer mit welcher Rolle dazugehört, die KI-Richtlinie, die Schreibregel für Agenten, die Prüffrist |
 
 Mitglieder und Administratoren lesen jeden **offenen** Bereich (wie „Allgemein“) als Leser,
 ohne hinzugefügt zu sein; Gäste sehen nur die Bereiche, zu denen sie gehören. Jede neue
@@ -57,9 +57,9 @@ Bereichen wie Menschen, zusätzlich zu ihrer eigenen Stufe ([AGENTEN.md](AGENTEN
 
 Die Verwaltung ist der Eintrag **Verwaltung** unten in der Seitenleiste. Sie zeigt nur die
 Seiten, die die Person öffnen darf, geordnet nach Themen: Personen und Zugang, Künstliche
-Intelligenz, Verbundene Dienste, Inhalte und Kontrolle, Betrieb. Solange du dort bist,
-führt die Seitenleiste diese Seiten auf; „Zurück zur App“ ganz oben bringt dich dorthin,
-wo du herkamst.
+Intelligenz, Verbundene Dienste, Inhalte und Kontrolle, Betrieb. Solange Sie dort sind,
+führt die Seitenleiste diese Seiten auf; „Zurück zur App“ ganz oben bringt Sie dorthin,
+wo Sie herkamen.
 
 ## 1. Die erste Person und „Erste Schritte“
 
@@ -91,7 +91,7 @@ aufbewahren ([Zweiter Faktor](ANMELDUNG.md#zweiter-faktor-totp)).
 - Wer den zweiten Faktor verloren hat, bekommt ihn unter „Bearbeiten“ zurückgesetzt.
 - Jede Person stellt sich selbst vor: Bild, Name, Position und Vorstellung ändert sie
   unter **Profil und Einstellungen**, und die Seite **„Personen“** zeigt sie allen außer
-  Gästen ([Ihr Profil](BENUTZUNG.md#ihr-profil)). Das Audit-Protokoll hält einen
+  Gästen ([Dein Profil](BENUTZUNG.md#dein-profil)). Das Protokoll hält einen
   geänderten Namen vorher und nachher fest, beim Übrigen nur, dass es sich geändert hat.
 
 **Verwaltung → Teams und Gruppen** fasst Personen zusammen.
@@ -136,7 +136,7 @@ und nur mit welchen E-Mail-Domains. Jedes solche Konto wartet auf Ihre Freigabe
 ## 4. Bereiche
 
 Ein Bereich enthält Wiki, Tickets, Board, Kalender, Dateien und Kanäle eines Teams.
-„Allgemein“ gibt es von Anfang an; weitere legt jede Person auf der Seite
+„Allgemein“ gibt es von Anfang an; weitere legt jede Person außer Gästen auf der Seite
 **Alle Bereiche** an (Seitenleiste, am Ende von „Bereiche“; „Bereich anlegen“): einen
 **Team**-Bereich für benannte Mitglieder oder einen **offenen** Bereich, den jedes Mitglied der Installation lesen kann. Außerdem hat
 jede Person von Anfang an einen persönlichen Bereich („Mein Bereich“) für eigene Notizen
@@ -163,8 +163,8 @@ Mitglieder und die eigenen Einstellungen des Bereichs:
 - Für Team- und offene Bereiche: die **Google-Drive**-Verbindung des Bereichs und seine
   **Team-Postfächer** (Schritt 6).
 
-Jedes Mitglied sieht die KI-Richtlinie, die Schreibregel für Agenten und das
-Prüffrist seines Bereichs, so muss niemand raten, was KI dort lesen darf.
+Jedes Mitglied sieht die KI-Richtlinie, die Schreibregel für Agenten und die
+Prüffrist seines Bereichs; so muss niemand raten, was KI dort lesen darf.
 
 Jeder Bereich bietet **Whiteboards** zum Sammeln von Ideen; „Verwaltung → Whiteboards“ schaltet
 sie für alle aus ([Whiteboards](WHITEBOARDS.md#für-die-verwaltung)).
@@ -179,11 +179,11 @@ ohne sie. Für KI:
    **Datenort** (wo der Anbieter die Daten verarbeitet) und auf Wunsch seinen Preisen.
    „Modelle abrufen“. Der Schlüssel wird verschlüsselt gespeichert oder als
    Umgebungsvariable benannt ([Schlüssel](KI.md#schlüssel)).
-2. **Zuweisungen**: ein Modell als Standard der Organisation wählen, bei Bedarf weitere je
+2. **Zuordnung**: ein Modell als Standard der Organisation wählen, bei Bedarf weitere je
    Gruppe oder Person. Nur Personen mit zugewiesenem Modell nutzen überhaupt KI
    ([Wer nutzt welches Modell](KI.md#wer-nutzt-welches-modell-apiaiassignments-aimanage)).
-3. **Budgets**: eine Grenze je Tag für die Organisation, eine Person oder einen Agenten
-   ([Budgets](KI.md#budgets-apiaibudgets-aimanage)); **Verbrauch** zeigt, was verbraucht
+3. **Verbrauch und Limits**: eine Grenze je Tag für die Organisation, eine Person oder einen Agenten
+   ([Budgets](KI.md#budgets-apiaibudgets-aimanage)) und was schon verbraucht
    wurde.
 4. **Verwaltung → KI-Chat**: Der Chat, den alle mit einem Modell ohne Agenten nutzen
    können, ist von Anfang an ein; hier schalten Sie ihn ab oder legen je Gebiet fest, ob er liest, nach Rückfrage ändert oder gleich
@@ -197,8 +197,8 @@ ohne sie. Für KI:
    einrichten](AGENTEN.md#einen-agenten-einrichten)). Ein Agent wird
    wie eine Person Mitglied von Bereichen, mit einer Rolle im Bereich. Schreibende
    Werkzeuge, die das Haus verlassen (Personen von außen einladen, einen externen
-   Server aufrufen), warten immer auf die Freigabe einer Person, E-Mails auch, außer wem das
-   Postfach gehört, erlaubt es ohne ([Stufen und
+   Server aufrufen), warten immer auf die Freigabe einer Person, auch das Senden einer E-Mail,
+   es sei denn, die Person, der das Postfach gehört, hat es ohne Nachfrage erlaubt ([Stufen und
    Werkzeugfreigaben](AGENTEN.md#stufen-und-werkzeugfreigaben)). „Arbeitet selbstständig“,
    anfangs aus, lässt einen Agenten seine Stufe nutzen, ohne jedes Mal zu fragen; lesen Sie
    vorher [das Risiko](AGENTEN.md#agenten-die-selbstständig-arbeiten). „Von KI pflegen
@@ -257,7 +257,7 @@ wer die Installation betreibt; den zweiten installieren Sie in der Regel in der 
   ([PDF- und Office-Dateien](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Ohne ihn
   bleibt ein gescanntes PDF ein einfacher Download, und eine Tabelle in einem PDF wird als
   Textzeilen gelesen.
-- Die **Suche nach Bedeutung** braucht ein lokales Modell (etwa 330 MB). Installieren
+- Die **Suche nach Bedeutung** braucht ein lokales Modell (313 MB). Installieren
   Sie es unter **Verwaltung → KI-Einstellungen → Semantischer Index** mit „Modell installieren“: Die
   Seite sagt vorher, was von huggingface.co geladen wird und ob der Server den Speicher
   hat (etwa 1 GB frei), und zeigt den Fortschritt; der Index baut sich danach von
@@ -320,12 +320,15 @@ Server.
 | Personen anlegen, Selbstregistrierungen freigeben | Verwaltung → Personen | Administratoren |
 | Teams und Gruppen | Verwaltung → Teams und Gruppen | Administratoren |
 | Anmeldung über Google oder einen anderen Anbieter | Verwaltung → Anmeldung | Administratoren |
-| Bereich anlegen, Mitglieder, KI-Richtlinie | „Alle Bereiche“ in der Seitenleiste, „Mitglieder und Einstellungen“ des Bereichs | alle / die Verwalter des Bereichs |
+| Bereich anlegen, Mitglieder, KI-Richtlinie | „Alle Bereiche“ in der Seitenleiste, „Mitglieder und Einstellungen“ des Bereichs | alle außer Gästen / die Verwalter des Bereichs |
 | KI-Verbindung, Modelle, Budgets | Verwaltung → KI-Einstellungen | Administratoren |
 | Agenten und Skills | Verwaltung → Agenten, Skills | Administratoren |
+| KI-Chat und Whiteboards ein- oder ausschalten | Verwaltung → KI-Chat, Whiteboards | Administratoren |
+| Tags für die ganze Organisation | Verwaltung → Tags | Administratoren |
 | Kalenderabgleich und Feeds | Verwaltung → Kalender-Einstellungen | Administratoren |
 | Drive, E-Mail und Obsidian | Verwaltung → Integrationen | Administratoren |
 | Suche nach Bedeutung | Verwaltung → KI-Einstellungen → Semantischer Index (mit gesetztem `HERD_MODEL_DIR`: Einstellungen der Installation) | Administratoren |
 | Scans und PDF-Tabellen (Rolle `convert`) | Einstellungen der Installation | Betrieb |
 | Sicherungen, Wiederherstellen, Demo-Daten | Verwaltung → Sicherung | Eigentümer |
+| Direktnachrichten einsehen, mit Begründung und protokolliert | Verwaltung → Einsicht in Direktnachrichten | Administratoren |
 | Protokoll, System | Verwaltung → Protokoll, System | Administratoren |

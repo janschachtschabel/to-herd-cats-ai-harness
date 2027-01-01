@@ -6,10 +6,10 @@
 Ein Arbeitssystem, das Sie selbst betreiben, für eine einzelne Person oder ein kleines
 Team: ein Wiki, Tickets und Boards, Chat, ein Kalender, Ihre Postfächer und Google Drive,
 alles in gemeinsamen Bereichen unter einem Rechtemodell. KI-Agenten arbeiten in
-denselben Bereichen wie die Menschen, mit denselben Rechten, und fragen, bevor etwas das
-Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf dem Handy.
+denselben Bereichen wie die Menschen, mit denselben Rechten, und
+fragen, wenn Sie nichts anderes erlauben, bevor etwas das Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf dem Handy.
 
-![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](docs/images/tour/de/15-board.webp)
+![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten von Neu bis Erledigt und Verworfen](docs/images/tour/de/15-board.webp)
 
 ## Funktionen
 
@@ -113,7 +113,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
   einem Zugangstoken, und Agenten nutzen die Werkzeuge fremder MCP-Server wie GitHub oder
   GitLab.
 
-![Der Agent Hilda: seine Selbstständigkeitsstufe und darunter jedes Werkzeug mit dem, was es darf](docs/images/tour/de/32-agent.webp)
+![Die Agentin Hilda: Anweisungen, Wissensbereiche, Skills, Autonomiestufe und wie viele Werkzeuge sie nutzen darf](docs/images/tour/de/32-agent.webp)
 
 ![Der KI-Chat: eine Antwort, die ihre Seite nennt, und eine auf Wunsch erstellte Excel-Datei](docs/images/tour/de/62-ai-chat.webp)
 
@@ -127,29 +127,29 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 - **Alle Dateien eines Bereichs in einer Liste**, die neuesten zuerst, mit Suche nach
   Namen; neue Dateien legen Sie gleich dort ab.
 
-![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](docs/images/tour/de/52-team-profile.webp)
+![Bens Profil, wie das Team es sieht: Name, Position und Vorstellung](docs/images/tour/de/52-team-profile.webp)
 
 ### Sicherheit und Betrieb
 
 - **Rollen** in der Installation (Eigentümer, Administrator, Mitglied, Gast) und in jedem
   Bereich (Leser, Autor, Moderator, Verwalter); persönliche, Team- und offene Bereiche.
 - **Teams** wie „IT“ oder „Marketing“: Personen und ihr Bereich in einem Schritt.
-- **Anmeldung** mit Kennwort, optionalem zweitem Faktor, Google oder jedem OIDC-Anbieter;
+- **Anmeldung** mit Passwort, optionalem zweitem Faktor, Google oder jedem OIDC-Anbieter;
   Selbstregistrierung nur mit Freigabe durch die Verwaltung.
 - **Sicherungen** nach Zeitplan, verschlüsselte Kopien in Google Drive oder an einem
   anderen Ort, Wiederherstellen aus der Verwaltung;
-  ein **Audit-Protokoll**; **Demo-Daten** zum Ausprobieren.
+  ein **Protokoll**; **Demo-Daten** zum Ausprobieren.
 
 ![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](docs/images/tour/de/34-administration.webp)
 
 Jede Ansicht in 65 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
-[`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md).
+[`docs/de/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md).
 
 ## Installation
 
 ### Auf dem eigenen Rechner ausprobieren
 
-Sie brauchen Docker mit Compose, 4 GB Arbeitsspeicher (2 GB reichen) und ein paar GB
+Sie brauchen Docker mit Compose, mindestens 2 GB Arbeitsspeicher, besser 4 GB, und ein paar GB
 Platz:
 
 ```bash
@@ -168,12 +168,12 @@ und `HERD_BOOTSTRAP_ADMIN_PASSWORD` aus der `.env` an. Schritt für Schritt:
 
 | Weg | Passt für | Anleitung |
 |---|---|---|
-| **Ein Server mit Docker** | den einfachsten Start: das fertige Image, eine Domain, die Einrichtung im Browser | [`docs/DOCKER-SERVER.md`](docs/de/DOCKER-SERVER.md) |
-| **Docker Compose, selbst gebaut** | ein eigenes Image, mehrere Knoten, Sicherungen außer Haus | [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md#eigener-server-mit-docker) |
+| **Ein Server mit Docker** | den einfachsten Start: das fertige Image, eine Domain, die Einrichtung im Browser | [`docs/de/DOCKER-SERVER.md`](docs/de/DOCKER-SERVER.md) |
+| **Docker Compose, selbst gebaut** | ein eigenes Image, mehrere Knoten, Sicherungen außer Haus | [`docs/de/INSTALLATION.md`](docs/de/INSTALLATION.md#eigener-server-mit-docker) |
 | **Kubernetes (Helm)** | einen Cluster | [Chart-README](deploy/helm/to-herd-cats-ai/README.de.md) |
 
-Welcher Weg passt: [`docs/INSTALLATION.md`](docs/de/INSTALLATION.md); jede Einstellung:
-[`docs/KONFIGURATION.md`](docs/de/KONFIGURATION.md).
+Welcher Weg passt: [`docs/de/INSTALLATION.md`](docs/de/INSTALLATION.md); jede Einstellung:
+[`docs/de/KONFIGURATION.md`](docs/de/KONFIGURATION.md).
 
 ## Erste Einrichtung
 
@@ -207,9 +207,9 @@ ordnet, **Verwalter** verwaltet den Bereich und seine Mitglieder. Einzelheiten:
 
 Jede Person richtet ihr Profil unter **Profil und Einstellungen** (Menü oben rechts)
 selbst ein: zuoberst Bild, Name, Position und Vorstellung, die das Team sieht, darunter
-Sprache, Zeitzone, Kennwort und zweiter Faktor, Sitzungen, verknüpfte Anmeldekonten,
+Sprache, Zeitzone, Passwort und zweiter Faktor, Sitzungen, verknüpfte Anmeldekonten,
 Kalender, Drive, Postfächer und Zugangstoken. E-Mail-Adresse und Rolle setzt eine
-Administratorin ([Ihr Profil](docs/de/BENUTZUNG.md#ihr-profil)).
+Administratorin ([Dein Profil](docs/de/BENUTZUNG.md#dein-profil)).
 
 ### Ein Sprachmodell
 

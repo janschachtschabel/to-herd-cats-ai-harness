@@ -7,8 +7,8 @@ paragraph and points to the document where everything else is described. What yo
 depends on your rights: what you may not see does not exist for you, not even in the
 search.
 
-On the left is the **sidebar**: at the top "Activity", below it the
-groups "Work" (tickets, calendar, e-mail if set up), "Spaces", "Channels", "Direct
+On the left is the **sidebar**: at the top the "AI chat" and "Activity", below them the
+groups "Work" (tickets, my board, whiteboards, calendar, e-mail if set up, people), "Spaces", "Channels", "Direct
 messages" and "AI agents". A click on a group's heading folds or unfolds it, and it stays
 that way. As long as you choose nothing yourself, the three groups you used last are
 open. A folded group still shows the page you are on and whatever waits for you, such as
@@ -184,9 +184,9 @@ sidebar lists everybody, finds them by name or position and shows each person's 
 with "Write a message"; the name at a message leads there too. Your e-mail address and
 role are not shown there. Guests see only their own profile.
 
-![The page "People" with pictures, names and positions](images/tour/en/51-team.webp)
+![The page "People": names, positions and teams](images/tour/en/51-team.webp)
 
-![Ben's profile as others see it: picture, position and introduction](images/tour/en/52-team-profile.webp)
+![Ben's profile as the team sees it: name, position and introduction](images/tour/en/52-team-profile.webp)
 
 Below that you set up the rest yourself: the language of the interface, your time zone
 (the calendar and reminders use it), your password, a second factor with an

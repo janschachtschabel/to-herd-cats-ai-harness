@@ -7,8 +7,8 @@ Absatz vor und verweist auf das Dokument, in dem alles Weitere steht. Was du sie
 hängt von deinen Rechten ab: Was du nicht sehen darfst, gibt es für dich nicht, auch
 nicht in der Suche.
 
-Links steht die **Seitenleiste**: oben „Aktivität“, darunter die Gruppen
-„Arbeit“ (Aufgaben, Kalender, falls eingerichtet E-Mail), „Bereiche“, „Kanäle“,
+Links steht die **Seitenleiste**: oben „KI-Chat“ und „Aktivität“, darunter die Gruppen
+„Arbeit“ (Tickets, mein Board, Whiteboards, Kalender, falls eingerichtet E-Mail, Personen), „Bereiche“, „Kanäle“,
 „Direktnachrichten“ und „KI-Agenten“. Ein Klick auf die Überschrift klappt eine Gruppe zu
 oder auf, und so bleibt sie. Solange du nichts selbst wählst, sind die drei Gruppen offen,
 die du zuletzt benutzt hast. Eine zugeklappte Gruppe zeigt weiter die Seite, auf der du
@@ -27,11 +27,11 @@ Geräte da, und niemand sonst sieht sie. Was du zuletzt geöffnet hast, weiß nu
 **Strg+K** öffnet die Suche und die Befehlspalette von überall. Solange du nichts tippst,
 zeigt sie, was du zuletzt geöffnet hast. Hat
 eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
-Aufgaben und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
+Tickets und Dateien, die es anders sagen; setze Wörter in "Anführungszeichen", um genau
 sie zu finden. Fährst du über ein
 Zeichen, steht dort in Worten, was es tut; über einer Zeit wie „vor 5 Minuten“ die genaue.
 Dein Profil
-(Sprache, Zeitzone, Kennwort, zweiter Faktor) erreichst du über das Menü oben rechts.
+(Sprache, Zeitzone, Passwort, zweiter Faktor) erreichst du über das Menü oben rechts.
 Jede Ansicht als Bild: [der Rundgang in Bildern](RUNDGANG.md); die kurze Fassung:
 [die App auf einen Blick](FUNKTIONEN.md).
 Die App als Verwaltung für ein Team einrichten: [Die App für ein Team einrichten](VERWALTUNG.md).
@@ -41,7 +41,7 @@ Die App als Verwaltung für ein Team einrichten: [Die App für ein Team einricht
 Alles in der App gehört zu einem **Bereich**: der offene Bereich „Allgemein“ für die
 ganze Organisation, Team-Bereiche für eine Gruppe von Menschen und dein persönlicher
 Bereich nur für dich. Deine Rolle im Bereich entscheidet, was du dort tust: **Leser**
-lesen, **Autoren** schreiben Seiten und Aufgaben, **Moderatoren** räumen auf und
+lesen, **Autoren** schreiben Seiten und Tickets, **Moderatoren** räumen auf und
 veröffentlichen, **Verwalter** nehmen Mitglieder auf. Einen Bereich legst du auf der
 Seite „Alle Bereiche“ an (Seitenleiste, am Ende von „Bereiche“). Mehr zu den Rollen in
 [WIKI.md](WIKI.md#rechte).
@@ -94,7 +94,7 @@ wie sie sind, und ein Ordner deines Vaults kann mit einem Bereich gleich bleiben
 **Kanäle** gehören zu einem Bereich und sind für alle seine Leser; **Direktnachrichten**
 schreibst du an zwei bis neun Personen. Auf jede Nachricht kannst du in einem
 **Thread** antworten, mit `@Name` jemanden erwähnen und mit einem Zeichen reagieren.
-Jede Seite und jede Aufgabe hat eine eigene Diskussion. Unter **Aktivität** findest du,
+Jede Seite und jedes Ticket hat eine eigene Diskussion. Unter **Aktivität** findest du,
 was dich betrifft, nach Tagen: Erwähnungen, Antworten, Einladungen, Erinnerungen und
 Änderungen an Seiten, die du beobachtest. Ein Klick auf eine Zeile führt dorthin. Mehr in
 [NACHRICHTEN.md](NACHRICHTEN.md#bedienung).
@@ -103,14 +103,14 @@ was dich betrifft, nach Tagen: Erwähnungen, Antworten, Einladungen, Erinnerunge
 
 ![Die Aktivität: Erwähnungen, Antworten, Kommentare und eine Antwort auf eine Einladung](../images/tour/de/13-activity.webp)
 
-## Aufgaben
+## Tickets
 
-Aufgaben (Tickets) haben einen Schlüssel wie `HC-42`, einen Status, eine zuständige
+Tickets sind die Aufgaben des Teams. Sie haben einen Schlüssel wie `HC-42`, einen Status, eine zuständige
 Person, eine Priorität und eine Fälligkeit. Unter „Arbeit“ → „Tickets“ siehst du
 zuerst „Meine Tickets“; jeder Bereich hat ein **Board** mit den Status als Spalten,
 eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Auf dem Board ziehst du
-Karten in eine andere Spalte oder an den Platz, den du willst, und ein Klick öffnet die
-Aufgabe daneben. Eine Aufgabe kann
+Karten in eine andere Spalte oder an den Platz, den du willst, und ein Klick öffnet das
+Ticket daneben. Ein Ticket kann
 Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 [TICKETS.md](TICKETS.md#bedienung).
 
@@ -174,8 +174,8 @@ Agenten kannst du ihn auf jeden Bereich achten lassen, den ihr beide lest. Mehr 
 Unter „E-Mail“ liest, suchst und beantwortest du Mails. Du verbindest bis zu drei
 eigene Postfächer (IMAP mit App-Passwort oder Gmail) im Profil; ein Team-Bereich kann
 eigene Postfächer haben, die alle Autoren des Bereichs (und wer darüber steht) sehen. Eine Mail übernimmst du
-mit einem Klick als Aufgabe oder in einen Thread; der **Eingang** eines
-Team-Postfachs macht aus jeder neuen Mail eine Aufgabe. Entwürfe bleiben in der App,
+mit einem Klick als Ticket oder in einen Thread; der **Eingang** eines
+Team-Postfachs macht aus jeder neuen Mail ein Ticket. Entwürfe bleiben in der App,
 bis du sendest. Mehr in [MAIL.md](MAIL.md#für-personen).
 
 ![Eine Antwort auf die Mail einer Kundin als Entwurf, mit Empfängerin, Betreff und der zitierten Mail](../images/tour/de/45-mail-draft.webp)
@@ -183,7 +183,7 @@ bis du sendest. Mehr in [MAIL.md](MAIL.md#für-personen).
 ## Drive
 
 Mit einer Google-Drive-Verbindung im Profil hängst du Dateien und Ordner an Seiten,
-Aufgaben und Bereiche. Wer dort liest, sieht Titel und Link; den Inhalt öffnet Google
+Tickets und Bereiche. Wer dort liest, sieht Titel und Link; den Inhalt öffnet Google
 nur für die, die selbst Zugriff haben. Die Drive-Suche (über Strg+K, „In Drive nach …
 suchen“) sucht in den angehängten Ordnern, und ein Google-Dokument kannst du **als Seite
 übernehmen** oder eine Datei, etwa eine PDF, **als Anhang** an eine Seite kopieren. Mehr
@@ -191,25 +191,25 @@ in [DRIVE.md](DRIVE.md#für-personen).
 
 ![Die Drive-Suche mit einem Treffer in einem verwiesenen Ordner, mit „Bei Google öffnen“ und „Als Seite übernehmen“](../images/tour/de/44-drive-search.webp)
 
-## Ihr Profil
+## Dein Profil
 
-Zuoberst in **Profil und Einstellungen** (Menü oben rechts) stellen Sie sich den anderen vor:
-mit einem Bild, Ihrem Namen, Ihrer Position und ein paar Sätzen, woran Sie arbeiten und
-wobei man Sie fragen kann. „Profil bearbeiten“ ändert das jederzeit. **„Personen“** in der
+Zuoberst in **Profil und Einstellungen** (Menü oben rechts) stellst du dich den anderen vor:
+mit einem Bild, deinem Namen, deiner Position und ein paar Sätzen, woran du arbeitest und
+wobei man dich fragen kann. „Profil bearbeiten“ ändert das jederzeit. **„Personen“** in der
 Seitenleiste zeigt alle, findet sie nach Name oder Position und öffnet das Profil einer
-Person mit „Nachricht schreiben“; auch der Name an einer Nachricht führt dorthin. Ihre
-E-Mail-Adresse und Rolle stehen dort nicht. Gäste sehen nur ihr eigenes Profil.
+Person mit „Nachricht schreiben“; auch der Name an einer Nachricht führt dorthin. Die
+E-Mail-Adresse und Rolle einer Person stehen dort nicht. Gäste sehen nur ihr eigenes Profil.
 
-![Die Seite „Personen“ mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
+![Die Seite „Personen“: Namen, Positionen und Teams](../images/tour/de/51-team.webp)
 
-![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
+![Bens Profil, wie das Team es sieht: Name, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
 
-Darunter richten Sie alles Übrige selbst ein: die Sprache der Oberfläche, Ihre Zeitzone
-(Kalender und Erinnerungen richten sich danach), Ihr Kennwort, einen zweiten Faktor mit
-einer Authenticator-App und seine Wiederherstellungscodes, die Geräte, auf denen Sie
-angemeldet sind (jedes lässt sich abmelden), Konten bei Google oder einem anderen
-Anbieter, mit denen Sie sich anmelden, Ihre eigenen Kalender, Google Drive und
-Postfächer, Zugangstoken für KI-Programme über MCP und welches KI-Modell Sie nutzen und
+Darunter richtest du alles Übrige selbst ein: die Sprache der Oberfläche, deine Zeitzone
+(Kalender und Erinnerungen richten sich danach), dein Passwort, einen zweiten Faktor mit
+einer Authenticator-App und seine Wiederherstellungscodes, die Geräte, auf denen du
+angemeldet bist (jedes lässt sich abmelden), Konten bei Google oder einem anderen
+Anbieter, mit denen du dich anmeldest, deine eigenen Kalender, Google Drive und
+Postfächer, Zugangstoken für KI-Programme über MCP und welches KI-Modell du nutzt und
 wie viel. E-Mail-Adresse und Rolle setzt eine Administratorin unter Verwaltung →
 Personen. Mehr in [ANMELDUNG.md](ANMELDUNG.md#anmeldung-mit-passwort).
 

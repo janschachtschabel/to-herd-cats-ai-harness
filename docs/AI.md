@@ -12,7 +12,7 @@ alerts) are in [`AI-AGENTS.md`](AI-AGENTS.md). Since M8: access tokens and the e
 `/mcp` for external AI clients, external MCP servers as a tool source, connectors (also
 OAuth) and the catalogue in [`MCP.md`](MCP.md).
 
-![Administration → AI settings: a connection to a model provider, with the tabs for assignments, usage, budgets and MCP](images/tour/en/36-ai-connections.webp)
+![AI settings: a connection to a model provider and its model, with the tabs Models, Usage and limits and External tools (MCP)](images/tour/en/36-ai-connections.webp)
 
 ## Connecting a language model
 

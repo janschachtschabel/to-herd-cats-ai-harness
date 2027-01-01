@@ -216,7 +216,7 @@ einschaltet; im Docker-Server-Stack gibt es sie nicht.
   mit Bild, Name, Position und Vorstellung; „Team“ in der Seitenleiste zeigt alle, mit
   Suche und „Nachricht schreiben“. Gäste sehen nur sich selbst, E-Mail-Adresse und Rolle
   stehen dort nicht. Den eigenen Namen ändert man jetzt selbst; ein persönlicher Bereich,
-  der noch so heißt, geht mit ([`BENUTZUNG.md`](de/BENUTZUNG.md#ihr-profil)).
+  der noch so heißt, geht mit ([`BENUTZUNG.md`](de/BENUTZUNG.md#dein-profil)).
 - **Der eigene Bereich** („Mein Bereich“), den jede Person schon hat, steht jetzt zuoberst
   unter den Bereichen und sagt, wofür er da ist und wer ihn sieht.
 - **Reiter „Dateien“ in jedem Bereich:** alle Anhänge seiner Seiten, die neuesten zuerst,

@@ -45,7 +45,7 @@ Each space role holds everything of the one above it in this table:
 |---|---|
 | **Reader** | reads pages, tickets and calendars; writes and reacts in the space's channels; opens Drive files through the space's connection |
 | **Author** | writes and edits pages (drafts too) and tickets, takes a free ticket, makes and changes events; reads and sends from the team mailbox |
-| **Moderator** | publishes others' drafts, empties and restores the trash, the space's tags and skills; manages channels and deletes others' posts; assigns tickets; makes, imports and archives calendars; connects the space's Drive and team mailbox and switches its intake |
+| **Moderator** | publishes others' drafts, puts pages into the trash and restores them, looks after the space's tags and skills; manages channels and deletes others' posts; assigns tickets; makes, imports and archives calendars; connects the space's Drive and team mailbox and switches its intake |
 | **Manager** | the space's settings and members: who belongs with which role, the AI policy, the agents' write policy, the review interval |
 
 Members and administrators read every **open** space (such as "Allgemein") as Readers
@@ -55,7 +55,7 @@ level ([AI-AGENTS.md](AI-AGENTS.md)).
 
 The administration is the entry **Administration** at the bottom of the sidebar. It shows
 only the pages the person may open, grouped by theme: people and access, artificial
-intelligence, connected services, content and control, operation. While you are there, the
+intelligence, connected services, content and oversight, operation. While you are there, the
 sidebar lists these pages; "Back to the app" at its top leads to where you came from.
 
 ## 1. The first person and "First steps"
@@ -130,7 +130,7 @@ and only with which e-mail domains. Every such account waits for your approval (
 ## 4. Spaces
 
 A space holds a team's wiki, tickets, board, calendar, files and channels. "Allgemein"
-exists from the start; anyone may create more on the page **All spaces** (sidebar, at
+exists from the start; everyone except guests may create more on the page **All spaces** (sidebar, at
 the end of "Spaces"; "Create space"): a **team** space for named members, or an **open** space every member of the
 installation may read. Each person also has a personal space ("My space") from the
 start, for their own notes and files; besides them only administrators can see it.
@@ -174,8 +174,8 @@ To use AI:
 2. **Assignments**: choose a model as the organisation's standard, and if needed others per
    group or person. Only people with an assigned model use AI at all
    ([Who uses which model](AI.md#who-uses-which-model-apiaiassignments-aimanage)).
-3. **Budgets**: a limit per day for the organisation, a person or an agent
-   ([Budgets](AI.md#budgets-apiaibudgets-aimanage)); **Usage** shows what was spent.
+3. **Usage and limits**: a limit per day for the organisation, a person or an agent
+   ([Budgets](AI.md#budgets-apiaibudgets-aimanage)), and what was spent.
 4. **Administration → AI chat**: the chat everyone with a model may use without an
    agent is on from the start; switch it off here, or set per area whether it reads, changes after asking or changes right away
    ([AI chat](CHAT.md#for-the-administration)). What AI must not see you lock there and then:
@@ -243,7 +243,7 @@ first; the second you usually install in the interface:
   container, the role `convert`
   ([PDF and Office files](WIKI.md#pdf-and-office-files-the-role-convert)). Without it a
   scanned PDF stays a plain download, and a PDF's table is read as lines of text.
-- **Search by meaning** needs a local model (about 330 MB). Install it under
+- **Search by meaning** needs a local model (313 MB). Install it under
   **Administration → AI settings → Semantic index** with "Install model": the page says before what
   is fetched from huggingface.co and whether the server has the memory (about 1 GB
   free), and shows the progress; the index then builds itself. With it, the search also
@@ -300,12 +300,15 @@ Neither sends your content to an outside service: both run on your own server.
 | Add people, approve self-registrations | Administration → People | administrators |
 | Teams and groups | Administration → Teams and groups | administrators |
 | Sign-in through Google or another provider | Administration → Sign-in | administrators |
-| Create a space, add members, AI policy | "All spaces" in the sidebar, the space's "Members and settings" | everyone / the space's managers |
+| Create a space, add members, AI policy | "All spaces" in the sidebar, the space's "Members and settings" | everyone except guests / the space's managers |
 | AI connection, models, budgets | Administration → AI settings | administrators |
 | Agents and skills | Administration → Agents, Skills | administrators |
+| AI chat and whiteboards on or off | Administration → AI chat, Whiteboards | administrators |
+| Tags for the whole organisation | Administration → Tags | administrators |
 | Calendar sync and feeds | Administration → Calendar settings | administrators |
 | Drive, mail and Obsidian | Administration → Integrations | administrators |
 | Search by meaning | Administration → AI settings → Semantic index (with `HERD_MODEL_DIR` set: the installation's settings) | administrators |
 | Scans and PDF tables (role `convert`) | the installation's settings | operations |
 | Backups, restore, demo data | Administration → Backup | owners |
+| Read direct messages, for a stated reason and logged | Administration → Direct message inspection | administrators |
 | Audit log, system | Administration → Audit log, System | administrators |

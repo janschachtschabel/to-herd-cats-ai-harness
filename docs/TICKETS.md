@@ -12,7 +12,7 @@ operation (worker, events, capacity). The rules themselves are in the specificat
 (`docs/superpowers/plans/2026-11-13-m4b-boards-sprints.md` (German)), each under
 "Entscheidungen".
 
-![The board of the space "Team North": tickets in the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
+![The board of the space "Team North": tickets in the columns from New to Done and Discarded](images/tour/en/15-board.webp)
 
 ![The board's daily view, grouped by person, with what changed status since the last working day highlighted](images/tour/en/16-daily-view.webp)
 

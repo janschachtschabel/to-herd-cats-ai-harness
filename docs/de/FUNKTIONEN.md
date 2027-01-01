@@ -48,9 +48,9 @@ ein Agent das Wiki eines Bereichs aus seinen Quellen. Mehr:
 Jede Person stellt sich dem Team mit Bild, Position und ein paar Sätzen vor. Außerdem hat
 jede einen eigenen Bereich für Notizen und Dateien, den nur sie und die Administratoren
 sehen können, und jeder Bereich zeigt alle seine Dateien an einer Stelle. Mehr:
-[Ihr Profil](BENUTZUNG.md#ihr-profil), [Bereiche](BENUTZUNG.md#bereiche).
+[Dein Profil](BENUTZUNG.md#dein-profil), [Bereiche](BENUTZUNG.md#bereiche).
 
-![Das Team mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
+![Die Seite „Personen“: Namen, Positionen und Teams](../images/tour/de/51-team.webp)
 
 ## Reden, wo die Arbeit ist
 
@@ -67,7 +67,7 @@ sie per Maus oder Tastatur, und die Karten bleiben in der Reihenfolge, die du ih
 Ein Klick öffnet das Ticket neben dem Board. Die Tagesansicht zeigt, was sich seit dem letzten Arbeitstag
 geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
 
-![Das Board des Bereichs „Team Nord“: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
+![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten von Neu bis Erledigt und Verworfen](../images/tour/de/15-board.webp)
 
 ![Ein Ticket neben dem Board geöffnet, mit seinen Feldern und seinem Thread; das Board bleibt sichtbar](../images/tour/de/59-ticket-beside-board.webp)
 
@@ -106,7 +106,7 @@ was du sehen darfst, und bietet an, in den verknüpften Drive-Ordnern zu suchen.
 lokalen Suchmodell findet sie auch, was dasselbe mit anderen Wörtern sagt; dafür verlässt
 nichts den Server. Sie öffnet sich überall mit Strg K.
 
-![Die Suche nach „Kranich“: ein Ticket, eine übernommene Mail und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
+![Die Suche nach „Kranich“: Seiten, Tickets und eine Nachricht, am Ende das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
 
 ## KI-Chat
 
@@ -126,7 +126,7 @@ kritischer Schritt wartet auf die Freigabe einer Person, und jeder Lauf lässt s
 für Schritt verfolgen. Ohne KI-Verbindung funktioniert die App vollständig, nur ohne
 Agenten. Mehr: [KI](KI.md), [Agenten](AGENTEN.md).
 
-![Die Agentin Hilda: ihre Stufe der Selbstständigkeit und darunter jedes Werkzeug mit dem, was es darf](../images/tour/de/32-agent.webp)
+![Die Agentin Hilda: Anweisungen, Wissensbereiche, Skills, Autonomiestufe und wie viele Werkzeuge sie nutzen darf](../images/tour/de/32-agent.webp)
 
 ## Arbeit, die von selbst läuft
 
