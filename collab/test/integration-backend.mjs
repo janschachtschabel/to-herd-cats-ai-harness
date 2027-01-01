@@ -126,7 +126,10 @@ export async function startBackend() {
         throw new Error("the backend ended before it was ready");
       return (
         (await healthy(`${internalBase}/ready`)) &&
-        (await healthy(`http://127.0.0.1:${collabPort}/health`))
+        (await healthy(`http://127.0.0.1:${collabPort}/health`)) &&
+        // Its own instance, too: the first announcement may fail while the API starts, the
+        // next comes 5 s later, and a test that sets every instance draining misses it.
+        psqlOn(databaseUrl, "SELECT count(*) FROM collab_instance") === "1"
       );
     }, 60_000);
   } catch (error) {
