@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { ticketKeys } from './keys'
+import { orderKeys, ticketKeys } from './keys'
 
 type Key = readonly unknown[]
 
@@ -45,6 +45,10 @@ export function ticketEventKeys(
   }
   return keys
 }
+
+/** What a `ticket.ordered` can change: the order of the space's columns, no ticket. */
+export const orderEventKeys = (spaceId: string | null): Key[] =>
+  spaceId ? orderKeys(spaceId) : [ticketKeys.all]
 
 /** What a `sprint.changed` can change (plan M4b): the space's sprints, its boards (a
  *  sprint filter, the daily view's preset) and the lists of that space (backlog, a

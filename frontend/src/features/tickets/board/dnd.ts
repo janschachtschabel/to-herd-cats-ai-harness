@@ -1,5 +1,6 @@
-import type { DragEndEvent, KeyboardCoordinateGetter } from '@dnd-kit/core'
+import type { KeyboardCoordinateGetter } from '@dnd-kit/core'
 import type { TicketSummary } from '@/lib/api'
+import type { NextTo } from './placing'
 
 /** What a card carries while it is dragged. */
 export interface CardData {
@@ -14,22 +15,16 @@ export interface CardFocus {
   on: 'grip' | 'menu'
 }
 
-export type MoveCard = (ticket: TicketSummary, statusId: string, on?: CardFocus['on']) => void
+export type MoveCard = (
+  ticket: TicketSummary,
+  statusId: string,
+  on?: CardFocus['on'],
+  next?: NextTo,
+) => void
 
-/** A finished drag as a move: the card and the column (status) it was dropped on;
- *  null where it went nowhere or stayed in its column. */
-export function dropTarget(
-  event: Pick<DragEndEvent, 'active' | 'over'>,
-): { ticket: TicketSummary; statusId: string } | null {
-  const ticket = (event.active.data.current as CardData | undefined)?.ticket
-  const statusId = event.over ? String(event.over.id) : null
-  if (!ticket || !statusId || statusId === ticket.status.id) return null
-  return { ticket, statusId }
-}
-
-/** The keyboard way across the board: with a card picked up (Space or Enter), Left and
- *  Right move it to the neighbouring column; Up and Down do nothing (a column has a
- *  fixed order, plan M4 decision 8). */
+/** The keyboard way across "my board": with a card picked up (Space or Enter), Left and
+ *  Right move it to the neighbouring column; Up and Down do nothing (its columns have a
+ *  fixed order). A space's board: `placing.boardCoordinates`. */
 export const columnCoordinates: KeyboardCoordinateGetter = (
   event,
   { currentCoordinates, context },

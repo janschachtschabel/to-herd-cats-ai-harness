@@ -1,6 +1,5 @@
-import { useDraggable } from '@dnd-kit/core'
-import { Link } from '@tanstack/react-router'
-import { GripVertical, Layers, MoreHorizontal } from 'lucide-react'
+import { useDraggable, useDroppable } from '@dnd-kit/core'
+import { ArrowDown, ArrowUp, GripVertical, Layers, MoreHorizontal } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
@@ -8,26 +7,34 @@ import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Schemas, TicketSummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AssigneeLabel, DueLabel, KindLabel, PriorityMark } from '../parts'
 import { PickupBadge } from '../PickupBadge'
+import { useBeside } from './beside'
+import { CardLink } from './CardLink'
 import type { CardData, CardFocus, MoveCard } from './dnd'
+import { spotId } from './placing'
 
 /** A ticket on the board: key, title, what it belongs to, kind, priority, due day, tags and
  *  who has it (nobody goes without saying). With
- *  `ticket.edit` it moves between columns by dragging (the whole card with a pointer;
- *  the grip with the keyboard: Space, arrows, Space) or through "change status". */
+ *  `ticket.edit` it moves between and within columns by dragging (the whole card with a pointer;
+ *  the grip with the keyboard: Space, arrows, Space) or through its menu
+ *  (the status, one place up or down). It is a drop target itself. */
 export function BoardCard({
   ticket,
   statuses,
   movable,
   onMove,
+  above,
+  below,
   focus,
   onFocused,
 }: {
@@ -35,6 +42,9 @@ export function BoardCard({
   statuses: Schemas['StatusRef'][]
   movable: boolean
   onMove: MoveCard
+  /** The cards around it, for moving it past one; absent at the ends. */
+  above?: TicketSummary
+  below?: TicketSummary
   /** Set once the card shows in the column it was moved to by keyboard or menu. */
   focus?: CardFocus['on']
   onFocused: () => void
@@ -50,16 +60,24 @@ export function BoardCard({
   const data: CardData = { ticket }
   const { setNodeRef, setActivatorNodeRef, transform, isDragging, listeners, attributes } =
     useDraggable({ id: ticket.id, data, disabled: !movable })
+  const spot = useDroppable({ id: spotId(ticket.id), data, disabled: !movable })
+  const open = useBeside()?.number === ticket.number
+  const moveBy = (next: TicketSummary | undefined, side: 'before' | 'after') =>
+    next && onMove(ticket, ticket.status.id, 'menu', { id: next.id, side })
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined
   return (
     <article
-      ref={setNodeRef}
+      ref={(node) => {
+        setNodeRef(node)
+        spot.setNodeRef(node)
+      }}
       style={style}
       aria-label={`${ticket.key} ${ticket.title}`}
       className={cn(
         'flex touch-manipulation flex-col gap-1.5 rounded-lg border bg-background p-2.5 shadow-xs',
+        open && 'border-primary ring-1 ring-primary',
         isDragging && 'relative z-10 shadow-lg ring-2 ring-ring',
       )}
       {...(movable ? listeners : {})}
@@ -79,14 +97,7 @@ export function BoardCard({
             <GripVertical className="size-4" aria-hidden />
           </button>
         )}
-        <Link
-          to="/tickets/$number"
-          params={{ number: String(ticket.number) }}
-          className="min-w-0 flex-1 rounded-sm text-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <span className="font-mono text-xs text-muted-foreground">{ticket.key}</span>{' '}
-          <span className="font-medium break-words hyphens-auto">{ticket.title}</span>
-        </Link>
+        <CardLink ticket={ticket} />
         {movable && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -94,7 +105,7 @@ export function BoardCard({
                 ref={menu}
                 variant="ghost"
                 size="icon-xs"
-                aria-label={t('tickets.board.changeStatus', { key: ticket.key })}
+                aria-label={t('tickets.board.cardMenu', { key: ticket.key })}
               >
                 <MoreHorizontal aria-hidden />
               </Button>
@@ -111,6 +122,15 @@ export function BoardCard({
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!above} onSelect={() => moveBy(above, 'before')}>
+                <ArrowUp aria-hidden />
+                {t('tickets.board.moveUp')}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!below} onSelect={() => moveBy(below, 'after')}>
+                <ArrowDown aria-hidden />
+                {t('tickets.board.moveDown')}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}

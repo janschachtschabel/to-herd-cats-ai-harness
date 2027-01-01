@@ -100,7 +100,8 @@
       "editDescription": "Edit",
       "noDescription": "No description yet.",
       "children_one": "{{count}} child ticket",
-      "children_other": "{{count}} child tickets"
+      "children_other": "{{count}} child tickets",
+      "leaveConfirm": "Your changes to this ticket are not saved. Leave anyway?"
     },
     "progress": {
       "label_one": "{{done}} of {{count}} done",
@@ -197,15 +198,34 @@
       "statusMenu": "Change status",
       "conflict": "The ticket was changed in the meantime and is back in its place. The board is reloaded; please try again.",
       "dnd": {
-        "instructions": "Space or Enter picks the card up. Arrow left or right chooses the column, Space or Enter drops it, Escape cancels.",
+        "instructions": "Space or Enter picks the card up. Up or Down chooses its place in the column, Left or Right another column. Space or Enter drops it, Escape cancels.",
         "start": "Picked up {{key}}.",
         "over": "{{key}} over {{status}}.",
         "outside": "{{key}} over no column.",
         "end": "Dropped {{key}} in {{status}}.",
-        "cancel": "{{key}} not moved."
+        "cancel": "{{key}} not moved.",
+        "overCard": "{{key}} at the place next to {{other}} in {{status}}.",
+        "endCard": "{{key}} dropped next to {{other}} in {{status}}.",
+        "home": "{{key}} in its own place.",
+        "acrossOnly": "Space or Enter picks the card up. Arrow left or right chooses the column, Space or Enter drops it, Escape cancels."
       },
       "text": "Search tickets on the board",
-      "createHere": "Create a ticket in “{{status}}”"
+      "createHere": "Create a ticket in “{{status}}”",
+      "cardMenu": "More actions for {{key}}",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "columnMenu": "More actions for column {{status}}",
+      "reset": {
+        "action": "Order by urgency …",
+        "title": "Order “{{status}}” by urgency?",
+        "text": "The order people gave this column by hand is lost for everyone. Its tickets then stand by priority, due date and number again.",
+        "confirm": "Order"
+      },
+      "panel": {
+        "label": "Ticket {{key}}",
+        "page": "Full page",
+        "close": "Close {{key}}"
+      }
     },
     "epics": {
       "title": "Epics",
@@ -336,7 +356,8 @@
       "kind_invalid": "This kind does not fit the parent or child tickets.",
       "too_many_pages": "No more than 50 pages can be linked.",
       "sprint_invalid": "Tickets cannot be put into this sprint.",
-      "category_empty": "The ticket's space has no status of this category."
+      "category_empty": "The ticket's space has no status of this category.",
+      "place_gone": "The ticket you wanted to put the card next to is no longer there. The board has been reloaded; please try again."
     },
     "ticket_status": {
       "not_found": "This status does not exist (any more).",

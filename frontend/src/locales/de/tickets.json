@@ -100,7 +100,8 @@
       "editDescription": "Bearbeiten",
       "noDescription": "Noch keine Beschreibung.",
       "children_one": "{{count}} untergeordnetes Ticket",
-      "children_other": "{{count}} untergeordnete Tickets"
+      "children_other": "{{count}} untergeordnete Tickets",
+      "leaveConfirm": "Deine Änderungen an diesem Ticket sind nicht gespeichert. Trotzdem verlassen?"
     },
     "progress": {
       "label_one": "{{done}} von {{count}} erledigt",
@@ -197,15 +198,34 @@
       "statusMenu": "Status ändern",
       "conflict": "Das Ticket wurde inzwischen geändert und ist wieder an seinem Platz. Das Board ist neu geladen; versuche es noch einmal.",
       "dnd": {
-        "instructions": "Leertaste oder Enter hebt die Karte an. Pfeil links oder rechts wählt die Spalte, Leertaste oder Enter legt sie ab, Escape bricht ab.",
+        "instructions": "Leertaste oder Enter hebt die Karte an. Pfeil hoch oder runter wählt den Platz in der Spalte, Pfeil links oder rechts eine andere Spalte. Leertaste oder Enter legt sie ab, Escape bricht ab.",
         "start": "{{key}} angehoben.",
         "over": "{{key}} über {{status}}.",
         "outside": "{{key}} über keiner Spalte.",
         "end": "{{key}} in {{status}} abgelegt.",
-        "cancel": "{{key}} nicht verschoben."
+        "cancel": "{{key}} nicht verschoben.",
+        "overCard": "{{key}} am Platz neben {{other}} in {{status}}.",
+        "endCard": "{{key}} neben {{other}} in {{status}} abgelegt.",
+        "home": "{{key}} an seinem Platz.",
+        "acrossOnly": "Leertaste oder Enter hebt die Karte an. Pfeil links oder rechts wählt die Spalte, Leertaste oder Enter legt sie ab, Escape bricht ab."
       },
       "text": "Tickets im Board suchen",
-      "createHere": "Ticket in „{{status}}“ anlegen"
+      "createHere": "Ticket in „{{status}}“ anlegen",
+      "cardMenu": "Weitere Aktionen für {{key}}",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "columnMenu": "Weitere Aktionen für Spalte {{status}}",
+      "reset": {
+        "action": "Nach Dringlichkeit ordnen …",
+        "title": "„{{status}}“ nach Dringlichkeit ordnen?",
+        "text": "Die von Hand gelegte Reihenfolge dieser Spalte geht für alle verloren. Danach stehen die Tickets wieder nach Priorität, Fälligkeit und Nummer.",
+        "confirm": "Ordnen"
+      },
+      "panel": {
+        "label": "Ticket {{key}}",
+        "page": "Ganze Seite",
+        "close": "{{key}} schließen"
+      }
     },
     "epics": {
       "title": "Epics",
@@ -336,7 +356,8 @@
       "kind_invalid": "Diese Art passt nicht zu den über- oder untergeordneten Tickets.",
       "too_many_pages": "Mehr als 50 Seiten lassen sich nicht verknüpfen.",
       "sprint_invalid": "In diesen Sprint lassen sich keine Tickets legen.",
-      "category_empty": "Im Bereich dieses Tickets gibt es keinen Status dieser Kategorie."
+      "category_empty": "Im Bereich dieses Tickets gibt es keinen Status dieser Kategorie.",
+      "place_gone": "Das Ticket, neben das du die Karte legen wolltest, steht nicht mehr dort. Das Board ist neu geladen; versuche es noch einmal."
     },
     "ticket_status": {
       "not_found": "Diesen Status gibt es nicht (mehr).",

@@ -13,24 +13,37 @@ export function TicketScreen({
   number,
   thread,
   message,
+  beside,
 }: {
   number: number
   thread?: string
   message?: string
+  /** Shown beside the board: in one column, without the way back to it. */
+  beside?: boolean
 }) {
   const { t } = useTranslation()
   const ticket = useTicket(number)
   if (ticket.error instanceof ApiError && ticket.error.status === 404) {
     return (
       <EmptyState text={t('tickets.view.gone')}>
-        <Button variant="outline" asChild>
-          <Link to="/tickets">{t('tickets.view.toList')}</Link>
-        </Button>
+        {!beside && (
+          <Button variant="outline" asChild>
+            <Link to="/tickets">{t('tickets.view.toList')}</Link>
+          </Button>
+        )}
       </EmptyState>
     )
   }
   if (ticket.isPending) return <LoadingState />
   if (ticket.isError)
     return <ErrorState error={ticket.error} onRetry={() => void ticket.refetch()} />
-  return <TicketView key={ticket.data.id} ticket={ticket.data} thread={thread} message={message} />
+  return (
+    <TicketView
+      key={ticket.data.id}
+      ticket={ticket.data}
+      thread={thread}
+      message={message}
+      beside={beside}
+    />
+  )
 }

@@ -15,6 +15,7 @@ export const LIVE_EVENTS = [
   'dm.inspected',
   'ticket.created',
   'ticket.updated',
+  'ticket.ordered',
   'sprint.changed',
   'run.progress',
   'proposal.changed',
@@ -101,7 +102,7 @@ function idOrNull(value: unknown): string | null {
 }
 
 /** An event's data (`{"conversation_id", "message_id", "parent_id"}`, tickets add
- *  `ticket_id` and `space_id`; a sprint's is `{"space_id", "sprint_id"}`, and the
+ *  `ticket_id` and `space_id` (a column ordered by hand `space_id` alone); a sprint's is `{"space_id", "sprint_id"}`, and the
  *  space is all a client refreshes by; an agent run's progress adds `run_id` and
  *  `step`; a proposal's is `{"space_id", "proposal_id"}`, a skill proposal's adds
  *  `proposal_id`; an automation's is `{"automation_id", "space_id"}`; a calendar's

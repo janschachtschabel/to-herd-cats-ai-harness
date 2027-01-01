@@ -9,28 +9,38 @@ import { FavoriteButton } from '@/features/quick/FavoriteButton'
 import { copyLink } from '@/features/shared/copyLink'
 import { FormActions, SaveError } from '@/features/shared/forms'
 import type { Ticket } from '@/lib/api'
+import { useDraftGuard } from './useDraftGuard'
 import { useTicketSave } from './useTicketSave'
 
 const MAX_TITLE = 200
 const MAX_DESCRIPTION = 100_000
 
 /** The title, and with `ticket.edit` a field to change it. */
-export function TicketTitle({ ticket, editable }: { ticket: Ticket; editable: boolean }) {
+export function TicketTitle({
+  ticket,
+  editable,
+  heading: Heading = 'h1',
+}: {
+  ticket: Ticket
+  editable: boolean
+  heading?: 'h1' | 'h2'
+}) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState<string | null>(null)
   // The version the draft is based on: a live change meanwhile is a conflict, not lost.
   const [base, setBase] = useState(ticket.version)
   const save = useTicketSave(ticket)
+  useDraftGuard(draft !== null && draft !== ticket.title)
   const reload = () => void save.reload().then((fresh) => setBase(fresh.version))
   if (draft === null) {
     return (
       <div className="flex items-start gap-2">
-        <h1
+        <Heading
           id="ticket-title"
           className="min-w-0 flex-1 text-2xl font-semibold tracking-tight break-words"
         >
           {ticket.title}
-        </h1>
+        </Heading>
         <FavoriteButton kind="ticket" id={ticket.id} size="icon-sm" />
         <Button
           variant="ghost"
@@ -69,9 +79,9 @@ export function TicketTitle({ ticket, editable }: { ticket: Ticket; editable: bo
       className="flex flex-col gap-2"
       aria-label={t('tickets.view.editTitle')}
     >
-      <h1 id="ticket-title" className="sr-only">
+      <Heading id="ticket-title" className="sr-only">
         {ticket.title}
-      </h1>
+      </Heading>
       <Input
         aria-label={t('tickets.fields.title')}
         value={draft}
@@ -99,6 +109,7 @@ export function TicketDescription({ ticket, editable }: { ticket: Ticket; editab
   const [draft, setDraft] = useState<string | null>(null)
   const [base, setBase] = useState(ticket.version)
   const save = useTicketSave(ticket)
+  useDraftGuard(draft !== null && draft !== ticket.description_md)
   const reload = () => void save.reload().then((fresh) => setBase(fresh.version))
   const submit = (event: FormEvent) => {
     event.preventDefault()

@@ -97,7 +97,7 @@ export function MyBoardPage() {
             onDragEnd={onDragEnd}
             accessibility={{
               announcements,
-              screenReaderInstructions: { draggable: t('tickets.board.dnd.instructions') },
+              screenReaderInstructions: { draggable: t('tickets.board.dnd.acrossOnly') },
             }}
           >
             {/* A one-column grid keeps the columns' width out of the page's (375 px). */}

@@ -238,6 +238,11 @@ describe('live invalidation', () => {
     expect(staleAfter({ type: 'sprint.changed' })).toEqual(ALL_TICKETS)
   })
 
+  test('a column ordered by hand refreshes the boards of its space, no ticket', () => {
+    expect(staleAfter({ type: 'ticket.ordered', spaceId: 'space' })).toEqual(['board', 'column'])
+    expect(staleAfter({ type: 'ticket.ordered' })).toEqual(ALL_TICKETS)
+  })
+
   test('a ticket event without its space refreshes every ticket view', () => {
     expect(staleAfter({ type: 'ticket.updated', conversationId: 'a', ticketId: 't' })).toEqual(
       ALL_TICKETS,

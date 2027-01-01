@@ -1,5 +1,6 @@
 import {
   infiniteQueryOptions,
+  keepPreviousData,
   queryOptions,
   useInfiniteQuery,
   useMutation,
@@ -8,8 +9,9 @@ import {
 } from '@tanstack/react-query'
 import { api, unwrap, type Board, type Page, type TicketSummary } from '@/lib/api'
 import type { TicketKind } from '../display'
-import { ticketKeys } from '../keys'
+import { orderKeys, ticketKeys } from '../keys'
 import { storeTicket } from '../queries'
+import type { Drop, NextTo } from './placing'
 
 const COLUMN_SIZE = 50
 
@@ -58,7 +60,10 @@ export function useBoard(spaceId: string, filters: BoardFilters, enabled = true)
 /** A column's tickets after its first page (the board's), loaded on request. */
 const columnQuery = (spaceId: string, statusId: string, filters: BoardFilters, first: string) =>
   infiniteQueryOptions({
-    queryKey: ticketKeys.column(spaceId, statusId, filters),
+    // The first page's end is part of it: where that page changed, the rest starts anew
+    // from there (what was shown stays until then).
+    queryKey: [...ticketKeys.column(spaceId, statusId, filters), first],
+    placeholderData: keepPreviousData,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET('/api/spaces/{space_id}/board/{status_id}', {
@@ -93,24 +98,29 @@ export function useColumnMore(
   }
 }
 
-/** Moves a card to another status: at once on the board (optimistic), with the version
+/** Moves a card to another status, or beside another card (`next`): at once on the board (optimistic), with the version
  *  the card was read at; a refusal (409 "changed in the meantime", or any other) puts
  *  it back and the error is the mutation's. Dragging and the menu use this one. */
 export function useMoveTicket(spaceId: string, filters: BoardFilters) {
   const queryClient = useQueryClient()
   const key = ticketKeys.board(spaceId, filters)
   return useMutation({
-    mutationFn: async ({ ticket, statusId }: { ticket: TicketSummary; statusId: string }) =>
-      unwrap(
-        await api.PATCH('/api/tickets/{number}', {
-          params: { path: { number: ticket.number } },
-          body: { status_id: statusId, version: ticket.version },
-        }),
-      ),
-    onMutate: async ({ ticket, statusId }) => {
+    mutationFn: async ({ ticket, statusId, next }: Drop) => {
+      const params = { path: { number: ticket.number } }
+      const body = { status_id: statusId, version: ticket.version }
+      return unwrap(
+        next
+          ? await api.POST('/api/tickets/{number}/place', {
+              params,
+              body: { ...body, next_to: next.id, side: next.side },
+            })
+          : await api.PATCH('/api/tickets/{number}', { params, body }),
+      )
+    },
+    onMutate: async ({ ticket, statusId, next }) => {
       await queryClient.cancelQueries({ queryKey: key })
       const before = queryClient.getQueryData<Board>(key)
-      if (before) queryClient.setQueryData<Board>(key, moveCard(before, ticket, statusId))
+      if (before) queryClient.setQueryData<Board>(key, moveCard(before, ticket, statusId, next))
       return { before }
     },
     onError: (_error, _vars, context) => {
@@ -122,15 +132,27 @@ export function useMoveTicket(spaceId: string, filters: BoardFilters) {
   })
 }
 
-/** The board with `ticket` moved to the column of `statusId` (on top), counts adjusted. */
-export function moveCard(board: Board, ticket: TicketSummary, statusId: string): Board {
+/** The board with `ticket` moved to the column of `statusId` (beside `next`, else on top),
+ *  counts adjusted. Beside a card of a later page it waits for the server's answer. */
+export function moveCard(
+  board: Board,
+  ticket: TicketSummary,
+  statusId: string,
+  next?: NextTo,
+): Board {
   const target = board.columns.find((c) => c.status.id === statusId)
-  if (!target || ticket.status.id === statusId) return board
+  const from = ticket.status.id
+  if (!target || (from === statusId && !next)) return board
+  const rest = target.items.filter((item) => item.id !== ticket.id)
+  const beside = next ? rest.findIndex((item) => item.id === next.id) : 0
+  if (beside < 0) return board
   const moved = { ...ticket, status: target.status }
+  const items = rest.toSpliced(beside + (next?.side === 'after' ? 1 : 0), 0, moved)
   return {
     columns: board.columns.map((column) => {
-      if (column.status.id === statusId) {
-        return { ...column, count: column.count + 1, items: [moved, ...column.items] }
+      if (column === target) {
+        const count = column.count + (from === statusId ? 0 : 1)
+        return { ...column, count, items, ordered: column.ordered || next !== undefined }
       }
       if (column.items.some((item) => item.id === ticket.id)) {
         return {
@@ -142,4 +164,20 @@ export function moveCard(board: Board, ticket: TicketSummary, statusId: string):
       return column
     }),
   }
+}
+
+/** A column back to the fixed order, for everyone. */
+export function useResetOrder(spaceId: string, statusId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.DELETE('/api/spaces/{space_id}/board/{status_id}/order', {
+          params: { path: { space_id: spaceId, status_id: statusId } },
+        }),
+      ),
+    onSuccess: () => {
+      for (const queryKey of orderKeys(spaceId)) void queryClient.invalidateQueries({ queryKey })
+    },
+  })
 }
