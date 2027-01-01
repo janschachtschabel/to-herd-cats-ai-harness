@@ -35,3 +35,14 @@ Gegenprüfung des eigenen Umbaus:
 Drei größere Umbauten bekommen je einen eigenen Entwurf und Pull Request (Jan, 1. Januar
 2027): der Schnellzugriff oben, ein Ticket neben dem Board samt Karten von Hand ordnen, und
 der Ausbau des Seitenbaums.
+
+Gemeinsame Gegenprüfung der drei Umbauten (1. Januar 2027), der ganze Unterschied zur
+Fassung davor:
+
+| Nr. | Befund | Behoben durch |
+| --- | --- | --- |
+| G5 | Ein ungelesener Hinweis auf eine beobachtete Seite nennt, wer zuletzt schrieb. Änderte man die Seite danach selbst, stand dort der eigene Name. | Die eigene Änderung nimmt den Hinweis weg; Test. |
+| G6 | Beim Ziehen im Seitenbaum verdeckte der mitgeführte Titel die Seite, auf die man zielt. | Er steht neben dem Zeiger. |
+
+Rechte, Sperren, Reihenfolge der Sperren in der Datenbank, Versionen und das Zurücknehmen
+eines Umzugs sind dabei ohne weiteren Befund gelesen worden.

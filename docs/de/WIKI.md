@@ -74,8 +74,8 @@ in ihrem Bereich; Ausfuhr und Einfuhr nehmen das Zeichen nicht mit.
 Das Auge neben dem Titel einer Seite stellt ein, ob man von ihren Änderungen hört: „Nur diese
 Seite“ oder „Mit allen Seiten darunter“. Ändert jemand anderes sie, steht es in der „Aktivität“,
 mit dem Namen und dem Weg zur Seite; eine neu veröffentlichte Seite darunter zählt dazu. Bis man
-den Eintrag gelesen hat, bleibt es bei dem einen, wie oft auch gespeichert wird. Eigene
-Änderungen, Entwürfe und Beiträge in der Diskussion melden sich nicht. Niemand sonst sieht, was
+den Eintrag gelesen hat, bleibt es bei dem einen, wie oft auch gespeichert wird; ändert man die Seite selbst,
+verschwindet er. Eigene Änderungen, Entwürfe und Beiträge in der Diskussion melden sich nicht. Niemand sonst sieht, was
 man beobachtet. Es geht in Bereichen, in denen man Mitglied ist oder die allen offen stehen, für
 höchstens 200 Seiten; wer einen Bereich nicht mehr lesen darf, hört nichts mehr von ihm.
 

@@ -17,6 +17,24 @@ class PageNotifications:
     session: AsyncSession
     org_id: uuid.UUID
 
+    async def drop_about_page(
+        self, user_id: uuid.UUID, page_id: uuid.UUID, cause_at: datetime
+    ) -> bool:
+        """Her own change at `cause_at` takes the entry about the page away; whether there
+        was one. One of a later change stays."""
+        gone = await self.session.scalars(
+            delete(Notification)
+            .where(
+                Notification.org_id == self.org_id,
+                Notification.user_id == user_id,
+                Notification.page_id == page_id,
+                Notification.reason == NotificationReason.PAGE_WATCH,
+                Notification.created_at <= cause_at,
+            )
+            .returning(Notification.id)
+        )
+        return gone.first() is not None
+
     async def renew_about_page(
         self, user_ids: Sequence[uuid.UUID], page_id: uuid.UUID, cause_at: datetime
     ) -> list[Notification]:

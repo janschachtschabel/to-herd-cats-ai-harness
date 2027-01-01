@@ -155,6 +155,28 @@ async def test_an_unread_entry_stays_the_one_a_read_one_comes_anew(
     assert anew["read_at"] is None
 
 
+async def test_a_change_of_ones_own_takes_the_entry_away(wiki: Wiki, session: AsyncSession) -> None:
+    """The entry names who wrote last: it would tell her of herself, and she saw the page."""
+    page = await _page(wiki)
+    await _told(session)
+    await _watch(wiki.viewer, page)
+    await _watch(wiki.moderator, page)
+    await _edit(wiki.editor, page, "eins")
+    await _told(session)
+    assert len(await _entries(wiki.moderator)) == 1
+
+    await _edit(wiki.moderator, page, "zwei")
+    await _told(session, again=True)
+    assert await _entries(wiki.moderator) == []
+    assert len(await _entries(wiki.viewer)) == 1
+    left = select(EventOutbox.payload).where(EventOutbox.type == "activity.changed")
+    assert len(list(await session.scalars(left))) == 1
+
+    await _edit(wiki.editor, page, "drei")
+    await _told(session)
+    assert len(await _entries(wiki.moderator)) == 1
+
+
 async def test_pages_below_are_told_only_where_asked_for(wiki: Wiki, session: AsyncSession) -> None:
     top = await _page(wiki, "100%")
     beside = await _page(wiki, "100% mehr")

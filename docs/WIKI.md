@@ -70,8 +70,8 @@ space; export and import do not carry the mark.
 The eye beside a page's title sets whether one hears about its changes: "Only this page" or
 "With all pages below it". When somebody else changes it, "Activity" says so, with the name and
 the way to the page; a newly published page below counts, too. Until the entry is read there is
-only the one, however often the page is saved. One's own changes, drafts and posts in the
-discussion are not told. Nobody else sees what one watches. It works in spaces one is a member of
+only the one, however often the page is saved; changing the page oneself takes it away. One's own
+changes, drafts and posts in the discussion are not told. Nobody else sees what one watches. It works in spaces one is a member of
 or that are open to everybody, for at most 200 pages; whoever may no longer read a space hears
 nothing more of it.
 
