@@ -2,8 +2,8 @@
 becomes its words, a link only ever an address the reader may press."""
 
 from datetime import UTC, datetime
+from html import escape
 from io import BytesIO
-from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from markdown_it import MarkdownIt
@@ -83,7 +83,7 @@ def _properties(title: str, now: datetime) -> str:
         'metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" '
         'xmlns:dcterms="http://purl.org/dc/terms/" '
         'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-        f"<dc:title>{escape(title)}</dc:title><dc:creator>To Herd Cats</dc:creator>"
+        f"<dc:title>{escape(title, quote=False)}</dc:title><dc:creator>To Herd Cats</dc:creator>"
         f'<dcterms:created xsi:type="dcterms:W3CDTF">{at}</dcterms:created>'
         f'<dcterms:modified xsi:type="dcterms:W3CDTF">{at}</dcterms:modified>'
         "</cp:coreProperties>"

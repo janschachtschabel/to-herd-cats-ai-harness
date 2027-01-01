@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Sequence
-from xml.sax.saxutils import escape, quoteattr
+from html import escape
 
 from markdown_it.token import Token
 
@@ -31,7 +31,7 @@ class Links:
 
     def relations(self) -> list[str]:
         return [
-            f'<Relationship Id="{key}" Type="{LINK_TYPE}" Target={quoteattr(address)} '
+            f'<Relationship Id="{key}" Type="{LINK_TYPE}" Target="{escape(address)}" '
             'TargetMode="External"/>'
             for address, key in self.ids.items()
         ]
@@ -73,7 +73,7 @@ def run(words: str, look: str = "", *, code: bool = False, linked: bool = False)
     named = f'<w:rStyle w:val="{style}"/>' if style else ""
     properties = f"<w:rPr>{named}{look}</w:rPr>" if named or look else ""
     lines = [
-        f'<w:t xml:space="preserve">{escape(line)}</w:t>' if line else ""
+        f'<w:t xml:space="preserve">{escape(line, quote=False)}</w:t>' if line else ""
         for line in words.expandtabs(4).split("\n")
     ]
     return f"<w:r>{properties}{'<w:br/>'.join(lines)}</w:r>"
