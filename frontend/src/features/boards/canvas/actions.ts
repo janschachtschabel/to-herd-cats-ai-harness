@@ -1,12 +1,26 @@
 import { clearPlace, freePlace, overlap, type Box } from './geometry'
-import { insideOf, place, PLACE_MAX, size, type Item, type NewItem } from './items'
+import {
+  insideOf,
+  keepsShape,
+  place,
+  PLACE_MAX,
+  size,
+  SIZE,
+  type Item,
+  type NewItem,
+} from './items'
 import type { Edit } from './store'
 
 type Items = ReadonlyMap<string, Item>
 type Line = [string, Edit]
 
-const SIZES = { note: { w: 200, h: 200 }, text: { w: 260, h: 70 }, frame: { w: 640, h: 440 } }
-export type Tool = keyof typeof SIZES
+const SIZES = {
+  note: { w: 200, h: 200 },
+  text: { w: 260, h: 70 },
+  frame: { w: 640, h: 440 },
+  sticker: { w: 96, h: 96 },
+}
+export type Tool = Exclude<keyof typeof SIZES, 'sticker'>
 /** Smaller there is nothing left to take hold of. */
 export const LEAST = 40
 
@@ -19,11 +33,13 @@ const within = (z: number) => Math.min(Math.max(z, -PLACE_MAX), PLACE_MAX)
 export function newItem(
   items: Items,
   id: string,
-  kind: Tool,
+  kind: keyof typeof SIZES | 'image',
   around: { x: number; y: number },
   beside = false,
+  /** A picture's own size. */
+  box = kind === 'image' ? SIZES.note : SIZES[kind],
 ) {
-  const { w, h } = SIZES[kind]
+  const { w, h } = box
   const wanted: Box = { x: around.x - w / 2, y: around.y - h / 2, w, h }
   const { x, y } = (beside && kind !== 'frame' ? clearPlace : freePlace)(wanted, items.values())
   const top = Math.max(-1, ...layer(items, kind === 'frame').map((i) => i.z))
@@ -52,7 +68,12 @@ export function stretch(items: Items, ids: Iterable<string>, dw: number, dh: num
   return [...ids].flatMap((id): Line[] => {
     const item = items.get(id)
     if (!item || item.kind === 'connection') return []
-    const [w, h] = [Math.max(item.w + dw, LEAST), Math.max(item.h + dh, LEAST)]
+    let [w, h] = [Math.max(item.w + dw, LEAST), Math.max(item.h + dh, LEAST)]
+    if (keepsShape(item)) {
+      const [least, most] = [LEAST / Math.min(item.w, item.h), SIZE.max / Math.max(item.w, item.h)]
+      const by = Math.min(Math.max(dw ? w / item.w : h / item.h, least), most)
+      ;[w, h] = [item.w * by, item.h * by]
+    }
     return [[id, { op: 'change', patch: { w: size(w), h: size(h) } }]]
   })
 }

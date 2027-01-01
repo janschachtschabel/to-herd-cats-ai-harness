@@ -53,18 +53,22 @@
         "note": "Notiz",
         "text": "Text",
         "frame": "Rahmen",
-        "connection": "Verbindung"
+        "connection": "Verbindung",
+        "sticker": "Aufkleber",
+        "image": "Bild"
       },
       "empty": {
         "note": "Leere Notiz",
         "text": "Leerer Text",
-        "frame": "Rahmen ohne Namen"
+        "frame": "Rahmen ohne Namen",
+        "image": "Bild ohne Beschreibung"
       },
       "words": {
         "note": "Text der Notiz",
         "text": "Text",
         "frame": "Name des Rahmens",
-        "connection": "Text der Verbindung"
+        "connection": "Text der Verbindung",
+        "image": "Beschreibung des Bildes"
       },
       "fromTo": "von „{{from}}“ zu „{{to}}“",
       "by": "von {{name}}",
@@ -78,7 +82,9 @@
         "note": "Notiz",
         "text": "Text",
         "frame": "Rahmen",
-        "connect": "Verbinden"
+        "connect": "Verbinden",
+        "sticker": "Aufkleber",
+        "image": "Bild"
       },
       "zoom": {
         "label": "Ansicht",
@@ -92,7 +98,8 @@
         "connect": "Verbinden …",
         "front": "Nach vorne",
         "back": "Nach hinten",
-        "delete": "Löschen"
+        "delete": "Löschen",
+        "describe": "Beschreibung ändern"
       },
       "colors": {
         "yellow": "Gelb",
@@ -148,6 +155,47 @@
         "where": "Außerhalb der Ansicht:",
         "show_one": "{{count}} Vorschlag ansehen",
         "show_other": "{{count}} Vorschläge ansehen"
+      },
+      "votes": {
+        "label": "Abstimmen",
+        "more": "Weitere Reaktionen",
+        "up": "Daumen hoch",
+        "down": "Daumen runter",
+        "star": "Stern",
+        "heart": "Herz",
+        "smile": "Lächeln",
+        "party": "Feiern",
+        "think": "Nachdenklich",
+        "surprised": "Überrascht",
+        "read": "{{what}}: {{count}}"
+      },
+      "results": {
+        "open": "Ergebnis der Abstimmung",
+        "title": "Ergebnis",
+        "text": "Wähle ein Symbol: Was die meisten Stimmen hat, steht oben. Ein Klick führt zum Element.",
+        "none": "Noch hat niemand abgestimmt.",
+        "symbols": "Symbol",
+        "votes_one": "{{count}} Stimme",
+        "votes_other": "{{count}} Stimmen",
+        "clear": "Stimmen zurücksetzen …",
+        "clearTitle": "Alle Stimmen löschen?",
+        "clearText": "Die Stimmen und Reaktionen aller Personen auf diesem Whiteboard gehen weg, zum Beispiel für eine neue Runde. Das lässt sich nicht rückgängig machen.",
+        "clearConfirm": "Stimmen löschen"
+      },
+      "images": {
+        "uploading": "„{{name}}“ wird eingefügt …",
+        "failed": "„{{name}}“ wurde nicht eingefügt. {{why}}",
+        "unreadable": "Der Browser kann diese Datei nicht als Bild lesen."
+      },
+      "play": {
+        "start": "Rahmen abspielen",
+        "title": "Rahmen nacheinander zeigen",
+        "help": "Pfeiltasten oder Leertaste blättern, Escape beendet. Eingabe auf einem Element öffnet das Abstimmen.",
+        "label": "Abspielen",
+        "back": "Zurück",
+        "next": "Weiter",
+        "end": "Beenden",
+        "at": "{{at}} von {{of}}"
       }
     },
     "open": "Whiteboard öffnen",
@@ -168,7 +216,12 @@
       "item_exists": "Das liegt schon auf dem Whiteboard.",
       "connection_invalid": "Diese Verbindung geht nicht: Ein Ende fehlt, oder es ist zweimal dasselbe.",
       "full": "Dieses Whiteboard ist voll (höchstens 1.000 Elemente und 2.000 Verbindungen).",
-      "settings_version_conflict": "Jemand anderes hat den Schalter inzwischen geändert."
+      "settings_version_conflict": "Jemand anderes hat den Schalter inzwischen geändert.",
+      "item_not_found": "Das liegt nicht mehr auf dem Whiteboard.",
+      "image_type": "Das ist kein Bild, das sich hier speichern lässt.",
+      "image_too_large": "Dieses Bild hat zu viele Bildpunkte.",
+      "image_bytes": "Dieses Bild ist zu groß.",
+      "images_full": "Auf diesem Whiteboard liegen schon 100 Bilder. Lösche eines, das ihr nicht mehr braucht."
     }
   }
 }

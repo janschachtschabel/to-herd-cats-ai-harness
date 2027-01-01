@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button'
 import { ToolButton } from '@/features/wiki/collab/ToolButton'
 import { useBoardContext } from './context'
 import { authorName } from './useNames'
-import { COLORS, type Item, type ItemColor } from './items'
+import { COLORS, hasWords, type Item, type ItemColor } from './items'
 import { SuggestionButtons } from './SuggestionButtons'
+import { VoteButtons } from './VoteButtons'
+import { mayVote } from './votes'
 
 /** What can be done with the selected things, always at the same place above the board;
  *  for a reader only who made the one she chose. */
@@ -33,6 +35,7 @@ export function SelectionBar({
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
     event.stopPropagation()
+    if (!event.currentTarget.contains(event.target as Node)) return // it closed a menu
     onBack()
   }
   return (
@@ -42,6 +45,7 @@ export function SelectionBar({
       onKeyDown={onKeyDown}
       className="flex flex-wrap items-center justify-center gap-1 rounded-lg border bg-popover p-1 text-popover-foreground shadow-sm"
     >
+      {selection.length === 1 && mayVote(one!) && <VoteButtons item={one!} />}
       {canEdit && (
         <>
           {colored.length > 0 &&
@@ -62,8 +66,12 @@ export function SelectionBar({
                 />
               </Button>
             ))}
-          {selection.length === 1 && (
-            <ToolButton label={say('edit')} icon={Pencil} onClick={() => startEditing(one!.id)} />
+          {selection.length === 1 && hasWords(one!.kind) && (
+            <ToolButton
+              label={say(one!.kind === 'image' ? 'describe' : 'edit')}
+              icon={Pencil}
+              onClick={() => startEditing(one!.id)}
+            />
           )}
           {things.length > 0 && things.length <= 2 && (
             <ToolButton label={say('connect')} icon={Spline} onClick={onConnect} />

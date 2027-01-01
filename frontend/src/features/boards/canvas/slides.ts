@@ -1,0 +1,45 @@
+import { byPlace, insideOf, type Item } from './items'
+
+const isFrame = (item: Item) => item.kind === 'frame'
+
+/** Frames as one reads them: row by row, each from the left. What begins above the middle
+ *  of a row's first frame belongs to that row, as nobody lays them out to the pixel. */
+function inRows(frames: Item[]): Item[] {
+  const left = [...frames].sort(byPlace)
+  const rows: Item[] = []
+  while (left.length > 0) {
+    const first = left[0]!
+    const row = left.filter((f) => f.y < first.y + first.h / 2)
+    rows.push(...row.sort((a, b) => a.x - b.x || byPlace(a, b)))
+    for (const frame of row) left.splice(left.indexOf(frame), 1)
+  }
+  return rows
+}
+
+/** What is played, and where it begins: all frames, those lying in another one with it;
+ *  from the one she chose, or only those she chose if they are several. */
+export function slides(
+  items: ReadonlyMap<string, Item>,
+  selected: Iterable<string>,
+): { ids: string[]; start: number } {
+  const all = [...items.values()]
+  const frames = all.filter(isFrame)
+  const chosen = [...selected].flatMap((id) => items.get(id) ?? []).filter(isFrame)
+  const inner = new Set(frames.flatMap((f) => insideOf(f, frames)).map((f) => f.id))
+  const played =
+    chosen.length > 1 ? chosen : frames.filter((f) => !inner.has(f.id) || f === chosen[0])
+  const ids = inRows(played).map((f) => f.id)
+  return { ids, start: chosen.length === 1 ? ids.indexOf(chosen[0]!.id) : 0 }
+}
+
+/** What is seen while a frame is shown: it, what lies in it, and the lines within. */
+export function scene(items: ReadonlyMap<string, Item>, id: string): Map<string, Item> {
+  const frame = items.get(id)
+  if (!frame) return new Map()
+  const all = [...items.values()]
+  const shown = new Map([frame, ...insideOf(frame, all)].map((i) => [i.id, i]))
+  for (const item of all)
+    if (item.kind === 'connection' && shown.has(item.source_id!) && shown.has(item.target_id!))
+      shown.set(item.id, item)
+  return shown
+}

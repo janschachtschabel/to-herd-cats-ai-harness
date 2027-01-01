@@ -25,6 +25,10 @@ export const textMax = (kind: ItemKind) => (hasLines(kind) ? 2_000 : 200)
 
 /** Notes and free text have lines; a frame's name and a connection's words are one. */
 export const hasLines = (kind: ItemKind) => kind === 'note' || kind === 'text'
+/** A sticker is its sign: there is nothing to write on it. */
+export const hasWords = (kind: ItemKind) => kind !== 'sticker'
+/** Pulled wider these grow higher too. */
+export const keepsShape = ({ kind }: Pick<Stored, 'kind'>) => kind === 'image' || kind === 'sticker'
 
 /** The words as the server will store them (`item_schemas.fitting`), so that what comes
  *  back is known as one's own. */
