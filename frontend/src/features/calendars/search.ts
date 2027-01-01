@@ -9,7 +9,8 @@ const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}
  *  `date` (the day the view shows; today when left out). Opened from elsewhere (the
  *  activity, M10a-C-8): `event` opens that event (`occurrence`: the start of one of
  *  its occurrences, an instant), `subscription` the dialog of that subscription
- *  calendar (its id); the page takes both out of the address once it opened them. */
+ *  calendar (its id), `create` the dialog for a new event; the page takes them out of
+ *  the address once it opened them. */
 export interface CalendarSearch {
   space?: string | undefined
   view?: CalendarView | undefined
@@ -17,6 +18,7 @@ export interface CalendarSearch {
   event?: string | undefined
   occurrence?: string | undefined
   subscription?: string | undefined
+  create?: true | undefined
 }
 
 const idOf = (value: unknown) =>
@@ -47,5 +49,6 @@ export function calendarSearch(search: Record<string, unknown>): CalendarSearch 
     event,
     occurrence,
     subscription: idOf(search.subscription),
+    create: search.create === true ? true : undefined,
   }
 }

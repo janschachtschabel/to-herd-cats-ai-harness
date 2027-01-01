@@ -46,6 +46,7 @@ from app.modules.drive import browse_router as drive_browse
 from app.modules.drive import copy_router as drive_copy
 from app.modules.drive import link_router as drive_links
 from app.modules.drive import takeover_router as drive_takeover
+from app.modules.favorites import router as favorites
 from app.modules.groups.router import router as groups_router
 from app.modules.integrations import router as integrations
 from app.modules.mail import admin_router as mail_admin
@@ -166,6 +167,8 @@ def api_router() -> APIRouter:
     api.include_router(boards.boards, dependencies=COUNTED)
     api.include_router(board_extras, dependencies=COUNTED)
     api.include_router(boards.board_settings)
+    api.include_router(favorites.favorites, dependencies=COUNTED)
+    api.include_router(favorites.quick_access)
     api.include_router(assistant.assistant, dependencies=COUNTED)
     api.include_router(assistant.assistant_settings)
     api.include_router(drive_accounts.accounts, dependencies=COUNTED)

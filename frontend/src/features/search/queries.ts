@@ -1,3 +1,4 @@
+import type { QuickTarget } from '@/features/quick/queries'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api,
@@ -56,3 +57,8 @@ export function useSearch(q: string, spaceId: string | null, onlyFiles = false) 
     restart: () => void client.resetQueries({ queryKey, exact: true }),
   }
 }
+
+/** What the palette offers: a hit, or a page or ticket opened before. */
+export type PaletteItem = AnyHit | QuickTarget
+
+export const isHit = (item: PaletteItem): item is AnyHit => 'type' in item

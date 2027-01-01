@@ -40,7 +40,7 @@ export function UserMenu() {
         aria-label={t('userMenu.open', { name: user.name })}
       >
         <PersonAvatar person={user} className="size-7 text-xs" />
-        <span className="max-w-40 truncate">{user.name}</span>
+        <span className="max-w-40 truncate max-md:hidden">{user.name}</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">

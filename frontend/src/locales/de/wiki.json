@@ -45,7 +45,8 @@
     },
     "fields": {
       "title": "Titel",
-      "parent": "Übergeordnete Seite"
+      "parent": "Übergeordnete Seite",
+      "space": "Bereich"
     },
     "parent": {
       "top": "Keine (oberste Ebene)"

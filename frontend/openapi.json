@@ -18325,6 +18325,33 @@
         "title": "Page[PublicProviderOut]",
         "type": "object"
       },
+      "Page_QuickTargetOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuickTargetOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[QuickTargetOut]",
+        "type": "object"
+      },
       "Page_RemoteCalendarOut_": {
         "properties": {
           "items": {
@@ -20865,6 +20892,53 @@
         ],
         "title": "QuestionState",
         "type": "string"
+      },
+      "QuickTargetOut": {
+        "description": "A page or a ticket with what a link to it needs.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TargetKind"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "space_name": {
+            "title": "Space Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "number",
+          "space_id",
+          "space_name"
+        ],
+        "title": "QuickTargetOut",
+        "type": "object"
       },
       "ReactionOut": {
         "description": "People who reacted with `emoji`; `mine`: the caller among them.",
@@ -24733,6 +24807,14 @@
         ],
         "title": "TargetIn",
         "type": "object"
+      },
+      "TargetKind": {
+        "enum": [
+          "page",
+          "ticket"
+        ],
+        "title": "TargetKind",
+        "type": "string"
       },
       "TargetOut": {
         "properties": {
@@ -43534,6 +43616,154 @@
         ]
       }
     },
+    "/api/favorites": {
+      "get": {
+        "description": "Kept last first; without what one may not read (any more).",
+        "operationId": "list_favorites_api_favorites_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_QuickTargetOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Favorites",
+        "tags": [
+          "favorites"
+        ]
+      }
+    },
+    "/api/favorites/{kind}/{target_id}": {
+      "delete": {
+        "operationId": "let_favorite_go_api_favorites__kind___target_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TargetKind"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Let Favorite Go",
+        "tags": [
+          "favorites"
+        ]
+      },
+      "put": {
+        "operationId": "keep_favorite_api_favorites__kind___target_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/TargetKind"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Favorite",
+        "tags": [
+          "favorites"
+        ]
+      }
+    },
     "/api/mail/apps": {
       "get": {
         "operationId": "list_mail_apps_api_mail_apps_get",
@@ -47459,6 +47689,74 @@
         "summary": "Answer Question",
         "tags": [
           "approvals"
+        ]
+      }
+    },
+    "/api/quick-access": {
+      "get": {
+        "description": "The titles of those of the pages and tickets one may read now, in no order. Nothing\nof the question is kept.",
+        "operationId": "name_targets_api_quick_access_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Page",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticket",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Ticket",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuickTargetOut"
+                  },
+                  "title": "Response Name Targets Api Quick Access Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Name Targets",
+        "tags": [
+          "favorites"
         ]
       }
     },

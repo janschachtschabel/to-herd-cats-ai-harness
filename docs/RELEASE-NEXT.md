@@ -23,3 +23,17 @@ Ohne Migration und ohne neue Einstellung (Prüfung:
   und Board mit ihrem Schlüssel und mit angefangenen Wörtern finden.
 - **API:** `q` an `GET /api/spaces/{id}/board` und der Spalte, `sprint_id` beim Anlegen
   eines Tickets. Beides ist zusätzlich; bestehende Aufrufe bleiben gültig.
+
+## Schnellzugriff oben
+
+Migration `c2f6a9d4e8b1` (Tabelle `favorite`, nur Zuwachs), keine Einstellung (Entwurf:
+[`2027-01-01-schnellzugriff-design.md`](superpowers/specs/2027-01-01-schnellzugriff-design.md)).
+
+- **Kopfzeile auf jeder Seite:** Suche, „Neu“ (Ticket, Seite, Termin, Direktnachricht,
+  Whiteboard, je nach Recht) und ein Stern mit Gemerktem und zuletzt Geöffnetem. Der Eintrag
+  „Suche“ in der Seitenleiste entfällt.
+- **Merken:** ein Stern an Seiten und Tickets, höchstens 100 je Person, auf jedem Gerät. Nur
+  die Person selbst sieht ihre Merkliste; was sie nicht mehr lesen darf, fehlt darin.
+- **Zuletzt geöffnet** bleibt im Browser; das Suchfenster zeigt es, solange nichts getippt ist.
+- **API:** `GET /api/favorites`, `PUT|DELETE /api/favorites/{kind}/{target_id}`,
+  `GET /api/quick-access`.

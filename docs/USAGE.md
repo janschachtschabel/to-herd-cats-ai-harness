@@ -7,13 +7,22 @@ paragraph and points to the document where everything else is described. What yo
 depends on your rights: what you may not see does not exist for you, not even in the
 search.
 
-On the left is the **sidebar**: at the top the search and "Activity", below them the
+On the left is the **sidebar**: at the top "Activity", below it the
 groups "Work" (tickets, calendar, e-mail if set up), "Spaces", "Channels", "Direct
 messages" and "AI agents". A click on a group's heading folds or unfolds it, and it stays
 that way. As long as you choose nothing yourself, the three groups you used last are
 open. A folded group still shows the page you are on and whatever waits for you, such as
 unread messages. A long group first shows what you used last; "Show more" shows the rest.
-Your browser remembers this for you alone. **Ctrl+K** opens the search and the command palette from anywhere. If your installation has the
+Your browser remembers this for you alone.
+
+At the top of every page is the **quick access**: the search, the button **"New"** and the
+star **"Saved and recent"**. "New" makes a ticket, a page, an event, a direct message
+or a whiteboard from anywhere, depending on what you may do. The star on a page or a ticket
+saves it for you; your saved entries are there on each of your devices, and nobody else sees
+them. What you opened last is known to your browser alone.
+
+**Ctrl+K** opens the search and the command palette from anywhere. Until you type, it shows
+what you opened last. If your installation has the
 search model, a question in your own words finds pages, tickets and files that say it
 differently; put words in "quotation marks" to find exactly them. Point at a symbol to read in words what it does, and at a time such as
 "5 minutes ago" to read the exact one. You reach your profile

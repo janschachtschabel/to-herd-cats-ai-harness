@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { MessageMarkdown } from '@/features/messaging/MessageMarkdown'
+import { FavoriteButton } from '@/features/quick/FavoriteButton'
 import { copyLink } from '@/features/shared/copyLink'
 import { FormActions, SaveError } from '@/features/shared/forms'
 import type { Ticket } from '@/lib/api'
@@ -30,6 +31,7 @@ export function TicketTitle({ ticket, editable }: { ticket: Ticket; editable: bo
         >
           {ticket.title}
         </h1>
+        <FavoriteButton kind="ticket" id={ticket.id} size="icon-sm" />
         <Button
           variant="ghost"
           size="icon-sm"

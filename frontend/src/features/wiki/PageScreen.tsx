@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { useNoteOpened } from '@/features/quick/recent'
 import { EmptyState, ErrorState, LoadingState } from '@/features/shared/states'
 import { ApiError, type WikiPage } from '@/lib/api'
 import { PageView } from './PageView'
@@ -40,6 +41,7 @@ export function PageScreen({ path, mode }: { path: string; mode?: PageMode }) {
   if ((opened?.page ?? null) !== open || (opened && opened.path !== path)) {
     setOpened(open && { path, page: open })
   }
+  useNoteOpened('page', data?.id)
   const edit = abilities.edit || kept !== null
   if (!data && !page.isError) return <LoadingState />
   if (!data || (page.isError && !open)) {

@@ -13,6 +13,7 @@ import { DriveLinks } from '@/features/drive/links/DriveLinks'
 import { pageTarget } from '@/features/drive/target'
 import { AiLockBadge } from '@/features/ai/policy/AiLockBadge'
 import { PageProposalsHint } from '@/features/proposals/PageProposalsHint'
+import { FavoriteButton } from '@/features/quick/FavoriteButton'
 import { AgentWritten, MemoryNote } from './AgentWritten'
 import { Attachments } from './attachments/Attachments'
 import { MarkdownContent } from './MarkdownContent'
@@ -76,6 +77,7 @@ export function PageView({ page }: { page: WikiPage }) {
           </div>
         </div>
         <div className="flex items-start gap-2 print:hidden">
+          <FavoriteButton kind="page" id={page.id} />
           {!discussing && (
             <Button variant="outline" onClick={() => setDiscussing(true)}>
               <MessageSquare aria-hidden />

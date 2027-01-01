@@ -75,13 +75,11 @@ describe('the sidebar in unusual states', () => {
     expect(section('channels').queryByRole('button', { name: /Weitere/ })).not.toBeNull()
   })
 
-  test('search and activity stay in place while the groups scroll', async () => {
+  test('activity stays in place while the groups scroll', async () => {
     mockApi(shellRoutes(me))
     await renderApp('/spaces')
-    for (const id of ['search', 'activity']) {
-      const element = nav().querySelector(`[data-section="${id}"]`)!
-      expect(element.closest('.overflow-y-auto')).toBeNull()
-    }
+    const element = nav().querySelector('[data-section="activity"]')!
+    expect(element.closest('.overflow-y-auto')).toBeNull()
   })
 
   test('opening the overview of all spaces unfolds the group it belongs to', async () => {

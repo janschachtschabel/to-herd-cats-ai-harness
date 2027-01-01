@@ -139,6 +139,7 @@ function WikiFrame({ space }: { space: Space }) {
       {abilities.create && (
         <NewPageDialog
           open={creating !== null}
+          spaceId={space.id}
           initial={creating ?? {}}
           onOpenChange={(open) => !open && setCreating(null)}
         />

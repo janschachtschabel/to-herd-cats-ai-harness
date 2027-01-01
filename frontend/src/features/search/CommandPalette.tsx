@@ -7,15 +7,16 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useOffersDriveSearch } from '@/features/drive/search/offer'
 import { messageTarget, useOpenMessage } from '@/features/messaging/targets'
+import { useRecent } from '@/features/quick/queries'
+import { useOpenTarget } from '@/features/quick/target'
 import { ErrorState } from '@/features/shared/states'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { cn } from '@/lib/utils'
-import { type AnyHit, useSearch } from './queries'
-import { SearchHitRow } from './SearchHitRow'
+import { PaletteList } from './PaletteList'
+import { isHit, type PaletteItem, useSearch } from './queries'
 
 /** Search over every page, converted file, message and ticket one may read: Up/Down
  *  choose, Enter opens, Escape closes; a ticket's key (`HC-42`) finds that ticket
- *  first. Inside a space, "only this space" narrows the search to it (its pages, files,
+ *  first; while nothing is typed, what one opened last is offered. Inside a space, "only this space" narrows the search to it (its pages, files,
  *  channels, page discussions and tickets); "files only" to converted files, whose hit
  *  opens the file's page. A further page that fails leaves the hits that are shown and
  *  offers to search again (review M5 RA12-1). */
@@ -40,13 +41,22 @@ export function CommandPalette({
   const settled = q === text.trim()
   const spaceId = onlyHere ? currentSpace : null
   const results = useSearch(q, spaceId, onlyFiles)
+  const recent = useRecent()
+  const openTarget = useOpenTarget()
+  const idle = q === ''
+  const offered: PaletteItem[] = !idle
+    ? results.items
+    : onlyFiles
+      ? []
+      : recent.items.filter((one) => !spaceId || one.space_id === spaceId)
   const offersDrive = useOffersDriveSearch()
   const listId = useId()
   const input = useRef<HTMLInputElement>(null)
   const optionId = (i: number) => `${listId}-${i}`
 
-  function openHit(hit: AnyHit) {
+  function openOne(hit: PaletteItem) {
     onOpenChange(false)
+    if (!isHit(hit)) return openTarget(hit)
     if (hit.type === 'message') {
       openMessage(messageTarget(hit.conversation, hit.id, hit.parent_id))
       return
@@ -76,11 +86,10 @@ export function CommandPalette({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    const count = settled ? results.items.length : 0
+    const count = settled ? offered.length : 0
     if (event.key === 'ArrowDown' && count) choose((active + 1) % count)
     else if (event.key === 'ArrowUp' && count) choose((active - 1 + count) % count)
-    else if (event.key === 'Enter' && settled && results.items[active])
-      openHit(results.items[active])
+    else if (event.key === 'Enter' && settled && offered[active]) openOne(offered[active])
     else return
     event.preventDefault()
   }
@@ -96,9 +105,9 @@ export function CommandPalette({
           <input
             ref={input}
             role="combobox"
-            aria-expanded={results.items.length > 0}
+            aria-expanded={offered.length > 0}
             aria-controls={listId}
-            aria-activedescendant={results.items.length ? optionId(active) : undefined}
+            aria-activedescendant={offered.length ? optionId(active) : undefined}
             aria-autocomplete="list"
             aria-label={t('search.input')}
             placeholder={t('search.placeholder')}
@@ -141,38 +150,29 @@ export function CommandPalette({
           </label>
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-2">
+          {idle && offered.length > 0 && (
+            <p aria-hidden className="px-3 py-1 text-xs text-muted-foreground">
+              {t('quick.recent')}
+            </p>
+          )}
           {results.isError && results.items.length === 0 ? (
             <ErrorState error={results.error} />
-          ) : q === '' ? (
+          ) : idle && offered.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">{t('search.hint')}</p>
-          ) : results.items.length === 0 ? (
+          ) : offered.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground" role="status">
               {results.isFetching ? t('states.loading') : t('search.empty')}
             </p>
           ) : (
-            <ul
+            <PaletteList
               id={listId}
-              role="listbox"
-              aria-label={t('search.results')}
-              className="flex flex-col gap-1"
-            >
-              {results.items.map((hit, i) => (
-                <li
-                  key={`${hit.type}-${hit.id}`}
-                  id={optionId(i)}
-                  role="option"
-                  aria-selected={i === active}
-                  className={cn(
-                    'cursor-pointer rounded-md px-3 py-2 text-sm',
-                    i === active ? 'bg-accent' : 'hover:bg-accent/60',
-                  )}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => openHit(hit)}
-                >
-                  <SearchHitRow hit={hit} />
-                </li>
-              ))}
-            </ul>
+              label={idle ? t('quick.recent') : t('search.results')}
+              items={offered}
+              active={active}
+              optionId={optionId}
+              onActive={setActive}
+              onOpen={openOne}
+            />
           )}
           {results.isError && results.items.length > 0 && (
             <div className="flex flex-col gap-2 p-2">
@@ -191,7 +191,7 @@ export function CommandPalette({
               </Button>
             </div>
           )}
-          {q !== '' && offersDrive && (
+          {!idle && offersDrive && (
             <div className="border-t p-2">
               <Button
                 variant="ghost"

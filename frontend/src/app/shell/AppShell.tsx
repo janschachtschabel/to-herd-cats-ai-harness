@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 import { LocaleError } from '@/features/profile/LocaleError'
 import { useUserLocale } from '@/features/profile/queries'
 import { useOfferZone } from '@/features/profile/zoneOffer'
+import { NewMenu } from '@/features/quick/NewMenu'
+import { QuickMenu } from '@/features/quick/QuickMenu'
+import { SearchButton } from '@/features/search/SearchButton'
 import { SearchProvider } from '@/features/search/SearchProvider'
 import { cn } from '@/lib/utils'
 import { LiveHint } from './LiveStatus'
@@ -13,8 +16,8 @@ import { useShellLive } from './useShellLive'
 import { useSidebar } from './useSidebar'
 import { UserMenu } from './UserMenu'
 
-/** Sidebar on the left (over the page on a narrow screen), header with the user menu,
- *  the page in the middle. On paper the page alone, over as many sheets as it needs. */
+/** Sidebar on the left (over the page on a narrow screen) header with what one
+ *  needs on every page (search, "new", favourites, the user menu), the page below. On paper the page alone, over as many sheets as it needs. */
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const { open, narrow, toggle, close, onSidebarClick } = useSidebar()
@@ -58,6 +61,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <PanelLeft aria-hidden />
             </Button>
+            <SearchButton />
+            <NewMenu />
+            <QuickMenu />
             <div className="ml-auto flex items-center gap-3">
               <LiveHint />
               <UserMenu />

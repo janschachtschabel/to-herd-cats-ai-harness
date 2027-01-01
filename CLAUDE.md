@@ -326,12 +326,18 @@ both languages. The interface review against unslop (CC BY 4.0) is
   to stay is left without asking once another person comes. A session that
   ended by itself is not announced. e2e `other-tab.spec.mjs`.
 - Sidebar (`frontend/src/app/shell`, spec `2026-12-25-seitenleiste-und-bedienbarkeit-design.md`):
-  search and activity fixed at the top, then groups that fold (`groups/NavGroup`, its
+  activity fixed at the top, then groups that fold (`groups/NavGroup`, its
   entries in `parts`, an optional subheading each); the memory (`groups/memory.ts`, ids
   only, localStorage `herd.sidebar:<person>`) keeps the person's own choices, else the
   three groups used last are open. A folded group still shows the page one is on and what
   waits; what waits is never cut. Within `/admin` the sidebar is `SidebarAdmin`'s; a new
   admin page goes into `nav.ts` under one of `ADMIN_THEMES`.
+- Quick access (spec `2027-01-01-schnellzugriff-design.md`; migration `c2f6a9d4e8b1`, no
+  setting): the header (`AppShell`) holds the search (`search/SearchButton`), „Neu“ and the star
+  (`features/quick`). A new kind of thing people make goes into `quick/NewMenu`. Favourites are
+  the person's alone (`modules/favorites`, no audit, no event) and name only what she reads as a
+  member now; recently opened pages and tickets are ids in the browser (`quick/recent.ts`),
+  never sent but to ask their titles (`GET /api/quick-access`).
 - Plain use (review `docs/superpowers/reviews/2026-12-25-bedienbarkeit.md`): tabs are
   `shared/TabRow`, few of them, related pages in a second row (`SpaceTabs`,
   `AiAdminTabs`); the worker is the „Hintergrunddienst“, offsite the „Zweiter Ort“, and a

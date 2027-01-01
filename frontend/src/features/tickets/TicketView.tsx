@@ -6,6 +6,7 @@ import { ticketTarget } from '@/features/drive/target'
 import { useMe } from '@/features/auth/queries'
 import { MailRefs } from '@/features/mail/refs/MailRefs'
 import { DiscussionPanel } from '@/features/messaging/discussion/DiscussionPanel'
+import { useNoteOpened } from '@/features/quick/recent'
 import { Breadcrumbs } from '@/features/shared/Breadcrumbs'
 import { useSpace } from '@/features/spaces/queries'
 import { useSpaceName } from '@/features/spaces/useSpaceName'
@@ -33,6 +34,7 @@ export function TicketView({
 }) {
   const { t } = useTranslation()
   const me = useMe()
+  useNoteOpened('ticket', ticket.id)
   const space = useSpace(ticket.space_id)
   const spaceName = useSpaceName()
   const role = space.data?.my_role

@@ -1,0 +1,24 @@
+{
+  "quick": {
+    "menu": "Merkliste",
+    "favorite": "Favorit",
+    "favorites": "Favoriten",
+    "noFavorites": "Noch keine. Der Stern auf einer Seite oder einem Ticket merkt sie hier.",
+    "recent": "Zuletzt geöffnet",
+    "noRecent": "Noch nichts geöffnet. Seiten und Tickets, die du öffnest, stehen dann hier.",
+    "new": {
+      "open": "Neu",
+      "ticket": "Ticket",
+      "page": "Seite",
+      "event": "Termin",
+      "dm": "Direktnachricht",
+      "board": "Whiteboard"
+    }
+  },
+  "errors": {
+    "favorites": {
+      "not_found": "Das gibt es nicht (mehr), oder du darfst es nicht sehen.",
+      "limit": "Du kannst höchstens 100 Favoriten behalten. Entferne erst einen anderen."
+    }
+  }
+}

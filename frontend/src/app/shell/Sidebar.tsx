@@ -1,37 +1,17 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SidebarChat } from '@/features/assistant/SidebarChat'
 import { useMe } from '@/features/auth/queries'
-import { useOpenSearch } from '@/features/search/SearchContext'
 import { MemoryContext, useSidebarMemory } from './groups/useMemory'
 import { visibleSections, type SectionId } from './nav'
-import { navLinkClass } from './navStyles'
 import { AdminEntry, AdminNav, type Place } from './SidebarAdmin'
 import { AgentsSection } from './SidebarAgents'
 import { ActivitySection, ChannelsSection, DirectSection } from './SidebarMessaging'
 import { SpacesSection } from './SidebarSpaces'
 import { WorkSection } from './SidebarWork'
 
-function SearchSection() {
-  const { t } = useTranslation()
-  const openSearch = useOpenSearch()
-  return (
-    <div className="pt-3">
-      <button type="button" className={navLinkClass + ' w-full'} onClick={openSearch}>
-        <Search className="size-4 shrink-0" aria-hidden />
-        <span className="flex-1 text-left">{t('nav.search')}</span>
-        <kbd className="rounded border border-sidebar-border px-1 text-xs text-sidebar-muted-foreground">
-          {t('search.shortcut')}
-        </kbd>
-      </button>
-    </div>
-  )
-}
-
 const SECTIONS: Record<Exclude<SectionId, 'admin'>, () => ReactNode> = {
-  search: SearchSection,
   activity: ActivitySection,
   work: WorkSection,
   spaces: SpacesSection,
@@ -41,7 +21,7 @@ const SECTIONS: Record<Exclude<SectionId, 'admin'>, () => ReactNode> = {
 }
 
 /** Above the groups, in place while they scroll. */
-const isPinned = ({ id }: { id: SectionId }) => id === 'search' || id === 'activity'
+const isPinned = ({ id }: { id: SectionId }) => id === 'activity'
 
 const START: Place = { pathname: '/spaces', search: {}, hash: '' }
 

@@ -23,7 +23,7 @@ describe('shell', () => {
   test('a member sees no administration', async () => {
     mockApi({ 'GET /api/auth/me': makeMe(['space.create']), 'GET /api/spaces': page([]) })
     await renderApp('/spaces')
-    expect(sections()).toEqual(['search', 'activity', 'work', 'spaces', 'channels', 'direct'])
+    expect(sections()).toEqual(['activity', 'work', 'spaces', 'channels', 'direct'])
     expect(screen.queryByText('Verwaltung')).not.toBeInTheDocument()
   })
 
@@ -38,15 +38,7 @@ describe('shell', () => {
   test('shell hides sections of later milestones', async () => {
     mockApi({ 'GET /api/auth/me': makeMe(ADMIN_PERMISSIONS), 'GET /api/spaces': page([]) })
     await renderApp('/spaces')
-    expect(sections()).toEqual([
-      'search',
-      'activity',
-      'work',
-      'spaces',
-      'channels',
-      'direct',
-      'admin',
-    ])
+    expect(sections()).toEqual(['activity', 'work', 'spaces', 'channels', 'direct', 'admin'])
     expect(screen.getByText('Arbeit')).toBeInTheDocument()
     // The filter, not the absence of renderers, decides: before M4 "work" is out.
     const me = makeMe(ADMIN_PERMISSIONS)

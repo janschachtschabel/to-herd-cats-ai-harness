@@ -166,3 +166,29 @@ export function useLinkedSubscription({
     onDone()
   }, [calendarId, linked, known, onOpen, onDone])
 }
+
+/** Opens the dialog for a new event when the address asks for it (`create`), once the
+ *  calendars are known (`known`); `onDone` takes it out of the address. Where one may
+ *  make none (`possible`), nothing opens. */
+export function useLinkedCreate({
+  asked,
+  possible,
+  known,
+  onOpen,
+  onDone,
+}: {
+  asked: boolean
+  possible: boolean
+  known: boolean
+  onOpen: () => void
+  onDone: () => void
+}) {
+  const handled = useRef(false)
+  useEffect(() => {
+    if (!asked) handled.current = false
+    if (!asked || handled.current || (!possible && !known)) return
+    handled.current = true
+    if (possible) onOpen()
+    onDone()
+  }, [asked, possible, known, onOpen, onDone])
+}
