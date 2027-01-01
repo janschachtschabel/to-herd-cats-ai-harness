@@ -131,7 +131,7 @@ Haus verlässt. Auf Deutsch und Englisch, hell und dunkel, am Rechner und auf de
 
 ![Die Übersicht der Verwaltung: eine Karte für jeden Bereich, den eine Person öffnen darf](docs/images/tour/de/34-administration.webp)
 
-Jede Ansicht in 56 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
+Jede Ansicht in 57 Bildern: [der Rundgang](docs/de/RUNDGANG.md); die App auf einen Blick:
 [`docs/FUNKTIONEN.md`](docs/de/FUNKTIONEN.md).
 
 ## Installation

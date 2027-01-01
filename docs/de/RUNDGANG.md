@@ -148,6 +148,8 @@ Drive-Ordner daran.
 
 ![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)
 
+![Ein Rahmen des Whiteboards auf dem ganzen Bildschirm, mit den Knöpfen zum Blättern](../images/tour/de/57-whiteboard-playing.webp)
+
 ## Der Kalender
 
 Jeder Bereich hat Kalender. Die Kalenderseite zeigt außerdem Sprints, Fälligkeiten von

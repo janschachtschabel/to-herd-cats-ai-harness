@@ -142,6 +142,8 @@ attached.
 
 ![A whiteboard with ideas for the kick-off: two frames with notes, joined by an arrow](images/tour/en/56-whiteboard.webp)
 
+![One frame of the whiteboard on the whole screen, with the buttons to turn the page](images/tour/en/57-whiteboard-playing.webp)
+
 ## The calendar
 
 Each space has calendars. The calendar page also shows sprints, ticket due dates and

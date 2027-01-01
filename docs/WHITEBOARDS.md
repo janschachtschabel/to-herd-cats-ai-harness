@@ -60,6 +60,8 @@ end with Escape. While it runs nothing can be moved or written by mistake, but y
 click a thing and choose a sign below. Frames that lie within another frame are shown as part of
 it. Everybody plays on their own screen; the others do not follow along.
 
+![One frame of the whiteboard on the whole screen, with the buttons to turn the page](images/tour/en/57-whiteboard-playing.webp)
+
 ### With the keyboard
 
 | Key | What it does |

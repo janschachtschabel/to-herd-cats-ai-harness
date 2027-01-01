@@ -5,7 +5,7 @@
 To Herd Cats is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
-[full tour](TOUR.md) has 56 pictures, the [guide for people](USAGE.md) says how each
+[full tour](TOUR.md) has 57 pictures, the [guide for people](USAGE.md) says how each
 part is used.
 
 ## Set up in the browser

@@ -67,6 +67,8 @@ abstimmen schon: ein Element anklicken und unten ein Zeichen wählen. Rahmen, di
 Rahmen liegen, erscheinen als Teil davon. Jede Person spielt auf ihrem eigenen Bildschirm ab; bei
 den anderen läuft es nicht mit.
 
+![Ein Rahmen des Whiteboards auf dem ganzen Bildschirm, mit den Knöpfen zum Blättern](../images/tour/de/57-whiteboard-playing.webp)
+
 ### Mit der Tastatur
 
 | Taste | Was sie tut |

@@ -120,7 +120,7 @@ desktop and on the phone.
 
 ![The administration's overview: a card for each area a person may open](docs/images/tour/en/34-administration.webp)
 
-Every view in 56 pictures: [the tour](docs/TOUR.md); the app at a glance:
+Every view in 57 pictures: [the tour](docs/TOUR.md); the app at a glance:
 [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Installation
