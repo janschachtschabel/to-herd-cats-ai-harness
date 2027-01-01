@@ -80,7 +80,7 @@ export function moveTargets(nodes: readonly TreeNode[], id: string) {
 export function siblingsOf(
   nodes: readonly TreeNode[],
   parentId: string | null,
-  exceptId: string,
+  exceptId?: string,
 ): TreeNode[] {
   const known = new Set(nodes.map((n) => n.id))
   return nodes

@@ -5,6 +5,9 @@ import { makePage } from '@/test/api'
 import { renderApp } from '@/test/render'
 import { fake, join, liveApi, space } from './fakeLive.test-helper'
 
+/** Every status line of the page; the page tree has an empty one of its own. */
+const statuses = () => screen.getAllByRole('status').map((line) => line.textContent?.trim())
+
 const { connections } = fake
 
 vi.mock('./connect', async (original) => ({
@@ -25,7 +28,7 @@ describe('the live editor cannot be reached', () => {
     await waitFor(() => expect(connections).toHaveLength(1))
     act(() => connections[0]!.handlers.onClose(1011))
     act(() => connections[0]!.handlers.onClose(1011))
-    expect(screen.getByRole('status')).toHaveTextContent('Verbindet …')
+    expect(statuses()).toContain('Verbindet …')
     expect(connections[0]!.destroyed).toBe(false) // the provider tries again
     act(() => connections[0]!.handlers.onClose(1011))
     expect(await screen.findByText(/immer wieder mit einem Serverfehler ab/)).toBeInTheDocument()

@@ -103,7 +103,7 @@ describe('the page tree', () => {
     expect(screen.queryByRole('button', { name: 'Unterseite von „_agenten“ anlegen' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Unterseite von „Urlaub“ anlegen' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('combobox')).toHaveValue(holiday.id)
+    expect(within(dialog).getByLabelText('Übergeordnete Seite')).toHaveValue(holiday.id)
   })
 
   test('a reader is offered no new page', async () => {

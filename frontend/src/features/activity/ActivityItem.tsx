@@ -9,6 +9,7 @@ import {
   Check,
   ClipboardCheck,
   DatabaseBackup,
+  Eye,
   FilePen,
   ChevronRight,
   HardDrive,
@@ -39,7 +40,7 @@ import {
   SyncDetails,
   SyncSentence,
 } from './CalendarSentences'
-import { driveTarget, mailTarget, syncTarget } from './syncTarget'
+import { driveTarget, mailTarget, pageTarget, syncTarget } from './syncTarget'
 import { useViewerZone } from '@/features/calendars/zone'
 import { AutomationSentence, ReviewDueSentence } from './Sentences'
 import { driveText, mailText, signupText } from './wording'
@@ -76,6 +77,7 @@ const REASON_ICONS: Record<ActivityEntry['reason'], typeof AtSign> = {
   drive_reconnect: HardDrive,
   mail_paused: MailWarning,
   backup_drive: DatabaseBackup,
+  page_watch: Eye,
 }
 
 /** Where an entry happened, for its sentence: its conversation, or where a proposal
@@ -121,7 +123,7 @@ export function ActivityItem({
   const author = intake ? t('messaging.mail.intake') : (entry.author?.name ?? null)
   const calendar = calendarTarget(entry, useViewerZone())
   const sync = syncTarget(entry)
-  const provider = driveTarget(entry) ?? mailTarget(entry)
+  const provider = driveTarget(entry) ?? mailTarget(entry) ?? pageTarget(entry)
   const opens = Boolean(
     calendar ||
     sync ||
@@ -213,7 +215,10 @@ export function ActivityItem({
                   <AgentBadge />{' '}
                 </>
               )}
-              {t(`activity.reasons.${entry.reason}`, { where, title: entry.event_proposal?.title })}
+              {t(`activity.reasons.${entry.reason}`, {
+                where: entry.page?.space_name ?? where,
+                title: entry.page?.title ?? entry.event_proposal?.title,
+              })}
             </>
           )}
         </p>

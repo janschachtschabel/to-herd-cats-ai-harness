@@ -36,7 +36,9 @@ import { PropertiesDialog } from './properties/PropertiesDialog'
 import { usePublishPage } from './queries'
 import { RenamePageDialog } from './RenamePageDialog'
 import { pageExportUrl } from './transfer/queries'
+import { TemplateMenuItem } from './templates/TemplateMenuItem'
 import { useRestorePage, useTrashPage } from './trash/queries'
+import { isMemory } from './tree'
 import { useWiki } from './WikiContext'
 import { WikiError } from './WikiError'
 
@@ -131,6 +133,7 @@ export function PageActions({ page }: { page: WikiPage }) {
                   <FolderInput aria-hidden />
                   {t('wiki.actions.move')}
                 </DropdownMenuItem>
+                {!isMemory(page) && <TemplateMenuItem page={page} />}
               </>
             )}
             {canLockAi && (

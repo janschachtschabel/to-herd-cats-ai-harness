@@ -19,6 +19,8 @@ import type { Schemas, Space } from '@/lib/api'
 import { bodySchema } from '@/lib/schemas'
 import { PageParentSelect } from './PageParentSelect'
 import { useCreatePage, useTree } from './queries'
+import { startOf, type BuiltIn } from './templates/choice'
+import { TemplateSelect } from './templates/TemplateSelect'
 import { buildTree, flattenTree } from './tree'
 import { WikiError } from './WikiError'
 
@@ -71,18 +73,24 @@ function NewPageForm({
     defaultValues: { title: initial.title ?? '', parent_id: initial.parentId ?? null },
   })
   const errors = form.formState.errors
+  const [template, setTemplate] = useState('')
 
-  const onSubmit = form.handleSubmit((values) =>
-    create.mutate(values, {
-      onSuccess: (page) => {
-        onDone()
-        void navigate({
-          to: '/spaces/$spaceId/p/$',
-          params: { spaceId, _splat: page.path },
-          search: { view: 'live' },
-        })
+  const textOf = (name: BuiltIn) => t(`wiki.template.${name}.text`)
+
+  const onSubmit = form.handleSubmit(({ title, parent_id }) =>
+    create.mutate(
+      { title, parent_id, ...startOf(template, textOf) },
+      {
+        onSuccess: (page) => {
+          onDone()
+          void navigate({
+            to: '/spaces/$spaceId/p/$',
+            params: { spaceId, _splat: page.path },
+            search: { view: 'live' },
+          })
+        },
       },
-    }),
+    ),
   )
 
   return (
@@ -104,6 +112,7 @@ function NewPageForm({
               onChange={(event) => {
                 setSpaceId(event.target.value)
                 form.setValue('parent_id', null) // a page of the space before
+                setTemplate('')
               }}
             >
               {spaces.map((space) => (
@@ -128,6 +137,16 @@ function NewPageForm({
                 onChange={field.onChange}
               />
             )}
+          />
+        )}
+      </Field>
+      <Field label={t('wiki.template.field')}>
+        {(props) => (
+          <TemplateSelect
+            {...props}
+            nodes={tree.data ?? []}
+            value={template}
+            onChange={(event) => setTemplate(event.target.value)}
           />
         )}
       </Field>

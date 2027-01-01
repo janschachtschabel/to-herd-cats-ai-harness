@@ -157,7 +157,8 @@
     "unreadCount_other": "{{count}} unread entries",
     "reasons": {
       "mention": "mentioned you in {{where}}",
-      "reply": "replied to a thread in {{where}}"
+      "reply": "replied to a thread in {{where}}",
+      "page_watch": "changed the page “{{title}}” in the space {{where}}"
     },
     "reviewDue": {
       "named": "The review of the page “{{title}}” is due. Please review it.",

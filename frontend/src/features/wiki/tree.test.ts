@@ -13,6 +13,7 @@ function node(id: string, parent: string | null, sort: number, title = id, path 
     status: 'published',
     tags: [],
     review_due: false,
+    is_template: false,
   }
 }
 

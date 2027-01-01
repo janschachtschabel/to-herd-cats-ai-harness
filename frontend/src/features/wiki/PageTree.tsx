@@ -1,13 +1,12 @@
 // Ported-from: to-herd-cats-ai@46352bb:frontend/src/features/wiki/PageTree.tsx
-import { Link, useParams } from '@tanstack/react-router'
-import { Bot, ChevronRight, ClipboardCheck, FilePen, Plus } from 'lucide-react'
+import { useParams } from '@tanstack/react-router'
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { TreeNode } from '@/lib/api'
-import { cn } from '@/lib/utils'
-import { buildTree, isMemory, type TreeItem, withTitle } from './tree'
+import { TreeDrag } from './move/TreeDrag'
+import { PageTreeItem } from './PageTreeItem'
+import { buildTree, type TreeItem, withTitle } from './tree'
 import { useFolding } from './useFolding'
 import { useWiki } from './WikiContext'
 
@@ -32,11 +31,14 @@ export function PageTree({
   spaceId,
   nodes,
   label,
+  arrange = false,
 }: {
   spaceId: string
   nodes: TreeNode[]
   /** The tree's accessible name (default: "Seiten"). */
   label?: string
+  /** Whether it is the whole tree, whose pages the mouse may put in another order. */
+  arrange?: boolean
 }) {
   const { t } = useTranslation()
   const { me, abilities, createPage } = useWiki()
@@ -49,6 +51,8 @@ export function PageTree({
   const [shut, setShut] = useState<ReadonlySet<string>>(NOTHING)
   const collapsed = filtering ? shut : folded
   const tree = useMemo(() => buildTree(withTitle(nodes, text)), [nodes, text])
+
+  const movable = arrange && abilities.edit && !filtering
 
   const toggle = (id: string, open = collapsed.has(id)) => {
     if (!filtering) return fold(id, !open)
@@ -107,6 +111,31 @@ export function PageTree({
     event.preventDefault()
   }
 
+  const list = (
+    <ul
+      role="tree"
+      aria-label={label ?? t('wiki.tree.title')}
+      className="flex flex-col gap-0.5"
+      hidden={tree.length === 0}
+      onKeyDown={onKeyDown}
+    >
+      {tree.map((node) => (
+        <PageTreeItem
+          key={node.id}
+          node={node}
+          spaceId={spaceId}
+          activePath={activePath}
+          collapsed={collapsed}
+          toggle={toggle}
+          onCreate={abilities.create ? (parentId) => createPage({ parentId }) : undefined}
+          depth={0}
+          stop={stop}
+          movable={movable}
+        />
+      ))}
+    </ul>
+  )
+
   return (
     <>
       {nodes.length >= FILTER_FROM && (
@@ -127,139 +156,18 @@ export function PageTree({
           {t('wiki.tree.noMatch')}
         </p>
       )}
-      <ul
-        role="tree"
-        aria-label={label ?? t('wiki.tree.title')}
-        className="flex flex-col gap-0.5"
-        hidden={tree.length === 0}
-        onKeyDown={onKeyDown}
-      >
-        {tree.map((node) => (
-          <Item
-            key={node.id}
-            node={node}
-            spaceId={spaceId}
-            activePath={activePath}
-            collapsed={collapsed}
-            toggle={toggle}
-            onCreate={abilities.create ? (parentId) => createPage({ parentId }) : undefined}
-            depth={0}
-            stop={stop}
-          />
-        ))}
-      </ul>
-    </>
-  )
-}
-
-interface ItemProps {
-  node: TreeItem
-  spaceId: string
-  activePath: string | null
-  collapsed: ReadonlySet<string>
-  toggle: (id: string, open?: boolean) => void
-  onCreate?: (parentId: string) => void
-  depth: number
-  /** The one page in the tab order. */
-  stop: string | undefined
-}
-
-function Item({ node, ...shared }: ItemProps) {
-  const { spaceId, activePath, collapsed, toggle, onCreate, depth, stop } = shared
-  const { t } = useTranslation()
-  const hasChildren = node.children.length > 0
-  const expanded = hasChildren && !collapsed.has(node.id)
-  const active = node.path === activePath
-  const labelId = `page-tree-${node.id}`
-  return (
-    <li
-      role="treeitem"
-      data-page-id={node.id}
-      aria-labelledby={labelId}
-      aria-current={active ? 'page' : undefined}
-      aria-expanded={hasChildren ? expanded : undefined}
-      aria-level={depth + 1}
-      tabIndex={node.id === stop ? 0 : -1}
-      className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <div
-        className={cn(
-          'group/row flex items-center gap-1 rounded-md pr-1 text-sm',
-          active ? 'bg-accent font-medium' : 'hover:bg-accent/60',
-        )}
-        style={{ paddingInlineStart: `${depth * 12}px` }}
-      >
-        {hasChildren ? (
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={expanded ? t('wiki.tree.collapse') : t('wiki.tree.expand')}
-            onClick={() => toggle(node.id)}
-            className="flex size-6 shrink-0 items-center justify-center rounded hover:bg-accent"
-          >
-            <ChevronRight
-              aria-hidden
-              className={cn(
-                'size-4 transition-transform motion-reduce:transition-none',
-                expanded && 'rotate-90',
-              )}
-            />
-          </button>
-        ) : (
-          <span className="size-6 shrink-0" aria-hidden />
-        )}
-        <Link
-          to="/spaces/$spaceId/p/$"
-          params={{ spaceId, _splat: node.path }}
-          tabIndex={-1}
-          className="flex min-w-0 flex-1 items-center gap-1.5 py-1"
+      {movable ? (
+        <TreeDrag
+          spaceId={spaceId}
+          nodes={nodes}
+          isOpen={(id) => (nodes.some((n) => n.parent_id === id) ? !collapsed.has(id) : null)}
+          unfold={(id) => toggle(id, true)}
         >
-          <span id={labelId} className="truncate">
-            {node.title}
-          </span>
-          {isMemory(node) && (
-            <Bot
-              role="img"
-              aria-label={t('wiki.memory.mark')}
-              className="size-3.5 shrink-0 text-violet-700 dark:text-violet-300"
-            />
-          )}
-          {node.review_due && (
-            <ClipboardCheck
-              role="img"
-              aria-label={t('wiki.review.due')}
-              className="size-3.5 shrink-0 text-amber-700 dark:text-amber-300"
-            />
-          )}
-          {node.status === 'draft' && (
-            <FilePen
-              role="img"
-              aria-label={t('wiki.page.draft')}
-              className="size-3.5 shrink-0 text-muted-foreground"
-            />
-          )}
-        </Link>
-        {/* By key it is in the page's own menu. */}
-        {onCreate && !isMemory(node) && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            tabIndex={-1}
-            aria-label={t('wiki.tree.createBelow', { title: node.title })}
-            onClick={() => onCreate(node.id)}
-            className="opacity-0 group-hover/row:opacity-100 pointer-coarse:opacity-100"
-          >
-            <Plus aria-hidden />
-          </Button>
-        )}
-      </div>
-      {expanded && (
-        <ul role="group" className="flex flex-col gap-0.5">
-          {node.children.map((child) => (
-            <Item key={child.id} node={child} {...shared} depth={depth + 1} />
-          ))}
-        </ul>
+          {list}
+        </TreeDrag>
+      ) : (
+        list
       )}
-    </li>
+    </>
   )
 }
