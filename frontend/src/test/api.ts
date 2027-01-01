@@ -219,7 +219,8 @@ export function makePage(overrides: Partial<WikiPage> = {}): WikiPage {
 
 /** The tree entry of a page. */
 export function nodeOf(page: WikiPage): TreeNode {
-  const { id, parent_id, title, slug, path, status, sort_order, tags, review_due, is_template } = page
+  const { id, parent_id, title, slug, path, status, sort_order, tags, review_due, is_template } =
+    page
   return { id, parent_id, title, slug, path, status, sort_order, tags, review_due, is_template }
 }
 
