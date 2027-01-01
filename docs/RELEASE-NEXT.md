@@ -65,3 +65,9 @@ Meldungen, nur Zuwachs), keine Einstellung (Entwurf:
 - **API:** `GET|PUT|DELETE /api/pages/{id}/watch`, `PUT /api/pages/{id}/template`, `template_id`
   beim Anlegen einer Seite, `is_template` an Seiten und Baum, Fehler 422
   `page.template_not_found` und 409 `page_watch.limit`.
+
+## Dokumente
+
+README, Anleitungen und Rundgang beschreiben den Schnellzugriff, das Ticket neben dem Board,
+den Seitenbaum, den KI-Chat, die KI-Pflege und Obsidian mit Bildern; alle 65 Bilder je Sprache
+sind neu aufgenommen.

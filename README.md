@@ -15,8 +15,10 @@ desktop and on the phone.
 
 ### Knowledge and documents
 
-- A **wiki** in every space: pages in a tree, written in Markdown or edited together
-  live, with versions, a trash, tags and a discussion per page.
+- A **wiki** in every space: pages in a tree, written together in a visual editor or in
+  Markdown, with versions, a trash, tags and a discussion per page.
+- **Order without effort**: drag pages to their place in the tree, start from a template,
+  make any page a template, and watch a page to hear when it changes.
 - **Attachments become searchable text**: PDF, Word, Excel, PowerPoint, text,
   Markdown, CSV and HTML; scans too with the optional conversion service on your own
   server. A converted file can become a page of its own.
@@ -32,12 +34,15 @@ desktop and on the phone.
 
 - **Tickets** as epics, stories, tasks and bugs, with keys such as `HC-12`, statuses per
   space, people assigned, tags, due dates and a thread per ticket.
-- A **board** to move cards on, **sprints** with a backlog, a **daily view** of what
+- A **board** to move and order cards on by hand; a ticket opens beside it, so the board
+  stays in view. **Sprints** with a backlog, a **daily view** of what
   changed since the last working day and **my board** across all spaces.
 - **Whiteboards** for collecting ideas together: sticky notes, pictures, frames and
   arrows, changed live by several people at once, with voting and a presentation frame by
   frame; agents read them and suggest notes
   ([Whiteboards](docs/WHITEBOARDS.md)).
+
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](docs/images/tour/en/59-ticket-beside-board.webp)
 
 ### Communication
 
@@ -64,11 +69,13 @@ desktop and on the phone.
 
 ![A ticket the mail intake made from a customer's mail, with the original under "From e-mail"](docs/images/tour/en/27-ticket-from-mail.webp)
 
-### Search
+### Search and quick access
 
 - **One search** (Ctrl+K) over pages, tickets, messages, converted files and mail taken
   over, always only within what you may read. With the optional local search model a
   question in your own words also finds what says it differently.
+- **At the top of every page**: the search, "New" for a ticket, page, event, message or
+  whiteboard, and a star with what you saved and what you opened last.
 
 ### AI agents as colleagues
 
@@ -97,6 +104,8 @@ desktop and on the phone.
 
 ![The agent Hilda: her autonomy level and, below, each tool with what it may do](docs/images/tour/en/32-agent.webp)
 
+![The AI chat: an answer that names its page, and an Excel file made on request](docs/images/tour/en/62-ai-chat.webp)
+
 ### People and their own space
 
 - **Profiles**: everyone introduces themselves to the team with a picture, name, position
@@ -113,14 +122,15 @@ desktop and on the phone.
 
 - **Roles** in the installation (owner, administrator, member, guest) and in each space
   (reader, author, moderator, manager); personal, team and open spaces.
+- **Teams** such as "IT" or "Marketing": people and their space made in one step.
 - **Sign-in** with a password, an optional second factor, Google or any OIDC provider;
   self-registration only with an administrator's approval.
-- **Backups** on a schedule, copies off site, restore from the administration; an
+- **Backups** on a schedule, encrypted copies in Google Drive or at another place, restore from the administration; an
   **audit log**; **demo data** to try everything out.
 
 ![The administration's overview: a card for each area a person may open](docs/images/tour/en/34-administration.webp)
 
-Every view in 57 pictures: [the tour](docs/TOUR.md); the app at a glance:
+Every view in 65 pictures: [the tour](docs/TOUR.md); the app at a glance:
 [`docs/FEATURES.md`](docs/FEATURES.md).
 
 ## Installation

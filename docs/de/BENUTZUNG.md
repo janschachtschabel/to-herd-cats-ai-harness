@@ -22,6 +22,8 @@ Termin, eine Direktnachricht oder ein Whiteboard an, je nachdem, was du darfst. 
 an einer Seite oder einem Ticket merkst du dir etwas; deine Merkliste ist auf jedem deiner
 Geräte da, und niemand sonst sieht sie. Was du zuletzt geöffnet hast, weiß nur dein Browser.
 
+![Der geöffnete Stern oben: eine gemerkte Seite und ein Ticket, darunter das zuletzt Geöffnete](../images/tour/de/58-quick-access.webp)
+
 **Strg+K** öffnet die Suche und die Befehlspalette von überall. Solange du nichts tippst,
 zeigt sie, was du zuletzt geöffnet hast. Hat
 eure Installation das Suchmodell, findet eine Frage in deinen eigenen Worten auch Seiten,
@@ -114,6 +116,8 @@ Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 
 ![Ein Ticket mit Status, Zuweisung, Fälligkeit, Sprint, Tags und einem Drive-Ordner](../images/tour/de/19-ticket.webp)
 
+![Ein Ticket neben dem Board geöffnet, mit seinen Feldern und seinem Thread; das Board bleibt sichtbar](../images/tour/de/59-ticket-beside-board.webp)
+
 ## Whiteboards
 
 Jeder Bereich hat **Whiteboards**, um gemeinsam Ideen zu sammeln: Doppelklick auf eine leere
@@ -144,6 +148,8 @@ zur KI: Frag nach allem, was in der App steht, füg Dokumente an, lass Tickets, 
 E-Mails heraussuchen oder dir eine Word- oder Excel-Datei erstellen. Er sieht nicht mehr als du
 und fragt, bevor er etwas ändert. Mehr in
 [CHAT.md](CHAT.md#für-personen).
+
+![Der KI-Chat: eine Antwort, die ihre Seite nennt, und eine auf Wunsch erstellte Excel-Datei](../images/tour/de/62-ai-chat.webp)
 
 ## KI-Kollegen
 

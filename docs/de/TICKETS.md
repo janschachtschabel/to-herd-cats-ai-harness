@@ -269,6 +269,8 @@ Tags ändern die Version des Tickets und stehen im Audit (`ticket.tags_set`).
 - Oben wählt **„Sprint“**, welche Tickets das Board zeigt: alle, den Vorrat (ohne
   Sprint) oder einen Sprint.
 
+![Ein Ticket neben dem Board geöffnet, mit seinen Feldern und seinem Thread; das Board bleibt sichtbar](../images/tour/de/59-ticket-beside-board.webp)
+
 ### Sprints (M4b)
 
 Ein Bereich ist ein Team; ein Sprint gehört zu genau einem Bereich und bündelt dessen

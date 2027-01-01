@@ -65,6 +65,8 @@ change it. Tags and attached files do not come along, and a picture in the text 
 the template. If the template is locked for AI, so is the new page. Templates belong to their
 space; export and import do not carry the mark.
 
+![The dialog "New page" with the template "Meeting" chosen](images/tour/en/60-page-template.webp)
+
 ### Watching pages
 
 The eye beside a page's title sets whether one hears about its changes: "Only this page" or
@@ -74,6 +76,8 @@ only the one, however often the page is saved; changing the page oneself takes i
 changes, drafts and posts in the discussion are not told. Nobody else sees what one watches. It works in spaces one is a member of
 or that are open to everybody, for at most 200 pages; whoever may no longer read a space hears
 nothing more of it.
+
+![The eye beside the page's title opened: the page is watched with all pages below it](images/tour/en/61-page-watch.webp)
 
 ### Two editors
 

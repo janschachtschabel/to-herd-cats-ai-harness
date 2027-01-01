@@ -203,6 +203,8 @@ To use AI:
 
 ![Administration → AI settings: a connection with its data location and its models](images/tour/en/36-ai-connections.webp)
 
+![Administration: the AI chat with its switch and what it may do in each area](images/tour/en/65-ai-chat-settings.webp)
+
 What a release looks like for the person who asked the agent:
 
 ![An agent asks first: the release card in the conversation with "Release" and "Reject"](images/tour/en/46-agent-release.webp)

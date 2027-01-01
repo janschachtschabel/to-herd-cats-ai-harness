@@ -51,6 +51,13 @@ Danach nennt der Abschnitt die Sicherung von vorher und die sechs Demo-Personen.
 
 ![Die Sicherungsseite nach dem Laden: die Sicherung davor, die Archive und der Abschnitt „Demo-Daten“](../images/tour/de/05-demo-loaded.webp)
 
+## Sich zurechtfinden
+
+Oben steht auf jeder Seite dasselbe: die Suche, „Neu“ und der Stern. Der Stern hält fest, was
+du dir gemerkt und was du zuletzt geöffnet hast ([Die App benutzen](BENUTZUNG.md)).
+
+![Der geöffnete Stern oben: eine gemerkte Seite und ein Ticket, darunter das zuletzt Geöffnete](../images/tour/de/58-quick-access.webp)
+
 ## Das Wiki
 
 Bereiche enthalten Seiten, Tickets, Kanäle und Kalender. Offene Bereiche kann jede
@@ -86,6 +93,16 @@ Systemeinträgen.
 
 ![Die Seite mit geöffneter Diskussion: Systemeinträge und Bens Frage an Anna](../images/tour/de/10-page-discussion.webp)
 
+Eine neue Seite kann mit einer Vorlage beginnen, einer mitgelieferten oder einer Seite des
+Bereichs. Im Baum ziehst du Seiten an ihren Platz.
+
+![Der Dialog „Neue Seite“ mit der gewählten Vorlage „Besprechung“](../images/tour/de/60-page-template.webp)
+
+Mit dem Auge neben dem Titel beobachtest du eine Seite, allein oder mit allen Seiten
+darunter; was andere ändern, steht dann in deiner Aktivität.
+
+![Das geöffnete Auge neben dem Titel der Seite: sie wird mit allen Seiten darunter beobachtet](../images/tour/de/61-page-watch.webp)
+
 Jedes Speichern ist eine Version; zwei Versionen lassen sich vergleichen und eine ältere
 wiederherstellen.
 
@@ -101,6 +118,16 @@ nicht; Administratoren können finden und öffnen, was dort liegt, und das Öffn
 protokolliert.
 
 ![Annas eigener Bereich mit dem Hinweis, wofür er da ist und wer ihn sieht](../images/tour/de/54-own-space.webp)
+
+Ein Agent kann das Wiki eines Bereichs aus den Quellen pflegen, die du dort ablegst
+([Ein Wiki, das KI pflegt](WIKI-PFLEGE.md)).
+
+![Der Dialog „Wiki von KI pflegen lassen“: der Agent schreibt selbst oder macht Vorschläge](../images/tour/de/63-wiki-care.webp)
+
+Ein Ordner eines Obsidian-Vaults und ein Bereich bleiben über das mitgelieferte Plugin
+gleich ([Obsidian](OBSIDIAN.md)).
+
+![Der Dialog „Mit Obsidian verbinden“ mit dem Plugin und den Schritten](../images/tour/de/64-obsidian.webp)
 
 ## Nachrichten
 
@@ -126,6 +153,11 @@ Aufgaben oder Fehler ([Tickets](TICKETS.md)).
 
 ![Das Board von Team Nord mit den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
 
+Ein Klick auf eine Karte öffnet das Ticket neben dem Board. Karten ziehst du in eine andere
+Spalte oder ordnest sie innerhalb einer von Hand.
+
+![Ein Ticket neben dem Board geöffnet, mit seinen Feldern und seinem Thread; das Board bleibt sichtbar](../images/tour/de/59-ticket-beside-board.webp)
+
 Die Tagesansicht gruppiert das Board nach Person und markiert, was seit dem letzten
 Arbeitstag den Status gewechselt hat.
 
@@ -146,7 +178,12 @@ Drive-Ordner daran.
 
 ## Whiteboards
 
+Ein Whiteboard sammelt Ideen: Notizen, Bilder, Rahmen und Pfeile, von mehreren zugleich
+bearbeitet, mit Abstimmen ([Whiteboards](WHITEBOARDS.md)).
+
 ![Ein Whiteboard mit Ideen für den Kick-off: zwei Rahmen mit Notizen, verbunden durch einen Pfeil](../images/tour/de/56-whiteboard.webp)
+
+Die Rahmen laufen nacheinander, wie eine Präsentation.
 
 ![Ein Rahmen des Whiteboards auf dem ganzen Bildschirm, mit den Knöpfen zum Blättern](../images/tour/de/57-whiteboard-playing.webp)
 
@@ -219,6 +256,17 @@ Mit einem Zugangstoken arbeitet ein KI-Programm wie Claude Code oder Codex über
 deinem Namen, nie mit mehr Rechten als du ([MCP](MCP.md)).
 
 ![Die Seite „Zugangstoken“ mit dem Knopf, eines anzulegen](../images/tour/de/30-access-tokens.webp)
+
+## Der KI-Chat
+
+Der KI-Chat antwortet aus dem, was du lesen darfst, und nennt die Seite. Auf Wunsch macht er
+eine Word- oder Excel-Datei ([KI-Chat](CHAT.md)).
+
+![Der KI-Chat: eine Antwort, die ihre Seite nennt, und eine auf Wunsch erstellte Excel-Datei](../images/tour/de/62-ai-chat.webp)
+
+Die Verwaltung stellt ein, was er je Gebiet darf.
+
+![Verwaltung: der KI-Chat mit seinem Schalter und dem, was er je Gebiet darf](../images/tour/de/65-ai-chat-settings.webp)
 
 ## Agenten und Verwaltung
 

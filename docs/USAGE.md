@@ -21,6 +21,8 @@ or a whiteboard from anywhere, depending on what you may do. The star on a page 
 saves it for you; your saved entries are there on each of your devices, and nobody else sees
 them. What you opened last is known to your browser alone.
 
+![The star in the header opened: a saved page and ticket, and below them what was opened last](images/tour/en/58-quick-access.webp)
+
 **Ctrl+K** opens the search and the command palette from anywhere. Until you type, it shows
 what you opened last. If your installation has the
 search model, a question in your own words finds pages, tickets and files that say it
@@ -102,6 +104,8 @@ ticket can have sub-tickets and be linked to pages. More in
 
 ![A ticket with status, assignment, due date, sprint, tags and an attached Drive folder](images/tour/en/19-ticket.webp)
 
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
+
 ## Whiteboards
 
 Every space has **whiteboards** for collecting ideas together: double-click an empty place and
@@ -130,6 +134,8 @@ the AI: ask about anything the app knows, attach documents, let it find tickets,
 and mail, or ask for a Word or an Excel file. It sees no more than you do and asks before it
 changes something. More in
 [CHAT.md](CHAT.md#for-people).
+
+![The AI chat: an answer that names its page, and an Excel file made on request](images/tour/en/62-ai-chat.webp)
 
 ## AI colleagues
 

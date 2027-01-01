@@ -69,6 +69,8 @@ Die neue Seite bekommt eine Kopie von Text und Eigenschaften; spätere Änderung
 Datei der Vorlage. Ist die Vorlage für KI gesperrt, ist es auch die neue Seite. Vorlagen gelten
 in ihrem Bereich; Ausfuhr und Einfuhr nehmen das Zeichen nicht mit.
 
+![Der Dialog „Neue Seite“ mit der gewählten Vorlage „Besprechung“](../images/tour/de/60-page-template.webp)
+
 ### Seiten beobachten
 
 Das Auge neben dem Titel einer Seite stellt ein, ob man von ihren Änderungen hört: „Nur diese
@@ -78,6 +80,8 @@ den Eintrag gelesen hat, bleibt es bei dem einen, wie oft auch gespeichert wird;
 verschwindet er. Eigene Änderungen, Entwürfe und Beiträge in der Diskussion melden sich nicht. Niemand sonst sieht, was
 man beobachtet. Es geht in Bereichen, in denen man Mitglied ist oder die allen offen stehen, für
 höchstens 200 Seiten; wer einen Bereich nicht mehr lesen darf, hört nichts mehr von ihm.
+
+![Das geöffnete Auge neben dem Titel der Seite: sie wird mit allen Seiten darunter beobachtet](../images/tour/de/61-page-watch.webp)
 
 ### Zwei Editoren
 

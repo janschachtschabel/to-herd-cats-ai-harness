@@ -5,7 +5,7 @@
 To Herd Cats ist ein Ort für das Wissen, die Gespräche und die Arbeit eines Teams.
 Menschen und KI-Agenten sind Mitglieder derselben Bereiche und arbeiten unter denselben
 Rechten. Diese Seite zeigt die wichtigsten Teile in wenigen Minuten, jeden mit einem Bild
-aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 57 Bilder, die
+aus den Demo-Daten. Der [ganze Rundgang](RUNDGANG.md) hat 65 Bilder, die
 [Anleitung](BENUTZUNG.md) sagt, wie jeder Teil benutzt wird.
 
 ## Im Browser einrichten
@@ -17,12 +17,21 @@ Anmeldung und KI anbinden, eine Sicherung machen, Demo-Daten laden. Mehr:
 
 ![„Erste Schritte“ nach der Einrichtung: Karten für Personen, Anmeldung, zweiten Faktor, KI, Sicherung und Demo-Daten](../images/tour/de/03-first-steps.webp)
 
+## Alles in Reichweite
+
+Oben steht auf jeder Seite dasselbe: die Suche, der Knopf „Neu“ für Ticket, Seite, Termin,
+Nachricht oder Whiteboard und der Stern mit dem, was du dir gemerkt und zuletzt geöffnet
+hast. Mehr: [Die App benutzen](BENUTZUNG.md).
+
+![Der geöffnete Stern oben: eine gemerkte Seite und ein Ticket, darunter das zuletzt Geöffnete](../images/tour/de/58-quick-access.webp)
+
 ## Ein Wiki in jedem Bereich
 
 Jeder Bereich hat seine Seiten in einem Baum, mit Versionen, Tags, Anhängen und
 Papierkorb. Geschrieben wird in einem visuellen Editor, ohne Markdown und auch zu mehreren
 gleichzeitig; Tabellen, Links, Formeln, Bilder und Dateien kommen aus seiner Werkzeugleiste. Jede
-Seite kann ihre eigene Diskussion haben. Angehängte PDF-, Word-, Excel-,
+Seite kann ihre eigene Diskussion haben. Seiten ziehst du im Baum an ihren Platz, eine neue
+kann mit einer Vorlage beginnen, und wer eine Seite beobachtet, erfährt von Änderungen. Angehängte PDF-, Word-, Excel-,
 PowerPoint-, CSV-, HTML- und Textdateien werden zu lesbarem Text, so dass die Suche und der
 KI-Chat sie finden und eine Datei zur Seite werden kann; Scans ebenso mit der optionalen
 Umwandlung (per OCR). Ein Vault von **Obsidian** kommt im Ganzen an, ein Bereich geht als Vault
@@ -54,10 +63,13 @@ Nachricht steht, erscheint als Karte; die Aktivität sammelt, was dich betrifft.
 ## Tickets, Boards und Sprints
 
 Epics, Stories, Aufgaben und Fehler mit eigenen Status je Bereich. Das Board verschiebt
-sie per Maus oder Tastatur, die Tagesansicht zeigt, was sich seit dem letzten Arbeitstag
+sie per Maus oder Tastatur, und die Karten bleiben in der Reihenfolge, die du ihnen gibst.
+Ein Klick öffnet das Ticket neben dem Board. Die Tagesansicht zeigt, was sich seit dem letzten Arbeitstag
 geändert hat, Sprints führen Bilanz. Mehr: [Tickets](TICKETS.md).
 
 ![Das Board des Bereichs „Team Nord“: Tickets in den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
+
+![Ein Ticket neben dem Board geöffnet, mit seinen Feldern und seinem Thread; das Board bleibt sichtbar](../images/tour/de/59-ticket-beside-board.webp)
 
 ## Whiteboards für Ideen
 
@@ -103,6 +115,8 @@ angefügten Dokumenten, Tickets, Kalendern und E-Mails; auch die Agenten kann er
 Wunsch macht er daraus eine Word- oder Excel-Datei. Die
 Verwaltung stellt je Gebiet ein, was er darf. Bereiche, Seiten und Dateien lassen sich für KI
 sperren. Mehr: [KI-Chat](CHAT.md).
+
+![Der KI-Chat: eine Antwort, die ihre Seite nennt, und eine auf Wunsch erstellte Excel-Datei](../images/tour/de/62-ai-chat.webp)
 
 ## KI-Kolleginnen und -Kollegen
 

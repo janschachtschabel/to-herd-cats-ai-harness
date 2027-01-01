@@ -268,6 +268,8 @@ and are recorded in the audit (`ticket.tags_set`).
 - At the top, **"Sprint"** chooses which tickets the board shows: all, the backlog
   (without a sprint) or one sprint.
 
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
+
 ### Sprints (M4b)
 
 A space is a team; a sprint belongs to exactly one space and bundles its tickets for a

@@ -5,7 +5,7 @@
 To Herd Cats is one place for a team's knowledge, conversations and work. People and
 AI agents are members of the same spaces and work under the same rights. This page
 shows the main parts in a few minutes, each with one picture from the demo data. The
-[full tour](TOUR.md) has 57 pictures, the [guide for people](USAGE.md) says how each
+[full tour](TOUR.md) has 65 pictures, the [guide for people](USAGE.md) says how each
 part is used.
 
 ## Set up in the browser
@@ -17,12 +17,21 @@ backup, load demo data. More: [Installation](INSTALLATION.md),
 
 ![First steps after the setup: cards for people, sign-in, second factor, AI, backup and demo data](images/tour/en/03-first-steps.webp)
 
+## Everything within reach
+
+The header is the same on every page: the search, the button "New" for a ticket, a page, an
+event, a message or a whiteboard, and the star with what you saved and what you opened last.
+More: [Using the app](USAGE.md).
+
+![The star in the header opened: a saved page and ticket, and below them what was opened last](images/tour/en/58-quick-access.webp)
+
 ## A wiki in every space
 
 Every space has its pages in a tree, with versions, tags, attachments and a trash.
 Pages are written in a visual editor, without Markdown, by several people at the same
 time; tables, links, formulas, images and files come from its toolbar. Each page can have
-its own discussion. Attached PDF, Word, Excel, PowerPoint, CSV, HTML and text files
+its own discussion. Pages are dragged to their place in the tree, a new one can start from a
+template, and whoever watches a page hears when it changes. Attached PDF, Word, Excel, PowerPoint, CSV, HTML and text files
 become readable text, so the search and the AI chat find them and a file can become a page;
 scans do too with the optional conversion (by OCR). An **Obsidian** vault comes in whole, a
 space leaves as a vault, and a plugin keeps a folder and a space in step. In the
@@ -53,10 +62,13 @@ shows as a card; the activity view collects what concerns you. More:
 ## Tickets, boards and sprints
 
 Epics, stories, tasks and bugs with their own statuses per space. The board moves them
-by drag and drop or keyboard, the daily view shows what changed since the last working
+by drag and drop or keyboard, and cards stay in the order you give them. A click opens the
+ticket beside the board. The daily view shows what changed since the last working
 day, sprints keep a tally. More: [Tickets](TICKETS.md).
 
 ![The board of the space "Team North": tickets in the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
+
+![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
 
 ## Whiteboards for ideas
 
@@ -101,6 +113,8 @@ attached documents, tickets, calendars and mail, and it can ask the agents too. 
 it makes the answer a Word or an Excel file. The
 administration sets per area what it may do. Spaces, pages and files can be locked for AI.
 More: [AI chat](CHAT.md).
+
+![The AI chat: an answer that names its page, and an Excel file made on request](images/tour/en/62-ai-chat.webp)
 
 ## AI colleagues
 

@@ -7,6 +7,8 @@ drei Wegen: Ein ganzer Vault kommt per Import an, ein Bereich geht per Export al
 hinaus, und ein Ordner eines Vaults bleibt mit einem Bereich in beide Richtungen gleich,
 über ein Plugin, das die App mitbringt.
 
+![Der Dialog „Mit Obsidian verbinden“ mit dem Plugin und den Schritten](../images/tour/de/64-obsidian.webp)
+
 ## Für Personen
 
 ### Einen Vault hereinholen
