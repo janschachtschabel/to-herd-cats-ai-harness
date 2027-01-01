@@ -7,7 +7,7 @@ paragraph and points to the document where everything else is described. What yo
 depends on your rights: what you may not see does not exist for you, not even in the
 search.
 
-On the left is the **sidebar**: at the top the "AI chat" and "Activity", below them the
+On the left is the **sidebar**: at the top the "AI chat" (if you have an AI model) and "Activity", below them the
 groups "Work" (tickets, my board, whiteboards, calendar, e-mail if set up, people), "Spaces", "Channels", "Direct
 messages" and "AI agents". A click on a group's heading folds or unfolds it, and it stays
 that way. As long as you choose nothing yourself, the three groups you used last are

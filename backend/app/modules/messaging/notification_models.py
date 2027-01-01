@@ -273,9 +273,11 @@ class Notification(UuidPk, OrgScoped, Base):
     page_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("page.id", ondelete="CASCADE")
     )
-    # Who last changed that page (the page itself also names who only marked or locked it).
+    # Who last changed that page, and when (the page itself also names who only marked or
+    # locked it; a change handled late never takes the name of a later one).
     author_type: Mapped[PrincipalType | None] = mapped_column(String(16))
     author_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    author_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
     # day at 00:00 UTC, as all-day days float); NULL otherwise.
     occurs_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -104,7 +104,7 @@ you may see, and offers to search the linked Drive folders. With the local searc
 also finds what says the same in other words; nothing leaves the server for it. It opens
 with Ctrl K from anywhere.
 
-![The search for "Crane": pages, tickets and a message, and at the end the offer to search Drive](images/tour/en/25-search.webp)
+![The search for "Crane": pages and tickets with the place where the word stands](images/tour/en/25-search.webp)
 
 ## AI chat
 

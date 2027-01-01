@@ -22,7 +22,7 @@ Agenten an Tickets: [`TICKETS.md`](TICKETS.md#zuweisung), Erwähnungen in Kanäl
 
 ![Die Agenten Hilda, Otto und Selma in der Verwaltung, mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
-![Die Agentin Hilda: ihre Stufe der Selbstständigkeit und darunter jedes Werkzeug mit dem, was es darf](../images/tour/de/32-agent.webp)
+![Die Agentin Hilda: Anweisungen, Wissensbereiche, Skills, Autonomiestufe und wie viele Werkzeuge sie nutzen darf](../images/tour/de/32-agent.webp)
 
 ## Bedienung
 

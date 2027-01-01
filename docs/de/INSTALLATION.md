@@ -521,7 +521,7 @@ API-Knoten (`compose.nodes.yml`), getrennte Datenbankrollen (`compose.roles.yml`
 Rolle, die Scans und Tabellen in PDFs liest (`compose.convert.yml`; etwa 5 GiB Speicher
 mehr, [WIKI.md](WIKI.md#pdf--und-office-dateien-die-rolle-convert)). Die Suche nach
 Bedeutung installieren Sie in der App (Verwaltung → KI-Einstellungen → Semantischer Index; etwa 1 GB
-freier Speicher, 330 MB Platte). Mit `compose.nodes.yml` oder ohne Weg von der App zu
+freier Speicher, 313 MB Platte). Mit `compose.nodes.yml` oder ohne Weg von der App zu
 huggingface.co holen Sie das Modell stattdessen mit einem Kommando: `docker compose
 --profile embedding run --rm fetch-embedding-model`, dann `HERD_MODEL_DIR=/models` in die
 `.env` und `docker compose up -d --wait` ([KI.md](KI.md#der-semantische-index)).

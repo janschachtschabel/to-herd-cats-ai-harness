@@ -106,7 +106,7 @@ was du sehen darfst, und bietet an, in den verknüpften Drive-Ordnern zu suchen.
 lokalen Suchmodell findet sie auch, was dasselbe mit anderen Wörtern sagt; dafür verlässt
 nichts den Server. Sie öffnet sich überall mit Strg K.
 
-![Die Suche nach „Kranich“: Seiten, Tickets und eine Nachricht, am Ende das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
+![Die Suche nach „Kranich“: Seiten und Tickets mit der Stelle, an der das Wort steht](../images/tour/de/25-search.webp)
 
 ## KI-Chat
 

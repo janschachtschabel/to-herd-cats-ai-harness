@@ -197,8 +197,8 @@ ohne sie. Für KI:
    einrichten](AGENTEN.md#einen-agenten-einrichten)). Ein Agent wird
    wie eine Person Mitglied von Bereichen, mit einer Rolle im Bereich. Schreibende
    Werkzeuge, die das Haus verlassen (Personen von außen einladen, einen externen
-   Server aufrufen), warten immer auf die Freigabe einer Person, auch das Senden einer E-Mail,
-   es sei denn, die Person, der das Postfach gehört, hat es ohne Nachfrage erlaubt ([Stufen und
+   Server aufrufen), warten immer auf die Freigabe einer Person. Das gilt auch für das
+   Senden einer E-Mail, es sei denn, die Person, der das Postfach gehört, hat es ohne Nachfrage erlaubt ([Stufen und
    Werkzeugfreigaben](AGENTEN.md#stufen-und-werkzeugfreigaben)). „Arbeitet selbstständig“,
    anfangs aus, lässt einen Agenten seine Stufe nutzen, ohne jedes Mal zu fragen; lesen Sie
    vorher [das Risiko](AGENTEN.md#agenten-die-selbstständig-arbeiten). „Von KI pflegen

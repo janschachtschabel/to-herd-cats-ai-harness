@@ -37,7 +37,8 @@ not count them.
   Home/End jump, Enter opens. Whoever may change pages drags them with the
   mouse: onto another page, and it stands below that one, or between two pages. Stay over a
   folded branch for a moment and it opens. The app then says where the page is now and offers
-  "Undo". Nothing can be dragged while the tree is filtered. From the keyboard and on a phone
+  "Undo". If the new place locks the page for AI, the app says so; "Undo" does not lift that
+  lock. Nothing can be dragged while the tree is filtered. From the keyboard and on a phone
   use "More actions" → "Move" (target and position).
 - From eight pages on, the field above the tree filters it by title. The pages above a hit
   stay visible, so one sees where it belongs.

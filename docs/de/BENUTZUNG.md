@@ -7,8 +7,8 @@ Absatz vor und verweist auf das Dokument, in dem alles Weitere steht. Was du sie
 hängt von deinen Rechten ab: Was du nicht sehen darfst, gibt es für dich nicht, auch
 nicht in der Suche.
 
-Links steht die **Seitenleiste**: oben „KI-Chat“ und „Aktivität“, darunter die Gruppen
-„Arbeit“ (Tickets, mein Board, Whiteboards, Kalender, falls eingerichtet E-Mail, Personen), „Bereiche“, „Kanäle“,
+Links steht die **Seitenleiste**: oben „KI-Chat“ (wenn du ein KI-Modell hast) und „Aktivität“, darunter die Gruppen
+„Arbeit“ (Tickets, Mein Board, Whiteboards, Kalender, falls eingerichtet E-Mail, Personen), „Bereiche“, „Kanäle“,
 „Direktnachrichten“ und „KI-Agenten“. Ein Klick auf die Überschrift klappt eine Gruppe zu
 oder auf, und so bleibt sie. Solange du nichts selbst wählst, sind die drei Gruppen offen,
 die du zuletzt benutzt hast. Eine zugeklappte Gruppe zeigt weiter die Seite, auf der du
@@ -105,7 +105,7 @@ was dich betrifft, nach Tagen: Erwähnungen, Antworten, Einladungen, Erinnerunge
 
 ## Tickets
 
-Tickets sind die Aufgaben des Teams. Sie haben einen Schlüssel wie `HC-42`, einen Status, eine zuständige
+Tickets haben einen Schlüssel wie `HC-42`, einen Status, eine zuständige
 Person, eine Priorität und eine Fälligkeit. Unter „Arbeit“ → „Tickets“ siehst du
 zuerst „Meine Tickets“; jeder Bereich hat ein **Board** mit den Status als Spalten,
 eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Auf dem Board ziehst du

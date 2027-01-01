@@ -205,7 +205,7 @@ and kept in sync.
 Ctrl+K opens the search from anywhere. It finds pages, tickets, messages and files you may
 see, and offers to search Drive.
 
-![The search for "Crane": pages, tickets and a message, and at the end the offer to search Drive](images/tour/en/25-search.webp)
+![The search for "Crane": pages and tickets with the place where the word stands](images/tour/en/25-search.webp)
 
 Where the local search model is installed (Administration → AI settings → Semantic index), the search also finds by meaning:
 a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).

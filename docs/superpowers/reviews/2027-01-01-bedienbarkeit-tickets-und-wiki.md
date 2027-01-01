@@ -68,4 +68,9 @@ In README und Dokumenten fanden sich 22 Ungenauigkeiten, vor allem Bildunterschr
 der Suche ohne Treffer, zwei zu großzügig beschriebene Rechte und uneinheitliche Wörter in der
 deutschen Fassung. Alle sind behoben.
 
+Dieselben Prüfer haben die Korrekturen nachgelesen: Alle acht Befunde im Code sind behoben. Neu war
+ein kleiner Fehler (eine spät verarbeitete Änderung setzte einen älteren Namen auf den Eintrag zur
+beobachteten Seite; der Eintrag merkt sich jetzt den Zeitpunkt, `author_at`), dazu acht Stellen in
+den Dokumenten, ebenfalls behoben.
+
 Bekannte Grenze: Eine Liste dessen, was man beobachtet, gibt es nicht; man sieht es an der Seite.

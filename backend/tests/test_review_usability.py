@@ -2,13 +2,19 @@
 page tree): each test states what did not hold before its fix."""
 
 import asyncio
+import uuid
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.principal import Principal
 from app.modules.favorites import service as favorites
+from app.modules.messaging.notification_models import Notification
+from app.modules.messaging.notification_repository import NotificationRepository
 from app.modules.page_watch import service as watching
 from app.modules.tickets.place_repository import PlaceRepository
 from app.modules.wiki.service import PageService
@@ -190,3 +196,34 @@ async def test_an_unread_entry_names_who_changed_the_page_last(
         names.append(entry["author"]["id"])
     me = [(await c.get("/api/auth/me")).json()["user"]["id"] for c in (wiki.editor, wiki.moderator)]
     assert names == me
+
+
+async def test_a_change_handled_late_does_not_take_the_name_of_a_later_one(
+    wiki: Wiki, session: AsyncSession
+) -> None:
+    page = await publish(wiki.moderator, await new_page(wiki.moderator, wiki.space_id, "Urlaub"))
+    await _told(session)
+    await _watch(wiki.viewer, page)
+    await _edit(wiki.editor, page, "neu")
+    await _told(session)
+    viewer, editor, moderator = [
+        uuid.UUID((await c.get("/api/auth/me")).json()["user"]["id"])
+        for c in (wiki.viewer, wiki.editor, wiki.moderator)
+    ]
+    about = Notification.page_id == uuid.UUID(page["id"])
+    entry = (await session.scalars(select(Notification).where(about))).one()
+    repo, page_id, first = (
+        NotificationRepository(session, entry.org_id),
+        uuid.UUID(page["id"]),
+        entry.created_at,
+    )
+    for who, seconds in ((moderator, 3), (editor, 2)):
+        at = first + timedelta(seconds=seconds)
+        await repo.renew_about_page([viewer], page_id, Principal.user(who), at)
+    [shown] = await _entries(wiki.viewer)
+    assert shown["author"]["id"] == str(moderator)
+    # Her own change before the last one, handled late too, does not take the entry away.
+    own = first + timedelta(seconds=2.5)
+    assert not await repo.drop_about_page(viewer, page_id, own)
+    assert len(await _entries(wiki.viewer)) == 1
+    assert await repo.drop_about_page(viewer, page_id, first + timedelta(seconds=4))

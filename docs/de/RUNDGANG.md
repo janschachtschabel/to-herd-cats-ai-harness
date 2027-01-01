@@ -211,7 +211,7 @@ verknüpfen und abgleichen.
 Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets, Nachrichten und Dateien,
 die du sehen darfst, und bietet die Suche in Drive an.
 
-![Die Suche nach „Kranich“: Seiten, Tickets und eine Nachricht, am Ende das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
+![Die Suche nach „Kranich“: Seiten und Tickets mit der Stelle, an der das Wort steht](../images/tour/de/25-search.webp)
 
 Wo das lokale Suchmodell installiert ist (Verwaltung → KI-Einstellungen → Semantischer Index), findet die Suche auch nach der
 Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
