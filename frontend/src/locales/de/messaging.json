@@ -144,7 +144,7 @@
   },
   "activity": {
     "title": "Aktivität",
-    "description": "Was dich betrifft: Erwähnungen, Antworten, Zuweisungen und Kommentare an deinen Tickets, neueste zuerst.",
+    "description": "Was dich betrifft: Erwähnungen, Antworten, Zuweisungen, Kommentare an deinen Tickets und Änderungen an Seiten, die du beobachtest, neueste zuerst.",
     "showDone": "Erledigte zeigen",
     "readAll": "Alle als gelesen markieren",
     "empty": "Nichts Neues für dich.",

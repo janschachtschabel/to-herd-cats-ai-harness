@@ -105,7 +105,7 @@ export function TreeDrag({
       {createPortal(
         <DragOverlay dropAnimation={null}>
           {dragged && (
-            <span className="inline-block max-w-64 cursor-grabbing truncate rounded-md border bg-popover px-2 py-1 text-sm shadow-md">
+            <span className="ml-28 inline-block max-w-64 translate-y-5 cursor-grabbing truncate rounded-md border bg-popover px-2 py-1 text-sm shadow-md">
               {nodes.find((node) => node.id === dragged)?.title}
             </span>
           )}

@@ -50,3 +50,18 @@ Migration `d9b3e7f1a5c4` (Tabelle `ticket_place`, nur Zuwachs), keine Einstellun
 - **API:** `POST /api/tickets/{number}/place`,
   `DELETE /api/spaces/{space_id}/board/{status_id}/order`, `ordered` an den Spalten des Boards,
   Fehler 409 `ticket.place_gone`.
+
+## Seitenbaum: verschieben, Vorlagen, beobachten
+
+Migration `e4a8c2f6b1d7` (Spalte `page.is_template`, Tabelle `page_watch`, Ziel `page_id` der
+Meldungen, nur Zuwachs), keine Einstellung (Entwurf:
+[`2027-01-01-seitenbaum-design.md`](superpowers/specs/2027-01-01-seitenbaum-design.md)).
+
+- **Seiten mit der Maus verschieben:** auf eine andere Seite oder zwischen zwei, mit „Rückgängig“.
+- **Vorlagen:** „Neue Seite“ bietet vier mitgelieferte und die des Bereichs; jede Seite lässt sich
+  als Vorlage verwenden.
+- **Seiten beobachten**, allein oder mit allen darunter: Änderungen anderer stehen in der
+  „Aktivität“.
+- **API:** `GET|PUT|DELETE /api/pages/{id}/watch`, `PUT /api/pages/{id}/template`, `template_id`
+  beim Anlegen einer Seite, `is_template` an Seiten und Baum, Fehler 422
+  `page.template_not_found` und 409 `page_watch.limit`.

@@ -393,6 +393,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `/go/page/<id>`, which holds when it moves). What a browser remembers of a person's use
   (`lastSpace`, `useFolding`) is ids only, under her id. Every created ticket takes its sprint's
   lock before its parent's. Other products are never named in app, code or documents.
+- Page tree (spec `2027-01-01-seitenbaum-design.md`; migration `e4a8c2f6b1d7`, no setting):
+  dragging lives in `wiki/move/` (`treeDrop.ts` pure, the server's own move, the dialog stays the
+  way for keyboard and touch). A template is a page with `is_template`; only
+  `wiki/templates.py` copies one (its text and properties, its AI lock too). Watching is
+  `modules/page_watch` (the person's alone, no audit), told through `page.changed` with reason
+  `page_watch` and target `notification.page_id`: one unread entry a page, members only, never
+  one's own change. e2e `page-tree.spec.mjs`.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

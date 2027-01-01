@@ -67,7 +67,9 @@ others type. Whoever prefers Markdown finds it under "More actions" → "Edit as
 A new page is a draft at first;
 once published, all readers of the space see it. Every save is a **version** that you can
 compare and restore; what is deleted ends up in the trash. With `[[Title]]` you link to
-another page. If you attach a PDF, Word, Excel, PowerPoint, text, Markdown, CSV or
+another page. You put pages in order by dragging them in the tree. "New page" offers **templates**,
+for a meeting for instance, and any page can become one. With the eye beside the title you
+**watch** a page: when somebody changes it, your activity says so. If you attach a PDF, Word, Excel, PowerPoint, text, Markdown, CSV or
 HTML file, its text is converted to Markdown: the attachment list shows its state and offers a **Preview** and **Create as
 page**, and the search finds words from the file. Notes from **Obsidian** come in as they
 are, and a folder of your vault can stay in step with a space: [Obsidian](OBSIDIAN.md). Knowledge
@@ -82,7 +84,7 @@ files under ["Attachments as Markdown"](WIKI.md#attachments-as-markdown-since-m5
 write to two to nine people. You can answer any message in a **thread**, mention someone
 with `@Name` and react with a symbol. Every page and every ticket has a discussion of its
 own. Under **Activity** you find what concerns you, day by day: mentions, replies,
-invitations and reminders. A click on a row takes you there. More in [MESSAGING.md](MESSAGING.md#use).
+invitations, reminders and changes to pages you watch. A click on a row takes you there. More in [MESSAGING.md](MESSAGING.md#use).
 
 ![A channel with an open thread and a ticket card in a message](images/tour/en/11-channel-thread.webp)
 

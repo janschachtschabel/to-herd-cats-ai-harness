@@ -34,8 +34,12 @@ zählt sie nicht mit.
 ### Seiten und Baum
 
 - Links steht der Seitenbaum. Pfeiltasten bewegen, Rechts/Links klappen auf und zu,
-  Pos1/Ende springen, Eingabe öffnet. Verschieben und Sortieren geht über „Weitere
-  Aktionen“ → „Verschieben“ (Ziel und Stelle); Ziehen mit der Maus gibt es nicht.
+  Pos1/Ende springen, Eingabe öffnet. Wer Seiten ändern darf, zieht sie mit
+  der Maus: auf eine andere Seite, dann steht sie darunter, oder zwischen zwei Seiten.
+  Bleibt man kurz über einem zugeklappten Zweig, klappt er auf. Danach sagt die App, wo die
+  Seite jetzt steht, und bietet „Rückgängig“ an. Solange der Baum gefiltert ist, lässt sich
+  nichts ziehen. Mit der Tastatur und auf dem Telefon geht es über „Weitere Aktionen“ →
+  „Verschieben“ (Ziel und Stelle).
 - Ab acht Seiten filtert das Feld über dem Baum nach dem Titel. Die Seiten über einem
   Treffer bleiben stehen, damit man sieht, wohin er gehört.
 - „+“ in der Zeile einer Seite legt eine Seite darunter an. Was man zuklappt, bleibt in
@@ -51,6 +55,29 @@ zählt sie nicht mit.
   nicht, ist der Link als fehlend markiert, und wer Seiten anlegen darf, kann sie von
   dort anlegen.
 - Höchstens 16 Ebenen, 200.000 Zeichen Markdown je Seite.
+
+### Vorlagen für neue Seiten
+
+„Neue Seite“ fragt nach einer Vorlage. Mitgeliefert sind Besprechung, Entscheidung, Anleitung
+und Projekt, in der Sprache der Oberfläche. Eigene macht, wer die Seite ändern darf: Seite
+öffnen, „Weitere Aktionen“ → „Als Vorlage verwenden“. Die Seite bleibt eine gewöhnliche Seite,
+die man weiter bearbeitet; im Baum trägt sie ein Zeichen, und der Bereich bietet sie bei
+„Neue Seite“ an. „Nicht mehr als Vorlage verwenden“ nimmt das zurück.
+
+Die neue Seite bekommt eine Kopie von Text und Eigenschaften; spätere Änderungen an der Vorlage
+ändern sie nicht. Tags und angehängte Dateien kommen nicht mit, ein Bild im Text bleibt eine
+Datei der Vorlage. Ist die Vorlage für KI gesperrt, ist es auch die neue Seite. Vorlagen gelten
+in ihrem Bereich; Ausfuhr und Einfuhr nehmen das Zeichen nicht mit.
+
+### Seiten beobachten
+
+Das Auge neben dem Titel einer Seite stellt ein, ob man von ihren Änderungen hört: „Nur diese
+Seite“ oder „Mit allen Seiten darunter“. Ändert jemand anderes sie, steht es in der „Aktivität“,
+mit dem Namen und dem Weg zur Seite; eine neu veröffentlichte Seite darunter zählt dazu. Bis man
+den Eintrag gelesen hat, bleibt es bei dem einen, wie oft auch gespeichert wird. Eigene
+Änderungen, Entwürfe und Beiträge in der Diskussion melden sich nicht. Niemand sonst sieht, was
+man beobachtet. Es geht in Bereichen, in denen man Mitglied ist oder die allen offen stehen, für
+höchstens 200 Seiten; wer einen Bereich nicht mehr lesen darf, hört nichts mehr von ihm.
 
 ### Zwei Editoren
 

@@ -144,7 +144,7 @@
   },
   "activity": {
     "title": "Activity",
-    "description": "What concerns you: mentions, replies, assignments and comments on your tickets, newest first.",
+    "description": "What concerns you: mentions, replies, assignments, comments on your tickets and changes to pages you watch, newest first.",
     "showDone": "Show done",
     "readAll": "Mark all as read",
     "empty": "Nothing new for you.",

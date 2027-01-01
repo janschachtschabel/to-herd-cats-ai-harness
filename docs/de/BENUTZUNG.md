@@ -73,6 +73,9 @@ unter „Weitere Aktionen“ → „Als Markdown bearbeiten“. Eine
 neue Seite ist zuerst ein Entwurf; veröffentlicht sehen sie alle Leser des Bereichs.
 Jede Speicherung ist eine **Version**, die du vergleichen und wiederherstellen kannst;
 Gelöschtes landet im Papierkorb. Mit `[[Titel]]` verlinkst du eine andere Seite.
+Seiten ordnest du, indem du sie im Baum mit der Maus ziehst. „Neue Seite“ bietet **Vorlagen** an,
+etwa für eine Besprechung, und jede Seite kann selbst eine werden. Mit dem Auge neben dem Titel
+**beobachtest** du eine Seite: Ändert sie jemand, steht es in deiner Aktivität.
 Hängst du eine PDF-, Word-, Excel-, PowerPoint-, Text-, Markdown-, CSV- oder HTML-Datei an,
 wird ihr Text in Markdown umgewandelt: die Anhangsliste zeigt den Stand, bietet eine **Vorschau** und **Als Seite
 anlegen**, und die Suche findet Wörter aus der Datei. Notizen aus **Obsidian** kommen an,
@@ -90,8 +93,8 @@ wie sie sind, und ein Ordner deines Vaults kann mit einem Bereich gleich bleiben
 schreibst du an zwei bis neun Personen. Auf jede Nachricht kannst du in einem
 **Thread** antworten, mit `@Name` jemanden erwähnen und mit einem Zeichen reagieren.
 Jede Seite und jede Aufgabe hat eine eigene Diskussion. Unter **Aktivität** findest du,
-was dich betrifft, nach Tagen: Erwähnungen, Antworten, Einladungen und Erinnerungen. Ein
-Klick auf eine Zeile führt dorthin. Mehr in
+was dich betrifft, nach Tagen: Erwähnungen, Antworten, Einladungen, Erinnerungen und
+Änderungen an Seiten, die du beobachtest. Ein Klick auf eine Zeile führt dorthin. Mehr in
 [NACHRICHTEN.md](NACHRICHTEN.md#bedienung).
 
 ![Ein Kanal mit geöffnetem Thread und einer Ticketkarte in einer Nachricht](../images/tour/de/11-channel-thread.webp)
