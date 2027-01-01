@@ -34,6 +34,8 @@ dependencies = [
     "icalendar>=7.3,<7.4",
     "idna>=3.20",
     "pypdf>=7.4,<8",
+    "markdown-it-py>=4.0,<5",
+    "xlsxwriter>=3.2.5,<4",
 ]
 
 [project.optional-dependencies]
