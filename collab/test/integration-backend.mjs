@@ -145,6 +145,11 @@ export async function startBackend() {
         ...(cookie ? { Cookie: cookie } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch((error) => {
+      // "fetch failed" alone says nothing: the cause, and what the backend said last.
+      const why = error.cause?.code ?? error.cause?.message ?? error.message;
+      const ended = backend.exitCode ?? backend.signalCode ?? "running";
+      throw new Error(`${method} ${path}: ${why} (backend ${ended})\n${output}`, { cause: error });
     });
     const text = await response.text();
     return {
