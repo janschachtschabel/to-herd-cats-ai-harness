@@ -8,10 +8,17 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.access import Action, Actor, require, visible_space_ids
+from app.core.access import Action, Actor, member_space_ids, require, visible_space_ids
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict, NotFound
-from app.core.pagination import Page, PageParams, decode_id_cursor, id_page
+from app.core.pagination import (
+    Page,
+    PageParams,
+    decode_cursor,
+    decode_id_cursor,
+    encode_cursor,
+    id_page,
+)
 from app.modules.audit.recorder import record
 from app.modules.boards.live import announce
 from app.modules.boards.models import MAX_BOARDS, Board
@@ -26,7 +33,8 @@ def board_not_found() -> NotFound:
 @dataclass(frozen=True, slots=True)
 class BoardView:
     board: Board
-    elements: int  # notes, texts and frames on it
+    elements: int  # what lies on it, connections not counted
+    space_name: str = ""  # where boards of several spaces stand together
 
 
 class BoardService:
@@ -50,6 +58,20 @@ class BoardService:
         counts = await self._repo(actor).elements([b.id for b in rows])
         views = [BoardView(b, counts.get(b.id, 0)) for b in rows]
         return id_page(views, params.limit, lambda view: view.board.id)
+
+    async def overview(self, actor: Actor, params: PageParams) -> Page[BoardView]:
+        """The boards of every space the actor belongs to, the one changed last first; never
+        by admin power."""
+        await self._switched_on(actor)
+        after = decode_cursor(params.cursor) if params.cursor else None
+        repo = self._repo(actor)
+        rows = await repo.latest(member_space_ids(actor), after, params.limit + 1)
+        shown = rows[: params.limit]
+        counts = await repo.elements([board.id for board, _ in shown])
+        views = [BoardView(board, counts.get(board.id, 0), name) for board, name in shown]
+        last = shown[-1][0] if len(rows) > params.limit else None
+        cursor = encode_cursor(last.updated_at, last.id) if last else None
+        return Page[BoardView](items=views, next_cursor=cursor)
 
     async def create(self, actor: Actor, space_id: uuid.UUID, title: str) -> Board:
         await self._switched_on(actor)

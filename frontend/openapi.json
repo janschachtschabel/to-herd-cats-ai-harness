@@ -4304,6 +4304,73 @@
         "title": "BoardCreate",
         "type": "object"
       },
+      "BoardFound": {
+        "description": "In the list across spaces.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "elements": {
+            "title": "Elements",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "no_ai": {
+            "title": "No Ai",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "space_name": {
+            "title": "Space Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "space_id",
+          "title",
+          "no_ai",
+          "version",
+          "revision",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "elements",
+          "space_name"
+        ],
+        "title": "BoardFound",
+        "type": "object"
+      },
       "BoardItemOut": {
         "properties": {
           "author": {
@@ -4373,6 +4440,13 @@
             "title": "Version",
             "type": "integer"
           },
+          "votes": {
+            "items": {
+              "$ref": "#/components/schemas/VotesOut"
+            },
+            "title": "Votes",
+            "type": "array"
+          },
           "w": {
             "title": "W",
             "type": "integer"
@@ -4403,6 +4477,7 @@
           "source_id",
           "target_id",
           "author",
+          "votes",
           "suggested",
           "deleted",
           "version",
@@ -12305,14 +12380,16 @@
           "note",
           "text",
           "frame",
-          "connection"
+          "connection",
+          "sticker",
+          "image"
         ],
         "title": "ItemKind",
         "type": "string"
       },
       "ItemNew": {
         "additionalProperties": false,
-        "description": "`id` is made by the sender, so the same request sent again makes nothing twice (409\n`board.item_exists`). A connection has its two ends and no place of its own.",
+        "description": "`id` is made by the sender, so the same request sent again makes nothing twice (409\n`board.item_exists`). A connection has its two ends and no place of its own. A picture\ncomes with its file (`POST \u2026/images`), never here.",
         "properties": {
           "color": {
             "$ref": "#/components/schemas/ItemColor",
@@ -17004,6 +17081,33 @@
           "items"
         ],
         "title": "Page[BackupRunOut]",
+        "type": "object"
+      },
+      "Page_BoardFound_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BoardFound"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[BoardFound]",
         "type": "object"
       },
       "Page_BoardListed_": {
@@ -27197,6 +27301,43 @@
           "run_id"
         ],
         "title": "VersionSummaryOut",
+        "type": "object"
+      },
+      "VoteSymbol": {
+        "enum": [
+          "up",
+          "down",
+          "star",
+          "heart",
+          "smile",
+          "party",
+          "think",
+          "surprised"
+        ],
+        "title": "VoteSymbol",
+        "type": "string"
+      },
+      "VotesOut": {
+        "description": "`mine`: the reader is among them. Who else is, nobody is told.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "symbol": {
+            "$ref": "#/components/schemas/VoteSymbol"
+          }
+        },
+        "required": [
+          "symbol",
+          "count",
+          "mine"
+        ],
+        "title": "VotesOut",
         "type": "object"
       },
       "WhiteboardOut": {
@@ -38055,6 +38196,68 @@
         ]
       }
     },
+    "/api/boards": {
+      "get": {
+        "description": "The boards of every space one belongs to, the one changed last first.",
+        "operationId": "list_all_boards_api_boards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_BoardFound_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List All Boards",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
     "/api/boards/{board_id}": {
       "delete": {
         "description": "One's own with `board.edit`, another person's with `board.moderate`.",
@@ -38247,6 +38450,181 @@
         ]
       }
     },
+    "/api/boards/{board_id}/images": {
+      "post": {
+        "description": "A JPEG of at most 1 MiB and 2,000 pixels a side (415 `board.image_type`, 422\n`board.image_too_large`), without its metadata, and the element that shows it.",
+        "operationId": "add_board_image_api_boards__board_id__images_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "x",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": -1000000,
+              "title": "X",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "y",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": -1000000,
+              "title": "Y",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "w",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 20000,
+              "minimum": 20,
+              "title": "W",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "h",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 20000,
+              "minimum": 20,
+              "title": "H",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "z",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 1000000,
+              "minimum": -1000000,
+              "title": "Z",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Board Image",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/api/boards/{board_id}/images/{item_id}": {
+      "get": {
+        "description": "An element's picture never changes, so the browser may keep it for a day.",
+        "operationId": "read_board_image_api_boards__board_id__images__item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Board Image",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
     "/api/boards/{board_id}/items": {
       "get": {
         "description": "What changed after the revision `since`, oldest change first, deleted items by their\nid. `live=true` leaves those out, for the first look at a board; whoever used it asks for\nthe changes since the first answer's `revision` next.",
@@ -38325,6 +38703,127 @@
         ]
       }
     },
+    "/api/boards/{board_id}/items/{item_id}/votes/{symbol}": {
+      "delete": {
+        "operationId": "take_vote_back_api_boards__board_id__items__item_id__votes__symbol__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/VoteSymbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Vote Back",
+        "tags": [
+          "boards"
+        ]
+      },
+      "put": {
+        "description": "One's own vote on an element; `up` takes the place of `down` and the other way round.\nWhoever reads the board may vote.",
+        "operationId": "vote_api_boards__board_id__items__item_id__votes__symbol__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/VoteSymbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vote",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
     "/api/boards/{board_id}/restore": {
       "post": {
         "description": "Takes a deletion back, within 30 days.",
@@ -38364,6 +38863,50 @@
           }
         },
         "summary": "Restore Board",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/api/boards/{board_id}/votes": {
+      "delete": {
+        "description": "Every vote of everybody goes, for a new round; there is no way back.",
+        "operationId": "clear_votes_api_boards__board_id__votes_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "board_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Board Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardItemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear Votes",
         "tags": [
           "boards"
         ]

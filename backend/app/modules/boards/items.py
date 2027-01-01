@@ -5,7 +5,7 @@ changed item gets a revision of its own. It goes by an item's `version`: one som
 or deleted meanwhile refuses the whole change (409 `board.item_conflict` with the ids)."""
 
 import uuid
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.exc import IntegrityError
@@ -16,14 +16,21 @@ from app.core.authorship import Authorship, acting
 from app.core.clock import SYSTEM_CLOCK, Clock
 from app.core.errors import Conflict, ValidationFailed
 from app.modules.boards.item_models import (
-    LABEL_MAX,
     MAX_CONNECTIONS,
     MAX_ELEMENTS,
+    MAX_IMAGES,
     BoardItem,
     ItemKind,
 )
 from app.modules.boards.item_repository import BoardItemRepository
-from app.modules.boards.item_schemas import BoardChanges, ItemChange, ItemNew, ItemRef, fitting
+from app.modules.boards.item_schemas import (
+    WORDS_REFUSED,
+    BoardChanges,
+    ItemChange,
+    ItemMade,
+    ItemRef,
+    fitting,
+)
 from app.modules.boards.live import announce
 from app.modules.boards.models import Board
 from app.modules.boards.service import BoardService
@@ -71,6 +78,17 @@ class BoardItemService:
             await announce(self.session, acting(actor, by), board)
         return Contents(list(work.touched.values()), board.revision)
 
+    async def make(self, actor: Actor, board_id: uuid.UUID, item: ItemMade) -> Contents:
+        """One item of the actor's own, of a kind no change can name (`images.py`)."""
+        board = await BoardService(self.session).reach(
+            actor, board_id, Action.BOARD_EDIT, lock=True
+        )
+        work = _Change(self.session, actor, board, self.clock)
+        await work.create([item])
+        await self.session.flush()
+        await announce(self.session, actor, board)
+        return Contents(list(work.touched.values()), board.revision)
+
 
 class _Change:
     """One change under the board's lock."""
@@ -114,7 +132,9 @@ class _Change:
             item.deleted_at = None
             self._touch(item)
 
-    async def create(self, new: list[ItemNew], *, by: Authorship | None, suggested: bool) -> None:
+    async def create(
+        self, new: Sequence[ItemMade], *, by: Authorship | None = None, suggested: bool = False
+    ) -> None:
         if not new:
             return
         await self.session.flush()
@@ -136,7 +156,7 @@ class _Change:
         if taken := await self.items.taken(ids):
             raise Conflict(code="board.item_exists", details={"ids": [str(i) for i in taken]})
 
-    async def _add(self, new: list[ItemNew], by: Authorship | None, suggested: bool) -> None:
+    async def _add(self, new: list[ItemMade], by: Authorship | None, suggested: bool) -> None:
         author = by.principal if by else self.actor.principal
         rows = [
             BoardItem(
@@ -174,7 +194,7 @@ class _Change:
             if "text" in values:
                 words = fitting(ItemKind(item.kind), str(values["text"]))
                 if words is None:
-                    raise ValidationFailed(f"At most {LABEL_MAX} characters")
+                    raise ValidationFailed(WORDS_REFUSED)
                 values["text"] = words
             different = {k: v for k, v in values.items() if getattr(item, k) != v}
             for name, value in different.items():
@@ -215,6 +235,9 @@ class _Change:
 
     async def _room_for(self, kinds: list[ItemKind]) -> None:
         tally = await self.items.tally()
+        images = kinds.count(ItemKind.IMAGE)
+        if images and tally.images + images > MAX_IMAGES:
+            raise Conflict(code="board.images_full", details={"images": MAX_IMAGES})
         connections = kinds.count(ItemKind.CONNECTION)
         if (
             tally.elements + len(kinds) - connections > MAX_ELEMENTS

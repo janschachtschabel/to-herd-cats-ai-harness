@@ -24,6 +24,7 @@ from app.modules.automations import router as automations_router
 from app.modules.backup_drive.router import router as backup_drive_router
 from app.modules.backups.router import router as backups_router
 from app.modules.boards import router as boards
+from app.modules.boards.extra_router import board_extras
 from app.modules.calendars import availability_router as calendar_availability
 from app.modules.calendars import event_router as calendar_events
 from app.modules.calendars import feed_router as calendar_feeds
@@ -161,7 +162,9 @@ def api_router() -> APIRouter:
     api.include_router(calendars.calendar_settings)
     api.include_router(integrations.integration_settings)
     api.include_router(boards.space_boards, dependencies=COUNTED)
+    api.include_router(boards.all_boards)
     api.include_router(boards.boards, dependencies=COUNTED)
+    api.include_router(board_extras, dependencies=COUNTED)
     api.include_router(boards.board_settings)
     api.include_router(assistant.assistant, dependencies=COUNTED)
     api.include_router(assistant.assistant_settings)

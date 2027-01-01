@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.boards.image_models import BoardImage
 from app.modules.boards.item_models import BoardItem, ItemKind
 
 
@@ -14,6 +15,7 @@ from app.modules.boards.item_models import BoardItem, ItemKind
 class Tally:
     elements: int
     connections: int
+    images: int
 
 
 class BoardItemRepository:
@@ -63,13 +65,31 @@ class BoardItemRepository:
 
     async def tally(self) -> Tally:
         connects = BoardItem.kind == ItemKind.CONNECTION
-        stmt = select(func.count().filter(~connects), func.count().filter(connects)).where(
+        stmt = select(
+            func.count().filter(~connects),
+            func.count().filter(connects),
+            func.count().filter(BoardItem.kind == ItemKind.IMAGE),
+        ).where(
             BoardItem.org_id == self.org_id,
             BoardItem.board_id == self.board_id,
             BoardItem.deleted_at.is_(None),
         )
-        elements, connections = (await self.session.execute(stmt)).one()
-        return Tally(elements, connections)
+        elements, connections, images = (await self.session.execute(stmt)).one()
+        return Tally(elements, connections, images)
+
+    async def picture(self, item_id: uuid.UUID) -> bytes | None:
+        """Of an element that is there."""
+        stmt = (
+            select(BoardImage.data)
+            .join(BoardItem, BoardItem.id == BoardImage.item_id)
+            .where(
+                BoardItem.org_id == self.org_id,
+                BoardItem.board_id == self.board_id,
+                BoardItem.id == item_id,
+                BoardItem.deleted_at.is_(None),
+            )
+        )
+        return await self.session.scalar(stmt)
 
     async def add(self, items: list[BoardItem]) -> None:
         self.session.add_all(items)

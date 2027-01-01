@@ -3,7 +3,7 @@
 A note is in the smallest frame that holds its middle. Read is frame by frame, from top left
 to bottom right, then what is in no frame, then what is joined with what."""
 
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
@@ -15,6 +15,7 @@ GAP = 20
 COLUMNS = 4  # of new notes in no frame
 LOOKED_AT = 400  # places tried beside or below what is there
 WRAPPED = 500  # characters of a note in one line
+JOINS, HOLDS = ItemKind.CONNECTION, ItemKind.FRAME  # all other kinds lie in frames
 NAMED = 60  # characters of a note's text where a connection names it
 
 
@@ -87,15 +88,20 @@ def holds(frame: Item, box: Box) -> bool:
     )
 
 
-def as_text(items: Collection[Item]) -> str:
+def as_text(items: Collection[Item], votes: Mapping[UUID, Mapping[str, int]] | None = None) -> str:
+    """`votes`: how many voted what on an element; said before its words, so that none of
+    them can claim any."""
+    marks = {i.id: _mark(i, (votes or {}).get(i.id, {})) for i in items}
     frames = _by_place([i for i in items if i.kind == ItemKind.FRAME])
-    words = _by_place([i for i in items if i.kind in (ItemKind.NOTE, ItemKind.TEXT)])
-    within: dict[UUID | None, list[Item]] = {}
+    words = _by_place([i for i in items if i.kind not in (JOINS, HOLDS)])
+    within: dict[UUID | None, list[str]] = {}
     for item in words:
         frame = frame_of(item, frames)
-        within.setdefault(frame.id if frame else None, []).append(item)
+        line = _line(item, marks[item.id])
+        within.setdefault(frame.id if frame else None, []).append(line)
     parts = [
-        _section(f"## Frame {_name(f)} (id={f.id}{_mark(f)})", within.get(f.id, [])) for f in frames
+        _section(f"## Frame {_name(f)} (id={f.id}){marks[f.id]}", within.get(f.id, []))
+        for f in frames
     ]
     if loose := within.get(None):
         parts.append(_section("## In no frame" if frames else "## Notes", loose))
@@ -112,12 +118,11 @@ def as_text(items: Collection[Item]) -> str:
     return "\n\n".join(parts) or "(the board is empty)"
 
 
-def _section(head: str, lines: Sequence[Item | str]) -> str:
-    said = [line if isinstance(line, str) else _line(line) for line in lines]
-    return "\n".join([head, *(said or ["(empty)"])])
+def _section(head: str, lines: Sequence[str]) -> str:
+    return "\n".join([head, *(lines or ["(empty)"])])
 
 
-def _line(item: Item) -> str:
+def _line(item: Item, mark: str) -> str:
     """A note's own lines are indented, and short enough that a part of the text always ends
     with a line: none of its words ever stands where an item begins."""
     lines = [
@@ -125,12 +130,14 @@ def _line(item: Item) -> str:
         for line in item.text.splitlines()
         for at in range(0, max(len(line), 1), WRAPPED)
     ]
-    text = "\n  ".join(lines) or "(empty)"
-    return f"- {item.kind} id={item.id}{_mark(item)}: {text}"
+    nothing = "(no description)" if item.kind == ItemKind.IMAGE else "(empty)"
+    text = "\n  ".join(lines) or nothing
+    return f"- {item.kind} id={item.id}{mark}: {text}"
 
 
-def _mark(item: Item) -> str:
-    return " (suggestion)" if item.suggested else ""
+def _mark(item: Item, votes: Mapping[str, int]) -> str:
+    counts = ", ".join(f"{symbol} {count}" for symbol, count in votes.items())
+    return (" (suggestion)" if item.suggested else "") + (f" (votes: {counts})" if counts else "")
 
 
 def _end(item: Item) -> str:
@@ -154,7 +161,7 @@ def place(
 ) -> list[Box]:
     """Free places for `count` notes: in the frame while it has room, else beside `near`,
     else to the right of everything. Nothing there is covered, nor a place in `besides`."""
-    taken = [_box(i) for i in items if i.kind in (ItemKind.NOTE, ItemKind.TEXT)]
+    taken = [_box(i) for i in items if i.kind not in (JOINS, HOLDS)]
     frames = [_box(i) for i in items if i.kind == ItemKind.FRAME]
     found: list[Box] = []
     if frame is not None:

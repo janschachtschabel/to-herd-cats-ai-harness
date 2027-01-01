@@ -19,6 +19,7 @@ from app.core.telemetry import configure_tracing
 from app.demo.runner import DemoRunner
 from app.mcp.endpoint import router as mcp_endpoint
 from app.modules.backups.replacing import replace_runner
+from app.modules.boards.images import IMAGE_MAX_BYTES
 from app.modules.maintenance.cache import in_maintenance, maintenance_cache
 from app.modules.maintenance.middleware import MaintenanceMiddleware
 from app.modules.messaging.live import LiveHub
@@ -45,6 +46,7 @@ def body_limits(settings: Settings) -> list[RouteLimit]:
             settings.calendar_import_max_bytes,
         ),
         RouteLimit("PUT", re.compile(r"/api/auth/me/photo"), PHOTO_MAX_BYTES),
+        RouteLimit("POST", re.compile(r"/api/boards/[^/]+/images"), IMAGE_MAX_BYTES),
         RouteLimit("PUT", re.compile(r"/api/obsidian/vault/files"), settings.attachment_max_bytes),
         RouteLimit("POST", re.compile(r"/api/backups/archives"), settings.backup_upload_max_bytes),
     ]

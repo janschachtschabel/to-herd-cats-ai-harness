@@ -2,8 +2,9 @@
 (`deleted=True`, the way back)."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.boards.item_models import BoardItem, ItemKind
@@ -47,8 +48,24 @@ class BoardRepository:
             stmt = stmt.where(Board.id < after)
         return list(await self.session.scalars(stmt.order_by(Board.id.desc()).limit(limit)))
 
+    async def latest(
+        self, spaces: Select[uuid.UUID], after: tuple[datetime, uuid.UUID] | None, limit: int
+    ) -> list[tuple[Board, str]]:
+        """Of several spaces, the one changed last first, each with its space's name."""
+        stmt = (
+            select(Board, Space.name)
+            .join(Space, Space.id == Board.space_id)
+            .where(
+                Board.org_id == self.org_id, Board.deleted_at.is_(None), Board.space_id.in_(spaces)
+            )
+        )
+        if after is not None:
+            stmt = stmt.where(tuple_(Board.updated_at, Board.id) < after)
+        stmt = stmt.order_by(Board.updated_at.desc(), Board.id.desc()).limit(limit)
+        return [(board, name) for board, name in await self.session.execute(stmt)]
+
     async def elements(self, board_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
-        """How many notes, texts and frames lie on each board."""
+        """How many things lie on each board, connections not counted."""
         stmt = (
             select(BoardItem.board_id, func.count())
             .where(

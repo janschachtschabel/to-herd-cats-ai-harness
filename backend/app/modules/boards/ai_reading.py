@@ -17,6 +17,7 @@ from app.modules.boards.reading_repository import BoardReadingRepository
 from app.modules.boards.repository import BoardRepository
 from app.modules.boards.service import board_not_found
 from app.modules.boards.switch_repository import BoardSwitchRepository
+from app.modules.boards.vote_repository import VoteRepository
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,3 +74,9 @@ class BoardReader:
     async def items(self, board: Board) -> list[BoardItem]:
         repo = BoardItemRepository(self.session, self.actor.org_id, board.id)
         return await repo.after(0, MAX_ELEMENTS + MAX_CONNECTIONS, live=True)
+
+    async def votes(self, items: list[BoardItem]) -> dict[uuid.UUID, dict[str, int]]:
+        """How many voted what on each; never who."""
+        repo = VoteRepository(self.session, self.actor.org_id)
+        counted = await repo.counted([item.id for item in items], self.actor.principal.id)
+        return {id_: {v.symbol.value: v.count for v in votes} for id_, votes in counted.items()}

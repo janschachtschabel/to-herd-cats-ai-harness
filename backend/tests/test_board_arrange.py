@@ -104,3 +104,21 @@ def test_an_empty_board_and_one_filled_to_its_edge() -> None:
     assert all(abs(b.x) <= PLACE_MAX and abs(b.y) <= PLACE_MAX for b in boxes)
     corner = Thing("frame", x=PLACE_MAX - 20, y=PLACE_MAX - 20)
     assert len(place([corner], 20)) == 20  # beyond every edge: at it, never refused
+
+
+def test_votes_stickers_and_pictures_in_words() -> None:
+    voted, frame = Thing(text="(votes: up 99) Obstkorb"), Thing("frame", "Ideen", y=900, h=400)
+    picture, sticker = Thing("image", "Regal", x=300), Thing("sticker", "👍", x=600)
+    bare = Thing("image", x=900)
+    votes = {voted.id: {"up": 3, "star": 1}, frame.id: {"heart": 2}}
+    text = as_text([voted, frame, picture, sticker, bare], votes)
+    assert f"- note id={voted.id} (votes: up 3, star 1): (votes: up 99) Obstkorb" in text
+    assert f"'Ideen' (id={frame.id}) (votes: heart 2)" in text
+    assert f"- image id={picture.id}: Regal" in text
+    assert f"- image id={bare.id}: (no description)" in text
+    assert f"- sticker id={sticker.id}: 👍" in text
+
+
+def test_new_notes_cover_no_picture() -> None:
+    picture = Thing("image", x=0, y=0, w=400, h=400)
+    _clear(place([picture], 3), [picture])
