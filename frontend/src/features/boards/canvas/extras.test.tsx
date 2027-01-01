@@ -109,6 +109,40 @@ it('pictures are put down one after another; one that is none is named', async (
   await waitFor(() => expect(thing(id).querySelector('img')).toHaveAttribute('src', `/picture/${id}`)) // prettier-ignore
 })
 
+it('a picture that arrives while she writes leaves her there', async () => {
+  const { server, user } = await open([{ id: 'n', text: 'Hallo' }])
+  let done!: (made: Awaited<ReturnType<typeof asBoardPicture>>) => void
+  vi.mocked(asBoardPicture).mockReturnValueOnce(new Promise((resolve) => (done = resolve)))
+  await user.upload(screen.getByLabelText('Bild', { selector: 'input' }), photo())
+  expect(screen.getByText(/„katze.png“ wird eingefügt/)).toBeVisible()
+  fireEvent.keyDown(thing('n'), { key: 'Enter' })
+  const field = await screen.findByRole('textbox')
+  await waitFor(() => expect(field).toHaveFocus())
+  done({ jpeg: new Blob(['abc']), w: 320, h: 200 })
+  await waitFor(() => expect(ofKind(server, 'image')).toHaveLength(1))
+  await waitFor(() => expect(screen.queryByText(/wird eingefügt/)).toBeNull())
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  expect(field).toHaveFocus()
+  expect(thing('n')).toHaveClass('selected')
+})
+
+it('a dropped file that is no picture is named', async () => {
+  await open([])
+  vi.mocked(asBoardPicture).mockRejectedValueOnce(new NotAPicture())
+  const files = [new File(['x'], 'plan.pdf', { type: 'application/pdf' })]
+  fireEvent.drop(screen.getByRole('region', { name: /Ideen/ }), { dataTransfer: { types: ['Files'], files } }) // prettier-ignore
+  expect(await screen.findByText(/„plan.pdf“ wurde nicht eingefügt/)).toBeVisible()
+})
+
+it('Escape in the stickers leaves the choice on the board', async () => {
+  const { user } = await open([{ id: 'n', text: 'Hallo' }])
+  choose('n')
+  await user.click(button('Aufkleber'))
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(thing('n')).toHaveClass('selected')
+})
+
 it('a lost answer makes no second picture', async () => {
   const { server, user } = await open([])
   server.refuse.push({ error: new TypeError('Failed to fetch'), after: true })
@@ -181,6 +215,38 @@ it('frames are played one after another by keys and buttons, and end', async () 
   at('1 von 3 Anfang')
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('begun by the keyboard, one Escape ends the playing', async () => {
+  const { user } = await open(frames, false)
+  button('Rahmen abspielen').focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('dialog')).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('gives the screen back also when the browser was late', async () => {
+  let enter!: () => void
+  const exit = vi.fn(() => Promise.resolve())
+  const root = document.documentElement
+  Object.assign(root, {
+    requestFullscreen: () => new Promise<void>((resolve) => (enter = resolve)),
+  })
+  Object.assign(document, { exitFullscreen: exit })
+  try {
+    const { user } = await open(frames, false)
+    await user.click(button('Rahmen abspielen'))
+    await user.click(button('Beenden'))
+    expect(exit).not.toHaveBeenCalled()
+    Object.defineProperty(document, 'fullscreenElement', { value: root, configurable: true })
+    enter()
+    await waitFor(() => expect(exit).toHaveBeenCalled())
+  } finally {
+    Reflect.deleteProperty(root, 'requestFullscreen')
+    Reflect.deleteProperty(document, 'exitFullscreen')
+    Reflect.deleteProperty(document, 'fullscreenElement')
+  }
 })
 
 it('one votes while the frames are played', async () => {

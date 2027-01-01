@@ -1,4 +1,4 @@
-import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
+import { Handle, NodeResizer, Position, useViewportStore, type NodeProps } from '@xyflow/react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { LEAST } from './actions'
@@ -11,17 +11,30 @@ import { SuggestionButtons } from './SuggestionButtons'
 import { VoteChips } from './VoteChips'
 import { WordsEditor } from './WordsEditor'
 
+/** Pixels on the screen: on anything smaller the corners would leave no place to move it by. */
+const ROOM_FOR_CORNERS = 44
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left]
 
 /** What every thing on a board has: corners to pull and a point on each side to begin a
  *  connection from. */
-export function Grips({ selected, keepsShape }: { selected: boolean; keepsShape?: boolean }) {
+export function Grips({
+  item,
+  selected,
+  keepsShape,
+}: {
+  item: Item
+  selected: boolean
+  keepsShape?: boolean
+}) {
   const { canEdit, editing, resized } = useBoardContext()
+  const small = useViewportStore(
+    (s) => Math.min(item.w, item.h) * s.transform[2] < ROOM_FOR_CORNERS,
+  )
   return (
     <>
       {canEdit && (
         <NodeResizer
-          isVisible={selected && editing === null}
+          isVisible={selected && editing === null && !small}
           keepAspectRatio={keepsShape}
           minWidth={LEAST}
           minHeight={LEAST}
@@ -80,7 +93,7 @@ export function Words({
   const note = item.kind === 'note'
   return (
     <>
-      <Grips selected={selected} />
+      <Grips item={item} selected={selected} />
       <div
         data-color={note ? item.color : undefined}
         className={cn(
@@ -115,7 +128,7 @@ export function Frame({ id, data: { item }, selected }: NodeProps<BoardNode>) {
   const { editing } = useBoardContext()
   return (
     <>
-      <Grips selected={selected} />
+      <Grips item={item} selected={selected} />
       <div
         data-color={item.color}
         className={cn(

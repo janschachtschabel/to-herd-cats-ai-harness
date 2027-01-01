@@ -222,7 +222,8 @@
       "image_type": "That is not a picture that can be stored here.",
       "image_too_large": "This picture has too many pixels.",
       "image_bytes": "This picture is too large.",
-      "images_full": "This whiteboard already holds 100 pictures. Delete one you no longer need."
+      "images_full": "This whiteboard already holds 100 pictures. Delete one you no longer need.",
+      "images_kept": "Too many pictures were added to this whiteboard and deleted again. Deleted pictures still count for 30 days."
     }
   }
 }

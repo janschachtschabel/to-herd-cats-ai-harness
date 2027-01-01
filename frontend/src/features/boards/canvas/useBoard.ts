@@ -55,7 +55,7 @@ export function useBoard(
     [focus, setSelected],
   )
   const vote = useVotes(sync, extras, setSaid)
-  const addImages = useImages(sync, extras, { room, say: setSaid, made: choose })
+  const images = useImages(sync, extras, choose)
 
   const startEditing = useCallback(
     (id: string) => {
@@ -143,13 +143,16 @@ export function useBoard(
     board,
     focus,
     onFocus,
-    said,
-    setSaid,
+    said: [said, images.said].filter(Boolean).join(' ') || null,
+    hush: () => {
+      setSaid(null)
+      images.forget()
+    },
     choose,
     inSight,
     add,
     addSticker,
-    addImages,
+    addImages: images.add,
     connect,
   }
 }

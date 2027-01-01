@@ -4,6 +4,7 @@ is held, as for a change, so every voted element gets a revision of its own."""
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.access import Action, Actor
 from app.core.errors import Forbidden, NotFound
@@ -66,6 +67,8 @@ class BoardVoteService:
         for item in items:
             board.revision += 1
             item.revision = board.revision
+        for row in (board, *items):
+            flag_modified(row, "updated_at")  # written as it was: a vote changes no content
         await self.session.flush()
         await announce(self.session, actor, board)
 

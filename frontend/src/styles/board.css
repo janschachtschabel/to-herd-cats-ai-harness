@@ -50,6 +50,10 @@
   border: 2px solid var(--ring);
   border-radius: 50%;
   opacity: 0;
+  z-index: 1; /* above what the thing shows */
+}
+.board .react-flow__node.selected .board-handle {
+  z-index: 11; /* and, once chosen, above its votes */
 }
 .board .react-flow__node:is(:hover, .selected) .board-handle {
   opacity: 1;
@@ -67,6 +71,7 @@
   border: 2px solid var(--background);
   border-radius: 4px;
   background-color: var(--ring);
+  z-index: 1;
 }
 .board .react-flow__resize-control.handle::after {
   content: '';

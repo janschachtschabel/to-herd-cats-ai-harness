@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent } from 'react'
 
-const WRITING = 'input, textarea, [contenteditable="true"], [role="dialog"], [role="alertdialog"]'
+/** Where one writes or answers a question. */
+export const WRITING =
+  'input, textarea, [contenteditable="true"], [role="dialog"], [role="alertdialog"]'
 
-/** The pictures among what was pasted or dropped. */
-export const picturesIn = (data: DataTransfer | null) =>
+/** The pictures among what was pasted. */
+const picturesIn = (data: DataTransfer | null) =>
   [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'))
 
 /** Pictures pasted while the board is open, but never those meant for a field. */

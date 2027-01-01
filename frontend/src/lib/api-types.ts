@@ -3381,7 +3381,8 @@ export interface paths {
         };
         /**
          * Read Board Image
-         * @description An element's picture never changes, so the browser may keep it for a day.
+         * @description An element's picture never changes: the browser keeps it, and asks each time whether
+         *     she may still see it (304).
          */
         get: operations["read_board_image_api_boards__board_id__images__item_id__get"];
         put?: never;

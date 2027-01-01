@@ -36,7 +36,8 @@ dragging with Shift selects all in an area. What you deleted comes back with "Un
 area, and zoom with the mouse wheel or the buttons at the left.
 
 To make a selected thing larger or smaller, pull one of its four corners or a side; you need
-not hit the corner exactly. Pictures and stickers keep their proportions.
+not hit the corner exactly. Zoom in if it is very small on your screen: then it has no corners,
+so that you can still move it. Pictures and stickers keep their proportions.
 
 ### Voting
 
@@ -81,8 +82,9 @@ words are shown for copying.
 
 ### Good to know
 
-- A board holds up to 1,000 notes, texts, frames, stickers and pictures (100 of them pictures) and 2,000 connections; a space up to 100
-  boards; a note up to 2,000 characters.
+- A board holds up to 1,000 notes, texts, frames, stickers and pictures (100 of them pictures)
+  and 2,000 connections; a space up to 100 boards; a note up to 2,000 characters. With the
+  deleted ones, which can come back for 30 days, it keeps at most 200 pictures.
 - Pictures are made smaller in your browser before they are sent (at most 1,600 pixels a side)
   and stored without place and camera data. What is transparent becomes white, and moving
   pictures stand still. They are stored with the board, not under "Files".

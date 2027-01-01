@@ -19,8 +19,10 @@ Verworfen: Whiteboards ohne Bereich. Dann bräuchten sie eigene Rechte.
 
 ## B. Ecken
 
-Sichtbare Ecken 14 px, unsichtbare Trefferfläche rund 36 px, Seitenlinien rund 16 px;
-auf dem Schirm gleich groß bei jeder Vergrößerung. Bilder und Aufkleber behalten ihr
+Sichtbare Ecken 14 px, unsichtbare Trefferfläche rund 36 px, Seitenlinien rund 14 px;
+die Ecken auf dem Schirm gleich groß bei jeder Vergrößerung, die Linien wachsen mit. Ist
+etwas auf dem Schirm kleiner als 44 px, hat es keine Ecken, damit es sich noch verschieben
+lässt. Bilder und Aufkleber behalten ihr
 Seitenverhältnis, mit der Maus und der Tastatur.
 
 ## C. Abstimmen

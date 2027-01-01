@@ -41,7 +41,8 @@ Umschalttaste wählt alles in einer Fläche aus. Gelöschtes kommt mit
 leeren Stelle zieht; größer und kleiner wird sie mit dem Mausrad oder den Knöpfen links.
 
 Um etwas Ausgewähltes größer oder kleiner zu machen, zieht ihr an einer der vier Ecken oder an
-einer Seite; die Ecke müsst ihr nicht genau treffen. Bilder und Aufkleber behalten ihr
+einer Seite; die Ecke müsst ihr nicht genau treffen. Ist es auf dem Bildschirm sehr klein,
+vergrößert zuerst die Ansicht: So klein hat es keine Ecken, damit es sich noch verschieben lässt. Bilder und Aufkleber behalten ihr
 Seitenverhältnis.
 
 ### Abstimmen
@@ -90,6 +91,7 @@ du schreibst, wird dir dein Text zum Kopieren gezeigt.
 
 - Ein Whiteboard fasst bis zu 1.000 Notizen, Texte, Rahmen, Aufkleber und Bilder (davon 100
   Bilder) und 2.000 Verbindungen, ein Bereich bis zu 100 Whiteboards, eine Notiz bis zu 2.000 Zeichen.
+  Mit den gelöschten, die 30 Tage lang zurückkommen können, bewahrt es höchstens 200 Bilder auf.
 - Bilder verkleinert euer Browser vor dem Senden (höchstens 1.600 Bildpunkte je Seite);
   gespeichert werden sie ohne Angaben zu Ort und Kamera. Durchsichtiges wird weiß, bewegte
   Bilder stehen still. Sie liegen beim Whiteboard, nicht unter „Dateien“.

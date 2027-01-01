@@ -38577,7 +38577,7 @@
     },
     "/api/boards/{board_id}/images/{item_id}": {
       "get": {
-        "description": "An element's picture never changes, so the browser may keep it for a day.",
+        "description": "An element's picture never changes: the browser keeps it, and asks each time whether\nshe may still see it (304).",
         "operationId": "read_board_image_api_boards__board_id__images__item_id__get",
         "parameters": [
           {

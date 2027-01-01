@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { ToolButton } from '@/features/wiki/collab/ToolButton'
 import { BoardContext, useBoardContext } from './context'
+import { holdScreen } from './fillScreen'
 import type { Item } from './items'
 import { scene } from './slides'
 import type { BoardSync } from './sync'
@@ -17,7 +18,6 @@ import { mayVote } from './votes'
 
 const BACK = ['ArrowLeft', 'ArrowUp', 'PageUp']
 const ON = ['ArrowRight', 'ArrowDown', 'PageDown', ' ']
-const nothing = () => undefined
 
 /** Frames one after another, each as large as the screen. Nothing can be changed here;
  *  whoever looks may still vote. */
@@ -53,9 +53,10 @@ export function Presentation({
     // Escape leaves the full screen without telling the page of the key.
     const left = () => void (document.fullscreenElement || end())
     document.addEventListener('fullscreenchange', left)
+    const letGo = holdScreen()
     return () => {
       document.removeEventListener('fullscreenchange', left)
-      if (document.fullscreenElement) void document.exitFullscreen().catch(nothing)
+      letGo()
     }
   }, [])
 
@@ -82,6 +83,11 @@ export function Presentation({
       <DialogContent
         showCloseButton={false}
         onKeyDown={onKeyDown}
+        // Not a button: its hint would take the first Escape.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          ;(event.currentTarget as HTMLElement).focus()
+        }}
         className="board inset-0 flex h-dvh max-w-none translate-none flex-col gap-0 rounded-none bg-background p-0 ring-0 duration-0 sm:max-w-none"
       >
         <DialogTitle className="sr-only">{t('boards.canvas.play.title')}</DialogTitle>
@@ -115,7 +121,6 @@ export function Presentation({
             {name}
           </p>
           <ToolButton
-            autoFocus
             label={t('boards.canvas.play.next')}
             icon={ChevronRight}
             aria-disabled={at === there.length - 1}

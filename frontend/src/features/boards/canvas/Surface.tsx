@@ -21,7 +21,7 @@ import { edgeTypes, FIT, nodeTypes } from './types'
 import { UnseenSuggestions } from './UnseenSuggestions'
 import { useBoard } from './useBoard'
 import { thingAt } from './useBoardFocus'
-import { picturesIn, usePastedImages } from './usePastedImages'
+import { usePastedImages } from './usePastedImages'
 import { useRoomBelow } from './useRoomBelow'
 
 /** The board itself with its tools. */
@@ -55,7 +55,7 @@ export function Surface({
   const [began] = useState(() => items.size > 0)
   const all = [...items.values()]
   const things = all.filter((i) => i.kind !== 'connection')
-  const addImages = (files: File[], around = on.inSight()) => void on.addImages(files, around)
+  const addImages = (files: File[], around = on.inSight()) => on.addImages(files, around)
   usePastedImages(canEdit && !playing, addImages)
 
   /** What a key does applies to all that is selected, if the thing it was pressed on is. */
@@ -74,9 +74,10 @@ export function Surface({
   const onDrop = (event: DragEvent<HTMLElement>) => {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault() // the browser would leave the page for the file
-    const pictures = picturesIn(event.dataTransfer)
-    if (canEdit && pictures.length > 0)
-      addImages(pictures, screenToFlowPosition({ x: event.clientX, y: event.clientY }))
+    // All of them: one that is no picture is named.
+    const files = [...event.dataTransfer.files]
+    if (canEdit && files.length > 0)
+      addImages(files, screenToFlowPosition({ x: event.clientX, y: event.clientY }))
   }
 
   return (
@@ -87,7 +88,7 @@ export function Surface({
           said={on.said}
           onRetry={sync.retry}
           onDiscard={sync.discard}
-          onClose={() => on.setSaid(null)}
+          onClose={on.hush}
         />
         <p className="sr-only" aria-live="polite">
           {selection.length > 0 && t('boards.canvas.chosen', { count: selection.length })}

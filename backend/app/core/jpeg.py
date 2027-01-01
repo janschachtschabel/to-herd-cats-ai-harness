@@ -9,6 +9,7 @@ walk through is no picture."""
 MIME = "image/jpeg"
 # Each scan costs whoever shows the picture a pass; a browser writes one, or about ten.
 MAX_SCANS = 100
+MAX_SEGMENTS = 1_000  # a camera writes a few dozen
 
 _SOI, _EOI, _SOS = 0xD8, 0xD9, 0xDA
 _FRAMES = frozenset({0xC0, 0xC1, 0xC2})  # baseline, extended, progressive (Huffman)
@@ -31,7 +32,7 @@ def clean(data: bytes, max_side: int) -> bytes:
         raise NotAJpeg()
     kept = [data[:2]]
     at, framed, scans = 2, False, 0
-    while True:
+    for _ in range(MAX_SEGMENTS):
         marker, at = _marker(data, at)
         if marker == _EOI:
             if not scans:
@@ -54,6 +55,7 @@ def clean(data: bytes, max_side: int) -> bytes:
         if marker not in _METADATA or _needed(marker, body):
             kept.append(bytes((0xFF, marker)) + data[at:end])
         at = end
+    raise NotAJpeg()
 
 
 def _marker(data: bytes, at: int) -> tuple[int, int]:

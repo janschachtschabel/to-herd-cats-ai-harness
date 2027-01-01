@@ -38,6 +38,11 @@ it('plays frames row by row, one within another only with it', () => {
   expect(slides(items, ['in'])).toMatchObject({ ids: expect.arrayContaining(['in']) })
 })
 
+it('of two frames exactly upon each other one is played', () => {
+  const items = board(frame('a', 0, 0), frame('b', 0, 0), frame('c', 900, 0))
+  expect(slides(items, []).ids).toEqual(['a', 'c'])
+})
+
 it('shows a frame with what lies in it and the lines within', () => {
   const line = (id: string, source_id: string, target_id: string) =>
     ({ id, kind: 'connection', source_id, target_id }) as const

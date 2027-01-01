@@ -7,6 +7,7 @@ import pytest
 from httpx import AsyncClient, Response
 from uuid_utils.compat import uuid7
 
+from app.modules.boards import images as board_images
 from app.modules.boards import items as board_items
 from tests.factories_boards import (
     SETTINGS,
@@ -52,8 +53,16 @@ async def test_a_picture_lies_on_the_board_and_readers_see_it(
     assert b"SecretCameraMaker" in PORTRAIT and b"Secret" not in shown.content
     assert shown.headers["x-content-type-options"] == "nosniff"
     assert "sandbox" in shown.headers["content-security-policy"]
-    assert shown.headers["cache-control"].startswith("private")
+    assert shown.headers["cache-control"] == "private, no-cache"
+    # Kept by the browser, and asked for again each time: whoever may not see it now does not.
+    known = {"If-None-Match": shown.headers["etag"]}
+    again = await everyone.viewer.client.get(path, headers=known)
+    assert (again.status_code, again.content) == (304, b"")
     assert (await everyone.outsider.client.get(path)).status_code == 404
+    assert (await everyone.outsider.client.get(path, headers=known)).status_code == 404
+    gone = [{"id": item["id"], "version": 2}]
+    await change(everyone.editor.client, board, delete=gone)
+    assert (await everyone.viewer.client.get(path, headers=known)).status_code == 404
 
 
 async def test_who_may_not_edit_and_what_is_no_picture(everyone: Everyone, board: str) -> None:
@@ -103,3 +112,15 @@ async def test_a_board_holds_a_limited_number_of_pictures(
     assert (await _put(editor, board)).status_code == 200
     back = await change(editor, board, 409, restore=[first["id"]])
     assert code(back) == "board.images_full"
+
+
+async def test_deleted_pictures_still_take_their_place(
+    everyone: Everyone, board: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(board_images, "MAX_KEPT", 2)
+    editor = everyone.editor.client
+    for _ in range(2):
+        item = (await _put(editor, board)).json()["items"][0]
+        await change(editor, board, delete=[{"id": item["id"], "version": 1}])
+    full = await _put(editor, board)
+    assert (full.status_code, code(full.json())) == (409, "board.images_kept")

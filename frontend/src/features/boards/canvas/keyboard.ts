@@ -24,6 +24,8 @@ export interface Keys {
  *  a field or on a button within it are theirs. */
 export function onBoardKey(event: KeyboardEvent<HTMLElement>, canEdit: boolean, keys: Keys) {
   const on = event.target as HTMLElement
+  // A menu's keys come up to here although it lies elsewhere on the page.
+  if (!event.currentTarget.contains(on)) return
   const id = on.matches('.react-flow__node, .react-flow__edge') ? on.dataset.id : undefined
   if (event.key === 'Escape') return keys.deselect()
   const control = event.ctrlKey || event.metaKey

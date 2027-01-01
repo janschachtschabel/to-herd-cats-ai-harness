@@ -79,6 +79,34 @@ test("a note is pulled larger by its corner, taken hold of beside it", async () 
   await expect.poll(async () => (await byId(A_NOTE)).w).toBeGreaterThan(w + 20);
 });
 
+test("seen from afar a small thing is moved, not pulled larger", async () => {
+  const id = crypto.randomUUID();
+  const small = { id, kind: "sticker", text: "🎉", x: 300, y: 600, w: 96, h: 96 };
+  await call(anna, "POST", `/api/boards/${url.split("/").at(-1)}/changes`, { create: [small] });
+  const page = await openLive(anna, url);
+  const sticker = page.locator(`.react-flow__node[data-id="${id}"]`);
+  const out = page.getByRole("button", { name: "Verkleinern" });
+  await expect(sticker).toBeVisible();
+  const size = async () => (await sticker.boundingBox()).width;
+  while ((await size()) > 30) {
+    const before = await size();
+    await out.click();
+    await expect.poll(size).toBeLessThan(before);
+  }
+  await sticker.click();
+  await expect(sticker).toHaveClass(/selected/);
+  const { x, y, width } = await sticker.boundingBox();
+  await page.mouse.move(x + width - 4, y + width - 4);
+  await page.mouse.down();
+  await page.mouse.move(x + width + 30, y + width + 20, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await byId(id)).x).toBeGreaterThan(330);
+  expect((await byId(id)).w).toBe(96);
+  await call(anna, "POST", `/api/boards/${url.split("/").at(-1)}/changes`, {
+    delete: [{ id, version: (await byId(id)).version }],
+  });
+});
+
 test("readers and authors vote; the result counts both and can be reset", async () => {
   const [hers, his] = [await openLive(clara, url), await openLive(ben, url)];
   await note(hers, "In die Berge").click();

@@ -222,7 +222,8 @@
       "image_type": "Das ist kein Bild, das sich hier speichern lässt.",
       "image_too_large": "Dieses Bild hat zu viele Bildpunkte.",
       "image_bytes": "Dieses Bild ist zu groß.",
-      "images_full": "Auf diesem Whiteboard liegen schon 100 Bilder. Lösche eines, das ihr nicht mehr braucht."
+      "images_full": "Auf diesem Whiteboard liegen schon 100 Bilder. Lösche eines, das ihr nicht mehr braucht.",
+      "images_kept": "Auf diesem Whiteboard wurden zu viele Bilder eingefügt und wieder gelöscht. Gelöschte Bilder zählen noch 30 Tage mit."
     }
   }
 }

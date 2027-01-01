@@ -1,9 +1,10 @@
 """Votes and pictures on a board."""
 
+import asyncio
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 
 from app.core import jpeg, virus_scan
@@ -93,7 +94,8 @@ async def add_board_image(
     await session.commit()  # nothing held while the body arrives
     with await spool(request.stream(), IMAGE_MAX_BYTES, code="board.image_bytes") as body:
         await virus_scan.scan(settings, body.chunks())
-        data = clean(b"".join([chunk async for chunk in body.chunks()]))
+        raw = b"".join([chunk async for chunk in body.chunks()])
+    data = await asyncio.to_thread(clean, raw)
     item = ItemMade(kind=ItemKind.IMAGE, **place.model_dump())
     return await shown(
         session, actor, await BoardImageService(session).add(actor, board_id, item, data)
@@ -104,15 +106,24 @@ async def add_board_image(
     "/images/{item_id}", response_class=Response, responses={200: {"content": {jpeg.MIME: {}}}}
 )
 async def read_board_image(
-    board_id: uuid.UUID, item_id: uuid.UUID, actor: ActorDep, session: SessionDep
+    board_id: uuid.UUID,
+    item_id: uuid.UUID,
+    actor: ActorDep,
+    session: SessionDep,
+    if_none_match: Annotated[str | None, Header(include_in_schema=False)] = None,
 ) -> Response:
-    """An element's picture never changes, so the browser may keep it for a day."""
-    return Response(
-        await BoardImageService(session).read(actor, board_id, item_id),
-        media_type=jpeg.MIME,
-        headers={
-            "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": f"{API_POLICY}; sandbox",
-            "Cache-Control": "private, max-age=86400",
-        },
-    )
+    """An element's picture never changes: the browser keeps it, and asks each time whether
+    she may still see it (304)."""
+    tag = f'"{item_id}"'
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": f"{API_POLICY}; sandbox",
+        "Cache-Control": "private, no-cache",
+        "ETag": tag,
+    }
+    pictures = BoardImageService(session)
+    if if_none_match is not None and tag in if_none_match:  # a proxy may have made it `W/"…"`
+        await pictures.reach(actor, board_id, item_id)
+        return Response(status_code=304, headers=headers)
+    data = await pictures.read(actor, board_id, item_id)
+    return Response(data, media_type=jpeg.MIME, headers=headers)

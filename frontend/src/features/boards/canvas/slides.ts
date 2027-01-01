@@ -16,6 +16,10 @@ function inRows(frames: Item[]): Item[] {
   return rows
 }
 
+/** Of two frames exactly upon each other one counts as the outer. */
+const isLarger = (a: Item, b: Item) =>
+  a.w * a.h > b.w * b.h || (a.w * a.h === b.w * b.h && a.id < b.id)
+
 /** What is played, and where it begins: all frames, those lying in another one with it;
  *  from the one she chose, or only those she chose if they are several. */
 export function slides(
@@ -25,7 +29,9 @@ export function slides(
   const all = [...items.values()]
   const frames = all.filter(isFrame)
   const chosen = [...selected].flatMap((id) => items.get(id) ?? []).filter(isFrame)
-  const inner = new Set(frames.flatMap((f) => insideOf(f, frames)).map((f) => f.id))
+  const inner = new Set(
+    frames.flatMap((f) => insideOf(f, frames).filter((g) => isLarger(f, g))).map((f) => f.id),
+  )
   const played =
     chosen.length > 1 ? chosen : frames.filter((f) => !inner.has(f.id) || f === chosen[0])
   const ids = inRows(played).map((f) => f.id)

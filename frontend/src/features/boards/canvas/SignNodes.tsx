@@ -14,7 +14,7 @@ export function Sticker({
 }: NodeProps<BoardNode>) {
   return (
     <>
-      <Grips selected={selected} keepsShape />
+      <Grips item={item} selected={selected} keepsShape />
       <div
         aria-hidden
         style={{ fontSize: Math.min(width, height) * 0.78 }}
@@ -35,7 +35,7 @@ export function Picture({ id, data: { item }, selected }: NodeProps<BoardNode>) 
   const { editing, imageUrl } = useBoardContext()
   return (
     <>
-      <Grips selected={selected} keepsShape />
+      <Grips item={item} selected={selected} keepsShape />
       <div
         className={cn(
           'relative size-full overflow-hidden rounded-sm bg-muted shadow-md',

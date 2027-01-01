@@ -107,3 +107,12 @@ async def test_votes_come_back_with_a_deleted_note(everyone: Everyone, board: st
     assert gone["items"][0]["votes"] == []
     back = await change(editor, board, restore=[a["id"]])
     assert _votes(back["items"][0]) == {"up": (1, True)}
+
+
+async def test_a_vote_is_no_change_of_the_board(everyone: Everyone, board: str) -> None:
+    editor = everyone.editor.client
+    item = (await change(editor, board, create=[note()]))["items"][0]
+    before = (await editor.get(f"/api/boards/{board}")).json()["updated_at"]
+    voted = (await _vote(everyone.viewer.client, board, item["id"], "up"))["items"][0]
+    assert voted["updated_at"] == item["updated_at"]
+    assert (await editor.get(f"/api/boards/{board}")).json()["updated_at"] == before
