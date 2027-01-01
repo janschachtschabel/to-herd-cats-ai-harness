@@ -22,7 +22,7 @@ agents on tickets: [`TICKETS.md`](TICKETS.md#assignment), mentions in channels:
 
 ![The agents Hilda, Otto and Selma in the administration, with level, model and state](images/tour/en/31-agents.webp)
 
-![The agent Hilda: her autonomy level and, below, each tool with what it may do](images/tour/en/32-agent.webp)
+![The agent Hilda: instructions, knowledge areas, skills, autonomy level and how many tools it may use](images/tour/en/32-agent.webp)
 
 ## Use
 

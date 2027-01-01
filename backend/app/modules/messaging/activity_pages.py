@@ -1,7 +1,7 @@
 """Notifications about watched pages in the activity view (spec 2027-01-01-seitenbaum,
 part C). A `page_watch` notification is seen while its page is published, outside the trash
 and in a space the person belongs to (`member_spaces`: the lists' rule, never admin power);
-the entry names the page, its space and who wrote it last, never its text."""
+the entry names the page, its space and who changed it last, never its text."""
 
 import uuid
 from collections.abc import Sequence

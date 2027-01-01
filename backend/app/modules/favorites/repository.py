@@ -11,8 +11,10 @@ from sqlalchemy import (
     Select,
     and_,
     delete,
+    exists,
     func,
     literal,
+    or_,
     select,
     type_coerce,
 )
@@ -93,8 +95,11 @@ class FavoriteRepository:
         stmt = select(Favorite.id).where(self.mine, _COLUMN[kind] == id_)
         return await self.session.scalar(stmt) is not None
 
-    async def count(self) -> int:
-        stmt = select(func.count()).select_from(Favorite).where(self.mine)
+    async def count(self, reach: Reach) -> int:
+        """Of those she may read now: what the list leaves out she could not let go of."""
+        pages = exists().where(Page.id == Favorite.page_id, reach.pages)
+        tickets = exists().where(WorkItem.id == Favorite.ticket_id, reach.tickets)
+        stmt = select(func.count()).select_from(Favorite).where(self.mine, or_(pages, tickets))
         return int(await self.session.scalar(stmt) or 0)
 
     async def add(self, kind: TargetKind, id_: uuid.UUID) -> None:

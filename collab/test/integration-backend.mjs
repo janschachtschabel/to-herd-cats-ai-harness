@@ -126,7 +126,10 @@ export async function startBackend() {
         throw new Error("the backend ended before it was ready");
       return (
         (await healthy(`${internalBase}/ready`)) &&
-        (await healthy(`http://127.0.0.1:${collabPort}/health`))
+        (await healthy(`http://127.0.0.1:${collabPort}/health`)) &&
+        // Its own instance, too: the first announcement may fail while the API starts, the
+        // next comes 5 s later, and a test that sets every instance draining misses it.
+        psqlOn(databaseUrl, "SELECT count(*) FROM collab_instance") === "1"
       );
     }, 60_000);
   } catch (error) {
@@ -145,6 +148,11 @@ export async function startBackend() {
         ...(cookie ? { Cookie: cookie } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch((error) => {
+      // "fetch failed" alone says nothing: the cause, and what the backend said last.
+      const why = error.cause?.code ?? error.cause?.message ?? error.message;
+      const ended = backend.exitCode ?? backend.signalCode ?? "running";
+      throw new Error(`${method} ${path}: ${why} (backend ${ended})\n${output}`, { cause: error });
     });
     const text = await response.text();
     return {

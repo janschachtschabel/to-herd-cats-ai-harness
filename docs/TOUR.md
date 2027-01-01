@@ -148,7 +148,7 @@ tasks and bugs ([Tickets](TICKETS.md)).
 
 ![The list of all tickets with filters for status, space, kind, priority and tags](images/tour/en/14-tickets.webp)
 
-![The board of Team North with the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
+![The board of the space "Team North" from the demo data: tickets in the columns from New to Done and Discarded](images/tour/en/15-board.webp)
 
 A click on a card opens the ticket beside the board. Cards are moved between the columns and
 put in order within one by hand.
@@ -205,7 +205,7 @@ and kept in sync.
 Ctrl+K opens the search from anywhere. It finds pages, tickets, messages and files you may
 see, and offers to search Drive.
 
-![The search palette with the results for "Crane": the epic, a ticket and the offer to search Drive](images/tour/en/25-search.webp)
+![The search for "Crane": pages and tickets with the place where the word stands](images/tour/en/25-search.webp)
 
 Where the local search model is installed (Administration → AI settings → Semantic index), the search also finds by meaning:
 a question in other words than the page still finds it ([AI](AI.md#the-semantic-index)).
@@ -243,9 +243,9 @@ In the profile you introduce yourself to the team and set up your own account
 
 ![The profile with the introduction, language, time zone, password and two-factor sign-in](images/tour/en/29-profile.webp)
 
-![The team with pictures, names and positions](images/tour/en/51-team.webp)
+![The page "People": names, positions and teams](images/tour/en/51-team.webp)
 
-![Ben's profile as the team sees it: picture, position and introduction](images/tour/en/52-team-profile.webp)
+![Ben's profile as the team sees it: name, position and introduction](images/tour/en/52-team-profile.webp)
 
 Access tokens let an AI client such as Claude Code or Codex work over MCP on your
 behalf, never with more rights than you have ([MCP](MCP.md)).
@@ -270,7 +270,7 @@ tools.
 
 ![The agents Hilda, Otto and Selma with their level, model and state](images/tour/en/31-agents.webp)
 
-![The agent Hilda: her autonomy level and, per tool, whether it is allowed](images/tour/en/32-agent.webp)
+![The agent Hilda: instructions, knowledge areas, skills, autonomy level and how many tools it may use](images/tour/en/32-agent.webp)
 
 What a tool may do only after a release waits on the page "Releases" for the person
 who asked: here Otto wants to create a ticket.
@@ -285,7 +285,7 @@ The skill library ships instructions for agents, which an administrator can adop
 
 ![Integrations: the switches for Google Drive and e-mail, the Google apps and the connections](images/tour/en/35-integrations.webp)
 
-![AI connections: the stub connection with its model and the tabs for assignments, usage and budgets](images/tour/en/36-ai-connections.webp)
+![AI settings: a connection to a model provider and its model, with the tabs Models, Usage and limits and External tools (MCP)](images/tour/en/36-ai-connections.webp)
 
 A new connection to a model on the same computer, here Ollama with Qwen 4: the kind
 "Local", the address through `host.docker.internal`, no key and the data location

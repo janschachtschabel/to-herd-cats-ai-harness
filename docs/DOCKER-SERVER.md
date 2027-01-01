@@ -545,7 +545,7 @@ work, because `init` generated `HERD_SECRET_KEY` and the public address follows 
 
 Out of the box the search finds words. To let it find what is meant as well, open
 **Administration → AI settings → Semantic index** and press **"Install model"**. The page first
-says what comes (about 330 MB from huggingface.co) and whether the server has the disk
+says what comes (about 313 MB from huggingface.co) and whether the server has the disk
 and the memory for it: about 1 GB of memory must be free. After that everything goes by
 itself: the app checks the files, keeps them in the volume `app-data` and builds the
 index in the background; nothing needs to be set, redeployed or restarted, and updates

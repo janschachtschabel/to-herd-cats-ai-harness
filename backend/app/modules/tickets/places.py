@@ -68,6 +68,8 @@ class TicketPlaces:
             await repo.put([ticket.id], between)
         else:
             ids = await repo.ids(space_id, status_id, ticket.id)
+            if next_to not in ids:  # a change of status takes no lock of the space
+                raise Conflict(code="ticket.place_gone")
             ids.insert(ids.index(next_to) + (side == Side.AFTER), ticket.id)
             await repo.put(ids)
         await ordered_event(self.session, actor, space_id, status_id)

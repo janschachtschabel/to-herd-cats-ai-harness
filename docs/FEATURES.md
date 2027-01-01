@@ -49,7 +49,7 @@ Each person also has a space of their own for notes and files that only they and
 administrators can see, and every space lists all its files in one place. More:
 [Your profile](USAGE.md#your-profile), [Spaces](USAGE.md#spaces).
 
-![The team with pictures, names and positions](images/tour/en/51-team.webp)
+![The page "People": names, positions and teams](images/tour/en/51-team.webp)
 
 ## Talk where the work is
 
@@ -66,7 +66,7 @@ by drag and drop or keyboard, and cards stay in the order you give them. A click
 ticket beside the board. The daily view shows what changed since the last working
 day, sprints keep a tally. More: [Tickets](TICKETS.md).
 
-![The board of the space "Team North": tickets in the columns New, In progress, Blocked and In review](images/tour/en/15-board.webp)
+![The board of the space "Team North" from the demo data: tickets in the columns from New to Done and Discarded](images/tour/en/15-board.webp)
 
 ![A ticket opened beside the board, with its fields and its thread; the board stays in view](images/tour/en/59-ticket-beside-board.webp)
 
@@ -104,7 +104,7 @@ you may see, and offers to search the linked Drive folders. With the local searc
 also finds what says the same in other words; nothing leaves the server for it. It opens
 with Ctrl K from anywhere.
 
-![The search for "Crane": a ticket, a mail taken over and the offer to search Drive](images/tour/en/25-search.webp)
+![The search for "Crane": pages and tickets with the place where the word stands](images/tour/en/25-search.webp)
 
 ## AI chat
 
@@ -124,7 +124,7 @@ for a person's release, and every run can be followed step by step. Without an A
 connection the app works fully, just without agents. More: [AI](AI.md),
 [Agents](AI-AGENTS.md).
 
-![The agent Hilda: her autonomy level and, below, each tool with what it may do](images/tour/en/32-agent.webp)
+![The agent Hilda: instructions, knowledge areas, skills, autonomy level and how many tools it may use](images/tour/en/32-agent.webp)
 
 ## Work that runs on its own
 

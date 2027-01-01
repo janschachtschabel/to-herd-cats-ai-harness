@@ -66,6 +66,18 @@ Meldungen, nur Zuwachs), keine Einstellung (Entwurf:
   beim Anlegen einer Seite, `is_template` an Seiten und Baum, Fehler 422
   `page.template_not_found` und 409 `page_watch.limit`.
 
+## Aus der unabhängigen Prüfung
+
+Migration `f6c1b8d3e9a2` (zwei Spalten für die Urheberin einer Meldung, nur Zuwachs). Befunde im
+[Prüfbericht](superpowers/reviews/2027-01-01-bedienbarkeit-tickets-und-wiki.md#unabhängige-prüfung).
+
+- Ein Hinweis auf eine beobachtete Seite nennt, wer sie geändert hat, auch wenn danach noch
+  jemand daran schreibt.
+- Zieht man eine Seite unter eine für KI gesperrte, sagt es der Hinweis; „Rückgängig“ nimmt nur
+  den eigenen Umzug zurück, und die Sperre bleibt.
+- Eine Seite aus einer Vorlage, die im selben Moment für KI gesperrt wird, ist ebenfalls gesperrt.
+- Merkliste und Beobachten zählen nur, was man jetzt lesen darf.
+
 ## Dokumente
 
 README, Anleitungen und Rundgang beschreiben den Schnellzugriff, das Ticket neben dem Board,

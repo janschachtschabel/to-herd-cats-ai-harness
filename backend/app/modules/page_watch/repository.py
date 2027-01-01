@@ -54,8 +54,14 @@ class PageWatchRepository:
         row = (await self.session.execute(stmt)).first()
         return WatchedAbove(row[0], row[1]) if row else None
 
-    async def count(self, user_id: uuid.UUID) -> int:
-        stmt = select(func.count()).select_from(PageWatch).where(self._hers(user_id))
+    async def count(self, user_id: uuid.UUID, seen: ColumnElement[bool]) -> int:
+        """Of the pages she may read now: nothing tells her of the others."""
+        stmt = (
+            select(func.count())
+            .select_from(PageWatch)
+            .join(Page, Page.id == PageWatch.page_id)
+            .where(self._hers(user_id), seen)
+        )
         return int(await self.session.scalar(stmt) or 0)
 
     async def put(self, user_id: uuid.UUID, page_id: uuid.UUID, with_children: bool) -> None:

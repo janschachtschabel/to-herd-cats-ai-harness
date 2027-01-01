@@ -45,7 +45,7 @@ class PageWatchService:
         await self._page(page_id)
         await advisory_xact_lock(self.session, f"page-watch:{self.person}")
         if await self.repo.get(self.person, page_id) is None:
-            if await self.repo.count(self.person) >= MAX_WATCHES:
+            if await self.repo.count(self.person, self.seen) >= MAX_WATCHES:
                 raise Conflict(code="page_watch.limit", details={"limit": MAX_WATCHES})
         await self.repo.put(self.person, page_id, with_children)
 

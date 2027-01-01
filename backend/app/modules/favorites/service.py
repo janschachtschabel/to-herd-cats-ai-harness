@@ -63,7 +63,7 @@ class FavoriteService:
         await advisory_xact_lock(self.session, f"favorites:{self.person}")
         if await self.repo.has(kind, id_):
             return
-        if await self.repo.count() >= MAX_FAVORITES:
+        if await self.repo.count(self.reach) >= MAX_FAVORITES:
             raise Conflict(code="favorites.limit", details={"limit": MAX_FAVORITES})
         await self.repo.add(kind, id_)
 

@@ -3,21 +3,24 @@
 [English](../TOUR.md) · **Deutsch**
 
 Dieser Rundgang zeigt die App so, wie sie nach einer frischen Installation aussieht:
-Die Inhaberin richtet sie im Browser ein, lädt die Demo-Daten und verbindet ein
+Die Eigentümerin richtet sie im Browser ein, lädt die Demo-Daten und verbindet ein
 Team-Postfach und Google Drive. Danach gehen Anna, Moderatorin im Bereich „Team Nord“,
-und die Inhaberin Olga durch die Ansichten. Jedes Bild hat ein Skript in der echten App
+und die Eigentümerin Olga durch die Ansichten. Jedes Bild hat ein Skript in der echten App
 aufgenommen; es zeigt also, was du bekommst. Was jeder Teil im Einzelnen tut, steht in
 [der Anleitung für Personen](BENUTZUNG.md) und den Dokumenten, auf die sie verweist.
 
 Die Bilder auf Englisch stehen im [englischen Rundgang](../TOUR.md).
 
 - [Einrichten](#einrichten)
+- [Sich zurechtfinden](#sich-zurechtfinden)
 - [Das Wiki](#das-wiki)
 - [Nachrichten](#nachrichten)
 - [Tickets, Boards und Sprints](#tickets-boards-und-sprints)
+- [Whiteboards](#whiteboards)
 - [Der Kalender](#der-kalender)
 - [Suche und E-Mail](#suche-und-e-mail)
 - [Automatische Aufgaben, Profil und Zugangstoken](#automatische-aufgaben-profil-und-zugangstoken)
+- [Der KI-Chat](#der-ki-chat)
 - [Agenten und Verwaltung](#agenten-und-verwaltung)
 - [Dunkles Design und das Telefon](#dunkles-design-und-das-telefon)
 - [Wie die Bilder entstehen](#wie-die-bilder-entstehen)
@@ -151,7 +154,7 @@ Aufgaben oder Fehler ([Tickets](TICKETS.md)).
 
 ![Die Liste aller Tickets mit Filtern für Status, Bereich, Art, Priorität und Tags](../images/tour/de/14-tickets.webp)
 
-![Das Board von Team Nord mit den Spalten Neu, In Arbeit, Blockiert und Zur Prüfung](../images/tour/de/15-board.webp)
+![Das Board des Bereichs „Team Nord“ aus den Demo-Daten: Tickets in den Spalten von Neu bis Erledigt und Verworfen](../images/tour/de/15-board.webp)
 
 Ein Klick auf eine Karte öffnet das Ticket neben dem Board. Karten ziehst du in eine andere
 Spalte oder ordnest sie innerhalb einer von Hand.
@@ -208,7 +211,7 @@ verknüpfen und abgleichen.
 Strg+K öffnet die Suche von überall. Sie findet Seiten, Tickets, Nachrichten und Dateien,
 die du sehen darfst, und bietet die Suche in Drive an.
 
-![Die Suche mit den Treffern für „Kranich“: das Epic, ein Ticket und das Angebot, in Drive zu suchen](../images/tour/de/25-search.webp)
+![Die Suche nach „Kranich“: Seiten und Tickets mit der Stelle, an der das Wort steht](../images/tour/de/25-search.webp)
 
 Wo das lokale Suchmodell installiert ist (Verwaltung → KI-Einstellungen → Semantischer Index), findet die Suche auch nach der
 Bedeutung: eine Frage in anderen Worten als die Seite findet sie trotzdem
@@ -244,13 +247,13 @@ eine tägliche Zusammenfassung und eine wöchentliche Erinnerung, von Hand pausi
 ![Die automatischen Aufgaben von Team Nord: eine von Hand pausiert, eine aktiv mit ihrem nächsten Termin](../images/tour/de/28-automations.webp)
 
 Im Profil stellst du dich dem Team vor und richtest dein Konto ein
-([Ihr Profil](BENUTZUNG.md#ihr-profil)).
+([Dein Profil](BENUTZUNG.md#dein-profil)).
 
 ![Das Profil mit Vorstellung, Sprache, Zeitzone, Passwort und Anmeldung mit zweitem Faktor](../images/tour/de/29-profile.webp)
 
-![Das Team mit Bildern, Namen und Positionen](../images/tour/de/51-team.webp)
+![Die Seite „Personen“: Namen, Positionen und Teams](../images/tour/de/51-team.webp)
 
-![Bens Profil, wie das Team es sieht: Bild, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
+![Bens Profil, wie das Team es sieht: Name, Position und Vorstellung](../images/tour/de/52-team-profile.webp)
 
 Mit einem Zugangstoken arbeitet ein KI-Programm wie Claude Code oder Codex über MCP in
 deinem Namen, nie mit mehr Rechten als du ([MCP](MCP.md)).
@@ -275,7 +278,7 @@ Rahmen ihrer Stufe und ihrer Werkzeuge.
 
 ![Die Agenten Hilda, Otto und Selma mit Stufe, Modell und Zustand](../images/tour/de/31-agents.webp)
 
-![Der Agent Hilda: ihre Stufe und je Werkzeug, ob es erlaubt ist](../images/tour/de/32-agent.webp)
+![Die Agentin Hilda: Anweisungen, Wissensbereiche, Skills, Autonomiestufe und wie viele Werkzeuge sie nutzen darf](../images/tour/de/32-agent.webp)
 
 Was ein Werkzeug nur nach Freigabe tun darf, wartet auf der Seite „Freigaben“ auf die
 Person, die gefragt hat: hier will Otto ein Ticket anlegen.
@@ -291,7 +294,7 @@ kann.
 
 ![Integrationen: die Schalter für Google Drive und E-Mail, die Google-Apps und die Verbindungen](../images/tour/de/35-integrations.webp)
 
-![KI-Verbindungen: die Stub-Verbindung mit ihrem Modell und den Reitern für Zuweisungen, Verbrauch und Budgets](../images/tour/de/36-ai-connections.webp)
+![KI-Einstellungen: eine Verbindung zu einem Modellanbieter mit ihrem Modell und den Reitern Modelle, Verbrauch und Limits und Externe Werkzeuge (MCP)](../images/tour/de/36-ai-connections.webp)
 
 Eine neue Verbindung zu einem Modell auf demselben Rechner, hier Ollama mit Qwen 4: die
 Art „Lokal“, die Adresse über `host.docker.internal`, ohne Schlüssel und mit dem Datenort

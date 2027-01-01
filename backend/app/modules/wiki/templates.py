@@ -10,6 +10,7 @@ from app.core.access import Action, Actor, require
 from app.core.errors import ValidationFailed
 from app.modules.wiki.models import Page
 from app.modules.wiki.service import PageService
+from app.modules.wiki.siblings import Siblings
 from app.modules.wiki.visibility import PageReader, check_version, touch
 
 
@@ -40,9 +41,13 @@ class TemplateService:
         template_id: uuid.UUID,
     ) -> Page:
         """A new draft with the template's text and properties; locked for AI when the
-        template is. Only a template of this space that the person sees."""
+        template is: read under the tree lock and held, so a lock set meanwhile is either
+        seen here or comes after the new page. Only a template of this space that the
+        person sees."""
         await require(self.session, actor, Action.PAGE_CREATE, space_id)
-        template = await self.reader.repo(actor).live_in_space(space_id, template_id)
+        pages, siblings = self.reader.repo(actor), Siblings()
+        await siblings.lock(pages, space_id)
+        template = await pages.live_in_space(space_id, template_id, hold=True)
         if (
             template is None
             or not template.is_template
@@ -55,6 +60,7 @@ class TemplateService:
             parent_id,
             title,
             template.content_md,
+            siblings=siblings,
             properties=template.properties,
             no_ai=template.no_ai,
         )

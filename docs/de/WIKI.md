@@ -37,7 +37,8 @@ zählt sie nicht mit.
   Pos1/Ende springen, Eingabe öffnet. Wer Seiten ändern darf, zieht sie mit
   der Maus: auf eine andere Seite, dann steht sie darunter, oder zwischen zwei Seiten.
   Bleibt man kurz über einem zugeklappten Zweig, klappt er auf. Danach sagt die App, wo die
-  Seite jetzt steht, und bietet „Rückgängig“ an. Solange der Baum gefiltert ist, lässt sich
+  Seite jetzt steht, und bietet „Rückgängig“ an. Wird die Seite durch ihren neuen Platz für
+  KI gesperrt, sagt die App das; „Rückgängig“ hebt die Sperre nicht auf. Solange der Baum gefiltert ist, lässt sich
   nichts ziehen. Mit der Tastatur und auf dem Telefon geht es über „Weitere Aktionen“ →
   „Verschieben“ (Ziel und Stelle).
 - Ab acht Seiten filtert das Feld über dem Baum nach dem Titel. Die Seiten über einem

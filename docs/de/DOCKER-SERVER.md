@@ -557,7 +557,7 @@ denn `init` hat `HERD_SECRET_KEY` erzeugt und die öffentliche Adresse ergibt si
 
 Von Haus aus findet die Suche Wörter. Damit sie auch findet, was gemeint ist, öffnen Sie
 **Verwaltung → KI-Einstellungen → Semantischer Index** und drücken **„Modell installieren“**. Die Seite
-sagt vorher, was kommt (etwa 330 MB von huggingface.co) und ob der Server Platte und
+sagt vorher, was kommt (etwa 313 MB von huggingface.co) und ob der Server Platte und
 Speicher dafür hat: Etwa 1 GB Speicher müssen frei sein. Danach geht alles von selbst:
 Die App prüft die Dateien, legt sie im Volume `app-data` ab und baut den Index im
 Hintergrund auf; nichts muss eingestellt, neu bereitgestellt oder neu gestartet werden,

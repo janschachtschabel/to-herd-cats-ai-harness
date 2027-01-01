@@ -399,7 +399,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `wiki/templates.py` copies one (its text and properties, its AI lock too). Watching is
   `modules/page_watch` (the person's alone, no audit), told through `page.changed` with reason
   `page_watch` and target `notification.page_id`: one unread entry a page, members only, never
-  one's own change. e2e `page-tree.spec.mjs`.
+  one's own change (migration `f6c1b8d3e9a2`: the entry keeps its own author, `notification.author_*`,
+  dated by its cause). Undoing a move holds for that move's version only; an AI lock it brought
+  stays. Limits of favourites and watches count only what is readable now. e2e `page-tree.spec.mjs`.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

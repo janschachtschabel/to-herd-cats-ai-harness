@@ -100,7 +100,9 @@
       "below": "„{{title}}“ steht jetzt unter „{{parent}}“.",
       "toTop": "„{{title}}“ steht jetzt auf der obersten Ebene.",
       "reordered": "„{{title}}“ steht jetzt an der neuen Stelle.",
-      "back": "„{{title}}“ steht wieder an der alten Stelle."
+      "back": "„{{title}}“ steht wieder an der alten Stelle.",
+      "locked": "Mit ihrem neuen Platz ist sie jetzt für KI gesperrt.",
+      "stillLocked": "Die Sperre für KI bleibt bestehen."
     },
     "tags": {
       "title": "Tags der Seite",

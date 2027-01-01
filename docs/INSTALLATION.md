@@ -504,7 +504,7 @@ API nodes (`compose.nodes.yml`), separate database roles (`compose.roles.yml`) a
 role that reads scans and the tables of PDFs (`compose.convert.yml`; about 5 GiB of
 memory more, [WIKI.md](WIKI.md#pdf-and-office-files-the-role-convert)). The search by
 meaning is installed in the app (Administration → AI settings → Semantic index; about 1 GB of
-free memory, 330 MB of disk). With `compose.nodes.yml`, or without a way to
+free memory, 313 MB of disk). With `compose.nodes.yml`, or without a way to
 huggingface.co from the app, fetch its model by command instead: `docker compose
 --profile embedding run --rm fetch-embedding-model`, then `HERD_MODEL_DIR=/models` in
 `.env` and `docker compose up -d --wait` ([AI.md](AI.md#the-semantic-index)).
