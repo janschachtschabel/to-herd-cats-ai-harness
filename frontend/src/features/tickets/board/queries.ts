@@ -22,6 +22,8 @@ export interface BoardFilters {
   tag?: string
   epic?: string
   sprint?: string
+  /** Words of the title or description, or a key (`HC-42`). */
+  q?: string
 }
 
 export function filterQuery(filters: BoardFilters) {
@@ -31,6 +33,7 @@ export function filterQuery(filters: BoardFilters) {
     tag: filters.tag ? [filters.tag] : undefined,
     epic: filters.epic,
     sprint: filters.sprint === 'all' ? undefined : filters.sprint,
+    q: filters.q,
   }
 }
 

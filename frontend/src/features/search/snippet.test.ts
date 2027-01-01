@@ -17,6 +17,9 @@ test.each([
   ['2**10 = 1024, 3**4, src/**/⟦x⟧.ts, a/**/b', '2**10 = 1024, 3**4, src/**/⟦x⟧.ts, a/**/b'],
   ['__⟦fett⟧__ und _kursiv_, __init, a_b_c', '⟦fett⟧ und kursiv, __init, a_b_c'],
   ['`__init__` und `2**3**4`, ***beides***', '__init__ und 2**3**4, beides'],
+  ['⟦Urlaub⟧ abstimmen\\\nund eintragen\\ bitte', '⟦Urlaub⟧ abstimmen und eintragen bitte'],
+  ['> [!tip] Gut ⟦planen⟧\n> früh', 'Gut ⟦planen⟧ früh'],
+  ['so > [!warning]- ⟦Frist⟧', 'so > ⟦Frist⟧'],
   ['**⟦Wort⟧**, ⟦**Wort**⟧, **Wort**teil', '⟦Wort⟧, ⟦Wort⟧, Wortteil'],
 ])('%j reads as plain text', (markdown, text) => {
   expect(plainSnippet(markdown)).toBe(text)
@@ -39,6 +42,9 @@ test.each([
   ['ein ⟦Plan⟧ und [[Handbuch|das', 'ein ⟦Plan⟧ und das'],
   ['ein ⟦Plan⟧ und [[Hand', 'ein ⟦Plan⟧ und Hand'],
   ['[hier](https://⟦example⟧.com/a', '[hier](https://⟦example⟧.com/a'],
+  ['c460b8d5)! Der ⟦Plan⟧', '! Der ⟦Plan⟧'],
+  ['Woche]]: der ⟦Plan⟧', 'Woche: der ⟦Plan⟧'],
+  ['Handbuch|diese Woche]]: der ⟦Plan⟧', 'diese Woche: der ⟦Plan⟧'],
   ['3) dritte ⟦Sache⟧ [offen', '3) dritte ⟦Sache⟧ [offen'],
   ['(siehe oben) a[0] und ⟦b⟧[1]', '(siehe oben) a[0] und ⟦b⟧[1]'],
 ])('what the cut left in %j reads as its name', (markdown, text) => {

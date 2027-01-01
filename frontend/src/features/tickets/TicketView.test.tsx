@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { clearPending } from '@/features/messaging/conversation/pending'
 import type { SpaceRole, Ticket } from '@/lib/api'
 import { apiError, type Call, makeEntry, makeMe, makeSpace, mockApi, page } from '@/test/api'
@@ -70,6 +70,24 @@ describe('ticket view', () => {
     expect(
       within(discussion).getByText('Jan Jansen hat die Fälligkeit auf 20.11.2026 gesetzt.'),
     ).toBeInTheDocument()
+  })
+
+  test('the way back leads to the board, and the link is copied', async () => {
+    ticketApi('viewer')
+    const { user } = await renderApp('/tickets/42')
+    await screen.findByRole('heading', { name: 'Login schlägt fehl' })
+    const crumbs = screen.getByRole('navigation', { name: 'Wo das Ticket steht' })
+    expect(await within(crumbs).findByRole('link', { name: 'Projekt Apfel' })).toHaveAttribute(
+      'href',
+      '/spaces/space-1/board',
+    )
+    await user.click(screen.getByRole('button', { name: 'Link kopieren' }))
+    expect(await screen.findByText('Link kopiert.')).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/tickets/42`)
+    // Without a clipboard the address is shown.
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('refused'))
+    await user.click(screen.getByRole('button', { name: 'Link kopieren' }))
+    expect(await screen.findByText(/Kopieren ging nicht.*\/tickets\/42/)).toBeInTheDocument()
   })
 
   test('system entries can be hidden; comments stay', async () => {

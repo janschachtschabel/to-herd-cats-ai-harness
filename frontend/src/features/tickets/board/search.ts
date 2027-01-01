@@ -19,6 +19,7 @@ const idOr = <T extends string>(words: readonly T[], value: unknown): string | u
 /** The address's board, each key only if valid (the router's `validateSearch`); every
  *  key is present (undefined if invalid), so an invalid value is not kept. */
 export function boardSearch(search: Record<string, unknown>): BoardSearch {
+  const q = typeof search.q === 'string' ? search.q.trim().slice(0, 200) : ''
   return {
     group: search.group === 'assignee' ? 'assignee' : undefined,
     assignee: idOr(['me', 'none'], search.assignee),
@@ -26,5 +27,13 @@ export function boardSearch(search: Record<string, unknown>): BoardSearch {
     tag: id(search.tag),
     epic: id(search.epic),
     sprint: idOr(['none', 'all'], search.sprint),
+    q: q || undefined,
   }
+}
+
+/** Whether anything narrows the board besides its grouping. */
+export function isNarrowed({ group: _group, sprint, ...rest }: BoardSearch): boolean {
+  return (
+    (sprint !== undefined && sprint !== 'all') || Object.values(rest).some((v) => v !== undefined)
+  )
 }

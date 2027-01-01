@@ -1,4 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ export function BoardColumn({
   onMove,
   focus,
   onFocused,
+  onCreate,
 }: {
   spaceId: string
   column: Column
@@ -30,6 +32,8 @@ export function BoardColumn({
   onMove: MoveCard
   focus: CardFocus | null
   onFocused: () => void
+  /** Starts a new ticket in this column; absent without the right. */
+  onCreate?: () => void
 }) {
   const { t } = useTranslation()
   const { setNodeRef, isOver } = useDroppable({ id: column.status.id })
@@ -47,17 +51,32 @@ export function BoardColumn({
         isOver && 'ring-2 ring-ring',
       )}
     >
-      <h3 id={headingId} className="flex items-center gap-2 px-1 text-sm font-semibold">
-        <span
-          aria-hidden
-          className={cn('size-2 rounded-full', CATEGORY_DOT[column.status.category])}
-        />
-        <span className="truncate">{column.status.name}</span>
-        <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
-          <span aria-hidden>{column.count}</span>
-          <span className="sr-only"> {t('tickets.board.count', { count: column.count })}</span>
-        </span>
-      </h3>
+      <div className="flex min-h-7 items-center gap-1">
+        <h3
+          id={headingId}
+          className="flex min-w-0 flex-1 items-center gap-2 px-1 text-sm font-semibold"
+        >
+          <span
+            aria-hidden
+            className={cn('size-2 rounded-full', CATEGORY_DOT[column.status.category])}
+          />
+          <span className="truncate">{column.status.name}</span>
+          <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
+            <span aria-hidden>{column.count}</span>
+            <span className="sr-only"> {t('tickets.board.count', { count: column.count })}</span>
+          </span>
+        </h3>
+        {onCreate && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('tickets.board.createHere', { status: column.status.name })}
+            onClick={onCreate}
+          >
+            <Plus aria-hidden />
+          </Button>
+        )}
+      </div>
       <ul className="flex min-h-16 flex-col gap-2">
         {cards.map((ticket) => (
           <li key={ticket.id}>

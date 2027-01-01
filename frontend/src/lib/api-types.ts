@@ -16904,7 +16904,8 @@ export interface components {
         /**
          * TicketCreate
          * @description Without `status_id`, the space's first status of category `open`. An assignee
-         *     other than oneself needs `ticket.assign`.
+         *     other than oneself needs `ticket.assign`; `sprint_id`: a planned or active sprint of
+         *     the space.
          */
         TicketCreate: {
             assignee?: components["schemas"]["AssigneeIn"] | null;
@@ -16922,6 +16923,8 @@ export interface components {
             parent_id?: string | null;
             /** @default normal */
             priority?: components["schemas"]["Priority"];
+            /** Sprint Id */
+            sprint_id?: string | null;
             /** Status Id */
             status_id?: string | null;
             /** Title */
@@ -31537,6 +31540,8 @@ export interface operations {
                 epic?: string | null;
                 /** @description a sprint's id, or `none`: the backlog */
                 sprint?: string | null;
+                /** @description words of it */
+                q?: string | null;
                 /** @description `assignee`: a row per person */
                 group_by?: "assignee" | null;
             };
@@ -31582,6 +31587,8 @@ export interface operations {
                 epic?: string | null;
                 /** @description a sprint's id, or `none`: the backlog */
                 sprint?: string | null;
+                /** @description words of it */
+                q?: string | null;
             };
             header?: never;
             path: {
@@ -33160,6 +33167,7 @@ export interface operations {
                 priority?: components["schemas"]["Priority"] | null;
                 /** @description the parent's id */
                 parent?: string | null;
+                /** @description words of it */
                 q?: string | null;
                 due_before?: string | null;
                 /** @description only with every tag */

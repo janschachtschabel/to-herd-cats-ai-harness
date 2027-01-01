@@ -36,7 +36,8 @@ class AssigneeIn(BaseModel):
 
 class TicketCreate(BaseModel):
     """Without `status_id`, the space's first status of category `open`. An assignee
-    other than oneself needs `ticket.assign`."""
+    other than oneself needs `ticket.assign`; `sprint_id`: a planned or active sprint of
+    the space."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -47,6 +48,7 @@ class TicketCreate(BaseModel):
     priority: Priority = Priority.NORMAL
     due_on: date | None = None
     parent_id: uuid.UUID | None = None
+    sprint_id: uuid.UUID | None = None
     assignee: AssigneeIn | None = None
 
 

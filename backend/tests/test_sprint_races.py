@@ -217,3 +217,25 @@ async def test_closing_a_sprint_while_a_status_of_its_tickets_is_deleted(
             select(WorkItem.status_id, WorkItem.sprint_id).where(WorkItem.id.in_(ids))
         )
         assert {(str(status), sprint_) for status, sprint_ in rows} == {(active["id"], None)}
+
+
+async def test_making_a_ticket_locks_its_sprint_before_its_parent(
+    real_db: RealDb, make_real_client: MakeRealClient
+) -> None:
+    """Closing a sprint holds the sprint and then its tickets: a ticket made in it below one
+    of them waits for the sprint without holding that one."""
+    clients, space = await _clients_and_space(real_db, make_real_client)
+    url = f"/api/spaces/{space['id']}/tickets"
+    sprint = await _sprint(clients[0], space["id"], "Läuft")
+    epic = (await clients[0].post(url, json={"title": "E", "kind": "epic"})).json()
+    async with real_db.database.session_factory() as closing:
+        await closing.execute(select(Sprint.id).where(Sprint.id == sprint["id"]).with_for_update())
+        body = {"title": "T", "parent_id": epic["id"], "sprint_id": sprint["id"]}
+        making = asyncio.create_task(clients[1].post(url, json=body))
+        await _waiting_for_locks(real_db, 1)
+        await closing.execute(
+            select(WorkItem.id).where(WorkItem.id == epic["id"]).with_for_update(nowait=True)
+        )
+        await closing.commit()
+    answer = await making
+    assert answer.status_code == 201, answer.text

@@ -90,3 +90,17 @@ export function siblingsOf(
     )
     .sort(bySortOrder)
 }
+
+/** The pages whose title holds every word of `text`, and the pages above them. */
+export function withTitle(nodes: readonly TreeNode[], text: string): TreeNode[] {
+  const words = text.toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return [...nodes]
+  const kept = new Set<string>()
+  for (const node of nodes) {
+    const title = node.title.toLocaleLowerCase()
+    if (!words.every((word) => title.includes(word))) continue
+    kept.add(node.id)
+    for (const above of ancestorsOf(nodes, node.id)) kept.add(above.id)
+  }
+  return nodes.filter((node) => kept.has(node.id))
+}

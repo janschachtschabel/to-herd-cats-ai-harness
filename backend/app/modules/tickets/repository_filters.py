@@ -4,12 +4,12 @@ and the views' repository)."""
 import uuid
 from typing import Any
 
-from sqlalchemy import Select, cast, func, literal, or_, select
+from sqlalchemy import ColumnElement, Select, cast, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import REGCONFIG
 
 from app.core.principal import PrincipalType
 from app.modules.tags.models import SubjectType, Tagging
-from app.modules.tickets.listing import Filters
+from app.modules.tickets.listing import Filters, key_number
 from app.modules.tickets.models import TicketStatus, WorkItem
 
 _GERMAN = cast(literal("german"), REGCONFIG)
@@ -21,6 +21,27 @@ def _tagged(tag_id: uuid.UUID) -> Select[uuid.UUID]:
     return select(Tagging.subject_id).where(
         Tagging.subject_type == SubjectType.TICKET, Tagging.tag_id == tag_id
     )
+
+
+def _either(words: str) -> ColumnElement[Any]:
+    """The query for these words, as stems (text) or as written (titles)."""
+    return func.websearch_to_tsquery(_GERMAN, words).op("||")(
+        func.websearch_to_tsquery(_SIMPLE, words)
+    )
+
+
+def _text_query(q: str) -> ColumnElement[Any]:
+    """Every word of `q`, the last one also as the beginning of a word: it may still be
+    being typed. Not for a phrase, an excluded word or a number (a key such as `HC-4` must
+    not find `HC-42`)."""
+    words = q.split()
+    if not words or not all(word.isalpha() for word in words):
+        return _either(q)
+    last = func.to_tsquery(_SIMPLE, words[-1] + ":*")
+    before = " ".join(words[:-1])
+    # Apart, so that a word that says nothing ("der") asks for nothing as a stem.
+    begun = [func.websearch_to_tsquery(way, before).op("&&")(last) for way in (_GERMAN, _SIMPLE)]
+    return _either(q).op("||")(begun[0]).op("||")(begun[1])
 
 
 def filtered[S: Select[*tuple[Any, ...]]](stmt: S, f: Filters) -> S:
@@ -67,8 +88,7 @@ def filtered[S: Select[*tuple[Any, ...]]](stmt: S, f: Filters) -> S:
     for tag_id in f.tag_ids:  # every one of them
         stmt = stmt.where(WorkItem.id.in_(_tagged(tag_id)))
     if f.q is not None:
-        query = func.websearch_to_tsquery(_GERMAN, f.q).op("||")(
-            func.websearch_to_tsquery(_SIMPLE, f.q)
-        )
-        stmt = stmt.where(WorkItem.search_tsv.op("@@")(query))
+        found = WorkItem.search_tsv.op("@@")(_text_query(f.q))
+        number = key_number(f.q)
+        stmt = stmt.where(found if number is None else or_(WorkItem.number == number, found))
     return stmt

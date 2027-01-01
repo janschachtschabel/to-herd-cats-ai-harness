@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import type { Board, SpaceRole, TicketSummary } from '@/lib/api'
-import { apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
+import { type Call, apiError, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
-import { makeTicket, makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
+import { makeSprint, makeTicket, makeTicketSummary, STATUSES, statusRef } from '@/test/tickets'
 import { dropTarget } from './dnd'
 import { moveCard } from './queries'
 
@@ -125,6 +125,99 @@ describe('board', () => {
       'href',
       '/calendar?space=space-1',
     )
+  })
+})
+
+const LEA = { type: 'user' as const, id: '0190a000-0000-7000-8000-00000000000a', name: 'Lea Löwe' }
+
+describe('finding and making tickets on the board', () => {
+  test('a text narrows the board and stands in the address; one press lifts every filter', async () => {
+    const api = boardApi('viewer')
+    const { router, user } = await renderApp('/spaces/space-1/board?kind=bug')
+    await screen.findByRole('link', { name: /HC-42/ })
+    await user.type(screen.getByRole('searchbox', { name: 'Tickets im Board suchen' }), 'Login')
+    await waitFor(() => expect(router.state.location.search).toEqual({ kind: 'bug', q: 'Login' }))
+    const asked = api.find('GET', '/api/spaces/space-1/board').at(-1)!.query
+    expect(asked.get('q')).toBe('Login')
+    await user.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }))
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    expect(screen.getByRole('searchbox', { name: 'Tickets im Board suchen' })).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull()
+  })
+
+  test('the board shows the tickets of one person, or of nobody', async () => {
+    const api = boardApi('viewer', { 'GET /api/directory': page([LEA]) })
+    const { user } = await renderApp('/spaces/space-1/board')
+    const who = await screen.findByRole('combobox', { name: 'Zugewiesen an' })
+    await within(who).findByRole('option', { name: 'Lea Löwe' })
+    const asked = () => api.find('GET', '/api/spaces/space-1/board').at(-1)!.query.get('assignee')
+    await user.selectOptions(who, 'Lea Löwe')
+    await waitFor(() => expect(asked()).toBe(LEA.id))
+    await user.selectOptions(who, 'Niemand')
+    await waitFor(() => expect(asked()).toBe('none'))
+    await user.selectOptions(who, 'Mir')
+    await waitFor(() => expect(asked()).toBe('me'))
+  })
+
+  test('without the directory the people on the cards can be chosen', async () => {
+    const space = makeSpace({ id: 'space-1', my_role: 'viewer' })
+    const api = boardApi('viewer', shellRoutes(makeMe([]), [space]), () =>
+      makeBoard({ ...login, assignee: LEA }),
+    )
+    await renderApp('/spaces/space-1/board')
+    const who = await screen.findByRole('combobox', { name: 'Zugewiesen an' })
+    expect(await within(who).findByRole('option', { name: 'Lea Löwe' })).toBeInTheDocument()
+    expect(api.find('GET', '/api/directory')).toHaveLength(0)
+  })
+
+  test('a ticket is made in the column one pressed, as the filters have it', async () => {
+    const me = makeMe(['directory.read'])
+    const epic = makeTicketSummary({ number: 7, kind: 'epic', title: 'Anmeldung neu' })
+    const sprint = makeSprint({ state: 'active' })
+    const api = boardApi('editor', {
+      'GET /api/auth/me': me,
+      'GET /api/spaces/:id/epics': page([{ ...epic, children: {} }]),
+      'GET /api/spaces/:id/sprints': page([sprint]),
+      'GET /api/tickets': (call: Call) => page(call.query.get('kind') === 'epic' ? [epic] : []),
+      'POST /api/spaces/:id/tickets': { status: 201, body: makeTicket({ number: 77 }) },
+    })
+    const { user } = await renderApp(
+      `/spaces/space-1/board?epic=${epic.id}&sprint=${sprint.id}&assignee=me`,
+    )
+    await screen.findByRole('link', { name: /HC-42/ })
+    await user.click(
+      within(column('In Arbeit')).getByRole('button', { name: 'Ticket in „In Arbeit“ anlegen' }),
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Neues Ticket' })
+    await within(dialog).findByRole('option', { name: 'HC-7 Anmeldung neu' })
+    await within(dialog).findByRole('option', { name: /Sprint 12/ })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Titel' }), 'Passwort vergessen')
+    await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(api.find('POST', '/api/spaces/space-1/tickets')[0]!.body).toMatchObject({
+      title: 'Passwort vergessen',
+      status_id: STATUSES[1]!.id,
+      parent_id: epic.id,
+      sprint_id: sprint.id,
+      assignee: { type: 'user', id: me.user.id },
+    })
+    // The filters may hide it: it is named, with the way to it.
+    expect(await screen.findByText('HC-77 ist angelegt.')).toBeInTheDocument()
+  })
+
+  test('a card names what the ticket belongs to and its tags, and not that nobody has it', async () => {
+    boardApi('viewer', {}, () =>
+      makeBoard({
+        ...login,
+        parent: { id: 'e', number: 7, key: 'HC-7', title: 'Anmeldung neu', kind: 'epic' },
+        tags: [{ id: 't', name: 'Sicherheit', space_id: null }],
+      } as TicketSummary),
+    )
+    await renderApp('/spaces/space-1/board')
+    const card = await screen.findByRole('article', { name: /^HC-42/ })
+    expect(card).toHaveTextContent('Anmeldung neu')
+    expect(card).toHaveTextContent('Sicherheit')
+    expect(card).not.toHaveTextContent('Niemand')
   })
 })
 

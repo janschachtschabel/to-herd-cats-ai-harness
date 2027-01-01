@@ -34,9 +34,3 @@ export function formatWorkingDay(since: string, locale: string): string {
 export function focusedPerson(filters: BoardFilters): string | undefined {
   return filters.assignee && filters.assignee !== 'me' ? filters.assignee : undefined
 }
-
-/** The filters once the daily view is left: a person picked there is let go (the
- *  board's own person filter is "only mine"). */
-export function withoutFocus(filters: BoardFilters): BoardFilters {
-  return focusedPerson(filters) ? { ...filters, assignee: undefined } : filters
-}

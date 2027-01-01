@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { type Call, makeMe, makeSpace, mockApi, page } from '@/test/api'
 import { shellRoutes } from '@/test/messaging'
 import { renderApp } from '@/test/render'
-import { makeTicket, makeTicketSummary } from '@/test/tickets'
+import { makeSprint, makeTicket, makeTicketSummary } from '@/test/tickets'
 
 const team = makeSpace({ id: 'space-1', name: 'Projekt Apfel', my_role: 'editor' })
 const open = makeSpace({ id: 'space-2', name: 'Handbuch', my_role: 'viewer' })
@@ -112,5 +112,71 @@ describe('ticket list', () => {
     await renderApp('/tickets')
     await screen.findByRole('link', { name: /HC-1/ })
     expect(screen.queryByRole('button', { name: 'Neues Ticket' })).toBeNull()
+  })
+
+  const OWN = '0190a000-0000-7000-8000-000000000001'
+  const TEAM = '0190a000-0000-7000-8000-000000000002'
+  const SALES = '0190a000-0000-7000-8000-000000000003'
+  const three = [
+    makeSpace({ id: OWN, name: 'Jan', kind: 'personal', my_role: 'admin' }),
+    makeSpace({ id: TEAM, name: 'Projekt Apfel', my_role: 'editor' }),
+    makeSpace({ id: SALES, name: 'Vertrieb', my_role: 'moderator' }),
+  ]
+  const making = {
+    'POST /api/spaces/:id/tickets': { status: 201, body: makeTicket({ number: 77 }) },
+    'GET /api/tickets/:number': makeTicket({ number: 77 }),
+    'GET /api/spaces/:id': three[2],
+  }
+  const openDialog = async (path: string) => {
+    const app = await renderApp(path)
+    await app.user.click(await screen.findByRole('button', { name: 'Neues Ticket' }))
+    return { ...app, dialog: within(await screen.findByRole('dialog')) }
+  }
+
+  test('a new ticket starts in the filtered space, else the last one used, else a shared one', async () => {
+    localStorage.clear()
+    listApi(three, making)
+    const first = await openDialog(`/tickets?space=${SALES}`)
+    expect(first.dialog.getByRole('combobox', { name: 'Bereich' })).toHaveValue(SALES)
+    await first.user.type(first.dialog.getByRole('textbox', { name: 'Titel' }), 'Angebot')
+    await first.user.click(first.dialog.getByRole('button', { name: 'Anlegen' }))
+    await waitFor(() => expect(first.router.state.location.pathname).toBe('/tickets/77'))
+    cleanup()
+    const again = await openDialog('/tickets')
+    expect(again.dialog.getByRole('combobox', { name: 'Bereich' })).toHaveValue(SALES)
+    cleanup()
+    localStorage.clear()
+    const fresh = await openDialog('/tickets')
+    expect(fresh.dialog.getByRole('combobox', { name: 'Bereich' })).toHaveValue(TEAM)
+  })
+
+  test('a new ticket takes person, sprint and parent; another space lets go of them', async () => {
+    const me = makeMe(['directory.read'])
+    const api = listApi(three, {
+      'GET /api/auth/me': me,
+      ...making,
+      'GET /api/directory': page([{ type: 'user', id: 'lea', name: 'Lea Löwe' }]),
+      'GET /api/spaces/:id/sprints': (call: Call) =>
+        page(call.path.includes(SALES) ? [makeSprint({ id: 's-1', name: 'Messe' })] : []),
+    })
+    const { dialog, user } = await openDialog(`/tickets?space=${SALES}`)
+    await user.click(dialog.getByRole('combobox', { name: 'Zugewiesen an' }))
+    await user.click(await dialog.findByRole('option', { name: /Lea Löwe/ }))
+    await dialog.findByRole('option', { name: 'Messe' })
+    await user.selectOptions(dialog.getByRole('combobox', { name: 'Sprint' }), 'Messe')
+    await user.type(dialog.getByRole('textbox', { name: 'Titel' }), 'Stand')
+    await user.selectOptions(dialog.getByRole('combobox', { name: 'Bereich' }), TEAM)
+    // An editor gives a ticket to nobody else, and this space has no sprint.
+    expect(dialog.queryByRole('combobox', { name: 'Sprint' })).toBeNull()
+    await user.selectOptions(dialog.getByRole('combobox', { name: 'Zugewiesen an' }), 'Mir')
+    await user.selectOptions(dialog.getByRole('combobox', { name: 'Art' }), 'Epic')
+    expect(dialog.queryByRole('combobox', { name: 'Übergeordnet' })).toBeNull()
+    await user.click(dialog.getByRole('button', { name: 'Anlegen' }))
+    await waitFor(() => expect(api.find('POST', `/api/spaces/${TEAM}/tickets`)).toHaveLength(1))
+    expect(api.find('POST', `/api/spaces/${TEAM}/tickets`)[0]!.body).toMatchObject({
+      assignee: { type: 'user', id: me.user.id },
+      sprint_id: null,
+      parent_id: null,
+    })
   })
 })

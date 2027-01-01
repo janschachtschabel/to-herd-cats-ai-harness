@@ -24975,7 +24975,7 @@
       },
       "TicketCreate": {
         "additionalProperties": false,
-        "description": "Without `status_id`, the space's first status of category `open`. An assignee\nother than oneself needs `ticket.assign`.",
+        "description": "Without `status_id`, the space's first status of category `open`. An assignee\nother than oneself needs `ticket.assign`; `sprint_id`: a planned or active sprint of\nthe space.",
         "properties": {
           "assignee": {
             "anyOf": [
@@ -25025,6 +25025,18 @@
           "priority": {
             "$ref": "#/components/schemas/Priority",
             "default": "normal"
+          },
+          "sprint_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Id"
           },
           "status_id": {
             "anyOf": [
@@ -49648,6 +49660,26 @@
             }
           },
           {
+            "description": "words of it",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "words of it",
+              "title": "Q"
+            }
+          },
+          {
             "description": "`assignee`: a row per person",
             "in": "query",
             "name": "group_by",
@@ -49840,6 +49872,26 @@
               ],
               "description": "a sprint's id, or `none`: the backlog",
               "title": "Sprint"
+            }
+          },
+          {
+            "description": "words of it",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "words of it",
+              "title": "Q"
             }
           }
         ],
@@ -52727,6 +52779,7 @@
             }
           },
           {
+            "description": "words of it",
             "in": "query",
             "name": "q",
             "required": false,
@@ -52741,6 +52794,7 @@
                   "type": "null"
                 }
               ],
+              "description": "words of it",
               "title": "Q"
             }
           },

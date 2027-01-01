@@ -1,8 +1,9 @@
 import { useDraggable } from '@dnd-kit/core'
 import { Link } from '@tanstack/react-router'
-import { GripVertical, MoreHorizontal } from 'lucide-react'
+import { GripVertical, Layers, MoreHorizontal } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -18,7 +19,8 @@ import { AssigneeLabel, DueLabel, KindLabel, PriorityMark } from '../parts'
 import { PickupBadge } from '../PickupBadge'
 import type { CardData, CardFocus, MoveCard } from './dnd'
 
-/** A ticket on the board: key, title, kind, priority, assignee, due day. With
+/** A ticket on the board: key, title, what it belongs to, kind, priority, due day, tags and
+ *  who has it (nobody goes without saying). With
  *  `ticket.edit` it moves between columns by dragging (the whole card with a pointer;
  *  the grip with the keyboard: Space, arrows, Space) or through "change status". */
 export function BoardCard({
@@ -113,12 +115,28 @@ export function BoardCard({
           </DropdownMenu>
         )}
       </div>
+      {ticket.parent && (
+        <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <Layers className="size-3.5 shrink-0" aria-hidden />
+          <span className="sr-only">{t('tickets.fields.parent')}: </span>
+          <span className="truncate">{ticket.parent.title}</span>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <KindLabel kind={ticket.kind} />
         <PriorityMark priority={ticket.priority} />
         <DueLabel due={ticket.due_on} />
       </div>
-      <AssigneeLabel assignee={ticket.assignee} />
+      {ticket.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {ticket.tags.map((tag) => (
+            <Badge key={tag.id} variant="outline" className="max-w-full font-normal">
+              <span className="truncate">{tag.name}</span>
+            </Badge>
+          ))}
+        </div>
+      )}
+      {ticket.assignee && <AssigneeLabel assignee={ticket.assignee} />}
       {ticket.awaiting_pickup && <PickupBadge />}
     </article>
   )

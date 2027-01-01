@@ -35,6 +35,7 @@ AssigneeQuery = Annotated[
     str | None, Query(description="`me`, a person's id, or `none`: assigned to nobody")
 ]
 SprintQuery = Annotated[str | None, Query(description="a sprint's id, or `none`: the backlog")]
+TextQuery = Annotated[str | None, Query(min_length=1, max_length=200, description="words of it")]
 TagQuery = Annotated[
     list[uuid.UUID] | None, Query(max_length=MAX_TAGS, description="only with every tag")
 ]
@@ -100,6 +101,7 @@ async def create_ticket(
         priority=body.priority,
         due_on=body.due_on,
         parent_id=body.parent_id,
+        sprint_id=body.sprint_id,
         assignee=_principal(body.assignee),
     )
     return await full_ticket(session, actor, view)
@@ -118,7 +120,7 @@ async def list_tickets(
     kind: TicketKind | None = None,
     priority: Priority | None = None,
     parent: Annotated[uuid.UUID | None, Query(description="the parent's id")] = None,
-    q: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
+    q: TextQuery = None,
     due_before: date | None = None,
     tag: TagQuery = None,
     sprint: SprintQuery = None,

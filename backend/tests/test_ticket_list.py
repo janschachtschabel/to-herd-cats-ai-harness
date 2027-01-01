@@ -115,6 +115,12 @@ async def test_filters(desk: Desk, make_space: MakeSpace) -> None:
     assert _titles(await _list(me, due_before="2026-12-02")) == ["D"]
     assert _titles(await _list(me, q="Toner")) == ["E Druckerwartung"]
     assert _titles(await _list(me, q="Druckerwartungen")) == ["E Druckerwartung"]  # stems
+    # A word still being typed finds its tickets, but no other word may be missing.
+    assert _titles(await _list(me, q="druckerw")) == ["E Druckerwartung"]
+    assert _titles(await _list(me, q="Toner druckerw")) == ["E Druckerwartung"]
+    assert _titles(await _list(me, q="der druckerw")) == ["E Druckerwartung"]
+    assert _titles(await _list(me, q="Kaffee druckerw")) == []
+    assert _titles(await _list(me, q='"Druckerw"')) == []  # a phrase is exact
 
 
 async def test_sort_orders_and_cursors(desk: Desk) -> None:

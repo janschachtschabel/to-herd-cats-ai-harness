@@ -14,6 +14,7 @@ from app.modules.tickets.router import (
     AssigneeQuery,
     SprintQuery,
     TagQuery,
+    TextQuery,
     assignee_filter,
     sprint_filter,
 )
@@ -36,11 +37,13 @@ def _filters(
     tag: list[uuid.UUID] | None,
     epic: uuid.UUID | None,
     sprint: str | None,
+    q: str | None,
 ) -> Filters:
     return Filters(
         kind=kind,
         tag_ids=tuple(dict.fromkeys(tag or ())),
         epic_id=epic,
+        q=q,
         **assignee_filter(assignee, actor),
         **sprint_filter(sprint),
     )
@@ -60,6 +63,7 @@ async def board(
     tag: TagQuery = None,
     epic: EpicQuery = None,
     sprint: SprintQuery = None,
+    q: TextQuery = None,
     group_by: Annotated[
         Literal["assignee"] | None, Query(description="`assignee`: a row per person")
     ] = None,
@@ -67,7 +71,7 @@ async def board(
     """The space's statuses in order, each with its count and first tickets; with
     `group_by=assignee` (the daily view) a row per person instead, `limit` tickets per
     cell (20 unless asked, at most 20, else 422)."""
-    filters = _filters(actor, assignee, kind, tag, epic, sprint)
+    filters = _filters(actor, assignee, kind, tag, epic, sprint, q)
     if group_by == "assignee":
         if limit is not None and limit > MAX_CELL:
             raise ValidationFailed(f"At most {MAX_CELL} tickets per cell", code="validation_failed")
@@ -89,9 +93,10 @@ async def board_column(
     tag: TagQuery = None,
     epic: EpicQuery = None,
     sprint: SprintQuery = None,
+    q: TextQuery = None,
 ) -> Page[TicketSummaryOut]:
     """More of one column, in board order (the column's `next_cursor`)."""
-    filters = _filters(actor, assignee, kind, tag, epic, sprint)
+    filters = _filters(actor, assignee, kind, tag, epic, sprint, q)
     page = await TicketViews(session).column(actor, space_id, status_id, filters, params)
     return Page[TicketSummaryOut](
         items=[TicketSummaryOut.of(v) for v in page.items], next_cursor=page.next_cursor

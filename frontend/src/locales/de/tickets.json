@@ -59,7 +59,8 @@
       "chooseParent": "Übergeordnetes Ticket ändern",
       "tags": "Tags",
       "sprint": "Sprint",
-      "noSprint": "Kein Sprint (Vorrat)"
+      "noSprint": "Kein Sprint (Vorrat)",
+      "me": "Mir"
     },
     "filters": {
       "label": "Tickets filtern",
@@ -86,7 +87,9 @@
       "open": "Neues Ticket",
       "title": "Neues Ticket",
       "description": "Titel genügt; alles andere lässt sich später ergänzen.",
-      "submit": "Anlegen"
+      "submit": "Anlegen",
+      "done": "{{key}} ist angelegt.",
+      "show": "Öffnen"
     },
     "view": {
       "gone": "Dieses Ticket gibt es nicht, oder du darfst es nicht sehen.",
@@ -108,7 +111,8 @@
       "take": "Übernehmen",
       "release": "Abgeben",
       "clear": "Zuweisung lösen",
-      "choose": "Jemandem zuweisen"
+      "choose": "Jemandem zuweisen",
+      "toMe": "Mir zuweisen"
     },
     "tags": {
       "edit": "Tags ändern",
@@ -184,7 +188,6 @@
       "title": "Board",
       "columns": "Spalten des Boards",
       "filters": "Board filtern",
-      "onlyMine": "Nur meine",
       "epic": "Epic",
       "count_one": "{{count}} Ticket",
       "count_other": "{{count}} Tickets",
@@ -200,7 +203,9 @@
         "outside": "{{key}} über keiner Spalte.",
         "end": "{{key}} in {{status}} abgelegt.",
         "cancel": "{{key}} nicht verschoben."
-      }
+      },
+      "text": "Tickets im Board suchen",
+      "createHere": "Ticket in „{{status}}“ anlegen"
     },
     "epics": {
       "title": "Epics",

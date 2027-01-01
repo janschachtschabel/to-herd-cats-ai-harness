@@ -12,13 +12,14 @@ another sort order, or anything else that does not decode, is 422 (never a 500).
 
 import base64
 import json
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from app.core.errors import ValidationFailed
-from app.modules.tickets.models import Priority, StatusCategory, TicketKind
+from app.modules.tickets.models import KEY_PREFIX, Priority, StatusCategory, TicketKind
 
 
 class Sort(StrEnum):
@@ -30,7 +31,18 @@ class Sort(StrEnum):
 
 LAST_DAY = date(9999, 12, 31)  # where tickets without a due date sort
 
+_KEY = re.compile(rf"^(?:{KEY_PREFIX}-)?(\d{{1,10}})$", re.IGNORECASE)
+
 SortValue = datetime | date | int
+
+
+def key_number(q: str) -> int | None:
+    """The ticket number `q` names as a key, if it is one."""
+    found = _KEY.match(q.strip())
+    if found is None:
+        return None
+    number = int(found.group(1))
+    return number if 1 <= number < 2**31 else None
 
 
 @dataclass(frozen=True, slots=True)
