@@ -44,7 +44,10 @@ seen while the person owns it or moderates its space (`messaging/activity_drive.
 `mail_paused` (plan M11 task 15a, decision 25): a mailbox turned `needs_reconnect` or
 was paused after failures; it names the mailbox, `mailbox_id`, for its owner or the
 moderators of its space now, one per person and mailbox, and is seen while the person
-owns it or moderates its space (`messaging/activity_mail.py`).
+owns it or moderates its space (`messaging/activity_mail.py`). `page_watch` (spec
+2027-01-01-seitenbaum): a page I watch changed; it names the page, `page_id`, one per
+person and page, renewed once read, and is seen while the page is published in a space
+I belong to (`messaging/activity_pages.py`).
 
 A person gets at most one notification per message and reason: the unique key is
 what makes the outbox handler that writes them idempotent (an event handled twice
@@ -94,6 +97,7 @@ class NotificationReason(StrEnum):
     DRIVE_RECONNECT = "drive_reconnect"  # a Drive connection I own or moderate lost access
     MAIL_PAUSED = "mail_paused"  # a mailbox I own or moderate needs me (plan M11 task 15a)
     BACKUP_DRIVE = "backup_drive"  # the backups no longer reach Google Drive (owners)
+    PAGE_WATCH = "page_watch"  # a page I watch, or one below it, changed
 
 
 # Every reason the database accepts: the members above and those later releases read
@@ -192,6 +196,15 @@ class Notification(UuidPk, OrgScoped, Base):
             postgresql_where=text("mailbox_id IS NOT NULL"),
         ),
         Index("ix_notification_mailbox_id", "mailbox_id"),
+        Index(
+            "uq_notification_page",
+            "user_id",
+            "page_id",
+            "reason",
+            unique=True,
+            postgresql_where=text("page_id IS NOT NULL"),
+        ),
+        Index("ix_notification_page_id", "page_id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -254,6 +267,10 @@ class Notification(UuidPk, OrgScoped, Base):
     # it: its owner, or whoever moderates its space now (`messaging/activity_mail.py`).
     mailbox_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("mailbox.id", ondelete="CASCADE")
+    )
+    # A watched page that changed; who sees it: `messaging/activity_pages.py`.
+    page_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("page.id", ondelete="CASCADE")
     )
     # The start of the occurrence a reminder is about (plan M10 task 6; all-day: its
     # day at 00:00 UTC, as all-day days float); NULL otherwise.

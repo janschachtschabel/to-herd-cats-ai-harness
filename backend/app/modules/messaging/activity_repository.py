@@ -23,7 +23,8 @@ plan M10 task 8b) is seen while the person moderates its space
 proposal (plan M10 task 19) by its person while it is open (`activity_proposals.py`);
 one bound to a Drive connection (plan M11 task 3) by its owner or while she moderates
 its space (`activity_drive.py`), and likewise one bound to a mailbox (plan M11 task
-15a, `activity_mail.py`). Only reasons this
+15a, `activity_mail.py`); one about a watched page while the page is published in a space
+she belongs to (`activity_pages.py`). Only reasons this
 release knows are listed (a later release may write others, plan M10 decision 7).
 """
 
@@ -52,6 +53,7 @@ from app.modules.messaging import (
     activity_calendar,
     activity_drive,
     activity_mail,
+    activity_pages,
     activity_proposals,
     activity_subscriptions,
     activity_sync,
@@ -59,6 +61,7 @@ from app.modules.messaging import (
 from app.modules.messaging.activity_calendar import EventEntry
 from app.modules.messaging.activity_drive import DriveEntry
 from app.modules.messaging.activity_mail import MailEntry
+from app.modules.messaging.activity_pages import PageEntry
 from app.modules.messaging.activity_proposals import ProposalEntry
 from app.modules.messaging.activity_sight import (
     AUTOMATION,
@@ -104,6 +107,7 @@ class ActivityEntry:
     mailbox: MailEntry | None = None  # a mailbox's (plan M11 task 15a)
     # An automation's, set by the service: paused as its agent lost the space it watches.
     agent_lost_space: bool = False
+    page: PageEntry | None = None  # a watched page's
 
 
 class ActivityRepository:
@@ -150,7 +154,9 @@ class ActivityRepository:
         about_automation = Notification.automation_id.is_not(None)
         about_account = Notification.account_id.is_not(None)
         about_event_proposal = Notification.event_proposal_id.is_not(None)
+        about_page = Notification.page_id.is_not(None)
         author_id = case(
+            (about_page, activity_pages.PAGE.updated_by_id),
             (about_event_proposal, activity_proposals.PROPOSAL.c.agent_id),
             (about_account, Notification.account_id),
             (about_automation, AUTOMATION.c.agent_id),
@@ -160,6 +166,7 @@ class ActivityRepository:
             else_=Message.author_id,
         )
         author_type = case(
+            (about_page, activity_pages.PAGE.updated_by_type),
             (about_event_proposal, literal("agent", String)),
             (about_account, literal("user", String)),
             (about_automation, literal("agent", String)),
@@ -193,6 +200,7 @@ class ActivityRepository:
                 *activity_proposals.columns(),
                 *activity_drive.columns(),
                 *activity_mail.columns(),
+                *activity_pages.columns(),
             )
             .outerjoin(Conversation, Conversation.id == Notification.conversation_id)
             .outerjoin(Message, Message.id == Notification.message_id)
@@ -220,6 +228,10 @@ class ActivityRepository:
                 activity_drive.ACCOUNT.c.id == Notification.drive_account_id,
             )
             .outerjoin(activity_mail.MAILBOX, activity_mail.MAILBOX.c.id == Notification.mailbox_id)
+            .outerjoin(activity_pages.PAGE, activity_pages.PAGE.id == Notification.page_id)
+            .outerjoin(
+                activity_pages.SPACE, activity_pages.SPACE.id == activity_pages.PAGE.space_id
+            )
             .outerjoin(User, and_(User.id == author_id, User.org_id == Notification.org_id))
             .where(self._mine())
             .order_by(Notification.id.desc())
@@ -238,7 +250,8 @@ class ActivityRepository:
                 calendar_account=activity_sync.entry(row[27:34]),
                 event_proposal=activity_proposals.entry(row[34:39]),
                 drive_account=activity_drive.entry(row[39:43]),
-                mailbox=activity_mail.entry(row[43:]),
+                mailbox=activity_mail.entry(row[43:49]),
+                page=activity_pages.entry(row[49:]),
             )
             for row in await self.session.execute(stmt)
         ]

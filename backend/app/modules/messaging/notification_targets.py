@@ -55,7 +55,7 @@ _TARGET_BEFORE_MAIL = (
     " AND calendar_event_id IS NULL AND calendar_subscription_id IS NULL"
     " AND calendar_account_id IS NULL AND event_proposal_id IS NULL)"
 )
-TARGET = (
+_TARGET_BEFORE_WATCHES = (
     f"(mailbox_id IS NULL AND ({_TARGET_BEFORE_MAIL}))"
     " OR (mailbox_id IS NOT NULL AND message_id IS NULL"
     " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
@@ -63,4 +63,13 @@ TARGET = (
     " AND calendar_event_id IS NULL AND calendar_subscription_id IS NULL"
     " AND calendar_account_id IS NULL AND event_proposal_id IS NULL"
     " AND drive_account_id IS NULL)"
+)
+TARGET = (
+    f"(page_id IS NULL AND ({_TARGET_BEFORE_WATCHES}))"
+    " OR (page_id IS NOT NULL AND message_id IS NULL"
+    " AND conversation_id IS NULL AND proposal_id IS NULL AND skill_proposal_id IS NULL"
+    " AND space_id IS NULL AND automation_id IS NULL AND account_id IS NULL"
+    " AND calendar_event_id IS NULL AND calendar_subscription_id IS NULL"
+    " AND calendar_account_id IS NULL AND event_proposal_id IS NULL"
+    " AND drive_account_id IS NULL AND mailbox_id IS NULL)"
 )

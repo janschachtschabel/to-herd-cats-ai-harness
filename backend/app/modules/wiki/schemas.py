@@ -2,7 +2,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.principal import PrincipalType
 from app.modules.wiki.models import (
@@ -39,7 +46,7 @@ class PageOut(BaseModel):
     "mark as reviewed"; null for a draft); `review_due`: the space's review interval
     has passed since (plan M7 decision 11). `properties`: the page's further properties
     as an Obsidian note has them, YAML as written; `property_list`: the same to show, null
-    when they do not read as YAML."""
+    when they do not read as YAML. `is_template`: new pages may be made from it."""
 
     id: uuid.UUID
     space_id: uuid.UUID
@@ -61,6 +68,7 @@ class PageOut(BaseModel):
     no_ai: bool
     reviewed_at: datetime | None
     review_due: bool
+    is_template: bool
     properties: str
     property_list: list[PropertyOut] | None
 
@@ -88,6 +96,7 @@ class PageOut(BaseModel):
             no_ai=page.no_ai,
             reviewed_at=page.reviewed_at,
             review_due=review_due,
+            is_template=page.is_template,
             properties=page.properties,
             property_list=None
             if listed is None
@@ -108,6 +117,7 @@ class TreeNodeOut(BaseModel):
     sort_order: int
     tags: list[uuid.UUID]
     review_due: bool
+    is_template: bool
 
     @classmethod
     def of(cls, page: Page, *, tags: list[uuid.UUID], review_due: bool) -> "TreeNodeOut":
@@ -121,15 +131,26 @@ class TreeNodeOut(BaseModel):
             sort_order=page.sort_order,
             tags=tags,
             review_due=review_due,
+            is_template=page.is_template,
         )
 
 
 class PageCreate(BaseModel):
+    """`template_id`: a template of the space whose text and properties the page takes, in
+    place of a text of its own."""
+
     model_config = ConfigDict(extra="forbid")
 
     title: Title
     parent_id: uuid.UUID | None = None
     content_md: Markdown = ""
+    template_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_text(self) -> "PageCreate":
+        if self.template_id is not None and self.content_md:
+            raise ValueError("a template and a text of its own exclude each other")
+        return self
 
 
 class PageUpdate(BaseModel):
@@ -164,6 +185,15 @@ class PageAiLockIn(AiLockIn):
     """`with_children`: every page below it too."""
 
     with_children: bool = False
+
+
+class TemplateIn(BaseModel):
+    """Whether new pages may be made from the page; `version` as read (stale → 409)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_template: bool
+    version: int
 
 
 class PropertiesIn(BaseModel):

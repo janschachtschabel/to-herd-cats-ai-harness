@@ -66,6 +66,7 @@ RETENTION: Mapping[str, Retention] = {
         "each code is deleted by the statement that accepts it; all go with a new set or TOTP",
     ),
     "sign_in_challenge": Upkeep("expires_at", timedelta(0), EXPIRY),
+    "page_watch": Keep("the pages a person watches; ended by them, goes with them or the page"),
     "favorite": Keep("what a person keeps at hand; let go by them, goes with them or its target"),
     # Whiteboards
     "board": Upkeep("deleted_at", timedelta(days=30), EXPIRY),

@@ -69,6 +69,7 @@ from app.modules.obsidian import plugin_router as obsidian_plugin
 from app.modules.obsidian import vault_router as obsidian_vault
 from app.modules.oidc import admin_router as oidc_admin
 from app.modules.oidc.router import router as oidc_router
+from app.modules.page_watch import router as page_watch
 from app.modules.people.router import router as people_router
 from app.modules.proposals import router as proposals
 from app.modules.search.index_router import embedding_index
@@ -172,6 +173,7 @@ def api_router() -> APIRouter:
     api.include_router(boards.board_settings)
     api.include_router(favorites.favorites, dependencies=COUNTED)
     api.include_router(favorites.quick_access)
+    api.include_router(page_watch.page_watch, dependencies=COUNTED)
     api.include_router(assistant.assistant, dependencies=COUNTED)
     api.include_router(assistant.assistant_settings)
     api.include_router(drive_accounts.accounts, dependencies=COUNTED)

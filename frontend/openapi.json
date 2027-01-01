@@ -977,6 +977,16 @@
             ],
             "title": "Message Id"
           },
+          "page": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActivityPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -1042,6 +1052,37 @@
           "snippet"
         ],
         "title": "ActivityOut",
+        "type": "object"
+      },
+      "ActivityPage": {
+        "description": "The watched page a `page_watch` notification is about; the entry's author is who\nwrote it last.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "space_id": {
+            "format": "uuid",
+            "title": "Space Id",
+            "type": "string"
+          },
+          "space_name": {
+            "title": "Space Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "space_id",
+          "space_name"
+        ],
+        "title": "ActivityPage",
         "type": "object"
       },
       "ActivityProposal": {
@@ -15601,7 +15642,8 @@
           "event_proposal",
           "drive_reconnect",
           "mail_paused",
-          "backup_drive"
+          "backup_drive",
+          "page_watch"
         ],
         "title": "NotificationReason",
         "type": "string"
@@ -16340,6 +16382,7 @@
       },
       "PageCreate": {
         "additionalProperties": false,
+        "description": "`template_id`: a template of the space whose text and properties the page takes, in\nplace of a text of its own.",
         "properties": {
           "content_md": {
             "default": "",
@@ -16358,6 +16401,18 @@
               }
             ],
             "title": "Parent Id"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
           },
           "title": {
             "maxLength": 200,
@@ -16466,7 +16521,7 @@
         "type": "object"
       },
       "PageOut": {
-        "description": "`version` guards writes (send it back; stale \u2192 409). `collab_generation` changes\nwhenever open live-editing sessions of the page end. `tags`: tag ids, by name.\n`no_ai`: locked for AI (spec 11). `reviewed_at`: the last review (publishing or\n\"mark as reviewed\"; null for a draft); `review_due`: the space's review interval\nhas passed since (plan M7 decision 11). `properties`: the page's further properties\nas an Obsidian note has them, YAML as written; `property_list`: the same to show, null\nwhen they do not read as YAML.",
+        "description": "`version` guards writes (send it back; stale \u2192 409). `collab_generation` changes\nwhenever open live-editing sessions of the page end. `tags`: tag ids, by name.\n`no_ai`: locked for AI (spec 11). `reviewed_at`: the last review (publishing or\n\"mark as reviewed\"; null for a draft); `review_due`: the space's review interval\nhas passed since (plan M7 decision 11). `properties`: the page's further properties\nas an Obsidian note has them, YAML as written; `property_list`: the same to show, null\nwhen they do not read as YAML. `is_template`: new pages may be made from it.",
         "properties": {
           "collab_generation": {
             "title": "Collab Generation",
@@ -16488,6 +16543,10 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "is_template": {
+            "title": "Is Template",
+            "type": "boolean"
           },
           "no_ai": {
             "title": "No Ai",
@@ -16617,6 +16676,7 @@
           "no_ai",
           "reviewed_at",
           "review_due",
+          "is_template",
           "properties",
           "property_list"
         ],
@@ -16681,6 +16741,49 @@
           "version"
         ],
         "title": "PageUpdate",
+        "type": "object"
+      },
+      "PageWatchIn": {
+        "additionalProperties": false,
+        "description": "`with_children`: everything below the page too, also what is made there later.",
+        "properties": {
+          "with_children": {
+            "default": false,
+            "title": "With Children",
+            "type": "boolean"
+          }
+        },
+        "title": "PageWatchIn",
+        "type": "object"
+      },
+      "PageWatchOut": {
+        "description": "Whether one watches the page oneself; `above`: the nearest page further up that one\nwatches with everything below it, so changes here are told as well.",
+        "properties": {
+          "above": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchedAboveOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watching": {
+            "title": "Watching",
+            "type": "boolean"
+          },
+          "with_children": {
+            "title": "With Children",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "watching",
+          "with_children",
+          "above"
+        ],
+        "title": "PageWatchOut",
         "type": "object"
       },
       "Page_AccountOut_": {
@@ -25025,6 +25128,26 @@
         "title": "TeamRef",
         "type": "object"
       },
+      "TemplateIn": {
+        "additionalProperties": false,
+        "description": "Whether new pages may be made from the page; `version` as read (stale \u2192 409).",
+        "properties": {
+          "is_template": {
+            "title": "Is Template",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "is_template",
+          "version"
+        ],
+        "title": "TemplateIn",
+        "type": "object"
+      },
       "TestOut": {
         "properties": {
           "duration_ms": {
@@ -26397,6 +26520,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_template": {
+            "title": "Is Template",
+            "type": "boolean"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -26450,7 +26577,8 @@
           "status",
           "sort_order",
           "tags",
-          "review_due"
+          "review_due",
+          "is_template"
         ],
         "title": "TreeNodeOut",
         "type": "object"
@@ -27425,6 +27553,25 @@
           "mine"
         ],
         "title": "VotesOut",
+        "type": "object"
+      },
+      "WatchedAboveOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "WatchedAboveOut",
         "type": "object"
       },
       "WhiteboardOut": {
@@ -46892,6 +47039,60 @@
         ]
       }
     },
+    "/api/pages/{page_id}/template": {
+      "put": {
+        "description": "Offer the page as a template, or no longer (`page.edit`); bumps the page version.",
+        "operationId": "mark_as_template_api_pages__page_id__template_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark As Template",
+        "tags": [
+          "wiki"
+        ]
+      }
+    },
     "/api/pages/{page_id}/thread": {
       "get": {
         "description": "The page's discussion (created on first access), for whoever sees the page;\nits messages come from `/conversations/{id}/messages`.",
@@ -47302,6 +47503,127 @@
         "summary": "Restore Version",
         "tags": [
           "wiki"
+        ]
+      }
+    },
+    "/api/pages/{page_id}/watch": {
+      "delete": {
+        "operationId": "stop_watching_api_pages__page_id__watch_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Watching",
+        "tags": [
+          "pages"
+        ]
+      },
+      "get": {
+        "operationId": "get_watch_api_pages__page_id__watch_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageWatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Watch",
+        "tags": [
+          "pages"
+        ]
+      },
+      "put": {
+        "operationId": "watch_page_api_pages__page_id__watch_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Page Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageWatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Watch Page",
+        "tags": [
+          "pages"
         ]
       }
     },

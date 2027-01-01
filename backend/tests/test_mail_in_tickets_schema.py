@@ -28,7 +28,7 @@ def _row(bits: tuple[bool, ...]) -> str:
         f"{'gen_random_uuid()' if bit else 'NULL::uuid'} AS {name}"
         for name, bit in zip((*ALL, "mailbox_id"), bits, strict=True)
     )
-    return f"SELECT CAST(:reason AS text) AS reason, {values}"
+    return f"SELECT CAST(:reason AS text) AS reason, NULL::uuid AS page_id, {values}"
 
 
 async def test_the_widened_notification_checks_accept_every_earlier_row_and_the_mailbox_alone(

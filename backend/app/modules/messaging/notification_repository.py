@@ -12,9 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.messaging.event_notification_repository import EventNotifications
 from app.modules.messaging.models import Message
 from app.modules.messaging.notification_models import Notification, NotificationReason
+from app.modules.messaging.page_notification_repository import PageNotifications
 
 
-class NotificationRepository(EventNotifications):
+class NotificationRepository(EventNotifications, PageNotifications):
     """Writing notifications, for the outbox handler (no actor: the event's org)."""
 
     def __init__(self, session: AsyncSession, org_id: uuid.UUID) -> None:

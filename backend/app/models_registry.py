@@ -63,6 +63,7 @@ from app.modules.messaging.social_models import ConversationRead, MessageMention
 from app.modules.oauth.models import OAuthClient, OAuthFlow
 from app.modules.oidc.models import OidcFlow, OidcProvider, UserIdentity
 from app.modules.orgs.models import Organization
+from app.modules.page_watch.models import PageWatch
 from app.modules.proposals.models import PageProposal
 from app.modules.setup.models import InstallationSetup
 from app.modules.skills.models import AgentSkill, Skill, SkillVersion
@@ -120,6 +121,7 @@ __all__ = [
     "CalendarRemoteDeletion",
     "CalendarEventProposal",
     "Favorite",
+    "PageWatch",
     "IntegrationSetting",
     "MailDraft",
     "MailRef",

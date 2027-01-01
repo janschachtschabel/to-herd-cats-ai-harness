@@ -120,6 +120,10 @@ class Page(UuidPk, OrgScoped, Timestamps, Base):
     )
     # Read only by the search's SQL; deferred, so loading a page does not load it.
     # Written by the trigger `page_search_tsv` alone, never by the ORM.
+    # New pages may be made from it (`templates.py`).
+    is_template: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false"), nullable=False
+    )
     search_tsv: Mapped[str] = mapped_column(
         TSVECTOR,
         server_default=FetchedValue(),
