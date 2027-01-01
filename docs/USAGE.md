@@ -92,7 +92,9 @@ invitations and reminders. A click on a row takes you there. More in [MESSAGING.
 
 Tickets have a key like `HC-42`, a status, an assignee, a priority and a due date. Under
 "Work" → "Tickets" you first see "My tickets"; every space has a **board** with the
-statuses as columns, an overview of the **epics**, **sprints** and a **backlog**. A
+statuses as columns, an overview of the **epics**, **sprints** and a **backlog**. On the
+board you drag cards to another column or into the order you want, and a click opens the
+ticket beside it. A
 ticket can have sub-tickets and be linked to pages. More in
 [TICKETS.md](TICKETS.md#use).
 

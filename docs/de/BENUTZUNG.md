@@ -103,7 +103,9 @@ Klick auf eine Zeile führt dorthin. Mehr in
 Aufgaben (Tickets) haben einen Schlüssel wie `HC-42`, einen Status, eine zuständige
 Person, eine Priorität und eine Fälligkeit. Unter „Arbeit“ → „Tickets“ siehst du
 zuerst „Meine Tickets“; jeder Bereich hat ein **Board** mit den Status als Spalten,
-eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Eine Aufgabe kann
+eine Übersicht der **Epics**, **Sprints** und einen **Vorrat**. Auf dem Board ziehst du
+Karten in eine andere Spalte oder an den Platz, den du willst, und ein Klick öffnet die
+Aufgabe daneben. Eine Aufgabe kann
 Unteraufgaben haben und mit Seiten verknüpft sein. Mehr in
 [TICKETS.md](TICKETS.md#bedienung).
 

@@ -37,3 +37,16 @@ Migration `c2f6a9d4e8b1` (Tabelle `favorite`, nur Zuwachs), keine Einstellung (E
 - **Zuletzt geöffnet** bleibt im Browser; das Suchfenster zeigt es, solange nichts getippt ist.
 - **API:** `GET /api/favorites`, `PUT|DELETE /api/favorites/{kind}/{target_id}`,
   `GET /api/quick-access`.
+
+## Ticket neben dem Board, Karten von Hand ordnen
+
+Migration `d9b3e7f1a5c4` (Tabelle `ticket_place`, nur Zuwachs), keine Einstellung (Entwurf:
+[`2027-01-01-ticket-neben-dem-board-design.md`](superpowers/specs/2027-01-01-ticket-neben-dem-board-design.md)).
+
+- **Ein Klick auf eine Karte öffnet das Ticket neben dem Board**, mit allem, was die Seite des
+  Tickets kann. Auf schmalen Bildschirmen öffnet sich wie bisher die ganze Seite.
+- **Karten lassen sich in einer Spalte von Hand ordnen**, mit Maus, Tastatur oder Menü. Die
+  Ordnung gilt für alle; das Menü der Spalte stellt die nach Dringlichkeit wieder her.
+- **API:** `POST /api/tickets/{number}/place`,
+  `DELETE /api/spaces/{space_id}/board/{status_id}/order`, `ordered` an den Spalten des Boards,
+  Fehler 409 `ticket.place_gone`.

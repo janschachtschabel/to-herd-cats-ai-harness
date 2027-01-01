@@ -234,9 +234,18 @@ Tags ändern die Version des Tickets und stehen im Audit (`ticket.tags_set`).
 
 - Die Spalten sind die Status des Bereichs in ihrer Reihenfolge, je mit Anzahl. Jede
   Spalte lädt zuerst 50 Karten, „Mehr laden“ den Rest.
-- In einer Spalte gilt eine **feste Reihenfolge**: Priorität (dringend zuerst),
-  Fälligkeit (früheste zuerst, ohne Datum zuletzt), Nummer. Von Hand sortieren lässt sich
-  nicht.
+- In einer Spalte stehen die Karten zuerst **nach Dringlichkeit**: Priorität (dringend
+  zuerst), Fälligkeit (früheste zuerst, ohne Datum zuletzt), Nummer.
+- **Von Hand ordnen**: Wer Tickets bearbeiten darf, zieht eine Karte an ihren Platz, auch
+  zwischen zwei Karten einer anderen Spalte. Die Reihenfolge gilt für alle, die das Board
+  sehen. Was danach in die Spalte kommt, steht oben. „Nach Dringlichkeit ordnen“ im Menü der
+  Spalte stellt die erste Ordnung wieder her, nach einer Rückfrage. Ordnen ändert das Ticket
+  nicht: keine neue Version, kein Eintrag im Verlauf, keine Benachrichtigung.
+- **Ein Klick auf eine Karte öffnet das Ticket neben dem Board.** Dort geht alles, was auf
+  der Seite des Tickets geht; „Ganze Seite“ führt dorthin. Das offene Ticket steht in der
+  Adresse, und „Zurück“ im Browser schließt es. Auf schmalen Bildschirmen (unter 1.280
+  Pixeln) und mit Strg-Klick öffnet sich die ganze Seite. Ein angefangener Text geht nicht
+  verloren: Vor dem Schließen wird gefragt.
 - Filter: ein **Text** (Titel, Beschreibung oder Schlüssel; jedes Wort muss vorkommen, das
   letzte darf noch unvollständig sein; in der API `q`), **„Zugewiesen an“** (ich, niemand,
   eine Person), Sprint, Art, Tag, Epic (das Epic mit Kindern und Enkeln). Sie stehen in der
@@ -248,8 +257,9 @@ Tags ändern die Version des Tickets und stehen im Audit (`ticket.tags_set`).
   nicht normal ist), Fälligkeit, Tags und die zugewiesene Person.
 - Eine Karte wechselt die Spalte auf drei gleichwertigen Wegen: mit der Maus ziehen; per
   Tastatur am Griff „HC-42 verschieben“ (Leertaste hebt an, Pfeil links/rechts wählt die
-  Spalte, Leertaste legt ab, Escape bricht ab; ein Bildschirmleser hört jeden Schritt);
-  oder über das Menü „Status von HC-42 ändern“. Der Fokus bleibt danach an der Karte.
+  Spalte, Pfeil auf/ab den Platz darin, Leertaste legt ab, Escape bricht ab; ein
+  Bildschirmleser hört jeden Schritt); oder über das Menü „Weitere Aktionen für HC-42“, das
+  auch „Nach oben“ und „Nach unten“ enthält. Der Fokus bleibt danach an der Karte.
 - Die Karte springt sofort; lehnt der Server ab, springt sie zurück, und das Board sagt
   warum. Hat jemand das Ticket inzwischen geändert (409), lädt das Board neu: „Das
   Ticket wurde inzwischen geändert und ist wieder an seinem Platz …“.
@@ -308,7 +318,7 @@ Jeder Sprint zeigt Name, Zustand, Zeitraum und Ziel; aufgeklappt seine Tickets.
 ### Vorrat (M4b)
 
 **„Tickets“ → „Vorrat“**: die unerledigten Tickets des Bereichs ohne Sprint, sortiert nach
-Priorität, Fälligkeit, Nummer (wie das Board; eine Handsortierung gibt es nicht).
+Priorität, Fälligkeit, Nummer (eine Handsortierung gibt es nur auf dem Board).
 Ankreuzen (einzeln oder „Alle auswählen“, mit der Tastatur wie mit der Maus), oben den
 **Ziel-Sprint** wählen (der laufende zuerst, dann die geplanten) und **„In Sprint legen
 (n)“**. Jedes Ticket wird mit der Version gelegt, die der Vorrat gelesen hat; wer es

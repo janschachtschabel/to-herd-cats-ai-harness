@@ -415,6 +415,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
   `features/tickets` (board with `@dnd-kit/core`, no sortable; `sprints/`, `my-board/`,
   `daily/`); what to offer comes from `ticketAbilities(my_role)`. Sprint events go live
   as one SSE name, `sprint.changed` (`space_id`, `sprint_id`).
+  The board's order by hand (spec `2027-01-01-ticket-neben-dem-board-design.md`; migration
+  `d9b3e7f1a5c4`) is `ticket_place`, never the ticket's row: a place counts only while its
+  `since` equals `status_changed_at`, so no path that changes a status clears it. A card opens
+  its ticket beside the board (`board/beside.ts`, from 1,280 px; the same `TicketView`); text
+  begun in a ticket registers with `useDraftGuard`.
 - Calendars (M10, `modules/calendars`): every calendar belongs to a space (`calendar`,
   at most 20 not archived per space, 409 `calendar.limit`; archived = 404 for
   everyone and emptied at once, `archiving.archive_calendar` → `emptying.empty_calendar`,
