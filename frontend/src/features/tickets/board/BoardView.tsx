@@ -100,7 +100,7 @@ export function BoardView({
 
   // A filter (words, a tag) may hide the new ticket: then it is named, with the way to it.
   const onCreated = (ticket: Ticket) => {
-    if (!isNarrowed(chosen) && !grouped) return
+    if (!isNarrowed(chosen)) return
     notify({
       id: 'ticket-created',
       text: t('tickets.create.done', { key: ticket.key }),

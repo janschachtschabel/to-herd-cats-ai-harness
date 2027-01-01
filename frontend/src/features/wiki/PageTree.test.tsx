@@ -66,6 +66,29 @@ describe('the page tree', () => {
     expect(names()).not.toContain('Urlaub')
   })
 
+  test('another space starts with its own tree, not with the words typed here', async () => {
+    const other = makeSpace({ name: 'Werkstatt' })
+    mockApi({
+      'GET /api/auth/me': me,
+      'GET /api/spaces': page([space, other]),
+      'GET /api/spaces/:id': (_call, params) => (params.id === other.id ? other : space),
+      'GET /api/spaces/:id/pages/tree': page(pages.map(nodeOf)),
+      'GET /api/tags': page([]),
+    })
+    const { user } = await renderApp(`/spaces/${space.id}`)
+    const go = async (name: string) => {
+      await user.click(await screen.findByRole('link', { name }, SLOW))
+      await screen.findByRole('heading', { level: 1, name: new RegExp(name) })
+    }
+    // Both read already: nothing loads in between that would take the field away.
+    await go('Werkstatt')
+    await screen.findByRole('searchbox')
+    await go('Handbuch')
+    await user.type(await screen.findByRole('searchbox'), 'formu')
+    await go('Werkstatt')
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+  })
+
   test('a few pages need no filter', async () => {
     treeApi('viewer', [start, holiday])
     await renderApp(`/spaces/${space.id}`)

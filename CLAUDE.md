@@ -380,6 +380,13 @@ both languages. The interface review against unslop (CC BY 4.0) is
     attempts, cached tokens and handovers only where they differ from an ordinary run.
   - A field's action is an icon button on its label line (`tickets/FieldRow` `action`).
     Unread is a dot plus medium weight. The composer's key hint shows only with focus within.
+- Finding and making things where one is (review `2027-01-01-bedienbarkeit-tickets-und-wiki.md`):
+  a text filter that stands in the address is `tickets/useTextFilter`; a new ticket starts with
+  what the view shows (`board/place.placeOf` → `CreateTicketDialog` `place`), and one a filter may
+  hide is named with the way to it. A link to copy goes through `shared/copyLink` (a page by
+  `/go/page/<id>`, which holds when it moves). What a browser remembers of a person's use
+  (`lastSpace`, `useFolding`) is ids only, under her id. Every created ticket takes its sprint's
+  lock before its parent's. Other products are never named in app, code or documents.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections

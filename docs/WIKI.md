@@ -36,6 +36,12 @@ not count them.
 - The page tree is on the left. Arrow keys move, Right/Left expand and collapse,
   Home/End jump, Enter opens. Moving and reordering go through "More actions" → "Move"
   (target and position); there is no dragging with the mouse.
+- From eight pages on, the field above the tree filters it by title. The pages above a hit
+  stay visible, so one sees where it belongs.
+- "+" on a page's row creates a page below it. What you fold away stays folded in this
+  browser; the page you open is always shown.
+- "More actions" → "Copy link" copies an address that still works after the page was moved
+  or renamed.
 - "Filter by tag" above the tree shows only the pages with that tag; clicking a tag on
   a page does the same.
 - A new page is a draft. It can only be published when its parent page is published;

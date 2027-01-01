@@ -45,14 +45,14 @@ export function BoardFilterBar({
   const named = assignee && assignee !== 'me' && assignee !== 'none' ? assignee : undefined
   // Capped: a select is as wide as its longest option, and a title may be long.
   const label =
-    'flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:max-w-64 sm:flex-none'
+    'flex min-w-36 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:w-38 sm:flex-none'
   return (
     <div
       className="flex flex-wrap items-end gap-3"
       role="search"
       aria-label={t('tickets.board.filters')}
     >
-      <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:max-w-72">
+      <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-muted-foreground sm:max-w-60">
         {t('tickets.board.text')}
         <Input
           ref={field}
@@ -153,6 +153,7 @@ export function BoardFilterBar({
             size="sm"
             variant="ghost"
             onClick={() => {
+              setText('') // also what was typed but did not rest yet
               onChange({})
               // The button goes with the filters: the search takes the focus.
               field.current?.focus()

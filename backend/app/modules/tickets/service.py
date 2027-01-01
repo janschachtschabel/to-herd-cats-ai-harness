@@ -83,6 +83,9 @@ class TicketService:
         await require(self.session, actor, Action.TICKET_CREATE, space_id)
         repo = ticket_repository(self.session, actor)
         status = await self._status(actor, space_id, status_id)
+        if sprint_id is not None:  # before the parent: sprints are locked before tickets
+            held = await sprint_repository(self.session, actor).hold(space_id, {sprint_id})
+            check_sprint(held, space_id, sprint_id)
         if parent_id is not None:
             parent = await repo.parent_in(space_id, parent_id)
             if parent is None:
@@ -90,9 +93,6 @@ class TicketService:
             hierarchy.check_parent(kind, parent.kind)
         if assignee is not None:
             await check_assignment(self.session, actor, repo, space_id, None, assignee)
-        if sprint_id is not None:
-            held = await sprint_repository(self.session, actor).hold(space_id, {sprint_id})
-            check_sprint(held, space_id, sprint_id)
         ticket = await repo.add(
             WorkItem(
                 org_id=actor.org_id,

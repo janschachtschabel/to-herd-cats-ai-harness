@@ -36,6 +36,12 @@ zählt sie nicht mit.
 - Links steht der Seitenbaum. Pfeiltasten bewegen, Rechts/Links klappen auf und zu,
   Pos1/Ende springen, Eingabe öffnet. Verschieben und Sortieren geht über „Weitere
   Aktionen“ → „Verschieben“ (Ziel und Stelle); Ziehen mit der Maus gibt es nicht.
+- Ab acht Seiten filtert das Feld über dem Baum nach dem Titel. Die Seiten über einem
+  Treffer bleiben stehen, damit man sieht, wohin er gehört.
+- „+“ in der Zeile einer Seite legt eine Seite darunter an. Was man zuklappt, bleibt in
+  diesem Browser zugeklappt; die Seite, die man öffnet, ist immer zu sehen.
+- „Weitere Aktionen“ → „Link kopieren“ kopiert eine Adresse, die auch gilt, wenn die Seite
+  verschoben oder umbenannt wurde.
 - „Nach Tag filtern“ über dem Baum zeigt nur die Seiten mit diesem Tag; ein Klick auf
   einen Tag an einer Seite tut dasselbe.
 - Eine neue Seite ist ein Entwurf. Veröffentlichen geht nur, wenn die übergeordnete

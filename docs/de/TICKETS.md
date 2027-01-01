@@ -40,8 +40,11 @@ Spezifikation (Abschnitte 5.3, 6.2, 10, 11) und in den Plänen M4
   Sie erscheinen nur, wer Tickets des Bereichs lesen darf.
 - **„Neues Ticket“** in der Liste (öffnet danach das Ticket), auf dem Board (das Board
   bleibt offen) und in der Epic-Übersicht („Neues Epic“). Ein neues Ticket steht im
-  ersten Status der Kategorie `open`. Ein Titel genügt; alles andere lässt sich später
-  ergänzen.
+  ersten Status der Kategorie `open`. Ein Titel genügt; zuständige Person,
+  Sprint, übergeordnetes Ticket und alles andere lassen sich gleich oder später angeben (in
+  der API auch `sprint_id`). In der Liste beginnt der Dialog im gefilterten Bereich, sonst
+  in dem, in dem man zuletzt ein Ticket angelegt hat (das merkt sich nur der Browser).
+- **„Link kopieren“** neben dem Titel kopiert die Adresse des Tickets.
 
 Jedes Ticket hat einen Schlüssel aus dem festen Präfix `HC` und seiner Nummer
 (`HC-42`). Nummern sind je Organisation fortlaufend, nicht je Bereich; Adressen nutzen
@@ -234,7 +237,15 @@ Tags ändern die Version des Tickets und stehen im Audit (`ticket.tags_set`).
 - In einer Spalte gilt eine **feste Reihenfolge**: Priorität (dringend zuerst),
   Fälligkeit (früheste zuerst, ohne Datum zuletzt), Nummer. Von Hand sortieren lässt sich
   nicht.
-- Filter: nur meine, Art, Tag, Epic (das Epic mit Kindern und Enkeln).
+- Filter: ein **Text** (Titel, Beschreibung oder Schlüssel; jedes Wort muss vorkommen, das
+  letzte darf noch unvollständig sein; in der API `q`), **„Zugewiesen an“** (ich, niemand,
+  eine Person), Sprint, Art, Tag, Epic (das Epic mit Kindern und Enkeln). Sie stehen in der
+  Adresse, ein Link zeigt also dasselbe Board; „Filter zurücksetzen“ hebt alle auf.
+- Das **„+“** jeder Spalte legt ein Ticket mit diesem Status an. Der Dialog beginnt mit der
+  Person, dem Sprint und dem Epic, nach denen das Board gefiltert ist. Kann ein Filter das
+  neue Ticket verbergen, nennt es ein kurzer Hinweis mit dem Weg dorthin.
+- Eine Karte zeigt Schlüssel und Titel, das übergeordnete Ticket, Art, Priorität (wenn sie
+  nicht normal ist), Fälligkeit, Tags und die zugewiesene Person.
 - Eine Karte wechselt die Spalte auf drei gleichwertigen Wegen: mit der Maus ziehen; per
   Tastatur am Griff „HC-42 verschieben“ (Leertaste hebt an, Pfeil links/rechts wählt die
   Spalte, Leertaste legt ab, Escape bricht ab; ein Bildschirmleser hört jeden Schritt);
@@ -331,7 +342,7 @@ Status; jede Spalte lädt 50 Karten, „Mehr laden“ den Rest.
 Auf dem Board des Bereichs schaltet **„Nach Person gruppieren“** auf die Ansicht für das
 Daily: eine **Zeile je zugewiesener Person** (nach Name), am Ende „Nicht zugewiesen“;
 die Spalten bleiben die Status des Bereichs. Voreingestellt ist der **laufende Sprint**,
-falls es einen gibt; die Sprint-Auswahl, Art, Tags, Epic und „Nur meine“ gelten weiter.
+falls es einen gibt; die Sprint-Auswahl, Text, Art, Tags, Epic und „Zugewiesen an“ gelten weiter.
 Gruppierung und Filter stehen in der Adresse (`?group=assignee&sprint=…&assignee=…`):
 Neu laden und ein geteilter Link zeigen dieselbe Ansicht.
 

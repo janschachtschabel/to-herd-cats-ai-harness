@@ -40,7 +40,11 @@ operation (worker, events, capacity). The rules themselves are in the specificat
   those who may read the space's tickets.
 - **"New ticket"** in the list (then opens the ticket), on the board (the board stays
   open) and in the epic overview ("New epic"). A new ticket is in the first status of
-  the category `open`. A title is enough; everything else can be added later.
+  the category `open`. A title is enough; the assigned person, sprint, parent
+  ticket and everything else can be set right away or later (in the API also `sprint_id`).
+  In the list the dialog starts in the filtered space, else in the one where you last
+  created a ticket (only the browser remembers that).
+- **"Copy link"** beside the title copies the ticket's address.
 
 Every ticket has a key made of the fixed prefix `HC` and its number (`HC-42`). Numbers
 run per organisation, not per space; addresses use only the number (`/tickets/42`).
@@ -232,7 +236,15 @@ and are recorded in the audit (`ticket.tags_set`).
   first loads 50 cards, "Load more" the rest.
 - Within a column a **fixed order** applies: priority (urgent first), due date
   (earliest first, without a date last), number. Sorting by hand is not possible.
-- Filters: only mine, kind, tag, epic (the epic with its children and grandchildren).
+- Filters: a **text** (title, description or key; every word must occur, the last one may
+  still be incomplete; in the API `q`), **"Assigned to"** (me, nobody, a person), sprint,
+  kind, tag, epic (the epic with its children and grandchildren). They are in the address,
+  so a link shows the same board; "Reset filters" lifts them all.
+- Each column's **"+"** creates a ticket with that status. The dialog starts with the
+  person, sprint and epic the board is filtered to. If a filter may hide the new ticket, a
+  short note names it with a way to open it.
+- A card shows key and title, the ticket it belongs to, kind, priority (unless normal), due
+  date, tags and the assigned person.
 - A card changes column in three equivalent ways: dragging with the mouse; by keyboard
   on the handle "Move HC-42" (Space picks it up, arrow left/right chooses the column,
   Space drops it, Escape cancels; a screen reader hears every step); or through the
@@ -326,7 +338,7 @@ cancelled tickets do not appear. Every card names space and status; every column
 On the space's board, **"Group by person"** switches to the view for the daily: **one
 row per assigned person** (by name), at the end "Unassigned"; the columns stay the
 space's statuses. The default is the **running sprint**, if there is one; the sprint
-choice, kind, tags, epic and "Only mine" still apply. Grouping and filters are in the
+choice, kind, tags, text, epic and "Assigned to" still apply. Grouping and filters are in the
 address (`?group=assignee&sprint=…&assignee=…`): reloading and a shared link show the
 same view.
 
