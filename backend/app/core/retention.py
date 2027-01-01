@@ -137,6 +137,7 @@ RETENTION: Mapping[str, Retention] = {
     "work_item": Keep(_CONTENT),
     "ticket_status": Keep(_SETTING),
     "ticket_counter": Keep("one counter per organisation: a ticket number is never reused"),
+    "ticket_place": Keep("one row per ticket laid by hand on the board, written over"),
     "ticket_page_link": Keep("goes with its ticket or page"),
     "sprint": Keep(_CONTENT),
     # AI (M5)

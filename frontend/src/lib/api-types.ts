@@ -6510,6 +6510,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spaces/{space_id}/board/{status_id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Reset Column Order
+         * @description The column back to the fixed order: priority, due date, number (`ticket.edit`).
+         */
+        delete: operations["reset_column_order_api_spaces__space_id__board__status_id__order_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spaces/{space_id}/boards": {
         parameters: {
             query?: never;
@@ -7305,6 +7325,27 @@ export interface paths {
          *     was none.
          */
         delete: operations["unlink_page_api_tickets__number__pages__page_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{number}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place Ticket
+         * @description Lay a card beside another, for everyone who sees the board (`ticket.edit`). Within
+         *     its column the ticket itself does not change.
+         */
+        post: operations["place_ticket_api_tickets__number__place_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8983,7 +9024,7 @@ export interface components {
             /** Instruction */
             instruction: string;
             /** Place */
-            place: components["schemas"]["DmPlaceIn"] | components["schemas"]["ChannelPlaceIn"] | components["schemas"]["TicketPlaceIn"];
+            place: components["schemas"]["DmPlaceIn"] | components["schemas"]["ChannelPlaceIn"] | components["schemas"]["app__modules__automations__schemas__TicketPlaceIn"];
             /** Schedule */
             schedule: components["schemas"]["OnceIn"] | components["schemas"]["RecurringIn"] | components["schemas"]["HeartbeatIn"] | components["schemas"]["EventIn"];
         };
@@ -9179,7 +9220,9 @@ export interface components {
          * BoardColumnOut
          * @description A status of the board: how many tickets it holds under the filters, the first
          *     of them in board order (priority, due date with none last, number), and the
-         *     cursor for more (`GET /api/spaces/{space_id}/board/{status_id}`).
+         *     cursor for more (`GET /api/spaces/{space_id}/board/{status_id}`). `ordered`: somebody
+         *     laid cards by hand; what came later stands on top in that order, the others below as
+         *     they were laid (false in the daily view, whose cells follow the same order).
          */
         BoardColumnOut: {
             /** Count */
@@ -9188,6 +9231,11 @@ export interface components {
             items: components["schemas"]["TicketSummaryOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /**
+             * Ordered
+             * @default false
+             */
+            ordered?: boolean;
             status: components["schemas"]["StatusRef"];
         };
         /**
@@ -15951,6 +15999,11 @@ export interface components {
             open: boolean;
         };
         /**
+         * Side
+         * @enum {string}
+         */
+        Side: "before" | "after";
+        /**
          * SignupDecisionIn
          * @description Approve or reject a waiting account: the version the client read (409).
          */
@@ -17129,16 +17182,6 @@ export interface components {
             /** Via Token */
             via_token?: string | null;
         };
-        /** TicketPlaceIn */
-        TicketPlaceIn: {
-            /** Ticket Number */
-            ticket_number: number;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "ticket";
-        };
         /**
          * TicketSprintOut
          * @description The ticket's sprint (one of its own space).
@@ -17960,8 +18003,39 @@ export interface components {
              */
             start: string;
         };
+        /** TicketPlaceIn */
+        app__modules__automations__schemas__TicketPlaceIn: {
+            /** Ticket Number */
+            ticket_number: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ticket";
+        };
         /** ExpectedVersion */
         app__modules__messaging__schemas__ExpectedVersion: {
+            /** Version */
+            version: number;
+        };
+        /**
+         * TicketPlaceIn
+         * @description Where the card goes: into the column `status_id`, before or after the ticket
+         *     `next_to` of it. `version`: the ticket's, as read.
+         */
+        app__modules__tickets__place_router__TicketPlaceIn: {
+            /**
+             * Next To
+             * Format: uuid
+             * @description the id of another ticket of that column
+             */
+            next_to: string;
+            side: components["schemas"]["Side"];
+            /**
+             * Status Id
+             * Format: uuid
+             */
+            status_id: string;
             /** Version */
             version: number;
         };
@@ -31837,6 +31911,36 @@ export interface operations {
             };
         };
     };
+    reset_column_order_api_spaces__space_id__board__status_id__order_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                status_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_boards_api_spaces__space_id__boards_get: {
         parameters: {
             query?: {
@@ -33792,6 +33896,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    place_ticket_api_tickets__number__place_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__tickets__place_router__TicketPlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -76,6 +76,7 @@ from app.modules.tickets.models import (
     TicketStatus,
     WorkItem,
 )
+from app.modules.tickets.place_models import TicketPlace
 from app.modules.tokens.models import AccessToken, McpSetting
 from app.modules.totp.models import SignInChallenge, TotpRecoveryCode, UserTotp
 from app.modules.users.models import User
@@ -187,6 +188,7 @@ __all__ = [
     "Tagging",
     "TicketCounter",
     "TicketPageLink",
+    "TicketPlace",
     "TicketStatus",
     "User",
     "UserIdentity",

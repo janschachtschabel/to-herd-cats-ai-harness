@@ -3581,7 +3581,7 @@
               "mapping": {
                 "channel": "#/components/schemas/ChannelPlaceIn",
                 "dm": "#/components/schemas/DmPlaceIn",
-                "ticket": "#/components/schemas/TicketPlaceIn"
+                "ticket": "#/components/schemas/app__modules__automations__schemas__TicketPlaceIn"
               },
               "propertyName": "type"
             },
@@ -3593,7 +3593,7 @@
                 "$ref": "#/components/schemas/ChannelPlaceIn"
               },
               {
-                "$ref": "#/components/schemas/TicketPlaceIn"
+                "$ref": "#/components/schemas/app__modules__automations__schemas__TicketPlaceIn"
               }
             ],
             "title": "Place"
@@ -4251,7 +4251,7 @@
         "type": "object"
       },
       "BoardColumnOut": {
-        "description": "A status of the board: how many tickets it holds under the filters, the first\nof them in board order (priority, due date with none last, number), and the\ncursor for more (`GET /api/spaces/{space_id}/board/{status_id}`).",
+        "description": "A status of the board: how many tickets it holds under the filters, the first\nof them in board order (priority, due date with none last, number), and the\ncursor for more (`GET /api/spaces/{space_id}/board/{status_id}`). `ordered`: somebody\nlaid cards by hand; what came later stands on top in that order, the others below as\nthey were laid (false in the daily view, whose cells follow the same order).",
         "properties": {
           "count": {
             "title": "Count",
@@ -4274,6 +4274,11 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "ordered": {
+            "default": false,
+            "title": "Ordered",
+            "type": "boolean"
           },
           "status": {
             "$ref": "#/components/schemas/StatusRef"
@@ -22415,6 +22420,14 @@
         "title": "SetupStatusOut",
         "type": "object"
       },
+      "Side": {
+        "enum": [
+          "before",
+          "after"
+        ],
+        "title": "Side",
+        "type": "string"
+      },
       "SignupDecisionIn": {
         "additionalProperties": false,
         "description": "Approve or reject a waiting account: the version the client read (409).",
@@ -25387,26 +25400,6 @@
         "title": "TicketOut",
         "type": "object"
       },
-      "TicketPlaceIn": {
-        "additionalProperties": false,
-        "properties": {
-          "ticket_number": {
-            "title": "Ticket Number",
-            "type": "integer"
-          },
-          "type": {
-            "const": "ticket",
-            "title": "Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "ticket_number"
-        ],
-        "title": "TicketPlaceIn",
-        "type": "object"
-      },
       "TicketSprintOut": {
         "description": "The ticket's sprint (one of its own space).",
         "properties": {
@@ -27525,6 +27518,26 @@
         "title": "WorkingHoursIn",
         "type": "object"
       },
+      "app__modules__automations__schemas__TicketPlaceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ticket_number": {
+            "title": "Ticket Number",
+            "type": "integer"
+          },
+          "type": {
+            "const": "ticket",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ticket_number"
+        ],
+        "title": "TicketPlaceIn",
+        "type": "object"
+      },
       "app__modules__messaging__schemas__ExpectedVersion": {
         "properties": {
           "version": {
@@ -27536,6 +27549,38 @@
           "version"
         ],
         "title": "ExpectedVersion",
+        "type": "object"
+      },
+      "app__modules__tickets__place_router__TicketPlaceIn": {
+        "additionalProperties": false,
+        "description": "Where the card goes: into the column `status_id`, before or after the ticket\n`next_to` of it. `version`: the ticket's, as read.",
+        "properties": {
+          "next_to": {
+            "description": "the id of another ticket of that column",
+            "format": "uuid",
+            "title": "Next To",
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "status_id": {
+            "format": "uuid",
+            "title": "Status Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status_id",
+          "next_to",
+          "side",
+          "version"
+        ],
+        "title": "TicketPlaceIn",
         "type": "object"
       },
       "app__modules__wiki__schemas__ExpectedVersion": {
@@ -50221,6 +50266,53 @@
         ]
       }
     },
+    "/api/spaces/{space_id}/board/{status_id}/order": {
+      "delete": {
+        "description": "The column back to the fixed order: priority, due date, number (`ticket.edit`).",
+        "operationId": "reset_column_order_api_spaces__space_id__board__status_id__order_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "space_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Space Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "status_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Status Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Column Order",
+        "tags": [
+          "tickets"
+        ]
+      }
+    },
     "/api/spaces/{space_id}/boards": {
       "get": {
         "operationId": "list_boards_api_spaces__space_id__boards_get",
@@ -53823,6 +53915,59 @@
           }
         },
         "summary": "Link Page",
+        "tags": [
+          "tickets"
+        ]
+      }
+    },
+    "/api/tickets/{number}/place": {
+      "post": {
+        "description": "Lay a card beside another, for everyone who sees the board (`ticket.edit`). Within\nits column the ticket itself does not change.",
+        "operationId": "place_ticket_api_tickets__number__place_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__tickets__place_router__TicketPlaceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Place Ticket",
         "tags": [
           "tickets"
         ]

@@ -85,6 +85,7 @@ from app.modules.tags.router import router as tags_router
 from app.modules.teams.router import router as teams_router
 from app.modules.tickets import link_router as ticket_links
 from app.modules.tickets import my_board_router as my_board
+from app.modules.tickets import place_router as ticket_places
 from app.modules.tickets import router as tickets
 from app.modules.tickets import sprint_router as ticket_sprints
 from app.modules.tickets import status_router as ticket_statuses
@@ -151,6 +152,8 @@ def api_router() -> APIRouter:
     api.include_router(my_board.my_board)  # before /tickets/{number}
     api.include_router(my_board.ticket_moves, dependencies=COUNTED)
     api.include_router(ticket_views.space_views)
+    api.include_router(ticket_places.column_orders, dependencies=COUNTED)
+    api.include_router(ticket_places.ticket_places, dependencies=COUNTED)
     api.include_router(tickets.tickets, dependencies=COUNTED)
     api.include_router(ticket_links.ticket_pages, dependencies=COUNTED)
     api.include_router(ticket_links.page_tickets, dependencies=COUNTED)

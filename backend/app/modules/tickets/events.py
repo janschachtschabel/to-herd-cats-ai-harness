@@ -16,6 +16,8 @@ an event exists exactly when its change committed. One event per change:
   payload `sprint_id` and `fields`, the names of the fields that changed); subject:
   the sprint. Closing a sprint also writes one `ticket.updated` (field `sprint`) per
   ticket it moves.
+- `ticket.ordered`: somebody ordered a column of the board by hand, or put it back. No
+  ticket changed, so it is not one of `TICKET_EVENTS`; subject: the status, no payload.
 
 Subject: the ticket; space: its space.
 """
@@ -34,6 +36,7 @@ from app.core.outbox import Acting, NewEvent, emit, emit_many
 TICKET_CREATED = "ticket.created"
 TICKET_UPDATED = "ticket.updated"
 TICKET_EVENTS = (TICKET_CREATED, TICKET_UPDATED)
+TICKET_ORDERED = "ticket.ordered"
 SPRINT_CREATED = "sprint.created"
 SPRINT_UPDATED = "sprint.updated"
 SPRINT_STARTED = "sprint.started"
@@ -176,4 +179,18 @@ async def sprint_event(
         subject_type="sprint",
         subject_id=sprint_id,
         payload={"sprint_id": str(sprint_id), "fields": sorted(fields)},
+    )
+
+
+async def ordered_event(
+    session: AsyncSession, actor: Acting, space_id: uuid.UUID, status_id: uuid.UUID
+) -> None:
+    await emit(
+        session,
+        type=TICKET_ORDERED,
+        actor=actor,
+        space_id=space_id,
+        subject_type="ticket_status",
+        subject_id=status_id,
+        payload={},
     )

@@ -81,6 +81,7 @@ class TicketView:
     reporter_name: str | None
     tags: tuple[Tag, ...] = ()
     awaiting_pickup: bool = False
+    place: float = 0.0  # by hand in its column (the board's views alone read it)
 
 
 def _sort_key(sort: Sort) -> ColumnElement[object]:

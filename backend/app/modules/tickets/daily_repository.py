@@ -17,7 +17,7 @@ from app.core.principal import PrincipalType
 from app.modules.tickets.listing import Filters
 from app.modules.tickets.models import WorkItem
 from app.modules.tickets.repository import TicketView
-from app.modules.tickets.view_repository import BOARD_KEY, ViewRepository
+from app.modules.tickets.view_repository import PLACE, PLACED_KEY, ViewRepository
 from app.modules.users.models import User
 
 
@@ -74,7 +74,7 @@ class DailyRepository(ViewRepository):
         """Up to `limit` tickets of every (person, status) of `people` (and of nobody,
         with `unassigned`), in board order, in one statement."""
         rank = func.row_number().over(
-            partition_by=(WorkItem.assignee_id, WorkItem.status_id), order_by=BOARD_KEY
+            partition_by=(WorkItem.assignee_id, WorkItem.status_id), order_by=PLACED_KEY
         )
         whose = [WorkItem.assignee_id.in_(list(people))] if people else []
         if unassigned:
@@ -89,11 +89,12 @@ class DailyRepository(ViewRepository):
         top = select(inner.c.id).where(inner.c.rank <= limit)
         stmt = (
             self._views()
+            .add_columns(PLACE)
             .where(WorkItem.id.in_(top))
-            .order_by(*BOARD_KEY)
+            .order_by(*PLACED_KEY)
             .options(defer(WorkItem.description_md))  # a card shows no description
         )
         for row in await self.session.execute(stmt):
-            view = self._view(row)
+            view = self._placed(row)
             found[(view.ticket.assignee_id, view.ticket.status_id)].append(view)
         return found

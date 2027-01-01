@@ -8,7 +8,8 @@ number and every ticket comes from SQL filtered by the spaces the actor may read
 tickets in; each call is a fixed number of statements (`view_repository.py`).
 
 - Board: the space's statuses in order, each with how many tickets it holds under
-  the filters and the first `limit` of them in board order (decision 8); a column's
+  the filters and the first `limit` of them in board order (decision 8, the places people
+  gave by hand first) and whether somebody ordered it; a column's
   `next_cursor` continues it (`column`).
 - Epics: the space's epics, newest first, each with its children per category.
 - Counts: the caller's tickets that are open, active or in review.
@@ -16,6 +17,7 @@ tickets in; each call is a fixed number of statements (`view_repository.py`).
 
 import base64
 import json
+import math
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -41,6 +43,7 @@ class Column:
     count: int
     items: list[TicketView]
     next_cursor: str | None
+    ordered: bool = False  # by hand, by somebody
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +53,8 @@ class Epic:
 
 
 def encode(position: BoardPosition) -> str:
-    raw = json.dumps([position.rank, position.due.isoformat(), position.number]).encode()
+    place = position.place
+    raw = json.dumps([position.rank, position.due.isoformat(), position.number, place]).encode()
     return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
@@ -58,11 +62,13 @@ def decode(cursor: str) -> BoardPosition:
     """Anything that is not a board cursor is 422 (never a 500)."""
     try:
         raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
-        rank, due, number = json.loads(raw.decode())
+        rank, due, number, place = json.loads(raw.decode())
         ints = type(rank) is int and type(number) is int
         if not ints or not -10 < rank <= 0 or not 0 <= number < 2**31:
             raise ValueError("not a board cursor")
-        return BoardPosition(rank, date.fromisoformat(due), number)
+        if type(place) is not float or not 0 <= place < math.inf:
+            raise ValueError("not a place in a column")
+        return BoardPosition(rank, date.fromisoformat(due), number, place)
     except Exception as exc:
         raise ValidationFailed("Invalid cursor", code="validation_failed") from exc
 
@@ -82,6 +88,7 @@ class TicketViews:
         repo = self._repo(actor)
         counts = await repo.column_counts(space_id, filters)
         pages = await repo.first_pages(space_id, filters, limit + 1)
+        ordered = await repo.ordered(space_id)
         shown = [v for s in statuses for v in pages.get(s.id, [])[:limit]]
         tagged = {v.ticket.id: v for v in await with_tags(self.session, actor, shown)}
         columns = []
@@ -89,7 +96,8 @@ class TicketViews:
             rows = pages.get(status.id, [])
             items = [tagged[v.ticket.id] for v in rows[:limit]]
             cursor = encode(board_position(items[-1])) if len(rows) > limit else None
-            columns.append(Column(status, counts.get(status.id, 0), items, cursor))
+            by_hand = status.id in ordered
+            columns.append(Column(status, counts.get(status.id, 0), items, cursor, by_hand))
         return columns
 
     async def column(
