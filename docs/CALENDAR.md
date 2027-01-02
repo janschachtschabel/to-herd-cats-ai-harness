@@ -27,7 +27,8 @@ the exact rules with interfaces, codes and limits that the other documents refer
 - **Open:** In the sidebar, under "Work", there is the entry "Calendar". It shows the
   calendars of every space you are a member of, and your own.
 - **From a space:** Every space also has the entry "Calendar" at the top. Then you see
-  only the calendars of that space. "All my calendars" shows all of them again.
+  only the calendars of that space, and the tabs of the space stay where they are.
+  "All my calendars" shows all of them again.
 - **Your own calendar:** Every person has "My calendar" in their personal space. The
   space "Allgemein" has a shared calendar. Both come into being by themselves.
 - **Four views:** month, week, day and agenda. The agenda is a list of the next 30
@@ -1421,9 +1422,10 @@ nothing.
 ## The calendar page
 
 - **Opening it:** "Calendar" in the sidebar under "Work" (`/calendar`) shows the
-  calendars of your own spaces. From a space, "Calendar" in its view bar leads to the
-  same page, filtered to that space (`/calendar?space=<id>`); for admins outside the
-  space this is the named, audited way. "All my calendars" removes the filter.
+  calendars of your own spaces. From a space, "Calendar" in its view bar shows the
+  same page within the space, filtered to it, below the space's tabs
+  (`/spaces/<id>/calendar`; `/calendar?space=<id>` leads there); for admins outside the
+  space this is the named, audited way. "All my calendars" leads to one's own.
 - **Four views:** month, week, day and agenda (30 days from the chosen day). The view
   and the day are in the address (`view`, `date`); "Today", "Previous period" and
   "Next period" page through. Weeks begin by language (German: Monday, English:

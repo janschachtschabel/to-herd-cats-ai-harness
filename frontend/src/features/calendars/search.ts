@@ -5,7 +5,8 @@ const DAY = /^(19\d\d|2[0-3]\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/
 
-/** The calendar's address: `space` (the named way: one space's calendars), `view` and
+/** The calendar's address: `space` (one space's
+ *  calendars; that page is `/spaces/<id>/calendar`, where the address leads), `view` and
  *  `date` (the day the view shows; today when left out). Opened from elsewhere (the
  *  activity, M10a-C-8): `event` opens that event (`occurrence`: the start of one of
  *  its occurrences, an instant), `subscription` the dialog of that subscription

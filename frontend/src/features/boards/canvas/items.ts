@@ -8,8 +8,15 @@ export type NewItem = Schemas['ItemNew']
 
 /** The fields a person changes, each on its own. */
 export type Patch = Partial<
-  Pick<Stored, 'text' | 'color' | 'x' | 'y' | 'w' | 'h' | 'z'> & { suggested: false }
+  Pick<Stored, 'text' | 'color' | 'x' | 'y' | 'w' | 'h' | 'z' | 'slide'> & {
+    suggested: false
+    /** What a connection joins. */
+    source_id: string
+    target_id: string
+  }
 >
+export const ENDS = ['source_id', 'target_id'] as const
+export type End = (typeof ENDS)[number]
 
 /** An item as shown: `author` is null for one's own that is not stored yet. */
 export type Item = Omit<Stored, 'author'> & { author: Stored['author'] | null }

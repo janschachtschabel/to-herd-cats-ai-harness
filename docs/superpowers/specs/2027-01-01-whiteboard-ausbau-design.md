@@ -89,3 +89,15 @@ Umstellung nicht lesen; danach ist es wieder da.
 1. Server: Migration, Übersicht, Stimmen, Aufkleber, Bilder, Text für KI.
 2. Oberfläche: Übersicht und Menü, Ecken, Aufkleber, Stimmen, Bilder, Abspielen.
 3. Browsertests, Anleitungen, Demo, Bilder; Prüfung; Korrekturen; Pull Request.
+
+## Nachtrag vom 2. Januar 2027 (Jans Rückmeldung zu 1.7.0)
+
+- Ecken: Auch was auf dem Schirm kleiner als 44 px ist, behält sie; sie stehen dann ganz
+  außerhalb, damit innen Platz zum Verschieben bleibt. Ein klein gezogener Zettel ließ sich
+  sonst nicht mehr vergrößern.
+- Pfeile: Die beiden Enden eines ausgewählten Pfeils sind Griffe und lassen sich auf ein
+  anderes Element ziehen, auch wenn ein Ende am Rand des umgebenden Rahmens liegt. Ohne Maus:
+  „Enden ändern …“.
+- Eigene Nummer je Rahmen: `board_item.slide` (0: nach der Lage; Migration `a8d4f2c6b9e1`).
+  Rahmen mit Nummer kommen zuerst, die übrigen danach Reihe für Reihe. Wer einen Platz wählt,
+  gibt allen Rahmen ihre Nummer; zurücksetzen macht alle wieder 0.

@@ -18,12 +18,15 @@ import { useShortName } from './useNames'
 export function ConnectDialog({
   items,
   ends,
+  lead = false,
   onClose,
   onConnect,
 }: {
   items: ReadonlyMap<string, Item>
   /** What was selected as it opened. */
   ends: string[]
+  /** An arrow there is led elsewhere. */
+  lead?: boolean
   onClose: () => void
   onConnect: (from: string, to: string) => void
 }) {
@@ -47,8 +50,10 @@ export function ConnectDialog({
     <Dialog open onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('boards.canvas.connect.title')}</DialogTitle>
-          <DialogDescription>{t('boards.canvas.connect.text')}</DialogDescription>
+          <DialogTitle>{t(`boards.canvas.connect.${lead ? 'leadTitle' : 'title'}`)}</DialogTitle>
+          <DialogDescription>
+            {t(`boards.canvas.connect.${lead ? 'leadText' : 'text'}`)}
+          </DialogDescription>
         </DialogHeader>
         <form
           className="flex flex-col gap-4"
@@ -76,7 +81,7 @@ export function ConnectDialog({
               {t('actions.cancel')}
             </Button>
             <Button type="submit" disabled={!ready}>
-              {t('boards.canvas.tools.connect')}
+              {t(lead ? 'actions.save' : 'boards.canvas.tools.connect')}
             </Button>
           </FormActions>
         </form>

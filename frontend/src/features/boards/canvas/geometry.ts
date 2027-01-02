@@ -6,6 +6,10 @@ export interface Box {
   w: number
   h: number
 }
+export interface Point {
+  x: number
+  y: number
+}
 const middle = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 })
 
 /** Where the line from the box's middle to `to` leaves the box. */
@@ -19,10 +23,52 @@ function border(box: Box, to: { x: number; y: number }) {
   return reach === Infinity ? from : { x: from.x + dx * reach, y: from.y + dy * reach }
 }
 
-/** A connection runs between the sides that face each other. */
+const holds = (a: Box, b: Box) =>
+  a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h
+
+/** From a box straight to the nearest side of the one around it. */
+function outwards(inner: Box, outer: Box) {
+  const { x, y } = middle(inner)
+  const [right, bottom] = [inner.x + inner.w, inner.y + inner.h]
+  const ways = [
+    { start: { x: inner.x, y }, end: { x: outer.x, y } },
+    { start: { x: right, y }, end: { x: outer.x + outer.w, y } },
+    { start: { x, y: inner.y }, end: { x, y: outer.y } },
+    { start: { x, y: bottom }, end: { x, y: outer.y + outer.h } },
+  ]
+  const long = ({ start, end }: (typeof ways)[number]) =>
+    Math.abs(end.x - start.x) + Math.abs(end.y - start.y)
+  return ways.reduce((best, way) => (long(way) < long(best) ? way : best))
+}
+
+/** A connection runs between the sides that face each other; from a note to the frame it
+ *  lies in to that one's nearest side, not across the note. */
+function sides(a: Box, b: Box) {
+  const same = holds(a, b) && holds(b, a)
+  if (!same && holds(b, a)) return outwards(a, b)
+  if (!same && holds(a, b)) {
+    const { start, end } = outwards(b, a)
+    return { start: end, end: start }
+  }
+  return { start: border(a, middle(b)), end: border(b, middle(a)) }
+}
+
 export function lineBetween(a: Box, b: Box) {
-  const [start, end] = [border(a, middle(b)), border(b, middle(a))]
+  const { start, end } = sides(a, b)
   return { start, end, half: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 } }
+}
+
+/** Two points, moved away from each other until they are `least` apart. */
+export function apart(a: Point, b: Point, least: number): [Point, Point] {
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const long = Math.hypot(dx, dy)
+  if (long >= least) return [a, b]
+  const [ux, uy] = long === 0 ? [1, 0] : [dx / long, dy / long]
+  const more = (least - long) / 2
+  return [
+    { x: a.x - ux * more, y: a.y - uy * more },
+    { x: b.x + ux * more, y: b.y + uy * more },
+  ]
 }
 
 const PADDING = 12

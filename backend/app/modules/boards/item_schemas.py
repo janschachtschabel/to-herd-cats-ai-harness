@@ -15,6 +15,7 @@ from app.modules.boards.item_models import (
     PLACE_MAX,
     SIZE_MAX,
     SIZE_MIN,
+    SLIDE_MAX,
     STICKERS,
     TEXT_MAX,
     BoardItem,
@@ -24,11 +25,13 @@ from app.modules.boards.item_models import (
 from app.modules.boards.vote_models import Counted, VoteSymbol
 
 WORDS_REFUSED = f"at most {LABEL_MAX} characters, a sticker one of the signs"
+ONLY_FRAMES = "only a frame has a place in the order of playing"
 MAX_CHANGES = 200  # in one request, all kinds together
 
 Place = Annotated[int, Field(ge=-PLACE_MAX, le=PLACE_MAX)]
 Size = Annotated[int, Field(ge=SIZE_MIN, le=SIZE_MAX)]
 Layer = Annotated[int, Field(ge=-LAYER_MAX, le=LAYER_MAX)]
+Slide = Annotated[int, Field(ge=0, le=SLIDE_MAX)]
 Words = Annotated[str, StringConstraints(max_length=TEXT_MAX)]
 
 
@@ -57,6 +60,7 @@ class ItemMade(BaseModel):
     w: Size = 200
     h: Size = 200
     z: Layer = 0
+    slide: Slide = 0
     source_id: uuid.UUID | None = None
     target_id: uuid.UUID | None = None
 
@@ -67,6 +71,8 @@ class ItemMade(BaseModel):
             raise ValueError("a connection, and only one, has a source and a target")
         if connects and self.source_id == self.target_id:
             raise ValueError("a connection joins two items")
+        if self.slide and self.kind != ItemKind.FRAME:
+            raise ValueError(ONLY_FRAMES)
         words = fitting(self.kind, self.text)
         if words is None:
             raise ValueError(WORDS_REFUSED)
@@ -95,7 +101,8 @@ class ItemRef(BaseModel):
 
 class ItemChange(ItemRef):
     """Fields left out (or null) stay as they are. `suggested: false` takes an AI member's
-    suggestion over; nothing makes one a suggestion again."""
+    suggestion over; nothing makes one a suggestion again.
+    `slide` is a frame's alone, `source_id` and `target_id` a connection's."""
 
     text: Words | None = None
     color: ItemColor | None = None
@@ -104,6 +111,9 @@ class ItemChange(ItemRef):
     w: Size | None = None
     h: Size | None = None
     z: Layer | None = None
+    slide: Slide | None = None
+    source_id: uuid.UUID | None = None
+    target_id: uuid.UUID | None = None
     suggested: Literal[False] | None = None
 
     def values(self) -> dict[str, object]:
@@ -159,6 +169,7 @@ class BoardItemOut(BaseModel):
     w: int
     h: int
     z: int
+    slide: int
     source_id: uuid.UUID | None
     target_id: uuid.UUID | None
     author: ItemAuthor
@@ -183,6 +194,7 @@ class BoardItemOut(BaseModel):
             w=item.w,
             h=item.h,
             z=item.z,
+            slide=item.slide,
             source_id=item.source_id,
             target_id=item.target_id,
             author=ItemAuthor(type=item.author_type, id=item.author_id, name=name),

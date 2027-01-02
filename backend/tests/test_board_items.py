@@ -188,3 +188,54 @@ async def test_a_board_is_full_at_some_point(
     await change(everyone.editor.client, board, delete=[{"id": a["id"], "version": 1}])
     await change(everyone.editor.client, board, create=[note()])
     assert code(await change(everyone.editor.client, board, 409, restore=[a["id"]])) == "board.full"
+
+
+async def test_a_connection_is_led_to_another_item(everyone: Everyone, board: str) -> None:
+    a, b, f = note("A"), note("B"), frame()
+    line = joined(a, b)
+    await change(everyone.editor.client, board, create=[a, b, f, line])
+    led = {"id": line["id"], "version": 1, "target_id": f["id"]}
+    await change(everyone.editor.client, board, update=[led])
+    now = _by_id(await read_all(everyone.viewer.client, board))[line["id"]]
+    assert (now["source_id"], now["target_id"], now["version"]) == (a["id"], f["id"], 2)
+    # Turned round in one change; with what it lies at now it goes.
+    turned = {"id": line["id"], "version": 2, "source_id": f["id"], "target_id": a["id"]}
+    await change(everyone.editor.client, board, update=[turned])
+    await change(everyone.editor.client, board, delete=[{"id": f["id"], "version": 1}])
+    assert _by_id(await read_all(everyone.viewer.client, board))[line["id"]]["deleted"]
+
+
+async def test_a_connection_is_never_led_astray(everyone: Everyone, board: str) -> None:
+    a, b, gone = note("A"), note("B"), note("weg")
+    line, other = joined(a, b), joined(b, a)
+    await change(everyone.editor.client, board, create=[a, b, gone, line, other])
+    await change(everyone.editor.client, board, delete=[{"id": gone["id"], "version": 1}])
+    elsewhere = str((await new_board(everyone.editor.client, everyone.space.id))["id"])
+    foreign = note("anderswo")
+    await change(everyone.editor.client, elsewhere, create=[foreign])
+    for end in (a, gone, foreign, other, note("nie gemacht")):
+        led = {"id": line["id"], "version": 1, "target_id": end["id"]}
+        refused = await change(everyone.editor.client, board, 422, update=[led])
+        assert code(refused) == "board.connection_invalid"
+    on_a_note = {"id": a["id"], "version": 1, "source_id": b["id"]}
+    refused = await change(everyone.editor.client, board, 422, update=[on_a_note])
+    assert code(refused) == "board.connection_invalid"
+
+
+async def test_frames_have_a_place_in_the_order(everyone: Everyone, board: str) -> None:
+    first, second, a = frame("Eins"), frame("Zwei", slide=1), note("A")
+    await change(everyone.editor.client, board, create=[first, second, a])
+    items = _by_id(await read_all(everyone.viewer.client, board))
+    assert [items[i["id"]]["slide"] for i in (first, second, a)] == [0, 1, 0]
+    placed = [{"id": first["id"], "version": 1, "slide": 1}]
+    placed.append({"id": second["id"], "version": 1, "slide": 2})
+    await change(everyone.editor.client, board, update=placed)
+    await change(
+        everyone.editor.client, board, update=[{"id": first["id"], "version": 2, "slide": 0}]
+    )
+    items = _by_id(await read_all(everyone.viewer.client, board))
+    assert [items[i["id"]]["slide"] for i in (first, second)] == [0, 2]
+    await change(everyone.editor.client, board, 422, create=[note(slide=3)])
+    await change(
+        everyone.editor.client, board, 422, update=[{"id": a["id"], "version": 1, "slide": 3}]
+    )

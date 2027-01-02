@@ -52,6 +52,7 @@ const views = () => [
   [`/spaces/${space.id}/board`, "main article, main li"],
   [`/spaces/${space.id}/board?group=assignee`, "main section h3"],
   ["/whiteboards", "main li a"],
+  [`/spaces/${space.id}/calendar?view=month`, "[role=grid]"],
   [`/spaces/${space.id}/whiteboards`, "main li a"],
   [`/spaces/${space.id}/whiteboards/${board.id}`, ".react-flow"],
   ["/spaces", "main li a"],

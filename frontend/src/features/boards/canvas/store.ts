@@ -1,4 +1,5 @@
 import {
+  ENDS,
   fitting,
   MAX_CONNECTIONS,
   MAX_ELEMENTS,
@@ -114,6 +115,7 @@ function unsaved(item: NewItem): Item {
     w: 200,
     h: 200,
     z: 0,
+    slide: 0,
     source_id: null,
     target_id: null,
     votes: [],
@@ -177,6 +179,8 @@ function settled(
   for (const [name, value] of Object.entries(patch))
     if (name in FIELDS && item[name as keyof Stored] !== value)
       Object.assign(left, { [name]: value })
+  // Led to something that is gone meanwhile it stays where it was.
+  for (const end of ENDS) if (base.get(left[end] ?? '')?.deleted) delete left[end]
   let conflict: Conflict | undefined
   if (left.text !== undefined && item.text !== from) {
     conflict = conflictOf(item, left.text, item.text, base)
@@ -194,6 +198,9 @@ const FIELDS: Record<keyof Patch, true> = {
   w: true,
   h: true,
   z: true,
+  slide: true,
+  source_id: true,
+  target_id: true,
   suggested: true,
 }
 

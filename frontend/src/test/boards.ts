@@ -53,6 +53,7 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     w: 200,
     h: 200,
     z: 0,
+    slide: 0,
     source_id: null,
     target_id: null,
     votes: [],

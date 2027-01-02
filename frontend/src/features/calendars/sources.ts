@@ -112,7 +112,6 @@ export function useCalendarSources(spaceId: string | undefined) {
     infos,
     groups,
     moderated,
-    namedSpace: named.data,
     hasExternal,
   }
 }

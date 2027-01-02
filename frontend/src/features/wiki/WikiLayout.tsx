@@ -26,6 +26,7 @@ const VIEWS = [
   'files',
   'proposals',
   'whiteboards',
+  'calendar',
   'board',
   'epics',
   'sprints',

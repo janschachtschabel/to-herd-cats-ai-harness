@@ -28,7 +28,7 @@ export function useShortName() {
 }
 
 /** Everything the eye sees of a thing, in words. */
-export function useNames(items: ReadonlyMap<string, Item>) {
+export function useNames(items: ReadonlyMap<string, Item>, numbers?: ReadonlyMap<string, number>) {
   const { t } = useTranslation()
   const short = useShortName()
   return useCallback(
@@ -43,6 +43,8 @@ export function useNames(items: ReadonlyMap<string, Item>) {
           : item.text || short(item)
       const parts = [`${kind}: ${what}`]
       if (item.kind === 'connection' && item.text) parts.push(item.text)
+      const number = numbers?.get(item.id)
+      if (number) parts.push(t('boards.canvas.order.read', { at: number, of: numbers!.size }))
       for (const { symbol, count } of item.votes)
         parts.push(
           t('boards.canvas.votes.read', { what: t(`boards.canvas.votes.${symbol}`), count }),
@@ -52,6 +54,6 @@ export function useNames(items: ReadonlyMap<string, Item>) {
       if (selected) parts.push(t('boards.canvas.selected'))
       return parts.join(', ')
     },
-    [items, short, t],
+    [items, numbers, short, t],
   )
 }

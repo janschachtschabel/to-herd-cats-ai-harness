@@ -1,14 +1,15 @@
 """A board in words, and room on it for new notes; pure.
 
-A note is in the smallest frame that holds its middle. Read is frame by frame, from top left
-to bottom right, then what is in no frame, then what is joined with what."""
+A note is in the smallest frame that holds its middle. Read is frame by frame, in the order
+they are played in (from top left to bottom right unless told), then what is in no frame,
+then what is joined with what."""
 
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
-from app.modules.boards.item_models import PLACE_MAX, ItemKind
+from app.modules.boards.item_models import PLACE_MAX, SLIDE_MAX, ItemKind
 
 NOTE_SIZE = 200
 GAP = 20
@@ -40,6 +41,8 @@ class Item(Protocol):
     def target_id(self) -> UUID | None: ...
     @property
     def suggested(self) -> bool: ...
+    @property
+    def slide(self) -> int: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +76,11 @@ def _by_place(items: Collection[Item]) -> list[Item]:
     return [item for row in rows for item in sorted(row, key=lambda i: (i.x, i.y, i.id))]
 
 
+def _as_played(frames: Collection[Item]) -> list[Item]:
+    """Those given a place first, by it; the others as they lie."""
+    return sorted(_by_place(frames), key=lambda f: f.slide or SLIDE_MAX + 1)
+
+
 def frame_of(item: Item, frames: Sequence[Item]) -> Item | None:
     middle_x, middle_y = item.x + item.w / 2, item.y + item.h / 2
     around = [f for f in frames if f.x <= middle_x <= f.x + f.w and f.y <= middle_y <= f.y + f.h]
@@ -92,7 +100,7 @@ def as_text(items: Collection[Item], votes: Mapping[UUID, Mapping[str, int]] | N
     """`votes`: how many voted what on an element; said before its words, so that none of
     them can claim any."""
     marks = {i.id: _mark(i, (votes or {}).get(i.id, {})) for i in items}
-    frames = _by_place([i for i in items if i.kind == ItemKind.FRAME])
+    frames = _as_played([i for i in items if i.kind == ItemKind.FRAME])
     words = _by_place([i for i in items if i.kind not in (JOINS, HOLDS)])
     within: dict[UUID | None, list[str]] = {}
     for item in words:

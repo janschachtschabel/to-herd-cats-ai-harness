@@ -1,5 +1,7 @@
 import { BaseEdge, EdgeLabelRenderer, useInternalNode, type EdgeProps } from '@xyflow/react'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { ArrowEnds, type Pulled } from './ArrowEnds'
 import { useBoardContext } from './context'
 import type { BoardEdge } from './flow'
 import { lineBetween, type Box } from './geometry'
@@ -21,10 +23,15 @@ export function BoardConnection({
   selected,
   markerEnd,
 }: EdgeProps<BoardEdge>) {
-  const { editing } = useBoardContext()
+  const { canEdit, editing } = useBoardContext()
+  const [pulled, setPulled] = useState<Pulled | null>(null)
   const [from, to] = [useBox(source), useBox(target)]
   if (!from || !to || !data) return null
-  const { start, end, half } = lineBetween(from, to)
+  const free = pulled && { ...pulled.at, w: 0, h: 0 }
+  const { start, end, half } = lineBetween(
+    pulled?.end === 'source_id' ? free! : from,
+    pulled?.end === 'target_id' ? free! : to,
+  )
   const { item } = data
   const writing = editing === id
   return (
@@ -50,6 +57,11 @@ export function BoardConnection({
           >
             {writing ? <WordsEditor item={item} className="block w-48" /> : item.text}
           </div>
+        </EdgeLabelRenderer>
+      )}
+      {selected && canEdit && editing === null && (
+        <EdgeLabelRenderer>
+          <ArrowEnds id={id} start={start} tip={end} pulled={pulled} onPull={setPulled} />
         </EdgeLabelRenderer>
       )}
     </>

@@ -49,11 +49,8 @@ pictures and playing frames on whiteboards, and Word and Excel files made by AI,
 `V1_6_0`). Quick access in the header, the ticket beside the board, cards ordered by hand, the
 page tree with moving, templates and watching, and the review of it all
 (`docs/superpowers/reviews/2027-01-01-bedienbarkeit-tickets-und-wiki.md`) make
-**1.7.0**, prepared up to the tag: version 1.7.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
-values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
-`openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` `f6c1b8d3e9a2` (`V1_7_0`), release note
-`docs/RELEASE-1.7.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+**1.7.0**, released on 2 January 2027 (tag `v1.7.0` on `8816ef0`, head `f6c1b8d3e9a2`,
+`V1_7_0`). Nobody but Jan tags. `docs/RELEASE-NEXT.md`
 collects what comes after 1.7.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
@@ -406,6 +403,9 @@ both languages. The interface review against unslop (CC BY 4.0) is
   one's own change (migration `f6c1b8d3e9a2`: the entry keeps its own author, `notification.author_*`,
   dated by its cause). Undoing a move holds for that move's version only; an AI lock it brought
   stays. Limits of favourites and watches count only what is readable now. e2e `page-tree.spec.mjs`.
+- A view of one space lives under `/spaces/$spaceId/…` below its tabs (`WikiLayout`), its
+  calendar too (`spaceCalendarRoute`; `/calendar?space=` only leads there): a tab never
+  leads to a page without the tabs.
 - Widths (`frontend`): `AppShell` caps `main` at 160rem only; a page never sets a narrower
   cap on itself, only on running text (`max-w-3xl`/`4xl`, Markdown blocks 52rem in
   `wiki-prose.css`). Lists of cards use `card-grid` (`--card-min`), a page's sections
@@ -3119,6 +3119,11 @@ both languages. The interface review against unslop (CC BY 4.0) is
     `canvas/Presentation` shows `slides.scene` on a canvas of its own with `canEdit` off. The
     sidebar's list is `GET /api/boards`, spaces one is a member of. e2e
     `boards-votes.spec.mjs`.
+  - A frame's place when played is `slide` (migration `a8d4f2c6b9e1`; 0: as it lies), reckoned by
+    `canvas/slides.ts` alone, for the numbers too. A chosen arrow's ends are grips
+    (`canvas/ArrowEnds`), led elsewhere by a change of `source_id`/`target_id`; `canvas/batch.ts`
+    sends no change whose new end is not there yet. Nothing selected loses its corners: on a
+    small thing they stand outside (`.outside` in `board.css`).
   - `@xyflow/react` is imported in `canvas/` alone, a chunk of its own; no HTML in words. All
     that the mouse does the keyboard does too. e2e `boards.spec.mjs`, `boards-care.spec.mjs`.
 - Lock for AI down the tree: `ai_lock.AiLockService.set_branch`; whatever comes below a locked

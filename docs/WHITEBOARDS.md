@@ -24,7 +24,8 @@ and above) makes one with "New whiteboard"; whoever may read the space may look 
 - **A frame** is an area with a name. What lies in it moves with it, smaller frames too.
 - **A connection** is an arrow: point at a note and drag from one of the dots at its edge to
   another one. "Connect" does the same with two lists. A double click on the arrow writes
-  words on it.
+  words on it. To lead an arrow elsewhere, click it and drag one of its two ends onto another
+  thing; "Change ends …" in the bar does the same without a mouse.
 - **A sticker** is a large sign, such as 🎉, ❓ or 💡: press "Sticker" and choose one.
 - **A picture**: press "Picture" and choose one or several files, drag them onto the board, or
   paste a picture with Ctrl+V (Cmd on a Mac). "Change description" says in a line what it
@@ -36,8 +37,8 @@ dragging with Shift selects all in an area. What you deleted comes back with "Un
 area, and zoom with the mouse wheel or the buttons at the left.
 
 To make a selected thing larger or smaller, pull one of its four corners or a side; you need
-not hit the corner exactly. Zoom in if it is very small on your screen: then it has no corners,
-so that you can still move it. Pictures and stickers keep their proportions.
+not hit the corner exactly. If it is very small on your screen, the corners stand a little
+outside it, so that you can still move it. Pictures and stickers keep their proportions.
 
 ### Voting
 
@@ -54,7 +55,10 @@ votes on this board and cannot be undone.
 ### Showing frames like a presentation
 
 "Play frames" at the left shows one frame after another on the whole screen, row by row from
-top left to bottom right. To show only some of them, select those first; if you select a single
+top left to bottom right. As soon as there are two frames, the small number before each name
+says when it comes. For another order, select a frame and choose its place in the bar above;
+the others move up. "Play all frames as they lie again" beside it goes back to the order in
+which they lie. The order holds for everybody. To show only some of them, select those first; if you select a single
 one, it starts there. Turn the page with the arrow keys, the space bar or the buttons below, and
 end with Escape. While it runs nothing can be moved or written by mistake, but you can vote:
 click a thing and choose a sign below. Frames that lie within another frame are shown as part of

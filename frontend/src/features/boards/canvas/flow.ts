@@ -2,7 +2,7 @@ import { MarkerType, type Edge, type Node } from '@xyflow/react'
 import type { Box } from './geometry'
 import { PLACE_MAX, type Item, type ItemKind } from './items'
 
-export type BoardNode = Node<{ item: Item }, Exclude<ItemKind, 'connection'>>
+export type BoardNode = Node<{ item: Item; number?: number }, Exclude<ItemKind, 'connection'>>
 export type BoardEdge = Edge<{ item: Item }, 'connection'>
 
 /** Frames always lie below everything else, among each other by their own `z`. */
@@ -14,6 +14,8 @@ export function toNode(
   selected: boolean,
   ariaLabel: string,
   moving = false,
+  /** Its place when the frames are played. */
+  number?: number,
 ): BoardNode {
   const { w: width, h: height } = box
   return {
@@ -28,7 +30,7 @@ export function toNode(
     zIndex: (moving ? PLACE_MAX : item.z) - (item.kind === 'frame' ? BELOW : 0),
     selected,
     ariaLabel,
-    data: { item },
+    data: { item, number },
   }
 }
 
@@ -38,6 +40,8 @@ export const toEdge = (item: Item, selected: boolean, ariaLabel: string): BoardE
   source: item.source_id!,
   target: item.target_id!,
   selected,
+  // A chosen one is over what it leads across.
+  zIndex: selected ? PLACE_MAX : 0,
   ariaLabel,
   markerEnd: {
     type: MarkerType.ArrowClosed,

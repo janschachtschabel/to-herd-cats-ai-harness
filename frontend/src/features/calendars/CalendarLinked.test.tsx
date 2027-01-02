@@ -113,6 +113,6 @@ describe('M10a-C-8: the calendar opened from an address', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Abo „Feiertage“' })
     expect(within(dialog).getByText(/feiertage\.example/)).toBeInTheDocument()
     await waitFor(() => expect(router.state.location.search).not.toHaveProperty('subscription'))
-    expect(router.state.location.search).toMatchObject({ space: SPACE })
+    expect(router.state.location.pathname).toBe(`/spaces/${SPACE}/calendar`)
   })
 })

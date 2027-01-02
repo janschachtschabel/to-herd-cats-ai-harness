@@ -27,7 +27,9 @@ ansehen.
   auch kleinere Rahmen.
 - **Eine Verbindung** ist ein Pfeil: auf eine Notiz zeigen und von einem der Punkte an ihrem
   Rand zu einer anderen ziehen. „Verbinden“ macht dasselbe mit zwei Listen. Ein Doppelklick
-  auf den Pfeil beschriftet ihn.
+  auf den Pfeil beschriftet ihn. Soll ein Pfeil woandershin führen, klickt ihn an und zieht
+  eines seiner beiden Enden auf ein anderes Element; „Enden ändern …“ in der Leiste macht
+  dasselbe ohne Maus.
 - **Ein Aufkleber** ist ein großes Zeichen, etwa 🎉, ❓ oder 💡: auf „Aufkleber“ und eines
   aussuchen.
 - **Ein Bild**: auf „Bild“ und eine oder mehrere Dateien wählen, sie auf das Whiteboard ziehen
@@ -42,7 +44,7 @@ leeren Stelle zieht; größer und kleiner wird sie mit dem Mausrad oder den Knö
 
 Um etwas Ausgewähltes größer oder kleiner zu machen, zieht ihr an einer der vier Ecken oder an
 einer Seite; die Ecke müsst ihr nicht genau treffen. Ist es auf dem Bildschirm sehr klein,
-vergrößert zuerst die Ansicht: So klein hat es keine Ecken, damit es sich noch verschieben lässt. Bilder und Aufkleber behalten ihr
+stehen die Ecken etwas außerhalb, damit es sich noch verschieben lässt. Bilder und Aufkleber behalten ihr
 Seitenverhältnis.
 
 ### Abstimmen
@@ -60,7 +62,10 @@ löscht die Stimmen aller auf diesem Whiteboard und lässt sich nicht rückgäng
 ### Rahmen wie eine Präsentation zeigen
 
 „Rahmen abspielen“ links zeigt einen Rahmen nach dem anderen auf dem ganzen Bildschirm, Reihe für
-Reihe von oben links nach unten rechts. Sollen es nur einige sein, wählt sie vorher aus; ist
+Reihe von oben links nach unten rechts. Ab zwei Rahmen sagt die kleine Zahl vor dem Namen, wann
+ein Rahmen an der Reihe ist. Für eine andere Reihenfolge wählt einen Rahmen aus und in der Leiste
+darüber seinen Platz; die übrigen rücken nach. „Alle Rahmen wieder abspielen, wie sie liegen“
+daneben kehrt zur Reihenfolge nach der Lage zurück. Die Reihenfolge gilt für alle. Sollen es nur einige sein, wählt sie vorher aus; ist
 genau einer ausgewählt, beginnt es dort. Geblättert wird mit den Pfeiltasten, der Leertaste oder
 den Knöpfen unten, Escape beendet. Verschieben oder schreiben kann dabei niemand aus Versehen,
 abstimmen schon: ein Element anklicken und unten ein Zeichen wählen. Rahmen, die in einem anderen

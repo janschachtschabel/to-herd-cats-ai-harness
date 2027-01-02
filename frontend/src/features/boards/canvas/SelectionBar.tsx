@@ -6,6 +6,7 @@ import { ToolButton } from '@/features/wiki/collab/ToolButton'
 import { useBoardContext } from './context'
 import { authorName } from './useNames'
 import { COLORS, hasWords, type Item, type ItemColor } from './items'
+import { PlaceInOrder, type Place } from './PlaceInOrder'
 import { SuggestionButtons } from './SuggestionButtons'
 import { VoteButtons } from './VoteButtons'
 import { mayVote } from './votes'
@@ -17,12 +18,20 @@ export function SelectionBar({
   onColor,
   onOrder,
   onConnect,
+  onLead,
+  place,
+  onPlace,
   onBack,
 }: {
   selection: Item[]
   onColor: (color: ItemColor) => void
   onOrder: (to: 'front' | 'back') => void
   onConnect: () => void
+  /** Changes what the one chosen arrow joins. */
+  onLead: () => void
+  /** Where the one chosen frame comes when the frames are played. */
+  place: Place | null
+  onPlace: (to: number | null) => void
   onBack: () => void
 }) {
   const { t } = useTranslation()
@@ -76,6 +85,10 @@ export function SelectionBar({
           {things.length > 0 && things.length <= 2 && (
             <ToolButton label={say('connect')} icon={Spline} onClick={onConnect} />
           )}
+          {selection.length === 1 && one!.kind === 'connection' && (
+            <ToolButton label={say('lead')} icon={Spline} onClick={onLead} />
+          )}
+          {place && <PlaceInOrder place={place} onPlace={onPlace} />}
           {things.length > 0 && (
             <>
               <ToolButton

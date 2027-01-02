@@ -60,6 +60,7 @@ test("all whiteboards, a space's and one of them fit a phone", async () => {
   const page = await owner.newPage();
   for (const [path, shown] of [
     ["/whiteboards", "main li a"],
+    [`/spaces/${id}/calendar`, "main h1"],
     [`/spaces/${id}/whiteboards`, "main li a"],
     [`/spaces/${id}/whiteboards/${board.id}`, ".react-flow"],
   ]) {

@@ -24,6 +24,7 @@ from app.modules.boards.item_models import (
 )
 from app.modules.boards.item_repository import BoardItemRepository
 from app.modules.boards.item_schemas import (
+    ONLY_FRAMES,
     WORDS_REFUSED,
     BoardChanges,
     ItemChange,
@@ -183,9 +184,7 @@ class _Change:
         for end in wanted:
             item = found.get(end)
             if item is None or item.deleted_at is not None or item.kind == ItemKind.CONNECTION:
-                raise ValidationFailed(
-                    "A connection joins two items of the board", code="board.connection_invalid"
-                )
+                raise _unjoinable()
 
     async def update(self, wanted: list[ItemChange]) -> None:
         found = await self._current(wanted)
@@ -196,11 +195,23 @@ class _Change:
                 if words is None:
                     raise ValidationFailed(WORDS_REFUSED)
                 values["text"] = words
+            if values.get("slide") and item.kind != ItemKind.FRAME:
+                raise ValidationFailed(ONLY_FRAMES)
+            await self._led(item, change)
             different = {k: v for k, v in values.items() if getattr(item, k) != v}
             for name, value in different.items():
                 setattr(item, name, value)
             if different:
                 self._touch(item)
+
+    async def _led(self, item: BoardItem, change: ItemChange) -> None:
+        """A connection led elsewhere joins two items as a new one does."""
+        if change.source_id is None and change.target_id is None:
+            return
+        ends = (change.source_id or item.source_id, change.target_id or item.target_id)
+        if item.kind != ItemKind.CONNECTION or ends[0] == ends[1]:
+            raise _unjoinable()
+        await self._joinable([ends])
 
     async def delete(self, wanted: list[ItemRef]) -> None:
         """With an item go the connections at it; the answer names them all, so that the
@@ -252,6 +263,12 @@ class _Change:
 def _end(end: uuid.UUID | None) -> uuid.UUID:
     assert end is not None  # every connection has both (a check of the table)
     return end
+
+
+def _unjoinable() -> ValidationFailed:
+    return ValidationFailed(
+        "A connection joins two items of the board", code="board.connection_invalid"
+    )
 
 
 def _conflict(ids: list[uuid.UUID]) -> Conflict:
