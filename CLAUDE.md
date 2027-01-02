@@ -45,12 +45,16 @@ skills, the calmer interface and the review of it all
 (`docs/superpowers/reviews/2026-12-31-seit-1.4.0.md`) make **1.5.0**, released on
 31 December 2026 (tag `v1.5.0` on `3a7cb11`, head `d4b8f2a6c1e3`, `V1_5_0`). Votes, stickers,
 pictures and playing frames on whiteboards, and Word and Excel files made by AI, make
-**1.6.0**, prepared up to the tag: version 1.6.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
+**1.6.0**, released on 1 January 2027 (tag `v1.6.0` on `86e92ce`, head `b7d2f4a8c6e1`,
+`V1_6_0`). Quick access in the header, the ticket beside the board, cards ordered by hand, the
+page tree with moving, templates and watching, and the review of it all
+(`docs/superpowers/reviews/2027-01-01-bedienbarkeit-tickets-und-wiki.md`) make
+**1.7.0**, prepared up to the tag: version 1.7.0 (pyproject and `uv.lock`, chart `version`/`appVersion` and its `ci/`
 values, the three `package.json` with their locks, `ARG VERSION` of both Dockerfiles,
 `openapi.json`; the root `docker-compose.yml`'s default image tag stays `latest`),
-`backend/alembic/RELEASED` `b7d2f4a8c6e1` (`V1_6_0`), release note
-`docs/RELEASE-1.6.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
-collects what comes after 1.6.0. Tests that judge a migration of M9b to M11 against
+`backend/alembic/RELEASED` `f6c1b8d3e9a2` (`V1_7_0`), release note
+`docs/RELEASE-1.7.0.md` (its end: Jan's steps); nobody but Jan tags. `docs/RELEASE-NEXT.md`
+collects what comes after 1.7.0. Tests that judge a migration of M9b to M11 against
 the release it was written after name `tests/support/releases.V1_0_0`, never `RELEASED`.
 Acceptance (a) of M10 stands against the Google stub until Jan's real-Google check (J6),
 M11's against the Drive, Gmail, OAuth, IMAP and SMTP stubs until J1 (both named in the
@@ -242,7 +246,7 @@ area of the administration, with tour pictures),
 `docs/RELEASE-<version>.md` (release notes, linked from the README; `docs/RELEASE-NEXT.md`
 collects what comes after the last one, task by task, until the next tag;
 `docs/RELEASE-1.1.0.md` is the note of the first published release, M9b, M10, M11,
-the final package and the setup wizard; `docs/RELEASE-1.6.0.md` the newest;
+the final package and the setup wizard; `docs/RELEASE-1.7.0.md` the newest;
 `tests/test_security_doc.py` holds the newest note to the ASVS counts).
 Demos per milestone in `docs/demo/m*.md` (each executed and logged); the walk through
 the whole app with the demo data in `docs/demo/final.md` (final package Task 12: its
