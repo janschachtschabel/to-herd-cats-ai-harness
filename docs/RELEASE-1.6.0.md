@@ -1,8 +1,7 @@
 # To Herd Cats 1.6.0
 
-**Vorbereitet bis vor den Tag.** Den Tag `v1.6.0` setzt nur Jan (die Schritte stehen am
-Ende, [„Übergabe an Jan“](#übergabe-an-jan)). Versionen und Chart stehen darauf;
-`backend/alembic/RELEASED` nennt `b7d2f4a8c6e1`.
+**Veröffentlicht.** Der Tag `v1.6.0` steht seit dem 01.01.2027 auf `86e92ce`
+(Alembic-Revision `b7d2f4a8c6e1`).
 
 Die Notiz beschreibt, was nach [`RELEASE-1.5.0.md`](RELEASE-1.5.0.md) (Tag `v1.5.0`)
 dazugekommen ist.
