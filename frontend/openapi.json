@@ -4445,6 +4445,10 @@
             "title": "Revision",
             "type": "integer"
           },
+          "slide": {
+            "title": "Slide",
+            "type": "integer"
+          },
           "source_id": {
             "anyOf": [
               {
@@ -4520,6 +4524,7 @@
           "w",
           "h",
           "z",
+          "slide",
           "source_id",
           "target_id",
           "author",
@@ -12291,7 +12296,7 @@
       },
       "ItemChange": {
         "additionalProperties": false,
-        "description": "Fields left out (or null) stay as they are. `suggested: false` takes an AI member's\nsuggestion over; nothing makes one a suggestion again.",
+        "description": "Fields left out (or null) stay as they are. `suggested: false` takes an AI member's\nsuggestion over; nothing makes one a suggestion again.\n`slide` is a frame's alone, `source_id` and `target_id` a connection's.",
         "properties": {
           "color": {
             "anyOf": [
@@ -12321,6 +12326,31 @@
             "title": "Id",
             "type": "string"
           },
+          "slide": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slide"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
           "suggested": {
             "anyOf": [
               {
@@ -12332,6 +12362,18 @@
               }
             ],
             "title": "Suggested"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
           },
           "text": {
             "anyOf": [
@@ -12455,6 +12497,13 @@
           },
           "kind": {
             "$ref": "#/components/schemas/ItemKind"
+          },
+          "slide": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slide",
+            "type": "integer"
           },
           "source_id": {
             "anyOf": [

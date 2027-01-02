@@ -1,10 +1,10 @@
-import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { ErrorState, LoadingState, PageHeader } from '@/features/shared/states'
+import { ErrorState, LoadingState } from '@/features/shared/states'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { CalendarHeader } from './CalendarHeader'
 import type { CalendarGroup } from './CalendarList'
 import { CalendarSide } from './CalendarSide'
 import { PageFocus, useReturnFocus } from './focus'
@@ -28,11 +28,10 @@ import { useOpening } from './opening'
 import { ProposalStrip } from './proposals/ProposalStrip'
 import { SubscriptionDialog } from './subscriptions/SubscriptionDialog'
 import { useViewerZone } from './zone'
-import { ZoneNote } from './ZoneNote'
 
 /** The calendar (`/calendar`, plan M10 decision 17): the calendars of one's spaces, or
- *  with `space` one space's (the named way, audited for an admin outside it), in four
- *  views; view and day stand in the address. The server expands the series, judges
+ *  with `space` one space's, among its tabs (`/spaces/<id>/calendar`; the named way,
+ *  audited for an admin outside it), in four views; view and day stand in the address. The server expands the series, judges
  *  sight and redacts; this page only shows what the window gives. */
 export function CalendarPage({
   search,
@@ -148,12 +147,9 @@ export function CalendarPage({
   return (
     <PageFocus.Provider value={heading}>
       <div>
-        <PageHeader
-          title={
-            sources.namedSpace
-              ? t('calendar.named', { space: sources.namedSpace.name })
-              : t('calendar.title')
-          }
+        <CalendarHeader
+          search={search}
+          zone={zone}
           actions={
             <>
               <CalendarActions
@@ -169,18 +165,7 @@ export function CalendarPage({
               )}
             </>
           }
-        >
-          <ZoneNote zone={zone} />
-          {search.space && (
-            <Link
-              to="/calendar"
-              search={{ view: search.view, date: search.date }}
-              className="text-sm underline"
-            >
-              {t('calendar.showAll')}
-            </Link>
-          )}
-        </PageHeader>
+        />
         <div className="flex flex-col gap-6 lg:flex-row">
           <CalendarSide sources={sources} hidden={hidden} onToggle={toggle} overlays={overlays} />
           <div className="min-w-0 flex-1">

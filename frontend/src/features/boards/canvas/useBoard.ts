@@ -5,7 +5,8 @@ import { notifyWithUndo } from '@/lib/undo'
 import { accepting, newItem, type Tool } from './actions'
 import type { BoardContext } from './context'
 import type { Extras } from './extras'
-import { fitting, hasWords, type Item } from './items'
+import { fitting, hasWords, type End, type Item } from './items'
+import { numbers } from './slides'
 import { hasRoom } from './store'
 import type { BoardSync } from './sync'
 import { useBoardFocus } from './useBoardFocus'
@@ -32,7 +33,8 @@ export function useBoard(
   // Somebody may delete what she is writing on: then nothing is being written.
   const editing = writing !== null && items.has(writing) ? writing : null
   const [said, setSaid] = useState<string | null>(null)
-  const flow = useFlow(sync, items, useNames(items))
+  const order = useMemo(() => numbers(items), [items])
+  const flow = useFlow(sync, items, useNames(items, order), order)
   const { setSelected, drop: resized } = flow
 
   useEffect(() => {
@@ -64,6 +66,18 @@ export function useBoard(
       if (item && hasWords(item.kind)) setEditing(id)
     },
     [setSelected, sync],
+  )
+  const lead = useCallback(
+    (id: string, end: End, to: string | undefined) => {
+      const line = sync.snapshot().items.get(id)
+      if (!line || to === line[end]) return
+      const other = end === 'source_id' ? line.target_id : line.source_id
+      const thing = to && sync.snapshot().items.get(to)
+      if (!thing || to === other) return setSaid(t('boards.canvas.said.twoEnds'))
+      setSaid(null)
+      sync.edit([[id, { op: 'change', patch: { [end]: to } }]])
+    },
+    [sync, t],
   )
   const remove = useCallback(
     (wanted: string[]) => {
@@ -106,10 +120,11 @@ export function useBoard(
       },
       remove,
       resized,
+      lead,
       vote: (item, symbol) => void vote(item, symbol),
       imageUrl: extras.imageUrl,
     }),
-    [canEdit, editing, extras, focus, remove, resized, startEditing, sync, vote],
+    [canEdit, editing, extras, focus, lead, remove, resized, startEditing, sync, vote],
   )
 
   const add = (kind: Tool, around: Point, beside = false) => {
@@ -140,6 +155,7 @@ export function useBoard(
 
   return {
     flow,
+    order,
     board,
     focus,
     onFocus,

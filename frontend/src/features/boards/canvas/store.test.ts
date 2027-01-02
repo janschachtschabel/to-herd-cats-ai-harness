@@ -95,6 +95,15 @@ describe('against what others did meanwhile', () => {
     })
   })
 
+  it('an arrow led to something that is gone stays where it was', () => {
+    const line = item({ id: 'c', kind: 'connection', source_id: 'a', target_id: 'b' })
+    const held = base(item({ id: 'a' }), item({ id: 'b' }), item({ id: 'x', deleted: true }), line)
+    const led: Edit = { op: 'change', patch: { target_id: 'x' } }
+    expect(settle(held, edits({ c: led })).edits.size).toBe(0)
+    const turned: Edit = { op: 'change', patch: { source_id: 'b', target_id: 'a' } }
+    expect(settle(held, edits({ c: turned })).edits.get('c')).toMatchObject(turned)
+  })
+
   it('a creation whose answer was lost is done', () => {
     const made: Edit = { op: 'create', item: { id: 'a', kind: 'note', text: 'neu', x: 10 } }
     const stored = base(item({ id: 'a', text: 'neu', x: 10 }))

@@ -124,10 +124,9 @@ describe('board', () => {
       'page',
     )
     expect(within(tickets).getByRole('link', { name: 'Epics' })).toBeInTheDocument()
-    // The space's calendar: the calendar page, filtered to it (plan M10).
     expect(within(views).getByRole('link', { name: 'Kalender' })).toHaveAttribute(
       'href',
-      '/calendar?space=space-1',
+      '/spaces/space-1/calendar',
     )
   })
 })

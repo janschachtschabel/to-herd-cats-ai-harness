@@ -11,7 +11,8 @@ import { SuggestionButtons } from './SuggestionButtons'
 import { VoteChips } from './VoteChips'
 import { WordsEditor } from './WordsEditor'
 
-/** Pixels on the screen: on anything smaller the corners would leave no place to move it by. */
+/** Pixels on the screen: on anything smaller the corners lie outside, as within they would
+ *  leave no place to move it by. */
 const ROOM_FOR_CORNERS = 44
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left]
 
@@ -34,7 +35,9 @@ export function Grips({
     <>
       {canEdit && (
         <NodeResizer
-          isVisible={selected && editing === null && !small}
+          isVisible={selected && editing === null}
+          handleClassName={cn(small && 'outside')}
+          lineClassName={cn(small && 'outside')}
           keepAspectRatio={keepsShape}
           minWidth={LEAST}
           minHeight={LEAST}
@@ -123,7 +126,7 @@ export function Words({
 }
 
 /** An area with a name: what lies in it moves with it. */
-export function Frame({ id, data: { item }, selected }: NodeProps<BoardNode>) {
+export function Frame({ id, data: { item, number }, selected }: NodeProps<BoardNode>) {
   const { t } = useTranslation()
   const { editing } = useBoardContext()
   return (
@@ -136,11 +139,24 @@ export function Frame({ id, data: { item }, selected }: NodeProps<BoardNode>) {
           item.suggested && 'border-dashed',
         )}
       >
-        <div data-frame-name className="px-3 py-2 text-lg leading-tight font-medium">
+        <div
+          data-frame-name
+          className="flex items-center gap-2 px-3 py-2 text-lg leading-tight font-medium"
+        >
+          {number && (
+            // Its place when the frames are played; read out with the frame's name.
+            <span
+              aria-hidden
+              data-frame-number
+              className="h-7 min-w-7 shrink-0 rounded-full border border-foreground/40 bg-background px-1.5 text-center text-base leading-6.5 tabular-nums"
+            >
+              {number}
+            </span>
+          )}
           {editing === id ? (
             <WordsEditor item={item} className="block w-full" />
           ) : (
-            <span className={cn('block truncate', !item.text && 'text-muted-foreground')}>
+            <span className={cn('block min-w-0 truncate', !item.text && 'text-muted-foreground')}>
               {item.text || t('boards.canvas.kinds.frame')}
             </span>
           )}

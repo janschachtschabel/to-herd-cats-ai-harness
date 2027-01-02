@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeItem } from '@/test/boards'
-import { clearPlace, fontSize, freePlace, lineBetween } from './geometry'
+import { apart, clearPlace, fontSize, freePlace, lineBetween } from './geometry'
 
 const box = (x: number, y: number) => ({ x, y, w: 200, h: 200 })
 
@@ -16,6 +16,34 @@ describe('geometry', () => {
 
   it('two notes on one spot have a line of no length, not of none', () => {
     expect(lineBetween(box(0, 0), box(0, 0)).half).toEqual({ x: 100, y: 100 })
+  })
+
+  it('from a note to the frame it lies in it runs to the nearest edge, not across the note', () => {
+    const [frame, inside] = [{ x: 0, y: 0, w: 1_000, h: 800 }, box(700, 300)]
+    expect(lineBetween(inside, frame)).toMatchObject({
+      start: { x: 900, y: 400 },
+      end: { x: 1_000, y: 400 },
+    })
+    expect(lineBetween(frame, inside)).toMatchObject({
+      start: { x: 1_000, y: 400 },
+      end: { x: 900, y: 400 },
+    })
+  })
+
+  it('the grips of a short arrow are pulled apart', () => {
+    const [a, b] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 10 },
+    ]
+    expect(apart(a, b, 30)).toEqual([
+      { x: 0, y: -10 },
+      { x: 0, y: 20 },
+    ])
+    expect(apart(a, b, 5)).toEqual([a, b])
+    expect(apart(a, a, 30)).toEqual([
+      { x: -15, y: 0 },
+      { x: 15, y: 0 },
+    ])
   })
 
   it('writes few words large and many small', () => {

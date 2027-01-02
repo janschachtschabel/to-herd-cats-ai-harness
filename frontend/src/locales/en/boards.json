@@ -99,7 +99,8 @@
         "front": "Bring to front",
         "back": "Send to back",
         "delete": "Delete",
-        "describe": "Change description"
+        "describe": "Change description",
+        "lead": "Change ends …"
       },
       "colors": {
         "yellow": "Yellow",
@@ -118,7 +119,9 @@
         "text": "An arrow leads from the first to the second. You can also drag it from the edge of one element to the other.",
         "from": "From",
         "to": "To",
-        "choose": "Please choose"
+        "choose": "Please choose",
+        "leadTitle": "Change the ends of the arrow",
+        "leadText": "The arrow leads from the first element to the second. You can also click an arrow and drag one of its ends elsewhere with the mouse."
       },
       "conflict": {
         "mine": "Your text",
@@ -146,7 +149,8 @@
       },
       "said": {
         "connectionGone": "A connection is missing now: somebody deleted one of its ends.",
-        "kept": "Not deleted: somebody has changed the text meanwhile."
+        "kept": "Not deleted: somebody has changed the text meanwhile.",
+        "twoEnds": "An arrow always leads from one element to another. It stays where it was."
       },
       "selected": "selected",
       "chosen_one": "{{count}} item selected",
@@ -195,8 +199,14 @@
         "back": "Back",
         "next": "Next",
         "end": "End",
-        "at": "{{at}} of {{of}}",
+        "at": "Place {{at}} of {{of}}",
         "vote": "Select an element to vote on it."
+      },
+      "order": {
+        "label": "Place when playing",
+        "at": "Place {{at}} of {{of}}",
+        "reset": "Play all frames as they lie again",
+        "read": "{{at}} of {{of}} when playing"
       }
     },
     "open": "Open whiteboard",

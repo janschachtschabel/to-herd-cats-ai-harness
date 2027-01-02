@@ -1,8 +1,7 @@
 # To Herd Cats 1.7.0
 
-**Vorbereitet bis vor den Tag.** Den Tag `v1.7.0` setzt nur Jan (die Schritte stehen am
-Ende, [„Übergabe an Jan“](#übergabe-an-jan)). Versionen und Chart stehen darauf;
-`backend/alembic/RELEASED` nennt `f6c1b8d3e9a2`.
+**Veröffentlicht.** Der Tag `v1.7.0` steht seit dem 02.01.2027 auf `8816ef0`
+(Alembic-Revision `f6c1b8d3e9a2`).
 
 Die Notiz beschreibt, was nach [`RELEASE-1.6.0.md`](RELEASE-1.6.0.md) (Tag `v1.6.0`)
 dazugekommen ist.
@@ -134,15 +133,7 @@ Wie in [`RELEASE-1.6.0.md`](RELEASE-1.6.0.md#bekannte-grenzen); ASVS 5.0: 198 er
 nicht anwendbar, 4 Lücken als dokumentierte Abweichungen
 ([`SICHERHEIT.md`](de/SICHERHEIT.md)).
 
-## Übergabe an Jan
+## Offen
 
-Getaggt und veröffentlicht wird nur von Jan. Die Schritte:
-
-1. Der Tag nennt den Commit von `main`, der diese Versionen trägt, wenn die CI dort in allen
-   Jobs grün ist.
-2. Den Tag `v1.7.0` setzen und unter GitHub → Releases veröffentlichen. `release.yml`
-   veröffentlicht `ghcr.io/<owner>/to-herd-cats-ai:1.7.0`, `:1.7` und `:latest`, das Chart
-   und das Abbild `to-herd-cats-ai-convert`; es bricht ab, bevor etwas erscheint, wenn
-   Versionen, Chart oder `RELEASED` nicht zusammenpassen.
-3. Die Abnahmen gegen echtes Google und echte Postfächer (J6, J1) stehen weiter aus
-   ([`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#gegen-stubs-belegt-gegen-google-offen)).
+Die Abnahmen gegen echtes Google und echte Postfächer (J6, J1) stehen weiter aus
+([`RELEASE-1.1.0.md`](RELEASE-1.1.0.md#gegen-stubs-belegt-gegen-google-offen)).

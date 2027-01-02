@@ -14,13 +14,13 @@ import { Presentation } from './Presentation'
 import { Problem } from './Problem'
 import { ResultsDialog } from './ResultsDialog'
 import { SelectionBar } from './SelectionBar'
-import { slides } from './slides'
+import { asTheyLie, placeAt, slides } from './slides'
 import type { BoardSync } from './sync'
 import { Tools, View } from './Tools'
 import { edgeTypes, FIT, nodeTypes } from './types'
 import { UnseenSuggestions } from './UnseenSuggestions'
 import { useBoard } from './useBoard'
-import { thingAt } from './useBoardFocus'
+import { thingAt, thingUnder } from './useBoardFocus'
 import { usePastedImages } from './usePastedImages'
 import { useRoomBelow } from './useRoomBelow'
 
@@ -47,7 +47,7 @@ export function Surface({
   const { flow, board, focus } = on
   const { editing, startEditing, remove } = board
   const { selected, setSelected } = flow
-  const [connecting, setConnecting] = useState<string[] | null>(null)
+  const [connecting, setConnecting] = useState<{ ends: string[]; line?: string } | null>(null)
   const [results, setResults] = useState(false)
   const [playing, setPlaying] = useState<ReturnType<typeof slides> | null>(null)
   const selection = [...selected].flatMap((id) => items.get(id) ?? [])
@@ -57,6 +57,10 @@ export function Surface({
   const things = all.filter((i) => i.kind !== 'connection')
   const addImages = (files: File[], around = on.inSight()) => on.addImages(files, around)
   usePastedImages(canEdit && !playing, addImages)
+
+  const at = selection.length === 1 ? on.order.get(selection[0]!.id) : undefined
+  const given = things.some((i) => i.slide > 0)
+  const place = at ? { at, of: on.order.size, given } : null
 
   /** What a key does applies to all that is selected, if the thing it was pressed on is. */
   const meant = (id: string) => (selected.has(id) ? [...selected] : [id])
@@ -150,9 +154,8 @@ export function Surface({
               const { clientX, clientY } =
                 'changedTouches' in event ? event.changedTouches[0]! : event
               // Anywhere on a thing will do, not only its small points.
-              const to = toNode?.id ?? thingAt(document.elementFromPoint(clientX, clientY))
-              if (fromNode && to && items.get(to)?.kind !== 'connection')
-                on.connect(fromNode.id, to)
+              const to = toNode?.id ?? thingUnder(clientX, clientY)
+              if (fromNode && to) on.connect(fromNode.id, to)
             }}
             nodesDraggable={canEdit && editing === null}
             nodesConnectable={canEdit}
@@ -190,7 +193,17 @@ export function Surface({
                   }
                   onOrder={(to) => sync.edit(reorder(items, selected, to))}
                   onConnect={() =>
-                    setConnecting(selection.filter((i) => i.kind !== 'connection').map((i) => i.id))
+                    setConnecting({
+                      ends: selection.filter((i) => i.kind !== 'connection').map((i) => i.id),
+                    })
+                  }
+                  onLead={() => {
+                    const { id, source_id, target_id } = selection[0]!
+                    setConnecting({ ends: [source_id!, target_id!], line: id })
+                  }}
+                  place={place}
+                  onPlace={(to) =>
+                    sync.edit(to ? placeAt(items, selection[0]!.id, to) : asTheyLie(items))
                   }
                   onBack={() => focus(selection[0]!.id)}
                 />
@@ -214,7 +227,7 @@ export function Surface({
                 onAdd={(kind) => on.add(kind, on.inSight(), true)}
                 onSticker={on.addSticker}
                 onImages={addImages}
-                onConnect={things.length > 1 ? () => setConnecting([]) : undefined}
+                onConnect={things.length > 1 ? () => setConnecting({ ends: [] }) : undefined}
               />
             )}
           </ReactFlow>
@@ -222,11 +235,15 @@ export function Surface({
         {connecting && (
           <ConnectDialog
             items={items}
-            ends={connecting}
+            ends={connecting.ends}
+            lead={connecting.line !== undefined}
             onClose={() => setConnecting(null)}
             onConnect={(from, to) => {
               setConnecting(null)
-              focus(on.connect(from, to))
+              const { line } = connecting
+              if (line && items.has(line))
+                sync.edit([[line, { op: 'change', patch: { source_id: from, target_id: to } }]])
+              focus(line ?? on.connect(from, to))
             }}
           />
         )}

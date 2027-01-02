@@ -242,7 +242,6 @@
   },
   "calendar": {
     "title": "Calendar",
-    "named": "Calendars of the space {{space}}",
     "showAll": "All my calendars",
     "zone": {
       "shown": "Times in {{zone}}.",

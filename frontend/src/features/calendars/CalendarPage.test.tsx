@@ -172,15 +172,34 @@ describe('calendar page', () => {
       'GET /api/spaces/:id': team,
       'GET /api/spaces/:id/calendars': page([apfel]),
     })
-    await renderApp(`/calendar?space=${SPACE_ID}&date=2026-11-19`)
-    expect(
-      await screen.findByRole('heading', { name: 'Kalender im Bereich Projekt Apfel' }),
-    ).toBeInTheDocument()
+    const { router, user } = await renderApp(`/spaces/${SPACE_ID}/calendar?date=2026-11-19`)
+    const views = await screen.findByRole('navigation', { name: 'Ansichten des Bereichs' })
+    const tab = within(views).getByRole('link', { name: 'Kalender' })
+    expect(tab).toHaveAttribute('aria-current', 'page')
+    expect(within(views).getByRole('link', { name: 'Wiki' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Projekt Apfel')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     await screen.findByRole('button', { name: /Teamrunde/ })
     expect(api.find('GET', `/api/spaces/${SPACE_ID}/calendars`)).toHaveLength(1)
     expect(api.find('GET', '/api/calendars')).toHaveLength(0)
     expect(api.find('GET', '/api/calendar/events')[0]!.query.get('space_id')).toBe(SPACE_ID)
     expect(screen.getByRole('link', { name: 'Alle meine Kalender' })).toBeInTheDocument()
+    // Turning the page stays in the space.
+    await user.click(screen.getByRole('button', { name: 'Woche' }))
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ view: 'week' }))
+    expect(router.state.location.pathname).toBe(`/spaces/${SPACE_ID}/calendar`)
+    expect(router.state.location.search.space).toBeUndefined()
+  })
+
+  test('the former address of a space’s calendar leads into the space', async () => {
+    calendarApi(() => page([]), {
+      'GET /api/spaces/:id': team,
+      'GET /api/spaces/:id/calendars': page([apfel]),
+    })
+    const { router } = await renderApp(`/calendar?space=${SPACE_ID}&view=week&date=2026-11-19`)
+    await screen.findByRole('navigation', { name: 'Ansichten des Bereichs' })
+    expect(router.state.location.pathname).toBe(`/spaces/${SPACE_ID}/calendar`)
+    expect(router.state.location.search).toMatchObject({ view: 'week', date: '2026-11-19' })
   })
 
   test('the sidebar leads to the calendar', async () => {

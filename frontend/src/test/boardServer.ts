@@ -105,6 +105,17 @@ export class BoardServer implements BoardApi, Extras {
       (this.rows.get(id ?? '')?.deleted === false && !remove.some((r) => r.id === id))
     if (create.some((i) => i.kind === 'connection' && !(lives(i.source_id) && lives(i.target_id))))
       throw refusal('board.connection_invalid', 422)
+    for (const { id, source_id, target_id } of update) {
+      if (!source_id && !target_id) continue
+      const line = this.rows.get(id)!
+      const ends = [source_id ?? line.source_id, target_id ?? line.target_id]
+      const stored = (end: string | null) => {
+        const row = this.rows.get(end ?? '')
+        return row?.deleted === false && row.kind !== 'connection'
+      }
+      if (line.kind !== 'connection' || ends[0] === ends[1] || !ends.every(stored))
+        throw refusal('board.connection_invalid', 422)
+    }
     for (const { id, version: _, ...patch } of update) this.other(id, patch as Partial<Stored>)
     const gone = new Set(remove.map((r) => r.id))
     for (const row of [...this.rows.values()])

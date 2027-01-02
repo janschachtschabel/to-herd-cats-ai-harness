@@ -90,6 +90,39 @@
 .board .react-flow__resize-control.handle.right::after {
   left: -8px;
 }
+/* On a small thing all of them lie outside it: it can be pulled larger again, and within it
+   there is room to move it by. Scaled from the corner they touch it with. */
+.board .react-flow__resize-control.handle.outside {
+  z-index: 11;
+}
+.board .react-flow__resize-control.handle.outside.top.left {
+  translate: -100% -100%;
+  transform-origin: 100% 100%;
+}
+.board .react-flow__resize-control.handle.outside.top.right {
+  translate: 0 -100%;
+  transform-origin: 0 100%;
+}
+.board .react-flow__resize-control.handle.outside.bottom.left {
+  translate: -100% 0;
+  transform-origin: 100% 0;
+}
+.board .react-flow__resize-control.handle.outside.bottom.right {
+  translate: 0 0;
+  transform-origin: 0 0;
+}
+.board .react-flow__resize-control.handle.outside.top::after {
+  bottom: 0;
+}
+.board .react-flow__resize-control.handle.outside.bottom::after {
+  top: 0;
+}
+.board .react-flow__resize-control.handle.outside.left::after {
+  right: 0;
+}
+.board .react-flow__resize-control.handle.outside.right::after {
+  left: 0;
+}
 /* The sides too, over a strip rather than a hair. */
 .board .react-flow__resize-control.line:is(.left, .right) {
   width: 14px;
@@ -99,4 +132,13 @@
 }
 .board .react-flow__resize-control.line {
   border-color: transparent;
+}
+.board .react-flow__resize-control.line.outside.left {
+  transform: translate(-100%, 0);
+}
+.board .react-flow__resize-control.line.outside.top {
+  transform: translate(0, -100%);
+}
+.board .react-flow__resize-control.line.outside:is(.right, .bottom) {
+  transform: none;
 }

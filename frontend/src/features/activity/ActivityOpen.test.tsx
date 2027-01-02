@@ -88,7 +88,7 @@ describe('M10a-C-8: „Öffnen“ on calendar entries', () => {
     const { user, router } = await renderApp('/activity')
     const entry = (await screen.findByText(/feiertage\.example\.org/)).closest('li')!
     await user.click(within(entry).getByRole('button', { name: 'Öffnen' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/calendar'))
-    expect(router.state.location.search).toEqual({ space: SPACE, subscription: CAL })
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/spaces/${SPACE}/calendar`))
+    expect(router.state.location.search).toEqual({ subscription: CAL })
   })
 })

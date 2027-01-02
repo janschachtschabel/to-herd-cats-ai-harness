@@ -180,12 +180,18 @@ test("Ada, an admin outside the team, has its calendar only by naming the space"
   await expect(chip(page, SERIES)).toHaveCount(0);
   await expect(calendarList(page)).not.toContainText("Teamkalender");
 
+  // An older address leads to the space, whose tabs stay beside its calendar.
   await page.goto(`/calendar?space=${space.id}&view=week&date=${FIRST}`);
-  await expect(
-    page.getByRole("heading", { name: "Kalender im Bereich Kalenderteam" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/spaces/${space.id}/calendar`));
+  await expect(page.getByRole("heading", { level: 1, name: "Kalenderteam" })).toBeVisible();
   await expect(calendarList(page)).toContainText("Teamkalender");
   await expect(chip(page, SERIES)).toBeVisible();
+  const tabs = page.getByRole("main").getByRole("navigation").first();
+  await tabs.getByRole("link", { name: "Dateien" }).click();
+  await expect(page).toHaveURL(new RegExp(`/spaces/${space.id}/files`));
+  await tabs.getByRole("link", { name: "Kalender" }).click();
+  await expect(tabs.getByRole("link", { name: "Kalender" })).toHaveAttribute("aria-current", "page");
+  await expect(calendarList(page)).toContainText("Teamkalender");
   await page.close();
 });
 

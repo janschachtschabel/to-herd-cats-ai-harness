@@ -33,6 +33,14 @@ export function useBoardFocus(
   return { focus, onFocus }
 }
 
+/** The uppermost thing at a place of the screen that an arrow can lead to, whatever arrow
+ *  lies over it. */
+export const thingUnder = (x: number, y: number): string | undefined =>
+  document
+    .elementsFromPoint(x, y)
+    .map((element) => element.closest<HTMLElement>('.react-flow__node')?.dataset.id)
+    .find(Boolean)
+
 /** The id of the thing an element of the page belongs to. */
 export function thingAt(element: Element | null): string | undefined {
   const thing = element?.closest<HTMLElement>(

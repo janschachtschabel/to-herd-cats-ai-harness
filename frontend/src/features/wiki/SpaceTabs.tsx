@@ -51,6 +51,7 @@ export type SpaceView =
   | 'files'
   | 'proposals'
   | 'whiteboards'
+  | 'calendar'
   | 'settings'
   | (typeof TICKET_VIEWS)[number]['view']
   | (typeof AI_VIEWS)[number]['view']
@@ -58,7 +59,7 @@ export type SpaceView =
 /** The views of a space as few tabs: its wiki (pages, trash), its files, its proposals
  *  for page editors (with the number of open ones), with `ticket.read` its tickets, with
  *  `board.read` its whiteboards (while they are switched on), with
- *  `calendar.read` its calendar (the calendar page filtered to the space), and with AI
+ *  `calendar.read` its calendar, and with AI
  *  and a role here (or the right to manage them) its skills and automatic tasks. Tickets
  *  and AI hold several views: a second row names them while one is open. */
 export function SpaceTabs({
@@ -111,7 +112,7 @@ export function SpaceTabs({
           </Link>
         )}
         {calendarAbilities(space.my_role).read && (
-          <Link to="/calendar" search={{ space: space.id }} {...tabLook('none')}>
+          <Link to="/spaces/$spaceId/calendar" params={params} {...look('calendar')}>
             <CalendarDays className="size-4" aria-hidden />
             {t('nav.calendar')}
           </Link>

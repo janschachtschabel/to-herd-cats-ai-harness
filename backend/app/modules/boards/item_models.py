@@ -35,6 +35,7 @@ LABEL_MAX = 200  # a frame's name, a connection's words, what a picture shows
 PLACE_MAX = 1_000_000  # x and y, either way
 SIZE_MIN, SIZE_MAX = 20, 20_000
 LAYER_MAX = 1_000_000
+SLIDE_MAX = MAX_ELEMENTS
 # What a sticker may be; the browser's list is held to it (`test_board_stickers.py`).
 STICKERS = tuple("👍 👎 ⭐ ❤️ ✅ ❌ ❓ ❗ 💡 🔥 🎉 😀 😂 😍 🤔 😮 😢 😡 👏 🚀".split())
 
@@ -110,6 +111,8 @@ class BoardItem(OrgScoped, Timestamps, Base):
     w: Mapped[int] = mapped_column(Integer, nullable=False, default=SIZE_MIN)
     h: Mapped[int] = mapped_column(Integer, nullable=False, default=SIZE_MIN)
     z: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # A frame's place when the frames are played one after the other; 0: as it lies.
+    slide: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=sql("0"))
     source_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     target_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
     author_type: Mapped[PrincipalType] = mapped_column(String(16), nullable=False)

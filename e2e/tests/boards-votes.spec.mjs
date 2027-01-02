@@ -23,11 +23,28 @@ let board;
 let url;
 const A_NOTE = crypto.randomUUID();
 const B_NOTE = crypto.randomUUID();
+const C_NOTE = crypto.randomUUID();
+const FRAME = crypto.randomUUID();
 
 const note = (page, text) => page.locator(".react-flow__node").filter({ hasText: text });
 const items = async () =>
   (await call(anna, "GET", `/api/boards/${board.id}/items?live=true`)).items;
 const byId = async (id) => (await items()).find((i) => i.id === id);
+const thing = (page, id) => page.locator(`.react-flow__node[data-id="${id}"]`);
+const change = (what) => call(anna, "POST", `/api/boards/${board.id}/changes`, what);
+const make = async (what) => {
+  const id = crypto.randomUUID();
+  await change({ create: [{ id, ...what }] });
+  return id;
+};
+const unmake = async (id) =>
+  change({ delete: [{ id, version: (await byId(id)).version }] });
+const drag = async (page, [x, y], [toX, toY]) => {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(toX, toY, { steps: 8 });
+  await page.mouse.up();
+};
 
 test.beforeAll(async ({ browser }) => {
   [anna, ben, clara] = await Promise.all([1, 2, 3].map(() => browser.newContext()));
@@ -38,8 +55,8 @@ test.beforeAll(async ({ browser }) => {
   await signIn(ben, MEMBER);
   await signIn(clara, CLARA);
   board = await call(anna, "POST", `/api/spaces/${space.id}/boards`, { title: "Ziele" });
-  const frame = (text, x) => ({
-    id: crypto.randomUUID(),
+  const frame = (text, x, id = crypto.randomUUID()) => ({
+    id,
     kind: "frame",
     text,
     x,
@@ -50,11 +67,11 @@ test.beforeAll(async ({ browser }) => {
   });
   await call(anna, "POST", `/api/boards/${board.id}/changes`, {
     create: [
-      frame("Wohin?", 0),
+      frame("Wohin?", 0, FRAME),
       frame("Womit?", 700),
       { id: A_NOTE, kind: "note", text: "An den See", x: 40, y: 60 },
       { id: B_NOTE, kind: "note", text: "In die Berge", x: 320, y: 60, color: "green" },
-      { id: crypto.randomUUID(), kind: "note", text: "Mit dem Zug", x: 760, y: 60, color: "blue" },
+      { id: C_NOTE, kind: "note", text: "Mit dem Zug", x: 760, y: 60, color: "blue" },
     ],
   });
   url = `/spaces/${space.id}/whiteboards/${board.id}`;
@@ -77,6 +94,52 @@ test("a note is pulled larger by its corner, taken hold of beside it", async () 
   await page.mouse.move(from.x + 40, from.y + 40, { steps: 6 });
   await page.mouse.up();
   await expect.poll(async () => (await byId(A_NOTE)).w).toBeGreaterThan(w + 20);
+});
+
+test("a note pulled as small as it gets can be pulled larger again", async () => {
+  const page = await openLive(anna, url);
+  const id = await make({ kind: "note", text: "", x: 300, y: 600, w: 40, h: 40 });
+  await thing(page, id).click();
+  await shot(page, "a2-klein");
+  const at = await thing(page, id).boundingBox();
+  await drag(page, [at.x + at.width + 5, at.y + at.height + 5], [at.x + 160, at.y + 160]);
+  await expect.poll(async () => (await byId(id)).w).toBeGreaterThan(90);
+  // And by a side.
+  const now = await thing(page, id).boundingBox();
+  await drag(page, [now.x + now.width + 3, now.y + now.height / 4], [now.x + 260, now.y + 20]);
+  await expect.poll(async () => (await byId(id)).w).toBeGreaterThan((await byId(id)).h + 20);
+  await unmake(id);
+});
+
+test("an arrow led to the edge of a frame is taken hold of again and led elsewhere", async () => {
+  const page = await openLive(anna, url);
+  const line = await make({ kind: "connection", source_id: A_NOTE, target_id: FRAME });
+  const at = await thing(page, A_NOTE).boundingBox();
+  const end = (name) => page.locator(`[data-arrow-end="${name}"]`);
+  const middle = async (locator) => {
+    const { x, y, width, height } = await locator.boundingBox();
+    return [x + width / 2, y + height / 2];
+  };
+  // Between the note and the nearest edge of its frame, not hidden under the note.
+  await page.mouse.click(at.x - 12, at.y + at.height / 2);
+  await expect(end("target_id")).toBeVisible();
+  await shot(page, "a3-pfeil");
+  await drag(page, await middle(end("target_id")), await middle(thing(page, B_NOTE)));
+  await expect.poll(async () => (await byId(line)).target_id).toBe(B_NOTE);
+  // Let go of beside everything it stays.
+  const frame = await thing(page, FRAME).boundingBox();
+  const beside = [frame.x + 40, frame.y + frame.height + 60];
+  await drag(page, await middle(end("target_id")), beside);
+  await expect(page.getByText("Er bleibt, wo er war.")).toBeVisible();
+  expect((await byId(line)).target_id).toBe(B_NOTE);
+  // The same without a mouse.
+  await page.getByRole("button", { name: "Enden ändern …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Enden des Pfeils ändern" });
+  await dialog.getByLabel("Zu", { exact: true }).selectOption({ label: "Mit dem Zug" });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect.poll(async () => (await byId(line)).target_id).toBe(C_NOTE);
+  await shot(page, "a4-pfeil-umgehaengt");
+  await unmake(line);
 });
 
 test("seen from afar a small thing is moved, not pulled larger", async () => {
@@ -189,6 +252,28 @@ test("the frames are played one after another; one votes meanwhile", async () =>
   await show.getByRole("button", { name: "Beenden" }).click();
   await expect(show).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Rahmen abspielen" })).toBeFocused();
+});
+
+test("the frames bear their place in the order, and it can be changed", async () => {
+  const page = await openLive(anna, url);
+  const number = (text) => note(page, text).locator("[data-frame-number]");
+  await expect(number("Wohin?")).toHaveText("1");
+  await expect(number("Womit?")).toHaveText("2");
+  await note(page, "Womit?").locator("[data-frame-name]").click();
+  const place = page.getByLabel("Platz beim Abspielen");
+  await expect(place).toHaveValue("2");
+  await place.selectOption("1");
+  await expect(number("Womit?")).toHaveText("1");
+  await expect(number("Wohin?")).toHaveText("2");
+  await shot(page, "a8-reihenfolge");
+  const reader = await openLive(clara, url);
+  await expect(note(reader, "Womit?").locator("[data-frame-number]")).toHaveText("1");
+  await reader.getByRole("button", { name: "Rahmen abspielen" }).click();
+  const show = reader.getByRole("dialog", { name: "Rahmen nacheinander zeigen" });
+  await expect(show).toContainText("1 von 2 Womit?");
+  await page.getByRole("button", { name: "Alle Rahmen wieder abspielen, wie sie liegen" }).click();
+  await expect(number("Wohin?")).toHaveText("1");
+  await expect(place).toHaveValue("2");
 });
 
 test("the votes of a round are reset for the next", async () => {

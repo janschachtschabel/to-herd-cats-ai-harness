@@ -9362,6 +9362,8 @@ export interface components {
             kind: components["schemas"]["ItemKind"];
             /** Revision */
             revision: number;
+            /** Slide */
+            slide: number;
             /** Source Id */
             source_id: string | null;
             /** Suggested */
@@ -12441,6 +12443,7 @@ export interface components {
          * ItemChange
          * @description Fields left out (or null) stay as they are. `suggested: false` takes an AI member's
          *     suggestion over; nothing makes one a suggestion again.
+         *     `slide` is a frame's alone, `source_id` and `target_id` a connection's.
          */
         ItemChange: {
             color?: components["schemas"]["ItemColor"] | null;
@@ -12451,8 +12454,14 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Slide */
+            slide?: number | null;
+            /** Source Id */
+            source_id?: string | null;
             /** Suggested */
             suggested?: false | null;
+            /** Target Id */
+            target_id?: string | null;
             /** Text */
             text?: string | null;
             /** Version */
@@ -12496,6 +12505,11 @@ export interface components {
              */
             id: string;
             kind: components["schemas"]["ItemKind"];
+            /**
+             * Slide
+             * @default 0
+             */
+            slide?: number;
             /** Source Id */
             source_id?: string | null;
             /** Target Id */

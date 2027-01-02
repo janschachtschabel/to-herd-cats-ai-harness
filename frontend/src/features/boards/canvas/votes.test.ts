@@ -3,7 +3,7 @@ import { makeItem } from '@/test/boards'
 import { board } from '@/test/boardItems'
 import { stretch } from './actions'
 import { boxOf } from './picture'
-import { scene, slides } from './slides'
+import { asTheyLie, numbers, placeAt, scene, slides } from './slides'
 import { ranking, usedSymbols } from './votes'
 
 const frame = (id: string, x: number, y: number, w = 600, h = 400) =>
@@ -36,6 +36,40 @@ it('plays frames row by row, one within another only with it', () => {
   expect(slides(items, ['b', 'n'])).toEqual({ ids: ['a', 'b', 'c'], start: 1 })
   expect(slides(items, ['c', 'a'])).toEqual({ ids: ['a', 'c'], start: 0 })
   expect(slides(items, ['in'])).toMatchObject({ ids: expect.arrayContaining(['in']) })
+})
+
+it('plays the frames in the order given to them, the others after as they lie', () => {
+  const items = board(
+    frame('a', 0, 0),
+    { ...frame('b', 700, 0), slide: 2 },
+    frame('c', 0, 900),
+    { ...frame('d', 700, 900), slide: 1 },
+    // One within another is not played, whatever place it has.
+    { ...frame('in', 50, 60, 100, 100), slide: 1 },
+  )
+  expect(slides(items, []).ids).toEqual(['d', 'b', 'a', 'c'])
+  expect(slides(items, ['a', 'b']).ids).toEqual(['b', 'a'])
+  expect([...numbers(items)]).toEqual([
+    ['d', 1],
+    ['b', 2],
+    ['a', 3],
+    ['c', 4],
+  ])
+  expect(numbers(board(frame('a', 0, 0), { id: 'n' })).size).toBe(0)
+})
+
+it('puts a frame at another place, and all back to how they lie', () => {
+  const items = board(frame('a', 0, 0), frame('b', 700, 0), frame('c', 1_400, 0))
+  const placed = (all: typeof items, lines: ReturnType<typeof placeAt>) =>
+    new Map([...all].map(([id, i]) => [id, { ...i, ...lines.find((l) => l[0] === id)?.[1].patch }]))
+  const first = placed(items, placeAt(items, 'c', 1))
+  expect(slides(first, []).ids).toEqual(['c', 'a', 'b'])
+  const last = placed(first, placeAt(first, 'c', 3))
+  expect(slides(last, []).ids).toEqual(['a', 'b', 'c'])
+  // Only what changes is written.
+  expect(placeAt(last, 'a', 2).map((l) => l[0])).toEqual(['b', 'a'])
+  expect(slides(placed(last, asTheyLie(last)), []).ids).toEqual(['a', 'b', 'c'])
+  expect(asTheyLie(items)).toEqual([])
 })
 
 it('of two frames exactly upon each other one is played', () => {

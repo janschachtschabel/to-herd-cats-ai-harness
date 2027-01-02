@@ -147,12 +147,16 @@ const ticketRoute = createRoute({
   },
 })
 
-/** The calendar (plan M10): view and day in the address; `space` names one space;
- *  `event` and `subscription` open one (M10a-C-8). */
+/** The calendar (plan M10): view and day in the address; `space` leads to that
+ *  space's (`spaceRoutes`); `event` and `subscription` open one (M10a-C-8). */
 const calendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/calendar',
   validateSearch: calendarSearch,
+  beforeLoad: ({ search: { space, ...search } }) => {
+    if (space)
+      throw redirect({ to: '/spaces/$spaceId/calendar', params: { spaceId: space }, search })
+  },
   loader: () => CalendarPage.preload?.(),
   component: function CalendarRoute() {
     const search = calendarRoute.useSearch()

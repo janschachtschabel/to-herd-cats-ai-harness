@@ -8,10 +8,17 @@ import type { BoardSync } from './sync'
 
 type Boxes = ReadonlyMap<string, Box>
 const NOTHING: Boxes = new Map()
+const NONE: ReadonlyMap<string, number> = new Map()
 
 /** The board as the canvas draws it: the items, what is selected, and where a thing is
  *  while it is being dragged or resized. Only the end of such a movement is an edit. */
-export function useFlow(sync: BoardSync, items: ReadonlyMap<string, Item>, nameOf: Name) {
+export function useFlow(
+  sync: BoardSync,
+  items: ReadonlyMap<string, Item>,
+  nameOf: Name,
+  /** Shown at the frames; `nameOf` says them too, so a changed one is drawn anew. */
+  numbers = NONE,
+) {
   const [chosen, setSelected] = useState<ReadonlySet<string>>(new Set())
   // What somebody else took away is selected no more.
   const selected = useMemo(() => {
@@ -35,13 +42,16 @@ export function useFlow(sync: BoardSync, items: ReadonlyMap<string, Item>, nameO
         last?.item === item && last.box === box && last.chosen === chosen && last.name === name
       const entry: Drawn = same ? last : { item, box, chosen, name }
       if (item.kind === 'connection') edges.push((entry.edge ??= toEdge(item, chosen, name)))
-      else nodes.push((entry.node ??= toNode(item, box, chosen, name, box !== item)))
+      else
+        nodes.push(
+          (entry.node ??= toNode(item, box, chosen, name, box !== item, numbers.get(item.id))),
+        )
       next.set(item.id, entry)
     }
     drawn.current = next
     nodes.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || 0)
     return { nodes, edges }
-  }, [items, moved, selected, order, nameOf])
+  }, [items, moved, selected, order, nameOf, numbers])
 
   const move = useCallback((next: Boxes) => {
     movedNow.current = next

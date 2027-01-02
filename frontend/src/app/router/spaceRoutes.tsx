@@ -1,4 +1,5 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
+import { type CalendarSearch, calendarSearch } from '@/features/calendars/search'
 import { boardSearch } from '@/features/tickets/board/search'
 import { appRoute } from './base'
 import { pageSearch, skillsSearch } from './search'
@@ -25,6 +26,10 @@ const SprintsView = lazyRouteComponent(
 const BacklogView = lazyRouteComponent(
   () => import('@/features/tickets/sprints/BacklogView'),
   'BacklogView',
+)
+const CalendarPage = lazyRouteComponent(
+  () => import('@/features/calendars/CalendarPage'),
+  'CalendarPage',
 )
 const BoardList = lazyRouteComponent(() => import('@/features/boards/BoardList'), 'BoardList')
 const BoardScreen = lazyRouteComponent(() => import('@/features/boards/BoardScreen'), 'BoardScreen')
@@ -159,6 +164,31 @@ const whiteboardRoute = createRoute({
   },
 })
 
+/** A space's calendars; the address is the calendar's (`/calendar`), the space its own. */
+const spaceCalendarRoute = createRoute({
+  getParentRoute: () => spaceRoute,
+  path: '/calendar',
+  validateSearch: (search: Record<string, unknown>): CalendarSearch => ({
+    ...calendarSearch(search),
+    space: undefined,
+  }),
+  loader: () => CalendarPage.preload?.(),
+  component: function SpaceCalendarRoute() {
+    const { spaceId } = spaceCalendarRoute.useParams()
+    const search = spaceCalendarRoute.useSearch()
+    const navigate = spaceCalendarRoute.useNavigate()
+    return (
+      <CalendarPage
+        key={spaceId}
+        search={{ ...search, space: spaceId }}
+        onSearch={(next, options) =>
+          void navigate({ search: { ...next, space: undefined }, replace: options?.replace })
+        }
+      />
+    )
+  },
+})
+
 /** A space's proposals (page editors) and one proposal with its diff and decision. */
 const proposalsRoute = createRoute({
   getParentRoute: () => spaceRoute,
@@ -230,6 +260,7 @@ export const spaceTree = spaceRoute.addChildren([
   backlogRoute,
   whiteboardsRoute,
   whiteboardRoute,
+  spaceCalendarRoute,
   skillsRoute,
   automationsRoute,
   proposalsRoute,

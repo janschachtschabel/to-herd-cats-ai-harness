@@ -18,6 +18,7 @@ class Thing:
     source_id: uuid.UUID | None = None
     target_id: uuid.UUID | None = None
     suggested: bool = False
+    slide: int = 0
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
 
@@ -41,6 +42,11 @@ def test_frames_come_first_with_what_lies_in_them() -> None:
     text = as_text(items)
     _order(text, "'Links'", ": l1", ": l2", ": l3", "'Rechts'", ": r1", "## In no frame", ": lose")
     assert f"- note id={items[0].id}: lose" in text
+
+
+def test_frames_follow_the_order_they_are_played_in() -> None:
+    frames = [Thing("frame", f"F{n}", n * 700, slide=slide) for n, slide in enumerate((0, 0, 2, 1))]
+    _order(as_text(frames), "'F3'", "'F2'", "'F0'", "'F1'")
 
 
 def test_a_note_is_in_the_smallest_frame_around_its_middle() -> None:

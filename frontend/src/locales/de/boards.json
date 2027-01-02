@@ -99,7 +99,8 @@
         "front": "Nach vorne",
         "back": "Nach hinten",
         "delete": "Löschen",
-        "describe": "Beschreibung ändern"
+        "describe": "Beschreibung ändern",
+        "lead": "Enden ändern …"
       },
       "colors": {
         "yellow": "Gelb",
@@ -118,7 +119,9 @@
         "text": "Ein Pfeil führt vom ersten zum zweiten. Du kannst ihn auch vom Rand eines Elements zum anderen ziehen.",
         "from": "Von",
         "to": "Zu",
-        "choose": "Bitte wählen"
+        "choose": "Bitte wählen",
+        "leadTitle": "Enden des Pfeils ändern",
+        "leadText": "Der Pfeil führt vom ersten zum zweiten Element. Du kannst auch einen Pfeil anklicken und eines seiner Enden mit der Maus woandershin ziehen."
       },
       "conflict": {
         "mine": "Dein Text",
@@ -146,7 +149,8 @@
       },
       "said": {
         "connectionGone": "Eine Verbindung fehlt jetzt: Jemand hat eines ihrer Enden gelöscht.",
-        "kept": "Nicht gelöscht: Jemand hat den Text inzwischen geändert."
+        "kept": "Nicht gelöscht: Jemand hat den Text inzwischen geändert.",
+        "twoEnds": "Ein Pfeil führt immer von einem Element zu einem anderen. Er bleibt, wo er war."
       },
       "selected": "ausgewählt",
       "chosen_one": "{{count}} Element ausgewählt",
@@ -195,8 +199,14 @@
         "back": "Zurück",
         "next": "Weiter",
         "end": "Beenden",
-        "at": "{{at}} von {{of}}",
+        "at": "Platz {{at}} von {{of}}",
         "vote": "Wähle ein Element aus, um darüber abzustimmen."
+      },
+      "order": {
+        "label": "Platz beim Abspielen",
+        "at": "Platz {{at}} von {{of}}",
+        "reset": "Alle Rahmen wieder abspielen, wie sie liegen",
+        "read": "beim Abspielen {{at}} von {{of}}"
       }
     },
     "open": "Whiteboard öffnen",

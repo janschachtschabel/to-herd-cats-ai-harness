@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Item } from './items'
+import type { End, Item } from './items'
 import type { VoteSymbol } from './votes'
 
 /** What the things on a board need from it. */
@@ -18,6 +18,8 @@ export interface BoardContext {
   remove: (ids: string[]) => void
   /** Gives an item the box it was pulled to. */
   resized: () => void
+  /** Leads one end of a connection to another thing; to nothing: it stays. */
+  lead: (id: string, end: End, to: string | undefined) => void
   /** Her own vote for an item: given, or taken back where she gave it. */
   vote: (item: Item, symbol: VoteSymbol) => void
   imageUrl: (id: string) => string

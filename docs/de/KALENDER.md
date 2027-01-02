@@ -28,7 +28,8 @@ Dokumente beziehen.
 - **Öffnen:** In der Seitenleiste steht unter „Arbeit“ der Eintrag „Kalender“. Er zeigt
   die Kalender aller Bereiche, in denen du Mitglied bist, und deinen eigenen.
 - **Aus einem Bereich:** Auch jeder Bereich hat oben den Eintrag „Kalender“. Dann
-  siehst du nur die Kalender dieses Bereichs. „Alle meine Kalender“ zeigt wieder alle.
+  siehst du nur die Kalender dieses Bereichs, und die Reiter des Bereichs bleiben
+  stehen. „Alle meine Kalender“ zeigt wieder alle.
 - **Dein eigener Kalender:** Jede Person hat „Mein Kalender“ in ihrem persönlichen
   Bereich. Im Bereich „Allgemein“ gibt es einen gemeinsamen Kalender. Beide entstehen
   von selbst.
@@ -1493,10 +1494,11 @@ benutzt, speichert nichts.
 ## Die Kalenderseite
 
 - **Aufruf:** „Kalender“ in der Seitenleiste unter „Arbeit“ (`/calendar`) zeigt die
-  Kalender der eigenen Bereiche. Aus einem Bereich führt „Kalender“ in seiner
-  Ansichtsleiste auf dieselbe Seite, gefiltert auf diesen Bereich
-  (`/calendar?space=<id>`); für Admins außerhalb des Bereichs ist das der benannte,
-  auditierte Weg. „Alle meine Kalender“ hebt den Filter auf.
+  Kalender der eigenen Bereiche. Aus einem Bereich zeigt „Kalender“ in seiner
+  Ansichtsleiste dieselbe Seite innerhalb des Bereichs, auf ihn gefiltert und unter
+  seinen Reitern (`/spaces/<id>/calendar`; `/calendar?space=<id>` führt dorthin); für
+  Admins außerhalb des Bereichs ist das der benannte, auditierte Weg. „Alle meine
+  Kalender“ führt zu den eigenen.
 - **Vier Ansichten:** Monat, Woche, Tag und Agenda (30 Tage ab dem gewählten Tag).
   Ansicht und Tag stehen in der Adresse (`view`, `date`), „Heute“, „Voriger“ und
   „Nächster Zeitraum“ blättern. Die Wochen beginnen nach der Sprache (Deutsch: Montag,
