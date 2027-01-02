@@ -15,9 +15,12 @@ let board;
 test.beforeAll(async ({ browser }) => {
   owner = await browser.newContext({ viewport: FULL_HD });
   await signIn(owner, OWNER);
+  // Every spec before this one left a sign-in of the owner behind: dozens of them make one
+  // box of the profile longer than all others together, and a column stays empty.
+  await call(owner, "POST", "/api/auth/me/sessions/sign-out-others");
   space = await call(owner, "POST", "/api/spaces", { name: "Breite Wand", kind: "team" });
   await ticket(owner, space.id, "Breite nutzen");
-  await call(owner, "POST", "/api/teams", { name: "Breites Team" });
+  await call(owner, "POST", "/api/teams", { name: `Breites Team ${Date.now()}` });
   board = await call(owner, "POST", `/api/spaces/${space.id}/boards`, { title: "Breite Ideen" });
   agent = (await aiBasics(owner)).hilda;
 });
